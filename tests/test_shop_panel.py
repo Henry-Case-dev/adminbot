@@ -123,7 +123,7 @@ class FakeBot:
         if uid == self.id:
             return SimpleNamespace(
                 status="administrator", can_restrict_members=True,
-                can_delete_messages=True)
+                can_delete_messages=True, can_pin_messages=True)
         return SimpleNamespace(
             status="member", is_member=True,
             user=SimpleNamespace(id=uid,

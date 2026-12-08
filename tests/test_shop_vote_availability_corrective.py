@@ -320,11 +320,14 @@ async def test_plan_vote_serious_uses_full_composition(tmp_path):
     assert reason == ""
     assert plan is not None and document is not None
     assert document["decision_mode"] == policy.DECISION_POLL
-    # Owner contract: no quorum; deterministic simple majority.
+    # Owner contract: no quorum; deterministic simple majority.  A new vote
+    # document has no electorate/class/adaptive fields at all.
     assert document["quorum"] == 0
     assert document["required_quorum"] == 0
     assert document["approval"]["comparison"] == "strictly_greater"
-    assert document["electorate"]["confirmed_people"] == 99
+    assert "electorate" not in document
+    assert "consequence" not in document
+    assert "notification" not in document
 
 
 @pytest.mark.asyncio
@@ -358,7 +361,7 @@ async def test_large_chat_has_no_quorum_and_uses_majority(tmp_path):
     assert document["quorum"] == 0
     assert document["required_quorum"] == 0
     assert document["approval"]["comparison"] == "strictly_greater"
-    assert document["electorate"]["eligible_voters"] == 5000
+    assert "electorate" not in document
     assert plan is not None
 
 
@@ -387,7 +390,7 @@ async def test_incomplete_roster_still_allows_a_poll(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_transient_profile_failure_keeps_the_typed_request(tmp_path):
+async def test_profile_read_failure_does_not_block_a_new_vote_preview(tmp_path):
     stack = await sim.build_stack(
         tmp_path, member_count=100,
         members={TARGET: "member", BUYER: "member"}, owner_id=OWNER)
@@ -397,33 +400,31 @@ async def test_transient_profile_failure_keeps_the_typed_request(tmp_path):
             store=stack.vote_store, service=stack.service,
             llm=_CombinedLLM(), db=stack.db,
             now_fn=lambda: stack.clock["now"])
-        original = intake._profile_service.profile
         calls = {"n": 0}
 
-        async def flaky(bot, **kwargs):
+        async def unavailable(bot, **kwargs):
             calls["n"] += 1
-            if calls["n"] == 1:
-                raise RuntimeError("mtproto temporarily unavailable")
-            return await original(bot, **kwargs)
+            raise RuntimeError("mtproto temporarily unavailable")
 
-        intake._profile_service.profile = flaky
+        intake._profile_service.profile = unavailable
         reply = moderation.ReplyTarget(
             user_id=TARGET, username=f"u{TARGET}", name=f"U{TARGET}",
             message_id=77)
         first = await intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Ограничить U5005 на день", reply=reply)
-        assert first.status == STATUS_UNAVAILABLE
+        # New votes do not depend on the participation profile at all.
+        assert first.status == STATUS_PREVIEW, (
+            first.status, first.reason, first.text)
         assert first.session_id
-        assert first.reason == "electorate_unverified"
-        # The typed intent is durable: a retry continues the same session
-        # instead of making the user re-describe the action or pay again.
+        assert calls["n"] == 0
+        assert first.preview["action"]
+        # The same durable session continues without a re-description.
         second = await intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Повтори", reply=reply, session_id=first.session_id)
         assert second.status == STATUS_PREVIEW, (
             second.status, second.reason, second.text)
         assert second.session_id == first.session_id
-        assert second.preview["action"]
     finally:
         await stack.close()

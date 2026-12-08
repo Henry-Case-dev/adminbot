@@ -449,6 +449,97 @@ def build_policy_document(
     return seal_policy(document)
 
 
+def build_deterministic_document(
+    *,
+    capability: str,
+    duration_seconds: Any = None,
+    cadence: Any = 1,
+    target_scope: str,
+    target_user_id: int | None,
+    target_username: str = "",
+    target_label: str = "",
+    target_message_id: int | None = None,
+    initiator_user_id: int | None,
+    revision: int,
+    decision_mode: str,
+    poll_duration_seconds: int,
+    indefinite: bool = False,
+    match_media: str = "",
+    schedule: Mapping[str, Any] | None = None,
+    effect_duration_seconds: int | None = None,
+    planner_meta: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Freeze the owner's deterministic new-vote contract.
+
+    A new vote has exactly one decision rule (valid ``for`` > ``against``), a
+    server-resolved timer and the fixed pin.  It carries no consequence class,
+    adaptive notification strategy, electorate snapshot or quorum-derived
+    field: those belonged to the abolished adaptive policy.  The document is
+    still the same verified ``vote_policy/v1`` hash envelope the lifecycle
+    already consumes, so there is no second runtime or second policy engine.
+
+    Legacy frozen documents are built by :func:`build_policy_document` and keep
+    their historical quorum/threshold/electorate fields.
+    """
+    seconds = _int_or_none(poll_duration_seconds)
+    if seconds is None or seconds <= 0:
+        raise ValueError("poll_duration_seconds must be a positive int")
+    scope = str(target_scope or "")
+    if not scope:
+        scope = ("message" if capability in ("delete_message",
+                                             "delete_new_messages")
+                 else ("chat" if capability == "personality_change"
+                       else "member"))
+    document = {
+        "schema": SCHEMA_POLICY,
+        "proposal_id": "",
+        "revision": int(revision),
+        "initiator_user_id": _int_or_none(initiator_user_id),
+        "target": {
+            "user_id": _int_or_none(target_user_id),
+            "username": str(target_username or ""),
+            "label": sanitize_target_label(target_label),
+            "message_id": _int_or_none(target_message_id),
+            "scope": scope,
+        },
+        "effect": _policy_effect_document(
+            capability=capability or "personality_change",
+            duration_seconds=duration_seconds,
+            cadence=cadence, scope=scope, indefinite=bool(indefinite),
+            match_media=str(match_media or ""),
+            schedule=(dict(schedule) if isinstance(schedule, Mapping) else None),
+            effect_duration_seconds=effect_duration_seconds),
+        "required_quorum": 0,
+        "quorum": 0,
+        "approval": {
+            "numerator": 1,
+            "denominator": 2,
+            "comparison": policy.COMPARISON_STRICTLY_GREATER,
+        },
+        "poll": {
+            "duration_seconds": int(seconds),
+            "minimum_open_seconds": 0,
+            "early_completion": False,
+        },
+        "validity_seconds": 0,
+        "participation": {
+            "initiator_can_vote": True,
+            "target_can_vote": True,
+            "bots_included": False,
+        },
+        "decision_mode": str(decision_mode),
+        "small_chat": {
+            "applied": str(decision_mode) in (
+                policy.DECISION_MICROGROUP, policy.DECISION_OWNER_DIRECT),
+            "reason": ("" if str(decision_mode) == policy.DECISION_POLL
+                       else str(decision_mode)),
+        },
+        "rationale": "",
+        "planner": dict(planner_meta or {}),
+    }
+    return seal_policy(document)
+
+
 def policy_conditions(document: Mapping[str, Any]) -> dict[str, Any]:
     """Canonical condition payload: linkage fields are not part of the hash."""
     if not isinstance(document, Mapping):
@@ -602,7 +693,8 @@ def is_v60(vote: Any) -> bool:
 
 __all__ = [
     "POLICY_CLASS_TO_SEVERITY", "SCHEMA_POLICY", "approval_holds",
-    "build_plan_input", "build_policy_document", "int_or_none", "is_v60",
+    "build_deterministic_document", "build_plan_input",
+    "build_policy_document", "int_or_none", "is_v60",
     "lifecycle_decision_mode",
     "limits_from_policy", "notification_policy",
     "notification_policy_for_document", "policy_conditions", "policy_hash",

@@ -122,7 +122,9 @@ async def test_identity_writes_feed_profile_and_real_plan(tmp_path):
         assert reason == "" and plan is not None
         assert document["decision_mode"] == policy.DECISION_POLL
         assert document["quorum"] == 0            # owner contract: no quorum
-        assert document["electorate"]["confirmed_people"] == HUMANS
+        # The new vote does not freeze the population; the same canonical
+        # identity rows are still used for target verification.
+        assert "electorate" not in document
 
         # Owner initiator does not bypass the vote.
         _, doc_owner, reason_owner = await _plan(stack, user_id=OWNER)

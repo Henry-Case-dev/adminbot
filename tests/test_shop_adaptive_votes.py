@@ -119,7 +119,8 @@ class AdaptiveBot:
             return SimpleNamespace(
                 status="administrator",
                 can_restrict_members=self.can_restrict,
-                can_delete_messages=self.can_delete)
+                can_delete_messages=self.can_delete,
+                can_pin_messages=True)
         if uid == OWNER and self.owner_id == OWNER:
             return SimpleNamespace(
                 status="creator", is_member=True,
@@ -806,9 +807,9 @@ async def test_normal_group_preview_shows_effective_quorum_and_poll(
         assert outcome.status == "preview"
         assert outcome.preview["decision_mode"] == "poll"
         assert "Срок действия: 5 мин" in outcome.text
-        assert "кворум 4 из 4 участников с правом голоса" in outcome.text
+        assert "кворум" not in outcome.text.lower()
+        assert "побеждает сторона, набравшая больше голосов" in outcome.text
         assert "длительность голосования 10 мин" in outcome.text
-        assert "строгое большинство «За»" in outcome.text
         assert "оплата не списывалась" in outcome.text.lower()
         assert "возврат оплаты" not in outcome.text.lower()
         labels = [button["label"] for button in outcome.preview["buttons"]]

@@ -1432,21 +1432,24 @@ class ShopModerationIntake:
         self, *, chat_id: int, user_id: int, intent,
         duration_seconds: int | None, decision=None, session=None,
     ) -> tuple[vote_policy.VotePlan | None, dict[str, Any] | None, str]:
-        """Semantic plan + deterministic validation + frozen fixation record.
+        """Deterministic plan for a new quorum-free vote.
 
-        Returns ``(plan, policy_document, reason)``.  ``(None, None, "")`` is
-        the explicitly marked legacy path used only when the semantic planner
-        or the durable participation profile is not wired (isolated legacy
-        callers/tests); production intake always passes both.
+        New votes do not read ``ParticipationProfileService``, an electorate
+        snapshot, class bounds, reachability or notification policy.  The only
+        inputs are the already resolved typed intent/target, the server timer
+        configuration and the real bot rights needed for the poll + pin.  A
+        roster that is partial or unreadable cannot block publication: the
+        final decision uses the ballots actually cast (``_tally``).
+
+        Returns ``(plan, policy_document, reason)``.  A real typed reason is
+        still returned for genuine invariants (missing target/membership,
+        bot rights, invalid timer config).  The lifecycle legacy fallback
+        remains only for durable old rows, never for a new intake.
         """
-        # New votes no longer use an LLM vote-policy planner; only the
-        # canonical participation profile is required.  The isolated legacy
-        # path stays for callers without the profile service.
-        if self._profile_service is None:
-            return None, None, ""
         bot = getattr(self._service, "bot", None)
         if bot is None:
             return None, None, "policy_unavailable"
+        chat_decision = decision
         if intent is not None:
             capability = str(getattr(intent, "capability", "") or "")
             effect_seconds = getattr(intent, "duration_seconds", None)
@@ -1456,129 +1459,56 @@ class ShopModerationIntake:
                             if capability in (moderation.CAP_DELETE_MESSAGE,
                                               moderation.CAP_DELETE_NEW)
                             else "member")
-            target_present = bool(
-                target_user_id is not None
-                or getattr(intent, "target_message_id", None) is not None)
             initiator_is_owner = bool(
-                decision is not None and decision.initiator_is_owner)
+                chat_decision is not None
+                and chat_decision.initiator_is_owner)
         else:
             capability = "personality_change"
             effect_seconds = duration_seconds
             cadence = 1
             target_user_id = None
             target_scope = "chat"
-            target_present = True
             initiator_is_owner = bool(
-                decision is not None and decision.initiator_is_owner)
-        try:
-            profile = await self._profile_service.profile(
-                bot, chat_id=int(chat_id), initiator_user_id=int(user_id),
-                target_user_id=(int(target_user_id)
-                                if target_user_id is not None else None))
-        except Exception:      # noqa: BLE001 — no profile = fail closed
-            logger.warning("[shop-intake] participation profile failed | "
-                           "chat=%s", chat_id, exc_info=True)
-            await self._request_registry_refresh(chat_id)
-            return None, None, "electorate_unverified"
-        if getattr(profile, "eligible_voters", None) is None:
-            # Ask the existing synchroniser to refresh the canonical registry;
-            # only refuse when there is no count at all (fail closed, honest
-            # typed reason), never by inventing or lowering a quorum.
-            await self._request_registry_refresh(chat_id)
-            if getattr(profile, "participant_count", None) is None:
-                return None, None, "electorate_unverified"
-        if "membership_sources_inconsistent" in getattr(
-                profile, "unknown_reasons", ()):
-            # The live count and the stored full sync disagree.  The profile
-            # already discarded the stale confirmation; ask for a fresh sync
-            # so a later attempt can use a consistent full roster.
-            await self._request_registry_refresh(chat_id)
+                chat_decision is not None
+                and chat_decision.initiator_is_owner)
         rights = await self._bot_rights(chat_id)
         moment = int(self._now())
-        already_restricted = False
-        current_restriction: dict | None = None
         projected_total: int | None = None
-        existing_remaining: int | None = None
-        contributions = 0
         if intent is not None and target_user_id is not None:
-            decision, state, applicability = await moderation.assess_intent(
-                bot, self._db, chat_id=int(chat_id),
-                intent=intent.as_params(), now=moment)
+            interaction_decision, state, applicability = \
+                await moderation.assess_intent(
+                    bot, self._db, chat_id=int(chat_id),
+                    intent=intent.as_params(), now=moment)
             if applicability:
                 return None, None, applicability
-            current_restriction = moderation.restriction_snapshot(
-                state, capability)
             if capability in (moderation.CAP_MUTE, moderation.CAP_BAN,
                               moderation.CAP_UNMUTE, moderation.CAP_UNBAN):
                 affected = {moderation.CAP_UNMUTE: moderation.CAP_MUTE,
                             moderation.CAP_UNBAN: moderation.CAP_BAN}.get(
                                 capability, capability)
-                contributions = await moderation.contribution_count(
-                    self._db, chat_id=int(chat_id),
-                    user_id=int(target_user_id), capability=affected,
-                    state=state, now=moment)
                 current_until = None
                 if state is not None:
                     current_until = (state.mute_until
                                      if affected == moderation.CAP_MUTE
                                      else state.ban_until)
-                if current_until is not None:
-                    existing_remaining = max(0, int(current_until) - moment)
-                if decision is not None and decision.effective_until is not None:
+                if (interaction_decision is not None
+                        and interaction_decision.effective_until is not None):
                     projected_total = max(
-                        0, int(decision.effective_until) - moment)
+                        0, int(interaction_decision.effective_until) - moment)
         indefinite = bool(getattr(intent, "indefinite", False)) \
             if intent is not None else False
-        plan_input, input_reason = conditions.build_plan_input(
-            chat_id=int(chat_id), capability=capability,
-            duration_seconds=(int(effect_seconds)
-                              if effect_seconds is not None else None),
-            cadence=cadence, target_scope=target_scope,
-            target_user_id=target_user_id, target_present=target_present,
-            target_message_id=(getattr(intent, "target_message_id", None)
-                               if intent is not None else None),
-            initiator_user_id=int(user_id),
-            initiator_is_owner=initiator_is_owner, profile=profile,
-            bot_rights=rights, now=int(self._now()),
-            already_restricted=already_restricted,
-            indefinite=indefinite,
-            current_restriction=current_restriction,
-            projected_total_seconds=projected_total,
-            existing_remaining_seconds=existing_remaining,
-            contribution_count=contributions,
-            match_media=(str(getattr(intent, "match_media", "") or "")
-                         if intent is not None else ""),
-            schedule=(dict(getattr(intent, "schedule", None) or {})
-                      if intent is not None and getattr(
-                          intent, "schedule", None) else None),
-            effect_duration_seconds=(getattr(
-                intent, "effect_duration_seconds", None)
-                if intent is not None else None))
-        if plan_input is None:
-            return None, None, input_reason or "input_invalid"
-        bounds = vote_policy.resolve_class_bounds(plan_input)
-        consequence, class_issues = vote_policy.consequence_for_input(
-            plan_input, bounds=bounds)
-        if consequence is None or class_issues:
-            return None, None, (class_issues[0].code if class_issues
-                                else "capability_not_executable")
-        class_key = consequence.key
-        eligible = conditions.int_or_none(
-            (plan_input.get("roster") or {}).get("eligible_voters"))
-        # Owner contract: NEW votes have no quorum.  Reachability gates and
-        # model-chosen quorum never block publication.
-        required = 0
-        voter_upper = conditions.int_or_none(
-            (plan_input.get("roster") or {}).get("voter_upper_bound"))
-        participant_count = conditions.int_or_none(
-            (plan_input.get("roster") or {}).get("participant_count"))
-        mode = vote_policy.resolve_decision_mode(
-            plan_input, required=required, voter_upper_bound=voter_upper,
-            participant_count=participant_count)
-        if mode == vote_policy.DECISION_UNPUBLISHABLE or (
-                mode == vote_policy.DECISION_OWNER_DIRECT
-                and not initiator_is_owner):
-            return None, None, "unpublishable"
+        scoped_policy = await self._policy(int(chat_id))
+        # Microchat owner confirmation is the preserved, separately authorized
+        # bypass.  It applies only to the verified chat creator; every other
+        # new vote is an ordinary poll.  No quorum/reachability is consulted.
+        owner_confirmation = bool(
+            scoped_policy.microgroup_owner_confirmation
+            and chat_decision is not None
+            and chat_decision.microgroup
+            and chat_decision.owner_known
+            and initiator_is_owner)
+        mode = (vote_policy.DECISION_MICROGROUP if owner_confirmation
+                else vote_policy.DECISION_POLL)
         if mode == vote_policy.DECISION_POLL:
             # Owner contract: the pin is a required part of the published
             # poll, so the bot's real chat rights are proven BEFORE payment,
@@ -1590,78 +1520,81 @@ class ShopModerationIntake:
                 return None, None, "bot_cannot_poll"
             if rights.get("can_pin_messages") is not True:
                 return None, None, "bot_cannot_pin"
-        # Owner contract: NO LLM vote-policy planner for new votes.  The server
-        # fixes the decision (simple majority, no quorum/threshold), the voting
-        # timer (config resolver) and all control fields deterministically.
-        scoped_policy = await self._policy(int(chat_id))
         effect_for_timer = (projected_total
                             if projected_total is not None else effect_seconds)
-        try:
-            timer_seconds = votes.resolve_vote_timer(
-                scoped_policy, capability,
-                effect_seconds=effect_for_timer,
-                indefinite=bool(indefinite))
-        except votes.TimerConfigError:
+        if capability == "personality_change":
+            # Collective personality change uses the same subsystem and has
+            # no moderation-action timer row; the global configured poll
+            # duration is its deterministic server timer (not a class rule).
+            timer_seconds = int(scoped_policy.poll_seconds)
+        else:
+            try:
+                timer_seconds = votes.resolve_vote_timer(
+                    scoped_policy, capability,
+                    effect_seconds=effect_for_timer,
+                    indefinite=bool(indefinite))
+            except votes.TimerConfigError:
+                return None, None, "timer_config_invalid"
+        if int(timer_seconds) <= 0:
             return None, None, "timer_config_invalid"
-        impact = {"light_reversible": "low", "moderate": "moderate",
-                  "serious": "high", "severe_irreversible": "high"}.get(
-                      class_key, "moderate")
+        # ``VotePlan`` is the shared container used by the legacy builders;
+        # its adaptive fields are filled with fixed non-adaptive values here
+        # and are deliberately NOT frozen into the new document below.
         plan = vote_policy.VotePlan(
             urgency="normal",
-            impact=impact,
-            reversibility=consequence.reversibility,
+            impact="moderate",
+            reversibility="high",
             poll_duration_seconds=int(timer_seconds),
             quorum=0,
             approval_threshold=vote_policy.ApprovalThreshold(
                 1, 2, vote_policy.COMPARISON_STRICTLY_GREATER),
             minimum_open_seconds=0,
             early_completion=False,
-            notification_strategy=bounds[class_key].notification_minimum,
+            notification_strategy="none",
             pin_important=True,
             reminder_strategy="none",
             proposal_validity_seconds=0,
             rationale="",
         )
-        notification = conditions.notification_policy(
-            plan, class_key=class_key, eligible_voters=eligible)
-        document = conditions.build_policy_document(
-            plan=plan, class_key=class_key, intent={
-                "capability": capability,
-                "duration_seconds": (int(effect_seconds)
-                                     if effect_seconds is not None else None),
-                "cadence": cadence,
-                "match_media": (str(getattr(intent, "match_media", "") or "")
-                                if intent is not None else ""),
-                "schedule": (dict(getattr(intent, "schedule", None) or {})
-                             if intent is not None and getattr(
-                                 intent, "schedule", None) else None),
-                "effect_duration_seconds": (getattr(
-                    intent, "effect_duration_seconds", None)
-                    if intent is not None else None),
-                "target_user_id": target_user_id,
-                "target_username": (getattr(intent, "target_username", "")
-                                    if intent is not None else ""),
-                "target_label": (
-                    moderation.sanitize_target_label(
-                        getattr(intent, "target_label", ""))
-                    if intent is not None else ""),
-                "target_message_id": (getattr(intent, "target_message_id", None)
-                                      if intent is not None else None),
-                "target_scope": target_scope,
-            },
-            profile=profile, initiator_user_id=int(user_id),
-            revision=(int(session.revision) + 1 if session is not None else 1),
+        document = conditions.build_deterministic_document(
+            capability=capability,
+            duration_seconds=(int(effect_seconds)
+                              if effect_seconds is not None else None),
+            cadence=cadence,
+            target_scope=target_scope,
+            target_user_id=target_user_id,
+            target_username=(getattr(intent, "target_username", "")
+                             if intent is not None else ""),
+            target_label=(moderation.sanitize_target_label(
+                getattr(intent, "target_label", ""))
+                if intent is not None else ""),
+            target_message_id=(getattr(intent, "target_message_id", None)
+                               if intent is not None else None),
+            initiator_user_id=int(user_id),
+            # The deterministic condition hash must depend on the conditions,
+            # not on how many times the card was redrawn: a stale-confirm
+            # re-preview must keep the same policy_id.  The durable order/quote
+            # revision is stored separately on the vote row.
+            revision=1,
             decision_mode=mode,
+            poll_duration_seconds=int(timer_seconds),
+            indefinite=indefinite,
+            match_media=(str(getattr(intent, "match_media", "") or "")
+                         if intent is not None else ""),
+            schedule=(dict(getattr(intent, "schedule", None) or {})
+                      if intent is not None and getattr(
+                          intent, "schedule", None) else None),
+            effect_duration_seconds=(getattr(
+                intent, "effect_duration_seconds", None)
+                if intent is not None else None),
             planner_meta={
                 "mode": "server_deterministic",
                 "attempts": 0,
                 "repaired": False,
                 "fallback_used": False,
-                "class_key": class_key,
                 "issues": [],
-                "proposed": plan.as_dict(),
             },
-            notification=notification)
+        )
         return plan, document, ""
 
     async def _preview(self, *, session_id: str, user_id: int, chat_id: int,
@@ -2188,6 +2121,12 @@ class ShopModerationIntake:
                        eligible_voters: int | None,
                        poll_seconds: int,
                        approval_text: str = "строгое большинство «За»") -> str:
+        if int(effective_quorum) <= 0:
+            # Owner contract: a new vote has no quorum at all.  The preview
+            # states the actual rule instead of displaying a zero quorum.
+            return ("Решение: голосование; побеждает сторона, набравшая "
+                    "больше голосов; длительность голосования "
+                    f"{_human(poll_seconds)}.")
         if eligible_voters is None:
             quorum = (f"кворум {int(effective_quorum)} действительных "
                       "голосов")

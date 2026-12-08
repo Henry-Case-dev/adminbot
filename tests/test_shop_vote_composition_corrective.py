@@ -240,6 +240,8 @@ async def test_changed_target_survives_transient_retry_and_restart(tmp_path):
         original_transport = stack.session.make_request
 
         async def unavailable_count(bot, method, timeout=None):
+            # The new deterministic vote does not need the population count;
+            # an unavailable count must not block the edited preview.
             if type(method).__name__ == "GetChatMemberCount":
                 raise RuntimeError("isolated count source unavailable")
             return await original_transport(bot, method, timeout=timeout)
@@ -253,13 +255,13 @@ async def test_changed_target_survives_transient_retry_and_restart(tmp_path):
             user_id=BUYER, chat_id=CHAT, session_id=first.session_id,
             field="target", reply=moderation.ReplyTarget(
                 user_id=other, name=f"U{other}", message_id=78))
-        assert changed.retryable
+        assert changed.status == STATUS_PREVIEW, (
+            changed.status, changed.reason, changed.text)
         stored = stack.vote_store.session(first.session_id)
         assert stored.intent["target_user_id"] == other
         assert stored.intent["params"]["target_user_id"] == other
         assert stored.intent["addressee"]["user_id"] == other
-        assert not stored.preview
-        assert not stored.intent.get("vote_policy")
+        assert stored.preview
         # The old card fingerprint is obsolete: it must not confirm the new
         # effective target unseen, and it must not create an order/invoice.
         stale = await service.confirm(
@@ -583,7 +585,10 @@ async def test_empty_directory_trusted_live_admins_stay_available(tmp_path):
         await stack.close()
     assert reason == ""
     assert plan is not None and document is not None
-    assert document["electorate"]["confirmed_people"] >= 5
+    # New votes carry no electorate snapshot: the live admin directory is
+    # still used for target verification, not for a quorum.
+    assert "electorate" not in document
+    assert document["quorum"] == 0
 
 
 @pytest.mark.asyncio
@@ -670,7 +675,8 @@ async def test_sufficient_live_humans_can_vote_despite_stale_full(tmp_path):
         await stack.close()
     assert reason == ""
     assert plan is not None and document is not None
-    assert document["electorate"]["confirmed_people"] >= 5
+    assert "electorate" not in document
+    assert document["quorum"] == 0
 
 
 # ── rev110: request-role freshness follows the SAME source rule ────────────

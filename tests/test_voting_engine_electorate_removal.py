@@ -1,0 +1,340 @@
+"""LP-VOTING-ENGINE-01 rev113 - quorum-feeless new votes own no electorate.
+
+New votes are planned and finalized from the typed action, the server timer
+and the valid ballots actually cast.  ``ParticipationProfileService``, a
+partial/unknown roster and ``count_eligible_voters`` are not part of the new
+path; frozen legacy documents keep their historical quorum/threshold.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import replace
+
+import pytest
+
+from services import shop_moderation_intent as moderation
+from services import shop_vote_conditions as conditions
+from services import shop_vote_policy as policy
+from services import shop_votes as votes
+from services.shop_catalog import ProductKey
+from services.shop_moderation_intake import ShopModerationIntake
+from tests.support import vote_simulation as sim
+
+CHAT = sim.DEFAULT_CHAT
+BUYER = sim.DEFAULT_BUYER
+OWNER = sim.DEFAULT_OWNER
+TARGET = sim.DEFAULT_TARGET
+BOT_ID = sim.BOT_ID
+
+
+def _intent(capability: str = "mute", *, duration: int | None = 600):
+    return moderation.IntentDraft(
+        capability=capability, target_user_id=TARGET,
+        target_label=f"U{TARGET}", target_username=f"u{TARGET}",
+        target_message_id=None, duration_seconds=duration, cadence=1,
+        reason="", proposal_text=f"Действие {capability} для U{TARGET}")
+
+
+def _intake(stack, *, profile=None):
+    intake = ShopModerationIntake(
+        store=stack.vote_store, service=stack.service, llm=None,
+        db=stack.db, now_fn=lambda: stack.clock["now"])
+    if profile is not None:
+        intake._profile_service = profile
+    return intake
+
+
+def _members(*extra: int) -> dict:
+    members = {TARGET: "member", BUYER: "member"}
+    for user_id in extra:
+        members[int(user_id)] = "member"
+    return members
+
+
+async def _stack(tmp_path, *, members=None, member_count: int = 8):
+    return await sim.build_stack(
+        tmp_path, price=0, member_count=member_count,
+        members=members or _members(11, 12, 13, 14), owner_id=OWNER)
+
+
+async def _plan(stack, *, intake=None, capability="mute", duration=600,
+                user_id=BUYER):
+    intake = intake or _intake(stack)
+    decision = await moderation.inspect_chat_decision(
+        stack.bot, chat_id=CHAT, initiator_user_id=int(user_id))
+    return await intake._plan_vote(
+        chat_id=CHAT, user_id=int(user_id),
+        intent=_intent(capability, duration=duration),
+        duration_seconds=duration, decision=decision)
+
+
+async def _publish(stack, document, *, duration=600):
+    order = await sim.purchase(
+        stack, ProductKey.MODERATION, price=0, duration_seconds=duration,
+        target=sim.moderation_target(duration_seconds=duration),
+        vote_policy=document)
+    await sim.publish_via_worker(stack)
+    return order, sim.latest_vote(stack, order.order_id)
+
+
+def _ballot(vote_id: str, user_id: int, option: int, *, updated_at: int):
+    return votes.Ballot(
+        vote_id=str(vote_id), user_id=int(user_id),
+        option_ids=(int(option),), update_order=1,
+        updated_at=int(updated_at))
+
+
+class _ExplodingProfile:
+    def __init__(self):
+        self.calls = 0
+
+    async def profile(self, *args, **kwargs):
+        self.calls += 1
+        raise RuntimeError("roster source unavailable")
+
+
+# ── planning ───────────────────────────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_new_vote_plans_and_publishes_without_profile_service(tmp_path):
+    stack = await _stack(tmp_path)
+    try:
+        intake = _intake(stack)
+        intake._profile_service = None
+        plan, document, reason = await _plan(stack, intake=intake)
+        assert reason == ""
+        assert plan is not None and document is not None
+        assert conditions.verify_policy(document)
+        assert document["decision_mode"] == policy.DECISION_POLL
+        assert document["quorum"] == 0
+        assert document["required_quorum"] == 0
+        assert document["approval"]["comparison"] == "strictly_greater"
+
+        _order, vote = await _publish(stack, document)
+        assert vote.state == votes.VOTE_OPEN
+        assert vote.poll_id
+        assert vote.policy_schema_version == 60
+        assert (CHAT, vote.message_id) in stack.session.pinned
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_profile_read_failure_does_not_block_a_new_vote(tmp_path):
+    stack = await _stack(tmp_path)
+    try:
+        profile = _ExplodingProfile()
+        intake = _intake(stack, profile=profile)
+        plan, document, reason = await _plan(stack, intake=intake)
+        assert reason == ""
+        assert plan is not None and document is not None
+        assert profile.calls == 0
+        assert "electorate" not in document
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_partial_roster_does_not_change_new_vote_plan(tmp_path):
+    stack = await _stack(tmp_path, member_count=5001)
+    try:
+        intake = _intake(stack)
+        # A partial/unknown roster object is irrelevant to the new plan.
+        partial = type("Partial", (), {
+            "eligible_voters": None, "participant_count": None,
+            "confirmed_people": 1, "roster_quality": "partial",
+            "unknown_reasons": ("membership_sources_inconsistent",),
+            "eligible_source": "unknown"})()
+        intake._profile_service = partial
+        plan, document, reason = await _plan(stack, intake=intake)
+        assert reason == ""
+        assert document["quorum"] == 0
+        assert "electorate" not in document
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_new_document_has_no_adaptive_fields(tmp_path):
+    stack = await _stack(tmp_path)
+    try:
+        _plan_obj, document, reason = await _plan(stack)
+        assert reason == ""
+        for banned in ("consequence", "electorate", "notification",
+                       "participation_snapshot"):
+            assert banned not in document
+        encoded = json.dumps(document, sort_keys=True)
+        for banned in ("notification_strategy", "recently_active",
+                       "known_members", "broad_chat", "class_key"):
+            assert banned not in encoded
+    finally:
+        await stack.close()
+
+
+# ── tally ──────────────────────────────────────────────────────────────────
+async def _new_vote_row(stack):
+    _plan_obj, document, reason = await _plan(stack)
+    assert reason == ""
+    _order, vote = await _publish(stack, document)
+    return vote
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("yes,no,approved,reason_code", [
+    (1, 0, True, ""),
+    (0, 1, False, "vote_not_passed"),
+    (1, 1, False, "tie"),
+    (0, 0, False, "no_votes"),
+    (2, 1, True, ""),
+    (1, 2, False, "vote_not_passed"),
+])
+async def test_new_tally_uses_only_valid_ballots_and_never_recounts(
+        tmp_path, monkeypatch, yes, no, approved, reason_code):
+    stack = await _stack(tmp_path, members=_members(11, 12, 13, 14, 15))
+    try:
+        vote = await _new_vote_row(stack)
+        calls = {"n": 0}
+
+        async def forbidden(*args, **kwargs):
+            calls["n"] += 1
+            raise AssertionError("count_eligible_voters must not run")
+
+        monkeypatch.setattr(
+            "services.shop_moderation_intent.count_eligible_voters", forbidden)
+        ballots = []
+        for index in range(yes):
+            ballots.append(_ballot(vote.vote_id, 11 + index,
+                                   votes.OPTION_YES,
+                                   updated_at=int(stack.clock["now"])))
+        for index in range(no):
+            ballots.append(_ballot(vote.vote_id, 15 - index,
+                                   votes.OPTION_NO,
+                                   updated_at=int(stack.clock["now"])))
+        tally, tally_reason = await stack.lifecycle._tally(vote, ballots)
+        assert calls["n"] == 0
+        assert tally["yes"] == yes and tally["no"] == no
+        assert tally["approved"] is approved
+        assert tally_reason == reason_code
+        assert tally["quorum"] == 0 and tally["configured_quorum"] == 0
+        assert tally["eligible_voters"] is None
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_new_tally_excludes_bots_and_nonmembers(tmp_path):
+    stack = await _stack(tmp_path, members=_members(11, 12, 13))
+    try:
+        vote = await _new_vote_row(stack)
+        now = int(stack.clock["now"])
+        ballots = [
+            _ballot(vote.vote_id, 11, votes.OPTION_YES, updated_at=now),
+            _ballot(vote.vote_id, BOT_ID, votes.OPTION_YES, updated_at=now),
+            _ballot(vote.vote_id, 99, votes.OPTION_YES, updated_at=now),
+        ]
+        tally, reason = await stack.lifecycle._tally(vote, ballots)
+        assert reason == ""
+        assert tally["yes"] == 1 and tally["no"] == 0
+        assert tally["eligible"] == 1
+        assert tally["approved"] is True
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_new_tally_membership_failure_is_typed(tmp_path):
+    stack = await _stack(tmp_path, members=_members(11, 12))
+    try:
+        vote = await _new_vote_row(stack)
+        stack.session.fail_membership_for.add(11)
+        tally, reason = await stack.lifecycle._tally(
+            vote, [_ballot(vote.vote_id, 11, votes.OPTION_YES,
+                           updated_at=int(stack.clock["now"]))])
+        assert tally == {}
+        assert reason == "membership_unverified"
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_new_vote_still_excludes_a_late_ballot(tmp_path):
+    stack = await _stack(tmp_path, members=_members(11, 12))
+    try:
+        vote = await _new_vote_row(stack)
+        # Inside the declared period (exactly at closes_at is still inside).
+        stack.advance(int(vote.closes_at) - int(vote.opens_at))
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        stack.advance(1)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
+        stack.session.stop_poll_raises = True
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_EXECUTED
+        assert fresh.result["yes"] == 1 and fresh.result["no"] == 0
+        assert fresh.result["late_excluded"] == 1
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_new_plan_still_rejects_a_nonmember_target(tmp_path):
+    stack = await _stack(tmp_path, members={
+        TARGET: "left", BUYER: "member", 11: "member"})
+    try:
+        plan, document, reason = await _plan(stack)
+        assert plan is None and document is None
+        assert reason in ("target_not_member", "membership_unverified")
+    finally:
+        await stack.close()
+
+
+# ── frozen legacy compatibility ────────────────────────────────────────────
+def _legacy_document(*, quorum: int = 3) -> dict:
+    plan = policy.class_defaults(
+        policy.CLASS_MODERATE, eligible_voters=5, urgency="normal")
+    assert plan is not None
+    plan = replace(
+        plan, poll_duration_seconds=30, minimum_open_seconds=5,
+        proposal_validity_seconds=300, quorum=int(quorum))
+    return conditions.build_policy_document(
+        plan=plan, class_key=policy.CLASS_MODERATE,
+        intent={
+            "capability": "mute", "duration_seconds": 600,
+            "target_user_id": TARGET, "target_username": f"u{TARGET}",
+            "target_label": f"U{TARGET}", "target_message_id": None,
+            "target_scope": "member",
+        },
+        profile={"eligible_voters": 5, "confirmed_people": 5,
+                 "participant_count": 6, "roster_quality": "complete"},
+        initiator_user_id=BUYER, revision=1,
+        decision_mode=policy.DECISION_POLL)
+
+
+@pytest.mark.asyncio
+async def test_frozen_legacy_quorum_document_still_tallies_identically(
+        tmp_path):
+    stack = await _stack(tmp_path, members=_members(11, 12, 13))
+    try:
+        document = _legacy_document(quorum=3)
+        _order, vote = await _publish(stack, document)
+        now = int(stack.clock["now"])
+        # One valid yes is below the frozen quorum: legacy result is not
+        # approved even though the new contract would approve it.
+        tally, reason = await stack.lifecycle._tally(
+            vote, [_ballot(vote.vote_id, 11, votes.OPTION_YES,
+                           updated_at=now)])
+        assert reason == "quorum_short"
+        assert tally["approved"] is False
+        assert tally["quorum"] == 3
+        assert tally["configured_quorum"] == 3
+        # Meeting the frozen quorum and threshold keeps the old approval.
+        tally2, reason2 = await stack.lifecycle._tally(
+            vote, [
+                _ballot(vote.vote_id, 11, votes.OPTION_YES, updated_at=now),
+                _ballot(vote.vote_id, 12, votes.OPTION_YES, updated_at=now),
+                _ballot(vote.vote_id, 13, votes.OPTION_YES, updated_at=now),
+            ])
+        assert reason2 == ""
+        assert tally2["approved"] is True
+        assert tally2["quorum"] == 3
+    finally:
+        await stack.close()

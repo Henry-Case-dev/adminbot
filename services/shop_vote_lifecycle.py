@@ -1295,8 +1295,7 @@ class ShopVoteLifecycle:
             elif ballot.choice == OPTION_NO:
                 no += 1
         valid = yes + no
-        eligible_voters = await moderation.count_eligible_voters(
-            self._bot, chat_id=int(vote.chat_id))
+        eligible_voters: int | None = None
         if document is not None:
             # Frozen v60 conditions never move after publication and never use
             # floating point/rounding.
@@ -1305,6 +1304,8 @@ class ShopVoteLifecycle:
             if effective <= 0:
                 # New-contract quorum-free poll: the sole decision rule is the
                 # deterministic server majority (no threshold, no quorum).
+                # The population is never recounted here; the frozen document
+                # and the valid ballots are the only facts that decide.
                 outcome = conditions.decide_outcome(yes, no)
                 approved = outcome == conditions.OUTCOME_APPROVED
                 quorum_met = True
@@ -1316,9 +1317,14 @@ class ShopVoteLifecycle:
                     tally_reason = "tie"
                 else:
                     tally_reason = "vote_not_passed"
+                frozen = (frozen_eligible
+                          if isinstance(frozen_eligible, int) else None)
             else:
                 # Legacy frozen row (created before the deterministic contract):
-                # honour its agreed quorum/threshold unchanged.
+                # honour its agreed quorum/threshold unchanged.  Its live
+                # electorate read is the historical fallback, not a new rule.
+                eligible_voters = await moderation.count_eligible_voters(
+                    self._bot, chat_id=int(vote.chat_id))
                 quorum_met = valid >= effective
                 threshold_met = conditions.approval_holds(
                     frozen_threshold, yes, no)
@@ -1331,10 +1337,13 @@ class ShopVoteLifecycle:
                     tally_reason = "tie"
                 else:
                     tally_reason = "vote_not_passed"
-            frozen = frozen_eligible if isinstance(frozen_eligible, int) else (
-                eligible_voters)
+                frozen = (frozen_eligible
+                          if isinstance(frozen_eligible, int)
+                          else eligible_voters)
         else:
             # Explicit legacy fallback (no fixation record).
+            eligible_voters = await moderation.count_eligible_voters(
+                self._bot, chat_id=int(vote.chat_id))
             effective, quorum_source = resolve_quorum(
                 legacy.quorum, eligible_voters,
                 adaptive=legacy.adaptive_quorum)
