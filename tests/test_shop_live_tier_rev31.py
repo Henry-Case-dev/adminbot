@@ -7,12 +7,15 @@ owner checkout still printed owner-privilege copy.
 """
 from __future__ import annotations
 
-from datetime import timedelta
+import asyncio
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
 
 from handlers import shop_panel as panel_handler
+from services import shop_panel as panel
+from services.shop_catalog import ProductKey
 from services.shop_panel_store import PANEL_TIER_WAIT_STAGE
 from tests.test_moderation_interaction_live_01 import _payload
 from tests.test_shop_interface_lifecycle_rev8 import (
@@ -30,6 +33,17 @@ from tests.test_shop_panel import (
     make_intake,
     settings_values,
 )
+
+
+@pytest.fixture(autouse=True)
+def _isolate_panel_wakes():
+    panel_handler._panel_service = None
+    panel_handler._sessions = panel.SessionStore()
+    panel_handler.reset_shop_panel_state()
+    yield
+    panel_handler._sessions = panel.SessionStore()
+    panel_handler.reset_shop_panel_state()
+    panel_handler._panel_service = None
 
 
 def _four_tier_values():
@@ -114,7 +128,7 @@ async def test_warning_deadline_starts_after_delivery_and_survives_restart(
     # The timer itself is a production wake-up; this test drives the existing
     # sweep deterministically and asserts the durable deadline.
     monkeypatch.setattr(panel_handler, "_schedule_tier_wait_wake",
-                        lambda deadline: None, raising=False)
+                        lambda *args: None, raising=False)
     stack = _stack(_four_tier_values())
     clock = [NOW]
     store = _durable(stack, tmp_path, clock)
@@ -160,6 +174,232 @@ async def test_warning_deadline_starts_after_delivery_and_survives_restart(
             assert stack.store.list_by_user(BUYER)
         finally:
             restarted.close()
+    finally:
+        if getattr(stack, "intake_store", None) is not None:
+            stack.intake_store.close()
+
+
+async def _open_warning(tmp_path, *, message_id=950, fail_send=False):
+    stack = _stack(_four_tier_values())
+    clock = [NOW]
+    store = _durable(stack, tmp_path, clock)
+    intake = make_intake(stack, payload=_payload("mute", 7200))
+    if fail_send:
+        stack.bot.fail_send_count = 2
+    message = _target_message(bot=stack.bot, message_id=message_id)
+    await panel_handler.execute_service_request(
+        _plan("moderation", description="замуть Лёху на 2 часа",
+              duration_seconds=7200), message)
+    session = store.get(CHAT, BUYER)
+    return stack, clock, store, intake, session
+
+
+@pytest.mark.asyncio
+async def test_timeout_winner_rejects_stale_warning_callback(tmp_path):
+    stack, clock, store, intake, session = await _open_warning(tmp_path)
+    try:
+        assert session is not None and session.stage == PANEL_TIER_WAIT_STAGE
+        stale = _sent_button(stack.bot, "6 часов")
+        assert stale and stale.endswith(":h6")
+        # The timeout CAS wins first and freezes the durable choice.
+        resolved = store.resolve_tier_wait(
+            session.token, NOW, tier_id="h1", duration_seconds=3600)
+        assert resolved is not None and resolved.stage == "tier_resolving"
+
+        callback = FakeCallback(stale, bot=stack.bot)
+        await panel_handler.shop_panel_callback(callback)
+        assert callback.answers and callback.answers[-1]["show_alert"] is True
+        frozen = store.by_token_any(session.token)
+        assert frozen.stage == "tier_resolving"
+        assert frozen.duration_seconds == 3600
+        assert frozen.tier_id == "h1"
+        assert stack.store.list_by_user(BUYER) == []
+    finally:
+        store.close()
+        if getattr(stack, "intake_store", None) is not None:
+            stack.intake_store.close()
+
+
+@pytest.mark.asyncio
+async def test_cancel_and_stale_warning_callback_cannot_resurrect(tmp_path):
+    stack, clock, store, intake, session = await _open_warning(
+        tmp_path, message_id=951)
+    try:
+        stale = _sent_button(stack.bot, "6 часов")
+        assert stale and stale.endswith(":h6")
+        cancel = FakeCallback(f"sp:x:{session.token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(cancel)
+        assert store.get(CHAT, BUYER) is None
+        assert stack.intake.latest_open_session(
+            user_id=BUYER, chat_id=CHAT,
+            product_key=ProductKey.MODERATION.value) is None
+
+        callback = FakeCallback(stale, bot=stack.bot)
+        await panel_handler.shop_panel_callback(callback)
+        assert callback.answers
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        store.close()
+        if getattr(stack, "intake_store", None) is not None:
+            stack.intake_store.close()
+
+
+@pytest.mark.asyncio
+async def test_manual_tier_choice_retires_pending_wake(tmp_path):
+    stack, clock, store, intake, session = await _open_warning(
+        tmp_path, message_id=957)
+    try:
+        token = session.token
+        handle = panel_handler._TIER_WAIT_WAKE_HANDLES[token]
+        offered = _sent_button(stack.bot, "6 часов")
+        assert offered and offered.endswith(":h6")
+        callback = FakeCallback(offered, bot=stack.bot)
+        await panel_handler.shop_panel_callback(callback)
+        assert not callback.answers or not callback.answers[-1]["show_alert"]
+        current = store.get(CHAT, BUYER)
+        assert current is not None and current.stage == "intake_preview"
+        assert int(current.duration_seconds or 0) == 6 * 3600
+        assert token not in panel_handler._TIER_WAIT_WAKE_HANDLES
+        assert handle.cancelled()
+        # Manual choice stops at the normal preview; it never auto-charges.
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        store.close()
+        if getattr(stack, "intake_store", None) is not None:
+            stack.intake_store.close()
+
+
+@pytest.mark.asyncio
+async def test_timeout_then_stale_callback_cannot_create_second_poll(tmp_path):
+    stack, clock, store, intake, session = await _open_warning(
+        tmp_path, message_id=952)
+    try:
+        stale = _sent_button(stack.bot, "6 часов")
+        deadline = int(session.tier_wait["deadline_epoch"])
+        clock[0] = datetime.fromtimestamp(deadline, timezone.utc)
+        result = await panel_handler.sweep_shop_windows(now=clock[0])
+        assert result["tiers"] == 1
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        invoices = list(stack.bot.invoices)
+
+        callback = FakeCallback(stale, bot=stack.bot)
+        await panel_handler.shop_panel_callback(callback)
+        assert callback.answers and callback.answers[-1]["show_alert"] is True
+        assert len(stack.store.list_by_user(BUYER)) == 1
+        assert stack.bot.invoices == invoices
+    finally:
+        store.close()
+        if getattr(stack, "intake_store", None) is not None:
+            stack.intake_store.close()
+
+
+@pytest.mark.asyncio
+async def test_actual_wake_handle_runs_once(tmp_path):
+    stack, clock, store, intake, session = await _open_warning(
+        tmp_path, message_id=953)
+    try:
+        token = session.token
+        assert token in panel_handler._TIER_WAIT_WAKE_HANDLES
+        handle = panel_handler._TIER_WAIT_WAKE_HANDLES[token]
+        clock[0] = datetime.fromtimestamp(
+            int(session.tier_wait["deadline_epoch"]), timezone.utc)
+        assert not handle.cancelled()
+
+        # Controlled invocation of the actual scheduled callback; the created
+        # task feeds the real sweep, not a direct test-only sweep call.
+        handle._run()
+        for _ in range(100):
+            if stack.store.list_by_user(BUYER):
+                break
+            await asyncio.sleep(0.01)
+        assert token not in panel_handler._TIER_WAIT_WAKE_HANDLES
+        assert len(stack.store.list_by_user(BUYER)) == 1
+        # A consumed one-shot cannot start a second sweep even if invoked
+        # again directly: it no longer owns the token.
+        handle._run()
+        for _ in range(3):
+            await asyncio.sleep(0.01)
+        assert len(stack.store.list_by_user(BUYER)) == 1
+    finally:
+        store.close()
+        if getattr(stack, "intake_store", None) is not None:
+            stack.intake_store.close()
+
+
+@pytest.mark.asyncio
+async def test_failed_delivery_does_not_arm_wake(tmp_path):
+    stack, clock, store, intake, session = await _open_warning(
+        tmp_path, message_id=954, fail_send=True)
+    try:
+        waiting = store.peek(CHAT, BUYER)
+        assert waiting is not None
+        assert waiting.stage == PANEL_TIER_WAIT_STAGE
+        assert waiting.tier_wait["warned"] is False
+        assert waiting.token not in panel_handler._TIER_WAIT_WAKE_HANDLES
+    finally:
+        store.close()
+        if getattr(stack, "intake_store", None) is not None:
+            stack.intake_store.close()
+
+
+@pytest.mark.asyncio
+async def test_repeated_setup_dedupes_and_cancel_retires_wake(tmp_path):
+    stack, clock, store, intake, session = await _open_warning(
+        tmp_path, message_id=955)
+    try:
+        token = session.token
+        first = panel_handler._TIER_WAIT_WAKE_HANDLES[token]
+        panel_handler.setup_shop_panel(stack.service, store=store)
+        second = panel_handler._TIER_WAIT_WAKE_HANDLES[token]
+        assert first.cancelled()
+        assert second is not first
+        assert sum(1 for key in panel_handler._TIER_WAIT_WAKE_HANDLES
+                   if key == token) == 1
+        # A superseded handle must not consume or retire the replacement.
+        first._run()
+        assert panel_handler._TIER_WAIT_WAKE_HANDLES.get(token) is second
+        assert not second.cancelled()
+
+        await panel_handler.shop_panel_callback(
+            FakeCallback(f"sp:x:{token}", bot=stack.bot))
+        assert token not in panel_handler._TIER_WAIT_WAKE_HANDLES
+        assert second.cancelled()
+        clock[0] = datetime.fromtimestamp(
+            int(session.tier_wait["deadline_epoch"]), timezone.utc)
+        second._run()
+        for _ in range(4):
+            await asyncio.sleep(0)
+        assert stack.store.list_by_user(BUYER) == []
+    finally:
+        store.close()
+        if getattr(stack, "intake_store", None) is not None:
+            stack.intake_store.close()
+
+
+@pytest.mark.asyncio
+async def test_sqlite_reopen_rearms_same_deadline(tmp_path):
+    stack, clock, store, intake, session = await _open_warning(
+        tmp_path, message_id=956)
+    token = session.token
+    deadline = int(session.tier_wait["deadline_epoch"])
+    try:
+        store.close()
+        reopened = _durable(stack, tmp_path, clock)
+        try:
+            pending = reopened.by_token_any(token)
+            assert pending is not None
+            assert int(pending.tier_wait["deadline_epoch"]) == deadline
+            assert token in panel_handler._TIER_WAIT_WAKE_HANDLES
+            handle = panel_handler._TIER_WAIT_WAKE_HANDLES[token]
+            assert not handle.cancelled()
+            # Re-armed for the persisted deadline, not an immediate sweep.
+            remaining = handle.when() - asyncio.get_running_loop().time()
+            assert 0 < remaining <= 31, remaining
+        finally:
+            reopened.close()
     finally:
         if getattr(stack, "intake_store", None) is not None:
             stack.intake_store.close()

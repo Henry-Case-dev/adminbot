@@ -1,0 +1,6 @@
+node --check web/app.js
+JS ok
+py_compile handlers/shop_panel.py services/shop_panel.py services/shop_panel_store.py
+PY ok
+git diff --check
+diff ok

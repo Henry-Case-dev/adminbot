@@ -229,6 +229,7 @@ def setup_shop_panel(service: ShopPaymentService,
     """
     global _panel_service, _sessions, _natural_llm
     _panel_service = service
+    _cancel_all_tier_wait_wakes()
     _sessions = store if store is not None else panel.SessionStore()
     provider = getattr(_sessions, "set_window_ttl_provider", None)
     if callable(provider):
@@ -244,6 +245,7 @@ def setup_shop_panel(service: ShopPaymentService,
                 epoch = wait.get("deadline_epoch")
                 if epoch:
                     _schedule_tier_wait_wake(
+                        waiting.token,
                         datetime.fromtimestamp(int(epoch), timezone.utc))
         except Exception:      # noqa: BLE001 — startup stays usable
             logger.info("[shop-panel] tier wait re-arm skipped", exc_info=True)
@@ -256,6 +258,7 @@ def get_shop_panel_service() -> ShopPaymentService | None:
 def reset_shop_panel_state() -> None:
     """Тестовый/сервисный сброс короткоживущих сессий и поверхностей."""
     global _natural_llm
+    _cancel_all_tier_wait_wakes()
     _sessions.clear()
     _ACTIVE_SURFACES.clear()
     _natural_llm = None
@@ -1254,6 +1257,7 @@ async def execute_service_request(plan, message) -> bool:
                 await _reply_intake_failure(message, exc)
                 return True
             if resolved is not None:
+                _cancel_tier_wait_wake(resolved.token)
                 await _continue_tier_wait(
                     message, service, resolved, manual=True)
                 return True
@@ -1294,6 +1298,7 @@ async def execute_service_request(plan, message) -> bool:
             await _reply_intake_failure(message, exc)
             return True
         if resolved is not None:
+            _cancel_tier_wait_wake(resolved.token)
             await _continue_tier_wait(
                 message, service, resolved, manual=True)
             return True
@@ -1603,7 +1608,7 @@ async def _begin_tier_wait(target, session: panel.PanelSession, offers, *,
             "deadline_epoch": int(deadline.timestamp()),
         }
         await _sessions.run_async("save", session)
-        _schedule_tier_wait_wake(deadline)
+        _schedule_tier_wait_wake(session.token, deadline)
     return rendered
 
 
@@ -2011,7 +2016,7 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
             "deadline_epoch": int(deadline.timestamp()),
         }
         await _sessions.run_async("save", session)
-        _schedule_tier_wait_wake(deadline)
+        _schedule_tier_wait_wake(session.token, deadline)
     return _delivery_outcome(session, ok)
 
 
@@ -2229,6 +2234,13 @@ async def _handle_intake_edit_duration(callback, user_id: int, chat_id: int,
         await _answer(callback, "Оформление устарело. Откройте /shop заново.",
                       alert=True)
         return
+    if session.stage == PANEL_TIER_RESOLVING_STAGE:
+        # A timeout/manual CAS that already moved the durable state to
+        # ``tier_resolving`` owns the transition; its old warning buttons must
+        # never fall through to intake.edit_field and overwrite the winner.
+        await _answer(callback, "Срок уже выбран. Проверьте новое окно.",
+                      alert=True)
+        return
     if session.stage == PANEL_TIER_WAIT_STAGE:
         # Intake warnings are target/action-scoped: revalidating them through
         # the product-level panel offers loses the target and rejects an
@@ -2246,9 +2258,14 @@ async def _handle_intake_edit_duration(callback, user_id: int, chat_id: int,
             await _answer(callback, "Срок уже выбран. Проверьте новое окно.",
                           alert=True)
             return
+        _cancel_tier_wait_wake(resolved.token)
         await _continue_tier_wait(
             callback, get_shop_panel_service(), resolved, manual=True)
         await _answer(callback)
+        return
+    if session.stage in ("cancelled", "done"):
+        await _answer(callback, "Срок уже выбран. Проверьте новое окно.",
+                      alert=True)
         return
     intake = _get_intake()
     if intake is None or not session.intake_session_id:
@@ -2582,6 +2599,7 @@ async def _handle_intake_cancel(callback, user_id: int, chat_id: int,
             await _answer(callback, "Срок уже выбран. Проверьте новое окно.",
                           alert=True)
             return
+        _cancel_tier_wait_wake(cancelled.token)
         await _discard_session_window(callback.bot, cancelled,
                                       panel.cancelled_session_view())
         await _answer(callback)
@@ -3167,6 +3185,7 @@ async def _handle_tier_wait(callback, service, user_id: int, chat_id: int,
         await _answer(callback, "Срок уже выбран. Проверьте новое окно.",
                       alert=True)
         return
+    _cancel_tier_wait_wake(resolved.token)
     await _continue_tier_wait(callback, service, resolved, manual=True)
     await _answer(callback)
 
@@ -3260,6 +3279,7 @@ async def _handle_cancel_session(callback, user_id: int, chat_id: int,
             await _answer(callback, "Срок уже выбран. Проверьте новое окно.",
                           alert=True)
             return
+        _cancel_tier_wait_wake(cancelled.token)
         await _discard_session_window(callback.bot, cancelled,
                                       panel.cancelled_session_view())
         await _answer(callback)
@@ -3404,7 +3424,7 @@ async def _handle_recover(callback, service, user_id: int, chat_id: int,
                 "deadline_epoch": int(deadline.timestamp()),
             }
             await _sessions.run_async("save", session)
-            _schedule_tier_wait_wake(deadline)
+            _schedule_tier_wait_wake(session.token, deadline)
         await _answer(callback, "Продолжаем оформление." if ok else None,
                       alert=not ok)
         return
@@ -4687,28 +4707,59 @@ def _defer_remaining_windows(defer, sessions, start: int, moment: datetime,
             result["deferred"] += 1
 
 
-def _schedule_tier_wait_wake(deadline: datetime) -> None:
+#: One retained one-shot handle per warning token.  It is lifecycle state of
+#: the existing panel, not a scheduler/registry: repeated setup/recover of the
+#: same durable wait retires the old handle before arming the new one.
+_TIER_WAIT_WAKE_HANDLES: dict[str, asyncio.TimerHandle] = {}
+
+
+def _cancel_tier_wait_wake(token: str | None) -> None:
+    handle = _TIER_WAIT_WAKE_HANDLES.pop(str(token or ""), None)
+    if handle is not None and not handle.cancelled():
+        handle.cancel()
+
+
+def _cancel_all_tier_wait_wakes() -> None:
+    for token in tuple(_TIER_WAIT_WAKE_HANDLES):
+        _cancel_tier_wait_wake(token)
+
+
+def _schedule_tier_wait_wake(token: str | None,
+                             deadline: datetime) -> None:
     """Wake the existing sweep at the durable warning deadline.
 
     The long shop maintenance cycle is too coarse for the promised 30-second
-    editable window.  This is a one-shot wake-up on the running loop, not a
-    new scheduler or registry; the durable deadline remains the authority and
-    a lost process restart is still picked up by the normal sweep.
+    editable window.  This is one retained one-shot handle on the running
+    loop, not a new scheduler; the durable deadline remains the authority.
+    Rescheduling the same token replaces its handle, so repeated setup or
+    recovery cannot multiply wake-ups.  Cancellation/manual/timeout retire it.
     """
+    key = str(token or "")
+    if not key:
+        return
+    _cancel_tier_wait_wake(key)
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:
         return
     delay = max(0.0, (deadline - _store_now()).total_seconds())
+    handle: asyncio.TimerHandle | None = None
 
     def _fire() -> None:
+        # Only the handle currently owning this token may consume the wake or
+        # start a sweep.  A superseded one-shot that somehow still runs (test
+        # or loop edge) must never retire the replacement.
+        if _TIER_WAIT_WAKE_HANDLES.get(key) is not handle:
+            return
+        _TIER_WAIT_WAKE_HANDLES.pop(key, None)
         try:
             loop.create_task(sweep_shop_windows(now=_store_now()))
         except Exception:      # noqa: BLE001 — maintenance stays alive
             logger.info("[shop-panel] tier wait wake failed", exc_info=True)
 
     try:
-        loop.call_later(delay, _fire)
+        handle = loop.call_later(delay, _fire)
+        _TIER_WAIT_WAKE_HANDLES[key] = handle
     except Exception:      # noqa: BLE001 — loop closing/binding
         logger.info("[shop-panel] tier wait wake skipped", exc_info=True)
 
@@ -4742,6 +4793,7 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             resolved = tier_resolver(waiting.token, moment)
             if resolved is None:
                 continue
+            _cancel_tier_wait_wake(resolved.token)
             try:
                 await _continue_tier_wait(
                     _SimpleSource(bot, resolved.chat_id, resolved.thread_id),
