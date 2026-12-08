@@ -2103,18 +2103,20 @@ class ShopVoteLifecycle:
             effect_ref=effect_ref, periodic=True,
             failure_reason=("" if directive_id
                             else "periodic_schedule_failed"))
-        was_pending = str(result.get("effect_state") or "") == "pending"
-        marker_before = result.get("public_result")
-        already_sent = (isinstance(marker_before, Mapping)
-                        and str(marker_before.get("state") or "") == "sent")
         final_result = self._pending_result(payload)
+        resolution: dict[str, Any] = {}
         if expected_state == VOTE_EXECUTED:
-            # Recovery of an old terminal-pending row: the WHERE clause is the
-            # pending effect state itself, so concurrent workers cannot both
-            # rewrite it and both deliver a result.
-            if not self._store.resolve_pending_periodic(
-                    vote.vote_id, result=final_result,
-                    execution_ref=effect_ref):
+            # Recovery of an old terminal-pending row: resolve from the
+            # CURRENT public-result marker inside the store transaction.  A
+            # stale caller snapshot must never overwrite a marker already
+            # claimed or completed by a publisher.
+            resolution = self._store.resolve_pending_periodic(
+                vote.vote_id, result=final_result,
+                execution_ref=effect_ref)
+            status = str(resolution.get("status") or "")
+            if status in (votes.PERIODIC_RESOLVE_BUSY,
+                          votes.PERIODIC_RESOLVE_ALREADY,
+                          votes.PERIODIC_RESOLVE_MISSING):
                 return False
         elif not self._store.transition(
                 vote.vote_id, expected=(expected_state,),
@@ -2128,15 +2130,37 @@ class ShopVoteLifecycle:
             actor="system", detail=effect_ref)
         if not directive_id and order is not None:
             self._record_attention(order, "periodic_schedule_failed")
-        await self._announce(
-            vote,
-            ("Голосование прошло. Периодическое действие запланировано; "
-             "первый запуск произойдёт по расписанию."
-             if directive_id else
-             "Голосование прошло, но запланировать периодическое действие "
-             "не удалось. Требуется проверка."))
-        if was_pending and already_sent:
-            await self._edit_public_result_if_sent(vote)
+        if expected_state == VOTE_EXECUTED:
+            status = str(resolution.get("status") or "")
+            if status == votes.PERIODIC_RESOLVE_SENT_EDIT:
+                # The publisher already sent the pending text; update exactly
+                # that message and never send a second one.
+                await self._edit_public_result_if_sent(vote)
+            elif status == votes.PERIODIC_RESOLVE_SENT_MISSING_ID:
+                # A sent marker without a message id cannot be edited and must
+                # not be silently re-sent.  Keep the durable fact for repair.
+                self._store.record_event(
+                    vote.vote_id, "periodic_result_edit_skipped",
+                    actor="system", detail="message_id_missing")
+                logger.warning(
+                    "[shop-vote] periodic result has no message id | vote=%s",
+                    vote.vote_id)
+            else:
+                await self._announce(
+                    vote,
+                    ("Голосование прошло. Периодическое действие "
+                     "запланировано; первый запуск произойдёт по расписанию."
+                     if directive_id else
+                     "Голосование прошло, но запланировать периодическое "
+                     "действие не удалось. Требуется проверка."))
+        else:
+            await self._announce(
+                vote,
+                ("Голосование прошло. Периодическое действие запланировано; "
+                 "первый запуск произойдёт по расписанию."
+                 if directive_id else
+                 "Голосование прошло, но запланировать периодическое действие "
+                 "не удалось. Требуется проверка."))
         await self._cleanup_poll(vote)
         return True
 

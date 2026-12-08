@@ -729,6 +729,163 @@ async def test_periodic_directive_is_created_while_vote_is_executing(
 
 
 @pytest.mark.asyncio
+async def test_active_sending_lease_defers_recovery_without_send(stack):
+    """An active publisher lease owns delivery; recovery must not send."""
+    stack.vote_store._now = lambda: NOW
+    vote = await _seed_terminal_pending_periodic(
+        stack, vote_id="periodic-active-lease")
+    publisher = ShopVoteStore(stack.path)
+    try:
+        assert publisher.claim_public_result(
+            vote.vote_id, token="publisher", now=NOW) is not None
+        before = len([c for c in stack.bot.calls if c[0] == "send"])
+        report = await stack.lifecycle.recover_stale(limit=10)
+        after = len([c for c in stack.bot.calls if c[0] == "send"])
+        assert after == before
+        assert vote.vote_id not in report["periodic_pending"]
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.result["effect_state"] == "pending"
+        assert fresh.result["public_result"]["state"] == "sending"
+    finally:
+        publisher.close()
+
+
+@pytest.mark.asyncio
+async def test_sent_after_read_is_edited_not_resent(stack):
+    """A publisher may complete the pending message before recovery resolves."""
+    vote = await _seed_terminal_pending_periodic(
+        stack, vote_id="periodic-sent-after-read")
+    publisher = ShopVoteStore(stack.path)
+    try:
+        assert publisher.claim_public_result(
+            vote.vote_id, token="publisher", now=NOW) is not None
+        sent = await stack.bot.send_message(
+            chat_id=CHAT, text="Периодическое действие выполняется.")
+        assert publisher.complete_public_result(
+            vote.vote_id, token="publisher",
+            message_id=sent.message_id, now=NOW) is True
+        before = len([c for c in stack.bot.calls if c[0] == "send"])
+        report = await stack.lifecycle.recover_stale(limit=10)
+        after = len([c for c in stack.bot.calls if c[0] == "send"])
+        assert vote.vote_id in report["periodic_pending"]
+        assert after == before
+        assert len(stack.bot.edits) == 1
+        assert stack.bot.edits[0]["message_id"] == sent.message_id
+        assert "запланировано" in str(stack.bot.edits[0]["text"])
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.result["effect_state"] == "scheduled"
+        assert fresh.result["public_result"]["state"] == "sent"
+        assert fresh.result["public_result"]["message_id"] == sent.message_id
+    finally:
+        publisher.close()
+
+
+@pytest.mark.asyncio
+async def test_sent_without_message_id_is_not_resent_or_edited(stack):
+    """A sent marker without a message id is reported, never re-sent."""
+    vote = await _seed_terminal_pending_periodic(
+        stack, vote_id="periodic-sent-no-id")
+    publisher = ShopVoteStore(stack.path)
+    try:
+        assert publisher.claim_public_result(
+            vote.vote_id, token="publisher", now=NOW) is not None
+        assert publisher.complete_public_result(
+            vote.vote_id, token="publisher", message_id=None, now=NOW) is True
+        before = len([c for c in stack.bot.calls if c[0] == "send"])
+        report = await stack.lifecycle.recover_stale(limit=10)
+        after = len([c for c in stack.bot.calls if c[0] == "send"])
+        assert vote.vote_id in report["periodic_pending"]
+        assert after == before
+        assert stack.bot.edits == []
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.result["effect_state"] == "scheduled"
+        assert fresh.result["public_result"]["state"] == "sent"
+        assert fresh.result["public_result"].get("message_id") is None
+    finally:
+        publisher.close()
+
+
+@pytest.mark.asyncio
+async def test_publisher_during_directive_creation_edits_one_message(
+        stack, monkeypatch):
+    """A pending send during directive creation ends with one edit, no dup."""
+    vote = await _seed_terminal_pending_periodic(
+        stack, vote_id="periodic-publisher-race")
+    publisher = ShopVoteStore(stack.path)
+    publisher_lifecycle = ShopVoteLifecycle(
+        store=publisher, orders=stack.lifecycle._orders, bot=stack.bot,
+        grants=ActionGrantsVotePort(stack.db), db=stack.db,
+        now_fn=lambda: NOW)
+    real_create = md.create_directive
+
+    async def _create_after_publish(db, **kwargs):
+        await publisher_lifecycle.publish_pending_results(limit=10)
+        return await real_create(db, **kwargs)
+
+    try:
+        monkeypatch.setattr(md, "create_directive", _create_after_publish)
+        report = await stack.lifecycle.recover_stale(limit=10)
+        assert vote.vote_id in report["periodic_pending"]
+        sends = [c for c in stack.bot.calls if c[0] == "send"]
+        assert len(sends) == 1
+        assert "выполняется" in str(sends[0][1].get("text", "")).lower()
+        assert len(stack.bot.edits) == 1
+        assert "запланировано" in str(stack.bot.edits[0]["text"])
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.result["effect_state"] == "scheduled"
+        assert fresh.result["public_result"]["state"] == "sent"
+        assert fresh.result["public_result"].get("message_id") is not None
+    finally:
+        monkeypatch.undo()
+        publisher.close()
+
+
+@pytest.mark.asyncio
+async def test_new_flow_crash_after_directive_before_terminal_recovers(stack):
+    """Directive exists, vote still EXECUTING, final transition missing."""
+    stack.vote_store._now = lambda: NOW
+    stack.bot.seed_member()
+    _, vote = await _make_vote(
+        stack, vote_id="periodic-crash-before-terminal", capability="mute",
+        duration=2 * DAY, schedule={"kind": "interval", "every": DAY},
+        effect_duration_seconds=8 * HOUR)
+    real_transition = stack.vote_store.transition
+
+    def _fail_terminal(*args, **kwargs):
+        if kwargs.get("state") == VOTE_EXECUTED:
+            return False
+        return real_transition(*args, **kwargs)
+
+    stack.vote_store.transition = _fail_terminal
+    try:
+        assert await stack.lifecycle._apply_moderation(
+            vote, {"approved": True, "yes": 3, "no": 0}, NOW) is False
+    finally:
+        stack.vote_store.transition = real_transition
+    executing = stack.vote_store.get(vote.vote_id)
+    assert executing.state == VOTE_EXECUTING
+    assert executing.result["effect_state"] == "pending"
+    assert executing.result["effect_prepared_at"] == NOW
+    assert len(await md.list_by_order(stack.db.db, vote.order_id)) == 1
+
+    stack.lifecycle._now = lambda: NOW + 120
+    report = await stack.lifecycle.recover_stale(limit=10)
+    assert vote.vote_id in report["executing"]
+    fresh = stack.vote_store.get(vote.vote_id)
+    assert fresh.state == VOTE_EXECUTED
+    assert fresh.result["effect_state"] == "scheduled"
+    assert fresh.result["public_result"]["state"] == "sent"
+    assert len(await md.list_by_order(stack.db.db, vote.order_id)) == 1
+    texts = [c[1]["text"] for c in stack.bot.calls if c[0] == "send"]
+    assert len([t for t in texts if "запланировано" in str(t)]) == 1
+    # Restart after the repair does not duplicate the obligation/message.
+    await stack.lifecycle.recover_stale(limit=10)
+    assert len(await md.list_by_order(stack.db.db, vote.order_id)) == 1
+    texts = [c[1]["text"] for c in stack.bot.calls if c[0] == "send"]
+    assert len([t for t in texts if "запланировано" in str(t)]) == 1
+
+
+@pytest.mark.asyncio
 async def test_terminal_pending_periodic_recovers_directive_and_result(stack):
     """A crash before directive creation is repaired exactly once."""
     vote = await _seed_terminal_pending_periodic(

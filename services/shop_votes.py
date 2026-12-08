@@ -67,6 +67,14 @@ VOTE_CANCELLED = "cancelled"
 VOTE_FAILED = "failed"
 VOTE_EXPIRED = "expired"
 
+#: Typed outcomes of the marker-aware terminal-pending periodic repair.
+PERIODIC_RESOLVE_BUSY = "busy"
+PERIODIC_RESOLVE_SENT_EDIT = "sent_edit"
+PERIODIC_RESOLVE_SENT_MISSING_ID = "sent_missing_message_id"
+PERIODIC_RESOLVE_PENDING_SEND = "pending_send"
+PERIODIC_RESOLVE_ALREADY = "already_resolved"
+PERIODIC_RESOLVE_MISSING = "missing"
+
 VOTE_STATES = frozenset({
     VOTE_PUBLISHING, VOTE_OPEN, VOTE_FINALIZING, VOTE_APPROVED,
     VOTE_EXECUTING, VOTE_REJECTED, VOTE_EXECUTED, VOTE_CANCELLED,
@@ -1663,25 +1671,75 @@ class ShopVoteStore:
                 (VOTE_EXECUTED, int(max(1, limit)))).fetchall()
         return [_vote_from_row(row) for row in rows]
 
-    def resolve_pending_periodic(self, vote_id: str, *,
-                                 result: Mapping[str, Any],
-                                 execution_ref: str | None = None) -> bool:
-        """CAS-resolve one terminal periodic row that is still pending.
+    def resolve_pending_periodic(
+            self, vote_id: str, *, result: Mapping[str, Any],
+            execution_ref: str | None = None,
+            lease_seconds: int = 180) -> dict[str, Any]:
+        """Resolve one terminal periodic row using the CURRENT marker.
 
-        The WHERE clause is the effect-state itself, so two recovery workers
-        cannot both rewrite a pending row (and therefore cannot both deliver a
-        public result).  The winner returns True.
+        The public-result marker is read inside the same transaction as the
+        effect-state CAS.  A stale caller snapshot must never overwrite a
+        marker that a publisher already claimed or completed:
+
+        * ``busy`` — an active ``sending`` lease owns delivery; defer;
+        * ``sent_edit`` — already sent with a message_id; preserve it and let
+          the caller edit exactly that message;
+        * ``sent_missing_message_id`` — sent but no message id; update the
+          effect fields, never silently send a second message;
+        * ``pending_send`` — unclaimed/pending; write the final marker for one
+          normal claim/send.
         """
         with self.atomic():
+            row = self._conn.execute(
+                f"SELECT result_json FROM {SHOP_VOTES_TABLE} WHERE vote_id=?",
+                (str(vote_id),)).fetchone()
+            if row is None:
+                return {"status": PERIODIC_RESOLVE_MISSING}
+            current = _loads(row["result_json"], {})
+            if not isinstance(current, dict):
+                current = {}
+            if str(current.get("effect_state") or "") != "pending":
+                return {"status": PERIODIC_RESOLVE_ALREADY,
+                        "result": current}
+            marker = current.get("public_result")
+            marker = dict(marker) if isinstance(marker, Mapping) else {}
+            marker_state = str(marker.get("state") or "")
+            now = self._now()
+            if marker_state == "sending":
+                claimed_at = _as_int(marker.get("claimed_at")) or 0
+                if claimed_at + int(lease_seconds) > int(now):
+                    return {"status": PERIODIC_RESOLVE_BUSY,
+                            "result": current}
+            final = dict(result)
+            # Never trust a stale caller marker over the current row.
+            if marker_state == "sent":
+                final["public_result"] = marker
+                status = (PERIODIC_RESOLVE_SENT_EDIT
+                          if _as_int(marker.get("message_id")) is not None
+                          else PERIODIC_RESOLVE_SENT_MISSING_ID)
+            else:
+                marker.update({"state": "pending"})
+                marker.pop("token", None)
+                marker.pop("claimed_at", None)
+                final["public_result"] = marker
+                status = PERIODIC_RESOLVE_PENDING_SEND
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_VOTES_TABLE} SET state=?, result_json=?, "
                 "execution_ref=?, updated_at=? "
                 "WHERE vote_id=? AND state=? "
                 "AND result_json LIKE '%\"effect_state\":\"pending\"%'",
-                (VOTE_EXECUTED, _json(dict(result)),
-                 str(execution_ref or "")[:200], self._now(),
+                (VOTE_EXECUTED, _json(final),
+                 str(execution_ref or "")[:200], now,
                  str(vote_id), VOTE_EXECUTED))
-            return int(cursor.rowcount or 0) > 0
+            if int(cursor.rowcount or 0) <= 0:
+                latest = self._conn.execute(
+                    f"SELECT result_json FROM {SHOP_VOTES_TABLE} "
+                    "WHERE vote_id=?", (str(vote_id),)).fetchone()
+                latest_result = (_loads(latest["result_json"], {})
+                                 if latest is not None else {})
+                return {"status": PERIODIC_RESOLVE_ALREADY,
+                        "result": latest_result}
+            return {"status": status, "result": final, "marker": marker}
 
     def transition(self, vote_id: str, *, expected: Iterable[str],
                    state: str, result: Mapping[str, Any] | None = None,
@@ -2332,6 +2390,9 @@ __all__ = [
     "VOTE_APPROVED", "VOTE_CANCELLED", "VOTE_EXECUTED", "VOTE_FAILED",
     "VOTE_FINALIZING", "VOTE_KINDS", "VOTE_OPEN", "VOTE_PUBLISHING",
     "VOTE_REJECTED", "VOTE_STATES", "VOTE_EXPIRED", "VotePolicy",
+    "PERIODIC_RESOLVE_BUSY", "PERIODIC_RESOLVE_SENT_EDIT",
+    "PERIODIC_RESOLVE_SENT_MISSING_ID", "PERIODIC_RESOLVE_PENDING_SEND",
+    "PERIODIC_RESOLVE_ALREADY", "PERIODIC_RESOLVE_MISSING",
     "VOTE_GRANT_MARGIN_SECONDS", "vote_grant_term_seconds",
     "VoteRecord", "decision_mode_of", "ensure_schema", "is_microgroup",
     "now_ts", "resolve_quorum", "vote_policy",

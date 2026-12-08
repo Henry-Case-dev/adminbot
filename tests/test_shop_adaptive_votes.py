@@ -455,6 +455,49 @@ async def test_owner_initiator_success_facts_and_message(tmp_path, monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_owner_direct_success_facts_are_approved(tmp_path):
+    """DECISION_OWNER_DIRECT has no tally but is a proven approval."""
+    stack = _stack(tmp_path)
+    try:
+        order = _order(stack, buyer=OWNER)
+        vote = votes.VoteRecord(
+            vote_id="owner-direct-facts", kind=votes.KIND_MODERATION,
+            order_id=order.order_id, grant_id="grant:owner-direct",
+            chat_id=CHAT, scope_key=f"chat:{CHAT}", buyer_user_id=OWNER,
+            revision=1, state=votes.VOTE_EXECUTED,
+            intent={"decision_mode": votes.DECISION_OWNER_DIRECT,
+                    "capability": mi.CAP_MUTE, "duration_seconds": 300,
+                    "target_user_id": TARGET,
+                    "target_username": f"u{TARGET}",
+                    "initiator_user_id": OWNER},
+            result={"decision_mode": votes.DECISION_OWNER_DIRECT,
+                    "confirmed_by": OWNER, "confirmed_at": CLOCK["now"],
+                    "effect_state": "applied",
+                    "effect_capability": mi.CAP_MUTE,
+                    "effect_term_seconds": 300,
+                    "effect_applied_at": CLOCK["now"],
+                    "effect_until": CLOCK["now"] + 300})
+        assert stack.store.create(vote)
+        row = stack.store.get(vote.vote_id)
+        facts = await stack.lifecycle._result_facts(row)
+        assert facts["outcome"] == "approved"
+        assert facts["tallied"] is False
+        assert facts["confirmed_by"] == OWNER
+        assert facts["initiator_user_id"] == OWNER
+        assert facts["buyer_user_id"] == OWNER
+        assert facts["target_user_id"] == TARGET
+        block = stack.lifecycle._facts_text(facts)
+        assert "Статус: принято; действие применено" in block
+        assert f"Подтвердил: участник #{OWNER}" in block
+        fallback = stack.lifecycle._render_factual_fallback(facts)
+        assert "подтвердил" in fallback.lower()
+        assert f"участник #{OWNER}" in fallback
+        assert "0 за" not in fallback and "None за" not in fallback
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
 async def test_owner_confirmed_success_facts_and_message(tmp_path, monkeypatch):
     """Owner confirmation of another initiator is approved/applied with roles."""
     _set_policy(monkeypatch)
