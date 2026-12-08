@@ -1,0 +1,710 @@
+"""Owner-selected vote notification contract (2026-12-08).
+
+Two explicit modes only:
+
+* ``pin_only`` — the native poll is pinned with ``disable_notification=False``;
+  no additional message is published;
+* ``pin_and_mentions`` — additionally one logical Telegram *rich message* is
+  published, replying to the poll.  Its title is
+  ``Оповещение участников`` and the complete list of currently trusted human
+  members is inside a native ``<details>`` block that is closed by default.
+
+The mode is frozen into ``shop_votes.intent_json``/``notification_json`` at
+poll creation, so changing the setting only affects the next vote.  Legacy
+adaptive notification rows are never interpreted or replayed.
+
+This module deliberately does not own a scheduler, a second Telegram client,
+a participant registry or a vote lifecycle.  It reuses:
+
+* ``ShopVoteStore``'s existing notification outbox (claim/retry/fail/cancel);
+* the existing participant directory tables (``tg_identity`` +
+  ``tg_chat_membership``) and MTProto/Bot API freshness;
+* the lifecycle worker tick (the only scheduler);
+* the existing aiogram ``Bot`` / ``sendRichMessage`` transport.
+
+A mention is a real ``tg://user?id=...`` inline mention, never plain text and
+never a fake ``https://t.me/...`` URL.  Telegram limits are the documented rich
+message limits (32768 UTF-8 characters, 500 blocks); a larger roster is split
+into several rich messages as one logical notification, without repeating a
+recipient.  No first-N cap exists.
+"""
+from __future__ import annotations
+
+import asyncio
+import html
+import json
+import logging
+import time
+from dataclasses import dataclass
+from typing import Any, Awaitable, Callable, Iterable, Mapping, Sequence
+
+from services import shop_votes
+
+logger = logging.getLogger(__name__)
+
+RICH_CONTRACT = "rich_v1"
+RICH_TITLE = "Оповещение участников"
+STEP_NOTIFY = "notify"
+DELIVERY_RICH = "mention_batch"
+
+#: Documented rich-message limits (Telegram Bot API, 2026-12-08).
+MAX_RICH_CHARS = 32_768
+MAX_RICH_BLOCKS = 500
+
+#: One claim lease; a crashed send is resolved as unknown, never blindly
+#: repeated (mass mentions are at-most-once by design).
+CLAIM_STALE_SECONDS = 180
+#: Bounded retry only for definitively non-accepted transient errors; an
+#: ambiguous outcome is never retried.
+MAX_TRANSIENT_ATTEMPTS = 5
+#: Per-chat spacing between technical chunks of the same logical notification.
+CHUNK_INTERVAL_SECONDS = 3
+
+NOTIFY_MODE_KEY = shop_votes.NOTIFICATION_MODE_KEY
+PIN_ONLY = shop_votes.NOTIFICATION_MODE_PIN_ONLY
+PIN_AND_MENTIONS = shop_votes.NOTIFICATION_MODE_PIN_AND_MENTIONS
+
+
+@dataclass(frozen=True)
+class MentionRecipient:
+    """One trusted current human rendered inside the collapsed list."""
+
+    user_id: int
+    username: str
+    display_name: str
+
+    @property
+    def label(self) -> str:
+        if self.username:
+            return f"@{self.username}"
+        return self.display_name or "Участник"
+
+
+@dataclass(frozen=True)
+class RosterSnapshot:
+    recipients: tuple[MentionRecipient, ...]
+    stats: Mapping[str, Any]
+    partial: bool
+
+
+def _clean(value: Any) -> str:
+    return " ".join(str(value or "").split())
+
+
+def _is_bot(row: Mapping[str, Any]) -> bool:
+    return bool(row.get("is_bot"))
+
+
+def _is_current_member(row: Mapping[str, Any]) -> bool:
+    """Conservative current-membership check on the canonical registry row."""
+    status = str(row.get("membership_status") or "").strip().lower()
+    if status in ("creator", "administrator", "member"):
+        return True
+    if status == "restricted":
+        return bool(row.get("membership_is_member"))
+    return bool(row.get("membership_is_member"))
+
+
+async def resolve_mention_recipients(db: Any, chat_id: int) -> RosterSnapshot:
+    """All currently trusted human members, deduplicated by ``user_id``.
+
+    The canonical registry is authoritative: a member is included only when the
+    membership row is current (``is_member`` or an active status).  Bots and
+    confirmed departures are excluded.  A partially synced roster is reported
+    honestly but never blocks the poll or the notification.
+    """
+    rows: list[dict] = []
+    known_members = 0
+    sync_state: dict | None = None
+    if db is not None:
+        try:
+            rows = list(await db.list_tg_identity_members(int(chat_id)))
+        except Exception:      # noqa: BLE001 — no roster is a partial roster
+            logger.warning("[vote-notify] identity roster read failed | "
+                           "chat=%s", chat_id, exc_info=True)
+            rows = []
+        try:
+            known_members = int(await db.count_tg_memberships(
+                int(chat_id), member_only=True))
+        except Exception:      # noqa: BLE001
+            known_members = len(rows)
+        try:
+            sync_state = await db.get_tg_chat_sync_state(int(chat_id))
+        except Exception:      # noqa: BLE001
+            sync_state = None
+
+    by_id: dict[int, MentionRecipient] = {}
+    excluded_bots = 0
+    excluded_left = 0
+    missing_identity = 0
+    for row in rows:
+        if _is_bot(row):
+            excluded_bots += 1
+            continue
+        if not _is_current_member(row):
+            excluded_left += 1
+            continue
+        try:
+            user_id = int(row.get("user_id"))
+        except (TypeError, ValueError):
+            missing_identity += 1
+            continue
+        if user_id <= 0:
+            missing_identity += 1
+            continue
+        username = _clean(row.get("username")).lstrip("@")
+        display = _clean(
+            f"{row.get('first_name') or ''} {row.get('last_name') or ''}")
+        if not username and not display:
+            missing_identity += 1
+            continue
+        # A later duplicate never replaces the first trustworthy identity, and
+        # the primary key is user_id, so no one can be mentioned twice.
+        by_id.setdefault(user_id, MentionRecipient(
+            user_id=user_id, username=username, display_name=display))
+
+    recipients = tuple(sorted(by_id.values(), key=lambda r: r.user_id))
+    completeness = str((sync_state or {}).get("completeness") or "unknown")
+    telegram_count = (sync_state or {}).get("telegram_count")
+    identity_missing = max(0, int(known_members) - len(rows))
+    partial_reasons: list[str] = []
+    if completeness != "full":
+        partial_reasons.append(f"roster_{completeness}")
+    try:
+        if telegram_count is not None and int(known_members) < int(telegram_count):
+            partial_reasons.append("known_less_than_telegram")
+    except (TypeError, ValueError):
+        pass
+    if identity_missing > 0:
+        partial_reasons.append("members_without_identity")
+    stats = {
+        "current_members": int(known_members),
+        "identity_rows": len(rows),
+        "included": len(recipients),
+        "excluded_bots": excluded_bots,
+        "excluded_nonmembers": excluded_left,
+        "members_without_identity": identity_missing,
+        "telegram_count": (int(telegram_count)
+                           if telegram_count is not None else None),
+        "completeness": completeness,
+        "partial_reasons": partial_reasons,
+    }
+    return RosterSnapshot(recipients=recipients, stats=stats,
+                          partial=bool(partial_reasons))
+
+
+def _mention_html(recipient: MentionRecipient) -> str:
+    label = html.escape(recipient.label, quote=False)
+    return f'<a href="tg://user?id={int(recipient.user_id)}">{label}</a>'
+
+
+def _chunk_html(mentions: Sequence[str], *, title: str = RICH_TITLE) -> str:
+    body = "<br>".join(mentions)
+    return (f"<details><summary>{html.escape(title, quote=False)}</summary>"
+            f"<p>{body}</p></details>")
+
+
+def build_rich_chunks(
+    recipients: Iterable[MentionRecipient], *,
+    title: str = RICH_TITLE,
+    max_chars: int = MAX_RICH_CHARS,
+    max_blocks: int = MAX_RICH_BLOCKS,
+) -> list[dict[str, Any]]:
+    """Split recipients into the smallest number of valid rich messages.
+
+    Every chunk is one ``<details>`` block plus one paragraph (2 blocks), so the
+    500-block limit is respected by construction.  The only split reason is the
+    documented 32768-character text limit.  No recipient appears twice and none
+    is dropped.
+    """
+    if max_blocks < 2:
+        raise ValueError("a rich details message needs at least 2 blocks")
+    items = list(recipients)
+    if not items:
+        return []
+    rendered = [_mention_html(item) for item in items]
+    chunks: list[dict[str, Any]] = []
+    current: list[str] = []
+    current_ids: list[int] = []
+    for recipient, mention in zip(items, rendered):
+        candidate = _chunk_html(current + [mention], title=title)
+        if current and len(candidate) > int(max_chars):
+            chunks.append({"html": _chunk_html(current, title=title),
+                           "recipient_ids": list(current_ids)})
+            current = [mention]
+            current_ids = [int(recipient.user_id)]
+            continue
+        # A single mention longer than the documented limit is a malformed
+        # identity, not a reason to invent a lower product cap.
+        current.append(mention)
+        current_ids.append(int(recipient.user_id))
+    if current:
+        chunks.append({"html": _chunk_html(current, title=title),
+                       "recipient_ids": list(current_ids)})
+    return chunks
+
+
+def _normalize_mode(raw: Any) -> str:
+    return shop_votes.normalize_notification_mode(raw)
+
+
+async def resolve_notification_mode(
+    chat_id: int | None, *,
+    chat_params_loader: Callable[[int], Awaitable[Mapping[str, Any] | None]]
+    | None = None,
+    global_getter: Callable[[str, Any], Any] | None = None,
+) -> tuple[str, str]:
+    """Read the explicit scoped setting; missing/invalid → ``pin_only``.
+
+    Global value lives in the existing hot settings cache; the chat override is
+    the same ``chat_params.overrides`` namespace the timer table uses.  An
+    absent chat override inherits the global value; absence of both is the safe
+    factory default.  No legacy adaptive strategy is consulted.
+    """
+    overrides: Mapping[str, Any] = {}
+    if chat_id is not None:
+        try:
+            if chat_params_loader is not None:
+                root = await chat_params_loader(int(chat_id))
+            else:
+                from services import chat_params as _chat_params
+                root = await _chat_params.get_all_chat_params(int(chat_id))
+            if isinstance(root, Mapping):
+                raw = root.get("overrides")
+                if isinstance(raw, Mapping):
+                    overrides = raw
+        except Exception:      # noqa: BLE001 — unreadable = inherit/default
+            overrides = {}
+    chat_value = overrides.get(NOTIFY_MODE_KEY)
+    if global_getter is not None:
+        global_value = global_getter(NOTIFY_MODE_KEY, None)
+    else:
+        from services import hot_config as hot
+        global_value = hot.get(NOTIFY_MODE_KEY, None)
+    return shop_votes.notification_mode_from_values(global_value, chat_value)
+
+
+def _error_kind(exc: BaseException) -> tuple[str, int | None]:
+    """Classify a Telegram failure: flood / reject / transient / unknown."""
+    retry_after = getattr(exc, "retry_after", None)
+    if retry_after is None:
+        response = getattr(exc, "response", None)
+        retry_after = getattr(getattr(response, "parameters", None),
+                              "retry_after", None)
+    if retry_after is not None:
+        try:
+            return "flood", max(1, int(float(retry_after)))
+        except (TypeError, ValueError):
+            return "flood", 1
+    status = getattr(exc, "status_code", None)
+    if status is None:
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+    if status is not None:
+        try:
+            code = int(status)
+        except (TypeError, ValueError):
+            code = 0
+        if 500 <= code < 600:
+            return "transient", None
+        if 400 <= code < 500:
+            return "reject", None
+    name = type(exc).__name__
+    if name in ("TelegramBadRequest", "TelegramForbiddenError",
+                "TelegramNotFound", "TelegramUnauthorizedError",
+                "TelegramConflictError", "TelegramEntityTooLarge"):
+        return "reject", None
+    return "unknown", None
+
+
+def _json_loads(raw: Any, default: Any) -> Any:
+    if isinstance(raw, (dict, list)):
+        return raw
+    try:
+        value = json.loads(str(raw or ""))
+    except (TypeError, ValueError):
+        return default
+    return value if isinstance(value, type(default)) else default
+
+
+class ShopVoteNotificationCoordinator:
+    """Plan and deliver the single mention-mode rich message.
+
+    Uses the lifecycle worker as its only scheduler and the existing durable
+    outbox as its ledger.  No second transport, retry framework, registry or
+    queue is introduced.
+    """
+
+    def __init__(self, *, store: Any, bot: Any, db: Any = None,
+                 now_fn: Callable[[], int] | None = None,
+                 chat_params_loader: Callable[
+                     [int], Awaitable[Mapping[str, Any] | None]] | None = None,
+                 global_getter: Callable[[str, Any], Any] | None = None
+                 ) -> None:
+        self._store = store
+        self._bot = bot
+        self._db = db
+        self._now = now_fn or (lambda: int(time.time()))
+        self._chat_params_loader = chat_params_loader
+        self._global_getter = global_getter
+
+    @property
+    def store(self) -> Any:
+        return self._store
+
+    async def resolve_mode(self, chat_id: int | None) -> tuple[str, str]:
+        return await resolve_notification_mode(
+            chat_id, chat_params_loader=self._chat_params_loader,
+            global_getter=self._global_getter)
+
+    # ── planning ───────────────────────────────────────────────────────
+    async def on_published(self, vote: Any, *, message: Any = None,
+                           mode: str | None = None,
+                           mode_source: str = "") -> dict[str, Any]:
+        """Plan the rich notification once, after the mandatory loud pin."""
+        if not isinstance(mode, str) or not mode:
+            mode = _normalize_mode(
+                (getattr(vote, "notification", {}) or {}).get("mode")
+                if isinstance(getattr(vote, "notification", None),
+                              Mapping) else None)
+        if str(mode) != PIN_AND_MENTIONS:
+            return {"planned": 0, "mode": str(mode), "reason": "pin_only"}
+        thread_id = getattr(message, "message_thread_id", None)
+        if thread_id is not None:
+            try:
+                thread_id = int(thread_id)
+            except (TypeError, ValueError):
+                thread_id = None
+        await asyncio.to_thread(
+            self._store.merge_notification_json, str(vote.vote_id),
+            {"mode": PIN_AND_MENTIONS, "mode_source": str(mode_source or ""),
+             "thread_id": thread_id})
+        return await self._plan_vote(vote, thread_id=thread_id)
+
+    async def _plan_vote(self, vote: Any, *, thread_id: int | None = None
+                         ) -> dict[str, Any]:
+        vote_id = str(vote.vote_id)
+        existing = await asyncio.to_thread(
+            self._store.notification_rows, vote_id, STEP_NOTIFY)
+        if existing:
+            return {"planned": 0, "reason": "already_planned"}
+        snapshot = await resolve_mention_recipients(self._db, int(vote.chat_id))
+        chunks = build_rich_chunks(snapshot.recipients)
+        if not chunks:
+            await asyncio.to_thread(
+                self._store.merge_notification_json, vote_id,
+                {"rich": {"planned": 0, "recipients": 0,
+                          "roster_partial": bool(snapshot.partial),
+                          "roster": dict(snapshot.stats),
+                          "reason": "no_trustworthy_recipients"},
+                 "rich_planned_at": int(self._now())})
+            await asyncio.to_thread(
+                self._store.record_event, vote_id,
+                "rich_notification_no_recipients", actor="system",
+                detail="no_trustworthy_recipients")
+            return {"planned": 0, "reason": "no_trustworthy_recipients",
+                    "recipients": 0, "roster_partial": bool(snapshot.partial)}
+        rows = []
+        for index, chunk in enumerate(chunks):
+            rows.append({
+                "vote_id": vote_id,
+                "step": STEP_NOTIFY,
+                "chunk_index": index,
+                "chunk_count": len(chunks),
+                "chat_id": int(vote.chat_id),
+                "delivery_kind": DELIVERY_RICH,
+                "coverage": {
+                    "contract": RICH_CONTRACT,
+                    "html": chunk["html"],
+                    "title": RICH_TITLE,
+                    "chunk_index": index,
+                    "chunk_count": len(chunks),
+                    "recipient_ids": list(chunk["recipient_ids"]),
+                    "recipients": len(chunk["recipient_ids"]),
+                    "roster": dict(snapshot.stats),
+                    "roster_partial": bool(snapshot.partial),
+                    "thread_id": thread_id,
+                    "reply_to": int(vote.message_id or 0) or None,
+                },
+            })
+        inserted = await asyncio.to_thread(self._store.plan_notifications, rows)
+        await asyncio.to_thread(
+            self._store.merge_notification_json, vote_id,
+            {"rich": {
+                "planned": len(chunks),
+                "recipients": len(snapshot.recipients),
+                "recipient_ids": [item.user_id
+                                  for item in snapshot.recipients],
+                "chunk_count": len(chunks),
+                "roster_partial": bool(snapshot.partial),
+                "roster": dict(snapshot.stats),
+                "planned_at": int(self._now()),
+            },
+             "rich_planned_at": int(self._now()),
+             "thread_id": thread_id})
+        await asyncio.to_thread(
+            self._store.record_event, vote_id, "rich_notification_planned",
+            actor="system",
+            detail=(f"recipients={len(snapshot.recipients)} "
+                    f"chunks={len(chunks)} inserted={inserted} "
+                    f"partial={bool(snapshot.partial)}"))
+        return {"planned": inserted, "recipients": len(snapshot.recipients),
+                "chunks": len(chunks), "roster_partial": bool(snapshot.partial)}
+
+    # ── delivery ───────────────────────────────────────────────────────
+    async def tick(self, *, limit: int = 10) -> dict[str, Any]:
+        moment = int(self._now())
+        cancelled = await asyncio.to_thread(
+            self._store.cancel_terminal_notifications)
+        legacy = await asyncio.to_thread(
+            self._store.cancel_legacy_notifications)
+        stale = await asyncio.to_thread(
+            self._store.recover_stale_notifications,
+            moment - CLAIM_STALE_SECONDS)
+        for row in stale:
+            await asyncio.to_thread(
+                self._store.record_event, str(row.get("vote_id")),
+                "rich_notification_unknown", actor="system",
+                detail="claim lease expired; automatic resend disabled")
+        recovered = await self._recover_plans(limit=limit)
+        sent = 0
+        failed = 0
+        retried = 0
+        cancelled_rows = 0
+        sent_chats: set[int] = set()
+        while sent + failed + retried + cancelled_rows < max(1, int(limit)):
+            row = await asyncio.to_thread(
+                self._store.claim_notification, moment,
+                exclude_chat_ids=sent_chats, delivery_kind=DELIVERY_RICH,
+                coverage_marker=RICH_CONTRACT)
+            if row is None:
+                break
+            payload = _json_loads(row.get("coverage_json"), {})
+            if str(payload.get("contract") or "") != RICH_CONTRACT:
+                await asyncio.to_thread(
+                    self._store.cancel_notification_row,
+                    str(row["vote_id"]), str(row["step"]),
+                    int(row["chunk_index"]), reason="legacy_notification")
+                cancelled_rows += 1
+                continue
+            outcome = await self._deliver(row, payload, moment)
+            if outcome == "sent":
+                sent += 1
+                sent_chats.add(int(row["chat_id"]))
+            elif outcome == "retry":
+                retried += 1
+            elif outcome == "cancelled":
+                cancelled_rows += 1
+            else:
+                failed += 1
+        return {"cancelled": cancelled + cancelled_rows,
+                "legacy_cancelled": legacy,
+                "stale": len(stale),
+                "recovered": recovered, "sent": sent, "failed": failed,
+                "retried": retried}
+
+    async def _recover_plans(self, *, limit: int) -> int:
+        """Plan a frozen mention-mode vote whose plan was lost to a crash."""
+        try:
+            votes = await asyncio.to_thread(
+                self._store.open_votes_with_notifications)
+        except Exception:      # noqa: BLE001 — delivery is best-effort
+            return 0
+        planned = 0
+        for vote in votes:
+            if planned >= max(1, int(limit)):
+                break
+            notification = (getattr(vote, "notification", {}) or {})
+            if not isinstance(notification, Mapping):
+                continue
+            if _normalize_mode(
+                    notification.get("mode")) != PIN_AND_MENTIONS:
+                continue
+            try:
+                rows = await asyncio.to_thread(
+                    self._store.notification_rows, str(vote.vote_id),
+                    STEP_NOTIFY)
+            except Exception:      # noqa: BLE001
+                continue
+            if rows:
+                continue
+            thread_id = notification.get("thread_id")
+            try:
+                thread_id = int(thread_id) if thread_id is not None else None
+            except (TypeError, ValueError):
+                thread_id = None
+            result = await self._plan_vote(vote, thread_id=thread_id)
+            planned += int(result.get("planned") or 0)
+        return planned
+
+    async def _deliver(self, row: Mapping[str, Any], payload: Mapping[str, Any],
+                       moment: int) -> str:
+        vote_id = str(row["vote_id"])
+        step = str(row["step"])
+        chunk_index = int(row["chunk_index"])
+        vote = await asyncio.to_thread(self._store.get, vote_id)
+        if vote is None or bool(getattr(vote, "terminal", False)):
+            await asyncio.to_thread(
+                self._store.cancel_notification_row, vote_id, step,
+                chunk_index, reason="vote_terminal")
+            return "cancelled"
+        notification = (getattr(vote, "notification", {}) or {})
+        mode = (_normalize_mode(notification.get("mode"))
+                if isinstance(notification, Mapping) else PIN_ONLY)
+        if mode != PIN_AND_MENTIONS or not getattr(vote, "message_id", None):
+            await asyncio.to_thread(
+                self._store.cancel_notification_row, vote_id, step,
+                chunk_index, reason="mode_not_applicable")
+            return "cancelled"
+        html_text = str(payload.get("html") or "")
+        if not html_text:
+            await asyncio.to_thread(
+                self._store.fail_notification, vote_id, step, chunk_index,
+                error="empty_payload")
+            return "failed"
+        try:
+            from aiogram.types import (InputRichMessage, ReplyParameters)
+            rich = InputRichMessage(html=html_text)
+            kwargs: dict[str, Any] = {
+                "chat_id": int(row["chat_id"]),
+                "rich_message": rich,
+                "disable_notification": False,
+                "reply_parameters": ReplyParameters(
+                    message_id=int(vote.message_id),
+                    allow_sending_without_reply=True),
+            }
+            thread_id = payload.get("thread_id")
+            if thread_id is None and isinstance(notification, Mapping):
+                thread_id = notification.get("thread_id")
+            if thread_id is not None:
+                kwargs["message_thread_id"] = int(thread_id)
+            message = await self._bot.send_rich_message(**kwargs)
+        except Exception as exc:      # noqa: BLE001 — honest outcome only
+            kind, retry_after = _error_kind(exc)
+            attempt = int(row.get("attempt") or 0)
+            if kind == "flood":
+                await asyncio.to_thread(
+                    self._store.retry_notification, vote_id, step, chunk_index,
+                    next_attempt_at=moment + int(retry_after or 1),
+                    error=f"flood:{retry_after}")
+                await asyncio.to_thread(
+                    self._store.record_event, vote_id,
+                    "rich_notification_flood", actor="system",
+                    detail=f"retry_after={retry_after}")
+                return "retry"
+            if kind == "transient" and attempt < MAX_TRANSIENT_ATTEMPTS:
+                delay = min(300, 2 ** max(0, attempt - 1) * 5)
+                await asyncio.to_thread(
+                    self._store.retry_notification, vote_id, step, chunk_index,
+                    next_attempt_at=moment + delay,
+                    error=f"transient:{type(exc).__name__}")
+                return "retry"
+            reason = "delivery_unknown" if kind == "unknown" else (
+                f"{kind}:{type(exc).__name__}")
+            await asyncio.to_thread(
+                self._store.fail_notification, vote_id, step, chunk_index,
+                error=reason)
+            await asyncio.to_thread(
+                self._store.merge_notification_json, vote_id,
+                {"rich_failed": True, "rich_error": reason})
+            await asyncio.to_thread(
+                self._store.record_event, vote_id, "rich_notification_failed",
+                actor="system",
+                detail=f"chunk={chunk_index} {reason}")
+            logger.warning("[vote-notify] rich send failed | vote=%s | %s",
+                           vote_id, reason)
+            return "failed"
+        message_id = int(getattr(message, "message_id", 0) or 0)
+        if message_id <= 0:
+            await asyncio.to_thread(
+                self._store.fail_notification, vote_id, step, chunk_index,
+                error="no_message_id")
+            return "failed"
+        await asyncio.to_thread(
+            self._store.mark_notification_sent, vote_id, step, chunk_index,
+            message_id=message_id, now=moment)
+        await asyncio.to_thread(
+            self._store.merge_notification_json, vote_id,
+            {"rich_sent_at": int(moment), "rich_sent": True,
+             "rich_message_id": message_id})
+        await asyncio.to_thread(
+            self._store.record_event, vote_id, "rich_notification_sent",
+            actor="system",
+            detail=f"chunk={chunk_index} message={message_id}")
+        await self._record_ledger(vote, html_text, message_id, chunk_index)
+        if int(payload.get("chunk_count") or 1) > 1:
+            await asyncio.to_thread(
+                self._store.pace_notifications, int(row["chat_id"]),
+                not_before=moment + CHUNK_INTERVAL_SECONDS)
+        return "sent"
+
+    async def _record_ledger(self, vote: Any, text: str, message_id: int,
+                             chunk_index: int) -> None:
+        """Provenance: the bot's own notification is never ordinary speech."""
+        if self._db is None:
+            return
+        try:
+            from services import bot_output_ledger as ledger
+            await ledger.record_delivered_output(
+                self._db, chat_id=int(vote.chat_id),
+                tg_message_id=int(message_id), text=text,
+                output_kind="rich_message",
+                parent_message_ref=(f"tg:{int(vote.message_id)}"
+                                    if vote.message_id else None),
+                correlation_id=f"shop-vote-rich:{vote.vote_id}:{chunk_index}",
+                source_feature="shop_vote_notification")
+        except Exception:      # noqa: BLE001 — delivery already durable
+            logger.warning("[vote-notify] ledger write failed | vote=%s",
+                           getattr(vote, "vote_id", "?"), exc_info=True)
+
+    async def cancel(self, vote_id: str, *,
+                     reason: str = "vote_terminal") -> int:
+        cancelled = await asyncio.to_thread(
+            self._store.cancel_notifications, str(vote_id), reason=reason)
+        if cancelled:
+            await asyncio.to_thread(
+                self._store.merge_notification_json, str(vote_id),
+                {"rich_cancelled": True, "rich_cancel_reason": str(reason)})
+        return int(cancelled)
+
+    def coverage_for(self, vote_id: str) -> dict[str, Any]:
+        """Diagnostics only; never a vote gate or a push metric."""
+        vote = self._store.get(str(vote_id))
+        if vote is None:
+            return {}
+        notification = (vote.notification
+                        if isinstance(vote.notification, Mapping) else {})
+        rich = notification.get("rich") if isinstance(
+            notification.get("rich"), Mapping) else {}
+        summary = self._store.notification_summary(str(vote_id), STEP_NOTIFY)
+        rows = self._store.notification_rows(str(vote_id), STEP_NOTIFY)
+        last_error = ""
+        for row in rows:
+            error = str(row.get("last_error") or "")
+            if error:
+                last_error = error
+        return {
+            "mode": _normalize_mode(notification.get("mode")),
+            "mode_source": str(notification.get("mode_source") or ""),
+            "pin_confirmed": bool(getattr(vote, "pinned_message_id", None)),
+            "rich_planned": int(rich.get("planned") or 0),
+            "rich_sent": bool(notification.get("rich_sent"))
+            or int(summary.get("sent") or 0) > 0,
+            "recipients": int(rich.get("recipients") or 0),
+            "recipient_ids": list(rich.get("recipient_ids") or [])
+            if isinstance(rich.get("recipient_ids"), (list, tuple)) else [],
+            "roster_partial": bool(rich.get("roster_partial")),
+            "roster": dict(rich.get("roster") or {})
+            if isinstance(rich.get("roster"), Mapping) else {},
+            "summary": summary,
+            "last_error": last_error,
+            "partial": bool(rich.get("roster_partial")),
+        }
+
+
+__all__ = [
+    "DELIVERY_RICH", "MAX_RICH_BLOCKS", "MAX_RICH_CHARS", "MentionRecipient",
+    "NOTIFY_MODE_KEY", "PIN_AND_MENTIONS", "PIN_ONLY", "RICH_CONTRACT",
+    "RICH_TITLE", "RosterSnapshot", "STEP_NOTIFY",
+    "ShopVoteNotificationCoordinator", "build_rich_chunks",
+    "resolve_mention_recipients", "resolve_notification_mode",
+]

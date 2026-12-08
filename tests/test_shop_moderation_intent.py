@@ -615,7 +615,7 @@ def test_periodic_moderation_keeps_term_effect_and_schedule_separate():
     assert frozen.schedule == intent.schedule
     assert frozen.effect_duration_seconds == intent.effect_duration_seconds
     assert "каждые 1 ч (сут.)" not in mi.build_question(frozen)
-    assert "Ограничивать" in mi.build_question(frozen)
+    assert "Мутить" in mi.build_question(frozen)
 
 
 def test_periodic_schedule_requires_effect_and_finite_term():

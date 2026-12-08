@@ -124,8 +124,50 @@ DECISION_OWNER_CONFIRMATION = "owner_confirmation"
 DECISION_OWNER_DIRECT = "owner_direct"
 DECISION_UNPUBLISHABLE = "unpublishable"
 
+#: Owner-selected notification mode (2026-12-08).  It is a product setting,
+#: scoped exactly like the voting timer table (global default + chat override,
+#: absence inherits).  Only these two explicit values exist; any missing or
+#: invalid value means the safe default ``pin_only``.  Legacy adaptive
+#: strategies are never interpreted as an explicit mode.
+NOTIFICATION_MODE_KEY = "shop.votes.notification_mode"
+NOTIFICATION_MODE_PIN_ONLY = "pin_only"
+NOTIFICATION_MODE_PIN_AND_MENTIONS = "pin_and_mentions"
+NOTIFICATION_MODES = (NOTIFICATION_MODE_PIN_ONLY,
+                      NOTIFICATION_MODE_PIN_AND_MENTIONS)
+DEFAULT_NOTIFICATION_MODE = NOTIFICATION_MODE_PIN_ONLY
+
 OPTION_YES = 0
 OPTION_NO = 1
+
+
+def normalize_notification_mode(
+        raw: Any, *, default: str = DEFAULT_NOTIFICATION_MODE) -> str:
+    """Return one of the two explicit modes (invalid/missing → ``default``)."""
+    token = str(raw or "").strip().lower()
+    if token in NOTIFICATION_MODES:
+        return token
+    return default
+
+
+def notification_mode_from_values(
+        global_value: Any, chat_value: Any) -> tuple[str, str]:
+    """Resolve effective mode and its source.
+
+    ``chat_value`` is the raw per-chat override (``None`` = inherit).
+    An invalid explicit chat value does not silently replace a valid global
+    choice: it falls through to the global value, then to the safe default.
+    Returns ``(mode, source)`` where ``source`` is ``chat``/``global``/
+    ``default``.
+    """
+    if chat_value is not None:
+        token = str(chat_value or "").strip().lower()
+        if token in NOTIFICATION_MODES:
+            return token, "chat"
+    if global_value is not None:
+        token = str(global_value or "").strip().lower()
+        if token in NOTIFICATION_MODES:
+            return token, "global"
+    return DEFAULT_NOTIFICATION_MODE, "default"
 
 
 @dataclass(frozen=True)
@@ -2101,8 +2143,16 @@ class ShopVoteStore:
         return failed
 
     def claim_notification(self, now: int, *,
-                           exclude_chat_ids: Iterable[int] = ()) -> dict | None:
-        """CAS-claim one due chunk, at most one per chat per call."""
+                           exclude_chat_ids: Iterable[int] = (),
+                           delivery_kind: str | None = None,
+                           coverage_marker: str | None = None) -> dict | None:
+        """CAS-claim one due chunk, at most one per chat per call.
+
+        ``delivery_kind``/``coverage_marker`` narrow the claim to one contract
+        (the new rich notification uses ``mention_batch`` + its version marker),
+        so legacy adaptive rows that may still exist in the additive table are
+        never replayed by the new coordinator.
+        """
         excluded = {int(item) for item in exclude_chat_ids}
         placeholders = ",".join("?" * len(excluded))
         sql = (f"SELECT * FROM {SHOP_VOTE_NOTIFICATIONS_TABLE} "
@@ -2112,6 +2162,13 @@ class ShopVoteStore:
         if excluded:
             sql += f" AND chat_id NOT IN ({placeholders})"
             params.extend(sorted(excluded))
+        if delivery_kind is not None:
+            sql += " AND delivery_kind = ?"
+            params.append(str(delivery_kind))
+        if coverage_marker is not None:
+            # ``_json`` uses compact separators; match the exact key:value.
+            sql += " AND coverage_json LIKE ?"
+            params.append(f'%"{str(coverage_marker)}"%')
         sql += " ORDER BY COALESCE(next_attempt_at, 0), vote_id, step, chunk_index LIMIT 1"
         with self.atomic():
             row = self._conn.execute(sql, params).fetchone()
@@ -2218,6 +2275,24 @@ class ShopVoteStore:
                 f"{SHOP_VOTES_TABLE} WHERE state IN (?,?,?,?,?))",
                 (str(reason)[:200], VOTE_REJECTED, VOTE_EXECUTED,
                  VOTE_CANCELLED, VOTE_FAILED, VOTE_EXPIRED))
+            return int(cursor.rowcount or 0)
+
+    def cancel_legacy_notifications(self, *,
+                                    reason: str = "legacy_contract") -> int:
+        """Stop undelivered adaptive rows from the retired notifier.
+
+        The additive outbox table still exists, so a pending row written by the
+        removed adaptive mechanism (severity/strategy/reminder) is explicitly
+        cancelled instead of being replayed by the new rich coordinator.  New
+        rows are identified by their ``rich_v1`` coverage marker.
+        """
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                "state='cancelled', last_error=? "
+                "WHERE state='pending' AND "
+                "coverage_json NOT LIKE '%\"contract\":\"rich_v1\"%'",
+                (str(reason)[:200],))
             return int(cursor.rowcount or 0)
 
     def set_notification_marker(self, vote_id: str, *,
@@ -2565,6 +2640,10 @@ __all__ = [
     "KIND_MODERATION", "KIND_PERSONALITY", "MAX_POLL_SECONDS",
     "MESSAGE_DELETE_WINDOW_SECONDS", "MICROGROUP_MAX_PARTICIPANTS",
     "MIN_POLL_SECONDS", "ModerationRule", "OPTION_NO", "OPTION_YES",
+    "NOTIFICATION_MODES", "NOTIFICATION_MODE_KEY",
+    "NOTIFICATION_MODE_PIN_AND_MENTIONS", "NOTIFICATION_MODE_PIN_ONLY",
+    "DEFAULT_NOTIFICATION_MODE", "normalize_notification_mode",
+    "notification_mode_from_values",
     "PUBLISHED_STATES", "RULE_ACTIVE", "RULE_CANCELLED", "RULE_COMPLETED",
     "RULE_FAILED", "SESSION_CANCELLED", "SESSION_COLLECTING", "SESSION_EXPIRED",
     "SESSION_PREVIEW", "SESSION_PURCHASED", "SHOP_CHECKOUT_SESSIONS_TABLE",

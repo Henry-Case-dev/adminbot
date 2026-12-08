@@ -137,7 +137,9 @@ def test_grep_audit_counts_are_stable():
     # unchanged at 93 / 91 / 2 / 0.
     # §47 hotfix removes services/shop_vote_notify.py (dead notification
     # surface): 389 files / 93 candidates / 91 closed / 2 allowlist / 0 outside.
-    assert files == 389, (
+    # LP-VOTING-NOTIFY-01 adds services/shop_vote_notification.py (no prompt
+    # constants): 390 files / 93 candidates / 91 closed / 2 allowlist / 0.
+    assert files == 390, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "

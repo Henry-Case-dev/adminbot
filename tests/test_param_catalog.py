@@ -389,6 +389,7 @@ class TestCompleteness:
             "shop.votes.quorum",
             "shop.votes.session_ttl_seconds",
             "shop.votes.timers",
+            "shop.votes.notification_mode",
         }
         for spec in REGISTRY.values():
             if spec.category is None:
@@ -831,8 +832,9 @@ class TestGroups8424:
         # 5 vote policy + 9 user notify + 4 technical notify keys.
         # LP-VOTING-ENGINE-01: +1 limits (shop.votes.timers, per-chat JSON).
         # §47 hotfix: the 13 dead shop.votes.notify.* specs are removed.
+        # LP-VOTING-NOTIFY-01: +1 limits (shop.votes.notification_mode).
         assert counts == {"prompts": 29, "models": 78, "keys": 40,
-                          "limits": 357, "flags": 111, "reactions": 39,
+                          "limits": 358, "flags": 111, "reactions": 39,
                           "content": 5, "memory": 68, "temporal": 2}
         assert {g.category for g in GROUPS} >= set(CATEGORIES)
 

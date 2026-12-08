@@ -8674,6 +8674,12 @@
         shopTimersPreviewEffectValue: '1',
         shopTimersPreviewEffectUnit: 3600,
         shopTimersPreviewIndefinite: false,
+        shopNotifyMode: null,
+        shopNotifyModeDraft: null,
+        shopNotifyModeOriginal: '',
+        shopNotifyModeBusy: false,
+        shopNotifyModeError: '',
+        shopNotifyModeNotice: '',
         shopVotes: null,
         shopVotesEpoch: 0,
         shopVotesLoading: false,
@@ -34924,6 +34930,8 @@
         return JSON.stringify({ actions: actions, one_off: oneOff });
       },
       shopTimersDirty: function () {
+        if (typeof this.shopNotifyModeDirty === 'function'
+            && this.shopNotifyModeDirty()) return true;
         if (!this.shopTimersDraft) return false;
         return this.shopTimersSnapshot(this.shopTimersDraft)
           !== (this.shopTimersDraftOriginal || '');
@@ -34992,6 +35000,172 @@
       },
       shopTimersReadOnly: function () {
         return !!(this.shopTimers && this.shopTimers.can_edit === false);
+      },
+      shopNotifyModeOptions: function () {
+        var payload = this.shopNotifyMode;
+        if (payload && Array.isArray(payload.options)
+            && payload.options.length) {
+          return payload.options;
+        }
+        return [
+          { value: 'pin_only', label: 'Только закрепление',
+            description: 'Опрос закрепляется с нативным уведомлением Telegram.' },
+          { value: 'pin_and_mentions', label: 'Закрепление + упоминания',
+            description: 'Дополнительно упоминаются участники чата. Список упоминаний свёрнут для компактности.' },
+        ];
+      },
+      shopNotifyModeSourceLabel: function () {
+        var payload = this.shopNotifyMode;
+        if (!payload) return '';
+        if (payload.source === 'chat') return 'своя настройка чата';
+        if (payload.source === 'global') return 'глобальная настройка';
+        return 'значение по умолчанию';
+      },
+      shopNotifyModeStateLabel: function () {
+        var payload = this.shopNotifyMode;
+        if (!payload) return '';
+        if (payload.inherited) return 'Чат наследует глобальный режим';
+        return payload.source === 'chat' ? 'Свой режим чата'
+          : 'Глобальный режим';
+      },
+      shopNotifyModeCanInherit: function () {
+        var payload = this.shopNotifyMode;
+        return !!(payload && payload.inherited === false
+                  && this.shopNotifyModeDraft
+                  && this.shopTimersDraft
+                  && this.shopTimersDraft.scope === 'chat');
+      },
+      shopNotifyModeReadOnly: function () {
+        return !!(this.shopNotifyMode && this.shopNotifyMode.can_edit === false);
+      },
+      shopNotifyModeDirty: function () {
+        var draft = this.shopNotifyModeDraft;
+        if (!draft) return false;
+        return String(draft.mode || '') !== String(this.shopNotifyModeOriginal || '');
+      },
+      shopNotifyModeSync: function (payload) {
+        this.shopNotifyMode = (payload && payload.notification_mode)
+          || null;
+        if (!this.shopNotifyMode) {
+          this.shopNotifyModeDraft = null;
+          this.shopNotifyModeOriginal = '';
+          return;
+        }
+        if (!this.shopNotifyModeDirty()) {
+          this.shopNotifyModeDraft = {
+            mode: this.shopNotifyMode.mode,
+            inherited: !!this.shopNotifyMode.inherited,
+          };
+          this.shopNotifyModeOriginal = this.shopNotifyMode.mode;
+        }
+      },
+      shopAdminSaveNotifyMode: async function () {
+        var payload = this.shopNotifyMode;
+        var draft = this.shopNotifyModeDraft;
+        if (!payload || !draft || this.shopNotifyModeBusy) return false;
+        if (this.shopNotifyModeReadOnly()) {
+          this.shopNotifyModeError =
+            'Нет права изменять оповещение этой области.';
+          return false;
+        }
+        var d = this.shopTimersDraft;
+        var chatId = d ? d.chatId : this.activeChatId;
+        var timersDirtyOnly = !!(d
+          && this.shopTimersSnapshot(d) !== (this.shopTimersDraftOriginal || ''));
+        if (String(chatId == null ? '' : chatId)
+            !== String(this.activeChatId == null ? '' : this.activeChatId)) {
+          this.shopNotifyModeError =
+            'Область изменилась: настройка не сохранена в чужую область.';
+          return false;
+        }
+        this.shopNotifyModeBusy = true;
+        this.shopNotifyModeError = '';
+        this.shopNotifyModeNotice = '';
+        try {
+          var data = await this.api(
+            '/api/shop/admin/vote-notification-mode', {
+              method: 'POST',
+              body: JSON.stringify({
+                mode: draft.mode,
+                expected_updated_at: d ? (d.updated_at || null) : null,
+              }),
+              chatId: chatId,
+              timeoutMs: 20000,
+            });
+          if (String(chatId == null ? '' : chatId)
+              !== String(this.activeChatId == null ? ''
+                : this.activeChatId)) return false;
+          this.shopTimers = data;
+          if (data && data.available !== false) {
+            if (!timersDirtyOnly) {
+              this.shopTimersDraft = this.shopTimersBuildDraft(data);
+              this.shopTimersDraftOriginal = this.shopTimersDraft.original;
+            } else if (this.shopTimersDraft) {
+              // Keep the user's unsaved timer input but refresh the optimistic
+              // token so a later timer save is not rejected for a stale scope.
+              this.shopTimersDraft.updated_at = data.updated_at || null;
+            }
+          }
+          this.shopNotifyMode = (data && data.notification_mode) || null;
+          if (this.shopNotifyMode) {
+            this.shopNotifyModeDraft = {
+              mode: this.shopNotifyMode.mode,
+              inherited: !!this.shopNotifyMode.inherited,
+            };
+            this.shopNotifyModeOriginal = this.shopNotifyMode.mode;
+          }
+          this.shopNotifyModeNotice = (data && data.note)
+            || 'Режим оповещения сохранён.';
+          return true;
+        } catch (e) {
+          this.shopNotifyModeError = this.shopAdminSaveErrorMessage(e);
+          return false;
+        } finally {
+          this.shopNotifyModeBusy = false;
+        }
+      },
+      shopAdminRestoreNotifyMode: async function () {
+        var payload = this.shopNotifyMode;
+        var d = this.shopTimersDraft;
+        if (!payload || !d || d.scope !== 'chat' || this.shopNotifyModeBusy) {
+          return false;
+        }
+        if (this.shopNotifyModeReadOnly()) {
+          this.shopNotifyModeError =
+            'Нет права изменять оповещение этой области.';
+          return false;
+        }
+        this.shopNotifyModeBusy = true;
+        this.shopNotifyModeError = '';
+        this.shopNotifyModeNotice = '';
+        try {
+          var data = await this.api(
+            '/api/shop/admin/vote-notification-mode', {
+              method: 'POST',
+              body: JSON.stringify({
+                mode: 'inherit',
+                expected_updated_at: d.updated_at || null,
+              }),
+              chatId: d.chatId,
+              timeoutMs: 20000,
+            });
+          this.shopNotifyMode = (data && data.notification_mode) || null;
+          if (this.shopNotifyMode) {
+            this.shopNotifyModeDraft = {
+              mode: this.shopNotifyMode.mode,
+              inherited: !!this.shopNotifyMode.inherited,
+            };
+            this.shopNotifyModeOriginal = this.shopNotifyMode.mode;
+          }
+          this.shopNotifyModeNotice =
+            'Чат снова наследует глобальный режим оповещения.';
+          return true;
+        } catch (e) {
+          this.shopNotifyModeError = this.shopAdminSaveErrorMessage(e);
+          return false;
+        } finally {
+          this.shopNotifyModeBusy = false;
+        }
       },
       shopTimersAddRow: function () {
         var a = this.shopTimersSelectedLong();
@@ -35158,15 +35332,23 @@
               || 'Таймеры голосований недоступны.';
             this.shopTimersDraft = null;
             this.shopTimersDraftOriginal = '';
+            var applyMode = this.shopNotifyModeSync;
+            if (typeof applyMode === 'function') {
+              applyMode.call(
+                this, data && data.notification_mode ? data : null);
+            }
+            this.shopNotifyModeError = '';
             return;
           }
           if (!this.shopTimersDirty()) {
             this.shopTimersDraft = this.shopTimersBuildDraft(data);
             this.shopTimersDraftOriginal = this.shopTimersDraft.original;
           }
-          // The API note is generic; the section already explains the same
-          // rule.  Keep the notice slot for confirmed saves/restores only.
-          this.shopTimersNotice = '';
+          if (typeof this.shopNotifyModeSync === 'function') {
+            this.shopNotifyModeSync(data);
+          }
+          this.shopNotifyModeError = '';
+          this.shopNotifyModeNotice = '';
         } catch (e) {
           if (epoch !== this.shopTimersEpoch) return;
           this.shopTimers = null;
@@ -35214,6 +35396,9 @@
             ? this.shopTimersBuildDraft(data) : null;
           this.shopTimersDraftOriginal = this.shopTimersDraft
             ? this.shopTimersDraft.original : '';
+          if (typeof this.shopNotifyModeSync === 'function') {
+            this.shopNotifyModeSync(data);
+          }
           this.shopTimersNotice = 'Чат снова наследует глобальные таймеры.';
           this.shopTimersRestoreArmed = false;
           this.shopTimersPreview = null;
@@ -35265,6 +35450,9 @@
             ? this.shopTimersBuildDraft(data) : null;
           this.shopTimersDraftOriginal = this.shopTimersDraft
             ? this.shopTimersDraft.original : '';
+          if (typeof this.shopNotifyModeSync === 'function') {
+            this.shopNotifyModeSync(data);
+          }
           this.shopTimersNotice = (data && data.note)
             || 'Таймеры сохранены.';
           this.shopTimersPreview = null;
@@ -35400,6 +35588,16 @@
         }
         if (outcome === 'failed') return 'err';
         return 'muted';
+      },
+      shopVoteNotificationLabel: function (item) {
+        var notification = (item && item.notification) || {};
+        if (notification.mode_label) return notification.mode_label;
+        return notification.mode === 'pin_and_mentions'
+          ? 'Закрепление + упоминания' : 'Только закрепление';
+      },
+      shopVoteNotificationRich: function (item) {
+        var notification = (item && item.notification) || {};
+        return notification.mode === 'pin_and_mentions';
       },
       shopVoteRemainingLabel: function (item) {
         if (!item || item.remaining_seconds == null) return '';

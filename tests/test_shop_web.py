@@ -2111,6 +2111,85 @@ CHAT_TIMERS = {
 }
 
 
+def test_admin_vote_notification_mode_scope_and_payload(monkeypatch):
+    h = _Harness()
+    cache = _Cache()
+    cache.pg_available = True
+    state = {"global": None, "chat": None}
+    writes = []
+    with _admin_client(monkeypatch, h, cache) as client:
+        async def _raw(request, chat_id):
+            return None, None, None
+        async def _mode_raw(request, chat_id):
+            return state["global"], state["chat"]
+        async def _titles(ids):
+            return {CHAT_ID: "Тестовая"}
+
+        async def _write(request, user, chat_id, items, **kwargs):
+            items = [(k, v, c) for k, v, c in items]
+            writes.append({"chat_id": chat_id, "items": items,
+                           "removed": kwargs.get("removed")})
+            bucket = "chat" if chat_id is not None else "global"
+            for key, value, _cat in items:
+                if key == "shop.votes.notification_mode":
+                    state[bucket] = value
+            for key in (kwargs.get("removed") or ()):
+                if key == "shop.votes.notification_mode":
+                    state[bucket] = None
+
+        monkeypatch.setattr("web.api.shop._vote_timer_raw", _raw)
+        monkeypatch.setattr("web.api.shop._vote_notification_mode_raw",
+                            _mode_raw)
+        monkeypatch.setattr("web.api.shop._chat_titles", _titles)
+        monkeypatch.setattr("web.api.shop._write_scope_items", _write)
+
+        read = client.get("/api/shop/admin/vote-timers",
+                          headers=headers(ADMIN_ID)).json()
+        assert read["notification_mode"]["mode"] == "pin_only"
+        assert read["notification_mode"]["source"] == "default"
+        assert read["notification_mode"]["inherited"] is True
+        assert [o["value"] for o in
+                read["notification_mode"]["options"]] == [
+            "pin_only", "pin_and_mentions"]
+        assert read["notification_mode"]["options"][1]["label"] == \
+            "Закрепление + упоминания"
+
+        saved = client.post(
+            "/api/shop/admin/vote-notification-mode",
+            headers=headers(ADMIN_ID),
+            json={"mode": "pin_and_mentions", "expected_updated_at": "rev1"})
+        assert saved.status_code == 200, saved.text
+        assert writes[0]["chat_id"] == CHAT_ID
+        key, value, category = writes[0]["items"][0]
+        assert (key, value, category) == (
+            "shop.votes.notification_mode", "pin_and_mentions", "limits")
+        payload = saved.json()
+        assert payload["notification_mode"]["mode"] == "pin_and_mentions"
+        assert payload["notification_mode"]["source"] == "chat"
+        assert payload["notification_mode"]["inherited"] is False
+
+        restored = client.post(
+            "/api/shop/admin/vote-notification-mode",
+            headers=headers(ADMIN_ID), json={"mode": "inherit"})
+        assert restored.status_code == 200, restored.text
+        assert writes[-1]["items"] == []
+        assert writes[-1]["removed"] == frozenset(
+            {"shop.votes.notification_mode"})
+        assert restored.json()["notification_mode"]["mode"] == "pin_only"
+        assert restored.json()["notification_mode"]["inherited"] is True
+
+        # Global scope has no parent and cannot inherit.
+        global_inherit = client.post(
+            "/api/shop/admin/vote-notification-mode",
+            headers=headers(ADMIN_ID, chat_id=None), json={"mode": "inherit"})
+        assert global_inherit.status_code == 422
+        # Unknown values are rejected instead of being interpreted as a mode.
+        assert client.post(
+            "/api/shop/admin/vote-notification-mode",
+            headers=headers(ADMIN_ID),
+            json={"mode": "adaptive_recent"}).status_code == 422
+
+
 def test_admin_vote_timers_read_is_canonical_and_has_no_quorum(monkeypatch):
     from services import shop_votes as vote_svc
     h = _Harness()

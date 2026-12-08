@@ -365,10 +365,10 @@ async def test_v60_publication_freezes_conditions_and_refuses_early_close(
         assert vote.valid_until == vote.opens_at + 300
         assert order.quote.terms["vote_policy_snapshot"]["policy_id"] == \
             document["policy_id"]
-        # The production effect seam carried the frozen plan's notification
-        # policy (formal severity, not a re-inferred class).
-        assert vote.notification["severity"] == "moderate"
-        assert vote.notification["strategy"] == "recently_active"
+        # The mode is frozen at creation using the explicit owner setting; the
+        # legacy adaptive severity/strategy fields are not part of the active
+        # contract.
+        assert vote.notification["mode"] == "pin_only"
         for uid in (11, 12, 13):
             await stack.cast(vote.vote_id, uid, votes.OPTION_YES)
         # Early close is refused even with quorum and majority.
@@ -885,7 +885,7 @@ async def test_vote_text_has_no_mentions_or_mass_tags(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_vote_worker_never_runs_notification_mentions(tmp_path):
+async def test_vote_worker_runs_new_notification_coordinator_tick(tmp_path):
     stack = await _stack(tmp_path, price=0, member_count=5, members={
         sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
         11: "member"})
@@ -895,12 +895,12 @@ async def test_vote_worker_never_runs_notification_mentions(tmp_path):
 
             async def tick(self, **_kwargs):
                 self.calls += 1
-                raise AssertionError("vote notification tick must not run")
+                return {"sent": 0}
 
         spy = _SpyNotifier()
         stack.lifecycle._notifier = spy
         await stack.vote_worker.tick()
-        assert spy.calls == 0
+        assert spy.calls == 1
     finally:
         await stack.close()
 

@@ -73,6 +73,7 @@ from services.shop_vote_lifecycle import (
     ShopVoteLifecycle,
     ShopVoteLifecycleWorker,
 )
+from services.shop_vote_notification import ShopVoteNotificationCoordinator
 from services.shop_votes import ShopVoteStore
 from services.shop_runtime import TaskJobExecutionQueue
 from tests.support.grant_clock import (
@@ -130,8 +131,11 @@ class FakeTelegramSession(BaseSession):
         self.polls: dict[str, dict[str, Any]] = {}
         self.poll_by_message: dict[int, str] = {}
         self.messages: list[dict[str, Any]] = []
+        self.poll_requests: list[dict[str, Any]] = []
+        self.pin_requests: list[dict[str, Any]] = []
         self.deleted: list[tuple[int, int]] = []
         self.pinned: list[tuple[int, int]] = []
+        self.rich_messages: list[dict[str, Any]] = []
         self.restricted: list[dict[str, Any]] = []
         self.banned: list[dict[str, Any]] = []
         self.unbanned: list[dict[str, Any]] = []
@@ -197,6 +201,14 @@ class FakeTelegramSession(BaseSession):
             poll_id = f"poll-{self.next_poll}"
             message_id = self._next_id()
             options = [getattr(o, "text", str(o)) for o in method.options]
+            self.poll_requests.append({
+                "chat_id": int(method.chat_id),
+                "message_id": message_id,
+                "question": str(method.question),
+                "disable_notification": bool(getattr(
+                    method, "disable_notification", False)),
+                "open_period": getattr(method, "open_period", None),
+            })
             self.polls[poll_id] = {
                 "chat_id": int(method.chat_id),
                 "message_id": message_id,
@@ -227,11 +239,33 @@ class FakeTelegramSession(BaseSession):
             return Message(message_id=message_id, date=self._now_dt(),
                            chat=Chat(id=int(method.chat_id),
                                      type=self.chat_type), text=text)
+        if name == "SendRichMessage":
+            message_id = self._next_id()
+            rich = getattr(method, "rich_message", None)
+            html_text = str(getattr(rich, "html", "") or "")
+            self.rich_messages.append({
+                "chat_id": int(method.chat_id),
+                "message_id": message_id,
+                "html": html_text,
+                "disable_notification": bool(getattr(
+                    method, "disable_notification", False)),
+                "reply_parameters": getattr(method, "reply_parameters", None),
+                "message_thread_id": getattr(method, "message_thread_id", None),
+            })
+            return Message(message_id=message_id, date=self._now_dt(),
+                           chat=Chat(id=int(method.chat_id),
+                                     type=self.chat_type))
         if name == "DeleteMessage":
             self.deleted.append((int(method.chat_id), int(method.message_id)))
             return True
         if name == "PinChatMessage":
             self.pinned.append((int(method.chat_id), int(method.message_id)))
+            self.pin_requests.append({
+                "chat_id": int(method.chat_id),
+                "message_id": int(method.message_id),
+                "disable_notification": bool(getattr(
+                    method, "disable_notification", False)),
+            })
             return True
         if name == "GetChat":
             return Chat(id=int(method.chat_id), type=self.chat_type,
@@ -442,6 +476,8 @@ class VoteSimStack:
     shop_grants: ActionGrantsPort
     lifecycle: ShopVoteLifecycle
     vote_worker: ShopVoteLifecycleWorker
+    notifier: ShopVoteNotificationCoordinator
+    notify_mode: dict[str, str]
     service: ShopPaymentService
     worker: ShopOrderExecuteWorker
     dispatcher: Dispatcher
@@ -535,6 +571,7 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
                       bot_can_delete: bool = True,
                       persona: TestPersonaPort | None = None,
                       now: datetime | None = None,
+                      notification_mode: str = "pin_only",
                       existing: VoteSimStack | None = None) -> VoteSimStack:
     """Build the real service graph on a throwaway SQLite database."""
     if existing is not None:
@@ -545,6 +582,7 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
         persona = existing.persona
         clock = dict(existing.clock)
         now = existing.now
+        notify_mode = dict(existing.notify_mode)
     else:
         path = str(tmp_path / "vote-simulation.db")
         await _create_grants_schema(path)
@@ -556,6 +594,7 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
         persona = persona or TestPersonaPort()
         now = now or datetime.now(timezone.utc).replace(microsecond=0)
         clock = {"now": int(now.timestamp())}
+        notify_mode = {"value": str(notification_mode or "pin_only")}
 
     db = DatabaseService(path)
     await db.initialize()
@@ -570,9 +609,14 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
                           reservation_ttl=timedelta(minutes=15))
     vote_store = ShopVoteStore(path, now_fn=lambda: clock["now"])
     bot = Bot(BOT_TOKEN, session=session)
+    notifier = ShopVoteNotificationCoordinator(
+        store=vote_store, bot=bot, db=db, now_fn=lambda: clock["now"],
+        global_getter=lambda key, default: notify_mode.get("value", default))
     lifecycle = ShopVoteLifecycle(
         store=vote_store, orders=orders, bot=bot,
         grants=ActionGrantsVotePort(db), db=db, persona=persona,
+        notifier=notifier,
+        notification_mode_resolver=notifier.resolve_mode,
         now_fn=lambda: clock["now"])
     effects = ShopEffectRegistry()
     effects.register(ProductKey.MODERATION, build_moderation_handler(
@@ -606,7 +650,8 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
         orders=orders, vote_store=vote_store, session=session, bot=bot,
         persona=persona, effects=effects, shop_grants=shop_grants,
         lifecycle=lifecycle, vote_worker=vote_worker, service=service,
-        worker=worker, dispatcher=dispatcher, clock=clock, now=now)
+        worker=worker, dispatcher=dispatcher, clock=clock, now=now,
+        notifier=notifier, notify_mode=notify_mode)
     return stack
 
 
