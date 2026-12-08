@@ -779,6 +779,42 @@ async def test_v60_self_close_excludes_late_answer(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_v60_self_close_known_total_ignores_late_ballot(tmp_path):
+    """A late ballot is excluded but must not fail a closed native total."""
+    stack = await _stack(tmp_path, price=75, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=600, eligible=4, poll=10,
+                                 min_open=2, validity=300, quorum=0)
+        order, vote = await _publish_v60(
+            stack, document, duration=600, price=75)
+        stack.advance(10)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        stack.advance(1)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
+        # Telegram's closed snapshot knows one voter; the late second answer
+        # is already outside the voting period.
+        assert stack.lifecycle.record_poll_closed(
+            vote.poll_id, native_total=1)
+        stack.session.stop_poll_raises = True
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_EXECUTED, (
+            fresh.failure_reason, dict(fresh.result or {}))
+        assert fresh.result["yes"] == 1 and fresh.result["no"] == 0
+        assert fresh.result["native_total"] == 1
+        assert fresh.result["period_recorded"] == 1
+        assert fresh.result["late_excluded"] == 1
+        assert stack.shop_store.outbox_entries() == []
+        assert [r["user_id"] for r in stack.session.restricted] \
+            == [sim.DEFAULT_TARGET]
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
 async def test_v60_restart_during_finalize_tallies_once(tmp_path):
     stack = await _stack(tmp_path, price=75, member_count=5, members={
         sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",

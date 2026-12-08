@@ -29,12 +29,17 @@
 - `_finish_finalizing`: at/after `closes_at`, finalize from durable ballots
   whose `updated_at` is inside the voting period. No native total required and
   no 120 s wait. Ballots exactly at the deadline count; later answers are
-  recorded but excluded from the tally (`late_excluded`). Same path yields
-  approve/reject/tie/no-votes; restart recovery uses the same durable logic.
+  recorded but excluded from the tally (`late_excluded`). The native-total
+  completeness check compares against the period-counted set, so a late
+  ballot cannot turn a valid closed result into `incomplete_ballots`. Same
+  path yields approve/reject/tie/no-votes; restart recovery uses the same
+  durable logic.
 - `_finalize_moderation`: the resolved member is the authoritative target
-  identity. `target_username`/`target_label` are replaced from
-  `verify_target` facts before preview/publish, so a model or established
-  string cannot become the poll/control mention.
+  identity. When a member is resolved, `target_username`/`target_label` are
+  replaced from `verify_target` facts before preview/publish, so a model or
+  established string cannot become the poll/control mention. A message-only
+  target (`target_user_id is None`, e.g. `delete_message`) has no member
+  resolution and keeps the user's label/message id.
 - `/api/shop/admin/overview` note now states that `poll_seconds` is only a
   legacy fallback and new polls use `shop.votes.timers`; the legacy endpoint
   docstring says the same. No second timer source was introduced;
@@ -54,6 +59,13 @@
   no-participation text, no effect.
 - **late answer**: answer exactly at `closes_at` counts; +1 s answer is
   excluded (`period_recorded=1`, `late_excluded=1`).
+- **known native total + late answer**: closed snapshot `native_total=1`,
+  late +1 s ballot excluded; `VOTE_EXECUTED` 1:0, no refund, not
+  `incomplete_ballots`.
+- **message-only target**: `delete_message` with `target_user_id=None` keeps
+  the user's `@legit_handle` label.
+- **resolved target**: a wrong stored label is replaced by the resolved
+  member's identity (the `@u5005` case).
 - **restart during finalizing**: period ballots tally and execute once.
 - **timer**: `VotePolicy(poll_seconds=60, timers=...)` preview uses the
   timer table value (900), not 60.
@@ -64,7 +76,7 @@
 
 Broad affected set (lifecycle/engine/result/pin/timers/periodic/contention,
 intake, handlers, effects/store/adaptive, panel, web, direct, reply
-230/220/01/rev191, vote simulation): **784 passed, 2 baseline failures**.
+230/220/01/rev191, vote simulation): **786 passed, 2 baseline failures**.
 
 Same set on `62c287db`: **778 passed, same 2 baseline failures**.
 

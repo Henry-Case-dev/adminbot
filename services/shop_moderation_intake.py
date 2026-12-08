@@ -1120,14 +1120,18 @@ class ShopModerationIntake:
                 expected_revision=expected_revision)
         # The resolved member is the only authoritative target identity.  A
         # model/established string (for example the initiator's @username) must
-        # never become the target mention of the poll/control message.
-        resolved_username = str(facts.username or "").strip().lstrip("@")
-        resolved_name = str(facts.name or "").strip()
-        intent = replace(
-            intent,
-            target_username=resolved_username,
-            target_label=(resolved_name or intent.target_label or ""),
-        )
+        # never become the target mention of the poll/control message.  When
+        # there is no member resolution (message-only delete target), the
+        # user-supplied label/message id is already the target fact and must be
+        # preserved.
+        if intent.target_user_id is not None:
+            resolved_username = str(facts.username or "").strip().lstrip("@")
+            resolved_name = str(facts.name or "").strip()
+            intent = replace(
+                intent,
+                target_username=resolved_username,
+                target_label=(resolved_name or intent.target_label or ""),
+            )
         decision = await self._decision_facts(
             chat_id=chat_id, user_id=user_id)
         return await self._preview(

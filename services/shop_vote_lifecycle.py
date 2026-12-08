@@ -1096,12 +1096,10 @@ class ShopVoteLifecycle:
             # total.  The durable period ballots are the authoritative result;
             # do not wait or fail for a missing aggregate.
             result["tally_source"] = "durable_period_ballots"
-        if native_total is not None and int(native_total) != len(recorded):
-            # Пропущенные poll_answer (рестарт/сбой) нельзя восстановить по
-            # агрегатам: идентичность голосующих недоказуема. Проверка
-            # применима только к достоверно известному native total;
-            # самозакрывшийся опрос без snapshot tally-ится по durable
-            # бюллетеням.
+        if native_total is not None and int(native_total) != len(counted):
+            # Compare against the period-counted ballots, not raw stored rows:
+            # a late answer is intentionally excluded from the tally and must
+            # not turn a valid closed result into ``incomplete_ballots``.
             if conditions.is_v60(fresh):
                 result["reason"] = "incomplete_ballots"
                 await self._fail_undecidable(

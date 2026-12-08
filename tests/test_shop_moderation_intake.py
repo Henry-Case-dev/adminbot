@@ -2377,5 +2377,30 @@ async def test_resolved_target_identity_overrides_wrong_model_username(tmp_path)
         assert outcome.preview["intent"]["target_username"] == "u5005"
         assert "@u5005" in outcome.text
         assert "wrong_user" not in outcome.text
+        assert outcome.preview["intent"]["target_label"] != "Чужое имя"
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_message_only_target_keeps_user_label(tmp_path):
+    """A message-only action has no member resolution; keep the user label."""
+    stack = _stack(tmp_path)
+    try:
+        intent = mi.IntentDraft(
+            capability=mi.CAP_DELETE_MESSAGE,
+            target_user_id=None,
+            target_message_id=77,
+            target_label="legit_handle",
+            target_username="legit_handle")
+        outcome = await stack.intake._finalize_moderation(
+            session_id="message-only-target-session", user_id=BUYER,
+            chat_id=CHAT, product=ProductKey.MODERATION,
+            proposal_text="Удали это сообщение", intent=intent)
+        assert outcome.status == STATUS_PREVIEW, (outcome.reason,
+                                                  outcome.text)
+        assert outcome.preview["intent"]["target_username"] == "legit_handle"
+        assert outcome.preview["intent"]["target_label"] == "legit_handle"
+        assert "удалить сообщение" in outcome.text
     finally:
         _close(stack)
