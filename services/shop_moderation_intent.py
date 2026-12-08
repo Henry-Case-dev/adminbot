@@ -1475,14 +1475,20 @@ def build_terms_text(intent: IntentDraft, *, quorum: int,
     lines.append(f"Голосование открытое (видно, кто как голосовал), "
                  f"один голос на участника, голос можно изменить.")
     effective = int(quorum if effective_quorum is None else effective_quorum)
-    if eligible_voters is None:
-        quorum_text = f"Кворум: {effective} действительных голоса."
+    if effective <= 0:
+        decision_text = ("Решение: строгое большинство — голосов «За» должно "
+                         "быть больше, чем «Против».")
     else:
-        quorum_text = (f"Кворум: {effective} из "
-                       f"{int(eligible_voters)} участников с правом голоса.")
-    decision_text = (f"Одобрение: {approval_text}."
-                     if approval_text else "Одобрение: строгое большинство «За».")
-    lines.append(f"{quorum_text} {decision_text} Длительность голосования: "
+        if eligible_voters is None:
+            quorum_text = f"Кворум: {effective} действительных голоса."
+        else:
+            quorum_text = (f"Кворум: {effective} из "
+                           f"{int(eligible_voters)} участников с правом голоса.")
+        decision_text = (f"Одобрение: {approval_text}."
+                         if approval_text
+                         else "Одобрение: строгое большинство «За».")
+        decision_text = f"{quorum_text} {decision_text}"
+    lines.append(f"{decision_text} Длительность голосования: "
                  f"{_human_duration(poll_seconds)}.")
     is_free = (price_text.strip().lower() in ("бесплатно", "0 ★")
                if free is None else bool(free))

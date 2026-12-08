@@ -9,10 +9,13 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
+from datetime import datetime, timezone
+from types import SimpleNamespace
 
 import pytest
 
 from services import shop_moderation_intent as moderation
+from services import shop_panel as shop_panel
 from services import shop_vote_conditions as conditions
 from services import shop_vote_policy as policy
 from services import shop_votes as votes
@@ -49,6 +52,49 @@ def _members(*extra: int) -> dict:
     for user_id in extra:
         members[int(user_id)] = "member"
     return members
+
+
+class _IntentLLM:
+    """Only the semantic parse boundary is simulated; planning is real."""
+
+    def __init__(self) -> None:
+        self.payload = {
+            "capability": "mute", "duration_seconds": 600,
+            "target_ref": "reply", "needs_clarification": False,
+        }
+
+    async def generate_background(self, messages, **kwargs):
+        return json.dumps(self.payload, ensure_ascii=False)
+
+    async def generate_with_metadata(self, messages, **kwargs):
+        return SimpleNamespace(
+            text=json.dumps(self.payload, ensure_ascii=False))
+
+
+def _intake_with_llm(stack):
+    return ShopModerationIntake(
+        store=stack.vote_store, service=stack.service,
+        llm=_IntentLLM(), db=stack.db,
+        now_fn=lambda: stack.clock["now"])
+
+
+async def _describe_moderation(intake, *, user_id: int = BUYER):
+    return await intake.describe(
+        user_id=int(user_id), chat_id=CHAT, product_key="moderation",
+        text="Ограничить U5005 на 10 минут",
+        reply=moderation.ReplyTarget(
+            user_id=TARGET, username=f"u{TARGET}", name=f"U{TARGET}",
+            message_id=77))
+
+
+async def _confirm_and_publish(stack, intake, preview):
+    confirmed = await intake.confirm(
+        user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+        expected_fingerprint=preview.preview["fingerprint"])
+    assert confirmed.status == "purchased", (
+        confirmed.status, confirmed.reason, confirmed.text)
+    await sim.publish_via_worker(stack)
+    return confirmed, sim.latest_vote(stack, confirmed.order_id)
 
 
 async def _stack(tmp_path, *, members=None, member_count: int = 8):
@@ -214,8 +260,9 @@ async def test_new_tally_uses_only_valid_ballots_and_never_recounts(
         assert tally["yes"] == yes and tally["no"] == no
         assert tally["approved"] is approved
         assert tally_reason == reason_code
-        assert tally["quorum"] == 0 and tally["configured_quorum"] == 0
-        assert tally["eligible_voters"] is None
+        for key in ("eligible_voters", "configured_quorum", "quorum",
+                    "quorum_source"):
+            assert key not in tally
     finally:
         await stack.close()
 
@@ -336,5 +383,159 @@ async def test_frozen_legacy_quorum_document_still_tallies_identically(
         assert reason2 == ""
         assert tally2["approved"] is True
         assert tally2["quorum"] == 3
+    finally:
+        await stack.close()
+
+
+# ── rev119: microgroup integration and quorum-free copy ────────────────────
+@pytest.mark.asyncio
+async def test_microgroup_ordinary_member_gets_owner_confirmation_not_poll(
+        tmp_path):
+    stack = await _stack(tmp_path, member_count=3, members=_members())
+    try:
+        intake = _intake_with_llm(stack)
+        preview = await _describe_moderation(intake)
+        assert preview.status == "preview", (preview.status, preview.reason)
+        assert preview.preview["decision_mode"] == "owner_confirmation"
+        assert preview.preview["initiator_is_owner"] is False
+
+        confirmed, vote = await _confirm_and_publish(stack, intake, preview)
+        assert confirmed.order_id
+        assert vote.state == votes.VOTE_OPEN
+        assert vote.intent["decision_mode"] == votes.DECISION_OWNER_CONFIRMATION
+        assert not stack.session.polls
+        assert any("shopmod:ownerok:" in str(message.get("reply_markup"))
+                   for message in stack.session.messages)
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_microgroup_unknown_count_refuses_instead_of_publishing_poll(
+        tmp_path):
+    stack = await _stack(tmp_path, member_count=3, members=_members())
+    try:
+        original = stack.session.make_request
+
+        async def unavailable_count(bot, method, timeout=None):
+            if type(method).__name__ == "GetChatMemberCount":
+                raise RuntimeError("member count unavailable")
+            return await original(bot, method, timeout=timeout)
+
+        stack.session.make_request = unavailable_count
+        intake = _intake_with_llm(stack)
+        preview = await _describe_moderation(intake)
+        assert preview.status == "unavailable"
+        assert preview.reason == "chat_facts_unavailable"
+        assert preview.retryable is True
+        assert not stack.session.polls
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_microgroup_admin_read_failure_still_owner_confirmation(
+        tmp_path):
+    stack = await _stack(tmp_path, member_count=3, members=_members())
+    try:
+        original = stack.session.make_request
+
+        async def unavailable_admins(bot, method, timeout=None):
+            if type(method).__name__ == "GetChatAdministrators":
+                raise RuntimeError("administrators unavailable")
+            return await original(bot, method, timeout=timeout)
+
+        stack.session.make_request = unavailable_admins
+        intake = _intake_with_llm(stack)
+        preview = await _describe_moderation(intake)
+        assert preview.status == "preview", (preview.status, preview.reason)
+        assert preview.preview["decision_mode"] == "owner_confirmation"
+        _confirmed, vote = await _confirm_and_publish(stack, intake, preview)
+        assert vote.intent["decision_mode"] == votes.DECISION_OWNER_CONFIRMATION
+        assert not stack.session.polls
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_new_preview_and_control_have_no_quorum_text(tmp_path):
+    stack = await _stack(tmp_path, member_count=8, members=_members(11, 12))
+    try:
+        intake = _intake_with_llm(stack)
+        preview = await _describe_moderation(intake)
+        assert preview.status == "preview", (preview.status, preview.reason)
+        assert "кворум" not in preview.text.lower()
+        assert "побеждает сторона" in preview.text.lower()
+        _confirmed, _vote = await _confirm_and_publish(stack, intake, preview)
+        controls = [str(m.get("text") or "") for m in stack.session.messages
+                    if "Голосование открытое" in str(m.get("text") or "")]
+        assert controls
+        for text in controls:
+            assert "кворум" not in text.lower()
+            assert "больше" in text.lower()
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_legacy_frozen_control_keeps_quorum_text(tmp_path):
+    stack = await _stack(tmp_path, member_count=8, members=_members(11, 12))
+    try:
+        document = _legacy_document(quorum=3)
+        _order, vote = await _publish(stack, document)
+        controls = [str(m.get("text") or "") for m in stack.session.messages
+                    if "Голосование открытое" in str(m.get("text") or "")]
+        assert controls
+        assert any("Кворум" in text for text in controls)
+        assert vote.intent["effective_quorum"] == 3
+        assert vote.intent["quorum_source"] == "policy"
+    finally:
+        await stack.close()
+
+
+def test_admin_panel_hides_zero_quorum_but_keeps_legacy_text():
+    now = datetime.now(timezone.utc)
+    new_entry = SimpleNamespace(
+        intent={"effective_quorum": 0, "configured_quorum": 0,
+                "eligible_voters": 5})
+    assert shop_panel._vote_quorum(new_entry) == (None, None)
+    new_line = shop_panel._process_line(
+        shop_panel.ProcessEntry(ProductKey.MODERATION, "идёт голосование"),
+        now=now)
+    assert "кворум" not in new_line.lower()
+
+    legacy_entry = SimpleNamespace(
+        intent={"effective_quorum": 2, "eligible_voters": 5})
+    assert shop_panel._vote_quorum(legacy_entry) == (2, 5)
+    legacy_line = shop_panel._process_line(
+        shop_panel.ProcessEntry(
+            ProductKey.MODERATION, "идёт голосование",
+            quorum=2, eligible_voters=5),
+        now=now)
+    assert "кворум" in legacy_line.lower()
+
+
+@pytest.mark.asyncio
+async def test_new_vote_drops_legacy_quorum_payload_only_for_new_rows(
+        tmp_path):
+    stack = await _stack(tmp_path, member_count=8, members=_members(11, 12))
+    try:
+        intake = _intake_with_llm(stack)
+        preview = await _describe_moderation(intake)
+        for key in ("participant_count", "eligible_voters",
+                    "configured_quorum", "quorum", "quorum_source"):
+            assert key not in preview.preview
+        _confirmed, vote = await _confirm_and_publish(stack, intake, preview)
+        for key in ("eligible_voters", "configured_quorum",
+                    "effective_quorum", "quorum_source"):
+            assert key not in vote.intent
+
+        legacy_doc = _legacy_document(quorum=3)
+        _order, legacy_vote = await _publish(stack, legacy_doc)
+        assert legacy_vote.intent["effective_quorum"] == 3
+        assert legacy_vote.intent["configured_quorum"] == 3
+        assert legacy_vote.intent["quorum_source"] == "policy"
+        assert "eligible_voters" in legacy_vote.intent
     finally:
         await stack.close()

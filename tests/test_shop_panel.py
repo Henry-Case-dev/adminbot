@@ -118,6 +118,10 @@ class FakeBot:
     async def get_chat(self, chat_id):
         return SimpleNamespace(id=int(chat_id), type="supergroup")
 
+    async def get_chat_member_count(self, chat_id):
+        # Verified normal chat fact for the deterministic microgroup choice.
+        return 5
+
     async def get_chat_member(self, chat_id, user_id):
         uid = int(user_id)
         if uid == self.id:

@@ -15,6 +15,7 @@ from services.shop_catalog import ProductKey
 from services.shop_moderation_intake import (
     STATUS_CLARIFICATION,
     STATUS_PREVIEW,
+    STATUS_UNAVAILABLE,
     ShopModerationIntake,
 )
 from tests.support import vote_simulation as sim
@@ -240,8 +241,9 @@ async def test_changed_target_survives_transient_retry_and_restart(tmp_path):
         original_transport = stack.session.make_request
 
         async def unavailable_count(bot, method, timeout=None):
-            # The new deterministic vote does not need the population count;
-            # an unavailable count must not block the edited preview.
+            # The microgroup mode must be chosen from verified chat facts.
+            # Without the count the edit is a truthful retryable refusal, not
+            # an ordinary poll published on an unverified basis.
             if type(method).__name__ == "GetChatMemberCount":
                 raise RuntimeError("isolated count source unavailable")
             return await original_transport(bot, method, timeout=timeout)
@@ -255,13 +257,15 @@ async def test_changed_target_survives_transient_retry_and_restart(tmp_path):
             user_id=BUYER, chat_id=CHAT, session_id=first.session_id,
             field="target", reply=moderation.ReplyTarget(
                 user_id=other, name=f"U{other}", message_id=78))
-        assert changed.status == STATUS_PREVIEW, (
+        assert changed.status == STATUS_UNAVAILABLE, (
             changed.status, changed.reason, changed.text)
+        assert changed.reason == "chat_facts_unavailable"
+        assert changed.retryable is True
         stored = stack.vote_store.session(first.session_id)
         assert stored.intent["target_user_id"] == other
         assert stored.intent["params"]["target_user_id"] == other
         assert stored.intent["addressee"]["user_id"] == other
-        assert stored.preview
+        assert not stored.preview
         # The old card fingerprint is obsolete: it must not confirm the new
         # effective target unseen, and it must not create an order/invoice.
         stale = await service.confirm(

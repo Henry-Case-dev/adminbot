@@ -176,6 +176,9 @@ _VOTE_REASON_TEXT: dict[str, str] = {
     "policy_unavailable": (
         "Не удалось получить условия голосования: сервис планирования сейчас "
         "недоступен."),
+    "chat_facts_unavailable": (
+        "Не удалось проверить фактический состав беседы; голосование не "
+        "опубликовано. Это временная проблема Telegram — можно повторить."),
     "electorate_unverified": (
         "Не удалось достоверно определить состав беседы для голосования: "
         "источник состава сейчас недоступен."),
@@ -257,7 +260,8 @@ _VOTE_REASON_TEXT: dict[str, str] = {
 #: request (source outage, transient model/provider error).  The typed intent
 #: and parameters are kept in the durable session.
 _VOTE_REASON_TRANSIENT = frozenset({
-    "policy_unavailable", "electorate_unverified", "membership_unverified",
+    "policy_unavailable", "chat_facts_unavailable", "electorate_unverified",
+    "membership_unverified",
     "planner_invalid", "input_invalid",
     "poll_too_short_for_class", "poll_too_long", "min_open_below_class",
     "min_open_exceeds_poll", "early_completion_unprovable",
@@ -1459,18 +1463,12 @@ class ShopModerationIntake:
                             if capability in (moderation.CAP_DELETE_MESSAGE,
                                               moderation.CAP_DELETE_NEW)
                             else "member")
-            initiator_is_owner = bool(
-                chat_decision is not None
-                and chat_decision.initiator_is_owner)
         else:
             capability = "personality_change"
             effect_seconds = duration_seconds
             cadence = 1
             target_user_id = None
             target_scope = "chat"
-            initiator_is_owner = bool(
-                chat_decision is not None
-                and chat_decision.initiator_is_owner)
         rights = await self._bot_rights(chat_id)
         moment = int(self._now())
         projected_total: int | None = None
@@ -1498,17 +1496,20 @@ class ShopModerationIntake:
         indefinite = bool(getattr(intent, "indefinite", False)) \
             if intent is not None else False
         scoped_policy = await self._policy(int(chat_id))
-        # Microchat owner confirmation is the preserved, separately authorized
-        # bypass.  It applies only to the verified chat creator; every other
-        # new vote is an ordinary poll.  No quorum/reachability is consulted.
-        owner_confirmation = bool(
-            scoped_policy.microgroup_owner_confirmation
-            and chat_decision is not None
-            and chat_decision.microgroup
-            and chat_decision.owner_known
-            and initiator_is_owner)
-        mode = (vote_policy.DECISION_MICROGROUP if owner_confirmation
-                else vote_policy.DECISION_POLL)
+        # Microchat owner confirmation is chosen from the real chat facts,
+        # independent of who initiated.  The initiator's owner status only
+        # controls the direct execution bypass later in the lifecycle.
+        if scoped_policy.microgroup_owner_confirmation:
+            if chat_decision is None or chat_decision.participant_count is None:
+                # No verified basis for the small-chat rule.  Do not silently
+                # publish an ordinary poll that the lifecycle would reject (or
+                # that would bypass owner confirmation).
+                return None, None, "chat_facts_unavailable"
+            mode = (vote_policy.DECISION_MICROGROUP
+                    if chat_decision.microgroup
+                    else vote_policy.DECISION_POLL)
+        else:
+            mode = vote_policy.DECISION_POLL
         if mode == vote_policy.DECISION_POLL:
             # Owner contract: the pin is a required part of the published
             # poll, so the bot's real chat rights are proven BEFORE payment,
@@ -1753,7 +1754,8 @@ class ShopModerationIntake:
             poll_seconds = int(fixed.get("poll_seconds") or 0)
             approval_text = conditions.threshold_text(
                 dict(fixed.get("threshold") or {}))
-            policy_mode = "adaptive"
+            policy_mode = ("deterministic" if effective_quorum <= 0
+                           else "adaptive")
         else:
             owner_mode = bool(
                 policy.microgroup_owner_confirmation and decision is not None
@@ -1880,21 +1882,6 @@ class ShopModerationIntake:
             "owner_user_id": (int(decision.owner_user_id)
                               if decision is not None
                               and decision.owner_user_id is not None else None),
-            "participant_count": (int(decision.participant_count)
-                                  if decision is not None
-                                  and decision.participant_count is not None
-                                  else None),
-            "eligible_voters": (int(decision.eligible_voters)
-                                if decision is not None
-                                and decision.eligible_voters is not None
-                                else None),
-            "configured_quorum": int(
-                fixed.get("required_quorum")
-                if policy_document is not None
-                and fixed.get("required_quorum") is not None
-                else policy.quorum),
-            "quorum": int(effective_quorum),
-            "quorum_source": quorum_source,
             "approval": (dict(fixed.get("threshold") or {})
                          if policy_document is not None else {
                              "numerator": 1, "denominator": 2,
@@ -1911,6 +1898,26 @@ class ShopModerationIntake:
             "action_options": action_options,
             "fingerprint": fingerprint,
         }
+        if policy_document is None or effective_quorum > 0:
+            # Quorum/electorate fields are a legacy frozen-row contract; new
+            # deterministic votes must not leak them into client payloads.
+            preview.update({
+                "participant_count": (int(decision.participant_count)
+                                      if decision is not None
+                                      and decision.participant_count is not None
+                                      else None),
+                "eligible_voters": (int(decision.eligible_voters)
+                                    if decision is not None
+                                    and decision.eligible_voters is not None
+                                    else None),
+                "configured_quorum": int(
+                    fixed.get("required_quorum")
+                    if policy_document is not None
+                    and fixed.get("required_quorum") is not None
+                    else policy.quorum),
+                "quorum": int(effective_quorum),
+                "quorum_source": quorum_source,
+            })
         now = self._now()
         stored_intent = dict(intent.as_intent()) if intent is not None else {}
         if duration_seconds is not None:

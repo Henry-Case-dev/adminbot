@@ -1006,6 +1006,10 @@ def _vote_quorum(record: object) -> tuple[int | None, int | None]:
         quorum_value = int(quorum) if quorum is not None else None
     except (TypeError, ValueError):
         quorum_value = None
+    if quorum_value is not None and quorum_value <= 0:
+        # New deterministic votes have no quorum; the active-vote card must
+        # not render a zero quorum even for rows created before this cleanup.
+        return None, None
     try:
         eligible_value = int(eligible) if eligible is not None else None
     except (TypeError, ValueError):

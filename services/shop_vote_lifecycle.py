@@ -490,11 +490,14 @@ class ShopVoteLifecycle:
             early_allowed = False
             validity = 0
             notification_policy = dict(notification_policy or {})
+        deterministic_contract = (
+            fixation is not None and int(effective_quorum) <= 0)
         stored_intent = dict(intent)
         stored_intent["decision_mode"] = mode
-        stored_intent["configured_quorum"] = int(policy.quorum)
-        stored_intent["effective_quorum"] = int(effective_quorum)
-        stored_intent["quorum_source"] = quorum_source
+        if not deterministic_contract:
+            stored_intent["configured_quorum"] = int(policy.quorum)
+            stored_intent["effective_quorum"] = int(effective_quorum)
+            stored_intent["quorum_source"] = quorum_source
         stored_intent["approval"] = dict(approval)
         stored_intent["minimum_open_seconds"] = int(min_open)
         stored_intent["early_completion"] = bool(early_allowed)
@@ -524,7 +527,8 @@ class ShopVoteLifecycle:
             stored_intent["legacy_fixed_policy"] = True
         if decision is not None:
             stored_intent["initiator_is_owner"] = decision.initiator_is_owner
-            if decision.eligible_voters is not None:
+            if (not deterministic_contract
+                    and decision.eligible_voters is not None):
                 stored_intent["eligible_voters"] = int(
                     decision.eligible_voters)
             if decision.owner_user_id is not None:
@@ -567,12 +571,14 @@ class ShopVoteLifecycle:
                 "decision_mode": mode,
                 "confirmed_by": int(decision.owner_user_id),
                 "confirmed_at": int(moment),
-                "configured_quorum": int(policy.quorum),
-                "effective_quorum": int(effective_quorum),
-                "quorum_source": quorum_source,
             }
-            if decision.eligible_voters is not None:
-                confirmed["eligible_voters"] = int(decision.eligible_voters)
+            if not deterministic_contract:
+                confirmed["configured_quorum"] = int(policy.quorum)
+                confirmed["effective_quorum"] = int(effective_quorum)
+                confirmed["quorum_source"] = quorum_source
+                if decision.eligible_voters is not None:
+                    confirmed["eligible_voters"] = int(
+                        decision.eligible_voters)
             row = VoteRecord(
                 vote_id=vote_id, kind=kind, order_id=order.order_id,
                 grant_id=str(grant_id), chat_id=chat_id,
@@ -663,8 +669,9 @@ class ShopVoteLifecycle:
                 policy=policy, order=order, target_facts=target_facts,
                 decision_mode=mode, decision=decision,
                 effective_quorum=int(effective_quorum),
-                eligible_voters=(decision.eligible_voters
-                                 if decision is not None else None))
+                eligible_voters=(None if deterministic_contract else
+                                 (decision.eligible_voters
+                                  if decision is not None else None)))
             if control_id is None:
                 self._store.transition(
                     vote_id, expected=(VOTE_OPEN,), state=VOTE_FAILED,
@@ -675,9 +682,12 @@ class ShopVoteLifecycle:
                 return PublishResult(False, vote_id=vote_id,
                                      reason="publish_failed")
             self._store.set_control_message(vote_id, control_id)
+            owner_ref = (int(decision.owner_user_id)
+                         if decision is not None
+                         and decision.owner_user_id is not None else "unknown")
             self._store.record_event(
                 vote_id, "awaiting_owner", actor="system",
-                detail=f"owner={int(decision.owner_user_id)}")
+                detail=f"owner={owner_ref}")
             logger.info("[shop-vote] owner confirmation published | vote=%s "
                         "| order=%s | chat=%s", vote_id, order.order_id,
                         chat_id)
@@ -771,8 +781,9 @@ class ShopVoteLifecycle:
             order=order, target_facts=target_facts,
             decision_mode=DECISION_POLL,
             effective_quorum=int(effective_quorum),
-            eligible_voters=(decision.eligible_voters
-                             if decision is not None else None),
+            eligible_voters=(None if deterministic_contract else
+                             (decision.eligible_voters
+                              if decision is not None else None)),
             free=free)
         if control_id is not None:
             self._store.set_control_message(vote_id, control_id)
@@ -879,12 +890,18 @@ class ShopVoteLifecycle:
                                           Mapping) else {})
                 approval_text = (conditions.threshold_text(approval)
                                  if approval else "строгое большинство «За»")
-                quorum_text = (f"Кворум: {effective} действительных голоса"
-                               if eligible_voters is None else
-                               f"Кворум: {effective} из "
-                               f"{int(eligible_voters)} участников с правом "
-                               "голоса")
-                quorum_text = f"{quorum_text}; одобрение: {approval_text}"
+                if effective <= 0:
+                    decision_text = (
+                        "Решение: строгое большинство — голосов «За» должно "
+                        "быть больше, чем «Против»")
+                else:
+                    quorum_text = (f"Кворум: {effective} действительных голоса"
+                                   if eligible_voters is None else
+                                   f"Кворум: {effective} из "
+                                   f"{int(eligible_voters)} участников с правом "
+                                   "голоса")
+                    quorum_text = f"{quorum_text}; одобрение: {approval_text}"
+                    decision_text = f"{quorum_text}, строгое большинство «За»"
                 refund_text = ("Оплата не списывалась: возврат Stars не "
                                "требуется." if is_free else
                                "Если голосование не пройдёт, оплата не "
@@ -894,8 +911,7 @@ class ShopVoteLifecycle:
                     "текст ниже — неизменяемый, победившая ревизия будет "
                     f"применена после голосования.\n\n{proposal_text}\n\n"
                     f"Цена: {price_text}. Голосование открытое, один голос "
-                    f"на участника, голос можно изменить. {quorum_text}, "
-                    "строгое большинство «За». "
+                    f"на участника, голос можно изменить. {decision_text}. "
                     f"Длительность голосования: "
                     f"{_human_seconds(int(policy.poll_seconds))}."
                     f" {refund_text}")
@@ -1358,14 +1374,19 @@ class ShopVoteLifecycle:
                 tally_reason = "tie"
             else:
                 tally_reason = "vote_not_passed"
-        return ({"yes": yes, "no": no, "valid": valid,
-                 "eligible": len(eligible),
-                 "eligible_voters": frozen,
-                 "configured_quorum": int(frozen_quorum),
-                 "quorum": int(effective),
-                 "quorum_source": quorum_source,
-                 "approval": frozen_threshold,
-                 "approved": bool(approved)}, tally_reason)
+        result = {"yes": yes, "no": no, "valid": valid,
+                  "eligible": len(eligible),
+                  "approval": frozen_threshold,
+                  "approved": bool(approved)}
+        if document is None or int(frozen_quorum) > 0:
+            # Legacy/adaptive rows keep their historical result payload.
+            result.update({
+                "eligible_voters": frozen,
+                "configured_quorum": int(frozen_quorum),
+                "quorum": int(effective),
+                "quorum_source": quorum_source,
+            })
+        return result, tally_reason
 
     # ── outcomes ───────────────────────────────────────────────────────
     def _verified_policy(self, vote: VoteRecord) -> dict | None:

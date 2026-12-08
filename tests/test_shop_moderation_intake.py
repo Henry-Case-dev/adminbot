@@ -93,6 +93,11 @@ class FakeBot:
     async def get_chat(self, chat_id):
         return SimpleNamespace(id=chat_id, type="supergroup")
 
+    async def get_chat_member_count(self, chat_id):
+        # A normal (non-micro) chat: new votes choose the ordinary poll only
+        # from verified chat facts, never from a missing count.
+        return 5
+
     async def get_chat_member(self, chat_id, user_id):
         uid = int(user_id)
         if uid == BOT_ID:
