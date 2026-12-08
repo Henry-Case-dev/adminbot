@@ -1951,6 +1951,88 @@ def duration_choice_view(session: PanelSession,
     return PanelView("\n".join(lines), tuple(rows))
 
 
+def tier_wait_view(session: PanelSession, offers: Sequence[Offer], *,
+                   requested_seconds: int | None,
+                   chosen_tier_id: str | None = None,
+                   chosen_duration_seconds: int | None = None,
+                   timeout_seconds: int = 30,
+                   vote: bool = False) -> PanelView:
+    """Explicit nearest-term warning with an editable waiting window.
+
+    The user sees the requested term, the real nearest served term, its single
+    real price, and every real alternate button.  Nothing is rounded silently
+    and no technical/quorum/owner-privilege wording is shown here.
+    """
+    emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
+                                        ("🛒", "Товар", "", ""))
+    usable = [
+        offer for offer in offers
+        if offer.can_purchase
+        and not getattr(offer, "indefinite", False)
+        and int(getattr(offer, "duration_seconds", 0) or 0) > 0
+    ]
+    chosen = None
+    for offer in usable:
+        tier = getattr(offer, "tier", None)
+        tier_id = str(getattr(tier, "tier_id", "") or "")
+        if chosen_tier_id and tier_id == str(chosen_tier_id):
+            chosen = offer
+            break
+        if chosen is None and chosen_duration_seconds is not None \
+                and int(offer.duration_seconds or 0) \
+                == int(chosen_duration_seconds):
+            chosen = offer
+    if chosen is None and usable:
+        chosen = min(usable, key=lambda item: (
+            abs(int(item.duration_seconds or 0) - int(requested_seconds or 0)),
+            int(item.duration_seconds or 0)))
+    if chosen is None:
+        return unavailable_session_view(
+            session, "Тарифы сейчас недоступны. Попробуй позже.")
+    chosen_tier = getattr(chosen, "tier", None)
+    chosen_name = str(getattr(chosen_tier, "display_name", "") or "")
+    chosen_term = offer_term_label(chosen)
+    term_text = chosen_term
+    if chosen_name and chosen_name.strip().lower() != chosen_term.lower():
+        term_text = f"«{chosen_name}», {chosen_term}"
+    wait_text = max(1, int(timeout_seconds))
+    lines = [
+        f"{emoji} <b>{escape(label)}</b>",
+        f"Тарифа на {duration_label(requested_seconds)} нет.",
+        (f"Выбери подходящий срок. Если не выберешь за {wait_text} секунд, "
+         f"продолжу с ближайшим тарифом — {term_text}."),
+        f"Стоимость: {display_price(chosen)}",
+    ]
+    if vote:
+        if int(chosen.price_xtr or 0) <= 0 or owner_bypass(chosen):
+            lines.append("Если не выбрать другой срок, голосование начнётся "
+                         "автоматически.")
+        else:
+            lines.append("Без подтверждения оплата не спишется.")
+    rows: list[tuple[PanelButton, ...]] = []
+    row: list[PanelButton] = []
+    for offer in usable:
+        tier = getattr(offer, "tier", None)
+        tier_id = str(getattr(tier, "tier_id", "") or "")
+        callback_data = (f"{PANEL_CALLBACK_PREFIX}:tw:{session.token}:"
+                         f"{int(offer.duration_seconds or 0)}")
+        if tier_id:
+            callback_data += f":{tier_id}"
+        prefix = "✓ " if offer is chosen else ""
+        row.append(PanelButton(
+            f"{prefix}{offer_term_label(offer)} — {display_price(offer)}",
+            callback_data))
+        if len(row) == 2:
+            rows.append(tuple(row))
+            row = []
+    if row:
+        rows.append(tuple(row))
+    rows.append((
+        PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
+    ))
+    return PanelView("\n".join(lines), tuple(rows))
+
+
 def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
     """Отрисовать ответ общего semantic intake без второго парсера."""
     text = (outcome.text or outcome.question or "Опишите действие иначе.")
@@ -2787,6 +2869,25 @@ def parse_callback(data: str | None) -> PanelAction | None:
             return None
         return PanelAction("intake_edit_action", token=token,
                            capability=capability)
+    if kind == "tw" and len(parts) in (4, 5):
+        # SHOP-INTERFACE-LIFECYCLE-01 rev8: manual choice inside the explicit
+        # nearest-term warning.  The handler re-validates the real scoped tier.
+        token, raw_duration = parts[2], parts[3]
+        if not re.fullmatch(r"[0-9a-f]{8,32}", token):
+            return None
+        try:
+            duration = int(raw_duration)
+        except (TypeError, ValueError):
+            return None
+        tier_id = None
+        if len(parts) == 5:
+            tier_id = parts[4]
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", tier_id):
+                return None
+        if duration <= 0:
+            return None
+        return PanelAction("tier_wait", token=token,
+                           duration_seconds=duration, tier_id=tier_id)
     if kind == "nd" and len(parts) in (4, 5):
         # SHOP-NATURAL-PURCHASE-01: срок выбран для уже распознанной просьбы;
         # описание сохраняется в той же персональной сессии.
@@ -2866,6 +2967,7 @@ __all__ = [
     "intake_edit_prompt_view",
     "intake_fields_view",
     "intake_view",
+    "tier_wait_view",
     "is_active",
     "is_bare_shop_command",
     "is_cancelled_session",

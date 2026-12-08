@@ -44,8 +44,11 @@ from services.shop_catalog import (
     PriceState,
     ProductKey,
     UnavailableReason,
+    moderation_action_key,
+    nearest_finite_tier,
     owner_bypass_authorized,
 )
+from services.shop_panel_store import resolve_panel_tier_wait_seconds
 from services.shop_orders import OrderStatus, invoice_sent
 from services.shop_service import PurchaseClaimLost, StaleCheckoutMaterial
 from services.shop_bot_rights import (
@@ -1696,8 +1699,10 @@ class ShopModerationIntake:
             # came from the same scoped catalog evaluation as the main card.
             if reason in (UnavailableReason.INVALID_TIER.value,
                           UnavailableReason.INVALID_DURATION.value) \
-                    and product is ProductKey.MODERATION:
-                question, duration_options = \
+                    and product in INTAKE_PRODUCTS \
+                    and duration_seconds is not None \
+                    and not indefinite:
+                question, duration_options, tier_wait = \
                     await self._duration_alternative_question(
                         product=product, user_id=int(user_id),
                         chat_id=int(chat_id), target=params,
@@ -1711,13 +1716,15 @@ class ShopModerationIntake:
                         # the new-term question; only the duration is open.
                         pending = dict(intent.as_intent())
                         pending["params"] = dict(intent.as_params())
+                    preview = {"duration_options": duration_options}
+                    if tier_wait:
+                        preview["tier_wait"] = tier_wait
                     return await self._clarify(
                         session_id=session_id, user_id=user_id,
                         chat_id=chat_id, product=product,
                         proposal_text=proposal_text, question=question,
                         missing=("duration",), intent=pending,
-                        established=established,
-                        preview={"duration_options": duration_options},
+                        established=established, preview=preview,
                         expected_state=expected_state,
                         expected_revision=expected_revision)
             text = _UNAVAILABLE_TEXT.get(reason, "Услуга временно недоступна.")
@@ -2085,45 +2092,83 @@ class ShopModerationIntake:
     async def _duration_alternative_question(
             self, *, product: ProductKey, user_id: int, chat_id: int,
             target: Mapping[str, Any], requested: int | None,
-            indefinite: bool = False) -> tuple[str, list[dict]]:
-        """Ask with the live catalog terms when no exact tier matched.
+            indefinite: bool = False) -> tuple[str, list[dict], dict]:
+        """Explicit nearest-term warning when no exact tier matched.
 
-        Returns ``(question, options)``.  The empty question means the catalog
-        has no real purchasable term; the caller then keeps the existing honest
-        unavailable answer.  The question lists only server-evaluated options,
-        never a synthetic duration, price, or an automatically chosen
-        "nearest" value.  ``options`` is the same durable-priced list the
-        editable preview already uses, so the caller can render real selectable
-        terms instead of text-only alternatives.
+        Returns ``(question, options, wait_meta)``.  The empty question means
+        the catalog has no real finite purchasable term; the caller then keeps
+        the existing honest unavailable answer.  The nearest finite term is
+        real (same scoped catalog/price as the buy buttons), and the wait
+        metadata lets the durable draft continue with it after the editable
+        window.  Paid terms still require the normal Stars confirmation; a
+        timeout never silently charges.
         """
+        catalog = await self._scoped_catalog(int(chat_id))
+        action_key = (moderation_action_key(target)
+                      if product is ProductKey.MODERATION else None)
+        effective = catalog.effective(product, action_key=action_key)
+        nearest = nearest_finite_tier(effective, requested)
         base, _reason = await self._offer(
             product_key=product.value, user_id=int(user_id),
             chat_id=int(chat_id), duration_seconds=None, target=target)
         options = await self._duration_options(
             product=product, user_id=int(user_id), chat_id=int(chat_id),
             target=target, current=base)
-        entries: list[str] = []
-        seen: set[tuple[int, bool]] = set()
-        for item in options:
-            seconds = int(item.get("seconds") or 0)
-            is_indefinite = bool(item.get("indefinite"))
-            key = (seconds, is_indefinite)
-            if key in seen:
-                continue
-            seen.add(key)
-            label = "бессрочно" if is_indefinite else _human(seconds)
-            price = str(item.get("price_text") or "")
-            entries.append(f"{label} — {price}" if price else label)
-        if not entries:
-            return "", []
+        # The option list is the same server-priced set the editable preview
+        # uses; indefinite is never an automatic substitute for a finite term.
+        finite_options = [item for item in options
+                          if int(item.get("seconds") or 0) > 0
+                          and not item.get("indefinite")]
+        chosen_offer = None
+        if nearest is not None:
+            chosen_offer, _reason = await self._offer(
+                product_key=product.value, user_id=int(user_id),
+                chat_id=int(chat_id),
+                duration_seconds=int(nearest.duration_seconds), target=target)
+        if chosen_offer is None:
+            return "", [], {}
+        price_text = _price_text(chosen_offer)
+        owner_free = _owner_free(chosen_offer)
+        try:
+            price_value = int(chosen_offer.price_xtr or 0)
+        except (TypeError, ValueError):
+            price_value = 0
+        timeout = resolve_panel_tier_wait_seconds(int(chat_id))
+        chosen_term = _human(int(nearest.duration_seconds))
+        name = str(getattr(nearest, "display_name", "") or "").strip()
+        if name and name.lower() != chosen_term.lower():
+            term_text = f"«{name}», {chosen_term}"
+        else:
+            term_text = chosen_term
         if indefinite:
             head = "Бессрочного тарифа сейчас нет."
         elif requested:
-            head = f"На {_duration_label(requested)} тарифа нет."
+            head = f"Тарифа на {_duration_label(int(requested))} нет."
         else:
             head = "Такого тарифа нет."
-        return (f"{head} Доступно: {', '.join(entries)}. Какой берём?",
-                options)
+        lines = [
+            head,
+            (f"Выбери подходящий срок. Если не выберешь за {timeout} секунд, "
+             f"продолжу с ближайшим тарифом — {term_text}."),
+            f"Стоимость: {price_text}",
+        ]
+        if owner_free or price_value <= 0:
+            lines.append("Если не выбрать другой срок, голосование начнётся "
+                         "автоматически.")
+        else:
+            lines.append("Без подтверждения оплата не спишется.")
+        now = int(self._now())
+        wait_meta = {
+            "requested_seconds": int(requested or 0),
+            "chosen_tier_id": str(
+                getattr(nearest, "tier_id", "") or ""),
+            "chosen_duration_seconds": int(nearest.duration_seconds),
+            "deadline_epoch": now + max(1, int(timeout)),
+            "resolved": "",
+            "warned": False,
+            "free": bool(owner_free or price_value <= 0),
+        }
+        return "\n".join(lines), finite_options, wait_meta
 
     async def _duration_options(self, *, product: ProductKey, user_id: int,
                                 chat_id: int, target: Mapping[str, Any],

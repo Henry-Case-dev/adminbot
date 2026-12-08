@@ -46,6 +46,13 @@ from services.shop_catalog import (
     NATURAL_PRODUCT_VALUES,
     ProductKey,
     duration_is_representable,
+    nearest_finite_tier,
+)
+from services.shop_panel_store import (
+    PANEL_TIER_RESOLVING_STAGE,
+    PANEL_TIER_WAIT_STAGE,
+    resolve_panel_tier_wait_seconds,
+    resolve_panel_window_ttl,
 )
 from services.shop_orders import (
     ACTIVE_SESSION_CANCELLED_REASON,
@@ -93,6 +100,7 @@ _SESSION_ACTIONS = frozenset({
     "confirm", "edit", "cancel_session", "back", "intake_confirm",
     "intake_edit", "intake_edit_field", "intake_edit_duration",
     "intake_edit_action", "intake_cancel", "resume", "refresh",
+    "tier_wait",
 })
 #: These actions are allowed to revive a superseded/expired draft.
 _RECOVERY_ACTIONS = frozenset({"resume", "refresh", "cancel_session"})
@@ -116,7 +124,7 @@ _EDIT_STAGES = {
 #: instead of starting a second intake (the established parameters stay).
 _CONTINUABLE_STAGES = frozenset({
     "awaiting_description", "awaiting_clarification", "awaiting_duration",
-    "awaiting_image", *_EDIT_STAGES,
+    PANEL_TIER_WAIT_STAGE, "awaiting_image", *_EDIT_STAGES,
 })
 
 
@@ -222,6 +230,9 @@ def setup_shop_panel(service: ShopPaymentService,
     global _panel_service, _sessions, _natural_llm
     _panel_service = service
     _sessions = store if store is not None else panel.SessionStore()
+    provider = getattr(_sessions, "set_window_ttl_provider", None)
+    if callable(provider):
+        provider(resolve_panel_window_ttl)
     _natural_llm = llm
 
 
@@ -703,6 +714,10 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
         elif action.kind == "cancel_session":
             await _handle_cancel_session(callback, user_id, chat_id,
                                          action.token)
+        elif action.kind == "tier_wait":
+            await _handle_tier_wait(callback, service, user_id, chat_id,
+                                    action.token, action.duration_seconds,
+                                    action.tier_id)
         elif action.kind == "duration":
             await _handle_duration(callback, service, user_id, chat_id,
                                    action.token, action.duration_seconds,
@@ -1212,6 +1227,17 @@ async def execute_service_request(plan, message) -> bool:
         # reply is not mandatory for a legitimate continuation.
         if raw_seconds is not None:
             continued.duration_seconds = raw_seconds
+        if continued.stage == PANEL_TIER_WAIT_STAGE \
+                and raw_seconds is not None:
+            # A named term in the next L1 turn is the manual pick inside the
+            # nearest-term warning; the same CAS decides against timeout/cancel.
+            resolved = _sessions.resolve_tier_wait(
+                continued.token, _store_now(), tier_id="",
+                duration_seconds=int(raw_seconds))
+            if resolved is not None:
+                await _continue_tier_wait(
+                    message, service, resolved, manual=True)
+                return True
         if continued.stage == "awaiting_duration":
             duration = await _resolve_natural_duration_scoped(
                 service, product, raw_seconds, chat_id=chat_id)
@@ -1238,6 +1264,16 @@ async def execute_service_request(plan, message) -> bool:
             if text:
                 return bool(await _consume_pending_session(
                     message, continued, text))
+    if continued is not None and product in INTAKE_PRODUCTS \
+            and continued.stage == PANEL_TIER_WAIT_STAGE \
+            and raw_seconds is not None:
+        resolved = _sessions.resolve_tier_wait(
+            continued.token, _store_now(), tier_id="",
+            duration_seconds=int(raw_seconds))
+        if resolved is not None:
+            await _continue_tier_wait(
+                message, service, resolved, manual=True)
+            return True
     if product in INTAKE_PRODUCTS:
         # Same durable intake and same panel callbacks as /shop: the
         # moderation executor stays the single execution path. The moderation
@@ -1340,7 +1376,25 @@ async def execute_service_request(plan, message) -> bool:
         description = body
     duration = await _resolve_natural_duration_scoped(
         service, product, raw_seconds, chat_id=chat_id)
-    if duration is None:
+    nearest_offers = []
+    nearest = None
+    if duration is None and raw_seconds is not None:
+        # Owner 2026-12-08: a named term with no exact finite tier must offer
+        # the nearest real term with an explicit warning, not a silent default
+        # and not only a generic chooser.  Offers come from the same scoped
+        # catalog/pricing path as the buy buttons.
+        try:
+            views = await _load_views(service, user_id, chat_id)
+            view = next((item for item in views
+                         if item.product.key is product), None)
+            nearest_offers = list(view.offers) if view is not None else []
+            nearest = _nearest_offer(nearest_offers, raw_seconds)
+        except PanelUnavailable:
+            nearest = None
+    if nearest is not None:
+        duration = int(nearest.duration_seconds or 0)
+        stage = PANEL_TIER_WAIT_STAGE
+    elif duration is None:
         # Only when the catalog has real tiers and the request did not name a
         # valid one: ask for the term instead of silently picking a tariff.
         stage = "awaiting_duration"
@@ -1357,7 +1411,12 @@ async def execute_service_request(plan, message) -> bool:
         await _retire_message(_bot_of(message), previous.chat_id,
                               previous.session_message_id)
     session.description = description.strip() if description else ""
-    if stage == "preview":
+    if stage == PANEL_TIER_WAIT_STAGE:
+        rendered = await _begin_tier_wait(
+            message, session, nearest_offers,
+            requested_seconds=int(raw_seconds or 0))
+        sent = SendOutcome(rendered, "sent" if rendered else "transport_error")
+    elif stage == "preview":
         sent = await _render_session_preview_outcome(
             message, session, mention=False)
     elif stage == "awaiting_duration":
@@ -1430,6 +1489,87 @@ async def _resolve_natural_duration_scoped(service, product: ProductKey,
     getter = getattr(service, "catalog_for", None)
     catalog = await getter(chat_id) if callable(getter) else service.catalog
     return _duration_from_catalog(service, product, raw_seconds, catalog)
+
+
+def _nearest_offer(offers, requested_seconds: int | None):
+    """Nearest real finite purchasable offer; tie wins the shorter term."""
+    try:
+        requested = int(requested_seconds or 0)
+    except (TypeError, ValueError):
+        return None
+    if requested <= 0:
+        return None
+    usable = [
+        offer for offer in offers
+        if getattr(offer, "can_purchase", False)
+        and not getattr(offer, "indefinite", False)
+        and int(getattr(offer, "duration_seconds", 0) or 0) > 0
+    ]
+    if not usable:
+        return None
+    return min(usable, key=lambda offer: (
+        abs(int(offer.duration_seconds) - requested),
+        int(offer.duration_seconds),
+    ))
+
+
+def _store_now() -> datetime:
+    """Use the durable store's clock so tests/deadlines agree with the sweep."""
+    clock = getattr(_sessions, "_now", None)
+    if callable(clock):
+        try:
+            return clock()
+        except Exception:      # noqa: BLE001 — fall back to the handler seam
+            pass
+    return _now()
+
+
+async def _begin_tier_wait(target, session: panel.PanelSession, offers, *,
+                           requested_seconds: int) -> bool:
+    """Persist + render the explicit nearest-term warning for one draft."""
+    chosen = _nearest_offer(offers, requested_seconds)
+    if chosen is None:
+        return False
+    timeout = resolve_panel_tier_wait_seconds(session.chat_id)
+    deadline = _store_now() + timedelta(seconds=max(1, int(timeout)))
+    session.stage = PANEL_TIER_WAIT_STAGE
+    session.tier_wait = {
+        **_tier_wait_storage(
+            session.chat_id, requested_seconds=int(requested_seconds),
+            chosen=chosen, deadline=deadline),
+        "warned": False,
+    }
+    if await _sessions.run_async("save", session) is None:
+        return False
+    view = panel.tier_wait_view(
+        session, list(offers), requested_seconds=int(requested_seconds),
+        chosen_tier_id=session.tier_wait.get("chosen_tier_id"),
+        chosen_duration_seconds=session.tier_wait.get(
+            "chosen_duration_seconds"),
+        timeout_seconds=int(timeout),
+        vote=session.product_key in INTAKE_PRODUCTS)
+    rendered = bool(await _edit_session_message(target, session, view))
+    if rendered:
+        # The wait may auto-continue only after the warning was actually
+        # delivered; a failed transport keeps it for the user's /shop resume.
+        session.tier_wait = {**session.tier_wait, "warned": True}
+        await _sessions.run_async("save", session)
+    return rendered
+
+
+def _tier_wait_storage(chat_id: int | None, *,
+                       requested_seconds: int,
+                       chosen: object,
+                       deadline: datetime) -> dict:
+    tier = getattr(chosen, "tier", None)
+    return {
+        "requested_seconds": int(requested_seconds),
+        "chosen_tier_id": str(getattr(tier, "tier_id", "") or ""),
+        "chosen_duration_seconds": int(
+            getattr(chosen, "duration_seconds", 0) or 0),
+        "deadline_epoch": int(deadline.timestamp()),
+        "resolved": "",
+    }
 
 
 async def _send_duration_choice_outcome(
@@ -1776,8 +1916,18 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
     session.description = text
     if outcome.status == INTAKE_PREVIEW:
         session.stage = "intake_preview"
+        session.tier_wait = None
     elif outcome.status == INTAKE_CLARIFICATION:
-        session.stage = "awaiting_description"
+        wait = (outcome.preview or {}).get("tier_wait")
+        if isinstance(wait, dict) and not wait.get("resolved"):
+            session.stage = PANEL_TIER_WAIT_STAGE
+            session.tier_wait = dict(wait)
+            session.duration_seconds = int(
+                wait.get("chosen_duration_seconds") or 0) or None
+            session.tier_id = (str(wait.get("chosen_tier_id") or "")
+                               or session.tier_id)
+        else:
+            session.stage = "awaiting_description"
     elif outcome.status == INTAKE_PURCHASED:
         session.stage = "done"
         session.order_id = outcome.order_id or None
@@ -1795,6 +1945,11 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
         return _delivery_outcome(session, False)
     ok = await _edit_session_message(message, session,
                                     panel.intake_view(session, outcome))
+    if (ok and session.stage == PANEL_TIER_WAIT_STAGE
+            and isinstance(session.tier_wait, dict)):
+        # Only a delivered warning may continue automatically on timeout.
+        session.tier_wait = {**session.tier_wait, "warned": True}
+        await _sessions.run_async("save", session)
     return _delivery_outcome(session, ok)
 
 
@@ -1805,6 +1960,9 @@ async def _handle_intake_confirm(callback, service, user_id: int,
     if session is None:
         await _answer(callback, "Оформление устарело. Откройте /shop заново.",
                       alert=True)
+        return
+    if session.stage in (PANEL_TIER_WAIT_STAGE, PANEL_TIER_RESOLVING_STAGE):
+        await _answer(callback, "Сначала выберите срок.", alert=True)
         return
     if session.stage == "done":
         await _show_done_order(callback, service, session)
@@ -2007,6 +2165,14 @@ async def _handle_intake_edit_duration(callback, user_id: int, chat_id: int,
     if session is None:
         await _answer(callback, "Оформление устарело. Откройте /shop заново.",
                       alert=True)
+        return
+    if session.stage == PANEL_TIER_WAIT_STAGE:
+        # Same single-winner boundary as the `tw` button: a manual pick inside
+        # the nearest-term warning must lose to a timeout/cancel that already
+        # won, and vice versa.
+        await _handle_tier_wait(
+            callback, get_shop_panel_service(), user_id, chat_id, token,
+            duration_seconds)
         return
     intake = _get_intake()
     if intake is None or not session.intake_session_id:
@@ -2291,6 +2457,18 @@ async def _handle_intake_cancel(callback, user_id: int, chat_id: int,
         await _answer(callback, "Заказ уже оформлен. Откройте «Мои покупки».",
                       alert=True)
         return
+    if session.stage in (PANEL_TIER_WAIT_STAGE, PANEL_TIER_RESOLVING_STAGE):
+        cancel = getattr(_sessions, "cancel_tier_wait", None)
+        cancelled = cancel(session.token, _store_now()) if callable(cancel) \
+            else None
+        if cancelled is None:
+            await _answer(callback, "Срок уже выбран. Проверьте новое окно.",
+                          alert=True)
+            return
+        await _discard_session_window(callback.bot, cancelled,
+                                      panel.cancelled_session_view())
+        await _answer(callback)
+        return
     status, payload = await _cancel_checkout_session(
         session, user_id=user_id, chat_id=chat_id)
     if status == "cancelled":
@@ -2392,6 +2570,9 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
     if session is None:
         await _answer(callback, "Оформление устарело. Откройте /shop заново.",
                       alert=True)
+        return
+    if session.stage in (PANEL_TIER_WAIT_STAGE, PANEL_TIER_RESOLVING_STAGE):
+        await _answer(callback, "Сначала выберите срок.", alert=True)
         return
     if session.product_key in INTAKE_PRODUCTS:
         await _handle_intake_confirm(callback, service, user_id, chat_id,
@@ -2822,6 +3003,111 @@ async def _handle_duration(callback, service, user_id: int, chat_id: int,
     await _answer(callback)
 
 
+async def _handle_tier_wait(callback, service, user_id: int, chat_id: int,
+                            token: str | None,
+                            duration_seconds: int | None,
+                            tier_id: str | None = None) -> None:
+    """Manual pick inside the nearest-term warning (one CAS winner)."""
+    session = _sessions.by_token(token or "", chat_id, user_id)
+    if session is None:
+        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
+                      alert=True)
+        return
+    if session.stage != PANEL_TIER_WAIT_STAGE:
+        await _answer(callback, "Срок уже выбран. Проверьте новое окно.",
+                      alert=True)
+        return
+    try:
+        views = await _load_views(service, user_id, chat_id)
+    except PanelUnavailable as exc:
+        await _answer(callback, str(exc), alert=True)
+        return
+    view = next((item for item in views
+                 if item.product.key is session.product_key), None)
+    offers = list(view.offers) if view is not None else []
+    chosen = None
+    if tier_id:
+        chosen = next(
+            (offer for offer in offers
+             if offer.can_purchase and not offer.indefinite
+             and str(getattr(getattr(offer, "tier", None), "tier_id", ""))
+             == str(tier_id)), None)
+    elif duration_seconds is not None:
+        chosen = next(
+            (offer for offer in offers
+             if offer.can_purchase and not offer.indefinite
+             and int(offer.duration_seconds or 0)
+             == int(duration_seconds)), None)
+    if chosen is None:
+        await _answer(callback, "Этот тариф больше недоступен. "
+                                "Откройте карточку заново.", alert=True)
+        return
+    resolved = _sessions.resolve_tier_wait(
+        session.token, _store_now(),
+        tier_id=(str(getattr(getattr(chosen, "tier", None), "tier_id", "") or "")),
+        duration_seconds=int(chosen.duration_seconds or 0))
+    if resolved is None:
+        await _answer(callback, "Срок уже выбран. Проверьте новое окно.",
+                      alert=True)
+        return
+    await _continue_tier_wait(callback, service, resolved, manual=True)
+    await _answer(callback)
+
+
+async def _tier_wait_is_free_vote(outcome) -> bool:
+    preview = getattr(outcome, "preview", None) or {}
+    try:
+        price = int(preview.get("price_xtr") or 0)
+    except (TypeError, ValueError):
+        price = 0
+    return bool(preview.get("owner_privilege")) or price <= 0
+
+
+async def _continue_tier_wait(target, service, session: panel.PanelSession,
+                              *, manual: bool) -> bool:
+    """Continue the single winning choice; paid never auto-charges."""
+    if session.product_key in INTAKE_PRODUCTS and session.intake_session_id:
+        intake = _get_intake()
+        if intake is None:
+            await _edit_session_message(
+                target, session,
+                panel.unavailable_session_view(
+                    session, "сервис предложений недоступен"))
+            return False
+        try:
+            outcome = await intake.edit_field(
+                user_id=session.user_id, chat_id=session.chat_id,
+                session_id=session.intake_session_id, field="duration",
+                duration_seconds=int(session.duration_seconds or 0))
+        except Exception:      # noqa: BLE001 — keep the durable draft
+            logger.warning("[shop-panel] tier-wait continuation failed | "
+                           "token=%s", session.token, exc_info=True)
+            return False
+        if (not manual and outcome.status == INTAKE_PREVIEW
+                and await _tier_wait_is_free_vote(outcome)):
+            # Owner 2026-12-08: a FREE vote may proceed to its poll only after
+            # the explicit warning.  The exact shown preview fingerprint fences
+            # the confirm, so a price/condition change cannot silently charge.
+            fingerprint = str((outcome.preview or {}).get("fingerprint") or "")
+            confirm = await intake.confirm(
+                user_id=session.user_id, chat_id=session.chat_id,
+                session_id=session.intake_session_id,
+                expected_fingerprint=fingerprint)
+            return await _apply_intake_edit(target, session, confirm)
+        return await _apply_intake_edit(target, session, outcome)
+    if session.product_key in (ProductKey.PERSONALITY, ProductKey.TASK) \
+            and not str(session.description or "").strip():
+        session.stage = "awaiting_description"
+        if await _sessions.run_async("save", session) is None:
+            return False
+        return bool(await _edit_session_message(
+            target, session, panel.prompt_view(session)))
+    session.stage = "preview"
+    if await _sessions.run_async("save", session) is None:
+        return False
+    return bool(await _render_session_preview(target, session, mention=False))
+
+
 async def _handle_cancel_session(callback, user_id: int, chat_id: int,
                                  token: str | None) -> None:
     session = _sessions.by_token(token or "", chat_id, user_id)
@@ -2831,6 +3117,18 @@ async def _handle_cancel_session(callback, user_id: int, chat_id: int,
     if session.stage == "done":
         await _answer(callback, "Заказ уже оформлен. Откройте «Мои покупки».",
                       alert=True)
+        return
+    if session.stage in (PANEL_TIER_WAIT_STAGE, PANEL_TIER_RESOLVING_STAGE):
+        cancel = getattr(_sessions, "cancel_tier_wait", None)
+        cancelled = cancel(session.token, _store_now()) if callable(cancel) \
+            else None
+        if cancelled is None:
+            await _answer(callback, "Срок уже выбран. Проверьте новое окно.",
+                          alert=True)
+            return
+        await _discard_session_window(callback.bot, cancelled,
+                                      panel.cancelled_session_view())
+        await _answer(callback)
         return
     status, payload = await _cancel_checkout_session(
         session, user_id=user_id, chat_id=chat_id)
@@ -2941,6 +3239,27 @@ async def _handle_recover(callback, service, user_id: int, chat_id: int,
             await _answer(callback, "Оформление устарело. Откройте /shop "
                                     "заново.", alert=True)
             return
+    if session.stage == PANEL_TIER_WAIT_STAGE:
+        wait = dict(session.tier_wait or {})
+        try:
+            views = await _load_views(service, user_id, chat_id)
+            view = next((item for item in views
+                         if item.product.key is session.product_key), None)
+            offers = list(view.offers) if view is not None else []
+        except PanelUnavailable:
+            offers = []
+        view = panel.tier_wait_view(
+            session, offers,
+            requested_seconds=int(wait.get("requested_seconds") or 0),
+            chosen_tier_id=str(wait.get("chosen_tier_id") or ""),
+            chosen_duration_seconds=int(
+                wait.get("chosen_duration_seconds") or 0),
+            timeout_seconds=resolve_panel_tier_wait_seconds(chat_id),
+            vote=session.product_key in INTAKE_PRODUCTS)
+        ok = await _edit_session_message(callback.bot, session, view)
+        await _answer(callback, "Продолжаем оформление." if ok else None,
+                      alert=not ok)
+        return
     if session.stage == "awaiting_duration" and not _intake_owns_term(session):
         # Both a superseded and an expired draft that still lacks its term
         # must resume at the same real catalog question, never at a default
@@ -4186,11 +4505,36 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
     """
     moment = now if now is not None else _now()
     result = {"windows": 0, "drafts": 0, "stale": 0, "panels": 0,
-              "done": 0, "retired": 0, "deferred": 0, "retried": 0}
+              "done": 0, "tiers": 0, "retired": 0, "deferred": 0,
+              "retried": 0}
     service = get_shop_panel_service()
     bot = getattr(service, "bot", None)
     if bot is None or not _supports_windows(_sessions):
         return result
+    # Owner 2026-12-08: the editable nearest-term warning continues on the
+    # existing maintenance loop.  The CAS claim is the single winner; a paid
+    # term stops at its normal Stars confirmation, never an automatic charge.
+    tier_reader = getattr(_sessions, "tier_waits_due", None)
+    tier_resolver = getattr(_sessions, "resolve_tier_wait", None)
+    if callable(tier_reader) and callable(tier_resolver):
+        try:
+            due_waits = tuple(tier_reader(moment))
+        except Exception:      # noqa: BLE001 — maintenance stays alive
+            logger.info("[shop-panel] tier wait read failed", exc_info=True)
+            due_waits = ()
+        for waiting in due_waits:
+            resolved = tier_resolver(waiting.token, moment)
+            if resolved is None:
+                continue
+            try:
+                await _continue_tier_wait(
+                    _SimpleSource(bot, resolved.chat_id), service, resolved,
+                    manual=False)
+            except Exception:      # noqa: BLE001 — retry on the next cycle
+                logger.warning("[shop-panel] tier wait continue failed | "
+                               "token=%s", waiting.token, exc_info=True)
+                continue
+            result["tiers"] += 1
     # An old bot offer card (``panel_message_from_bot``) may have been replaced
     # as the owner's main window without being deleted, leaving its inline
     # keyboard behind (the legacy «Подарить цветы» offer in the test chat).

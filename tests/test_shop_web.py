@@ -1508,6 +1508,61 @@ def test_admin_voting_update_writes_hot_keys_and_rejects_empty(monkeypatch):
             json={"poll_seconds": 60}).status_code == 503
 
 
+def test_admin_menu_behavior_defaults_and_scoped_save(monkeypatch):
+    cache = _Cache()
+    cache.pg_available = True
+    h = _Harness()
+    with _admin_client(monkeypatch, h, cache) as client:
+        body = client.get("/api/shop/admin/menu-behavior",
+                          headers=headers(ADMIN_ID, chat_id=None)).json()
+        assert body["ok"] is True and body["available"] is True
+        assert body["scope"] == "global" and body["chat_id"] is None
+        assert body["tier_wait_seconds"] == 30
+        assert body["idle_ttl_seconds"] == 120
+        assert body["defaults"] == {
+            "shop.panel.tier_wait_seconds": 30,
+            "shop.panel.idle_ttl_seconds": 120,
+        }
+
+        assert client.post(
+            "/api/shop/admin/menu-behavior",
+            headers=headers(USER_ID), json={"tier_wait_seconds": 20}
+        ).status_code == 403
+        resp = client.post(
+            "/api/shop/admin/menu-behavior",
+            headers=headers(ADMIN_ID, chat_id=None),
+            json={"tier_wait_seconds": 45, "idle_ttl_seconds": 300})
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["tier_wait_seconds"] == 45
+        assert resp.json()["idle_ttl_seconds"] == 300
+        written = set(cache.written)
+        assert ("shop.panel.tier_wait_seconds", 45, "limits") in written
+        assert ("shop.panel.idle_ttl_seconds", 300, "limits") in written
+        assert client.post(
+            "/api/shop/admin/menu-behavior",
+            headers=headers(ADMIN_ID, chat_id=None),
+            json={}).status_code == 422
+
+        # Chat scope may inherit the global values again; the write seam is
+        # the same canonical chat_params path as every other shop setting.
+        removed: list[frozenset] = []
+
+        async def _capture_write(request, user, chat_id, items, **kwargs):
+            assert [key for key, _v, _c in items] == []
+            removed.append(kwargs.get("removed"))
+
+        monkeypatch.setattr("web.api.shop._write_scope_items",
+                            _capture_write)
+        inherit = client.post(
+            "/api/shop/admin/menu-behavior", headers=headers(ADMIN_ID),
+            json={"mode": "inherit"})
+        assert inherit.status_code == 200, inherit.text
+        assert removed == [frozenset({
+            "shop.panel.tier_wait_seconds",
+            "shop.panel.idle_ttl_seconds",
+        })]
+
+
 def test_admin_overview_exposes_real_voting_and_native_panel(harness):
     body = harness.get("/api/shop/admin/overview",
                        headers=headers(ADMIN_ID)).json()

@@ -8674,6 +8674,13 @@
         shopTimersPreviewEffectValue: '1',
         shopTimersPreviewEffectUnit: 3600,
         shopTimersPreviewIndefinite: false,
+        shopMenuBehavior: null,
+        shopMenuBehaviorLoading: false,
+        shopMenuBehaviorBusy: false,
+        shopMenuBehaviorError: '',
+        shopMenuBehaviorNotice: '',
+        shopMenuBehaviorDraft: null,
+        shopMenuBehaviorDraftOriginal: '',
         shopVotes: null,
         shopVotesEpoch: 0,
         shopVotesLoading: false,
@@ -35137,6 +35144,115 @@
         if (Object.keys(oneOff).length) out.one_off = oneOff;
         return out;
       },
+      shopMenuBehaviorReadOnly: function () {
+        return !!(this.shopMenuBehavior && this.shopMenuBehavior.can_edit === false);
+      },
+      shopMenuBehaviorDirty: function () {
+        var d = this.shopMenuBehaviorDraft;
+        if (!d) return false;
+        return String(d.tier_wait_seconds) + '|' + String(d.idle_ttl_seconds)
+          !== (this.shopMenuBehaviorDraftOriginal || '');
+      },
+      loadShopMenuBehavior: async function () {
+        if (!this.isGlobalAdmin) return;
+        var chatId = this.activeChatId;
+        this.shopMenuBehaviorLoading = true;
+        this.shopMenuBehaviorError = '';
+        try {
+          var data = await this.api('/api/shop/admin/menu-behavior', {
+            chatId: chatId, timeoutMs: 15000,
+          });
+          this.shopMenuBehavior = data;
+          if (!data || data.available === false) {
+            this.shopMenuBehaviorError = 'Настройки меню недоступны.';
+            this.shopMenuBehaviorDraft = null;
+            return;
+          }
+          if (!this.shopMenuBehaviorDirty()) {
+            this.shopMenuBehaviorDraft = {
+              tier_wait_seconds: data.tier_wait_seconds,
+              idle_ttl_seconds: data.idle_ttl_seconds,
+            };
+            this.shopMenuBehaviorDraftOriginal =
+              String(data.tier_wait_seconds) + '|' + String(data.idle_ttl_seconds);
+          }
+          this.shopMenuBehaviorNotice = '';
+        } catch (e) {
+          this.shopMenuBehavior = null;
+          this.shopMenuBehaviorDraft = null;
+          this.shopMenuBehaviorError = (e && e.status === 403)
+            ? 'Настройки меню доступны только администратору выбранной области.'
+            : 'Не удалось загрузить настройки меню.';
+        } finally {
+          this.shopMenuBehaviorLoading = false;
+        }
+      },
+      shopAdminSaveMenuBehavior: async function () {
+        var d = this.shopMenuBehaviorDraft;
+        if (!d || this.shopMenuBehaviorBusy) return false;
+        if (this.shopMenuBehaviorReadOnly()) {
+          this.shopMenuBehaviorError = 'Нет права изменять эту область.';
+          return false;
+        }
+        var body = {
+          tier_wait_seconds: Number(d.tier_wait_seconds),
+          idle_ttl_seconds: Number(d.idle_ttl_seconds),
+        };
+        if (!(body.tier_wait_seconds >= 1) || !(body.idle_ttl_seconds >= 1)) {
+          this.shopMenuBehaviorError = 'Укажите положительное число секунд.';
+          return false;
+        }
+        this.shopMenuBehaviorBusy = true;
+        this.shopMenuBehaviorError = '';
+        this.shopMenuBehaviorNotice = '';
+        try {
+          var data = await this.api('/api/shop/admin/menu-behavior', {
+            method: 'POST', body: JSON.stringify(body),
+            chatId: this.activeChatId, timeoutMs: 20000,
+          });
+          this.shopMenuBehavior = data;
+          this.shopMenuBehaviorDraft = data && data.available
+            ? { tier_wait_seconds: data.tier_wait_seconds,
+                idle_ttl_seconds: data.idle_ttl_seconds } : null;
+          this.shopMenuBehaviorDraftOriginal = this.shopMenuBehaviorDraft
+            ? String(data.tier_wait_seconds) + '|' + String(data.idle_ttl_seconds)
+            : '';
+          this.shopMenuBehaviorNotice = 'Настройки меню сохранены.';
+          return true;
+        } catch (e) {
+          this.shopMenuBehaviorError = this.shopAdminSaveErrorMessage(e);
+          return false;
+        } finally {
+          this.shopMenuBehaviorBusy = false;
+        }
+      },
+      shopMenuBehaviorInherit: async function () {
+        if (this.shopMenuBehaviorBusy || !this.shopMenuBehavior
+            || this.shopMenuBehavior.scope !== 'chat') return false;
+        this.shopMenuBehaviorBusy = true;
+        this.shopMenuBehaviorError = '';
+        this.shopMenuBehaviorNotice = '';
+        try {
+          var data = await this.api('/api/shop/admin/menu-behavior', {
+            method: 'POST', body: JSON.stringify({ mode: 'inherit' }),
+            chatId: this.activeChatId, timeoutMs: 20000,
+          });
+          this.shopMenuBehavior = data;
+          this.shopMenuBehaviorDraft = data && data.available
+            ? { tier_wait_seconds: data.tier_wait_seconds,
+                idle_ttl_seconds: data.idle_ttl_seconds } : null;
+          this.shopMenuBehaviorDraftOriginal = this.shopMenuBehaviorDraft
+            ? String(data.tier_wait_seconds) + '|' + String(data.idle_ttl_seconds)
+            : '';
+          this.shopMenuBehaviorNotice = 'Чат снова использует общие настройки.';
+          return true;
+        } catch (e) {
+          this.shopMenuBehaviorError = this.shopAdminSaveErrorMessage(e);
+          return false;
+        } finally {
+          this.shopMenuBehaviorBusy = false;
+        }
+      },
       loadShopTimers: async function () {
         if (!this.isGlobalAdmin) return;
         var chatId = this.activeChatId;
@@ -36078,7 +36194,10 @@
           this.shopAdminCloseEditorNow();
         }
         this.loadShopAdminOverview();
-        if (this.shopAdminTab === 'settings') this.loadShopTimers();
+        if (this.shopAdminTab === 'settings') {
+          this.loadShopMenuBehavior();
+          this.loadShopTimers();
+        }
         if (this.shopAdminTab === 'votes') this.loadShopVotes();
         if (this.shopAdminTab === 'history') this.loadShopHistory(0);
       },
@@ -37151,7 +37270,10 @@
       shopAdminSelectTab: function (tab) {
         this.shopAdminTab = tab;
         if (tab === 'orders') this.loadShopAdminOrders();
-        if (tab === 'settings') this.loadShopTimers();
+        if (tab === 'settings') {
+          this.loadShopMenuBehavior();
+          this.loadShopTimers();
+        }
         if (tab === 'votes') this.loadShopVotes();
         if (tab === 'history') this.loadShopHistory(0);
       },

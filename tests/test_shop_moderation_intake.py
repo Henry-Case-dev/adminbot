@@ -1920,8 +1920,8 @@ async def test_long_duration_refusal_states_platform_maximum(tmp_path):
         _close(stack)
 
 @pytest.mark.asyncio
-async def test_missing_exact_tier_offers_only_real_catalog_options(tmp_path):
-    """§3: no exact duration is never rounded; ask with live alternatives."""
+async def test_missing_exact_tier_warns_with_nearest_and_real_options(tmp_path):
+    """Owner 2026-12-08: explicit nearest warning + real editable terms."""
     payload = json.dumps({
         "capability": "mute", "duration_seconds": 7200,
         "target_ref": "reply", "needs_clarification": False})
@@ -1932,10 +1932,17 @@ async def test_missing_exact_tier_offers_only_real_catalog_options(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Заткнуть Лёху на два часа", reply=_reply())
         assert outcome.status == STATUS_CLARIFICATION
-        assert "1 ч" in outcome.question and "6 ч" in outcome.question
-        assert "50 ★" in outcome.question and "90 ★" in outcome.question
-        # No nearest/indefinite substitution and no order before the user
-        # actually chooses one of the offered terms.
+        assert "Тарифа на 2 ч нет." in outcome.question
+        # 1h is nearer than 6h; its real single price is named explicitly.
+        assert "1 ч" in outcome.question
+        assert "50 ★" in outcome.question
+        options = outcome.preview.get("duration_options") or []
+        assert {int(item.get("seconds") or 0) for item in options} >= {
+            3600, 6 * 3600}
+        wait = outcome.preview.get("tier_wait") or {}
+        assert int(wait.get("chosen_duration_seconds") or 0) == 3600
+        assert int(wait.get("deadline_epoch") or 0) > int(NOW.timestamp())
+        # No charge/order before the editable window actually resolves.
         assert stack.orders.store.list_by_user(BUYER) == []
         assert stack.bot.invoices == []
         stored = stack.vote_store.session(outcome.session_id)
