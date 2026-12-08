@@ -2370,8 +2370,9 @@ def status_text(order: Order, *, now: datetime | None = None) -> str:
     if order.status is OrderStatus.AWAITING_PAYMENT:
         return "Ожидаю оплату"
     if order.status is OrderStatus.AUTHORIZED_UNPAID:
-        if order.financial_state is FinancialState.ADMIN_BYPASS:
-            return "Бесплатный запуск владельца"
+        # A free/admin authorization is a lifecycle state, not a price and not
+        # a role label: real queued/executing/completed stages stay visible
+        # and the actual price is rendered separately by order_price_text.
         return "Бесплатный запуск"
     if order.status in (OrderStatus.DRAFT, OrderStatus.QUOTED):
         return "Ожидаю подтверждение"

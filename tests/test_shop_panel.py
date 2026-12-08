@@ -759,7 +759,11 @@ async def test_admin_free_run_is_shown_as_free_without_revenue():
     assert order.status is OrderStatus.AUTHORIZED_UNPAID
     assert order.financial_state is FinancialState.ADMIN_BYPASS
     assert order.quote.actual_price_xtr == 0
-    assert "Бесплатный запуск владельца" in stack.bot.edited[-1]["text"]
+    # Authorization waives payment; it is not an owner role label and it is
+    # not a completed/executing lifecycle state.
+    assert "Бесплатный запуск" in stack.bot.edited[-1]["text"]
+    assert "владельца" not in stack.bot.edited[-1]["text"]
+    assert panel.order_price_text(order) == "Бесплатно"
     assert stack.store.balance_xtr() == 0
 
 
