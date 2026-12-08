@@ -505,6 +505,10 @@ class ShopVoteLifecycle:
             return PublishResult(False, reason="chat_facts_unavailable")
         stored_intent = dict(intent)
         stored_intent["decision_mode"] = mode
+        # The buyer is the concrete initiator of this proposal.  Persist the
+        # role explicitly instead of leaving the result path to infer it from
+        # whichever participant happens to appear in the text.
+        stored_intent["initiator_user_id"] = int(order.buyer_user_id)
         if not deterministic_contract:
             stored_intent["configured_quorum"] = int(policy.quorum)
             stored_intent["effective_quorum"] = int(effective_quorum)
@@ -1805,6 +1809,13 @@ class ShopVoteLifecycle:
                            "vote=%s", vote.vote_id, exc_info=True)
             return ""
         if not created.ok or created.directive is None:
+            if created.directive is not None \
+                    and str(created.reason_code or "") \
+                    == md.REASON_DIRECTIVE_IDEMPOTENCY_CONFLICT:
+                # The same vote already created its directive (crash between
+                # create and the terminal transition).  The idempotency key
+                # is vote-scoped, so this is the one authoritative schedule.
+                return str(created.directive.directive_id)
             logger.warning("[shop-vote] periodic moderation refused | vote=%s "
                            "| reason=%s", vote.vote_id,
                            created.reason_code or "-")
@@ -1972,9 +1983,9 @@ class ShopVoteLifecycle:
                 return False
         periodic = getattr(intent, "schedule", None)
         if isinstance(periodic, Mapping) and periodic:
-            # The directive is created after the order's delivery transition:
-            # its authority target must carry the authoritative order version
-            # (the execution marks the order delivered, bumping that version).
+            # The durable directive is created before the terminal transition,
+            # while the vote is still EXECUTING; the real scheduled/failed
+            # outcome is then written by exactly one transition.
             outcome = moderation.ExecutionOutcome(
                 True, ref="periodic_pending")
         else:
@@ -2015,54 +2026,24 @@ class ShopVoteLifecycle:
             rule_id = rule.rule_id
             outcome = moderation.ExecutionOutcome(
                 True, ref=f"rule:{rule_id}", rule_id=rule_id)
-        finished = await self._finish_moderation(
-            vote, result, outcome, exec_intent, until_ts, send_now,
-            periodic=bool(isinstance(periodic, Mapping) and periodic))
-        if finished and isinstance(periodic, Mapping) and periodic:
-            fresh_order = _order_of(self._orders, vote.order_id)
-            fresh_authority = await self._moderation_authority(
-                vote, fresh_order)
-            directive_id = await self._schedule_periodic_moderation(
-                vote=vote, authority=fresh_authority, intent=intent,
-                trigger=periodic, now=int(send_now),
-                resource_key=str(res_key), logical_end=until_ts)
-            fresh_vote = self._store.get(vote.vote_id) or vote
-            payload = dict(fresh_vote.result or {})
-            if directive_id:
-                payload["effect_state"] = "scheduled"
-                payload["effect_ref"] = f"directive:{directive_id}"
-                self._store.transition(
-                    vote.vote_id, expected=(VOTE_EXECUTED,),
-                    state=VOTE_EXECUTED, result=payload,
-                    execution_ref=f"directive:{directive_id}")
-                self._store.record_event(
-                    vote.vote_id, "periodic_scheduled", actor="system",
-                    detail=f"directive:{directive_id}")
-                await self._announce(
-                    vote, "Голосование прошло. Периодическое действие "
-                          "запланировано; первый запуск произойдёт по "
-                          "расписанию.")
-            else:
-                payload["effect_state"] = "failed"
-                payload["failure_reason"] = "periodic_schedule_failed"
-                self._store.transition(
-                    vote.vote_id, expected=(VOTE_EXECUTED,),
-                    state=VOTE_EXECUTED, result=payload)
-                self._store.record_event(
-                    vote.vote_id, "periodic_schedule_failed", actor="system",
-                    detail="directive_create_failed")
-                if fresh_order is not None:
-                    self._record_attention(fresh_order,
-                                           "periodic_schedule_failed")
-                await self._announce(
-                    vote, "Голосование прошло, но запланировать "
-                          "периодическое действие не удалось. Требуется "
-                          "проверка.")
-        return finished
+        if isinstance(periodic, Mapping) and periodic:
+            # The durable directive is created while the vote is still
+            # EXECUTING, then exactly one terminal transition carries the
+            # final scheduled/failed fact and the public-result marker.
+            return await self._finalize_periodic_moderation(
+                vote, result, intent=intent,
+                execution_intent=exec_intent, until_ts=until_ts,
+                send_now=send_now, trigger=periodic,
+                resource_key=str(res_key), expected_state=VOTE_EXECUTING,
+                prepare=True)
+        return await self._finish_moderation(
+            vote, result, outcome, exec_intent, until_ts, send_now)
 
-    async def _finish_moderation(self, vote, result, outcome, exec_intent,
-                                  until_ts, send_now, *, periodic: bool = False
-                                  ) -> bool:
+    def _execution_payload(self, result, exec_intent, until_ts, send_now, *,
+                           effect_state: str, effect_ref: str,
+                           periodic: bool = False,
+                           failure_reason: str = "") -> dict[str, Any]:
+        """Durable facts for exactly one effect outcome."""
         indefinite = bool(exec_intent.get("indefinite"))
         capability = str(exec_intent.get("capability") or "")
         effect_until = None
@@ -2071,23 +2052,99 @@ class ShopVoteLifecycle:
             effect_until = _int_or_none(until_ts)
             if effect_until is not None:
                 term_seconds = max(0, int(effect_until) - int(send_now))
-        # Persist the confirmed execution facts with the durable transition.
-        # The public result then describes the actual operation instead of
-        # re-deriving it from the pre-execution intent or the vote state.
-        execution_result = dict(result)
-        execution_result.update({
-            # A periodic obligation is not scheduled until its durable
-            # directive was actually created; the caller updates this to
-            # ``scheduled`` or ``failed`` after that real result.
-            "effect_state": "pending" if periodic else "applied",
+        payload = dict(result)
+        payload.update({
+            "effect_state": effect_state,
             "effect_capability": capability,
             "effect_indefinite": indefinite,
             "effect_applied_at": (None if periodic else int(send_now)),
             "effect_until": effect_until,
             "effect_term_seconds": term_seconds,
             "effect_periodic": bool(periodic),
-            "effect_ref": str(outcome.ref or ""),
+            "effect_ref": str(effect_ref or ""),
         })
+        if failure_reason:
+            payload["failure_reason"] = str(failure_reason)
+        return payload
+
+    async def _prepare_periodic_moderation(
+            self, vote, result, *, exec_intent, until_ts, send_now) -> bool:
+        """Persist planned schedule facts before creating the directive."""
+        prepared = self._execution_payload(
+            result, exec_intent, until_ts, send_now,
+            effect_state="pending", effect_ref="", periodic=True)
+        prepared["effect_prepared_at"] = int(send_now)
+        return bool(self._store.transition(
+            vote.vote_id, expected=(VOTE_EXECUTING,),
+            state=VOTE_EXECUTING, result=prepared))
+
+    async def _finalize_periodic_moderation(
+            self, vote, result, *, intent, execution_intent, until_ts,
+            send_now, trigger, resource_key,
+            expected_state: str = VOTE_EXECUTING,
+            prepare: bool = False) -> bool:
+        """Create the durable directive, then make one terminal transition."""
+        if prepare:
+            if not await self._prepare_periodic_moderation(
+                    vote, result, exec_intent=execution_intent,
+                    until_ts=until_ts, send_now=send_now):
+                return False
+        order = _order_of(self._orders, vote.order_id)
+        authority = await self._moderation_authority(vote, order)
+        directive_id = await self._schedule_periodic_moderation(
+            vote=vote, authority=authority, intent=intent,
+            trigger=trigger, now=int(send_now),
+            resource_key=str(resource_key), logical_end=until_ts)
+        effect_ref = (f"directive:{directive_id}" if directive_id
+                      else "periodic_failed")
+        payload = self._execution_payload(
+            result, execution_intent, until_ts, send_now,
+            effect_state=("scheduled" if directive_id else "failed"),
+            effect_ref=effect_ref, periodic=True,
+            failure_reason=("" if directive_id
+                            else "periodic_schedule_failed"))
+        was_pending = str(result.get("effect_state") or "") == "pending"
+        marker_before = result.get("public_result")
+        already_sent = (isinstance(marker_before, Mapping)
+                        and str(marker_before.get("state") or "") == "sent")
+        final_result = self._pending_result(payload)
+        if expected_state == VOTE_EXECUTED:
+            # Recovery of an old terminal-pending row: the WHERE clause is the
+            # pending effect state itself, so concurrent workers cannot both
+            # rewrite it and both deliver a result.
+            if not self._store.resolve_pending_periodic(
+                    vote.vote_id, result=final_result,
+                    execution_ref=effect_ref):
+                return False
+        elif not self._store.transition(
+                vote.vote_id, expected=(expected_state,),
+                state=VOTE_EXECUTED, result=final_result,
+                execution_ref=effect_ref):
+            return False
+        self._store.record_event(
+            vote.vote_id,
+            ("periodic_scheduled" if directive_id
+             else "periodic_schedule_failed"),
+            actor="system", detail=effect_ref)
+        if not directive_id and order is not None:
+            self._record_attention(order, "periodic_schedule_failed")
+        await self._announce(
+            vote,
+            ("Голосование прошло. Периодическое действие запланировано; "
+             "первый запуск произойдёт по расписанию."
+             if directive_id else
+             "Голосование прошло, но запланировать периодическое действие "
+             "не удалось. Требуется проверка."))
+        if was_pending and already_sent:
+            await self._edit_public_result_if_sent(vote)
+        await self._cleanup_poll(vote)
+        return True
+
+    async def _finish_moderation(self, vote, result, outcome, exec_intent,
+                                  until_ts, send_now) -> bool:
+        execution_result = self._execution_payload(
+            result, exec_intent, until_ts, send_now,
+            effect_state="applied", effect_ref=str(outcome.ref or ""))
         if not self._store.transition(
                 vote.vote_id, expected=(VOTE_EXECUTING,),
                 state=VOTE_EXECUTED,
@@ -2098,12 +2155,8 @@ class ShopVoteLifecycle:
                                  detail=outcome.ref)
         logger.info("[shop-vote] moderation executed | vote=%s | ref=%s",
                     vote.vote_id, outcome.ref)
-        # Delivery = фактически выполненное действие, не публикация опроса.
-        # A periodic obligation is not delivered when its directive is created:
-        # the first real occurrence settles the order. Keeping it EXECUTING
-        # prevents a paid "DELIVERED" order with zero applied effect.
-        if not periodic:
-            self._complete_delivery(vote, outcome.ref)
+        # Delivery is the actual action, not the poll publication.
+        self._complete_delivery(vote, outcome.ref)
         # A logical term longer than one Telegram sub-interval continues in
         # the existing durable directive runner.  Scheduling happens only
         # after the durable executed transition above; a short term never
@@ -2111,16 +2164,12 @@ class ShopVoteLifecycle:
         # superseded by the executor, so exactly one chain remains.
         await self._schedule_moderation_renewal(
             vote, exec_intent, until_ts, send_now)
-        if not periodic:
-            if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
-                await self._announce(
-                    vote, "Действие подтверждено владельцем группы и "
-                          "выполнено.")
-            else:
-                await self._announce(
-                    vote, "Голосование прошло. Действие выполнено.")
-        # A periodic result is announced by the caller only after the
-        # directive creation returned its actual result.
+        if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
+            await self._announce(
+                vote, "Действие подтверждено владельцем группы и выполнено.")
+        else:
+            await self._announce(
+                vote, "Голосование прошло. Действие выполнено.")
         await self._cleanup_poll(vote)
         return True
 
@@ -2610,6 +2659,14 @@ class ShopVoteLifecycle:
             except Exception:      # noqa: BLE001 — без ложного успеха
                 logger.warning("[shop-vote] executing recovery failed | "
                                "vote=%s", vote.vote_id, exc_info=True)
+        periodic_pending: list[str] = []
+        for vote in self._store.pending_periodic_results(limit=limit):
+            try:
+                if await self._recover_pending_periodic(vote):
+                    periodic_pending.append(vote.vote_id)
+            except Exception:      # noqa: BLE001 - остальные строки прогрессируют
+                logger.warning("[shop-vote] periodic recovery failed | "
+                               "vote=%s", vote.vote_id, exc_info=True)
         settled = self.reconcile_orders(limit=limit)
         # Expiry/purge are writes: run them off the event loop and give each
         # tick the same bounded batch as the rest of recovery.  A long backlog
@@ -2620,12 +2677,73 @@ class ShopVoteLifecycle:
             "purge_sessions", now - SESSION_PURGE_SECONDS, limit=int(limit))
         return {"expired": expired, "finalizing": finalizing,
                 "approved": approved,
-                "executing": executing, "settled": settled,
+                "executing": executing, "periodic_pending": periodic_pending,
+                "settled": settled,
                 "sessions_expired": expired_sessions,
                 "sessions_purged": purged}
 
+    def _periodic_recovery_view(self, vote: VoteRecord, result: Mapping):
+        from services import moderation_interaction as interaction
+        intent = vote.intent if isinstance(vote.intent, Mapping) else {}
+        capability = str(intent.get("capability") or "")
+        target_user_id = _int_or_none(intent.get("target_user_id"))
+        send_now = (_int_or_none(result.get("effect_prepared_at"))
+                    or _int_or_none(result.get("effect_applied_at"))
+                    or _int_or_none(vote.updated_at) or int(self._now()))
+        until_ts = _int_or_none(result.get("effect_until"))
+        if until_ts is None:
+            duration = _int_or_none(
+                result.get("effect_term_seconds")
+                or intent.get("duration_seconds"))
+            if duration:
+                until_ts = int(send_now) + int(duration)
+        intent_obj = SimpleNamespace(
+            capability=capability, target_user_id=target_user_id,
+            effect_duration_seconds=_int_or_none(
+                intent.get("effect_duration_seconds")),
+            duration_seconds=_int_or_none(
+                result.get("effect_term_seconds")
+                or intent.get("duration_seconds")))
+        resource_key = ""
+        if capability in ("mute", "ban") and target_user_id is not None:
+            resource_key = interaction.resource_key(
+                int(vote.chat_id), int(target_user_id), capability)
+        return intent_obj, send_now, until_ts, resource_key
+
+    async def _recover_pending_periodic(self, vote: VoteRecord) -> bool:
+        """Repair an old terminal-pending periodic row exactly once."""
+        result = dict(vote.result or {})
+        if not result.get("effect_periodic") \
+                or str(result.get("effect_state") or "") != "pending":
+            return False
+        intent = vote.intent if isinstance(vote.intent, Mapping) else {}
+        trigger = intent.get("schedule")
+        if not isinstance(trigger, Mapping) or not trigger:
+            return False
+        intent_obj, send_now, until_ts, resource_key = \
+            self._periodic_recovery_view(vote, result)
+        return await self._finalize_periodic_moderation(
+            vote, result, intent=intent_obj, execution_intent=intent,
+            until_ts=until_ts, send_now=send_now, trigger=trigger,
+            resource_key=resource_key, expected_state=VOTE_EXECUTED,
+            prepare=False)
+
     async def _recover_executing(self, vote: VoteRecord) -> None:
         """Незавершённое исполнение: доказать эффект или честный attention."""
+        if vote.kind == KIND_MODERATION:
+            intent = vote.intent if isinstance(vote.intent, Mapping) else {}
+            trigger = intent.get("schedule")
+            if isinstance(trigger, Mapping) and trigger:
+                result = dict(vote.result or {})
+                intent_obj, send_now, until_ts, resource_key = \
+                    self._periodic_recovery_view(vote, result)
+                await self._finalize_periodic_moderation(
+                    vote, result, intent=intent_obj,
+                    execution_intent=intent, until_ts=until_ts,
+                    send_now=send_now, trigger=trigger,
+                    resource_key=resource_key,
+                    expected_state=VOTE_EXECUTING, prepare=True)
+                return
         if vote.kind == KIND_PERSONALITY:
             proposal = str(vote.proposal_text or "").strip()
             try:
@@ -3215,11 +3333,25 @@ class ShopVoteLifecycle:
                      or fresh.failure_reason or "")
         approved = result.get("approved")
         decision_mode = self._decision_mode(fresh)
+        owner_mode = decision_mode in (DECISION_OWNER_CONFIRMATION,
+                                       DECISION_OWNER_DIRECT)
+        owner_confirmed = bool(
+            owner_mode
+            and result.get("confirmed") is not False
+            and (result.get("confirmed_by") is not None
+                 or result.get("confirmed_at") is not None))
         if not tallied:
-            # A proven owner rejection is a negative decision, not a technical
-            # failure.  Any other terminal without a tally remains "failed".
-            if decision_mode == DECISION_OWNER_CONFIRMATION \
-                    and result.get("confirmed") is False:
+            # Owner confirmation/direct approval has no poll tally, but it is
+            # still a proven positive decision.  A proved negative decision
+            # (active rejection or timeout) stays rejected; anything else
+            # without a tally remains a technical failure.
+            if owner_confirmed:
+                outcome = "approved"
+            elif owner_mode and (
+                    result.get("confirmed") is False
+                    or result.get("rejected_by") is not None
+                    or str(fresh.failure_reason or "")
+                    == "owner_confirmation_missing"):
                 outcome = "rejected"
             else:
                 outcome = "failed"
@@ -3260,7 +3392,8 @@ class ShopVoteLifecycle:
         target_user_id = _int_or_none(
             intent.get("target_user_id") or target.get("user_id"))
         initiator_user_id = _int_or_none(
-            document.get("initiator_user_id"))
+            document.get("initiator_user_id")
+            or intent.get("initiator_user_id"))
         buyer_user_id = _int_or_none(fresh.buyer_user_id)
         confirmed_by = _int_or_none(result.get("confirmed_by"))
         rejected_by = _int_or_none(result.get("rejected_by"))
@@ -3388,6 +3521,15 @@ class ShopVoteLifecycle:
             return "отменено"
         if state == VOTE_EXPIRED:
             return "срок действия истёк"
+        decision_mode = str(facts.get("decision_mode") or "")
+        if decision_mode in (DECISION_OWNER_CONFIRMATION,
+                             DECISION_OWNER_DIRECT) \
+                and outcome == "rejected":
+            if str(facts.get("failure_reason") or "") \
+                    == "owner_confirmation_missing" \
+                    or not facts.get("rejected_by"):
+                return "владелец группы не подтвердил действие"
+            return "отклонено владельцем"
         if outcome == "approved":
             if effect == "applied":
                 return "принято; действие применено"
@@ -3503,8 +3645,12 @@ class ShopVoteLifecycle:
         decision_mode = str(facts.get("decision_mode") or "")
         if facts.get("confirmed_identity"):
             lines.append(f"Подтвердил: {facts['confirmed_identity']}")
-        elif decision_mode == DECISION_OWNER_CONFIRMATION:
-            lines.append("Подтверждение владельца: владелец не установлен")
+        elif facts.get("rejected_identity"):
+            lines.append(f"Отклонил: {facts['rejected_identity']}")
+        elif decision_mode in (DECISION_OWNER_CONFIRMATION,
+                               DECISION_OWNER_DIRECT) \
+                and str(facts.get("outcome") or "") == "rejected":
+            lines.append("Подтверждение владельца: не подтверждено (срок истёк)")
         elif facts.get("tallied"):
             yes = int(facts.get("yes") or 0)
             no = int(facts.get("no") or 0)
@@ -3514,8 +3660,6 @@ class ShopVoteLifecycle:
         else:
             lines.append("Проголосовавшие: данные не установлены")
         lines.append("Исполнитель: бот")
-        if facts.get("rejected_identity"):
-            lines.append(f"Отклонил: {facts['rejected_identity']}")
         effect = {
             "applied": "эффект применён",
             "scheduled": "эффект запланирован по расписанию",
@@ -3562,11 +3706,16 @@ class ShopVoteLifecycle:
         reason = str(facts.get("failure_reason") or "")
         kind = str(facts.get("kind") or "")
         effect = str(facts.get("effect_state") or "")
+        owner_mode = decision_mode in (DECISION_OWNER_CONFIRMATION,
+                                       DECISION_OWNER_DIRECT)
         if reason == "pin_unconfirmed":
             lead = "Не удалось закрепить опрос, поэтому действие не применено."
-        elif decision_mode == DECISION_OWNER_CONFIRMATION \
-                and outcome == "rejected":
-            lead = "Владелец группы отклонил действие."
+        elif owner_mode and outcome == "rejected":
+            lead = ("Владелец группы не подтвердил действие."
+                    if reason == "owner_confirmation_missing"
+                    else "Владелец группы отклонил действие.")
+        elif owner_mode and outcome == "approved":
+            lead = "Владелец группы подтвердил действие."
         elif outcome == "approved":
             lead = f"Голосование прошло: {yes} за, {no} против."
         elif outcome == "tie":
@@ -3607,10 +3756,22 @@ class ShopVoteLifecycle:
         else:
             tail = "Действие не выполнено."
         facts_lines: list[str] = []
+        initiator = str(facts.get("initiator_identity") or "").strip()
+        if initiator:
+            facts_lines.append(f"**Инициатор:** {initiator}.")
+        buyer = str(facts.get("buyer_identity") or "").strip()
+        if buyer:
+            facts_lines.append(f"**Покупатель:** {buyer}.")
         target = str(facts.get("target_identity")
                      or facts.get("target") or "").strip().rstrip(".")
         if target:
             facts_lines.append(f"**Цель:** {target}.")
+        confirmed = str(facts.get("confirmed_identity") or "").strip()
+        if confirmed:
+            facts_lines.append(f"**Подтвердил:** {confirmed}.")
+        rejected = str(facts.get("rejected_identity") or "").strip()
+        if rejected:
+            facts_lines.append(f"**Отклонил:** {rejected}.")
         action = (str(facts.get("action_label")
                       or facts.get("action") or "").strip()
                   .rstrip(".?"))
@@ -3698,20 +3859,18 @@ class ShopVoteLifecycle:
             logger.warning("[shop-vote] result ledger write failed | vote=%s",
                            vote.vote_id, exc_info=True)
 
-    async def _send_result_message(self, vote: VoteRecord, text: str):
+    @staticmethod
+    def _render_result_payload(text: str) -> tuple[list[str], str | None]:
+        """Safe Telegram HTML when one message fits; plain chunks otherwise."""
         from services import telegram_markup as _tm
-        # One result message keeps the existing Writer text and additionally
-        # supports Telegram formatting for the key facts.  The same safe
-        # markup boundary as Direct/lore is reused; a long message degrades to
-        # plain text before chunking so split tags can never break delivery.
         rendered = _tm.render_telegram_html(text)
-        parse_mode: str | None = None
         if len(rendered.encode("utf-16-le")) // 2 <= TELEGRAM_TEXT_LIMIT:
-            parts = [rendered]
-            parse_mode = "HTML"
-        else:
-            plain = _tm.render_tables_as_plain(text) or text
-            parts = _split_telegram_text(plain) or [plain]
+            return [rendered], "HTML"
+        plain = _tm.render_tables_as_plain(text) or text
+        return (_split_telegram_text(plain) or [plain]), None
+
+    async def _send_result_message(self, vote: VoteRecord, text: str):
+        parts, parse_mode = self._render_result_payload(text)
         first = None
         for index, part in enumerate(parts):
             kwargs: dict[str, Any] = {
@@ -3738,6 +3897,56 @@ class ShopVoteLifecycle:
                 first = message
         return first
 
+    async def _build_public_result_text(
+            self, vote: VoteRecord, facts: Mapping[str, Any], *,
+            fallback: str = "") -> tuple[str, str]:
+        text = ""
+        source = "writer"
+        if facts.get("kind") == KIND_MODERATION \
+                or facts.get("kind") == KIND_PERSONALITY:
+            text = await self._compose_public_result(vote, facts)
+        if not text:
+            text = self._render_factual_fallback(facts) \
+                or str(fallback or "").strip()
+            source = "fallback"
+        return text, source
+
+    async def _edit_public_result_if_sent(self, vote: VoteRecord) -> bool:
+        """Resolve an already-delivered pending result by editing it.
+
+        Used only for the recovery of old terminal-pending periodic rows.
+        The row is terminal and may already own a delivered message; editing
+        the same message updates the fact without creating a second result.
+        """
+        fresh = self._store.get(vote.vote_id) or vote
+        result = fresh.result if isinstance(fresh.result, Mapping) else {}
+        marker = result.get("public_result")
+        if not isinstance(marker, Mapping) \
+                or str(marker.get("state") or "") != "sent":
+            return False
+        message_id = _int_or_none(marker.get("message_id"))
+        if message_id is None:
+            return False
+        facts = await self._result_facts(fresh)
+        text, source = await self._build_public_result_text(fresh, facts)
+        if not text:
+            return False
+        parts, parse_mode = self._render_result_payload(text)
+        editor = getattr(self._bot, "edit_message_text", None)
+        if not callable(editor):
+            return False
+        try:
+            await editor(chat_id=int(fresh.chat_id), message_id=int(message_id),
+                         text=parts[0], parse_mode=parse_mode)
+            self._store.record_event(
+                fresh.vote_id, "public_result_edited", actor="system",
+                detail=f"source={source};message={message_id}")
+            return True
+        except Exception:      # noqa: BLE001 — a retry still owns the row
+            logger.warning("[shop-vote] result edit failed | vote=%s",
+                           fresh.vote_id, exc_info=True)
+            return False
+
     async def _deliver_public_result(self, vote: VoteRecord, *,
                                      fallback: str = "") -> bool:
         """One-shot public result: claim → compose → reply → ledger.
@@ -3757,19 +3966,8 @@ class ShopVoteLifecycle:
                 fresh.vote_id, token=token, message_id=None, now=self._now())
             return True
         facts = await self._result_facts(fresh)
-        text = ""
-        source = "writer"
-        if facts.get("kind") == KIND_MODERATION \
-                or facts.get("kind") == KIND_PERSONALITY:
-            text = await self._compose_public_result(fresh, facts)
-        if not text:
-            # The existing deterministic fallback is now the complete fact
-            # card (target/action/term/end/vote/effect/money), not the short
-            # legacy sentence; the callers' specific fallback stays as a
-            # final safety net when no structured facts exist.
-            text = self._render_factual_fallback(facts) \
-                or str(fallback or "").strip()
-            source = "fallback"
+        text, source = await self._build_public_result_text(
+            fresh, facts, fallback=fallback)
         try:
             message = await self._send_result_message(fresh, text)
         except Exception as exc:      # noqa: BLE001 — durable retry later

@@ -418,6 +418,145 @@ async def test_microgroup_member_needs_owner_confirmation(tmp_path,
 
 
 @pytest.mark.asyncio
+async def test_owner_initiator_success_facts_and_message(tmp_path, monkeypatch):
+    """Owner-direct success is approved/applied, not an undetermined outcome."""
+    _set_policy(monkeypatch)
+    bot = AdaptiveBot(member_count=2, owner_id=OWNER,
+                      members={OWNER: ("creator", False),
+                               TARGET: ("member", False)})
+    stack = _stack(tmp_path, bot=bot, price=0)
+    try:
+        _, result = await _publish(stack, buyer=OWNER)
+        row = stack.store.get(result.vote_id)
+        facts = await stack.lifecycle._result_facts(row)
+        assert facts["outcome"] == "approved"
+        assert facts["tallied"] is False
+        assert facts["confirmed_by"] == OWNER
+        assert facts["initiator_user_id"] == OWNER
+        assert facts["buyer_user_id"] == OWNER
+        assert facts["target_user_id"] == TARGET
+
+        block = stack.lifecycle._facts_text(facts)
+        assert "Статус: принято; действие применено" in block
+        assert f"Инициатор предложения: участник #{OWNER}" in block
+        assert f"Покупатель услуги: участник #{OWNER}" in block
+        assert f"Цель действия: u{TARGET} (#{TARGET})" in block
+        assert "эффект применён" in block
+        assert "Голоса:" not in block
+
+        text = str(stack.bot.messages[-1]["text"])
+        assert "подтвердил" in text.lower()
+        assert f"участник #{OWNER}" in text
+        assert "Действие выполнено." in text
+        assert "Не удалось достоверно" not in text
+        assert "0 за" not in text and "None за" not in text
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_owner_confirmed_success_facts_and_message(tmp_path, monkeypatch):
+    """Owner confirmation of another initiator is approved/applied with roles."""
+    _set_policy(monkeypatch)
+    bot = AdaptiveBot(member_count=3, owner_id=OWNER,
+                      members={OWNER: ("creator", False),
+                               OTHER: ("member", False),
+                               TARGET: ("member", False)})
+    stack = _stack(tmp_path, bot=bot, price=0)
+    try:
+        _, result = await _publish(stack, buyer=OTHER)
+        approved = await stack.lifecycle.owner_decision(
+            result.vote_id, actor_user_id=OWNER, chat_id=CHAT, approve=True)
+        assert approved.ok and approved.executed is True
+        row = stack.store.get(result.vote_id)
+        facts = await stack.lifecycle._result_facts(row)
+        assert facts["outcome"] == "approved"
+        assert facts["tallied"] is False
+        assert facts["confirmed_by"] == OWNER
+        assert facts["initiator_user_id"] == OTHER
+        assert facts["buyer_user_id"] == OTHER
+        assert facts["target_user_id"] == TARGET
+
+        block = stack.lifecycle._facts_text(facts)
+        assert "Статус: принято; действие применено" in block
+        assert f"Инициатор предложения: участник #{OTHER}" in block
+        assert f"Покупатель услуги: участник #{OTHER}" in block
+        assert f"Цель действия: u{TARGET} (#{TARGET})" in block
+        assert f"Подтвердил: участник #{OWNER}" in block
+        assert "Голоса:" not in block
+
+        text = str(stack.bot.messages[-1]["text"])
+        assert "подтвердил" in text.lower()
+        assert f"участник #{OWNER}" in text
+        assert "Действие выполнено." in text
+        assert "Не удалось достоверно" not in text
+        assert "0 за" not in text and "None за" not in text
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_owner_confirmation_timeout_is_not_rendered_as_rejection(
+        tmp_path, monkeypatch):
+    """Timeout keeps the caller's "not confirmed" wording, not a rejection."""
+    _set_policy(monkeypatch, poll_seconds=60)
+    bot = AdaptiveBot(member_count=3, owner_id=OWNER,
+                      members={OWNER: ("creator", False),
+                               OTHER: ("member", False),
+                               TARGET: ("member", False)})
+    stack = _stack(tmp_path, bot=bot, price=0)
+    try:
+        _, result = await _publish(stack, buyer=OTHER)
+        CLOCK["now"] += 61
+        await stack.lifecycle.finalize_due()
+        row = stack.store.get(result.vote_id)
+        assert row.failure_reason == "owner_confirmation_missing"
+        facts = await stack.lifecycle._result_facts(row)
+        assert facts["outcome"] == "rejected"
+        assert facts["rejected_by"] is None
+        assert facts.get("confirmed_by") is None
+        block = stack.lifecycle._facts_text(facts)
+        assert "не подтвердил" in block.lower()
+        assert "отклонил" not in block.lower()
+        assert "владелец не установлен" not in block.lower()
+        text = str(stack.bot.messages[-1]["text"])
+        assert "не подтвердил" in text.lower()
+        assert "отклонил" not in text.lower()
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_owner_active_rejection_names_the_rejecting_owner(
+        tmp_path, monkeypatch):
+    """An actual rejection names rejected_by and never says owner unknown."""
+    _set_policy(monkeypatch)
+    bot = AdaptiveBot(member_count=3, owner_id=OWNER,
+                      members={OWNER: ("creator", False),
+                               OTHER: ("member", False),
+                               TARGET: ("member", False)})
+    stack = _stack(tmp_path, bot=bot, price=0)
+    try:
+        _, result = await _publish(stack, buyer=OTHER)
+        rejected = await stack.lifecycle.owner_decision(
+            result.vote_id, actor_user_id=OWNER, chat_id=CHAT, approve=False)
+        assert rejected.ok and rejected.reason == "rejected"
+        row = stack.store.get(result.vote_id)
+        facts = await stack.lifecycle._result_facts(row)
+        assert facts["outcome"] == "rejected"
+        assert facts["rejected_by"] == OWNER
+        block = stack.lifecycle._facts_text(facts)
+        assert f"Отклонил: участник #{OWNER}" in block
+        assert "владелец не установлен" not in block.lower()
+        text = str(stack.bot.messages[-1]["text"])
+        assert "отклонил действие" in text.lower()
+        assert f"участник #{OWNER}" in text
+        assert "не подтвердил" not in text.lower()
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
 async def test_microgroup_owner_rejection_never_executes(tmp_path, monkeypatch):
     _set_policy(monkeypatch)
     bot = AdaptiveBot(member_count=3, owner_id=OWNER,

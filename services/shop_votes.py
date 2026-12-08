@@ -1645,6 +1645,44 @@ class ShopVoteStore:
             out.append(vote)
         return out
 
+    def pending_periodic_results(self, *, limit: int = 20
+                                 ) -> list[VoteRecord]:
+        """Terminal periodic votes whose directive was not yet confirmed.
+
+        These rows are the crash window between the terminal ``executed``
+        marker and directive creation in older data.  The idempotency key on
+        the directive makes the repair exactly-once.
+        """
+        with self._read_ctx() as conn:
+            rows = conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                "WHERE state=? "
+                "AND result_json LIKE '%\"effect_periodic\":true%' "
+                "AND result_json LIKE '%\"effect_state\":\"pending\"%' "
+                "ORDER BY updated_at LIMIT ?",
+                (VOTE_EXECUTED, int(max(1, limit)))).fetchall()
+        return [_vote_from_row(row) for row in rows]
+
+    def resolve_pending_periodic(self, vote_id: str, *,
+                                 result: Mapping[str, Any],
+                                 execution_ref: str | None = None) -> bool:
+        """CAS-resolve one terminal periodic row that is still pending.
+
+        The WHERE clause is the effect-state itself, so two recovery workers
+        cannot both rewrite a pending row (and therefore cannot both deliver a
+        public result).  The winner returns True.
+        """
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET state=?, result_json=?, "
+                "execution_ref=?, updated_at=? "
+                "WHERE vote_id=? AND state=? "
+                "AND result_json LIKE '%\"effect_state\":\"pending\"%'",
+                (VOTE_EXECUTED, _json(dict(result)),
+                 str(execution_ref or "")[:200], self._now(),
+                 str(vote_id), VOTE_EXECUTED))
+            return int(cursor.rowcount or 0) > 0
+
     def transition(self, vote_id: str, *, expected: Iterable[str],
                    state: str, result: Mapping[str, Any] | None = None,
                    failure_reason: str | None = None,

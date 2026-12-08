@@ -46,7 +46,7 @@ from services.shop_vote_lifecycle import (
     ActionGrantsVotePort, ShopVoteLifecycle, ShopVoteLifecycleWorker,
 )
 from services.shop_votes import (
-    KIND_MODERATION, VOTE_EXECUTING, ShopVoteStore, VoteRecord)
+    KIND_MODERATION, VOTE_EXECUTED, VOTE_EXECUTING, ShopVoteStore, VoteRecord)
 
 NOW = 1_700_000_000
 HOUR = 3600
@@ -68,6 +68,7 @@ class StatefulBot:
         self.members: dict[int, dict] = {}
         self.calls: list[tuple[str, dict]] = []
         self.deleted: set[tuple[int, int]] = set()
+        self.edits: list[dict] = []
         self._next_message = 1000
         self.fail_restrict_once = False
         self.restrict_error: BaseException | None = None
@@ -173,6 +174,11 @@ class StatefulBot:
         self._next_message += 1
         self.calls.append(("send", dict(kwargs)))
         return SimpleNamespace(message_id=self._next_message)
+
+    async def edit_message_text(self, **kwargs):
+        self.edits.append(dict(kwargs))
+        self.calls.append(("edit", dict(kwargs)))
+        return True
 
 
 class OrdersAdapter:
@@ -671,6 +677,125 @@ async def test_periodic_moderation_uses_existing_directive_runner(stack):
         actor_source="shop_panel", reason="admin_stop") is True
     assert await stack.lifecycle.standing_rule_live(
         order_id=vote.order_id) is False
+
+async def _seed_terminal_pending_periodic(stack, *, vote_id: str):
+    stack.bot.seed_member()
+    _, vote = await _make_vote(
+        stack, vote_id=vote_id, capability="mute",
+        duration=2 * DAY, schedule={"kind": "interval", "every": DAY},
+        effect_duration_seconds=8 * HOUR)
+    pending = {
+        "approved": True, "yes": 3, "no": 0,
+        "effect_state": "pending", "effect_capability": "mute",
+        "effect_indefinite": False, "effect_periodic": True,
+        "effect_applied_at": NOW, "effect_until": NOW + 2 * DAY,
+        "effect_term_seconds": 2 * DAY,
+        "public_result": {"state": "pending", "attempts": 0},
+    }
+    assert stack.vote_store.transition(
+        vote.vote_id, expected=(VOTE_EXECUTING,),
+        state=VOTE_EXECUTED, result=pending)
+    return stack.vote_store.get(vote.vote_id)
+
+
+@pytest.mark.asyncio
+async def test_periodic_directive_is_created_while_vote_is_executing(
+        stack, monkeypatch):
+    """The paid obligation exists before the single terminal transition."""
+    seen: list[str] = []
+    holder: dict[str, str] = {}
+    real_create = md.create_directive
+
+    async def _observed_create(db, **kwargs):
+        seen.append(stack.vote_store.get(holder["vote_id"]).state)
+        return await real_create(db, **kwargs)
+
+    monkeypatch.setattr(md, "create_directive", _observed_create)
+    stack.bot.seed_member()
+    _, vote = await _make_vote(
+        stack, vote_id="periodic-before-terminal", capability="mute",
+        duration=2 * DAY, schedule={"kind": "interval", "every": DAY},
+        effect_duration_seconds=8 * HOUR)
+    holder["vote_id"] = vote.vote_id
+    assert await stack.lifecycle._apply_moderation(
+        vote, {"approved": True, "yes": 3, "no": 0}, NOW) is True
+    assert seen == [VOTE_EXECUTING]
+    fresh = stack.vote_store.get(vote.vote_id)
+    assert fresh.result["effect_state"] == "scheduled"
+    assert fresh.result["public_result"]["state"] == "sent"
+    assert len(await md.list_by_order(stack.db.db, vote.order_id)) == 1
+    texts = [c[1]["text"] for c in stack.bot.calls if c[0] == "send"]
+    assert any("запланировано" in str(text) for text in texts)
+
+
+@pytest.mark.asyncio
+async def test_terminal_pending_periodic_recovers_directive_and_result(stack):
+    """A crash before directive creation is repaired exactly once."""
+    vote = await _seed_terminal_pending_periodic(
+        stack, vote_id="periodic-pending-recovery")
+    report = await stack.lifecycle.recover_stale(limit=10)
+    assert vote.vote_id in report["periodic_pending"]
+    fresh = stack.vote_store.get(vote.vote_id)
+    assert fresh.result["effect_state"] == "scheduled"
+    assert fresh.result["public_result"]["state"] == "sent"
+    assert len(await md.list_by_order(stack.db.db, vote.order_id)) == 1
+    texts = [c[1]["text"] for c in stack.bot.calls if c[0] == "send"]
+    assert len([t for t in texts if "запланировано" in str(t)]) == 1
+    # A restart after the repair creates no second directive/message.
+    await stack.lifecycle.recover_stale(limit=10)
+    assert len(await md.list_by_order(stack.db.db, vote.order_id)) == 1
+    texts = [c[1]["text"] for c in stack.bot.calls if c[0] == "send"]
+    assert len([t for t in texts if "запланировано" in str(t)]) == 1
+
+
+@pytest.mark.asyncio
+async def test_pending_periodic_recovery_is_single_under_concurrency(stack):
+    """Concurrent workers converge on one directive and one public result."""
+    vote = await _seed_terminal_pending_periodic(
+        stack, vote_id="periodic-pending-concurrent")
+    other = ShopVoteLifecycle(
+        store=stack.vote_store, orders=stack.lifecycle._orders,
+        bot=stack.bot, grants=ActionGrantsVotePort(stack.db), db=stack.db,
+        now_fn=lambda: NOW)
+    results = await asyncio.gather(
+        stack.lifecycle._recover_pending_periodic(vote),
+        other._recover_pending_periodic(vote),
+        return_exceptions=True)
+    assert any(result is True for result in results)
+    fresh = stack.vote_store.get(vote.vote_id)
+    assert fresh.result["effect_state"] == "scheduled"
+    assert fresh.result["public_result"]["state"] == "sent"
+    assert len(await md.list_by_order(stack.db.db, vote.order_id)) == 1
+    texts = [c[1]["text"] for c in stack.bot.calls if c[0] == "send"]
+    assert len([t for t in texts if "запланировано" in str(t)]) == 1
+    await stack.lifecycle.recover_stale(limit=10)
+    assert len(await md.list_by_order(stack.db.db, vote.order_id)) == 1
+
+
+@pytest.mark.asyncio
+async def test_terminal_pending_periodic_edits_already_sent_result_once(stack):
+    """If the pending text was already sent, edit it; never send a second."""
+    vote = await _seed_terminal_pending_periodic(
+        stack, vote_id="periodic-pending-edited")
+    fresh = stack.vote_store.get(vote.vote_id)
+    payload = dict(fresh.result)
+    payload["public_result"] = {
+        "state": "sent", "message_id": 7777, "attempts": 1}
+    assert stack.vote_store.transition(
+        vote.vote_id, expected=(VOTE_EXECUTED,),
+        state=VOTE_EXECUTED, result=payload)
+    before = len([c for c in stack.bot.calls if c[0] == "send"])
+    report = await stack.lifecycle.recover_stale(limit=10)
+    assert vote.vote_id in report["periodic_pending"]
+    after = len([c for c in stack.bot.calls if c[0] == "send"])
+    assert after == before
+    assert len(stack.bot.edits) == 1
+    assert "запланировано" in str(stack.bot.edits[0]["text"])
+    fresh = stack.vote_store.get(vote.vote_id)
+    assert fresh.result["effect_state"] == "scheduled"
+    assert fresh.result["public_result"]["state"] == "sent"
+    assert len(await md.list_by_order(stack.db.db, vote.order_id)) == 1
+
 
 @pytest.mark.asyncio
 async def test_periodic_schedule_failure_is_publicly_truthful(
