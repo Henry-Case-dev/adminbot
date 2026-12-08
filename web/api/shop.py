@@ -34,6 +34,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from config.settings import settings
 from handlers.shop import get_shop_service
 from services import action_grants as grants
 from services import chat_access
@@ -408,6 +409,21 @@ def _is_global_admin(request: Request, user) -> bool:
     try:
         return bool(chat_access.is_admin_with_cache(int(user.id), cache))
     except Exception:      # noqa: BLE001 — RBAC unavailable = deny
+        return False
+
+
+def _is_owner(request: Request, user) -> bool:
+    """The explicitly configured owner identity (``settings.ADMIN_USER_ID``).
+
+    Global product *behaviour* (the vote notification mode) is an owner
+    decision, not a generic global-admin edit: an effective global-admin role
+    is not the owner.  Chat overrides keep using the existing shop-edit scope.
+    No second identity system is introduced — this is the same explicit owner
+    fallback the bot and other admin endpoints already use.
+    """
+    try:
+        return int(user.id) == int(settings.ADMIN_USER_ID)
+    except (TypeError, ValueError, AttributeError):
         return False
 
 
@@ -3743,8 +3759,13 @@ def _vote_timers_payload(*, global_raw: Any, chat_raw: Any,
                          chat_id: int | None, can_edit: bool,
                          updated_at: Any = None,
                          notification_global: Any = None,
-                         notification_chat: Any = None) -> dict[str, Any]:
+                         notification_chat: Any = None,
+                         notify_can_edit: bool | None = None) -> dict[str, Any]:
     from services import shop_votes
+    # The notification mode is an owner-only global decision, while timers keep
+    # the existing shop-edit scope.  They therefore report separate edit rights.
+    mode_can_edit = bool(can_edit if notify_can_edit is None
+                         else notify_can_edit)
     try:
         view = shop_votes.preview_timers_view(global_raw, chat_raw)
         global_view = shop_votes.timer_settings_view(global_raw, None)
@@ -3759,7 +3780,7 @@ def _vote_timers_payload(*, global_raw: Any, chat_raw: Any,
                      + _timer_error_text(exc)),
             "notification_mode": _notification_mode_payload(
                 global_raw=notification_global, chat_raw=notification_chat,
-                chat_id=chat_id, can_edit=can_edit),
+                chat_id=chat_id, can_edit=mode_can_edit),
         }
     actions = view.get("actions") or []
     for entry in actions:
@@ -3783,7 +3804,7 @@ def _vote_timers_payload(*, global_raw: Any, chat_raw: Any,
         "raw": {"global": global_raw, "chat": chat_raw},
         "notification_mode": _notification_mode_payload(
             global_raw=notification_global, chat_raw=notification_chat,
-            chat_id=chat_id, can_edit=can_edit),
+            chat_id=chat_id, can_edit=mode_can_edit),
         "note": ("Таймеры разрешаются тем же серверным механизмом, что и "
                  "реальное оформление. Показаны действующие значения."),
     }
@@ -3807,7 +3828,12 @@ async def shop_admin_vote_timers(
         global_raw=global_raw, chat_raw=chat_raw, chat_id=chat_id,
         can_edit=not denied, updated_at=updated_at,
         notification_global=notification_global,
-        notification_chat=notification_chat)
+        notification_chat=notification_chat,
+        # Global mode is an owner decision; a chat override follows the
+        # existing shop-edit scope.
+        notify_can_edit=((not denied)
+                         and (chat_id is not None
+                              or _is_owner(request, user))))
     payload["chat_title"] = ""
     if chat_id is not None:
         titles = await _chat_titles([chat_id])
@@ -3917,7 +3943,8 @@ async def shop_admin_save_vote_timer(
         global_raw=global_raw, chat_raw=chat_raw, chat_id=chat_id,
         can_edit=True, updated_at=updated_at,
         notification_global=notification_global,
-        notification_chat=notification_chat)
+        notification_chat=notification_chat,
+        notify_can_edit=(chat_id is not None or _is_owner(request, user)))
     payload["saved_action"] = canonical
     payload["note"] = "Таймеры сохранены."
     return payload
@@ -3939,6 +3966,15 @@ async def shop_admin_save_vote_notification_mode(
     from services import shop_votes
     chat_id = _chat_id_or_none(x_chat_id)
     auth = await _shop_access(request, user, chat_id)
+    # Global notification mode is an owner product decision: an effective
+    # global-admin role is not the owner.  A per-chat override keeps the
+    # existing authorized shop-edit scope.
+    if chat_id is None and not _is_owner(request, user):
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "owner_only",
+                    "message": "Глобальный режим оповещения меняет только "
+                               "владелец."})
     if body.mode == "inherit" and chat_id is None:
         raise HTTPException(
             status_code=422,
@@ -3977,7 +4013,8 @@ async def shop_admin_save_vote_notification_mode(
         global_raw=global_raw, chat_raw=chat_raw, chat_id=chat_id,
         can_edit=True, updated_at=updated_at,
         notification_global=notification_global,
-        notification_chat=notification_chat)
+        notification_chat=notification_chat,
+        notify_can_edit=(chat_id is not None or _is_owner(request, user)))
     payload["note"] = "Режим оповещения сохранён для следующих голосований."
     return payload
 

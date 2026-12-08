@@ -35,6 +35,7 @@ import html
 import json
 import logging
 import time
+import uuid
 from dataclasses import dataclass
 from typing import Any, Awaitable, Callable, Iterable, Mapping, Sequence
 
@@ -54,9 +55,18 @@ MAX_RICH_BLOCKS = 500
 #: One claim lease; a crashed send is resolved as unknown, never blindly
 #: repeated (mass mentions are at-most-once by design).
 CLAIM_STALE_SECONDS = 180
+#: A completed canonical full sync is the evidence of "all current humans".
+#: The directory's own full-refresh cadence is 6 h; a ``full`` token older than
+#: twice that cadence is no longer current evidence and is reported as a
+#: partial/uncertain roster.  This is an honesty flag in diagnostics, never a
+#: vote gate and never an artificial recipient cap.
+ROSTER_STALE_SECONDS = 2 * 6 * 3600
 #: Bounded retry only for definitively non-accepted transient errors; an
 #: ambiguous outcome is never retried.
 MAX_TRANSIENT_ATTEMPTS = 5
+#: A transient registry read failure releases the plan claim for a bounded
+#: retry instead of sealing an empty plan permanently.
+ROSTER_RETRY_SECONDS = 60
 #: Per-chat spacing between technical chunks of the same logical notification.
 CHUNK_INTERVAL_SECONDS = 3
 
@@ -85,10 +95,23 @@ class RosterSnapshot:
     recipients: tuple[MentionRecipient, ...]
     stats: Mapping[str, Any]
     partial: bool
+    #: True when the canonical registry read itself failed; a genuine empty
+    #: roster is ``read_failed=False`` and remains a complete zero plan.
+    read_failed: bool = False
 
 
 def _clean(value: Any) -> str:
     return " ".join(str(value or "").split())
+
+
+def _int_or_none(value: Any) -> int | None:
+    """Read-only integer projection; booleans and junk are not timestamps."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def _is_bot(row: Mapping[str, Any]) -> bool:
@@ -105,17 +128,25 @@ def _is_current_member(row: Mapping[str, Any]) -> bool:
     return bool(row.get("membership_is_member"))
 
 
-async def resolve_mention_recipients(db: Any, chat_id: int) -> RosterSnapshot:
+async def resolve_mention_recipients(db: Any, chat_id: int, *,
+                                     now: int | None = None) -> RosterSnapshot:
     """All currently trusted human members, deduplicated by ``user_id``.
 
     The canonical registry is authoritative: a member is included only when the
     membership row is current (``is_member`` or an active status).  Bots and
     confirmed departures are excluded.  A partially synced roster is reported
     honestly but never blocks the poll or the notification.
+
+    Freshness is part of that honesty: a ``full`` sync token is only current
+    evidence while the last completed sync is within the directory's refresh
+    cadence.  A stale or unknown sync is reported as partial/uncertain rather
+    than silently accepted as the complete roster.
     """
+    moment = int(now) if now is not None else int(time.time())
     rows: list[dict] = []
     known_members = 0
     sync_state: dict | None = None
+    read_failed = False
     if db is not None:
         try:
             rows = list(await db.list_tg_identity_members(int(chat_id)))
@@ -123,6 +154,7 @@ async def resolve_mention_recipients(db: Any, chat_id: int) -> RosterSnapshot:
             logger.warning("[vote-notify] identity roster read failed | "
                            "chat=%s", chat_id, exc_info=True)
             rows = []
+            read_failed = True
         try:
             known_members = int(await db.count_tg_memberships(
                 int(chat_id), member_only=True))
@@ -166,10 +198,17 @@ async def resolve_mention_recipients(db: Any, chat_id: int) -> RosterSnapshot:
     recipients = tuple(sorted(by_id.values(), key=lambda r: r.user_id))
     completeness = str((sync_state or {}).get("completeness") or "unknown")
     telegram_count = (sync_state or {}).get("telegram_count")
+    last_sync_at = _int_or_none((sync_state or {}).get("last_sync_at"))
+    roster_stale = bool(
+        completeness == "full"
+        and (not last_sync_at or last_sync_at <= 0
+             or moment - last_sync_at > ROSTER_STALE_SECONDS))
     identity_missing = max(0, int(known_members) - len(rows))
     partial_reasons: list[str] = []
     if completeness != "full":
-        partial_reasons.append(f"roster_{completeness}")
+        partial_reasons.append(f"roster_{completeness or 'unknown'}")
+    elif roster_stale:
+        partial_reasons.append("roster_stale")
     try:
         if telegram_count is not None and int(known_members) < int(telegram_count):
             partial_reasons.append("known_less_than_telegram")
@@ -187,10 +226,13 @@ async def resolve_mention_recipients(db: Any, chat_id: int) -> RosterSnapshot:
         "telegram_count": (int(telegram_count)
                            if telegram_count is not None else None),
         "completeness": completeness,
+        "last_sync_at": last_sync_at,
+        "roster_stale": roster_stale,
         "partial_reasons": partial_reasons,
     }
     return RosterSnapshot(recipients=recipients, stats=stats,
-                          partial=bool(partial_reasons))
+                          partial=bool(partial_reasons),
+                          read_failed=read_failed)
 
 
 def _mention_html(recipient: MentionRecipient) -> str:
@@ -326,6 +368,50 @@ def _json_loads(raw: Any, default: Any) -> Any:
     return value if isinstance(value, type(default)) else default
 
 
+def _rich_summary_from_rows(rows: Sequence[Mapping[str, Any]], *,
+                            planned_at: int) -> dict[str, Any]:
+    """Rebuild the ``rich`` diagnostic block from durable outbox rows.
+
+    Used when a planner crashed after inserting chunks but before writing the
+    summary: the already-inserted rows are the plan of record, so recovery must
+    not re-read a possibly different roster and merge a divergent list.
+    """
+    ids: list[int] = []
+    seen: set[int] = set()
+    roster: dict[str, Any] = {}
+    partial = False
+    chunk_count = 0
+    for row in rows:
+        payload = _json_loads(row.get("coverage_json"), {})
+        if not isinstance(payload, Mapping):
+            payload = {}
+        for raw in payload.get("recipient_ids") or []:
+            uid = _int_or_none(raw)
+            if uid is None or uid <= 0 or uid in seen:
+                continue
+            seen.add(uid)
+            ids.append(uid)
+        try:
+            chunk_count = max(
+                chunk_count, int(payload.get("chunk_count") or 0),
+                int(row.get("chunk_count") or 0))
+        except (TypeError, ValueError):
+            continue
+        if isinstance(payload.get("roster"), Mapping):
+            roster = dict(payload["roster"])
+        partial = partial or bool(payload.get("roster_partial"))
+    ids.sort()
+    return {
+        "planned": len(rows),
+        "recipients": len(ids),
+        "recipient_ids": ids,
+        "chunk_count": chunk_count or len(rows),
+        "roster_partial": partial,
+        "roster": roster,
+        "planned_at": int(planned_at),
+    }
+
+
 class ShopVoteNotificationCoordinator:
     """Plan and deliver the single mention-mode rich message.
 
@@ -382,54 +468,112 @@ class ShopVoteNotificationCoordinator:
 
     async def _plan_vote(self, vote: Any, *, thread_id: int | None = None
                          ) -> dict[str, Any]:
+        """Plan the one rich notification under an exclusive durable claim.
+
+        Concurrent publishers and the recovery tick can call this for the same
+        vote; the first claimer resolves the roster and inserts the chunks, and
+        every other caller is a no-op.  A crashed plan is completed from the
+        already-inserted outbox rows (never re-read into a different roster),
+        and a transient registry read failure releases the claim for a bounded
+        retry instead of permanently sealing an empty plan.
+        """
         vote_id = str(vote.vote_id)
-        existing = await asyncio.to_thread(
-            self._store.notification_rows, vote_id, STEP_NOTIFY)
-        if existing:
+        moment = int(self._now())
+        token = uuid.uuid4().hex
+        try:
+            claim = await asyncio.to_thread(
+                self._store.claim_notification_plan, vote_id, token=token,
+                now=moment, lease_seconds=CLAIM_STALE_SECONDS,
+                mode=PIN_AND_MENTIONS)
+        except Exception:      # noqa: BLE001 — planning is best-effort
+            logger.warning("[vote-notify] plan claim failed | vote=%s",
+                           vote_id, exc_info=True)
+            return {"planned": 0, "reason": "claim_failed"}
+        if claim is None:
             return {"planned": 0, "reason": "already_planned"}
-        snapshot = await resolve_mention_recipients(self._db, int(vote.chat_id))
-        chunks = build_rich_chunks(snapshot.recipients)
-        if not chunks:
-            await asyncio.to_thread(
-                self._store.merge_notification_json, vote_id,
-                {"rich": {"planned": 0, "recipients": 0,
-                          "roster_partial": bool(snapshot.partial),
-                          "roster": dict(snapshot.stats),
-                          "reason": "no_trustworthy_recipients"},
-                 "rich_planned_at": int(self._now())})
-            await asyncio.to_thread(
-                self._store.record_event, vote_id,
-                "rich_notification_no_recipients", actor="system",
-                detail="no_trustworthy_recipients")
-            return {"planned": 0, "reason": "no_trustworthy_recipients",
-                    "recipients": 0, "roster_partial": bool(snapshot.partial)}
-        rows = []
-        for index, chunk in enumerate(chunks):
-            rows.append({
-                "vote_id": vote_id,
-                "step": STEP_NOTIFY,
-                "chunk_index": index,
-                "chunk_count": len(chunks),
-                "chat_id": int(vote.chat_id),
-                "delivery_kind": DELIVERY_RICH,
-                "coverage": {
-                    "contract": RICH_CONTRACT,
-                    "html": chunk["html"],
-                    "title": RICH_TITLE,
+        try:
+            existing = await asyncio.to_thread(
+                self._store.notification_rows, vote_id, STEP_NOTIFY)
+            if existing:
+                summary = _rich_summary_from_rows(existing, planned_at=moment)
+                await asyncio.to_thread(
+                    self._store.finish_notification_plan, vote_id, token=token,
+                    now=moment,
+                    patch={"rich": summary, "rich_planned_at": moment,
+                           "thread_id": thread_id})
+                await asyncio.to_thread(
+                    self._store.record_event, vote_id,
+                    "rich_notification_plan_recovered", actor="system",
+                    detail=(f"chunks={summary['chunk_count']} "
+                            f"recipients={summary['recipients']}"))
+                return {"planned": 0, "reason": "recovered",
+                        "recipients": int(summary["recipients"]),
+                        "roster_partial": bool(summary["roster_partial"])}
+            snapshot = await resolve_mention_recipients(
+                self._db, int(vote.chat_id), now=moment)
+            chunks = build_rich_chunks(snapshot.recipients)
+            if not chunks:
+                if snapshot.read_failed:
+                    # No authoritative read: do not seal a zero plan.  Release
+                    # the claim with a bounded retry so a transient registry
+                    # failure cannot silently lose every recipient.
+                    await asyncio.to_thread(
+                        self._store.release_notification_plan, vote_id,
+                        token=token, now=moment,
+                        reason="roster_unavailable",
+                        retry_after=ROSTER_RETRY_SECONDS)
+                    await asyncio.to_thread(
+                        self._store.record_event, vote_id,
+                        "rich_notification_roster_unavailable", actor="system",
+                        detail=str(snapshot.stats.get("partial_reasons") or ""))
+                    return {"planned": 0,
+                            "reason": "roster_unavailable",
+                            "roster_partial": True}
+                summary = {
+                    "planned": 0, "recipients": 0, "recipient_ids": [],
+                    "chunk_count": 0,
+                    "roster_partial": bool(snapshot.partial),
+                    "roster": dict(snapshot.stats),
+                    "reason": "no_trustworthy_recipients",
+                    "planned_at": moment,
+                }
+                await asyncio.to_thread(
+                    self._store.finish_notification_plan, vote_id, token=token,
+                    now=moment,
+                    patch={"rich": summary, "rich_planned_at": moment})
+                await asyncio.to_thread(
+                    self._store.record_event, vote_id,
+                    "rich_notification_no_recipients", actor="system",
+                    detail="no_trustworthy_recipients")
+                return {"planned": 0, "reason": "no_trustworthy_recipients",
+                        "recipients": 0,
+                        "roster_partial": bool(snapshot.partial)}
+            rows = []
+            for index, chunk in enumerate(chunks):
+                rows.append({
+                    "vote_id": vote_id,
+                    "step": STEP_NOTIFY,
                     "chunk_index": index,
                     "chunk_count": len(chunks),
-                    "recipient_ids": list(chunk["recipient_ids"]),
-                    "recipients": len(chunk["recipient_ids"]),
-                    "roster": dict(snapshot.stats),
-                    "roster_partial": bool(snapshot.partial),
-                    "thread_id": thread_id,
-                    "reply_to": int(vote.message_id or 0) or None,
-                },
-            })
-        inserted = await asyncio.to_thread(self._store.plan_notifications, rows)
-        await asyncio.to_thread(
-            self._store.merge_notification_json, vote_id,
-            {"rich": {
+                    "chat_id": int(vote.chat_id),
+                    "delivery_kind": DELIVERY_RICH,
+                    "coverage": {
+                        "contract": RICH_CONTRACT,
+                        "html": chunk["html"],
+                        "title": RICH_TITLE,
+                        "chunk_index": index,
+                        "chunk_count": len(chunks),
+                        "recipient_ids": list(chunk["recipient_ids"]),
+                        "recipients": len(chunk["recipient_ids"]),
+                        "roster": dict(snapshot.stats),
+                        "roster_partial": bool(snapshot.partial),
+                        "thread_id": thread_id,
+                        "reply_to": int(vote.message_id or 0) or None,
+                    },
+                })
+            inserted = await asyncio.to_thread(
+                self._store.plan_notifications, rows)
+            summary = {
                 "planned": len(chunks),
                 "recipients": len(snapshot.recipients),
                 "recipient_ids": [item.user_id
@@ -437,18 +581,34 @@ class ShopVoteNotificationCoordinator:
                 "chunk_count": len(chunks),
                 "roster_partial": bool(snapshot.partial),
                 "roster": dict(snapshot.stats),
-                "planned_at": int(self._now()),
-            },
-             "rich_planned_at": int(self._now()),
-             "thread_id": thread_id})
-        await asyncio.to_thread(
-            self._store.record_event, vote_id, "rich_notification_planned",
-            actor="system",
-            detail=(f"recipients={len(snapshot.recipients)} "
-                    f"chunks={len(chunks)} inserted={inserted} "
-                    f"partial={bool(snapshot.partial)}"))
-        return {"planned": inserted, "recipients": len(snapshot.recipients),
-                "chunks": len(chunks), "roster_partial": bool(snapshot.partial)}
+                "planned_at": moment,
+            }
+            await asyncio.to_thread(
+                self._store.finish_notification_plan, vote_id, token=token,
+                now=moment,
+                patch={"rich": summary, "rich_planned_at": moment,
+                       "thread_id": thread_id})
+            await asyncio.to_thread(
+                self._store.record_event, vote_id, "rich_notification_planned",
+                actor="system",
+                detail=(f"recipients={len(snapshot.recipients)} "
+                        f"chunks={len(chunks)} inserted={inserted} "
+                        f"partial={bool(snapshot.partial)}"))
+            return {"planned": inserted,
+                    "recipients": len(snapshot.recipients),
+                    "chunks": len(chunks),
+                    "roster_partial": bool(snapshot.partial)}
+        except Exception:      # noqa: BLE001 — poll/pin already durable
+            logger.warning("[vote-notify] plan failed | vote=%s",
+                           vote_id, exc_info=True)
+            try:
+                await asyncio.to_thread(
+                    self._store.release_notification_plan, vote_id,
+                    token=token, now=moment, reason="plan_error",
+                    retry_after=ROSTER_RETRY_SECONDS)
+            except Exception:      # noqa: BLE001 — lease expiry is the fallback
+                pass
+            return {"planned": 0, "reason": "plan_failed"}
 
     # ── delivery ───────────────────────────────────────────────────────
     async def tick(self, *, limit: int = 10) -> dict[str, Any]:
@@ -531,13 +691,22 @@ class ShopVoteNotificationCoordinator:
                     STEP_NOTIFY)
             except Exception:      # noqa: BLE001
                 continue
-            if rows:
+            claim = notification.get("plan_claim")
+            plan_done = (isinstance(claim, Mapping)
+                         and str(claim.get("state") or "") == "done")
+            if rows and plan_done:
+                # A complete plan with its durable rows is finished; do not
+                # touch it again.
                 continue
             thread_id = notification.get("thread_id")
             try:
                 thread_id = int(thread_id) if thread_id is not None else None
             except (TypeError, ValueError):
                 thread_id = None
+            # No rows, or rows inserted by a planner that crashed before
+            # marking the claim done: _plan_vote either plans once (no rows)
+            # or completes the claim from the durable rows (never a second
+            # roster snapshot).
             result = await self._plan_vote(vote, thread_id=thread_id)
             planned += int(result.get("planned") or 0)
         return planned
@@ -548,10 +717,29 @@ class ShopVoteNotificationCoordinator:
         step = str(row["step"])
         chunk_index = int(row["chunk_index"])
         vote = await asyncio.to_thread(self._store.get, vote_id)
-        if vote is None or bool(getattr(vote, "terminal", False)):
+        if vote is None:
             await asyncio.to_thread(
                 self._store.cancel_notification_row, vote_id, step,
-                chunk_index, reason="vote_terminal")
+                chunk_index, reason="vote_missing")
+            return "cancelled"
+        # Fencing: the rich notification is only valid while the poll is still
+        # open.  Finalization may have begun after this chunk was claimed (the
+        # finalizer's own cancel can miss an in-flight claim); a stale mention
+        # must never be dispatched once the vote is finalizing/terminal or the
+        # declared poll window has closed.
+        if str(getattr(vote, "state", "")) != shop_votes.VOTE_OPEN:
+            await asyncio.to_thread(
+                self._store.cancel_notification_row, vote_id, step,
+                chunk_index, reason="vote_not_open")
+            return "cancelled"
+        try:
+            closes_at = int(getattr(vote, "closes_at", 0) or 0)
+        except (TypeError, ValueError):
+            closes_at = 0
+        if closes_at > 0 and int(moment) >= closes_at:
+            await asyncio.to_thread(
+                self._store.cancel_notification_row, vote_id, step,
+                chunk_index, reason="vote_closed")
             return "cancelled"
         notification = (getattr(vote, "notification", {}) or {})
         mode = (_normalize_mode(notification.get("mode"))

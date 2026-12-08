@@ -2190,6 +2190,105 @@ def test_admin_vote_notification_mode_scope_and_payload(monkeypatch):
             json={"mode": "adaptive_recent"}).status_code == 422
 
 
+NON_OWNER_ADMIN_ID = 555111222
+
+
+class _OwnerVsGlobalAdminCache(_Cache):
+    """Owner identity plus a distinct effective global-admin role."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.pg_available = True
+        self._admins = {ADMIN_ID: "admin",
+                        NON_OWNER_ADMIN_ID: "global_admin"}
+        self._roles = {
+            "admin": Permissions(wildcard=True),
+            "global_admin": Permissions(wildcard=True),
+            "user": Permissions(),
+        }
+
+    def roles(self):
+        return {
+            "admin": {"role_type": "global_admin"},
+            "global_admin": {"role_type": "global_admin"},
+            "user": {"role_type": "user"},
+        }
+
+
+def test_vote_notification_mode_global_write_is_owner_only(monkeypatch):
+    """The global mode is an owner decision; a chat override is shop-edit."""
+    monkeypatch.setattr("web.api.shop.settings",
+                        types.SimpleNamespace(ADMIN_USER_ID=ADMIN_ID))
+    h = _Harness()
+    cache = _OwnerVsGlobalAdminCache()
+    state = {"global": None, "chat": None}
+    writes: list[dict] = []
+
+    with _admin_client(monkeypatch, h, cache) as client:
+        async def _raw(request, chat_id):
+            return None, None, None
+
+        async def _mode_raw(request, chat_id):
+            return state["global"], state["chat"]
+
+        async def _titles(ids):
+            return {}
+
+        async def _write(request, user, chat_id, items, **kwargs):
+            writes.append({"chat_id": chat_id,
+                           "items": [(k, v, c) for k, v, c in items],
+                           "removed": kwargs.get("removed")})
+
+        monkeypatch.setattr("web.api.shop._vote_timer_raw", _raw)
+        monkeypatch.setattr("web.api.shop._vote_notification_mode_raw",
+                            _mode_raw)
+        monkeypatch.setattr("web.api.shop._chat_titles", _titles)
+        monkeypatch.setattr("web.api.shop._write_scope_items", _write)
+
+        # A non-owner global admin cannot change the global mode.
+        denied = client.post(
+            "/api/shop/admin/vote-notification-mode",
+            headers=headers(NON_OWNER_ADMIN_ID, chat_id=None),
+            json={"mode": "pin_and_mentions"})
+        assert denied.status_code == 403, denied.text
+        assert denied.json()["detail"]["code"] == "owner_only"
+        assert writes == []
+
+        # The same admin keeps the existing shop-edit scope for a chat override.
+        allowed = client.post(
+            "/api/shop/admin/vote-notification-mode",
+            headers=headers(NON_OWNER_ADMIN_ID),
+            json={"mode": "pin_and_mentions"})
+        assert allowed.status_code == 200, allowed.text
+        assert writes[-1]["chat_id"] == CHAT_ID
+        key, value, _category = writes[-1]["items"][0]
+        assert (key, value) == (
+            "shop.votes.notification_mode", "pin_and_mentions")
+
+        # The explicit owner may change the global default.
+        owner = client.post(
+            "/api/shop/admin/vote-notification-mode",
+            headers=headers(ADMIN_ID, chat_id=None),
+            json={"mode": "pin_and_mentions"})
+        assert owner.status_code == 200, owner.text
+        assert writes[-1]["chat_id"] is None
+
+        # Read contract mirrors authority: global mode is read-only for the
+        # non-owner global admin, chat override stays editable, and timers are
+        # unchanged by this owner-only restriction.
+        state["global"] = "pin_only"
+        state["chat"] = None
+        global_read = client.get(
+            "/api/shop/admin/vote-timers",
+            headers=headers(NON_OWNER_ADMIN_ID, chat_id=None)).json()
+        assert global_read["can_edit"] is True
+        assert global_read["notification_mode"]["can_edit"] is False
+        chat_read = client.get(
+            "/api/shop/admin/vote-timers",
+            headers=headers(NON_OWNER_ADMIN_ID)).json()
+        assert chat_read["notification_mode"]["can_edit"] is True
+
+
 def test_admin_vote_timers_read_is_canonical_and_has_no_quorum(monkeypatch):
     from services import shop_votes as vote_svc
     h = _Harness()

@@ -2152,13 +2152,19 @@ class ShopVoteStore:
         (the new rich notification uses ``mention_batch`` + its version marker),
         so legacy adaptive rows that may still exist in the additive table are
         never replayed by the new coordinator.
+
+        The claim is fenced on the owning vote still being ``open``: once
+        finalization has begun (``finalizing``) or the vote became terminal, a
+        planned chunk is never claimed and therefore never sent stale.
         """
         excluded = {int(item) for item in exclude_chat_ids}
         placeholders = ",".join("?" * len(excluded))
         sql = (f"SELECT * FROM {SHOP_VOTE_NOTIFICATIONS_TABLE} "
                "WHERE state='pending' "
-               "AND (next_attempt_at IS NULL OR next_attempt_at <= ?)")
-        params: list[Any] = [int(now)]
+               "AND (next_attempt_at IS NULL OR next_attempt_at <= ?) "
+               f"AND vote_id IN (SELECT vote_id FROM {SHOP_VOTES_TABLE} "
+               "WHERE state = ?)")
+        params: list[Any] = [int(now), VOTE_OPEN]
         if excluded:
             sql += f" AND chat_id NOT IN ({placeholders})"
             params.extend(sorted(excluded))
@@ -2266,15 +2272,21 @@ class ShopVoteStore:
 
     def cancel_terminal_notifications(self, *,
                                       reason: str = "vote_terminal") -> int:
-        """Cancel pending chunks for votes that are already terminal."""
+        """Cancel pending chunks for votes that are terminal or finalizing.
+
+        A rich notification is only meaningful while the poll is open.  From
+        the notification's point of view finalization is a terminal boundary:
+        once ``open -> finalizing`` happens, an unsent plan must never be
+        delivered, even if it was planned after the finalizer's own cancel.
+        """
         with self.atomic():
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
                 "state='cancelled', last_error=? "
                 "WHERE state='pending' AND vote_id IN (SELECT vote_id FROM "
-                f"{SHOP_VOTES_TABLE} WHERE state IN (?,?,?,?,?))",
+                f"{SHOP_VOTES_TABLE} WHERE state IN (?,?,?,?,?,?))",
                 (str(reason)[:200], VOTE_REJECTED, VOTE_EXECUTED,
-                 VOTE_CANCELLED, VOTE_FAILED, VOTE_EXPIRED))
+                 VOTE_CANCELLED, VOTE_FAILED, VOTE_EXPIRED, VOTE_FINALIZING))
             return int(cursor.rowcount or 0)
 
     def cancel_legacy_notifications(self, *,
@@ -2335,6 +2347,116 @@ class ShopVoteStore:
                 f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=? "
                 "WHERE vote_id=?", (_json(current), str(vote_id)))
             return True
+
+    # -- durable notification-plan claim (one planner per vote) --------------
+    def claim_notification_plan(self, vote_id: str, *, token: str, now: int,
+                                lease_seconds: int = 180,
+                                mode: str = "") -> dict | None:
+        """Atomically claim the one notification plan for an open vote.
+
+        Rich-recipient planning must happen exactly once: two concurrent
+        publishers (or a publisher racing the recovery tick) that each read the
+        roster and insert chunks can otherwise merge different recipient
+        snapshots into the same outbox.  The claim is a compare-and-set on
+        ``notification_json.plan_claim`` inside the same ``BEGIN IMMEDIATE``
+        used by the rest of the store, so only one caller may resolve the roster
+        and insert chunks.  A crashed claim is re-claimable after its lease; a
+        completed claim is never repeated.  Non-open votes are not plannable.
+        """
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT state, notification_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+            if row is None:
+                return None
+            if str(row["state"]) != VOTE_OPEN:
+                return None
+            current = _loads(row["notification_json"], {})
+            if not isinstance(current, dict):
+                current = {}
+            claim = current.get("plan_claim")
+            if not isinstance(claim, dict):
+                claim = {}
+            state = str(claim.get("state") or "")
+            if state == "done":
+                return None
+            claimed_at = _as_int(claim.get("claimed_at")) or 0
+            if state == "claiming" and claimed_at + int(lease_seconds) > int(now):
+                return None
+            retry_at = _as_int(claim.get("retry_at")) or 0
+            if state == "failed" and retry_at > int(now):
+                return None
+            attempts = int(claim.get("attempts") or 0) + 1
+            claim.update({"state": "claiming", "token": str(token),
+                          "claimed_at": int(now), "attempts": attempts,
+                          "mode": str(mode)})
+            claim.pop("retry_at", None)
+            claim.pop("last_error", None)
+            current["plan_claim"] = claim
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=?, "
+                "updated_at=? WHERE vote_id=? AND state=?",
+                (_json(current), self._now(), str(vote_id), VOTE_OPEN))
+            if int(cursor.rowcount or 0) <= 0:
+                return None
+            return {"attempt": attempts, "notification": current}
+
+    def release_notification_plan(self, vote_id: str, *, token: str, now: int,
+                                  reason: str = "plan_error",
+                                  retry_after: int = 60) -> bool:
+        """Release a claim after a transient failure with a bounded retry.
+
+        The plan stays unsealed: a later claim (after ``retry_after``) may try
+        again, so a registry/DB hiccup never becomes a permanent empty plan.
+        """
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT notification_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            current = _loads(row["notification_json"], {})
+            if not isinstance(current, dict):
+                current = {}
+            claim = current.get("plan_claim")
+            if not isinstance(claim, dict) or str(
+                    claim.get("token") or "") != str(token):
+                return False
+            claim.update({"state": "failed", "last_error": str(reason)[:200],
+                          "retry_at": int(now) + max(1, int(retry_after))})
+            current["plan_claim"] = claim
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=?, "
+                "updated_at=? WHERE vote_id=?",
+                (_json(current), self._now(), str(vote_id)))
+            return int(cursor.rowcount or 0) > 0
+
+    def finish_notification_plan(self, vote_id: str, *, token: str, now: int,
+                                 patch: Mapping[str, Any] | None = None
+                                 ) -> bool:
+        """Complete a claimed plan; only the claim token holder may finish."""
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT notification_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            current = _loads(row["notification_json"], {})
+            if not isinstance(current, dict):
+                current = {}
+            claim = current.get("plan_claim")
+            if not isinstance(claim, dict) or str(
+                    claim.get("token") or "") != str(token):
+                return False
+            if patch:
+                current.update(dict(patch))
+            claim.update({"state": "done", "finished_at": int(now)})
+            current["plan_claim"] = claim
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=?, "
+                "updated_at=? WHERE vote_id=?",
+                (_json(current), self._now(), str(vote_id)))
+            return int(cursor.rowcount or 0) > 0
 
     def open_votes_with_notifications(self) -> list[VoteRecord]:
         with self._read_ctx() as conn:

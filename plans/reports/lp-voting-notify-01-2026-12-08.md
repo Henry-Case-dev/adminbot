@@ -151,3 +151,55 @@ not as a proven rule violation.
   Push observability may remain `UNVERIFIED`, not PASS/FAIL.
 * "Included mentions" is never reported as "push received"; no push metric is
   fabricated.
+
+## Independent-review fixes (rev31, 2026-12-08)
+
+Four blocking findings were addressed in the same managed worktree; no
+"alternate" notification path was introduced.
+
+1. **Owner-only global mode (ACL).** `POST /admin/vote-notification-mode` now
+   requires the explicit owner (`settings.ADMIN_USER_ID`) when `chat_id is
+   None`; an effective global-admin role is not the owner.  A per-chat override
+   keeps the existing authorized shop-edit scope.  The read contract reports
+   `notification_mode.can_edit` separately from the timer `can_edit`, so a
+   non-owner global admin still edits timers but the mode is read-only.  New
+   test: `test_vote_notification_mode_global_write_is_owner_only`.
+2. **One durable plan claim.** `ShopVoteStore.claim_notification_plan` /
+   `finish_notification_plan` / `release_notification_plan` implement a
+   `BEGIN IMMEDIATE` compare-and-set on `notification_json.plan_claim` per open
+   vote (lease + bounded retry).  Concurrent publishers/recovery ticks resolve
+   the full current roster and insert chunks exactly once; a crashed
+   plan is completed from the durable outbox rows, never re-read into a
+   different snapshot.  Recipients stay deterministic by `user_id`, with no
+   first-N cap.  Tests:
+   `test_concurrent_plan_claim_is_exclusive_across_connections`,
+   `test_concurrent_planners_produce_one_complete_deduplicated_plan`,
+   `test_roster_read_failure_releases_plan_for_retry`,
+   `test_crashed_plan_with_rows_is_finished_not_replanned`.
+3. **Roster freshness/provenance.** `resolve_mention_recipients` now reads the
+   existing sync state's `completeness`, `last_sync_at`, `telegram_count` and
+   the identity-read success.  A stale or unknown full sync is reported as
+   partial (`roster_stale`/`roster_unknown`), never silently complete; a
+   transient read failure no longer seals a permanent empty plan.  This is a
+   diagnostic flag, not a vote gate.  Test:
+   `test_stale_full_sync_is_partial_and_fresh_full_is_complete`.
+4. **Close/send fencing.** The outbox claim is fenced on the vote still being
+   `open`, `cancel_terminal_notifications` also cancels on `finalizing`, and
+   `_deliver` re-checks `state == open` and the declared `closes_at` before the
+   Telegram call.  A claimed but unsent Rich chunk is cancelled when
+   finalization has begun; Rich failure never cancels the poll or the effect.
+   Tests: `test_claimed_chunk_is_cancelled_when_finalization_began`,
+   `test_finalizing_vote_cancels_pending_plan_before_delivery`,
+   `test_rich_delivery_failure_does_not_gate_vote_finalization` (regression
+   guard; already green before the fence, preserved by it).
+
+RED/GREEN: the six defect tests fail on the pre-fix sources (claim method
+absent; stale full accepted; claimed/finalizing chunks actually sent) and pass
+on the fix.  The failure-not-gate test is a preserved invariant (green before
+and after) rather than a defect reproducer.
+
+Re-run (rev31): `tests/test_shop_vote_rich_notifications.py` 27 passed;
+`tests/test_shop_web.py` 63 passed; affected vote/lifecycle/web/timers/param
+catalog/moderation/store batch 285 passed; `py_compile` and
+`git diff --check` clean.  Live Rich Message acceptance and the Reviewer's
+independent Browser Use pass remain outstanding.
