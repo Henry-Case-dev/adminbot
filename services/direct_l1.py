@@ -2918,6 +2918,12 @@ HISTORY_RANGE_NOTE = (
 # канонического системного промпта. Секция защищена в `_cap_context`.
 SERVICE_ACTIONS_SECTION = "УПРАВЛЕНИЕ УСЛУГОЙ"
 
+# CURRENT-STATE-AWARENESS-01: compact authoritative current state (active
+# effects/obligations/services) is DATA of the same single L1 call, so the
+# planner knows what exists outside the history window. Protected from
+# truncation; empty string keeps the payload byte-identical.
+CURRENT_STATE_SECTION = "ТЕКУЩЕЕ СОСТОЯНИЕ"
+
 # FREE-TASK-EXECUTION-01: typed описание бесплатного поручения (включая
 # повтор и отмену) — ДАННЫЕ того же L1-вызова. Секция защищена в
 # `_cap_context` наравне с остальными функциональными инструкциями: иначе при
@@ -3085,6 +3091,7 @@ def build_l1_context(*, query, current_question: str = "",
                      bot_replies_reason: str = "",
                      diagnostic_report: str = "",
                      service_actions: str = "",
+                     current_state: str = "",
                      budget_tokens: int | None = None,
                      with_ids: bool = False,
                      alias_resolver=None,
@@ -3247,6 +3254,9 @@ def build_l1_context(*, query, current_question: str = "",
         if str(service_actions or "").strip():
             tail_sections.append((SERVICE_ACTIONS_SECTION,
                                   str(service_actions).strip()))
+        if str(current_state or "").strip():
+            tail_sections.append((CURRENT_STATE_SECTION,
+                                  str(current_state).strip()))
         # SELF-DIAG-01 corrective (§1/§3/§4): optional typed решение об
         # исследовании описывается Л1 как ДАННЫЕ контекста, только когда
         # существующие диагностические инструменты активны. Базовый канон/
@@ -3489,6 +3499,7 @@ def _cap_context(text: str, *, sections_budget, budget: int,
                      HISTORY_RANGE_SECTION, L1_PROFILE_SECTION,
                      L1_TIME_SECTION, TRUST_BOUNDARY_SECTION,
                      SERVICE_ACTIONS_SECTION, FREE_TASK_SECTION,
+                     CURRENT_STATE_SECTION,
                      BOT_REPLIES_PARTIAL_SECTION}
         protected.update(str(name) for name in (preserve_sections or ()))
 

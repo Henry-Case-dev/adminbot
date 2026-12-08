@@ -263,6 +263,10 @@ class StateSummary:
     services: list[ActiveService] = field(default_factory=list)
     pending_execution: list[dict[str, Any]] = field(default_factory=list)
     sources: dict[str, str] = field(default_factory=dict)
+    #: False when the caller did not supply a readable store handle (test
+    #: double / pre-DB path). Unavailable sections are then not surfaced as a
+    #: warning in the shared context; the addressed tool still reports them.
+    connected: bool = True
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -291,6 +295,16 @@ class StateSummary:
         return bool(self.effects or self.votes or self.obligations
                     or self.personality or self.personality_participant
                     or self.services or self.pending_execution)
+
+    @property
+    def unavailable_sections(self) -> list[str]:
+        return [key for key, value in self.sources.items()
+                if value == SOURCE_UNAVAILABLE]
+
+    @property
+    def coverage_gaps(self) -> list[str]:
+        """Unavailable sources that must be surfaced as a real coverage gap."""
+        return self.unavailable_sections if self.connected else []
 
 
 # ---------------------------------------------------------------------------
@@ -406,11 +420,18 @@ async def read_active_obligations(db, *, chat_id: int,
     if db is None:
         return [], SOURCE_UNAVAILABLE
     try:
-        entries, _note = await admin.list_obligations(
+        entries, note = await admin.list_obligations(
             db, chat_id=int(chat_id), include_global=True)
     except Exception:      # noqa: BLE001 — unknown, never a fake empty
         logger.warning("[current-state] obligations read failed | chat=%s",
                        chat_id, exc_info=True)
+        return [], SOURCE_UNAVAILABLE
+    if str(note or "").strip():
+        # `obligations_admin` catches store errors and returns a human note; a
+        # non-empty note means the store did not answer. Never present that as
+        # an empty (proven-none) list.
+        logger.warning("[current-state] obligations unavailable | chat=%s",
+                       chat_id)
         return [], SOURCE_UNAVAILABLE
     needle = str(like_filter or "").strip().casefold()
     result: list[ActiveObligation] = []
@@ -438,21 +459,22 @@ async def read_obligation_history(db, *, chat_id: int, now: float | int | None =
                                   ) -> tuple[list[dict[str, Any]], str]:
     """Finished/cancelled/failed obligations of one chat (history view)."""
     try:
+        from services import managed_directives as md
         from services import obligations_admin as admin
     except Exception:      # pragma: no cover - defensive
         return [], SOURCE_UNAVAILABLE
     if db is None:
         return [], SOURCE_UNAVAILABLE
     try:
-        entries, _note = await admin.list_obligations(
-            db, chat_id=int(chat_id), include_global=True,
-            include_recent=True, recent_since=0, now=now)
-    except Exception:      # noqa: BLE001
+        rows = await md.list_terminal_for_chat(
+            db, chat_id=int(chat_id), since=0, include_global=True)
+    except Exception:      # noqa: BLE001 — unknown, never a fake empty
         logger.warning("[current-state] history read failed | chat=%s",
                        chat_id, exc_info=True)
         return [], SOURCE_UNAVAILABLE
     history: list[dict[str, Any]] = []
-    for entry in entries:
+    for directive in rows:
+        entry = admin.entry_from_directive(directive)
         if getattr(entry, "live", False):
             continue
         history.append({
@@ -830,7 +852,8 @@ async def read_summary(db, *, chat_id: int, now: float | int | None = None,
                        tz_name: Any = "",
                        viewer_user_id: int | None = None) -> StateSummary:
     moment = now_ts(now)
-    summary = StateSummary(chat_id=int(chat_id), now=moment)
+    summary = StateSummary(chat_id=int(chat_id), now=moment,
+                           connected=_conn_of(db) is not None)
     effects, effects_src = await read_active_effects(
         db, chat_id=chat_id, now=moment, tz_name=tz_name)
     summary.effects, summary.sources["effects"] = effects, effects_src
@@ -881,6 +904,15 @@ def _end_phrase(end: Mapping[str, Any]) -> str:
 #: Human labels for the formal capability enum (not a phrase table).
 _CAPABILITY_LABELS = {"mute": "мут", "ban": "бан", "kick": "исключение"}
 
+#: Human labels for unavailable source sections (honest coverage note).
+_SOURCE_LABELS = {
+    "effects": "ограничения",
+    "votes": "голосования",
+    "obligations": "поручения",
+    "services": "услуги",
+    "pending_execution": "ожидающие действия",
+}
+
 
 def render_block(summary: StateSummary) -> str:
     """Compact ACTIVE-only representation; empty when nothing is active.
@@ -921,6 +953,9 @@ def render_block(summary: StateSummary) -> str:
         for obligation in summary.obligations:
             title = obligation.description.strip() or obligation.label
             item = f"«{title[:80]}»"
+            target = obligation.target_label.strip()
+            if target and target not in ("—", "-"):
+                item += f" (цель: {target})"
             if obligation.recurrence_label:
                 item += f" ({obligation.recurrence_label}"
                 if obligation.next_run_ts:
@@ -966,6 +1001,12 @@ def render_block(summary: StateSummary) -> str:
         # gets an aggregate count, details stay behind the addressed tool.
         lines.append("Ожидают исполнения: %d" % (
             len(pending_services) + len(summary.pending_execution)))
+    unavailable = summary.coverage_gaps
+    if unavailable:
+        labels = ", ".join(_SOURCE_LABELS.get(key, key)
+                           for key in unavailable)
+        # Never let the writer infer "none" from a failed source read.
+        lines.append("Сведения недоступны: " + labels)
     return "\n".join(lines)
 
 
@@ -981,7 +1022,7 @@ async def context_block(db, *, chat_id: int, now: float | int | None = None,
         logger.warning("[current-state] context block failed | chat=%s",
                        chat_id, exc_info=True)
         return ""
-    if not summary.has_active:
+    if not summary.has_active and not summary.coverage_gaps:
         return ""
     return ("<Current_State>\n" + render_block(summary) + "\n</Current_State>")
 

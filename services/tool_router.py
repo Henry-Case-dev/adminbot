@@ -5801,6 +5801,9 @@ class ToolRouter:
                 payload["obligations"] = data["obligations"]
             if include_all or scope == "personality":
                 payload["personality"] = data["personality"]
+                if data.get("personality_participant") is not None:
+                    payload["personality_participant"] = data[
+                        "personality_participant"]
             if include_all or scope == "services":
                 all_services = data["services"]
                 visible = [item for item in all_services
@@ -5839,7 +5842,12 @@ class ToolRouter:
 
             if (include_all or scope in ("moderation", "personality")) \
                     and uid is not None:
-                if include_all or scope == "personality":
+                # CS-01: participant-scoped personality is private. It may be
+                # read only for the trusted viewer (ctx.user_id), never for an
+                # arbitrary uid from arguments/alias resolution. Public
+                # moderation state of a target stays readable.
+                own_overlay = bool(viewer is not None and uid == viewer)
+                if (include_all or scope == "personality") and own_overlay:
                     person_doc = await state.read_active_personality(
                         chat_id, now=now, user_id=uid, tz_name=tz_name)
                     if person_doc is not None:

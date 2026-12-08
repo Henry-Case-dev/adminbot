@@ -390,8 +390,17 @@ def test_natural_query_selects_read_path_via_existing_capability_map():
 
 @pytest.mark.asyncio
 async def test_context_block_compact_and_empty_when_no_state():
+    from services.shop_claims import SHOP_SERVICE_CLAIMS_DDL
+    from services.shop_store import SHOP_ORDERS_DDL
+
     db, conn = await _memory_db()
     await _journal(db)
+    # Empty but readable sources (empty is not "unavailable").
+    await md.init_schema(db)
+    await conn.execute(shop_votes.SHOP_VOTES_DDL)
+    await conn.execute(SHOP_ORDERS_DDL)
+    await conn.execute(SHOP_SERVICE_CLAIMS_DDL)
+    await conn.commit()
     empty = await cs.context_block(db, chat_id=CHAT, now=NOW)
     assert empty == ""
 
@@ -698,3 +707,203 @@ async def test_dispatch_services_is_read_only(tmp_path):
     )).fetchone()
     assert (after["n"], after["s"]) == (before["n"], before["s"])
     await conn.close()
+
+
+# ── CS-01: private participant overlay never leaks to a foreign viewer ──────
+
+
+class _Aliases:
+    def __init__(self, mapping):
+        self._aliases = dict(mapping)
+
+    def resolve(self, uid, fallback=None, _=None):
+        return self._aliases.get(str(uid), fallback)
+
+    def canon_name(self, name):
+        return name
+
+
+async def _overlay_fixture(monkeypatch, tmp_path):
+    from services import chat_params as chat_params_module
+    from services.shop_personality_session import personality_user_key
+
+    docs = {
+        personality_user_key(7): {"core_text": "own-seven",
+                                  "expires_at": NOW + 700, "revision": 7},
+        personality_user_key(42): {"core_text": "private-forty-two",
+                                   "expires_at": NOW + 4200, "revision": 42},
+    }
+
+    async def _fake_get_chat_param(chat_id, key, default=None):
+        return docs.get(key)
+
+    monkeypatch.setattr(chat_params_module, "get_chat_param",
+                        _fake_get_chat_param)
+    db, conn = await _memory_db()
+    await _journal(db)
+    await _add_effect(conn, key="mute:42", capability="mute", user_id=42,
+                      until=NOW + 3600)
+    await conn.commit()
+    return db, conn
+
+
+@pytest.mark.asyncio
+async def test_private_overlay_for_foreign_uid_is_not_exposed(monkeypatch,
+                                                             tmp_path):
+    db, conn = await _overlay_fixture(monkeypatch, tmp_path)
+    bot = _Bot(_Member("restricted", until=NOW + 900, can_send=False))
+    payload = await _dispatch(
+        db, bot, {"scope": "personality", "user_id": 42})
+    blob = json.dumps(payload, ensure_ascii=False)
+    assert "private-forty-two" not in blob
+    assert "4200" not in blob
+    overlay = payload.get("personality_participant")
+    assert overlay is None or overlay["target_user_id"] == 7
+    # Public moderation state of the target remains readable.
+    mod = await _dispatch(db, bot, {"scope": "moderation", "user_id": 42})
+    assert mod["actual"]["status"] == cs.SOURCE_OK
+    assert mod["actual"]["muted"] is True
+    assert "private-forty-two" not in json.dumps(mod, ensure_ascii=False)
+
+
+@pytest.mark.asyncio
+async def test_private_overlay_alias_path_uses_trusted_viewer(monkeypatch,
+                                                             tmp_path):
+    db, conn = await _overlay_fixture(monkeypatch, tmp_path)
+    router = ToolRouter(ToolDeps(
+        search=None, memory=None, aliases=_Aliases({"42": "FORTYTWO"}),
+        db=db))
+    ctx = ToolContext(CHAT, "что за личность у FORTYTWO", bot=None,
+                      user_id=7, turn_as_of=NOW)
+    raw = await router.dispatch(
+        "get_current_state", {"scope": "personality", "person": "FORTYTWO"},
+        ctx)
+    payload = json.loads(raw)
+    blob = json.dumps(payload, ensure_ascii=False)
+    assert "private-forty-two" not in blob
+    assert payload["subject"]["user_id"] == 42
+    overlay = payload.get("personality_participant")
+    assert overlay is None or overlay["target_user_id"] == 7
+
+    own_raw = await router.dispatch(
+        "get_current_state", {"scope": "personality", "user_id": 7}, ctx)
+    own = json.loads(own_raw)
+    assert own["personality_participant"]["target_user_id"] == 7
+    assert own["personality_participant"]["revision"] == 7
+
+
+# ── CS-03: unknown becomes unavailable, not empty ─────────────────────────
+
+
+async def _full_empty_schema(db, conn):
+    from services.shop_claims import SHOP_SERVICE_CLAIMS_DDL
+    from services.shop_store import SHOP_ORDERS_DDL
+
+    await effects.ensure_journal_schema(conn)
+    await md.init_schema(db)
+    await conn.execute(shop_votes.SHOP_VOTES_DDL)
+    await conn.execute(SHOP_ORDERS_DDL)
+    await conn.execute(SHOP_SERVICE_CLAIMS_DDL)
+    await conn.commit()
+
+
+@pytest.mark.asyncio
+async def test_missing_obligations_table_is_unavailable_not_empty():
+    db, conn = await _memory_db()
+    await _journal(db)
+    obligations, src = await cs.read_active_obligations(
+        db, chat_id=CHAT, now=NOW)
+    assert obligations == [] and src == cs.SOURCE_UNAVAILABLE
+    history, hsrc = await cs.read_obligation_history(db, chat_id=CHAT, now=NOW)
+    assert history == [] and hsrc == cs.SOURCE_UNAVAILABLE
+    summary = await cs.read_summary(db, chat_id=CHAT, now=NOW)
+    assert summary.sources["obligations"] == cs.SOURCE_UNAVAILABLE
+    assert "поручения" in cs.render_block(summary)
+    payload = await _dispatch(db, None, {"scope": "all"})
+    assert payload["sources"]["obligations"] == cs.SOURCE_UNAVAILABLE
+
+
+@pytest.mark.asyncio
+async def test_readable_empty_obligations_is_ok():
+    db, conn = await _memory_db()
+    await _full_empty_schema(db, conn)
+    obligations, src = await cs.read_active_obligations(
+        db, chat_id=CHAT, now=NOW)
+    assert obligations == [] and src == cs.SOURCE_OK
+    history, hsrc = await cs.read_obligation_history(db, chat_id=CHAT, now=NOW)
+    assert history == [] and hsrc == cs.SOURCE_OK
+    summary = await cs.read_summary(db, chat_id=CHAT, now=NOW)
+    assert summary.sources["obligations"] == cs.SOURCE_OK
+    assert summary.unavailable_sections == []
+    assert await cs.context_block(db, chat_id=CHAT, now=NOW) == ""
+
+
+@pytest.mark.asyncio
+async def test_partial_live_failure_keeps_other_sources(monkeypatch):
+    from services import managed_directives as md_module
+
+    db, conn = await _memory_db()
+    await _full_empty_schema(db, conn)
+    await _add_effect(conn, key="mute:42", capability="mute", user_id=42,
+                      until=NOW + 3600)
+    await conn.commit()
+
+    async def _boom(*a, **k):
+        raise RuntimeError("live store down")
+
+    monkeypatch.setattr(md_module, "list_live_for_chat", _boom)
+    summary = await cs.read_summary(db, chat_id=CHAT, now=NOW)
+    assert summary.sources["obligations"] == cs.SOURCE_UNAVAILABLE
+    assert summary.sources["effects"] == cs.SOURCE_OK
+    assert len(summary.effects) == 1
+    block = cs.render_block(summary)
+    assert "поручения" in block and "мут" in block
+
+
+# ── CS-02: L1 planner actually receives the compact state ─────────────────
+
+
+@pytest.mark.asyncio
+async def test_l1_and_writer_receive_active_state(monkeypatch, tmp_path):
+    from services.database import DatabaseService
+    from tests.test_asap7_direct_l1 import _FakeLLM, _drive, _plan_json
+
+    d = DatabaseService(str(tmp_path / "l1state.db"))
+    await d.initialize()
+    await md.init_schema(d)
+    now = int(time.time())
+    l1_chat = -1001234567890
+    await d.db.execute(
+        "INSERT INTO action_directives (directive_id, owner_user_id, chat_id, "
+        "scope_key, source_text, source_kind, revision, generation, state, "
+        "trigger_json, steps_json, limits_json, targets_json, run_count, "
+        "created_at, updated_at, idempotency_key, next_due_at, expires_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        ("dir-l1", 7, l1_chat, "chat:%d" % l1_chat,
+         "Пиши Лайтворкеру только на латинице", "free", 1, 1, md.STATE_ACTIVE,
+         json.dumps({"kind": md.TRIGGER_INTERVAL}),
+         json.dumps([{"action": "behavior"}]), "{}",
+         json.dumps({"addressed_user_id": 42, "user_id": 42}), 0,
+         now - 10, now - 10, "idem-l1", now + 600, None))
+    await d.db.commit()
+
+    llm = _FakeLLM(l1=_plan_json(), l2="готово")
+    svc, react, bot, msg, user = _drive(
+        monkeypatch, "что там с поручением?", llm=llm)
+    svc.db = d
+    pre_block = await cs.context_block(
+        d, chat_id=l1_chat, viewer_user_id=getattr(user, "id", None))
+    assert "латинице" in pre_block
+    await svc.handle(bot, msg, user)
+
+    l1_text = "".join(str(m.get("content"))
+                      for m in llm.last_messages("l1_planner"))
+    assert "ТЕКУЩЕЕ СОСТОЯНИЕ" in l1_text
+    assert "латинице" in l1_text
+    assert "42" in l1_text
+
+    writer_text = "".join(str(m.get("content"))
+                          for m in llm.last_messages("l2_writer"))
+    assert "<Current_State>" in writer_text
+    assert "латинице" in writer_text and "42" in writer_text
+    await d.close()

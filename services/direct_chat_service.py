@@ -7329,6 +7329,7 @@ class DirectChatService:
             # активное; полная история и точные значения — через read-only
             # инструмент `get_current_state` (второго модельного вызова нет).
             # Пусто → промпт байт-в-байт прежний (нет активного состояния).
+            _state_block = ""
             try:
                 from services import current_state as _current_state
                 _state_tz = ""
@@ -7345,6 +7346,7 @@ class DirectChatService:
                 if _state_block:
                     system_prompt = (system_prompt + "\n\n" + _state_block)
             except Exception:
+                _state_block = ""
                 logger.warning("[current-state] context block skipped | "
                                "chat=%s", chat_id, exc_info=True)
             # Epic 60 (65.7, T-475): «печатает…» вокруг LLM-точки, без паузы.
@@ -7430,7 +7432,8 @@ class DirectChatService:
                                 "reactions", False)),
                             time_snapshot=snap_plan,
                             history_range_note=_history_range_note(
-                                history_sample))
+                                history_sample),
+                            state_block=_state_block)
                     except NoApiKeyForChat as exc:
                         # D03 (§18C.1): permission-политика (forbidden/
                         # budget) блокирует и dedicated L1 — тот же
@@ -8930,7 +8933,8 @@ class DirectChatService:
                         # хода (Writer/system не меняются).
                         history_assembly_block=(
                             HISTORY_COVERAGE_ASSEMBLY_BLOCK
-                            if history_sample is not None else ""))
+                            if history_sample is not None else ""),
+                        current_state_block=_state_block)
                     # UR-F шаг 1: receipt финального вызова (`l2_writer`).
                     _remember_receipt(_delivery, "l2_writer", _l2)
                     if _l2 is not None:
@@ -10212,7 +10216,8 @@ class DirectChatService:
                               bot_replied_recently: bool = False,
                               reactions_enabled: bool = False,
                               time_snapshot=None,
-                              history_range_note: str = "") -> tuple:
+                              history_range_note: str = "",
+                              state_block: str = "") -> tuple:
         """§1.1/§1.5/§1.6 + v6 D03: pre-tool L1 Planner — 1 LLM call →
         L1Plan.
 
@@ -10435,6 +10440,7 @@ class DirectChatService:
             service_actions=(DIRECT_L1_SERVICE_ACTION_ADDENDUM
                              if getattr(self, "service_request", None)
                              is not None else ""),
+            current_state=str(state_block or ""),
             history_partial=history_partial,
             history_range_note=history_range_note,
             alias_resolver=self.aliases,
@@ -12294,6 +12300,7 @@ class DirectChatService:
             primary_prepared=None,
                                max_tokens=None, diag_out: dict | None = None,
                                history_assembly_block: str = "",
+                               current_state_block: str = "",
                                speech=None,
                                speaker_user_id: int | None = None,
                                ) -> tuple[str, str] | None:
@@ -12459,6 +12466,12 @@ class DirectChatService:
         if history_assembly_block:
             verbalizer_system = (verbalizer_system + "\n\n"
                                  + history_assembly_block)
+        # CURRENT-STATE-AWARENESS-01 (CS-02): the same compact authoritative
+        # state the planner saw is DATA of the final writer call (no second
+        # model stage, no extra read).
+        if current_state_block:
+            verbalizer_system = (verbalizer_system + "\n\n"
+                                 + str(current_state_block))
         # Final guarantee: composer/scrub/hot-base variants must still carry
         # the service/panel rule.  Idempotent when already present.
         verbalizer_system = ensure_service_context_boundary(verbalizer_system)
