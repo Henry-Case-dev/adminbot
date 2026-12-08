@@ -1171,15 +1171,18 @@ class TestFlagsAndCanon:
         # ASAP5 §20 (edit-route): канон 14 → 15 (+edit_image в хвост);
         # EVOL-SRC-READER (W6): канон → 16 (+read_source_code в хвост);
         # SELF-DIAG-01 D3/D5-D6: → 18 (+inspect_runtime, +prompt_readback).
-        assert len(TOOL_CALLING_TOOLS) == 19
+        # CURRENT-STATE-AWARENESS-01: → 20 (+search_social_sources,
+        # +get_current_state).
+        assert len(TOOL_CALLING_TOOLS) == 20
         names = [t["function"]["name"] for t in TOOL_CALLING_TOOLS]
-        assert names[-8] == "get_user_context"
-        assert names[-7] == "recognize_image"   # MCA-19 (ADR-1028-19 §8.6)
-        assert names[-6] == "fact_check"   # MCA-20 (ADR-1028-20 §7.5)
-        assert names[-5] == "edit_image"   # ASAP5 §20 (edit-route)
-        assert names[-4] == "read_source_code"   # EVOL-SRC-READER (W6)
-        assert names[-3] == "inspect_runtime"   # SELF-DIAG-01 D3
-        assert names[-2] == "prompt_readback"   # SELF-DIAG-01 D5/D6
-        assert names[-1] == "search_social_sources"   # LP-12-B
+        assert names[-9] == "get_user_context"
+        assert names[-8] == "recognize_image"   # MCA-19 (ADR-1028-19 §8.6)
+        assert names[-7] == "fact_check"   # MCA-20 (ADR-1028-20 §7.5)
+        assert names[-6] == "edit_image"   # ASAP5 §20 (edit-route)
+        assert names[-5] == "read_source_code"   # EVOL-SRC-READER (W6)
+        assert names[-4] == "inspect_runtime"   # SELF-DIAG-01 D3
+        assert names[-3] == "prompt_readback"   # SELF-DIAG-01 D5/D6
+        assert names[-2] == "search_social_sources"   # LP-12-B
+        assert names[-1] == "get_current_state"   # CS-AWARENESS-01
         assert "request_reference" not in names
         assert "portrait" not in names

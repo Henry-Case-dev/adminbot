@@ -58,6 +58,10 @@ CAPABILITY_TOOLS: dict[str, tuple[str, ...]] = {
     # реестра/агента нет.
     "source_code": ("read_source_code",),
     "deep_diagnostics": ("inspect_runtime",),
+    # CURRENT-STATE-AWARENESS-01: чтение собственного текущего состояния
+    # (эффекты/обязательства/голосования/временная личность) — read-only,
+    # REQUIRE_NONE через AUTH_EXTERNAL_READ; не второй реестр.
+    "current_state": ("get_current_state",),
     # §1.4: тулa нет — дет. пре-блок MCA-15; честная пометка L2 (не error).
     "statistics": (),
 }
@@ -100,6 +104,7 @@ CAPABILITY_LABELS: dict[str, str] = {
     "health": "здоровье сервера",
     "source_code": "чтение исходного кода",
     "deep_diagnostics": "глубокая диагностика",
+    "current_state": "текущее состояние бота",
     "statistics": "статистика чата",
 }
 

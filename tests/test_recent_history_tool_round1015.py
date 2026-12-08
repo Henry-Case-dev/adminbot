@@ -373,8 +373,9 @@ class TestToolSetIntegration:
         # 10.26 (A6/ADR-1026-18 D1): +get_user_context → 12;
         # get_recent_history сохранён по имени.
         names = [t["function"]["name"] for t in TOOL_CALLING_TOOLS]
-        # SELF-DIAG-01 D3/D5-D6: канон → 18 (+inspect_runtime, +prompt_readback).
-        assert len(TOOL_CALLING_TOOLS) == 19
+        # SELF-DIAG-01 D3/D5-D6: канон → 18 (+inspect_runtime, +prompt_readback);
+        # CURRENT-STATE-AWARENESS-01 → 20.
+        assert len(TOOL_CALLING_TOOLS) == 20
         assert "get_recent_history" in names
         assert TOOL_GET_RECENT_HISTORY in TOOL_CALLING_TOOLS
 

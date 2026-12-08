@@ -771,5 +771,5 @@ def test_edit_image_references_optional_and_canon_19():
     assert set(edit["function"]["parameters"]["required"]) == {"prompt"}
     names = [tool["function"]["name"]
              for tool in tool_schemas.TOOL_CALLING_TOOLS]
-    assert len(names) == 19
-    assert names[-5] == "edit_image"
+    assert len(names) == 20
+    assert names[-6] == "edit_image"

@@ -71,6 +71,9 @@ TOOL_CATEGORIES = {
     "summarize_video": CATEGORY_EXTERNAL_READ,
     "transcribe_video": CATEGORY_EXTERNAL_READ,
     "download_media": CATEGORY_EXTERNAL_READ,
+    # CURRENT-STATE-AWARENESS-01: read-only state projection (no purchase,
+    # no mutation) — same conservative external_read class.
+    "get_current_state": CATEGORY_EXTERNAL_READ,
     "generate_image": CATEGORY_PAID_MEDIA,
     "compile_lore_story": CATEGORY_PAID_MEDIA,
     # MCA-19 (ADR-1028-19 §8.6/§8.9): recognize_image в карту mca-11 НЕ

@@ -1070,6 +1070,13 @@ CAPABILITY_METADATA: dict[str, dict] = {
         "output_types": ("text", "evidence"), "effect": EFFECT_DIAGNOSE,
         "idempotent": True, "retryable": False,
         "auth_class": AUTH_ADMIN},
+    # CURRENT-STATE-AWARENESS-01: read-only projection over existing
+    # registries + actual Telegram member state. Ordinary participants may ask
+    # about publicly visible chat state (§14); reading never changes it.
+    "current_state": {
+        "output_types": ("text", "evidence"), "effect": EFFECT_READ,
+        "idempotent": True, "retryable": True,
+        "auth_class": AUTH_EXTERNAL_READ},
     # EPIC-LIVING-PERSONALITY v0.6 §6: authority for a durable managed
     # directive. No canonical tool maps to it; ``ToolRouter`` never receives
     # it from model arguments. It exists so the real grant store can bind
@@ -1204,6 +1211,13 @@ async def resolve(capability_id: str, chat_id: int | None = None, *,
                 cap, "Глубокая диагностика", "inspect_runtime",
                 "services.tool_router", ("inspect_runtime",),
                 ("area", "probe"), now=now)
+        elif cap == "current_state":
+            # CURRENT-STATE-AWARENESS-01: готовность = read-only инструмент
+            # реально анонсирован (схема безусловна, гейта нет).
+            state = await _build_from_announced(
+                cap, "Текущее состояние бота", "get_current_state",
+                "services.tool_router", ("get_current_state",),
+                ("scope", "person", "user_id"), now=now)
         else:
             state = CapabilityState(
                 capability_id=cap, status=STATUS_UNKNOWN,

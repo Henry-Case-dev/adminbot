@@ -528,8 +528,8 @@ class TestBoundaries:
         assert len(pc.TAB_RULES) == 23
 
     def test_canon_twelve_and_version(self):
-        # SELF-DIAG-01 D3/D5-D6: канон → 18 (+inspect_runtime, +prompt_readback).
-        assert len(TOOL_CALLING_TOOLS) == 19
+        # SELF-DIAG-01 D3/D5-D6: канон → 18; CS-AWARENESS-01 → 20.
+        assert len(TOOL_CALLING_TOOLS) == 20
         from tests.version_contract import assert_version_contract
         assert_version_contract()
 

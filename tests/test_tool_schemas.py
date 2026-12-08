@@ -42,7 +42,7 @@ class TestToolSchemas:
             "transcribe_video", "fetch_article", "get_user_context",
             "recognize_image", "fact_check", "edit_image",
             "read_source_code", "inspect_runtime", "prompt_readback",
-            "search_social_sources"]
+            "search_social_sources", "get_current_state"]
 
     def _assert_function_schema(self, tool, name, required):
         assert tool["type"] == "function"
@@ -127,7 +127,7 @@ class TestToolSchemas:
             "get_recent_history", "transcribe_video", "fetch_article",
             "get_user_context", "recognize_image", "fact_check",
             "read_source_code", "inspect_runtime", "prompt_readback",
-            "search_social_sources"]
+            "search_social_sources", "get_current_state"]
         assert LORE_COMPILER_TOOL_NAME not in disabled
 
     def test_active_tools_image_flag_gate(self):
@@ -142,7 +142,7 @@ class TestToolSchemas:
             "get_recent_history", "compile_lore_story", "transcribe_video",
             "fetch_article", "get_user_context", "recognize_image",
             "fact_check", "read_source_code", "inspect_runtime",
-            "prompt_readback", "search_social_sources"]
+            "prompt_readback", "search_social_sources", "get_current_state"]
         names_on = [t["function"]["name"]
                     for t in active_tools(image_generation_enabled=True)]
         assert names_on == [
@@ -152,7 +152,7 @@ class TestToolSchemas:
             "transcribe_video", "fetch_article", "get_user_context",
             "recognize_image", "fact_check", "edit_image",
             "read_source_code", "inspect_runtime", "prompt_readback",
-            "search_social_sources"]
+            "search_social_sources", "get_current_state"]
 
     def test_active_tools_default_on(self):
         """О3: код-дефолт «Летописца» — ON; F19 transcribe_video, A2
@@ -160,18 +160,18 @@ class TestToolSchemas:
         умолчанию (image OFF → 17 имён; +inspect_runtime D3;
         +prompt_readback D5/D6; +search_social_sources LP-12-B ON).
         """
-        assert len(active_tools()) == 17
+        assert len(active_tools()) == 18
 
     def test_active_tools_does_not_mutate_snapshot(self):
         """active_tools возвращает новый список — снапшот не мутируется.
         (lore OFF → compile_lore_story исключён; image OFF → generate_image
-        и edit_image исключены: 19 − 3 = 16 при социальном источнике ON;
-        social gate OFF → 15.)"""
+        и edit_image исключены: 20 − 3 = 17 при социальном источнике ON;
+        social gate OFF → 16.)"""
         off = active_tools(False)
-        assert len(off) == 16
-        assert len(TOOL_CALLING_TOOLS) == 19
+        assert len(off) == 17
+        assert len(TOOL_CALLING_TOOLS) == 20
         social_off = active_tools(False, social_sources_enabled=False)
-        assert len(social_off) == 15
+        assert len(social_off) == 16
         assert "search_social_sources" not in [
             t["function"]["name"] for t in social_off]
 
@@ -196,16 +196,17 @@ class TestToolSchemas:
         # MCA-20 = 14; ASAP5 §20 (edit-route) = 15; EVOL-SRC-READER (W6) = 16;
         # SELF-DIAG-01 D3 = 17 (inspect_runtime); D5/D6 = 18 (prompt_readback);
         # LP-12-B = 19 (search_social_sources в хвосте).
-        assert len(TOOL_CALLING_TOOLS) == 19
+        assert len(TOOL_CALLING_TOOLS) == 20
 
     def test_canon_unchanged_by_action_runtime_contract(self):
         """AR-C1: типизированные ссылки/envelope живут out-of-band и НЕ
         добавляют инструмент, аргумент или новую схему в канон."""
         names = [t["function"]["name"] for t in TOOL_CALLING_TOOLS]
-        assert len(names) == 19
-        assert len(set(names)) == 19
+        assert len(names) == 20
+        assert len(set(names)) == 20
         assert names[0] == "query_chat_memory"
-        assert names[-1] == "search_social_sources"
+        assert names[-2] == "search_social_sources"
+        assert names[-1] == "get_current_state"
         blob = json.dumps(TOOL_CALLING_TOOLS, ensure_ascii=False)
         for out_of_band in ("typed_outputs", "artifact_refs",
                             "delivery_refs", "provenance"):

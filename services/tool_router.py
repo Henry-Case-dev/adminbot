@@ -2462,6 +2462,9 @@ class ToolRouter:
             # серверный readback промпта. Типизированный запрос исполняет
             # существующий handler; второго tool-loop/ACL/промпта нет.
             "prompt_readback": self._prompt_readback,
+            # CURRENT-STATE-AWARENESS-01 (§§5-11/§14): единый read-only запрос
+            # собственного состояния бота поверх существующих реестров.
+            "get_current_state": self._get_current_state,
         }
         method = registry.get(name)
         if method is None:
@@ -5747,6 +5750,126 @@ class ToolRouter:
             return []
         value = str(value).strip()
         return [value] if value and value != name else []
+
+    async def _get_current_state(self, arguments: dict,
+                                 ctx: ToolContext) -> str:
+        """Read-only current-state query over existing registries.
+
+        CURRENT-STATE-AWARENESS-01 (§§5-11/§14): composes the same durable
+        sources the executor/shop own. It performs NO write: it never buys,
+        applies, resumes, lifts or cancels. ``chat_id`` is trusted context, not
+        a model argument; a named participant is resolved through the existing
+        per-chat alias resolver. The ACTUAL Telegram restriction is reported
+        side-by-side with the internal record and a mismatch is explicit.
+        """
+        from services import current_state as state
+        try:
+            args = arguments if isinstance(arguments, dict) else {}
+            scope = str(args.get("scope") or "all").strip().lower()
+            if scope not in ("all", "moderation", "obligations", "votes",
+                             "personality"):
+                return json.dumps({"status": "error", "error": "invalid_scope",
+                                   "detail": scope}, ensure_ascii=False)
+            chat_id = int(getattr(ctx, "chat_id", 0) or 0)
+            if chat_id == 0:
+                return json.dumps({"status": "error", "error": "no_chat"},
+                                  ensure_ascii=False)
+            now = int(getattr(ctx, "turn_as_of", 0) or 0) or None
+            tz_name = ""
+            try:
+                from services import chat_clock
+                tz_name = str((await chat_clock.resolve_chat_timezone(
+                    chat_id))[0] or "")
+            except Exception:
+                tz_name = ""
+            include_all = scope == "all"
+            payload: dict[str, Any] = {
+                "status": "ok", "chat_id": chat_id,
+                "now": now or state.now_ts(), "scope": scope,
+            }
+            summary = await state.read_summary(
+                self.deps.db, chat_id=chat_id, now=now, tz_name=tz_name)
+            data = summary.as_dict()
+            if include_all or scope == "moderation":
+                payload["effects"] = data["effects"]
+            if include_all or scope == "votes":
+                payload["votes"] = data["votes"]
+            if include_all or scope == "obligations":
+                payload["obligations"] = data["obligations"]
+            if include_all or scope == "personality":
+                payload["personality"] = data["personality"]
+            payload["sources"] = data["sources"]
+
+            subject: dict[str, Any] | None = None
+            uid: int | None = None
+            raw_uid = args.get("user_id")
+            if raw_uid not in (None, "") and not isinstance(raw_uid, bool):
+                try:
+                    uid = int(raw_uid)
+                except (TypeError, ValueError):
+                    uid = None
+            person = str(args.get("person") or "").strip()
+            if uid is None and person:
+                aliases = await self._memory_lookup_aliases(ctx)
+                resolved = self._memory_lookup_resolve(
+                    {"person": person, "user_id": None}, aliases)
+                if resolved.get("resolution") == "resolved":
+                    uid = resolved.get("user_id")
+                subject = {"name": resolved.get("name"),
+                           "user_id": uid,
+                           "resolution": resolved.get("resolution"),
+                           "candidates": resolved.get("candidates") or []}
+            elif uid is not None:
+                subject = {"user_id": uid, "resolution": "resolved"}
+            if subject is not None:
+                payload["subject"] = subject
+
+            if (include_all or scope in ("moderation", "personality")) \
+                    and uid is not None:
+                if include_all or scope == "personality":
+                    person_doc = await state.read_active_personality(
+                        chat_id, now=now, user_id=uid, tz_name=tz_name)
+                    if person_doc is not None:
+                        payload["personality_participant"] = person_doc
+                if include_all or scope == "moderation":
+                    actual = await state.moderation_actual(
+                        ctx.bot, chat_id=chat_id, user_id=uid, now=now,
+                        tz_name=tz_name)
+                    recorded = await state.effective_end(
+                        self.deps.db, chat_id=chat_id, user_id=uid, now=now,
+                        tz_name=tz_name)
+                    payload["actual"] = actual
+                    payload["recorded"] = recorded
+                    if actual.get("status") == state.SOURCE_OK:
+                        active_actual = bool(actual.get("muted")
+                                             or actual.get("banned"))
+                        payload["mismatch"] = bool(
+                            recorded is not None and not active_actual)
+                    else:
+                        payload["mismatch"] = None
+
+            if bool(args.get("include_history")):
+                hist_ob, ob_src = await state.read_obligation_history(
+                    self.deps.db, chat_id=chat_id, now=now)
+                hist_votes, vote_src = await state.vote_history(
+                    self.deps.db, chat_id=chat_id)
+                history: dict[str, Any] = {
+                    "obligations": hist_ob, "votes": hist_votes,
+                    "sources": {"obligations": ob_src, "votes": vote_src}}
+                if uid is not None:
+                    mod_hist, mod_src = await state.moderation_history(
+                        self.deps.db, chat_id=chat_id, user_id=uid)
+                    history["moderation"] = mod_hist
+                    history["sources"]["moderation"] = mod_src
+                payload["history"] = history
+            return json.dumps(payload, ensure_ascii=False)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            logger.warning("[tools] current state failed | chat=%s | error=%s",
+                           getattr(ctx, "chat_id", None), type(exc).__name__)
+            return json.dumps({"status": "error", "error": "state_unavailable"},
+                              ensure_ascii=False)
 
     async def _memory_lookup_build(self, ctx, parsed: dict,
                                    person: dict) -> dict:

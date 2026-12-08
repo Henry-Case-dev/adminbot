@@ -7323,6 +7323,29 @@ class DirectChatService:
                                      if _speech_u.clarify == _ce.CLARIFY_ASK
                                      else "clarification_assumption_used"),
                         chat_id=chat_id)
+            # ── CURRENT-STATE-AWARENESS-01 (§§5-11/§14): компактное
+            # представление ТЕКУЩИХ активных эффектов/обязательств бота в
+            # общем контексте (существование + цель/действие/конец). Только
+            # активное; полная история и точные значения — через read-only
+            # инструмент `get_current_state` (второго модельного вызова нет).
+            # Пусто → промпт байт-в-байт прежний (нет активного состояния).
+            try:
+                from services import current_state as _current_state
+                _state_tz = ""
+                try:
+                    from services import chat_clock as _cclock_state
+                    _state_tz = str((await _cclock_state
+                                     .resolve_chat_timezone(chat_id))[0] or "")
+                except Exception:
+                    _state_tz = ""
+                _state_block = await _current_state.context_block(
+                    getattr(self, "db", None), chat_id=chat_id,
+                    now=turn_as_of or None, tz_name=_state_tz)
+                if _state_block:
+                    system_prompt = (system_prompt + "\n\n" + _state_block)
+            except Exception:
+                logger.warning("[current-state] context block skipped | "
+                               "chat=%s", chat_id, exc_info=True)
             # Epic 60 (65.7, T-475): «печатает…» вокруг LLM-точки, без паузы.
             # Эпик 04.09.2026 (3.3): при настроенном tool_router генерация идёт
             # циклом chat_with_tools (модель сама решает вызвать инструменты);

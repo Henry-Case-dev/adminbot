@@ -74,6 +74,14 @@ LLM-доступность гейтится существующим масте�
 секцией `flags.social_sources_enabled` AND platform-осью
 `flags.social_source_dvach_enabled` (`active_tools`/`active_tools_for_chat`);
 схема/канон безусловны.
+
+CURRENT-STATE-AWARENESS-01 (owner source 2026-12-09 §§5-11/§14): канон R9 =
+**20**; 20-й — `get_current_state` (в конец, первые 19 — байт-в-байт):
+единый read-only запрос собственного текущего состояния бота (активные
+эффекты/обязательства/голосования/временная личность, история по запросу)
+поверх существующих реестров; `chat_id` — серверный контекст, не аргумент
+модели. Схема/канон безусловны (гейта нет: чтение состояния не покупка и не
+изменение).
 """
 from config.settings import settings
 from tools.video_downloader import QUALITY_ENUM
@@ -1333,6 +1341,58 @@ TOOL_SEARCH_SOCIAL_SOURCES = {
     },
 }
 
+# CURRENT-STATE-AWARENESS-01 (owner source 2026-12-09 §§5-11/§14): one
+# read-only request for the bot's OWN current operational state, not a tool per
+# phrasing. It reads the same durable registries the executor owns and, for a
+# named participant, the ACTUAL Telegram state. Read-only: never buys, applies,
+# resumes, lifts or cancels. `chat_id` is server context, never a model arg.
+TOOL_GET_CURRENT_STATE = {
+    "type": "function",
+    "function": {
+        "name": "get_current_state",
+        "description": (
+            "Read the bot's CURRENT operational state in THIS chat: active "
+            "mutes/bans (recorded fact plus the REAL Telegram member state), "
+            "active votes, pending/scheduled/periodic/indefinite obligations, "
+            "a purchased temporary personality, and optionally finished "
+            "history. Call for questions about what is true right now: 'is X "
+            "still banned', 'how much longer is X muted', 'who is muted now', "
+            "'what tasks are you running', 'when does this personality end', "
+            "'who ordered this', 'what did you already finish'. Read-only: it "
+            "never buys, applies, resumes or changes anything. The actual "
+            "Telegram restriction is authoritative; a mismatch with the "
+            "internal record is reported, not hidden. Unavailable/unknown "
+            "sources are reported honestly, never as 'none'."),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "scope": {
+                    "type": "string",
+                    "enum": ["all", "moderation", "obligations", "votes",
+                             "personality"],
+                    "description": ("Which part of the state to read. "
+                                    "all = everything active plus any "
+                                    "requested subject/history.")},
+                "person": {
+                    "type": "string",
+                    "description": ("Name, @username or numeric id of the "
+                                    "participant whose actual moderation "
+                                    "state is needed.")},
+                "user_id": {
+                    "type": "integer",
+                    "description": ("Optional numeric Telegram user id; takes "
+                                    "priority over person when provided.")},
+                "include_history": {
+                    "type": "boolean",
+                    "description": ("Also return finished/cancelled/failed "
+                                    "obligations and finished votes.")},
+            },
+            "required": [],
+            "additionalProperties": False,
+        },
+    },
+}
+
 
 def _prompt_readback_definition() -> dict:
     """SELF-DIAG-01 D5/D6 (`SD1-D5-02`, `SD1-AMX-04`): типизированная схема
@@ -1376,6 +1436,10 @@ TOOL_CALLING_TOOLS: list[dict] = [
     # LP-12-B (§12.4): 19-я запись — единственный инструмент социальных
     # источников (`search_social_sources`); первые 18 имён байт-в-байт.
     TOOL_SEARCH_SOCIAL_SOURCES,
+    # CURRENT-STATE-AWARENESS-01: 20-я запись — единый read-only запрос
+    # собственного состояния бота (эффекты/обязательства/голосования/личность);
+    # первые 19 имён байт-в-байт, «новое — в хвост».
+    TOOL_GET_CURRENT_STATE,
 ]
 
 # Имя флагового инструмента (гейт flags.lore_compiler_enabled, О3).
@@ -1403,6 +1467,8 @@ SOURCE_READ_TOOL_NAME = "read_source_code"
 # LP-12-B (§12.4): имя инструмента социальных источников (реальный адаптер —
 # только dvach; гейт — существующий мастер поиска + секция + platform-ось).
 SEARCH_SOCIAL_SOURCES_TOOL_NAME = "search_social_sources"
+# CURRENT-STATE-AWARENESS-01: имя read-only запроса собственного состояния.
+CURRENT_STATE_TOOL_NAME = "get_current_state"
 
 
 def _transcribe_tool_enabled() -> bool:

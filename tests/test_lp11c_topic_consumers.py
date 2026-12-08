@@ -147,8 +147,9 @@ def test_topics_object_is_additive_and_canon_unchanged():
     assert topics["additionalProperties"] is False
     assert topics["properties"]["mode"]["enum"] == ["catalog", "topic"]
     assert topics["properties"]["limit"]["minimum"] == 1
-    # Canon не меняется: объект добавлен в существующий инструмент.
-    assert len(TOOL_CALLING_TOOLS) == 19
+    # Canon не меняется объектом topics, но глобальный канон теперь 20
+    # (+search_social_sources, +get_current_state из CURRENT-STATE-AWARENESS-01).
+    assert len(TOOL_CALLING_TOOLS) == 20
 
 
 def test_no_subjective_rating_or_rank_fields_in_contract():

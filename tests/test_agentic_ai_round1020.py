@@ -572,7 +572,9 @@ class TestToolSchemasEnCanon:
         # 10.26 (A6/ADR-1026-18 D1): +get_user_context → 12;
         # EVOL-SRC-READER (W6): +read_source_code → 16.
         # SELF-DIAG-01 D3: +inspect_runtime → 17; D5/D6: +prompt_readback → 18.
-        assert len(TOOL_CALLING_TOOLS) == 19
+        # CURRENT-STATE-AWARENESS-01: +search_social_sources → 19;
+        # +get_current_state → 20.
+        assert len(TOOL_CALLING_TOOLS) == 20
         for tool in TOOL_CALLING_TOOLS:
             fn = tool["function"]
             desc = fn["description"]
@@ -613,7 +615,8 @@ class TestToolSchemasEnCanon:
             "get_recent_history", "compile_lore_story", "generate_image",
             "transcribe_video", "fetch_article", "get_user_context",
             "recognize_image", "fact_check", "edit_image",
-            "read_source_code", "inspect_runtime", "prompt_readback", "search_social_sources"]
+            "read_source_code", "inspect_runtime", "prompt_readback",
+            "search_social_sources", "get_current_state"]
         assert TOOL_CALLING_TOOLS[0]["function"]["parameters"]["required"] == ["query"]
 
     def test_description_snapshot(self):

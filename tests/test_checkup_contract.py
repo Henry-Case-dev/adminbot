@@ -312,10 +312,11 @@ class TestExplicitCheckupWiring:
 class TestPromptReadbackRegistration:
     def test_tool_canon_positions(self):
         names = [t["function"]["name"] for t in tool_schemas.TOOL_CALLING_TOOLS]
-        assert len(names) == 19
+        assert len(names) == 20
         assert names[16] == "inspect_runtime"
         assert names[17] == "prompt_readback"
         assert names[18] == "search_social_sources"
+        assert names[19] == "get_current_state"
 
     def test_capability_is_prompts(self):
         assert diag.TOOL_CAPABILITIES["prompt_readback"] == "prompts"

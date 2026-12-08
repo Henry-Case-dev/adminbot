@@ -1562,12 +1562,13 @@ class TestImageGenDirectAdmin:
         schemas_on = tool_schemas.active_tools(True, True)
         names_on = [t["function"]["name"] for t in schemas_on]
         assert "generate_image" in names_on and "edit_image" in names_on
-        assert names_on[-5] == "edit_image"           # канон 16, хвост
-        assert names_on[-4] == "read_source_code"     # W6 (EVOL-SRC-READER)
-        assert names_on[-3] == "inspect_runtime"      # SELF-DIAG-01 D3
-        assert names_on[-2] == "prompt_readback"
-        assert names_on[-1] == "search_social_sources"      # SELF-DIAG-01 D5/D6
-        assert len(names_on) == 19
+        assert names_on[-6] == "edit_image"           # канон 20, хвост
+        assert names_on[-5] == "read_source_code"     # W6 (EVOL-SRC-READER)
+        assert names_on[-4] == "inspect_runtime"      # SELF-DIAG-01 D3
+        assert names_on[-3] == "prompt_readback"
+        assert names_on[-2] == "search_social_sources"      # SELF-DIAG-01 D5/D6
+        assert names_on[-1] == "get_current_state"          # CS-AWARENESS-01
+        assert len(names_on) == 20
 
     @pytest.mark.asyncio
     async def test_c14_no_false_promises_after_failure(self, db):

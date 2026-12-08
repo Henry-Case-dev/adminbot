@@ -651,8 +651,8 @@ class TestFetchArticle:
         # ASAP5 §20 (edit-route): канон → 15 (+edit_image в хвост);
         # EVOL-SRC-READER (W6): канон → 16 (+read_source_code в хвост);
         # SELF-DIAG-01 D3 → 17 (inspect_runtime); D5/D6 → 18 (prompt_readback).
-        assert len(TOOL_CALLING_TOOLS) == 19
-        assert TOOL_CALLING_TOOLS[-8] is TOOL_GET_USER_CONTEXT
+        assert len(TOOL_CALLING_TOOLS) == 20
+        assert TOOL_CALLING_TOOLS[-9] is TOOL_GET_USER_CONTEXT
         assert TOOL_CALLING_TOOLS[10] is TOOL_FETCH_ARTICLE
         assert TOOL_FETCH_ARTICLE["function"]["name"] == ARTICLE_TOOL_NAME
         params = TOOL_FETCH_ARTICLE["function"]["parameters"]
@@ -668,7 +668,7 @@ class TestFetchArticle:
         monkeypatch.setattr(type(settings), "ARTICLE_TOOL_ENABLED", False)
         names = [t["function"]["name"] for t in active_tools()]
         assert ARTICLE_TOOL_NAME not in names
-        assert len(TOOL_CALLING_TOOLS) == 19    # схема/канон безусловны (A6)
+        assert len(TOOL_CALLING_TOOLS) == 20    # схема/канон безусловны (A6)
 
     def test_factcheck_tools_unchanged(self):
         names = [t["function"]["name"] for t in factcheck_tools()]
@@ -882,7 +882,8 @@ class TestR17AndBoundaries:
             "get_recent_history", "compile_lore_story", "generate_image",
             "transcribe_video", "get_user_context", "recognize_image",
             "fact_check", "edit_image", "read_source_code",
-            "inspect_runtime", "prompt_readback", "search_social_sources"]
+            "inspect_runtime", "prompt_readback", "search_social_sources",
+            "get_current_state"]
         assert [t["function"]["name"]
                 for t in active_tools(True, image_generation_enabled=True)] == \
             legacy

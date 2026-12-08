@@ -132,7 +132,8 @@ def test_no_ddl_catalog_ks_tools_delta():
     # санкционированный Δ канона этого слайса (Δ тулов = +1).
     # SELF-DIAG-01 D3/D5-D6: +2 санкционированных инструмента
     # (inspect_runtime, prompt_readback) → канон 18; Δ DDL/KS = 0.
-    assert len(TOOL_CALLING_TOOLS) == 19
+    # CURRENT-STATE-AWARENESS-01: +search_social_sources, +get_current_state → 20.
+    assert len(TOOL_CALLING_TOOLS) == 20
     # REGISTRY 523 (F8 --check отдельно; здесь — канон-число каталога)
     # ASAP 7 F2 (§1.6): +9 PG-only ключей L1 Planner (538→547).
     # Параллельный лейн F4 (§3.2, in-flight на момент снимка): +13

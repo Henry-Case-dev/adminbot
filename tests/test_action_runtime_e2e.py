@@ -901,7 +901,7 @@ def test_census_single_executor_and_canon_tool_count_unchanged():
     source = (root / "services" / "tool_router.py").read_text(
         encoding="utf-8")
     assert source.count("async def dispatch(") == 1
-    assert len(tool_schemas.TOOL_CALLING_TOOLS) == 19
+    assert len(tool_schemas.TOOL_CALLING_TOOLS) == 20
     # C6 не вводит DDL: action-слой живёт в существующих таблицах/памяти
     graph_source = (root / "services" / "execution_graph_source.py").read_text(
         encoding="utf-8")

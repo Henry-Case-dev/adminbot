@@ -79,7 +79,8 @@ class TestToolSchema:
             "generate_image", "transcribe_video", "fetch_article",
             "get_user_context", "recognize_image", "fact_check",
             "edit_image", "read_source_code", "inspect_runtime",
-            "prompt_readback", "search_social_sources"]
+            "prompt_readback", "search_social_sources",
+            "get_current_state"]
         assert names[8] == "generate_image"
         assert IMAGE_GENERATION_TOOL_NAME == "generate_image"
 
@@ -104,14 +105,15 @@ class TestToolSchema:
                             "get_user_context", "recognize_image",
                             "fact_check", "read_source_code",
                             "inspect_runtime", "prompt_readback",
-                            "search_social_sources"]
+                            "search_social_sources", "get_current_state"]
         assert [t["function"]["name"]
                 for t in active_tools(image_generation_enabled=True)] == \
             _FIRST_EIGHT + ["generate_image", "transcribe_video",
                             "fetch_article", "get_user_context",
                             "recognize_image", "fact_check", "edit_image",
                             "read_source_code", "inspect_runtime",
-                            "prompt_readback", "search_social_sources"]
+                            "prompt_readback", "search_social_sources",
+                            "get_current_state"]
 
     def test_factcheck_tools_unchanged(self):
         from services.tool_schemas import factcheck_tools
@@ -289,9 +291,9 @@ class TestPreGateIntegration:
         names = [t["function"]["name"] for t in captured["tools"]]
         # F19: transcribe_video (default ON); A2: fetch_article (default ON);
         # A6: get_user_context (default ON); SELF-DIAG-01 (+inspect_runtime/
-        # prompt_readback) и LP-12-B (+search_social_sources) → 17 активных
-        # без двух image-инструментов (канон 19).
-        assert len(names) == 17
+        # prompt_readback) и LP-12-B (+search_social_sources) → 18 активных
+        # без двух image-инструментов (канон 20, +get_current_state).
+        assert len(names) == 18
         assert "generate_image" not in names
 
     @pytest.mark.asyncio

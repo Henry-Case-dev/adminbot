@@ -175,29 +175,32 @@ class TestContract:
 
     def test_canon_twelve_tail_only(self):
         # SELF-DIAG-01 D3/D5-D6: канон → 18 (+inspect_runtime, +prompt_readback).
-        assert len(TOOL_CALLING_TOOLS) == 19
-        assert TOOL_CALLING_TOOLS[-8] is TOOL_GET_USER_CONTEXT
-        assert TOOL_CALLING_TOOLS[-7]["function"]["name"] == (
+        assert len(TOOL_CALLING_TOOLS) == 20
+        assert TOOL_CALLING_TOOLS[-9] is TOOL_GET_USER_CONTEXT
+        assert TOOL_CALLING_TOOLS[-8]["function"]["name"] == (
             "recognize_image")   # MCA-19 (ADR-1028-19 §8.6)
-        assert TOOL_CALLING_TOOLS[-6]["function"]["name"] == (
+        assert TOOL_CALLING_TOOLS[-7]["function"]["name"] == (
             "fact_check")        # MCA-20 (ADR-1028-20 §7.5)
-        assert TOOL_CALLING_TOOLS[-5]["function"]["name"] == (
+        assert TOOL_CALLING_TOOLS[-6]["function"]["name"] == (
             "edit_image")        # ASAP5 §20 (edit-route)
-        assert TOOL_CALLING_TOOLS[-4]["function"]["name"] == (
+        assert TOOL_CALLING_TOOLS[-5]["function"]["name"] == (
             "read_source_code")  # EVOL-SRC-READER (W6)
-        assert TOOL_CALLING_TOOLS[-3]["function"]["name"] == (
+        assert TOOL_CALLING_TOOLS[-4]["function"]["name"] == (
             "inspect_runtime")   # SELF-DIAG-01 D3
-        assert TOOL_CALLING_TOOLS[-2]["function"]["name"] == (
+        assert TOOL_CALLING_TOOLS[-3]["function"]["name"] == (
             "prompt_readback")   # SELF-DIAG-01 D5/D6
-        assert TOOL_CALLING_TOOLS[-1]["function"]["name"] == (
+        assert TOOL_CALLING_TOOLS[-2]["function"]["name"] == (
             "search_social_sources")   # LP-12-B
+        assert TOOL_CALLING_TOOLS[-1]["function"]["name"] == (
+            "get_current_state")       # CURRENT-STATE-AWARENESS-01
         assert [t["function"]["name"] for t in TOOL_CALLING_TOOLS] == [
             "query_chat_memory", "dig_into_lore", "execute_web_search",
             "summarize_video", "download_media", "get_bot_health",
             "get_recent_history", "compile_lore_story", "generate_image",
             "transcribe_video", "fetch_article", "get_user_context",
             "recognize_image", "fact_check", "edit_image",
-            "read_source_code", "inspect_runtime", "prompt_readback", "search_social_sources"]
+            "read_source_code", "inspect_runtime", "prompt_readback",
+            "search_social_sources", "get_current_state"]
 
     def test_first_eleven_byte_identical(self):
         from services.tool_schemas import (
@@ -226,7 +229,8 @@ class TestContract:
         names = [t["function"]["name"] for t in active_tools()]
         # +fact_check (mca-20) +read_source_code (W6) +inspect_runtime (D3)
         # +prompt_readback (SELF-DIAG-01 D5/D6) +search_social_sources (LP-12-B)
-        assert len(names) == 17
+        # +get_current_state (CURRENT-STATE-AWARENESS-01)
+        assert len(names) == 18
         assert MEMORY_LOOKUP_TOOL_NAME in names
         assert "generate_image" not in names          # image OFF (дефолт)
 
@@ -240,8 +244,9 @@ class TestContract:
             "summarize_video", "download_media", "get_bot_health",
             "get_recent_history", "compile_lore_story", "transcribe_video",
             "fetch_article", "recognize_image", "fact_check",
-            "read_source_code", "inspect_runtime", "prompt_readback", "search_social_sources"]
-        assert len(TOOL_CALLING_TOOLS) == 19          # схема/канон безусловны
+            "read_source_code", "inspect_runtime", "prompt_readback",
+            "search_social_sources", "get_current_state"]
+        assert len(TOOL_CALLING_TOOLS) == 20          # схема/канон безусловны
 
     def test_factcheck_tools_unchanged_three(self):
         names = [t["function"]["name"] for t in factcheck_tools()]
