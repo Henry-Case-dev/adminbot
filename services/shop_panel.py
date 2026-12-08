@@ -381,10 +381,10 @@ def display_price(offer: Offer | None) -> str:
     if offer is None:
         return "Недоступно"
     if owner_bypass(offer):
-        # Keep a valid public price visible; without one the owner still runs
-        # free, so the private label is "Бесплатно", never "Недоступно".
-        return ("Бесплатно" if owner_price_error(offer)
-                else price_label(offer.price_xtr))
+        # The owner's actual execution is free regardless of the public price
+        # state; showing the public amount here would contradict the free poll
+        # or the owner's actual checkout.
+        return "Бесплатно"
     if offer.price_state is PriceState.INVALID:
         return "Недоступно"
     return price_label(offer.price_xtr)
@@ -1546,14 +1546,16 @@ def product_view(view: ShopProductOffer, *,
         for offer in view.offers:
             lines.append(
                 f"• {escape(_offer_line(offer, hide_target=hide_target))}")
-        if len(view.offers) > 1:
+        owner_free = any(owner_bypass(offer) for offer in view.offers)
+        if owner_free:
+            lines.append("Цена: Бесплатно")
+        elif len(view.offers) > 1:
             lines.append(f"Цена: {escape(_range_label(view.offers))}")
         else:
             lines.append(f"Цена: {escape(display_price(view.offers[0]))}")
-        if any(owner_bypass(offer) for offer in view.offers):
+        if owner_free:
             lines.append(
-                "Для вас: <b>бесплатно — привилегия владельца</b>. "
-                "Публичная цена чата показана выше.")
+                "Для вас: <b>бесплатно — привилегия владельца</b>.")
     else:
         lines.append("Тарифы: временно недоступны.")
 
@@ -1767,15 +1769,11 @@ def preview_view(session: PanelSession, offer: Offer, *,
         and (owner_price_error(offer)
              or offer.price_state is PriceState.INVALID))
     free = (not price_error) and (owner or amount is None or amount == 0)
-    if owner:
-        shown = "Бесплатно" if owner_price_error(offer) else price_label(amount)
-    else:
-        shown = "Недоступно" if price_error else price_label(amount)
+    shown = ("Бесплатно" if owner
+             else ("Недоступно" if price_error else price_label(amount)))
     lines.append(f"Стоимость: {escape(shown)}")
     if owner:
-        lines.append(
-            "Для вас: <b>бесплатно — привилегия владельца</b>. "
-            "Публичная цена чата показана выше; оплата Stars не требуется.")
+        lines.append("Для вас: <b>бесплатно — привилегия владельца</b>.")
     if price_error:
         lines += [
             "",
@@ -1922,11 +1920,6 @@ def duration_choice_view(session: PanelSession,
     if excerpt:
         lines.append(f"Суть: {escape(excerpt)}")
         lines.append("")
-    if any(owner_bypass(offer) for offer in usable):
-        lines.append(
-            "Для вас: <b>бесплатно — привилегия владельца</b>. "
-            "Публичные цены чата показаны на кнопках.")
-        lines.append("")
     rows: list[tuple[PanelButton, ...]] = []
     row: list[PanelButton] = []
     for offer in usable:
@@ -1950,6 +1943,88 @@ def duration_choice_view(session: PanelSession,
         rows.append(tuple(row))
     rows.append((
         PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
+        PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
+    ))
+    return PanelView("\n".join(lines), tuple(rows))
+
+
+def tier_wait_view(session: PanelSession, offers: Sequence[Offer], *,
+                   requested_seconds: int | None,
+                   chosen_tier_id: str | None = None,
+                   chosen_duration_seconds: int | None = None,
+                   timeout_seconds: int = 30,
+                   vote: bool = False) -> PanelView:
+    """Explicit nearest-term warning with an editable waiting window.
+
+    The user sees the requested term, the real nearest served term, its single
+    real price, and every real alternate button.  Nothing is rounded silently
+    and no technical/quorum/owner-privilege wording is shown here.
+    """
+    emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
+                                        ("🛒", "Товар", "", ""))
+    usable = [
+        offer for offer in offers
+        if offer.can_purchase
+        and not getattr(offer, "indefinite", False)
+        and int(getattr(offer, "duration_seconds", 0) or 0) > 0
+    ]
+    chosen = None
+    for offer in usable:
+        tier = getattr(offer, "tier", None)
+        tier_id = str(getattr(tier, "tier_id", "") or "")
+        if chosen_tier_id and tier_id == str(chosen_tier_id):
+            chosen = offer
+            break
+        if chosen is None and chosen_duration_seconds is not None \
+                and int(offer.duration_seconds or 0) \
+                == int(chosen_duration_seconds):
+            chosen = offer
+    if chosen is None and usable:
+        chosen = min(usable, key=lambda item: (
+            abs(int(item.duration_seconds or 0) - int(requested_seconds or 0)),
+            int(item.duration_seconds or 0)))
+    if chosen is None:
+        return unavailable_session_view(
+            session, "Тарифы сейчас недоступны. Попробуй позже.")
+    chosen_tier = getattr(chosen, "tier", None)
+    chosen_name = str(getattr(chosen_tier, "display_name", "") or "")
+    chosen_term = offer_term_label(chosen)
+    term_text = chosen_term
+    if chosen_name and chosen_name.strip().lower() != chosen_term.lower():
+        term_text = f"«{chosen_name}», {chosen_term}"
+    wait_text = max(1, int(timeout_seconds))
+    lines = [
+        f"{emoji} <b>{escape(label)}</b>",
+        f"Тарифа на {duration_label(requested_seconds)} нет.",
+        (f"Выбери подходящий срок. Если не выберешь за {wait_text} секунд, "
+         f"продолжу с ближайшим тарифом — {term_text}."),
+        f"Стоимость: {display_price(chosen)}",
+    ]
+    if vote:
+        if int(chosen.price_xtr or 0) <= 0 or owner_bypass(chosen):
+            lines.append("Если не выбрать другой срок, голосование начнётся "
+                         "автоматически.")
+        else:
+            lines.append("Без подтверждения оплата не спишется.")
+    rows: list[tuple[PanelButton, ...]] = []
+    row: list[PanelButton] = []
+    for offer in usable:
+        tier = getattr(offer, "tier", None)
+        tier_id = str(getattr(tier, "tier_id", "") or "")
+        callback_data = (f"{PANEL_CALLBACK_PREFIX}:tw:{session.token}:"
+                         f"{int(offer.duration_seconds or 0)}")
+        if tier_id:
+            callback_data += f":{tier_id}"
+        prefix = "✓ " if offer is chosen else ""
+        row.append(PanelButton(
+            f"{prefix}{offer_term_label(offer)} — {display_price(offer)}",
+            callback_data))
+        if len(row) == 2:
+            rows.append(tuple(row))
+            row = []
+    if row:
+        rows.append(tuple(row))
+    rows.append((
         PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
     ))
     return PanelView("\n".join(lines), tuple(rows))
@@ -2020,9 +2095,12 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
                 if seconds <= 0:
                     continue
                 price = str(item.get("price_text") or "")
+                data = f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}"
+                tier_id = str(item.get("tier_id") or "")
+                if tier_id:
+                    data += f":{tier_id}"
                 row.append(PanelButton(
-                    f"{duration_label(seconds)} — {price}",
-                    f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}"))
+                    f"{duration_label(seconds)} — {price}", data))
                 if len(row) == 2:
                     rows.append(tuple(row))
                     row = []
@@ -2106,9 +2184,12 @@ def intake_duration_view(session: PanelSession,
         if seconds <= 0:
             continue
         price = str(item.get("price_text") or "")
+        data = f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}"
+        tier_id = str(item.get("tier_id") or "")
+        if tier_id:
+            data += f":{tier_id}"
         row.append(PanelButton(
-            f"{duration_label(seconds)} — {price}",
-            f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}"))
+            f"{duration_label(seconds)} - {price}", data))
         if len(row) == 2:
             rows.append(tuple(row))
             row = []
@@ -2768,7 +2849,7 @@ def parse_callback(data: str | None) -> PanelAction | None:
         if field not in ("target", "duration", "action", "proposal"):
             return None
         return PanelAction("intake_edit_field", token=token, field=field)
-    if kind == "ifd" and len(parts) == 4:
+    if kind == "ifd" and len(parts) in (4, 5):
         token, raw_duration = parts[2], parts[3]
         if not re.fullmatch(r"[0-9a-f]{8,32}", token):
             return None
@@ -2781,8 +2862,13 @@ def parse_callback(data: str | None) -> PanelAction | None:
         # checked here (positive integer / explicit indefinite via tier id).
         if seconds <= 0:
             return None
+        tier_id = None
+        if len(parts) == 5:
+            tier_id = parts[4]
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", tier_id):
+                return None
         return PanelAction("intake_edit_duration", token=token,
-                           duration_seconds=seconds)
+                           duration_seconds=seconds, tier_id=tier_id)
     if kind == "ifa" and len(parts) == 4:
         token, capability = parts[2], parts[3]
         if not re.fullmatch(r"[0-9a-f]{8,32}", token):
@@ -2791,6 +2877,25 @@ def parse_callback(data: str | None) -> PanelAction | None:
             return None
         return PanelAction("intake_edit_action", token=token,
                            capability=capability)
+    if kind == "tw" and len(parts) in (4, 5):
+        # SHOP-INTERFACE-LIFECYCLE-01 rev8: manual choice inside the explicit
+        # nearest-term warning.  The handler re-validates the real scoped tier.
+        token, raw_duration = parts[2], parts[3]
+        if not re.fullmatch(r"[0-9a-f]{8,32}", token):
+            return None
+        try:
+            duration = int(raw_duration)
+        except (TypeError, ValueError):
+            return None
+        tier_id = None
+        if len(parts) == 5:
+            tier_id = parts[4]
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", tier_id):
+                return None
+        if duration <= 0:
+            return None
+        return PanelAction("tier_wait", token=token,
+                           duration_seconds=duration, tier_id=tier_id)
     if kind == "nd" and len(parts) in (4, 5):
         # SHOP-NATURAL-PURCHASE-01: срок выбран для уже распознанной просьбы;
         # описание сохраняется в той же персональной сессии.
@@ -2870,6 +2975,7 @@ __all__ = [
     "intake_edit_prompt_view",
     "intake_fields_view",
     "intake_view",
+    "tier_wait_view",
     "is_active",
     "is_bare_shop_command",
     "is_cancelled_session",

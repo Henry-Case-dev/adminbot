@@ -141,11 +141,12 @@ async def test_new_kick_is_independent_from_pending_two_minute_mute():
     assert await panel_handler.execute_service_request(
         _plan("mute", "мут LightNight34 на 2 минуты", 120), mute) is True
     first = panel_handler._sessions.get(CHAT, BUYER)
-    assert first is not None and first.stage == "awaiting_description"
+    assert first is not None and first.stage == panel_handler.PANEL_TIER_WAIT_STAGE
     first_token = first.token
     first_text = stack.bot.sent[-1]["text"]
-    # The real catalog terms are shown with a correct day unit.
-    assert "1 сут" in first_text and "7 сут" in first_text
+    # The missing exact term is an explicit nearest-term warning, not a silent
+    # preselect; the real nearest term and price are named in the text.
+    assert "1 ч" in first_text and "10" in first_text
     assert "1 ч (сут.)" not in first_text
 
     kick = FakeMessage("кикни LightNight34", bot=stack.bot, message_id=827,
@@ -222,7 +223,7 @@ async def test_same_action_duration_answer_completes_open_order():
     assert await panel_handler.execute_service_request(
         _plan("mute", "мут LightNight34 на 2 минуты", 120), mute) is True
     first = panel_handler._sessions.get(CHAT, BUYER)
-    assert first is not None and first.stage == "awaiting_description"
+    assert first is not None and first.stage == panel_handler.PANEL_TIER_WAIT_STAGE
 
     # A free-form answer routed by L1 as the same action continues the order
     # (no second order, no repeated question).
@@ -258,7 +259,7 @@ async def test_ordinary_chat_turn_is_not_consumed_by_open_draft():
     assert len(stack.bot.sent) == sent_before
     still = panel_handler._sessions.get(CHAT, BUYER)
     assert still is not None and still.token == token
-    assert still.stage == "awaiting_description"
+    assert still.stage == panel_handler.PANEL_TIER_WAIT_STAGE
 
 
 @pytest.mark.asyncio
@@ -273,10 +274,13 @@ async def test_missing_tariff_clarification_has_actionable_buttons_and_days():
     options = outcome.preview.get("duration_options") or []
     assert {int(item["seconds"]) for item in options} >= {
         3600, 21600, 86400, 604800}
-    assert "1 сут" in outcome.text and "7 сут" in outcome.text
-    assert "1 ч (сут.)" not in outcome.text and "7 ч (сут.)" not in outcome.text
-    # Prices are the real server-priced values, not invented labels.
-    assert "10 ★" in outcome.text and "100 ★" in outcome.text
+    # The warning names the nearest real term; every real term stays available
+    # as an actionable option with its own server price.
+    labels = {str(item.get("label") or "") for item in options}
+    assert {"1 сут", "7 сут"} <= labels
+    prices = {str(item.get("price_text") or "") for item in options}
+    assert any("10" in price for price in prices)
+    assert any("100" in price for price in prices)
 
     session = panel.PanelSession(
         token="abcd1234", chat_id=CHAT, user_id=BUYER,
@@ -285,8 +289,10 @@ async def test_missing_tariff_clarification_has_actionable_buttons_and_days():
     view = panel.intake_view(session, outcome)
     callbacks = [button.data for row in view.rows
                  for button in row if button.data]
-    assert "sp:ifd:abcd1234:3600" in callbacks
-    assert "sp:ifd:abcd1234:604800" in callbacks
+    assert any(item.startswith("sp:ifd:abcd1234:3600:")
+               for item in callbacks)
+    assert any(item.startswith("sp:ifd:abcd1234:604800:")
+               for item in callbacks)
     assert "ответ" in view.text.lower()  # free-form answer stays possible
 
 
@@ -431,8 +437,13 @@ async def test_reply_to_prompt_edit_agrees_and_keeps_target():
     correction = FakeMessage(
         "Исправь: лучше просто исключи его", bot=stack.bot, message_id=828,
         reply_to_message=prompt)
+    # The tier-wait card is a waiting window, not a description editor: a
+    # reply is not swallowed by the pre-L1 hook, and the same turn reaches L1
+    # which continues the same order with the corrected action and target.
     assert await panel_handler.try_pending_session(
-        stack.bot, correction, correction.text) is True
+        stack.bot, correction, correction.text) is False
+    assert await panel_handler.execute_service_request(
+        _plan("kick", correction.text, relation="continue"), correction) is True
     same = panel_handler._sessions.get(CHAT, BUYER)
     assert same is not None and same.token == first.token
     assert same.stage == "intake_preview"
@@ -624,7 +635,7 @@ async def test_locked_draft_save_keeps_open_order_and_reports_retry(
         assert await panel_handler.execute_service_request(
             _plan("mute", "мут LightNight34 на 2 минуты", 120), mute) is True
         first = store.get(CHAT, BUYER)
-        assert first is not None and first.stage == "awaiting_description"
+        assert first is not None and first.stage == panel_handler.PANEL_TIER_WAIT_STAGE
         token = first.token
 
         def locked(*_args, **_kwargs):
@@ -639,7 +650,8 @@ async def test_locked_draft_save_keeps_open_order_and_reports_retry(
         assert "не исполнено" in sent.lower() and "не списано" in sent.lower()
         still = store.get(CHAT, BUYER)
         assert still is not None and still.token == token
-        assert still.stage == "awaiting_description"
+        assert still.stage in (panel_handler.PANEL_TIER_WAIT_STAGE,
+                               panel_handler.PANEL_TIER_RESOLVING_STAGE)
     finally:
         panel_handler._sessions = panel.SessionStore()
         store.close()

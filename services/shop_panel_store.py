@@ -44,7 +44,20 @@ PANEL_SESSION_TTL = timedelta(hours=24)
 #: draft's own 24h lifetime is deliberately unchanged, so no typed text or
 #: order state is lost and the draft is resumable from /shop.  Cleanup runs on
 #: the existing shop maintenance loop (no new scheduler).
-PANEL_WINDOW_TTL = timedelta(minutes=30)
+#:
+#: Owner 2026-12-08: default is two minutes and the value is editable through
+#: the existing scoped ``shop.panel.idle_ttl_seconds`` setting.
+PANEL_WINDOW_TTL = timedelta(minutes=2)
+
+#: Owner 2026-12-08: how long the "no exact tariff" warning waits for the user
+#: to pick another real term before continuing with the nearest finite one.
+#: Editable through the existing ``shop.panel.tier_wait_seconds`` setting.
+DEFAULT_PANEL_TIER_WAIT_SECONDS = 30
+DEFAULT_PANEL_WINDOW_TTL_SECONDS = 120
+PANEL_TIER_WAIT_STAGE = "awaiting_tier"
+PANEL_TIER_RESOLVING_STAGE = "tier_resolving"
+_TIER_WAIT_KEY = "_tier_wait"
+_THREAD_ID_KEY = "_thread_id"
 
 SHOP_PANEL_DRAFTS_SCHEMA_VERSION = 58
 SHOP_PANEL_DRAFTS_TABLE = "shop_panel_drafts"
@@ -135,6 +148,7 @@ SHOP_PANEL_DRAFTS_SINGLE_ACTIVE_DDL = (
 #: terminal for the current checkout but stay in the table as evidence.
 ACTIVE_STAGES = frozenset({
     "awaiting_description", "awaiting_image", "awaiting_clarification",
+    "awaiting_duration", PANEL_TIER_WAIT_STAGE, PANEL_TIER_RESOLVING_STAGE,
     "preview", "intake_preview", "intake_error", "submitting",
 })
 RECOVERABLE_STAGES = ACTIVE_STAGES | {"expired"}
@@ -215,6 +229,14 @@ class PanelSession:
     #: SHOP-DYNAMIC-CATALOG-CORE-01: выбранный канонический tier id (в т.ч.
     #: бессрочный тариф), сохраняется в reserved-ключе reply_target_json.
     tier_id: str | None = None
+    #: SHOP-INTERFACE-LIFECYCLE-01 rev8: durable "no exact tariff" wait.
+    #: ``requested_seconds``, ``chosen_tier_id``/``chosen_duration_seconds``,
+    #: ``deadline_epoch`` and the resolved winner live in the same reserved
+    #: ``reply_target_json`` blob (no DDL).
+    tier_wait: dict | None = None
+    #: Forum topic of the checkout; durable in the same blob so a replacement
+    #: or restart re-sends into the same topic instead of General.
+    thread_id: int | None = None
 
 
 @dataclass
@@ -232,6 +254,8 @@ class PanelWindow:
     created_at: datetime | None = None
     updated_at: datetime | None = None
     expires_at: datetime | None = None
+    #: Forum topic id; ``None`` means the non-forum/General window.
+    thread_id: int | None = None
 
 
 def _as_utc(moment: datetime | None) -> datetime | None:
@@ -297,6 +321,14 @@ def _session_reply_blob(session: PanelSession) -> dict:
         data[_TIER_ID_KEY] = session.tier_id
     else:
         data.pop(_TIER_ID_KEY, None)
+    if isinstance(session.tier_wait, dict) and session.tier_wait:
+        data[_TIER_WAIT_KEY] = dict(session.tier_wait)
+    else:
+        data.pop(_TIER_WAIT_KEY, None)
+    if session.thread_id is not None:
+        data[_THREAD_ID_KEY] = int(session.thread_id)
+    else:
+        data.pop(_THREAD_ID_KEY, None)
     return data
 
 
@@ -304,6 +336,93 @@ def _sweep_ready(session: PanelSession, moment: datetime) -> bool:
     """True when the row is not waiting out a Telegram ``retry_after``."""
     return (session.sweep_not_before is None
             or session.sweep_not_before <= moment)
+
+
+def _panel_setting_int(chat_id: int | None, key: str, default: int) -> int:
+    """Read one scoped integer setting through the existing resolver.
+
+    The chat override comes from the same ``ChatParamsCache``/``ConfigCache``
+    snapshot the rest of the shop uses; there is no second settings store.  A
+    malformed value falls back to the default instead of disabling the window.
+    """
+    raw: object = default
+    try:
+        from services.shop_config import get_shop_config_resolver
+
+        resolver = get_shop_config_resolver()
+    except Exception:      # noqa: BLE001 — resolver optional in unit callers
+        resolver = None
+    if resolver is not None:
+        try:
+            raw = resolver.setting_for(chat_id, key, default)
+        except Exception:      # noqa: BLE001
+            raw = default
+    else:
+        try:
+            from services import hot_config as hot
+
+            raw = hot.get(key, default)
+        except Exception:      # noqa: BLE001
+            raw = default
+        if chat_id is not None:
+            try:
+                from services import chat_params
+
+                cache = chat_params.get_chat_params_cache()
+                root = cache.peek_chat_params(int(chat_id)) if cache else None
+                overrides = (root.get("overrides")
+                             if isinstance(root, dict) else None)
+                if isinstance(overrides, dict) and key in overrides:
+                    raw = overrides[key]
+            except Exception:      # noqa: BLE001 — peek is best effort
+                pass
+    try:
+        return max(1, int(float(raw)))
+    except (TypeError, ValueError):
+        return max(1, int(default))
+
+
+def resolve_panel_window_ttl(chat_id: int | None) -> timedelta:
+    """Effective idle UI TTL; default two minutes, editable per scope."""
+    seconds = _panel_setting_int(
+        chat_id, "shop.panel.idle_ttl_seconds",
+        DEFAULT_PANEL_WINDOW_TTL_SECONDS)
+    return timedelta(seconds=seconds)
+
+
+def resolve_panel_tier_wait_seconds(chat_id: int | None) -> int:
+    """Effective "no exact tariff" wait; default 30 seconds, editable."""
+    return _panel_setting_int(
+        chat_id, "shop.panel.tier_wait_seconds",
+        DEFAULT_PANEL_TIER_WAIT_SECONDS)
+
+
+def _window_kind_for_topic(kind: str, thread_id: int | None) -> str:
+    """Encode a forum topic into the existing ``kind`` column (no DDL).
+
+    Non-forum/General windows keep the historical ``main`` value.  A forum
+    topic gets a stable suffix so one user can keep independent live windows
+    in different topics.
+    """
+    base = str(kind or "main")
+    if thread_id is None:
+        return base
+    try:
+        topic = int(thread_id)
+    except (TypeError, ValueError):
+        return base
+    return f"{base}@{topic}"
+
+
+def _split_window_kind(value: str) -> tuple[str, int | None]:
+    raw = str(value or "main")
+    base, sep, suffix = raw.partition("@")
+    if not sep:
+        return raw, None
+    try:
+        return base or "main", int(suffix)
+    except (TypeError, ValueError):
+        return raw, None
 
 
 class SessionStore:
@@ -314,13 +433,35 @@ class SessionStore:
     """
 
     def __init__(self, *, ttl: timedelta = PANEL_SESSION_TTL,
-                 window_ttl: timedelta = PANEL_WINDOW_TTL, now_fn=None):
+                 window_ttl: timedelta = PANEL_WINDOW_TTL, now_fn=None,
+                 window_ttl_fn=None):
         self._ttl = ttl
         self._window_ttl = window_ttl
+        self._window_ttl_fn = window_ttl_fn
         self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
         self._items: dict[str, PanelSession] = {}
         self._windows: dict[tuple[int, int, str], PanelWindow] = {}
         self._lock = threading.RLock()
+
+    def set_window_ttl_provider(self, provider) -> None:
+        """Use the scoped setting resolver for new/checked window deadlines."""
+        self._window_ttl_fn = provider
+
+    def _ttl_for(self, chat_id: int | None) -> timedelta:
+        provider = self._window_ttl_fn
+        if provider is None:
+            return self._window_ttl
+        try:
+            value = provider(chat_id)
+        except Exception:      # noqa: BLE001 — unreadable setting = default
+            return self._window_ttl
+        if isinstance(value, timedelta) and value.total_seconds() > 0:
+            return value
+        try:
+            seconds = float(value)
+        except (TypeError, ValueError):
+            return self._window_ttl
+        return timedelta(seconds=max(1.0, seconds))
 
     def _now(self) -> datetime:
         return _as_utc(self._now_fn())
@@ -367,6 +508,7 @@ class SessionStore:
                stage: str, panel_message_id: int | None = None,
                panel_message_from_bot: bool = False,
                tier_id: str | None = None,
+               thread_id: int | None = None,
                panel_anchor_provenance: str | None = None) -> PanelSession:
         with self._lock:
             self._purge()
@@ -389,7 +531,8 @@ class SessionStore:
                     panel_anchor_provenance),
                 created_at=moment, updated_at=moment,
                 expires_at=moment + self._ttl, revision=1,
-                tier_id=(str(tier_id).strip() if tier_id else None))
+                tier_id=(str(tier_id).strip() if tier_id else None),
+                thread_id=(int(thread_id) if thread_id is not None else None))
             self._items[token] = session
             return session
 
@@ -572,16 +715,18 @@ class SessionStore:
 
     # ── visual window registry ─────────────────────────────────────────
     @staticmethod
-    def _window_key(chat_id: int, user_id: int,
-                    kind: str) -> tuple[int, int, str]:
-        return (int(chat_id), int(user_id), str(kind or "main"))
+    def _window_key(chat_id: int, user_id: int, kind: str,
+                    thread_id: int | None = None) -> tuple[int, int, str]:
+        return (int(chat_id), int(user_id),
+                _window_kind_for_topic(kind, thread_id))
 
     def register_window(self, chat_id: int, user_id: int, message_id: int,
-                        *, kind: str = "main") -> PanelWindow | None:
+                        *, kind: str = "main",
+                        thread_id: int | None = None) -> PanelWindow | None:
         """Record the current window; return the displaced one, if any."""
         with self._lock:
             now = self._now()
-            key = self._window_key(chat_id, user_id, kind)
+            key = self._window_key(chat_id, user_id, kind, thread_id)
             previous = self._windows.get(key)
             created = (previous.created_at
                        if previous is not None
@@ -590,7 +735,8 @@ class SessionStore:
             window = PanelWindow(
                 chat_id=int(chat_id), user_id=int(user_id), kind=str(kind),
                 message_id=int(message_id), created_at=created,
-                updated_at=now, expires_at=now + self._window_ttl)
+                updated_at=now, expires_at=now + self._ttl_for(chat_id),
+                thread_id=thread_id)
             self._windows[key] = window
             if previous is not None \
                     and int(previous.message_id) == int(message_id):
@@ -598,27 +744,31 @@ class SessionStore:
             return previous
 
     def window(self, chat_id: int, user_id: int, *,
-               kind: str = "main") -> PanelWindow | None:
+               kind: str = "main",
+               thread_id: int | None = None) -> PanelWindow | None:
         with self._lock:
-            return self._windows.get(self._window_key(chat_id, user_id, kind))
+            return self._windows.get(
+                self._window_key(chat_id, user_id, kind, thread_id))
 
     def touch_window(self, chat_id: int, user_id: int, message_id: int, *,
-                     kind: str = "main") -> bool:
+                     kind: str = "main",
+                     thread_id: int | None = None) -> bool:
         with self._lock:
-            key = self._window_key(chat_id, user_id, kind)
+            key = self._window_key(chat_id, user_id, kind, thread_id)
             window = self._windows.get(key)
             if window is None or int(window.message_id) != int(message_id):
                 return False
             now = self._now()
             window.updated_at = now
-            window.expires_at = now + self._window_ttl
+            window.expires_at = now + self._ttl_for(chat_id)
             return True
 
     def close_window(self, chat_id: int, user_id: int, *,
-                     kind: str = "main") -> PanelWindow | None:
+                     kind: str = "main",
+                     thread_id: int | None = None) -> PanelWindow | None:
         with self._lock:
             return self._windows.pop(
-                self._window_key(chat_id, user_id, kind), None)
+                self._window_key(chat_id, user_id, kind, thread_id), None)
 
     def expired_windows(self, now: datetime | None = None, *,
                         kind: str = "main") -> tuple[PanelWindow, ...]:
@@ -626,17 +776,18 @@ class SessionStore:
         with self._lock:
             return tuple(
                 window for key, window in self._windows.items()
-                if key[2] == str(kind)
+                if _split_window_kind(key[2])[0] == str(kind)
                 and window.expires_at is not None
                 and window.expires_at <= moment)
 
     def claim_expired_window(self, chat_id: int, user_id: int,
                              message_id: int, now: datetime | None = None, *,
-                             kind: str = "main") -> PanelWindow | None:
+                             kind: str = "main",
+                             thread_id: int | None = None) -> PanelWindow | None:
         """Atomically take an idle window only if it is still that window."""
         moment = _as_utc(now) or self._now()
         with self._lock:
-            key = self._window_key(chat_id, user_id, kind)
+            key = self._window_key(chat_id, user_id, kind, thread_id)
             window = self._windows.get(key)
             if window is None or int(window.message_id) != int(message_id):
                 return None
@@ -644,18 +795,41 @@ class SessionStore:
                 return None
             return self._windows.pop(key)
 
+    def _main_window_points_to(self, chat_id: int, user_id: int,
+                               message_id: int | None) -> bool:
+        """Is this message the live main window in any topic for the owner?"""
+        if message_id is None:
+            return False
+        with self._lock:
+            for (window_chat, window_user, window_kind), window \
+                    in self._windows.items():
+                if int(window_chat) != int(chat_id) \
+                        or int(window_user) != int(user_id):
+                    continue
+                if _split_window_kind(window_kind)[0] != "main":
+                    continue
+                if int(window.message_id) == int(message_id):
+                    return True
+        return False
+
     def draft_windows_due(
             self, now: datetime | None = None) -> tuple[PanelSession, ...]:
-        """Non-terminal drafts whose visual message outlived the window TTL."""
+        """Non-terminal drafts whose visual message outlived the window TTL.
+
+        An active nearest-term warning is not an idle window: its message is
+        the promise the user is answering and must survive the whole wait.
+        """
         moment = _as_utc(now) or self._now()
-        cutoff = moment - self._window_ttl
         with self._lock:
             return tuple(
                 session for session in self._items.values()
                 if session.session_message_id is not None
                 and session.stage not in TERMINAL_STAGES
+                and session.stage not in (
+                    PANEL_TIER_WAIT_STAGE, PANEL_TIER_RESOLVING_STAGE)
                 and session.updated_at is not None
-                and session.updated_at <= cutoff)
+                and session.updated_at
+                <= moment - self._ttl_for(session.chat_id))
 
     def clear_session_window(self, token: str,
                              message_id: int | None = None, *,
@@ -688,7 +862,6 @@ class SessionStore:
                            now: datetime | None = None) -> bool:
         """Atomically detach only an unchanged idle checkout window."""
         moment = _as_utc(now) or self._now()
-        cutoff = moment - self._window_ttl
         with self._lock:
             session = self._items.get(str(token))
             if session is None or session.session_message_id is None:
@@ -697,12 +870,111 @@ class SessionStore:
                 return False
             if session.stage in TERMINAL_STAGES:
                 return False
-            if session.updated_at is None or session.updated_at > cutoff:
+            if session.updated_at is None or session.updated_at > \
+                    moment - self._ttl_for(session.chat_id):
                 return False
             session.session_message_id = None
             session.window_lost = True
             session.revision = int(session.revision or 0) + 1
             return True
+
+    # ── durable "no exact tariff" wait ─────────────────────────────────
+    def tier_waits_due(
+            self, now: datetime | None = None) -> tuple[PanelSession, ...]:
+        """Active tier warnings whose editable window elapsed."""
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            due = []
+            for session in self._items.values():
+                if session.superseded \
+                        or session.stage != PANEL_TIER_WAIT_STAGE:
+                    continue
+                wait = session.tier_wait
+                if (not isinstance(wait, dict) or wait.get("resolved")
+                        or not wait.get("warned")):
+                    continue
+                deadline = wait.get("deadline_epoch")
+                try:
+                    if float(deadline or 0) > moment.timestamp():
+                        continue
+                except (TypeError, ValueError):
+                    continue
+                due.append(session)
+            due.sort(key=lambda item: (item.updated_at or item.created_at
+                                       or moment))
+            return tuple(due)
+
+    def resolve_tier_wait(self, token: str, now: datetime | None = None, *,
+                          tier_id: str | None = None,
+                          duration_seconds: int | None = None,
+                          next_stage: str = PANEL_TIER_RESOLVING_STAGE
+                          ) -> PanelSession | None:
+        """Claim the warning exactly once (manual choice or timeout).
+
+        A manual choice may arrive before the deadline; a timeout only after it.
+        The stage/revision CAS is the single winner boundary: a losing cancel,
+        manual click or repeated sweep never proceeds to an order.
+        """
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            session = self._items.get(str(token))
+            if session is None or session.superseded \
+                    or session.stage != PANEL_TIER_WAIT_STAGE:
+                return None
+            wait = dict(session.tier_wait or {})
+            if wait.get("resolved"):
+                return None
+            manual = tier_id is not None and duration_seconds is not None
+            if not manual:
+                try:
+                    if float(wait.get("deadline_epoch") or 0) \
+                            > moment.timestamp():
+                        return None
+                except (TypeError, ValueError):
+                    return None
+            chosen_tier = (str(tier_id) if manual
+                           else str(wait.get("chosen_tier_id") or "") or None)
+            try:
+                chosen_duration = (int(duration_seconds) if manual
+                                   else int(wait.get("chosen_duration_seconds")))
+            except (TypeError, ValueError):
+                return None
+            if chosen_duration <= 0:
+                return None
+            session.tier_id = chosen_tier or session.tier_id
+            session.duration_seconds = chosen_duration
+            session.tier_wait = {
+                **wait,
+                "resolved": "manual" if manual else "timeout",
+                "resolved_at_epoch": int(moment.timestamp()),
+                "winning_tier_id": chosen_tier or "",
+                "winning_duration_seconds": chosen_duration,
+            }
+            session.stage = str(next_stage)
+            session.updated_at = moment
+            session.revision = int(session.revision or 0) + 1
+            return session
+
+    def cancel_tier_wait(self, token: str,
+                         now: datetime | None = None) -> PanelSession | None:
+        """Cancel an unresolved warning; loses to manual choice/timeout."""
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            session = self._items.get(str(token))
+            if session is None or session.superseded \
+                    or session.stage != PANEL_TIER_WAIT_STAGE:
+                return None
+            wait = dict(session.tier_wait or {})
+            if wait.get("resolved"):
+                return None
+            session.tier_wait = {
+                **wait, "resolved": "cancel",
+                "resolved_at_epoch": int(moment.timestamp()),
+            }
+            session.stage = "cancelled"
+            session.updated_at = moment
+            session.revision = int(session.revision or 0) + 1
+            return session
 
     def stale_session_windows_due(
             self, now: datetime | None = None) -> tuple[PanelSession, ...]:
@@ -716,7 +988,6 @@ class SessionStore:
         keyboard forever.
         """
         moment = _as_utc(now) or self._now()
-        cutoff = moment - self._window_ttl
         with self._lock:
             return tuple(
                 session for session in self._items.values()
@@ -724,7 +995,8 @@ class SessionStore:
                 and session.stage != "done"
                 and (session.stage == "cancelled" or session.superseded)
                 and session.updated_at is not None
-                and session.updated_at <= cutoff
+                and session.updated_at
+                <= moment - self._ttl_for(session.chat_id)
                 and _sweep_ready(session, moment))
 
     def claim_stale_session_window(self, token: str, message_id: int,
@@ -749,7 +1021,7 @@ class SessionStore:
             if not (session.stage == "cancelled" or session.superseded):
                 return False
             if session.updated_at is None or session.updated_at > \
-                    moment - self._window_ttl:
+                    moment - self._ttl_for(session.chat_id):
                 return False
             if not _sweep_ready(session, moment):
                 return False
@@ -764,14 +1036,14 @@ class SessionStore:
             self, now: datetime | None = None) -> tuple[PanelSession, ...]:
         """Old purchase/result confirmations whose keyboard may be retired."""
         moment = _as_utc(now) or self._now()
-        cutoff = moment - self._window_ttl
         with self._lock:
             return tuple(
                 session for session in self._items.values()
                 if session.session_message_id is not None
                 and session.stage == "done"
                 and session.updated_at is not None
-                and session.updated_at <= cutoff
+                and session.updated_at
+                <= moment - self._ttl_for(session.chat_id)
                 and _sweep_ready(session, moment))
 
     def claim_done_session_window(self, token: str, message_id: int,
@@ -793,7 +1065,7 @@ class SessionStore:
             if session.stage != "done":
                 return False
             if session.updated_at is None or session.updated_at > \
-                    moment - self._window_ttl:
+                    moment - self._ttl_for(session.chat_id):
                 return False
             if not _sweep_ready(session, moment):
                 return False
@@ -822,7 +1094,8 @@ class SessionStore:
             if int(session.session_message_id) != int(message_id):
                 return False
             if session.updated_at is None \
-                    or session.updated_at > moment - self._window_ttl:
+                    or session.updated_at > \
+                    moment - self._ttl_for(session.chat_id):
                 return False
             if not (session.stage == "done" or session.stage == "cancelled"
                     or session.superseded):
@@ -863,7 +1136,6 @@ class SessionStore:
         Missing registry data is treated as "unknown" and left untouched.
         """
         moment = _as_utc(now) or self._now()
-        cutoff = moment - self._window_ttl
         with self._lock:
             result = []
             for session in self._items.values():
@@ -878,13 +1150,12 @@ class SessionStore:
                         == session.panel_message_id:
                     continue
                 if session.updated_at is None \
-                        or session.updated_at > cutoff:
+                        or session.updated_at > moment - self._ttl_for(
+                            session.chat_id):
                     continue
-                window = self._windows.get(self._window_key(
-                    session.chat_id, session.user_id, "main"))
-                if window is None \
-                        or int(window.message_id) \
-                        == int(session.panel_message_id):
+                if self._main_window_points_to(
+                        session.chat_id, session.user_id,
+                        session.panel_message_id):
                     continue
                 result.append(session)
             return tuple(result)
@@ -893,7 +1164,6 @@ class SessionStore:
                                now: datetime | None = None) -> bool:
         """Atomically detach one orphaned bot offer panel pointer."""
         moment = _as_utc(now) or self._now()
-        cutoff = moment - self._window_ttl
         with self._lock:
             session = self._items.get(str(token))
             if session is None or not session.panel_message_from_bot:
@@ -907,12 +1177,11 @@ class SessionStore:
                 return False
             if session.session_message_id == session.panel_message_id:
                 return False
-            if session.updated_at is None or session.updated_at > cutoff:
+            if session.updated_at is None or session.updated_at > \
+                    moment - self._ttl_for(session.chat_id):
                 return False
-            window = self._windows.get(self._window_key(
-                session.chat_id, session.user_id, "main"))
-            if window is None \
-                    or int(window.message_id) == int(message_id):
+            if self._main_window_points_to(
+                    session.chat_id, session.user_id, message_id):
                 return False
             session.panel_message_id = None
             session.revision = int(session.revision or 0) + 1
@@ -929,9 +1198,11 @@ class SQLitePanelDraftStore(SessionStore):
 
     def __init__(self, db_path: str, *, timeout: float = 5.0,
                  ttl: timedelta = PANEL_SESSION_TTL,
-                 window_ttl: timedelta = PANEL_WINDOW_TTL, now_fn=None):
+                 window_ttl: timedelta = PANEL_WINDOW_TTL, now_fn=None,
+                 window_ttl_fn=None):
         self._ttl = ttl
         self._window_ttl = window_ttl
+        self._window_ttl_fn = window_ttl_fn
         self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
         self._lock = threading.RLock()
         self._tx_depth = 0
@@ -997,6 +1268,8 @@ class SQLitePanelDraftStore(SessionStore):
         sweep_not_before = None
         sweep_lease_until = None
         tier_id = None
+        tier_wait = None
+        thread_id = None
         if isinstance(reply_target, dict):
             reply_target = dict(reply_target)
             stored = reply_target.pop(_TASK_PLAN_STATE_KEY, None)
@@ -1015,6 +1288,15 @@ class SQLitePanelDraftStore(SessionStore):
             raw_tier = reply_target.pop(_TIER_ID_KEY, None)
             if isinstance(raw_tier, str) and raw_tier.strip():
                 tier_id = raw_tier.strip()
+            raw_wait = reply_target.pop(_TIER_WAIT_KEY, None)
+            if isinstance(raw_wait, dict) and raw_wait:
+                tier_wait = dict(raw_wait)
+            raw_thread = reply_target.pop(_THREAD_ID_KEY, None)
+            try:
+                thread_id = (int(raw_thread)
+                             if raw_thread is not None else None)
+            except (TypeError, ValueError):
+                thread_id = None
         return PanelSession(
             token=str(row["token"]),
             chat_id=int(row["chat_id"]),
@@ -1047,6 +1329,8 @@ class SQLitePanelDraftStore(SessionStore):
             sweep_not_before=sweep_not_before,
             sweep_lease_until=sweep_lease_until,
             tier_id=tier_id,
+            tier_wait=tier_wait,
+            thread_id=thread_id,
         )
 
     def _expire_due(self) -> None:
@@ -1055,7 +1339,8 @@ class SQLitePanelDraftStore(SessionStore):
             f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
             "SET stage = 'expired', revision = revision + 1, updated_at = ? "
             "WHERE stage IN ('awaiting_description', 'awaiting_image', "
-            "'awaiting_clarification', 'awaiting_duration', 'preview', "
+            "'awaiting_clarification', 'awaiting_duration', "
+            "'awaiting_tier', 'tier_resolving', 'preview', "
             "'intake_preview', "
             "'intake_error') "
             "AND superseded = 0 AND expires_at > 0 AND expires_at <= ?",
@@ -1082,6 +1367,7 @@ class SQLitePanelDraftStore(SessionStore):
                stage: str, panel_message_id: int | None = None,
                panel_message_from_bot: bool = False,
                tier_id: str | None = None,
+               thread_id: int | None = None,
                panel_anchor_provenance: str | None = None) -> PanelSession:
         with self.atomic():
             moment = self._now()
@@ -1106,6 +1392,8 @@ class SQLitePanelDraftStore(SessionStore):
                 reply_blob[_PANEL_ANCHOR_KEY] = provenance
             if tier_id:
                 reply_blob[_TIER_ID_KEY] = str(tier_id).strip()
+            if thread_id is not None:
+                reply_blob[_THREAD_ID_KEY] = int(thread_id)
             self._conn.execute(
                 f"INSERT INTO {SHOP_PANEL_DRAFTS_TABLE} "
                 "(token, chat_id, user_id, product_key, duration_seconds, "
@@ -1130,7 +1418,8 @@ class SQLitePanelDraftStore(SessionStore):
             panel_anchor_provenance=provenance,
             created_at=moment, updated_at=moment,
             expires_at=moment + self._ttl, revision=1,
-            tier_id=(str(tier_id).strip() if tier_id else None))
+            tier_id=(str(tier_id).strip() if tier_id else None),
+            thread_id=(int(thread_id) if thread_id is not None else None))
 
     def _expire_view(self, session: PanelSession | None) -> PanelSession | None:
         """Apply logical expiry on a read without taking a write lock.
@@ -1361,12 +1650,14 @@ class SQLitePanelDraftStore(SessionStore):
     # ── visual window registry ─────────────────────────────────────────
     @staticmethod
     def _row_to_window(row: sqlite3.Row) -> PanelWindow:
+        base_kind, thread_id = _split_window_kind(str(row["kind"]))
         return PanelWindow(
             chat_id=int(row["chat_id"]), user_id=int(row["user_id"]),
-            kind=str(row["kind"]), message_id=int(row["message_id"]),
+            kind=base_kind, message_id=int(row["message_id"]),
             created_at=_moment(row["created_at"]),
             updated_at=_moment(row["updated_at"]),
-            expires_at=_moment(row["expires_at"]))
+            expires_at=_moment(row["expires_at"]),
+            thread_id=thread_id)
 
     def _fetch_window(self, chat_id: int, user_id: int,
                       kind: str) -> PanelWindow | None:
@@ -1377,10 +1668,12 @@ class SQLitePanelDraftStore(SessionStore):
         return self._row_to_window(row) if row is not None else None
 
     def register_window(self, chat_id: int, user_id: int, message_id: int,
-                        *, kind: str = "main") -> PanelWindow | None:
+                        *, kind: str = "main",
+                        thread_id: int | None = None) -> PanelWindow | None:
         with self.atomic():
             now = self._now()
-            previous = self._fetch_window(chat_id, user_id, kind)
+            stored_kind = _window_kind_for_topic(kind, thread_id)
+            previous = self._fetch_window(chat_id, user_id, stored_kind)
             created = (previous.created_at
                        if previous is not None
                        and int(previous.message_id) == int(message_id)
@@ -1394,9 +1687,9 @@ class SQLitePanelDraftStore(SessionStore):
                 "created_at=excluded.created_at, "
                 "updated_at=excluded.updated_at, "
                 "expires_at=excluded.expires_at",
-                (int(chat_id), int(user_id), str(kind), int(message_id),
+                (int(chat_id), int(user_id), stored_kind, int(message_id),
                  _epoch(created), _epoch(now),
-                 _epoch(now + self._window_ttl)))
+                 _epoch(now + self._ttl_for(chat_id))))
             self._conn.commit()
             if previous is not None \
                     and int(previous.message_id) == int(message_id):
@@ -1404,33 +1697,39 @@ class SQLitePanelDraftStore(SessionStore):
             return previous
 
     def window(self, chat_id: int, user_id: int, *,
-               kind: str = "main") -> PanelWindow | None:
+               kind: str = "main",
+               thread_id: int | None = None) -> PanelWindow | None:
         with self._lock:
-            return self._fetch_window(chat_id, user_id, kind)
+            return self._fetch_window(
+                chat_id, user_id, _window_kind_for_topic(kind, thread_id))
 
     def touch_window(self, chat_id: int, user_id: int, message_id: int, *,
-                     kind: str = "main") -> bool:
+                     kind: str = "main",
+                     thread_id: int | None = None) -> bool:
+        stored_kind = _window_kind_for_topic(kind, thread_id)
         with self.atomic():
             now = self._now()
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_PANEL_WINDOWS_TABLE} SET updated_at=?, "
                 "expires_at=? WHERE chat_id=? AND user_id=? AND kind=? "
                 "AND message_id=?",
-                (_epoch(now), _epoch(now + self._window_ttl),
-                 int(chat_id), int(user_id), str(kind), int(message_id)))
+                (_epoch(now), _epoch(now + self._ttl_for(chat_id)),
+                 int(chat_id), int(user_id), stored_kind, int(message_id)))
             self._conn.commit()
             return int(cursor.rowcount or 0) > 0
 
     def close_window(self, chat_id: int, user_id: int, *,
-                     kind: str = "main") -> PanelWindow | None:
+                     kind: str = "main",
+                     thread_id: int | None = None) -> PanelWindow | None:
+        stored_kind = _window_kind_for_topic(kind, thread_id)
         with self.atomic():
-            window = self._fetch_window(chat_id, user_id, kind)
+            window = self._fetch_window(chat_id, user_id, stored_kind)
             if window is None:
                 return None
             self._conn.execute(
                 f"DELETE FROM {SHOP_PANEL_WINDOWS_TABLE} "
                 "WHERE chat_id=? AND user_id=? AND kind=?",
-                (int(chat_id), int(user_id), str(kind)))
+                (int(chat_id), int(user_id), stored_kind))
             self._conn.commit()
             return window
 
@@ -1440,16 +1739,19 @@ class SQLitePanelDraftStore(SessionStore):
         with self._lock:
             rows = self._conn.execute(
                 f"SELECT * FROM {SHOP_PANEL_WINDOWS_TABLE} "
-                "WHERE kind=? AND expires_at > 0 AND expires_at <= ?",
-                (str(kind), _epoch(moment))).fetchall()
+                "WHERE (kind=? OR kind LIKE ?) "
+                "AND expires_at > 0 AND expires_at <= ?",
+                (str(kind), f"{str(kind)}@%", _epoch(moment))).fetchall()
             return tuple(self._row_to_window(row) for row in rows)
 
     def claim_expired_window(self, chat_id: int, user_id: int,
                              message_id: int, now: datetime | None = None, *,
-                             kind: str = "main") -> PanelWindow | None:
+                             kind: str = "main",
+                             thread_id: int | None = None) -> PanelWindow | None:
         moment = _as_utc(now) or self._now()
+        stored_kind = _window_kind_for_topic(kind, thread_id)
         with self.atomic():
-            window = self._fetch_window(chat_id, user_id, kind)
+            window = self._fetch_window(chat_id, user_id, stored_kind)
             if window is None or int(window.message_id) != int(message_id):
                 return None
             if window.expires_at is None or window.expires_at > moment:
@@ -1458,23 +1760,39 @@ class SQLitePanelDraftStore(SessionStore):
                 f"DELETE FROM {SHOP_PANEL_WINDOWS_TABLE} "
                 "WHERE chat_id=? AND user_id=? AND kind=? AND message_id=? "
                 "AND expires_at > 0 AND expires_at <= ?",
-                (int(chat_id), int(user_id), str(kind), int(message_id),
+                (int(chat_id), int(user_id), stored_kind, int(message_id),
                  _epoch(moment)))
             self._conn.commit()
             return window if int(cursor.rowcount or 0) > 0 else None
 
+    def _main_window_points_to(self, chat_id: int, user_id: int,
+                               message_id: int | None) -> bool:
+        if message_id is None:
+            return False
+        row = self._conn.execute(
+            f"SELECT 1 FROM {SHOP_PANEL_WINDOWS_TABLE} "
+            "WHERE chat_id=? AND user_id=? AND message_id=? "
+            "AND (kind='main' OR kind LIKE ?) LIMIT 1",
+            (int(chat_id), int(user_id), int(message_id),
+             "main@%")).fetchone()
+        return row is not None
+
     def draft_windows_due(
             self, now: datetime | None = None) -> tuple[PanelSession, ...]:
         moment = _as_utc(now) or self._now()
-        cutoff = _epoch(moment - self._window_ttl)
         with self._lock:
             rows = self._conn.execute(
                 f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
                 "WHERE session_message_id IS NOT NULL "
-                "AND stage NOT IN ('done', 'cancelled') "
-                "AND updated_at <= ? ORDER BY updated_at ASC",
-                (cutoff,)).fetchall()
-            return tuple(self._row_to_session(row) for row in rows)
+                "AND stage NOT IN ('done', 'cancelled', 'awaiting_tier', "
+                "'tier_resolving') "
+                "ORDER BY updated_at ASC").fetchall()
+            return tuple(
+                session for session in (self._row_to_session(row)
+                                        for row in rows)
+                if session.updated_at is not None
+                and session.updated_at
+                <= moment - self._ttl_for(session.chat_id))
 
     def clear_session_window(self, token: str,
                              message_id: int | None = None, *,
@@ -1512,7 +1830,6 @@ class SQLitePanelDraftStore(SessionStore):
     def claim_draft_window(self, token: str, message_id: int,
                            now: datetime | None = None) -> bool:
         moment = _as_utc(now) or self._now()
-        cutoff = _epoch(moment - self._window_ttl)
         with self.atomic():
             session = self._fetch(str(token))
             if session is None or session.session_message_id is None:
@@ -1521,8 +1838,10 @@ class SQLitePanelDraftStore(SessionStore):
                 return False
             if session.stage in TERMINAL_STAGES:
                 return False
+            cutoff = _epoch(moment - self._ttl_for(session.chat_id))
             if session.updated_at is None \
-                    or session.updated_at > moment - self._window_ttl:
+                    or session.updated_at > \
+                    moment - self._ttl_for(session.chat_id):
                 return False
             session.session_message_id = None
             session.window_lost = True
@@ -1538,22 +1857,133 @@ class SQLitePanelDraftStore(SessionStore):
             self._conn.commit()
             return int(cursor.rowcount or 0) > 0
 
+    # ── durable "no exact tariff" wait ─────────────────────────────────
+    def tier_waits_due(
+            self, now: datetime | None = None) -> tuple[PanelSession, ...]:
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
+                "WHERE stage=? AND superseded=0 ORDER BY updated_at ASC",
+                (PANEL_TIER_WAIT_STAGE,)).fetchall()
+            due = []
+            for row in rows:
+                session = self._row_to_session(row)
+                wait = session.tier_wait
+                if (not isinstance(wait, dict) or wait.get("resolved")
+                        or not wait.get("warned")):
+                    continue
+                try:
+                    if float(wait.get("deadline_epoch") or 0) \
+                            > moment.timestamp():
+                        continue
+                except (TypeError, ValueError):
+                    continue
+                due.append(session)
+            return tuple(due)
+
+    def resolve_tier_wait(self, token: str, now: datetime | None = None, *,
+                          tier_id: str | None = None,
+                          duration_seconds: int | None = None,
+                          next_stage: str = PANEL_TIER_RESOLVING_STAGE
+                          ) -> PanelSession | None:
+        moment = _as_utc(now) or self._now()
+        manual = tier_id is not None and duration_seconds is not None
+        with self.atomic():
+            session = self._fetch(str(token))
+            if session is None or session.superseded \
+                    or session.stage != PANEL_TIER_WAIT_STAGE:
+                return None
+            wait = dict(session.tier_wait or {})
+            if wait.get("resolved"):
+                return None
+            if not manual:
+                try:
+                    if float(wait.get("deadline_epoch") or 0) \
+                            > moment.timestamp():
+                        return None
+                except (TypeError, ValueError):
+                    return None
+            chosen_tier = (str(tier_id) if manual
+                           else str(wait.get("chosen_tier_id") or "") or None)
+            try:
+                chosen_duration = (int(duration_seconds) if manual
+                                   else int(wait.get("chosen_duration_seconds")))
+            except (TypeError, ValueError):
+                return None
+            if chosen_duration <= 0:
+                return None
+            revision = int(session.revision or 0)
+            session.tier_id = chosen_tier or session.tier_id
+            session.duration_seconds = chosen_duration
+            session.tier_wait = {
+                **wait,
+                "resolved": "manual" if manual else "timeout",
+                "resolved_at_epoch": int(moment.timestamp()),
+                "winning_tier_id": chosen_tier or "",
+                "winning_duration_seconds": chosen_duration,
+            }
+            session.stage = str(next_stage)
+            session.updated_at = moment
+            session.revision = revision + 1
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET stage=?, duration_seconds=?, reply_target_json=?, "
+                "updated_at=?, revision=revision+1 "
+                "WHERE token=? AND stage=? AND revision=? AND superseded=0",
+                (str(next_stage), int(chosen_duration),
+                 json.dumps(_session_reply_blob(session), ensure_ascii=False),
+                 _epoch(moment), str(token), PANEL_TIER_WAIT_STAGE, revision))
+            self._conn.commit()
+            return session if int(cursor.rowcount or 0) > 0 else None
+
+    def cancel_tier_wait(self, token: str,
+                         now: datetime | None = None) -> PanelSession | None:
+        moment = _as_utc(now) or self._now()
+        with self.atomic():
+            session = self._fetch(str(token))
+            if session is None or session.superseded \
+                    or session.stage != PANEL_TIER_WAIT_STAGE:
+                return None
+            wait = dict(session.tier_wait or {})
+            if wait.get("resolved"):
+                return None
+            revision = int(session.revision or 0)
+            session.tier_wait = {
+                **wait, "resolved": "cancel",
+                "resolved_at_epoch": int(moment.timestamp()),
+            }
+            session.stage = "cancelled"
+            session.updated_at = moment
+            session.revision = revision + 1
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET stage='cancelled', reply_target_json=?, updated_at=?, "
+                "revision=revision+1 "
+                "WHERE token=? AND stage=? AND revision=? AND superseded=0",
+                (json.dumps(_session_reply_blob(session), ensure_ascii=False),
+                 _epoch(moment), str(token), PANEL_TIER_WAIT_STAGE, revision))
+            self._conn.commit()
+            return session if int(cursor.rowcount or 0) > 0 else None
+
     def stale_session_windows_due(
             self, now: datetime | None = None) -> tuple[PanelSession, ...]:
         """Cancelled/superseded checkout windows old enough to retire."""
         moment = _as_utc(now) or self._now()
-        cutoff = _epoch(moment - self._window_ttl)
         with self._lock:
             rows = self._conn.execute(
                 f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
                 "WHERE session_message_id IS NOT NULL "
                 "AND stage <> 'done' "
                 "AND (stage = 'cancelled' OR superseded = 1) "
-                "AND updated_at <= ? ORDER BY updated_at ASC",
-                (cutoff,)).fetchall()
+                "ORDER BY updated_at ASC").fetchall()
             sessions = (self._row_to_session(row) for row in rows)
-            return tuple(session for session in sessions
-                         if _sweep_ready(session, moment))
+            return tuple(
+                session for session in sessions
+                if session.updated_at is not None
+                and session.updated_at
+                <= moment - self._ttl_for(session.chat_id)
+                and _sweep_ready(session, moment))
 
     def claim_stale_session_window(self, token: str, message_id: int,
                                    now: datetime | None = None, *,
@@ -1566,7 +1996,6 @@ class SQLitePanelDraftStore(SessionStore):
         outcome; a retryable failure keeps it for the next cycle.
         """
         moment = _as_utc(now) or self._now()
-        cutoff = _epoch(moment - self._window_ttl)
         with self.atomic():
             session = self._fetch(str(token))
             if session is None or session.session_message_id is None:
@@ -1577,8 +2006,10 @@ class SQLitePanelDraftStore(SessionStore):
                 return False
             if not (session.stage == "cancelled" or session.superseded):
                 return False
+            cutoff = _epoch(moment - self._ttl_for(session.chat_id))
             if session.updated_at is None \
-                    or session.updated_at > moment - self._window_ttl:
+                    or session.updated_at > \
+                    moment - self._ttl_for(session.chat_id):
                 return False
             if not _sweep_ready(session, moment):
                 return False
@@ -1603,16 +2034,18 @@ class SQLitePanelDraftStore(SessionStore):
             self, now: datetime | None = None) -> tuple[PanelSession, ...]:
         """Old purchase/result confirmations whose keyboard may be retired."""
         moment = _as_utc(now) or self._now()
-        cutoff = _epoch(moment - self._window_ttl)
         with self._lock:
             rows = self._conn.execute(
                 f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
                 "WHERE session_message_id IS NOT NULL AND stage = 'done' "
-                "AND updated_at <= ? ORDER BY updated_at ASC",
-                (cutoff,)).fetchall()
+                "ORDER BY updated_at ASC").fetchall()
             sessions = (self._row_to_session(row) for row in rows)
-            return tuple(session for session in sessions
-                         if _sweep_ready(session, moment))
+            return tuple(
+                session for session in sessions
+                if session.updated_at is not None
+                and session.updated_at
+                <= moment - self._ttl_for(session.chat_id)
+                and _sweep_ready(session, moment))
 
     def claim_done_session_window(self, token: str, message_id: int,
                                   now: datetime | None = None, *,
@@ -1624,7 +2057,6 @@ class SQLitePanelDraftStore(SessionStore):
         keyboard removal (or a permanent error) detaches it.
         """
         moment = _as_utc(now) or self._now()
-        cutoff = _epoch(moment - self._window_ttl)
         with self.atomic():
             session = self._fetch(str(token))
             if session is None or session.session_message_id is None:
@@ -1633,8 +2065,10 @@ class SQLitePanelDraftStore(SessionStore):
                 return False
             if session.stage != "done":
                 return False
+            cutoff = _epoch(moment - self._ttl_for(session.chat_id))
             if session.updated_at is None \
-                    or session.updated_at > moment - self._window_ttl:
+                    or session.updated_at > \
+                    moment - self._ttl_for(session.chat_id):
                 return False
             if not _sweep_ready(session, moment):
                 return False
@@ -1666,15 +2100,16 @@ class SQLitePanelDraftStore(SessionStore):
         revived between the sweep snapshot and this write.
         """
         moment = _as_utc(now) or self._now()
-        cutoff = _epoch(moment - self._window_ttl)
         with self.atomic():
             session = self._fetch(str(token))
             if session is None or session.session_message_id is None:
                 return False
             if int(session.session_message_id) != int(message_id):
                 return False
+            cutoff = _epoch(moment - self._ttl_for(session.chat_id))
             if session.updated_at is None \
-                    or session.updated_at > moment - self._window_ttl:
+                    or session.updated_at > \
+                    moment - self._ttl_for(session.chat_id):
                 return False
             if not (session.stage == "done" or session.stage == "cancelled"
                     or session.superseded):
@@ -1726,29 +2161,29 @@ class SQLitePanelDraftStore(SessionStore):
             self, now: datetime | None = None) -> tuple[PanelSession, ...]:
         """Terminal/superseded drafts with an orphaned bot offer panel."""
         moment = _as_utc(now) or self._now()
-        cutoff = _epoch(moment - self._window_ttl)
         with self._lock:
             rows = self._conn.execute(
                 f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
                 "WHERE panel_message_id IS NOT NULL "
                 "AND stage <> 'done' "
                 "AND (stage = 'cancelled' OR superseded = 1) "
-                "AND updated_at <= ? ORDER BY updated_at ASC",
-                (cutoff,)).fetchall()
+                "ORDER BY updated_at ASC").fetchall()
             result = []
             for row in rows:
                 session = self._row_to_session(row)
+                if session.updated_at is None \
+                        or session.updated_at > moment - self._ttl_for(
+                            session.chat_id):
+                    continue
                 if not session.panel_message_from_bot:
                     continue
                 if session.panel_message_id is None \
                         or session.session_message_id \
                         == session.panel_message_id:
                     continue
-                window = self._fetch_window(
-                    session.chat_id, session.user_id, "main")
-                if window is None \
-                        or int(window.message_id) \
-                        == int(session.panel_message_id):
+                if self._main_window_points_to(
+                        session.chat_id, session.user_id,
+                        session.panel_message_id):
                     continue
                 result.append(session)
             return tuple(result)
@@ -1757,7 +2192,6 @@ class SQLitePanelDraftStore(SessionStore):
                                now: datetime | None = None) -> bool:
         """Atomically detach one orphaned bot offer panel pointer."""
         moment = _as_utc(now) or self._now()
-        cutoff = _epoch(moment - self._window_ttl)
         with self.atomic():
             session = self._fetch(str(token))
             if session is None or not session.panel_message_from_bot:
@@ -1771,13 +2205,13 @@ class SQLitePanelDraftStore(SessionStore):
                 return False
             if session.session_message_id == session.panel_message_id:
                 return False
+            cutoff = _epoch(moment - self._ttl_for(session.chat_id))
             if session.updated_at is None \
-                    or session.updated_at > moment - self._window_ttl:
+                    or session.updated_at > \
+                    moment - self._ttl_for(session.chat_id):
                 return False
-            window = self._fetch_window(
-                session.chat_id, session.user_id, "main")
-            if window is None \
-                    or int(window.message_id) == int(message_id):
+            if self._main_window_points_to(
+                    session.chat_id, session.user_id, message_id):
                 return False
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
@@ -1798,13 +2232,19 @@ class SQLitePanelDraftStore(SessionStore):
 
 __all__ = [
     "ACTIVE_STAGES",
+    "DEFAULT_PANEL_TIER_WAIT_SECONDS",
+    "DEFAULT_PANEL_WINDOW_TTL_SECONDS",
     "PANEL_SESSION_TTL",
+    "PANEL_TIER_RESOLVING_STAGE",
+    "PANEL_TIER_WAIT_STAGE",
     "PANEL_WINDOW_TTL",
     "PanelSession",
     "PanelWindow",
     "RECOVERABLE_STAGES",
     "SessionStore",
     "SQLitePanelDraftStore",
+    "resolve_panel_tier_wait_seconds",
+    "resolve_panel_window_ttl",
     "SHOP_PANEL_DRAFTS_DDL",
     "SHOP_PANEL_DRAFTS_MIGRATION_STEP_NAME",
     "SHOP_PANEL_DRAFTS_REPAIR_ACTIVE_SQL",

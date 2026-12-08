@@ -67,6 +67,37 @@
       "helper_checks": []
     },
     {
+      "path": "/api/shop/admin/menu-behavior",
+      "methods": [
+        "GET"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user"
+      ],
+      "helper_checks": [
+        "_is_global_admin",
+        "can_access_chat",
+        "can_edit_param"
+      ]
+    },
+    {
+      "path": "/api/shop/admin/menu-behavior",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "_require_shop_edit",
+        "get_tma_user"
+      ],
+      "helper_checks": [
+        "_is_global_admin",
+        "can_access_chat",
+        "can_edit_param"
+      ]
+    },
+    {
       "path": "/api/shop/admin/moderation/{action_key}",
       "methods": [
         "POST"

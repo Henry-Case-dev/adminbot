@@ -10505,6 +10505,8 @@ body > .sticky-save[data-save-panel] {
 .shop-modal__foot--wrap { flex-wrap:wrap; }
 .shop-modal__cta { min-width:170px; }
 .shop-admin-banner { padding:8px 16px; background:rgba(246,197,111,.14); color:var(--warn); font-size:12px; font-weight:600; border-bottom:1px solid rgba(246,197,111,.25); }
+.shop-menu-behavior { display:flex; flex-direction:column; gap:12px; margin-bottom:18px; }
+.shop-menu-behavior .shop-timer-actions { display:flex; gap:8px; flex-wrap:wrap; }
 .shop-field { display:flex; flex-direction:column; gap:5px; min-width:0; }
 .shop-field__label { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-2); font-weight:600; }
 .shop-hint { font-size:11px; color:var(--text-3); line-height:1.35; }

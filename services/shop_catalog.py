@@ -94,6 +94,9 @@ SHOP_SETTING_KEYS: tuple[str, ...] = (
     "shop.auction.factor_millis",
     "shop.auction.products",
     "shop.auction.moderation_actions",
+    # SHOP-INTERFACE-LIFECYCLE-01 rev8: editable UI lifecycle values.
+    "shop.panel.tier_wait_seconds",
+    "shop.panel.idle_ttl_seconds",
 )
 
 _MISSING = object()
@@ -829,6 +832,33 @@ class EffectiveProduct:
     @property
     def finite_tiers(self) -> tuple[PriceTier, ...]:
         return tuple(tier for tier in self.tiers if not tier.indefinite)
+
+
+def nearest_finite_tier(effective: EffectiveProduct,
+                        requested_seconds: int | None) -> PriceTier | None:
+    """Nearest real finite purchasable tier for an unmatched requested term.
+
+    Owner 2026-12-08: absolute duration difference wins; on an equal distance
+    the shorter term wins.  Indefinite, unsupported and non-purchasable tiers
+    are never substituted, and no synthetic duration/price is invented.
+    """
+    try:
+        requested = int(requested_seconds or 0)
+    except (TypeError, ValueError):
+        return None
+    if requested <= 0:
+        return None
+    candidates = [
+        tier for tier in effective.finite_tiers
+        if not tier.indefinite and effective.tier_supported(tier)
+        and int(tier.duration_seconds or 0) > 0
+    ]
+    if not candidates:
+        return None
+    return min(candidates, key=lambda tier: (
+        abs(int(tier.duration_seconds) - requested),
+        int(tier.duration_seconds),
+    ))
 
 
 def replace_effective_issue(effective: EffectiveProduct,

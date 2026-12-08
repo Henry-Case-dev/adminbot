@@ -3589,6 +3589,147 @@ async def shop_admin_update_voting(
             "note": "Параметры голосований сохранены."}
 
 
+# ── menu behaviour: nearest-term wait + idle window TTL (owner 2026-12-08) ───
+_MENU_BEHAVIOR_KEYS = (
+    "shop.panel.tier_wait_seconds",
+    "shop.panel.idle_ttl_seconds",
+)
+_MENU_BEHAVIOR_DEFAULTS = {
+    "shop.panel.tier_wait_seconds": 30,
+    "shop.panel.idle_ttl_seconds": 120,
+}
+
+
+class MenuBehaviorUpdateRequest(BaseModel):
+    mode: str | None = None
+    tier_wait_seconds: int | None = Field(default=None, ge=1)
+    idle_ttl_seconds: int | None = Field(default=None, ge=1)
+    expected_updated_at: str | None = None
+
+
+def _menu_behavior_payload(cache, chat_root: Any, chat_id: int | None,
+                           *, can_edit: bool, inherited: bool) -> dict[str, Any]:
+    global_values = {}
+    try:
+        global_values = dict(cache.get_all() or {}) if cache else {}
+    except Exception:      # noqa: BLE001 — cache unavailable = defaults
+        global_values = {}
+    getter = getattr(cache, "get", None) if cache is not None else None
+    if callable(getter):
+        for key in _MENU_BEHAVIOR_KEYS:
+            if key not in global_values:
+                try:
+                    value = getter(key, None)
+                except Exception:      # noqa: BLE001
+                    value = None
+                if value is not None:
+                    global_values[key] = value
+    overrides: dict[str, Any] = {}
+    if isinstance(chat_root, Mapping):
+        overrides = dict(chat_root.get("overrides") or {})
+
+    def _pick(key: str) -> int:
+        raw = overrides.get(key) if chat_id is not None else None
+        if raw in (None, ""):
+            raw = global_values.get(key)
+        try:
+            return max(1, int(float(raw)))
+        except (TypeError, ValueError):
+            return int(_MENU_BEHAVIOR_DEFAULTS[key])
+
+    return {
+        "ok": True,
+        "available": True,
+        "scope": "chat" if chat_id is not None else "global",
+        "chat_id": chat_id,
+        "can_edit": bool(can_edit),
+        "inherited": bool(inherited),
+        "tier_wait_seconds": _pick("shop.panel.tier_wait_seconds"),
+        "idle_ttl_seconds": _pick("shop.panel.idle_ttl_seconds"),
+        "defaults": dict(_MENU_BEHAVIOR_DEFAULTS),
+    }
+
+
+async def _menu_behavior_state(request: Request, chat_id: int | None,
+                               auth: dict[str, Any]) -> dict[str, Any]:
+    cache = getattr(request.app.state, "cache", None)
+    chat_root: Any = {}
+    if chat_id is not None:
+        from services import chat_params
+
+        try:
+            chat_root = await chat_params.get_all_chat_params(int(chat_id))
+        except Exception as exc:      # noqa: BLE001
+            raise HTTPException(
+                status_code=503,
+                detail="Не удалось прочитать настройки чата.") from exc
+    denied = await _shop_key_denials(auth, _MENU_BEHAVIOR_KEYS)
+    overrides = (chat_root.get("overrides")
+                 if isinstance(chat_root, Mapping) else {}) or {}
+    return _menu_behavior_payload(
+        cache, chat_root, chat_id, can_edit=not denied,
+        inherited=bool(chat_id is not None
+                       and not any(key in overrides
+                                   for key in _MENU_BEHAVIOR_KEYS)))
+
+
+@shop_router.get("/admin/menu-behavior")
+async def shop_admin_menu_behavior(
+    request: Request,
+    user: Annotated[Any, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Read the two editable menu-lifecycle values for the selected scope."""
+    chat_id = _chat_id_or_none(x_chat_id)
+    auth = await _shop_access(request, user, chat_id)
+    return await _menu_behavior_state(request, chat_id, auth)
+
+
+@shop_router.post("/admin/menu-behavior")
+async def shop_admin_update_menu_behavior(
+    body: MenuBehaviorUpdateRequest,
+    request: Request,
+    user: Annotated[Any, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Save the nearest-term wait / idle window TTL in the selected scope."""
+    chat_id = _chat_id_or_none(x_chat_id)
+    auth = await _shop_access(request, user, chat_id)
+    mode = str(body.mode or "").strip().lower()
+    removed: frozenset[str] = frozenset()
+    items: list[tuple[str, Any, str]] = []
+    if mode == "inherit":
+        if chat_id is None:
+            raise HTTPException(
+                status_code=422,
+                detail="Общие настройки нельзя вернуть к наследованию.")
+        removed = frozenset(_MENU_BEHAVIOR_KEYS)
+    else:
+        if "tier_wait_seconds" in body.model_fields_set \
+                and body.tier_wait_seconds is not None:
+            items.append(("shop.panel.tier_wait_seconds",
+                          int(body.tier_wait_seconds), CATEGORY_LIMITS))
+        if "idle_ttl_seconds" in body.model_fields_set \
+                and body.idle_ttl_seconds is not None:
+            items.append(("shop.panel.idle_ttl_seconds",
+                          int(body.idle_ttl_seconds), CATEGORY_LIMITS))
+    if not items and not removed:
+        raise HTTPException(status_code=422, detail="Нет изменений.")
+    await _require_shop_edit(
+        request, user, chat_id, [*_MENU_BEHAVIOR_KEYS], auth=auth)
+    await _write_scope_items(
+        request, user, chat_id, items, removed=removed,
+        expected_updated_at=body.expected_updated_at)
+    # Apply the saved value to the next window without waiting for a restart.
+    resolver = getattr(get_shop_service(), "resolver", None)
+    if resolver is not None:
+        try:
+            await resolver.invalidate(chat_id)
+        except Exception:      # noqa: BLE001 — cache will self-refresh
+            logger.info("[shop-web] menu behaviour invalidate skipped")
+    return await _menu_behavior_state(request, chat_id, auth)
+
+
 # ── voting timers + active votes + decision history (owner 2026-12-08) ──────
 _VOTE_TIMERS_KEY = "shop.votes.timers"
 _VOTE_NOTIFY_MODE_KEY = "shop.votes.notification_mode"

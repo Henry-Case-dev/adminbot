@@ -17881,6 +17881,84 @@
                           <strong :class="'shop-state is-' + (row.tone || 'muted')">{{ row.value }}</strong>
                         </div>
                       </div>
+                      <div class="shop-menu-behavior" data-shop-menu-behavior>
+                        <div class="shop-section-head">
+                          <div>
+                            <div class="shop-section-head__title">Поведение меню</div>
+                            <div class="shop-list__sub">
+                              Если в чате нет точного тарифа, бот назовёт
+                              ближайший реальный срок и подождёт выбор. Пустое
+                              окно магазина исчезнет само; оформление
+                              сохранится.
+                            </div>
+                          </div>
+                          <div class="shop-timer-scope">
+                            <span class="badge badge-info" data-shop-menu-scope>
+                              {{ shopScopeLabel() }}
+                            </span>
+                          </div>
+                        </div>
+                        <div v-if="shopMenuBehaviorError"
+                             class="shop-note shop-note--err"
+                             data-shop-menu-error>{{ shopMenuBehaviorError }}</div>
+                        <div v-if="shopMenuBehaviorNotice"
+                             class="shop-note shop-note--info"
+                             data-shop-menu-notice>{{ shopMenuBehaviorNotice }}</div>
+                        <div v-if="shopMenuBehaviorReadOnly()"
+                             class="shop-note shop-note--warn"
+                             data-shop-menu-readonly>
+                          Только просмотр: нет права изменять эту область.
+                        </div>
+                        <div v-if="shopMenuBehaviorLoading && !shopMenuBehaviorDraft"
+                             class="shop-skeleton">
+                          <div class="shop-skeleton__card"></div>
+                        </div>
+                        <template v-if="shopMenuBehaviorDraft">
+                          <label class="shop-field">
+                            <span class="shop-field__label">
+                              Время ожидания выбора тарифа, секунд
+                            </span>
+                            <input class="field text-xs" type="number" min="1"
+                                   step="1" inputmode="numeric"
+                                   data-shop-menu-tier-wait
+                                   v-model="shopMenuBehaviorDraft.tier_wait_seconds">
+                            <span class="shop-hint">
+                              30 секунд по умолчанию. Если пользователь не
+                              выберет тариф, бот продолжит с ближайшим доступным
+                              вариантом.
+                            </span>
+                          </label>
+                          <label class="shop-field">
+                            <span class="shop-field__label">
+                              Закрывать меню после бездействия, секунд
+                            </span>
+                            <input class="field text-xs" type="number" min="1"
+                                   step="1" inputmode="numeric"
+                                   data-shop-menu-idle-ttl
+                                   v-model="shopMenuBehaviorDraft.idle_ttl_seconds">
+                            <span class="shop-hint">
+                              120 секунд (2 минуты) по умолчанию. Неиспользуемое
+                              окно исчезнет из чата. Незавершённое оформление
+                              сохранится.
+                            </span>
+                          </label>
+                          <div class="shop-timer-actions">
+                            <button type="button" class="btn-primary text-xs"
+                                    data-shop-menu-save
+                                    :disabled="shopMenuBehaviorBusy || !shopMenuBehaviorDirty() || shopMenuBehaviorReadOnly()"
+                                    @click="shopAdminSaveMenuBehavior()">
+                              Сохранить
+                            </button>
+                            <button type="button" class="btn-ghost text-xs"
+                                    data-shop-menu-inherit
+                                    v-if="shopMenuBehavior.scope === 'chat'"
+                                    :disabled="shopMenuBehaviorBusy || shopMenuBehaviorReadOnly()"
+                                    @click="shopMenuBehaviorInherit()">
+                              Использовать общие настройки
+                            </button>
+                          </div>
+                        </template>
+                      </div>
                       <div class="shop-timers" data-shop-timers>
                         <div class="shop-section-head">
                           <div>

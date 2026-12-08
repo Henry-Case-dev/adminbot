@@ -343,8 +343,8 @@ async def test_owner_free_authorization_replays_without_second_effect(
         stack.store.close()
 
 
-def test_owner_panel_shows_public_price_with_free_privilege_label():
-    """Menu surface keeps the real public price and marks free execution."""
+def test_owner_panel_shows_actual_free_price_and_privilege_label():
+    """The owner sees the one actual price (free), never the public amount."""
     catalog = ShopCatalog(settings=MappingSettings(
         {"shop.products.personality.price_xtr": 100}))
     offer = catalog.evaluate(
@@ -356,7 +356,8 @@ def test_owner_panel_shows_public_price_with_free_privilege_label():
         ShopProductOffer(offer.product, offer.effective, (offer,)),
         viewer_user_id=OWNER_ID)
 
-    assert "Цена: 100 ⭐" in rendered.text
+    assert "Цена: Бесплатно" in rendered.text
+    assert "Цена: 100 ⭐" not in rendered.text
     assert "бесплатно — привилегия владельца" in rendered.text
     labels = [button.text for row in rendered.rows for button in row]
     assert any("бесплатно" in label.lower() for label in labels)
@@ -507,8 +508,9 @@ async def test_owner_natural_language_intake_is_free_with_public_price(
         assert preview["free"] is True
         assert [b["label"] for b in preview["buttons"]][0] == \
             "Подтвердить бесплатно"
-        assert "Публичная цена чата: 75" in outcome.text
-        assert "Для вас: бесплатно — привилегия владельца" in outcome.text
+        assert "Стоимость: Бесплатно" in outcome.text
+        assert "Публичная цена чата" not in outcome.text
+        assert "привилегия владельца" not in outcome.text
 
         confirmed = await stack.intake.confirm(
             user_id=OWNER_ID, chat_id=NOW_CHAT,
