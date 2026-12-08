@@ -240,7 +240,7 @@ class IntentDraft:
         if self.target_username:
             # Имя/username в заголовке опроса — из проверенного reply, не из
             # свободного текста и не из аргументов модели.
-            params["target_username"] = str(self.target_username)[:64]
+            params["target_username"] = str(self.target_username).lstrip("@")[:64]
         if self.target_message_id is not None:
             params["message_id"] = int(self.target_message_id)
         if self.indefinite:
@@ -269,8 +269,8 @@ class IntentDraft:
         # truncation: only delivery-time splitting may split a long proposal.
         if self.proposal_text:
             data["proposal_text"] = self.proposal_text
-        data["target_label"] = self.target_label[:128]
-        data["target_username"] = self.target_username[:64]
+        data["target_label"] = sanitize_target_label(self.target_label)[:128]
+        data["target_username"] = str(self.target_username or "").lstrip("@")[:64]
         if self.reason:
             data["reason"] = self.reason[:200]
         return data
@@ -1255,6 +1255,21 @@ def _human_duration(seconds: int | None) -> str:
     return f"{value} с"
 
 
+def sanitize_target_label(value: Any) -> str:
+    """Plain target text for every vote path; never a Telegram ping.
+
+    Strips leading ``@`` from each whitespace token so a message-only label
+    such as ``@legit_handle`` renders as ``legit_handle``.  Display names are
+    preserved as plain text; no mention entity is ever constructed.
+    """
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    return " ".join(
+        token for token in (part.lstrip("@") for part in text.split())
+        if token)
+
+
 def target_label(intent: IntentDraft) -> str:
     """Human label for vote text: display name, never a Telegram ping.
 
@@ -1262,10 +1277,10 @@ def target_label(intent: IntentDraft) -> str:
     display name; it must not emit ``@username`` or a mention entity.  If only
     a username is known, use it as plain text without the leading ``@``.
     """
-    label = str(intent.target_label or "").strip()
+    label = sanitize_target_label(intent.target_label)
     if label:
         return label
-    username = str(intent.target_username or "").strip().lstrip("@")
+    username = sanitize_target_label(intent.target_username)
     if username:
         return username
     if intent.target_user_id is not None:
@@ -3856,8 +3871,8 @@ def validate_frozen_intent(intent: Mapping[str, Any]) -> IntentDraft:
         raise IntentError("cadence_too_large")
     return IntentDraft(
         capability=capability, target_user_id=user_id,
-        target_label=str(intent.get("target_label") or ""),
-        target_username=str(intent.get("target_username") or ""),
+        target_label=sanitize_target_label(intent.get("target_label")),
+        target_username=str(intent.get("target_username") or "").lstrip("@"),
         target_message_id=message_id, duration_seconds=duration,
         indefinite=indefinite, cadence=cadence, match_media=match_media,
         schedule=schedule, effect_duration_seconds=effect_duration,
@@ -3881,6 +3896,7 @@ __all__ = [
     "capability_duration", "count_eligible_voters", "execute_capability",
     "schedule_renewal_directive",
     "fetch_chat_owner", "inspect_chat_decision", "parse_edit_intent",
-    "parse_intent", "parse_llm_intent", "resolve_target", "target_label",
+    "parse_intent", "parse_llm_intent", "resolve_target",
+    "sanitize_target_label", "target_label",
     "validate_frozen_intent", "verify_target",
 ]

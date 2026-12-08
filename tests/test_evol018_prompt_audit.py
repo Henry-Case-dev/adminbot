@@ -135,7 +135,9 @@ def test_grep_audit_counts_are_stable():
     # services/shop_bot_rights.py (canonical member-rights projection, no
     # prompt constants): measured 390 files, candidates/closed/allowlist
     # unchanged at 93 / 91 / 2 / 0.
-    assert files == 390, (
+    # §47 hotfix removes services/shop_vote_notify.py (dead notification
+    # surface): 389 files / 93 candidates / 91 closed / 2 allowlist / 0 outside.
+    assert files == 389, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "

@@ -313,13 +313,6 @@ class ShopConfigResolver:
 
         return shop_votes.vote_policy(source=await self.catalog(chat_id))
 
-    async def notification_settings(self, chat_id: int | None) -> Mapping[str, Any]:
-        from services.shop_vote_notify import NOTIFY_SETTING_DEFAULTS
-
-        catalog = await self.catalog(chat_id)
-        return {key: catalog.setting(key, default)
-                for key, default in NOTIFY_SETTING_DEFAULTS.items()}
-
     async def image_settings(self, chat_id: int | None) -> ImageCreditSettings:
         from services.shop_catalog import PriceState, ProductKey
 

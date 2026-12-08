@@ -385,19 +385,6 @@ class TestCompleteness:
             "shop.moderation.actions.unmute.tiers",
             "shop.votes.adaptive_quorum",
             "shop.votes.microgroup_owner_confirmation",
-            "shop.votes.notify.allow_mass_mentions",
-            "shop.votes.notify.allow_pin",
-            "shop.votes.notify.claim_stale_seconds",
-            "shop.votes.notify.enabled",
-            "shop.votes.notify.finalize_grace_seconds",
-            "shop.votes.notify.max_attempts",
-            "shop.votes.notify.quiet_hours",
-            "shop.votes.notify.recent_window_seconds",
-            "shop.votes.notify.reminder_allowed",
-            "shop.votes.notify.reminder_lead_seconds",
-            "shop.votes.notify.reminder_min_poll_seconds",
-            "shop.votes.notify.require_minimum",
-            "shop.votes.notify.send_interval_seconds",
             "shop.votes.poll_seconds",
             "shop.votes.quorum",
             "shop.votes.session_ttl_seconds",
@@ -843,8 +830,9 @@ class TestGroups8424:
         # 10 moderation actions × 4 keys, 1 auction moderation_actions,
         # 5 vote policy + 9 user notify + 4 technical notify keys.
         # LP-VOTING-ENGINE-01: +1 limits (shop.votes.timers, per-chat JSON).
+        # §47 hotfix: the 13 dead shop.votes.notify.* specs are removed.
         assert counts == {"prompts": 29, "models": 78, "keys": 40,
-                          "limits": 370, "flags": 111, "reactions": 39,
+                          "limits": 357, "flags": 111, "reactions": 39,
                           "content": 5, "memory": 68, "temporal": 2}
         assert {g.category for g in GROUPS} >= set(CATEGORIES)
 

@@ -35,6 +35,7 @@ from dataclasses import asdict, is_dataclass
 from typing import Any, Mapping, Sequence
 
 from services import shop_vote_policy as policy
+from services.shop_moderation_intent import sanitize_target_label
 
 SCHEMA_POLICY = "vote_policy/v1"
 
@@ -388,7 +389,7 @@ def build_policy_document(
         "target": {
             "user_id": target_user_id,
             "username": str(intent.get("target_username") or ""),
-            "label": str(intent.get("target_label") or ""),
+            "label": sanitize_target_label(intent.get("target_label")),
             "message_id": target_message_id,
             "scope": scope,
         },

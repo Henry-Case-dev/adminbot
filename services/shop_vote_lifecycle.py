@@ -762,8 +762,8 @@ class ShopVoteLifecycle:
 
         # Owner contract: no adaptive notification planning, no mass/selected
         # mentions, no reminders, no roster reads for notification.  The native
-        # loud pin (above) is the notification.  ``shop_vote_notify`` is no
-        # longer invoked by the active vote lifecycle.
+        # loud pin (above) is the notification.  There is no separate
+        # notification coordinator, mention batch or roster read.
 
         control_id = await self._send_control(
             vote_id, kind=kind, intent=stored_intent,
@@ -1461,7 +1461,8 @@ class ShopVoteLifecycle:
         # repeated finalize.  Owner-confirmation keeps its specific reason.
         if vote.kind == KIND_MODERATION or owner_mode:
             revoke_reason = ("owner_rejected" if owner_mode
-                             else str(reason or "vote_rejected"))
+                             else str((result or {}).get("reason")
+                                      or reason or "vote_rejected"))
             await self._grants.revoke_grant(vote.grant_id, revoke_reason)
         order = _order_of(self._orders, vote.order_id)
         yes = int(result.get("yes", 0) or 0)
@@ -3128,10 +3129,10 @@ class ShopVoteLifecycle:
             existing = intent.get("existing_remaining_seconds")
         schedule = effect.get("schedule") or intent.get("schedule")
         final_term = projected if projected is not None else duration
-        target_name = str(intent.get("target_username")
-                          or target.get("username") or "").strip().lstrip("@")
-        target_label = str(intent.get("target_label")
-                           or target.get("label") or "").strip()
+        target_name = moderation.sanitize_target_label(
+            intent.get("target_username") or target.get("username"))
+        target_label = moderation.sanitize_target_label(
+            intent.get("target_label") or target.get("label"))
         price = 0
         if order is not None and order.quote is not None:
             try:

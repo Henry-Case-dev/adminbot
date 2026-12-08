@@ -2292,12 +2292,14 @@ def _vote_action_label(intent: Mapping[str, Any], kind: str) -> str:
 
 
 def _vote_target_label(intent: Mapping[str, Any]) -> str:
-    label = str(intent.get("target_label") or "").strip()
+    from services.shop_moderation_intent import sanitize_target_label
+
+    label = sanitize_target_label(intent.get("target_label"))
     if label:
         return label
-    username = str(intent.get("target_username") or "").strip().lstrip("@")
+    username = sanitize_target_label(intent.get("target_username"))
     if username:
-        return "@" + username
+        return username
     target_user = intent.get("target_user_id")
     if target_user is not None:
         return f"участник #{int(target_user)}"
@@ -2398,7 +2400,9 @@ def _vote_admin_view(vote: Any, *, service: Any,
         votes_against = result.get("no")
     commercial = _vote_commercial(service, str(vote.order_id or ""))
     labels = names or {}
-    initiator = labels.get(int(vote.buyer_user_id or 0), "")
+    from services.shop_moderation_intent import sanitize_target_label
+    initiator = sanitize_target_label(
+        labels.get(int(vote.buyer_user_id or 0), ""))
     if not initiator:
         initiator = f"ID {int(vote.buyer_user_id or 0)}"
     duration = intent.get("duration_seconds")

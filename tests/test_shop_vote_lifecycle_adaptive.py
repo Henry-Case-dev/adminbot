@@ -24,7 +24,6 @@ from services import shop_vote_policy as policy
 from services import shop_votes as votes
 from services.shop_moderation_intake import ShopModerationIntake
 from services.shop_orders import FinancialState, OrderStatus
-from services.shop_vote_notify import Recipient, _build_chunks
 from services.shop_catalog import ProductKey
 from tests.support import vote_simulation as sim
 
@@ -555,6 +554,30 @@ async def test_v60_owner_confirmation_preserves_creator_only_approval(
 
 
 @pytest.mark.asyncio
+async def test_v60_owner_rejection_revokes_grant_with_owner_reason(tmp_path):
+    stack = await _stack(tmp_path, member_count=3, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member"},
+        owner=sim.DEFAULT_OWNER)
+    try:
+        document = make_document(
+            class_key=policy.CLASS_LIGHT, duration=60, eligible=2,
+            poll=10, min_open=2, validity=30,
+            decision_mode=policy.DECISION_MICROGROUP)
+        order, vote = await _publish_v60(stack, document, duration=60)
+        rejected = await stack.lifecycle.owner_decision(
+            vote.vote_id, actor_user_id=sim.DEFAULT_OWNER,
+            chat_id=sim.DEFAULT_CHAT, approve=False)
+        assert rejected.ok is True
+        assert rejected.executed is False
+        grant = await _grant(stack, order.order_id)
+        assert grant.state == action_grants.STATE_REVOKED
+        assert grant.reason == "owner_rejected"
+        assert stack.session.restricted == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
 async def test_legacy_purchase_is_explicitly_marked_fallback(tmp_path):
     stack = await _stack(tmp_path, member_count=5)
     try:
@@ -696,6 +719,7 @@ async def test_v60_self_close_rejects_without_effect_and_refunds(tmp_path):
         assert outbox
         rejected_grant = await _grant(stack, order.order_id)
         assert rejected_grant.state == action_grants.STATE_REVOKED
+        assert rejected_grant.reason == "vote_not_passed"
         rejected_generation = rejected_grant.generation
         assert any("Голосование не прошло" in str(m.get("text", ""))
                    for m in stack.session.messages)
@@ -735,6 +759,7 @@ async def test_v60_self_close_tie_is_rejected(tmp_path):
         assert stack.session.restricted == []
         tie_grant = await _grant(stack, order.order_id)
         assert tie_grant.state == action_grants.STATE_REVOKED
+        assert tie_grant.reason == "tie"
         assert any("завершилось ничьей: 1 за, 1 против."
                    in str(m.get("text", ""))
                    for m in stack.session.messages)
@@ -763,6 +788,7 @@ async def test_v60_self_close_no_votes_is_rejected(tmp_path):
         assert stack.session.restricted == []
         no_votes_grant = await _grant(stack, order.order_id)
         assert no_votes_grant.state == action_grants.STATE_REVOKED
+        assert no_votes_grant.reason == "no_votes"
         assert any("никто не участвовал" in str(m.get("text", ""))
                    for m in stack.session.messages)
     finally:
@@ -854,16 +880,6 @@ async def test_vote_text_has_no_mentions_or_mass_tags(tmp_path):
         texts.extend(str(m.get("text", "")) for m in stack.session.messages)
         assert texts
         assert all("@" not in text for text in texts), texts
-        # The former roster mention builder is inert: one plain chunk with no
-        # @username, no entities and no recipient ids.
-        chunks = _build_chunks(
-            "Итог голосования",
-            [Recipient(1, username="u5005", first_name="У5005")],
-            delivery_kind="mention_batch")
-        assert len(chunks) == 1
-        assert "@" not in chunks[0].text
-        assert chunks[0].entities == ()
-        assert chunks[0].recipients == ()
     finally:
         await stack.close()
 
@@ -939,6 +955,7 @@ async def test_v60_buyer_cancel_and_lost_rights_never_execute(tmp_path):
         assert stack.vote_store.get(vote.vote_id).state == votes.VOTE_CANCELLED
         cancelled_grant = await _grant(stack, order.order_id)
         assert cancelled_grant.state == action_grants.STATE_REVOKED
+        assert cancelled_grant.reason == "vote_cancelled"
     finally:
         await stack.close()
 

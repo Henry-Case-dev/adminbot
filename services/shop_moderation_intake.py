@@ -1132,6 +1132,14 @@ class ShopModerationIntake:
                 target_username=resolved_username,
                 target_label=(resolved_name or intent.target_label or ""),
             )
+        # Sanitize the construction boundary for both resolved members and
+        # message-only targets: no @username may survive into poll/control/
+        # preview/result text.
+        intent = replace(
+            intent,
+            target_username=str(intent.target_username or "").strip().lstrip("@"),
+            target_label=moderation.sanitize_target_label(intent.target_label),
+        )
         decision = await self._decision_facts(
             chat_id=chat_id, user_id=user_id)
         return await self._preview(
@@ -1337,7 +1345,8 @@ class ShopModerationIntake:
             else:
                 stored_intent.pop("target_username", None)
                 merged_params.pop("target_username", None)
-            stored_intent["target_label"] = str(established.name or "")
+            stored_intent["target_label"] = moderation.sanitize_target_label(
+                established.name)
         if "vote_conditions" in missing:
             # A vote plan that could not be produced is obsolete for the next
             # attempt; do not keep a frozen policy for a changed target/action.
@@ -1630,8 +1639,10 @@ class ShopModerationIntake:
                 "target_user_id": target_user_id,
                 "target_username": (getattr(intent, "target_username", "")
                                     if intent is not None else ""),
-                "target_label": (getattr(intent, "target_label", "")
-                                 if intent is not None else ""),
+                "target_label": (
+                    moderation.sanitize_target_label(
+                        getattr(intent, "target_label", ""))
+                    if intent is not None else ""),
                 "target_message_id": (getattr(intent, "target_message_id", None)
                                       if intent is not None else None),
                 "target_scope": target_scope,
@@ -1769,7 +1780,8 @@ class ShopModerationIntake:
                     established = moderation.ReplyTarget(
                         user_id=intent.target_user_id,
                         username=intent.target_username,
-                        name=intent.target_label,
+                        name=moderation.sanitize_target_label(
+                            intent.target_label),
                         message_id=intent.target_message_id)
                 elif stored is not None:
                     established = self._stored_addressee(stored)
@@ -1976,7 +1988,7 @@ class ShopModerationIntake:
             stored_intent["addressee"] = moderation.ReplyTarget(
                 user_id=intent.target_user_id,
                 username=intent.target_username,
-                name=intent.target_label,
+                name=moderation.sanitize_target_label(intent.target_label),
                 message_id=intent.target_message_id,
             ).as_mapping()
         current = self._store.session(session_id)
@@ -2205,7 +2217,8 @@ class ShopModerationIntake:
         return moderation.ReplyTarget(
             user_id=user_id,
             username=str(stored.get("target_username") or ""),
-            name=str(stored.get("target_label") or ""),
+            name=moderation.sanitize_target_label(
+                stored.get("target_label")),
             message_id=message_id)
 
     @staticmethod
@@ -2345,7 +2358,8 @@ class ShopModerationIntake:
             "capability": current_cap,
             "duration_seconds": current_duration,
             "cadence": cadence,
-            "target": str(stored.get("target_label") or ""),
+            "target": moderation.sanitize_target_label(
+                stored.get("target_label")),
             "action": _ACTION_TEXT.get(current_cap, ""),
         }
 

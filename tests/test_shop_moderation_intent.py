@@ -380,6 +380,12 @@ def test_duration_bounds_follow_telegram_semantics():
     assert reason == "duration_too_long"
 
 
+def test_sanitize_target_label_strips_mentions():
+    assert mi.sanitize_target_label("@legit_handle") == "legit_handle"
+    assert mi.sanitize_target_label("@a @b") == "a b"
+    assert mi.sanitize_target_label("Light Night") == "Light Night"
+
+
 def test_question_states_action_target_and_term():
     intent = mi.IntentDraft(
         capability=mi.CAP_MUTE, target_user_id=TARGET,

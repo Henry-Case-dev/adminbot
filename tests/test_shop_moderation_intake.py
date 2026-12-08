@@ -2398,7 +2398,7 @@ async def test_message_only_target_keeps_user_label(tmp_path):
             capability=mi.CAP_DELETE_MESSAGE,
             target_user_id=None,
             target_message_id=77,
-            target_label="legit_handle",
+            target_label="@legit_handle",
             target_username="legit_handle")
         outcome = await stack.intake._finalize_moderation(
             session_id="message-only-target-session", user_id=BUYER,
@@ -2408,6 +2408,7 @@ async def test_message_only_target_keeps_user_label(tmp_path):
                                                   outcome.text)
         assert outcome.preview["intent"]["target_username"] == "legit_handle"
         assert outcome.preview["intent"]["target_label"] == "legit_handle"
+        assert "@" not in outcome.text
         assert "удалить сообщение" in outcome.text
     finally:
         _close(stack)

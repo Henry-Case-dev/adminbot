@@ -2315,8 +2315,8 @@ def test_admin_votes_and_history_use_durable_store(monkeypatch, tmp_path):
             item = payload["items"][0]
             assert item["votes_for"] == 1 and item["votes_against"] == 1
             assert item["action_label"] == "Мут"
-            assert item["target_label"] == "@target"
-            assert item["initiator_label"] == "@buyer"
+            assert item["target_label"] == "target"
+            assert item["initiator_label"] == "buyer"
             assert item["duration_label"] == "1 ч"
             assert item["chat_title"] == "Тестовая"
             assert item["poll_link"].endswith("/555")

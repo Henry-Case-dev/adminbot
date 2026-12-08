@@ -4456,34 +4456,6 @@ _SHOP_PARAMS.extend([
               hidden=True),
 ])
 
-_NOTIFY_USER_PARAMS: tuple[tuple[str, str, str], ...] = (
-    ("enabled", "Уведомления голосования включены", "bool"),
-    ("allow_mass_mentions", "Разрешить массовые упоминания", "bool"),
-    ("allow_pin", "Разрешить закрепление опроса", "bool"),
-    ("require_minimum", "Требовать минимальный охват", "bool"),
-    ("reminder_allowed", "Разрешить напоминание", "bool"),
-    ("reminder_lead_seconds", "Напоминание за, секунд", "int"),
-    ("reminder_min_poll_seconds", "Минимальная длительность для напоминания", "int"),
-    ("recent_window_seconds", "Окно активных участников, секунд", "int"),
-    ("quiet_hours", "Тихие часы", "str"),
-)
-for _notify_key, _notify_title, _notify_type in _NOTIFY_USER_PARAMS:
-    _SHOP_PARAMS.append(ParamSpec(
-        None, None, CATEGORY_LIMITS, _notify_title, _notify_type, secret=False,
-        pg_id=f"shop.votes.notify.{_notify_key}", group="limits_service",
-        description="Пользовательская политика уведомлений; per-chat."))
-for _notify_key, _notify_title, _notify_type in (
-    ("max_attempts", "Максимум попыток доставки", "int"),
-    ("claim_stale_seconds", "Устаревание claim доставки, секунд", "int"),
-    ("finalize_grace_seconds", "Grace финализации, секунд", "int"),
-    ("send_interval_seconds", "Интервал отправки, секунд", "int"),
-):
-    _SHOP_PARAMS.append(ParamSpec(
-        None, None, CATEGORY_LIMITS, _notify_title, _notify_type, secret=False,
-        pg_id=f"shop.votes.notify.{_notify_key}", group="limits_service",
-        global_only=True,
-        description="Технический параметр доставки; только глобально."))
-
 # IMAGE-STARS-CREDITS-20261107: параметры пакета генераций. Цена/размер —
 # целые без десятичных частей; free=0 означает безлимит, price=0 — явный
 # бесплатный пакет. Валидация типа — штатный слой /api/config (не 0 при мусоре).
