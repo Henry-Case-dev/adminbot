@@ -59,23 +59,6 @@ def _one(action: str, kind: str, label: str, seconds: int) -> dict:
             "vote_seconds": seconds, "inherited": False}
 
 
-def _notification_mode(mode: str = "pin_only", *, source: str = "global",
-                       inherited: bool = False,
-                       chat_mode: str | None = None) -> dict:
-    return {
-        "mode": mode, "source": source, "inherited": inherited,
-        "global_mode": "pin_only", "chat_mode": chat_mode,
-        "can_edit": True,
-        "options": [
-            {"value": "pin_only", "label": "Только закрепление",
-             "description": "Опрос закрепляется с нативным уведомлением Telegram."},
-            {"value": "pin_and_mentions", "label": "Закрепление + упоминания",
-             "description": "Дополнительно упоминаются участники чата. "
-                            "Список упоминаний свёрнут для компактности."},
-        ],
-    }
-
-
 def _global_timers() -> dict:
     return {
         "ok": True, "available": True, "schema": "vote_timers/v1",
@@ -104,7 +87,6 @@ def _global_timers() -> dict:
                                              "ограничения", 900),
         ],
         "preview": [], "raw": {"global": None, "chat": None},
-        "notification_mode": _notification_mode("pin_only", source="default"),
         "note": "Таймеры разрешаются серверным механизмом.",
     }
 
@@ -113,8 +95,6 @@ def _chat_timers() -> dict:
     payload = _global_timers()
     payload.update({"scope": "chat", "chat_id": CHAT_ID, "updated_at": "c1",
                     "chat_title": "Тестовая", "inherited": False})
-    payload["notification_mode"] = _notification_mode(
-        "pin_only", source="chat", inherited=False, chat_mode="pin_only")
     for entry in payload["actions"]:
         entry["inherited"] = False
         if entry["action"] == "mute":
@@ -147,13 +127,6 @@ ACTIVE = {
         "order_status": "delivered", "poll_message_id": 700,
         "pinned_message_id": 700,
         "poll_link": "https://t.me/c/5778012842/700",
-        "notification": {
-            "mode": "pin_and_mentions",
-            "mode_label": "Закрепление + упоминания",
-            "pin_confirmed": True, "rich_sent": True,
-            "recipients_included": 3, "roster_partial": False,
-            "pending": 0, "failed": 0, "last_error": "",
-        },
     }],
     "note": "Счётчики отражают поданные голоса.",
 }
@@ -175,12 +148,6 @@ HISTORY = [
         "refund_state": "none", "order_status": "delivered",
         "poll_message_id": 701, "pinned_message_id": 701,
         "poll_link": "https://t.me/c/5778012842/701",
-        "notification": {
-            "mode": "pin_and_mentions", "mode_label": "Закрепление + упоминания",
-            "pin_confirmed": True, "rich_sent": False,
-            "recipients_included": 5, "roster_partial": True,
-            "pending": 0, "failed": 1, "last_error": "delivery_unknown",
-        },
     },
     {
         "vote_id": "v-done-2", "kind": "moderation", "chat_id": CHAT_ID,
@@ -256,8 +223,6 @@ def _chat_timers_for(chat_id: int, title: str) -> dict:
     payload = json.loads(json.dumps(_global_timers()))
     payload.update({"scope": "chat", "chat_id": chat_id, "updated_at": "c1",
                     "chat_title": title, "inherited": False})
-    payload["notification_mode"] = _notification_mode(
-        "pin_only", source="chat", inherited=False, chat_mode="pin_only")
     for entry in payload["actions"]:
         entry["inherited"] = False
         if entry["action"] == "mute":
@@ -365,26 +330,6 @@ def _api_response(route) -> tuple[int, dict]:
         return 200, payload
     if path.endswith("/api/shop/admin/vote-timers") and method == "GET":
         return 200, _timers_body(chat_id)
-    if (path.endswith("/api/shop/admin/vote-notification-mode")
-            and method == "POST"):
-        body = json.loads(route.request.post_data or "{}")
-        payload = json.loads(json.dumps(_timers_body(chat_id)))
-        if body.get("mode") == "inherit":
-            if chat_id is None:
-                return 422, {"detail": {"code": "notification_mode_invalid"}}
-            payload["notification_mode"] = _notification_mode(
-                "pin_only", source="global", inherited=True)
-        else:
-            payload["notification_mode"] = _notification_mode(
-                str(body.get("mode")), source=("chat" if chat_id is not None
-                                               else "global"),
-                inherited=False,
-                chat_mode=(str(body.get("mode")) if chat_id is not None
-                           else None))
-        payload["note"] = ("Режим оповещения сохранён для следующих "
-                           "голосований.")
-        TIMERS[chat_id] = payload
-        return 200, payload
     if path.endswith("/api/shop/admin/vote-timers/preview") and method == "POST":
         body = json.loads(route.request.post_data or "{}")
         effect = body.get("effect_seconds")
@@ -488,20 +433,7 @@ PROBE_JS = r"""
     errorText: (document.querySelector('[data-shop-timers-error]')||{}).textContent?.trim() || '',
     noticeText: (document.querySelector('[data-shop-timers-notice]')||{}).textContent?.trim() || '',
     dirty: !!document.querySelector('[data-shop-timers-dirty]'),
-    notifyMode: (() => { const el = document.querySelector('[data-shop-notify-radio]:checked'); return el ? el.value : ''; })(),
-    notifyOptions: document.querySelectorAll('[data-shop-notify-option]').length,
-    notifySource: (document.querySelector('[data-shop-notify-mode-source]')||{}).textContent?.trim() || '',
-    notifyState: (document.querySelector('[data-shop-notify-mode-state]')||{}).textContent?.trim() || '',
-    notifyError: (document.querySelector('[data-shop-notify-mode-error]')||{}).textContent?.trim() || '',
-    notifyNotice: (document.querySelector('[data-shop-notify-mode-notice]')||{}).textContent?.trim() || '',
-    notifySave: !!document.querySelector('[data-shop-notify-mode-save]'),
-    notifySaveDisabled: (() => { const el = document.querySelector('[data-shop-notify-mode-save]'); return el ? !!el.disabled : null; })(),
-    notifySaveRect: r(document.querySelector('[data-shop-notify-mode-save]')),
-    notifyOptionsRect: r(document.querySelector('[data-shop-notify-options]')),
-    notifyColumns: (() => { const el = document.querySelector('[data-shop-notify-options]'); return el ? getComputedStyle(el).gridTemplateColumns : ''; })(),
     votes: document.querySelectorAll('[data-shop-vote]').length,
-    voteNotification: document.querySelectorAll('[data-shop-vote-notification]').length,
-    voteNotificationText: (document.querySelector('[data-shop-vote-notification]')||{}).textContent?.trim() || '',
     history: document.querySelectorAll('[data-shop-history]').length,
     historyDetails: document.querySelectorAll('[data-shop-history-details]').length,
   };
@@ -566,71 +498,6 @@ def _run_viewport(browser, key: str, width: int, height: int, mobile: bool):
         _open_settings(page)
         page.wait_for_timeout(300)
         result["checks"]["initial"] = page.evaluate(PROBE_JS)
-
-        # Notification mode: one compact selector beside the timers, two
-        # explicit options, save + reopen + inherit, all in the same scope.
-        page.wait_for_selector("[data-shop-notify-mode]", timeout=10000)
-        initial_mode = page.evaluate(PROBE_JS)
-        result["checks"]["notify_initial"] = initial_mode
-        if initial_mode["notifyOptions"] != 2:
-            result["failures"].append(
-                "notification mode must render exactly two options")
-        if initial_mode["notifyMode"] != "pin_only":
-            result["failures"].append(
-                "chat notification mode initial value is not pin_only")
-        page.click('[data-shop-notify-radio="pin_and_mentions"]')
-        page.wait_for_timeout(150)
-        dirty_mode = page.evaluate(PROBE_JS)
-        result["checks"]["notify_dirty"] = dirty_mode
-        if dirty_mode["notifyMode"] != "pin_and_mentions":
-            result["failures"].append("notification mode radio did not change")
-        if dirty_mode["notifySaveDisabled"]:
-            result["failures"].append(
-                "notification mode save stayed disabled after a change")
-        page.click("[data-shop-notify-mode-save]")
-        page.wait_for_function(
-            "() => !!document.querySelector('[data-shop-notify-mode-notice]')",
-            timeout=10000)
-        saved_mode = page.evaluate(PROBE_JS)
-        result["checks"]["notify_saved"] = saved_mode
-        if "режим" not in saved_mode["notifyNotice"].lower():
-            result["failures"].append("notification mode save notice missing")
-        if saved_mode["notifyMode"] != "pin_and_mentions":
-            result["failures"].append(
-                "notification mode save did not keep the selected value")
-        try:
-            page.locator("[data-shop-notify-mode]").screenshot(
-                path=os.path.join(SHOTS, key + "-notify-mode.png"))
-        except Exception as exc:  # noqa: BLE001
-            result["failures"].append(
-                "notify mode screenshot: " + str(exc)[:160])
-
-        # Reopen the page: the saved value must come back from the server.
-        page.reload(wait_until="load")
-        page.wait_for_selector("[data-shop-page]", timeout=20000)
-        _open_admin(page)
-        _open_settings(page)
-        page.wait_for_timeout(300)
-        reopened_mode = page.evaluate(PROBE_JS)
-        result["checks"]["notify_reopened"] = reopened_mode
-        if reopened_mode["notifyMode"] != "pin_and_mentions":
-            result["failures"].append(
-                "notification mode did not persist after reload")
-        # Restore inheritance and verify the source switches to global.
-        if page.query_selector("[data-shop-notify-mode-inherit]"):
-            page.click("[data-shop-notify-mode-inherit]")
-            page.wait_for_function(
-                "() => /наследует/.test((document.querySelector("
-                "'[data-shop-notify-mode-state]')||{}).textContent || '')",
-                timeout=10000)
-            inherited = page.evaluate(PROBE_JS)
-            result["checks"]["notify_inherited"] = inherited
-            if inherited["notifyMode"] != "pin_only":
-                result["failures"].append(
-                    "inherited notification mode did not resolve to global")
-        else:
-            result["failures"].append(
-                "notification mode inherit control is missing")
 
         # Edit a voting timer, add a range, preview, then save.
         rows = page.query_selector_all("[data-shop-timer-row]")
@@ -743,15 +610,6 @@ def _run_viewport(browser, key: str, width: int, height: int, mobile: bool):
             result["checks"]["votes"] = votes
             if votes["votes"] != 1:
                 result["failures"].append("active votes did not render")
-            if votes["voteNotification"] != 1:
-                result["failures"].append(
-                    "vote notification diagnostics did not render")
-            if "упомянуто участников" not in votes["voteNotificationText"]:
-                result["failures"].append(
-                    "vote notification diagnostics miss the included humans")
-            if "получили" in votes["voteNotificationText"].lower():
-                result["failures"].append(
-                    "vote diagnostics claim push receipt")
             if votes["quorumText"]:
                 result["failures"].append("quorum wording is visible")
 
@@ -790,19 +648,13 @@ def _run_viewport(browser, key: str, width: int, height: int, mobile: bool):
                 result["failures"].append(
                     "settings horizontal overflow: %s > %s"
                     % (final["scrollWidth"], final["vw"]))
-            for name in ("saveRect", "addRect", "previewRect",
-                         "notifySaveRect"):
+            for name in ("saveRect", "addRect", "previewRect"):
                 rect = final.get(name)
                 if not rect:
                     result["failures"].append(name + " missing")
                     continue
                 if rect["x"] < 0 or rect["x"] + rect["w"] > final["vw"] + 1:
                     result["failures"].append(name + " clipped horizontally")
-            if mobile and width <= 767:
-                if final["notifyColumns"] and len(
-                        final["notifyColumns"].split()) > 1:
-                    result["failures"].append(
-                        "mobile notification options are not stacked")
             if mobile and width <= 767:
                 if final["rowColumns"] and len(
                         final["rowColumns"].split()) > 1:

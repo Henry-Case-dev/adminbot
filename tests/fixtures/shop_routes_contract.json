@@ -196,21 +196,6 @@
       ]
     },
     {
-      "path": "/api/shop/admin/vote-notification-mode",
-      "methods": [
-        "POST"
-      ],
-      "init_data": true,
-      "direct_checks": [
-        "_require_shop_edit",
-        "get_tma_user"
-      ],
-      "helper_checks": [
-        "_is_global_admin",
-        "can_access_chat"
-      ]
-    },
-    {
       "path": "/api/shop/admin/vote-timers",
       "methods": [
         "GET"

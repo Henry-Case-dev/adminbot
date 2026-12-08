@@ -73,7 +73,6 @@ from services.shop_vote_lifecycle import (
     ShopVoteLifecycle,
     ShopVoteLifecycleWorker,
 )
-from services.shop_vote_notification import ShopVoteNotificationCoordinator
 from services.shop_votes import ShopVoteStore
 from services.shop_runtime import TaskJobExecutionQueue
 from tests.support.grant_clock import (
@@ -135,6 +134,7 @@ class FakeTelegramSession(BaseSession):
         self.pin_requests: list[dict[str, Any]] = []
         self.deleted: list[tuple[int, int]] = []
         self.pinned: list[tuple[int, int]] = []
+        self.unpins: list[dict[str, Any]] = []
         self.rich_messages: list[dict[str, Any]] = []
         self.restricted: list[dict[str, Any]] = []
         self.banned: list[dict[str, Any]] = []
@@ -265,6 +265,12 @@ class FakeTelegramSession(BaseSession):
                 "message_id": int(method.message_id),
                 "disable_notification": bool(getattr(
                     method, "disable_notification", False)),
+            })
+            return True
+        if name == "UnpinChatMessage":
+            self.unpins.append({
+                "chat_id": int(method.chat_id),
+                "message_id": getattr(method, "message_id", None),
             })
             return True
         if name == "GetChat":
@@ -476,8 +482,6 @@ class VoteSimStack:
     shop_grants: ActionGrantsPort
     lifecycle: ShopVoteLifecycle
     vote_worker: ShopVoteLifecycleWorker
-    notifier: ShopVoteNotificationCoordinator
-    notify_mode: dict[str, str]
     service: ShopPaymentService
     worker: ShopOrderExecuteWorker
     dispatcher: Dispatcher
@@ -572,7 +576,6 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
                       persona: TestPersonaPort | None = None,
                       policy_resolver=None,
                       now: datetime | None = None,
-                      notification_mode: str = "pin_only",
                       existing: VoteSimStack | None = None) -> VoteSimStack:
     """Build the real service graph on a throwaway SQLite database."""
     if existing is not None:
@@ -583,7 +586,6 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
         persona = existing.persona
         clock = dict(existing.clock)
         now = existing.now
-        notify_mode = dict(existing.notify_mode)
     else:
         path = str(tmp_path / "vote-simulation.db")
         await _create_grants_schema(path)
@@ -595,7 +597,6 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
         persona = persona or TestPersonaPort()
         now = now or datetime.now(timezone.utc).replace(microsecond=0)
         clock = {"now": int(now.timestamp())}
-        notify_mode = {"value": str(notification_mode or "pin_only")}
 
     db = DatabaseService(path)
     await db.initialize()
@@ -610,15 +611,10 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
                           reservation_ttl=timedelta(minutes=15))
     vote_store = ShopVoteStore(path, now_fn=lambda: clock["now"])
     bot = Bot(BOT_TOKEN, session=session)
-    notifier = ShopVoteNotificationCoordinator(
-        store=vote_store, bot=bot, db=db, now_fn=lambda: clock["now"],
-        global_getter=lambda key, default: notify_mode.get("value", default))
     lifecycle = ShopVoteLifecycle(
         store=vote_store, orders=orders, bot=bot,
         grants=ActionGrantsVotePort(db), db=db, persona=persona,
         policy_resolver=policy_resolver,
-        notifier=notifier,
-        notification_mode_resolver=notifier.resolve_mode,
         now_fn=lambda: clock["now"])
     effects = ShopEffectRegistry()
     effects.register(ProductKey.MODERATION, build_moderation_handler(
@@ -652,8 +648,7 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
         orders=orders, vote_store=vote_store, session=session, bot=bot,
         persona=persona, effects=effects, shop_grants=shop_grants,
         lifecycle=lifecycle, vote_worker=vote_worker, service=service,
-        worker=worker, dispatcher=dispatcher, clock=clock, now=now,
-        notifier=notifier, notify_mode=notify_mode)
+        worker=worker, dispatcher=dispatcher, clock=clock, now=now)
     return stack
 
 

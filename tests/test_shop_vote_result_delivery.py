@@ -421,7 +421,7 @@ async def test_pin_failure_blocks_effect_and_refunds(tmp_path):
         assert "Оплата возвращается" in text
         assert len(stack.bot.polls) == 1
         # No second poll and no mass notification were produced.
-        assert stack.store.notification_rows(result.vote_id, "notify") == []
+        assert len(stack.bot.polls) == 1
     finally:
         _close(stack)
 
