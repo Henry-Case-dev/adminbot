@@ -33,8 +33,10 @@ from services import shop_moderation_intent as moderation
 from services import hot_config as hot
 from services import shop_vote_conditions as conditions
 from services.shop_catalog import (
+    MODERATION_ACTION_TITLES,
     MODERATION_MIN_DURATION_SECONDS,
     ProductKey,
+    moderation_action_key,
 )
 from services.shop_orders import (
     FinancialState,
@@ -2024,29 +2026,72 @@ class ShopVoteLifecycle:
                 vote=vote, authority=fresh_authority, intent=intent,
                 trigger=periodic, now=int(send_now),
                 resource_key=str(res_key), logical_end=until_ts)
+            fresh_vote = self._store.get(vote.vote_id) or vote
+            payload = dict(fresh_vote.result or {})
             if directive_id:
+                payload["effect_state"] = "scheduled"
+                payload["effect_ref"] = f"directive:{directive_id}"
                 self._store.transition(
                     vote.vote_id, expected=(VOTE_EXECUTED,),
-                    state=VOTE_EXECUTED,
+                    state=VOTE_EXECUTED, result=payload,
                     execution_ref=f"directive:{directive_id}")
                 self._store.record_event(
                     vote.vote_id, "periodic_scheduled", actor="system",
                     detail=f"directive:{directive_id}")
+                await self._announce(
+                    vote, "Голосование прошло. Периодическое действие "
+                          "запланировано; первый запуск произойдёт по "
+                          "расписанию.")
             else:
+                payload["effect_state"] = "failed"
+                payload["failure_reason"] = "periodic_schedule_failed"
+                self._store.transition(
+                    vote.vote_id, expected=(VOTE_EXECUTED,),
+                    state=VOTE_EXECUTED, result=payload)
                 self._store.record_event(
                     vote.vote_id, "periodic_schedule_failed", actor="system",
                     detail="directive_create_failed")
                 if fresh_order is not None:
                     self._record_attention(fresh_order,
                                            "periodic_schedule_failed")
+                await self._announce(
+                    vote, "Голосование прошло, но запланировать "
+                          "периодическое действие не удалось. Требуется "
+                          "проверка.")
         return finished
 
     async def _finish_moderation(self, vote, result, outcome, exec_intent,
                                   until_ts, send_now, *, periodic: bool = False
                                   ) -> bool:
+        indefinite = bool(exec_intent.get("indefinite"))
+        capability = str(exec_intent.get("capability") or "")
+        effect_until = None
+        term_seconds = None
+        if not indefinite:
+            effect_until = _int_or_none(until_ts)
+            if effect_until is not None:
+                term_seconds = max(0, int(effect_until) - int(send_now))
+        # Persist the confirmed execution facts with the durable transition.
+        # The public result then describes the actual operation instead of
+        # re-deriving it from the pre-execution intent or the vote state.
+        execution_result = dict(result)
+        execution_result.update({
+            # A periodic obligation is not scheduled until its durable
+            # directive was actually created; the caller updates this to
+            # ``scheduled`` or ``failed`` after that real result.
+            "effect_state": "pending" if periodic else "applied",
+            "effect_capability": capability,
+            "effect_indefinite": indefinite,
+            "effect_applied_at": (None if periodic else int(send_now)),
+            "effect_until": effect_until,
+            "effect_term_seconds": term_seconds,
+            "effect_periodic": bool(periodic),
+            "effect_ref": str(outcome.ref or ""),
+        })
         if not self._store.transition(
                 vote.vote_id, expected=(VOTE_EXECUTING,),
-                state=VOTE_EXECUTED, result=self._pending_result(result),
+                state=VOTE_EXECUTED,
+                result=self._pending_result(execution_result),
                 execution_ref=outcome.ref):
             return False
         self._store.record_event(vote.vote_id, "executed", actor="system",
@@ -2066,16 +2111,16 @@ class ShopVoteLifecycle:
         # superseded by the executor, so exactly one chain remains.
         await self._schedule_moderation_renewal(
             vote, exec_intent, until_ts, send_now)
-        if periodic:
-            await self._announce(
-                vote, "Голосование прошло. Периодическое действие "
-                      "запланировано; первый запуск произойдёт по расписанию.")
-        elif self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
-            await self._announce(
-                vote, "Действие подтверждено владельцем группы и выполнено.")
-        else:
-            await self._announce(
-                vote, "Голосование прошло. Действие выполнено.")
+        if not periodic:
+            if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
+                await self._announce(
+                    vote, "Действие подтверждено владельцем группы и "
+                          "выполнено.")
+            else:
+                await self._announce(
+                    vote, "Голосование прошло. Действие выполнено.")
+        # A periodic result is announced by the caller only after the
+        # directive creation returned its actual result.
         await self._cleanup_poll(vote)
         return True
 
@@ -3071,9 +3116,18 @@ class ShopVoteLifecycle:
         }.get(state, "")
 
     def _effect_state(self, vote: VoteRecord) -> str:
-        """applied / scheduled / pending / not_applied / unknown."""
+        """applied / scheduled / partial / pending / not_applied / unknown."""
+        result = vote.result if isinstance(vote.result, Mapping) else {}
+        declared = str(result.get("effect_state") or "")
+        if declared in ("applied", "scheduled", "partial", "pending",
+                        "not_applied", "failed", "unknown"):
+            # The execution owner records the real outcome with its durable
+            # transition; never re-derive a stronger claim from the generic
+            # vote state alone.
+            return declared
         if vote.state == VOTE_EXECUTED:
-            if str(vote.execution_ref or "").startswith("directive:"):
+            if bool(result.get("effect_periodic")) \
+                    or str(vote.execution_ref or "").startswith("directive:"):
                 return "scheduled"
             return "applied"
         if vote.state in (VOTE_REJECTED, VOTE_CANCELLED):
@@ -3081,14 +3135,69 @@ class ShopVoteLifecycle:
         if vote.state == VOTE_FAILED:
             reason = str(vote.failure_reason or "")
             if reason in ("outcome_unknown",) \
-                    or bool((vote.result or {}).get("execution_deferred")):
+                    or bool(result.get("execution_deferred")):
                 return "unknown"
             return "not_applied"
         if vote.state in (VOTE_APPROVED, VOTE_EXECUTING):
             return "pending"
         return "unknown"
 
-    def _result_facts(self, vote: VoteRecord) -> dict[str, Any]:
+    async def _identity_label(self, user_id: Any, fallback: str = "") -> str:
+        """Canonical role label: display name/username plus the real user id.
+
+        The identity registry is the existing authoritative store; a missing
+        or unreadable row degrades to the numeric id instead of inventing a
+        name or assuming the target performed another participant's role.
+        """
+        uid = _int_or_none(user_id)
+        label = str(fallback or "").strip()
+        if uid is None:
+            return label
+        row = None
+        getter = getattr(self._db, "get_tg_identity", None) \
+            if self._db is not None else None
+        if callable(getter):
+            try:
+                value = getter(int(uid))
+                if hasattr(value, "__await__"):
+                    value = await value
+                row = value if isinstance(value, Mapping) else None
+            except Exception:      # noqa: BLE001 — identity is advisory
+                row = None
+        if isinstance(row, Mapping):
+            name = " ".join(
+                part for part in (
+                    str(row.get("first_name") or "").strip(),
+                    str(row.get("last_name") or "").strip()) if part).strip()
+            username = str(row.get("username") or "").strip().lstrip("@")
+            label = label or name or username
+        label = moderation.sanitize_target_label(label)
+        if not label:
+            return f"участник #{uid}"
+        return f"{label} (#{uid})"
+
+    def _voter_ids(self, vote: VoteRecord) -> tuple[list[int], list[int]]:
+        """Only ballots inside the declared voting period decide the result."""
+        try:
+            ballots = self._store.ballots(vote.vote_id)
+        except Exception:      # noqa: BLE001 — no proof, no invented voters
+            return [], []
+        closes_at = int(vote.closes_at or 0)
+        yes: list[int] = []
+        no: list[int] = []
+        for ballot in ballots:
+            if ballot.retracted:
+                continue
+            if closes_at > 0 and ballot.updated_at > 0 \
+                    and int(ballot.updated_at) > closes_at:
+                continue
+            if ballot.choice == OPTION_YES:
+                yes.append(int(ballot.user_id))
+            elif ballot.choice == OPTION_NO:
+                no.append(int(ballot.user_id))
+        return yes, no
+
+    async def _result_facts(self, vote: VoteRecord) -> dict[str, Any]:
         fresh = self._store.get(vote.vote_id) or vote
         result = dict(fresh.result or {})
         intent = fresh.intent if isinstance(fresh.intent, Mapping) else {}
@@ -3101,12 +3210,19 @@ class ShopVoteLifecycle:
         yes = result.get("yes")
         no = result.get("no")
         tallied = "approved" in result
-        reason = str(result.get("reason") or fresh.failure_reason or "")
+        reason = str(result.get("reason")
+                     or result.get("failure_reason")
+                     or fresh.failure_reason or "")
         approved = result.get("approved")
+        decision_mode = self._decision_mode(fresh)
         if not tallied:
-            # Any terminal without a proven tally is a technical failure, not
-            # an invented "0:0" result.
-            outcome = "failed"
+            # A proven owner rejection is a negative decision, not a technical
+            # failure.  Any other terminal without a tally remains "failed".
+            if decision_mode == DECISION_OWNER_CONFIRMATION \
+                    and result.get("confirmed") is False:
+                outcome = "rejected"
+            else:
+                outcome = "failed"
         elif approved is True:
             outcome = "approved"
         elif reason == "no_votes" or (yes == 0 and no == 0):
@@ -3116,11 +3232,19 @@ class ShopVoteLifecycle:
             outcome = "tie"
         else:
             outcome = "rejected"
-        duration = effect.get("duration_seconds")
+        capability = str(result.get("effect_capability")
+                         or intent.get("capability")
+                         or effect.get("capability") or "")
+        if "effect_indefinite" in result:
+            indefinite = bool(result.get("effect_indefinite"))
+        else:
+            indefinite = bool(effect.get("indefinite")
+                              or intent.get("indefinite"))
+        duration = result.get("effect_term_seconds")
+        if duration is None:
+            duration = effect.get("duration_seconds")
         if duration is None:
             duration = intent.get("duration_seconds")
-        indefinite = bool(effect.get("indefinite")
-                          or intent.get("indefinite"))
         projected = effect.get("projected_total_seconds")
         if projected is None:
             projected = intent.get("projected_total_seconds")
@@ -3133,6 +3257,44 @@ class ShopVoteLifecycle:
             intent.get("target_username") or target.get("username"))
         target_label = moderation.sanitize_target_label(
             intent.get("target_label") or target.get("label"))
+        target_user_id = _int_or_none(
+            intent.get("target_user_id") or target.get("user_id"))
+        initiator_user_id = _int_or_none(
+            document.get("initiator_user_id"))
+        buyer_user_id = _int_or_none(fresh.buyer_user_id)
+        confirmed_by = _int_or_none(result.get("confirmed_by"))
+        rejected_by = _int_or_none(result.get("rejected_by"))
+        target_identity = (
+            await self._identity_label(
+                target_user_id, target_label or target_name)
+            if target_user_id is not None else
+            (target_label or target_name
+             or (f"сообщение #{intent.get('message_id')}"
+                 if intent.get("message_id") else "")))
+        initiator_identity = await self._identity_label(initiator_user_id)
+        buyer_identity = await self._identity_label(buyer_user_id)
+        confirmed_identity = await self._identity_label(confirmed_by)
+        rejected_identity = await self._identity_label(rejected_by)
+        voters_yes, voters_no = self._voter_ids(fresh)
+        effect_state = self._effect_state(fresh)
+        effect_applied_at = _int_or_none(result.get("effect_applied_at"))
+        effect_until = _int_or_none(result.get("effect_until"))
+        now = int(self._now())
+        term_kind = "unknown"
+        if capability in ("unmute", "unban", "kick", "delete_message",
+                          "warn"):
+            term_kind = "none"
+        elif indefinite or bool(result.get("effect_periodic")):
+            term_kind = "indefinite" if indefinite else "finite"
+        elif effect_until is not None:
+            term_kind = "finite"
+        elif duration:
+            term_kind = "finite"
+        action_key = (moderation_action_key({"capability": capability})
+                      if capability else None)
+        if capability == "ban" and indefinite:
+            action_key = "permanent_ban"
+        action_label = MODERATION_ACTION_TITLES.get(action_key or "", "")
         price = 0
         if order is not None and order.quote is not None:
             try:
@@ -3142,30 +3304,52 @@ class ShopVoteLifecycle:
         return {
             "vote_id": fresh.vote_id,
             "kind": fresh.kind,
-            "decision_mode": self._decision_mode(fresh),
+            "vote_state": fresh.state,
+            "decision_mode": decision_mode,
             "goal": str(fresh.proposal_text or "").strip(),
             "action": str(fresh.question or "").strip(),
+            "action_label": action_label,
             "target": target_label or target_name,
+            "target_identity": target_identity,
+            "target_user_id": target_user_id,
+            "target_username": target_name,
+            "initiator_user_id": initiator_user_id,
+            "initiator_identity": initiator_identity,
+            "buyer_user_id": buyer_user_id,
+            "buyer_identity": buyer_identity,
+            "confirmed_by": confirmed_by,
+            "confirmed_identity": confirmed_identity,
+            "rejected_by": rejected_by,
+            "rejected_identity": rejected_identity,
+            "voters_yes": voters_yes,
+            "voters_no": voters_no,
+            "voters_total": len(voters_yes) + len(voters_no),
             "outcome": outcome,
             "yes": int(yes) if isinstance(yes, int) else None,
             "no": int(no) if isinstance(no, int) else None,
             "tallied": bool(tallied),
-            "capability": str(intent.get("capability")
-                              or effect.get("capability") or ""),
+            "capability": capability,
             "duration": int(duration) if duration else None,
             "indefinite": indefinite,
+            "term_kind": term_kind,
             "final_term": int(final_term) if final_term else None,
             "extended": bool(projected is not None or existing is not None),
             "existing_remaining": (int(existing) if existing else None),
             "periodicity": self._periodicity_text(schedule),
             "media_filter": str(intent.get("match_media")
                                 or effect.get("match_media") or ""),
-            "effect_state": self._effect_state(fresh),
+            "effect_state": effect_state,
+            "effect_applied_at": effect_applied_at,
+            "effect_until": effect_until,
+            "effect_expired": bool(
+                effect_until is not None and not indefinite
+                and int(effect_until) <= now),
             "effect_ref": str(fresh.execution_ref or ""),
-            "failure_reason": str(fresh.failure_reason or ""),
+            "failure_reason": reason,
             "refund_state": self._refund_state(order),
             "price_xtr": price,
             "free": price <= 0,
+            "now": now,
             "proposal_is_claim": bool(str(fresh.proposal_text or "").strip()),
         }
 
@@ -3186,6 +3370,80 @@ class ShopVoteLifecycle:
         return ""
 
     @staticmethod
+    def _status_text(facts: Mapping[str, Any]) -> str:
+        state = str(facts.get("vote_state") or "")
+        outcome = str(facts.get("outcome") or "")
+        effect = str(facts.get("effect_state") or "")
+        if state == VOTE_PUBLISHING:
+            return "предложение создаётся"
+        if state == VOTE_OPEN:
+            return "голосование идёт"
+        if state == VOTE_FINALIZING:
+            return "голосование завершается"
+        if state == VOTE_APPROVED:
+            return "предложение одобрено; действие ожидает применения"
+        if state == VOTE_EXECUTING:
+            return "действие ожидает применения"
+        if state == VOTE_CANCELLED:
+            return "отменено"
+        if state == VOTE_EXPIRED:
+            return "срок действия истёк"
+        if outcome == "approved":
+            if effect == "applied":
+                return "принято; действие применено"
+            if effect == "scheduled":
+                return "принято; действие запланировано по расписанию"
+            if effect == "pending":
+                return "принято; действие ожидает применения"
+            if effect == "partial":
+                return "принято; действие применено частично"
+            if effect == "not_applied":
+                return "принято; действие не применено"
+            if effect == "failed":
+                return "принято; действие завершилось ошибкой"
+            return "принято; результат действия неизвестен"
+        return {
+            "rejected": "отклонено",
+            "tie": "голосование завершилось ничьей",
+            "no_votes": "голосование не состоялось: никто не голосовал",
+            "failed": "не удалось достоверно завершить голосование",
+        }.get(outcome, "состояние не определено")
+
+    @staticmethod
+    def _term_text(facts: Mapping[str, Any]) -> str:
+        if facts.get("indefinite") or facts.get("term_kind") == "indefinite":
+            return "бессрочно"
+        if facts.get("term_kind") == "none":
+            return "не применяется"
+        if facts.get("final_term"):
+            return _human_seconds(facts["final_term"])
+        if facts.get("duration"):
+            return _human_seconds(facts["duration"])
+        return "не указан"
+
+    @staticmethod
+    def _end_text(facts: Mapping[str, Any]) -> str:
+        if facts.get("indefinite") or facts.get("term_kind") == "indefinite":
+            return "срок окончания не установлен (бессрочно)"
+        if facts.get("effect_expired"):
+            return "срок истёк"
+        until = _int_or_none(facts.get("effect_until"))
+        if until is not None:
+            when = datetime.fromtimestamp(
+                int(until), tz=timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+            now = _int_or_none(facts.get("now"))
+            if now is not None and int(until) > int(now):
+                return (f"{when} (через "
+                        f"{_human_seconds(int(until) - int(now))})")
+            return when
+        if facts.get("term_kind") == "none":
+            return "не применяется"
+        if str(facts.get("effect_state") or "") in (
+                "applied", "scheduled", "pending", "unknown"):
+            return "точное время не зафиксировано"
+        return "не наступило"
+
+    @staticmethod
     def _facts_text(facts: Mapping[str, Any]) -> str:
         outcome_text = {
             "approved": "принято",
@@ -3194,22 +3452,32 @@ class ShopVoteLifecycle:
             "no_votes": "никто не голосовал",
             "failed": "итог не определён",
         }.get(str(facts.get("outcome")), "итог не определён")
+        action_text = (str(facts.get("action_label") or "").strip()
+                       or str(facts.get("action") or "").strip()
+                       or "модерационное действие")
+        target_identity = str(
+            facts.get("target_identity") or facts.get("target") or "").strip()
         lines = [
             "<Факты_голосования>",
+            f"Статус: {ShopVoteLifecycle._status_text(facts)}",
             f"Цель предложения: {facts.get('goal') or 'не указана'}",
-            f"Действие: {facts.get('action') or 'модерационное действие'}",
+            f"Действие: {action_text}",
             f"Итог: {outcome_text}",
         ]
         if facts.get("tallied"):
             lines.append(
                 f"Голоса: за {facts.get('yes', 0)}, против "
                 f"{facts.get('no', 0)}")
-        if facts.get("target"):
-            lines.append(f"Участник: {facts['target']}")
-        if facts.get("indefinite"):
-            lines.append("Срок: бессрочно")
+        if target_identity:
+            lines.append(f"Участник: {target_identity}")
+        term_text = ShopVoteLifecycle._term_text(facts)
+        if term_text not in ("не указан",):
+            lines.append(f"Срок: {term_text}")
         elif facts.get("duration"):
             lines.append(f"Срок: {_human_seconds(facts['duration'])}")
+        end_text = ShopVoteLifecycle._end_text(facts)
+        if end_text and end_text != "не применяется":
+            lines.append(f"Окончание: {end_text}")
         if facts.get("extended") and facts.get("final_term"):
             if facts.get("existing_remaining"):
                 lines.append(
@@ -3224,11 +3492,37 @@ class ShopVoteLifecycle:
             lines.append(f"Периодичность: {facts['periodicity']}")
         if facts.get("media_filter"):
             lines.append(f"Фильтр: {facts['media_filter']}")
+        lines.append("Роли (установлены сервером; не переставляй их):")
+        if facts.get("initiator_identity"):
+            lines.append(
+                f"Инициатор предложения: {facts['initiator_identity']}")
+        if facts.get("buyer_identity"):
+            lines.append(f"Покупатель услуги: {facts['buyer_identity']}")
+        if target_identity:
+            lines.append(f"Цель действия: {target_identity}")
+        decision_mode = str(facts.get("decision_mode") or "")
+        if facts.get("confirmed_identity"):
+            lines.append(f"Подтвердил: {facts['confirmed_identity']}")
+        elif decision_mode == DECISION_OWNER_CONFIRMATION:
+            lines.append("Подтверждение владельца: владелец не установлен")
+        elif facts.get("tallied"):
+            yes = int(facts.get("yes") or 0)
+            no = int(facts.get("no") or 0)
+            total = int(facts.get("voters_total") or (yes + no))
+            lines.append(
+                f"Всего голосов: {total} (за {yes}, против {no})")
+        else:
+            lines.append("Проголосовавшие: данные не установлены")
+        lines.append("Исполнитель: бот")
+        if facts.get("rejected_identity"):
+            lines.append(f"Отклонил: {facts['rejected_identity']}")
         effect = {
             "applied": "эффект применён",
             "scheduled": "эффект запланирован по расписанию",
+            "partial": "эффект применён частично",
             "pending": "эффект выполняется",
             "not_applied": "эффект не применён",
+            "failed": "действие завершилось ошибкой",
             "unknown": "результат эффекта неизвестен",
         }.get(str(facts.get("effect_state")), "результат эффекта неизвестен")
         lines.append(f"Эффект: {effect}")
@@ -3243,17 +3537,37 @@ class ShopVoteLifecycle:
         lines.append(f"Оплата: {money}")
         lines.append("</Факты_голосования>")
         lines.append(
-            "Сформулируй короткое публичное сообщение участникам. "
-            "Не меняй числа голосов, срок, факт применения эффекта и "
-            "состояние оплаты. Причину предложения не выдавай за "
-            "доказанный проступок.")
+            "Сформулируй короткое публичное сообщение участникам. Обязательно "
+            "явно назови цель, действие, срок и окончание (или бессрочность), "
+            "итог голосования и состояние эффекта. Ключевые факты выдели "
+            "жирным Markdown-разметкой (**...**), без HTML-тегов, чтобы они "
+            "были заметны. Не меняй числа голосов, "
+            "срок, факт применения эффекта и состояние оплаты. Инициатор, "
+            "покупатель и цель действия — разные роли: не переставляй их и не "
+            "благодари цель за чужую инициативу. Причину предложения не "
+            "выдавай за доказанный проступок.")
         return "\n".join(lines)
 
     def _render_factual_fallback(self, facts: Mapping[str, Any]) -> str:
-        """Deterministic truthful fallback (not the normal speech form)."""
+        """Deterministic truthful fallback (not the normal speech form).
+
+        It must keep every material fact visible even when the Writer is
+        unavailable: target, action, term/end, vote tally, effect state and
+        money state.  Key lines are bold Telegram HTML; the caller renders
+        them through the existing safe markup boundary.
+        """
         outcome = str(facts.get("outcome") or "")
         yes, no = facts.get("yes"), facts.get("no")
-        if outcome == "approved":
+        decision_mode = str(facts.get("decision_mode") or "")
+        reason = str(facts.get("failure_reason") or "")
+        kind = str(facts.get("kind") or "")
+        effect = str(facts.get("effect_state") or "")
+        if reason == "pin_unconfirmed":
+            lead = "Не удалось закрепить опрос, поэтому действие не применено."
+        elif decision_mode == DECISION_OWNER_CONFIRMATION \
+                and outcome == "rejected":
+            lead = "Владелец группы отклонил действие."
+        elif outcome == "approved":
             lead = f"Голосование прошло: {yes} за, {no} против."
         elif outcome == "tie":
             lead = f"Голосование завершилось ничьей: {yes} за, {no} против."
@@ -3263,24 +3577,54 @@ class ShopVoteLifecycle:
             lead = f"Голосование не прошло: {yes} за, {no} против."
         else:
             lead = "Не удалось достоверно определить итог голосования."
-        effect = str(facts.get("effect_state") or "")
-        action = str(facts.get("action") or "").strip().rstrip("?")
-        if effect == "applied":
-            tail = "Действие применено."
-            if action:
-                tail = f"Действие применено: {action}."
-            elif facts.get("indefinite"):
-                tail += " Срок: бессрочно."
-            elif facts.get("final_term"):
-                tail += f" Срок: {_human_seconds(facts['final_term'])}."
+        if kind == KIND_PERSONALITY:
+            if effect == "applied":
+                tail = "Новая личность применена."
+            elif effect == "scheduled":
+                tail = "Новая личность запланирована по расписанию."
+            elif effect == "pending":
+                tail = "Применение новой личности выполняется."
+            elif effect == "unknown":
+                tail = "Результат применения новой личности уточняется."
+            else:
+                tail = "Новая личность не применена."
+        elif effect == "applied":
+            tail = "Действие выполнено."
         elif effect == "scheduled":
             tail = "Действие запланировано по расписанию."
+        elif effect == "partial":
+            tail = "Действие выполнено частично."
         elif effect == "pending":
             tail = "Действие выполняется."
+        elif effect == "failed":
+            tail = ("Периодическое действие не удалось запланировать."
+                    if reason == "periodic_schedule_failed"
+                    else "Действие не удалось применить.")
         elif effect == "unknown":
             tail = "Результат действия уточняется."
-        else:
+        elif outcome == "approved":
             tail = "Действие не применено."
+        else:
+            tail = "Действие не выполнено."
+        facts_lines: list[str] = []
+        target = str(facts.get("target_identity")
+                     or facts.get("target") or "").strip().rstrip(".")
+        if target:
+            facts_lines.append(f"**Цель:** {target}.")
+        action = (str(facts.get("action_label")
+                      or facts.get("action") or "").strip()
+                  .rstrip(".?"))
+        if action:
+            facts_lines.append(f"**Действие:** {action}.")
+        term_text = ShopVoteLifecycle._term_text(facts).rstrip(".")
+        if term_text not in ("не указан", "не применяется"):
+            facts_lines.append(f"**Срок:** {term_text}.")
+        end_text = ShopVoteLifecycle._end_text(facts).rstrip(".")
+        if end_text and end_text != "не применяется":
+            facts_lines.append(f"**Окончание:** {end_text}.")
+        if facts.get("tallied"):
+            facts_lines.append(
+                f"**Голосование:** {yes} за, {no} против.")
         money = {
             "not_paid": "Оплата не списывалась.",
             "confirmed": "Оплата возвращена.",
@@ -3288,7 +3632,8 @@ class ShopVoteLifecycle:
             "failed": "Возврат оплаты требует ручной проверки.",
             "unknown": "Состояние оплаты уточняется.",
         }.get(str(facts.get("refund_state")), "")
-        return " ".join(part for part in (lead, tail, money) if part)
+        return " ".join(
+            part for part in [lead, tail, *facts_lines, money] if part)
 
     async def _compose_public_result(self, vote: VoteRecord,
                                      facts: Mapping[str, Any]) -> str:
@@ -3354,11 +3699,25 @@ class ShopVoteLifecycle:
                            vote.vote_id, exc_info=True)
 
     async def _send_result_message(self, vote: VoteRecord, text: str):
-        parts = _split_telegram_text(text) or [text]
+        from services import telegram_markup as _tm
+        # One result message keeps the existing Writer text and additionally
+        # supports Telegram formatting for the key facts.  The same safe
+        # markup boundary as Direct/lore is reused; a long message degrades to
+        # plain text before chunking so split tags can never break delivery.
+        rendered = _tm.render_telegram_html(text)
+        parse_mode: str | None = None
+        if len(rendered.encode("utf-16-le")) // 2 <= TELEGRAM_TEXT_LIMIT:
+            parts = [rendered]
+            parse_mode = "HTML"
+        else:
+            plain = _tm.render_tables_as_plain(text) or text
+            parts = _split_telegram_text(plain) or [plain]
         first = None
         for index, part in enumerate(parts):
             kwargs: dict[str, Any] = {
                 "chat_id": int(vote.chat_id), "text": part}
+            if parse_mode is not None:
+                kwargs["parse_mode"] = parse_mode
             reply_to = (int(vote.message_id)
                         if index == 0 and vote.message_id else None)
             if reply_to is not None:
@@ -3397,15 +3756,19 @@ class ShopVoteLifecycle:
             self._store.complete_public_result(
                 fresh.vote_id, token=token, message_id=None, now=self._now())
             return True
-        facts = self._result_facts(fresh)
+        facts = await self._result_facts(fresh)
         text = ""
         source = "writer"
         if facts.get("kind") == KIND_MODERATION \
                 or facts.get("kind") == KIND_PERSONALITY:
             text = await self._compose_public_result(fresh, facts)
         if not text:
-            text = str(fallback or "").strip() \
-                or self._render_factual_fallback(facts)
+            # The existing deterministic fallback is now the complete fact
+            # card (target/action/term/end/vote/effect/money), not the short
+            # legacy sentence; the callers' specific fallback stays as a
+            # final safety net when no structured facts exist.
+            text = self._render_factual_fallback(facts) \
+                or str(fallback or "").strip()
             source = "fallback"
         try:
             message = await self._send_result_message(fresh, text)

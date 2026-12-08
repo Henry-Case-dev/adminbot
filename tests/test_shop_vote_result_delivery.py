@@ -154,6 +154,220 @@ async def test_result_replies_to_poll_and_carries_server_facts(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_success_result_separates_roles_and_stores_the_actual_effect(
+        tmp_path):
+    """One result carries target/action/term/end/vote facts and real roles."""
+    writer = FakeWriter("Готово.")
+    stack = _stack(tmp_path, writer=writer)
+    try:
+        _, result = await _publish_v60(stack)
+        await _finalize_with(stack, [(11, votes.OPTION_YES),
+                                     (12, votes.OPTION_YES),
+                                     (13, votes.OPTION_YES)])
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_EXECUTED
+        assert len(_result_messages(stack)) == 1
+
+        facts = await stack.lifecycle._result_facts(row)
+        assert facts["target_user_id"] == TARGET
+        assert facts["buyer_user_id"] == BUYER
+        assert facts["initiator_user_id"] == BUYER
+        assert sorted(facts["voters_yes"]) == [11, 12, 13]
+        assert facts["voters_no"] == []
+        assert facts["effect_state"] == "applied"
+        assert facts["effect_until"] == CLOCK["now"] + 86400
+
+        block = writer.calls[0]["intent"]["goal"]
+        assert f"Цель действия: u5005 (#{TARGET})" in block
+        assert f"Инициатор предложения: участник #{BUYER}" in block
+        assert f"Покупатель услуги: участник #{BUYER}" in block
+        assert "Срок: 1 дн." in block
+        assert "Окончание:" in block and "UTC" in block
+        assert "Голоса: за 3, против 0" in block
+        assert "эффект применён" in block
+        assert "Исполнитель: бот" in block
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_success_fallback_names_target_action_term_end_and_votes(
+        tmp_path):
+    """Even without the Writer the single result states every key fact."""
+    stack = _stack(tmp_path)
+    try:
+        _, result = await _publish_v60(stack)
+        await _finalize_with(stack, [(11, votes.OPTION_YES),
+                                     (12, votes.OPTION_YES),
+                                     (13, votes.OPTION_YES)])
+        assert stack.store.get(result.vote_id).state == votes.VOTE_EXECUTED
+        messages = _result_messages(stack)
+        assert len(messages) == 1
+        text = str(messages[0]["text"])
+        assert f"u5005 (#{TARGET})" in text
+        assert "Мут." in text
+        assert "1 дн." in text
+        assert "Окончание:" in text and "UTC" in text
+        assert "3 за, 0 против" in text
+        assert "Действие выполнено." in text
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_telegram_rejection_is_reported_as_not_applied_with_refund(
+        tmp_path):
+    """A passed vote is not an applied effect when Telegram refuses it."""
+    stack = _stack(tmp_path)
+    try:
+        from aiogram.exceptions import TelegramBadRequest
+
+        async def _reject_restrict(**_kwargs):
+            raise TelegramBadRequest(
+                None, "not enough rights to restrict members")
+
+        stack.bot.restrict_chat_member = _reject_restrict
+        order, result = await _publish_v60(stack)
+        await _finalize_with(stack, [(11, votes.OPTION_YES),
+                                     (12, votes.OPTION_YES),
+                                     (13, votes.OPTION_YES)])
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_FAILED
+        assert row.failure_reason == "bot_cannot_restrict"
+        assert stack.bot.restricted == []
+        messages = _result_messages(stack)
+        assert len(messages) == 1
+        text = str(messages[0]["text"])
+        assert "Голосование прошло: 3 за, 0 против" in text
+        assert f"u5005 (#{TARGET})" in text
+        assert "Мут." in text
+        assert "1 дн." in text
+        assert "Действие не применено." in text
+        assert "Действие применено." not in text
+        assert "Оплата возвращается." in text
+        assert stack.shop_store.outbox_entries()[0].requires_refund is True
+        assert stack.shop_store.get(order.order_id).financial_state \
+            is FinancialState.REFUND_PENDING
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_rejection_fallback_names_target_action_and_term(tmp_path):
+    """A lost vote must still state who/what/term, not just a bare result."""
+    stack = _stack(tmp_path)
+    try:
+        _, result = await _publish_v60(stack)
+        await _finalize_with(stack, [(11, votes.OPTION_YES),
+                                     (12, votes.OPTION_NO),
+                                     (13, votes.OPTION_NO)])
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_REJECTED
+        text = str(_result_messages(stack)[0]["text"])
+        assert "Голосование не прошло: 1 за, 2 против" in text
+        assert f"u5005 (#{TARGET})" in text
+        assert "Мут." in text
+        assert "1 дн." in text
+        assert "Действие не выполнено." in text
+        assert "Оплата возвращается." in text
+    finally:
+        _close(stack)
+
+
+def test_reverse_and_indefinite_terms_have_honest_end_semantics(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        indefinite = stack.lifecycle._facts_text({
+            "kind": "moderation", "outcome": "approved", "tallied": True,
+            "yes": 2, "no": 0, "action_label": "Бессрочный бан",
+            "capability": "ban", "indefinite": True, "term_kind": "indefinite",
+            "effect_state": "applied", "refund_state": "not_applicable",
+        })
+        assert "Бессрочный бан" in indefinite
+        assert "Срок: бессрочно" in indefinite
+        assert "срок окончания не установлен" in indefinite
+
+        unmute = stack.lifecycle._facts_text({
+            "kind": "moderation", "outcome": "approved", "tallied": True,
+            "yes": 2, "no": 0, "action_label": "Снятие мута",
+            "capability": "unmute", "term_kind": "none",
+            "effect_state": "applied", "refund_state": "not_applicable",
+        })
+        assert "Снятие мута" in unmute
+        assert "Срок: не применяется" in unmute
+
+        unban = stack.lifecycle._facts_text({
+            "kind": "moderation", "outcome": "approved", "tallied": True,
+            "yes": 2, "no": 0, "action_label": "Разбан",
+            "capability": "unban", "term_kind": "none",
+            "effect_state": "applied", "refund_state": "not_applicable",
+        })
+        assert "Разбан" in unban
+        assert "Срок: не применяется" in unban
+
+        finite_ban = stack.lifecycle._facts_text({
+            "kind": "moderation", "outcome": "approved", "tallied": True,
+            "yes": 2, "no": 0, "action_label": "Временный бан",
+            "capability": "ban", "term_kind": "finite", "duration": 3600,
+            "effect_until": CLOCK["now"] + 3600, "now": CLOCK["now"],
+            "effect_state": "applied", "refund_state": "not_applicable",
+        })
+        assert "Временный бан" in finite_ban
+        assert "Срок: 1 ч" in finite_ban
+        assert "Окончание:" in finite_ban and "UTC" in finite_ban
+    finally:
+        _close(stack)
+
+
+def test_periodic_execution_is_scheduled_not_reported_as_applied(tmp_path):
+    """A created periodic obligation is not an already-applied restriction."""
+    stack = _stack(tmp_path)
+    try:
+        vote = votes.VoteRecord(
+            vote_id="periodic-1", kind=votes.KIND_MODERATION,
+            order_id="o1", grant_id="g1", chat_id=CHAT, scope_key=f"chat:{CHAT}",
+            buyer_user_id=BUYER, revision=1, state=votes.VOTE_EXECUTED,
+            intent={"capability": "mute", "duration_seconds": 7200,
+                    "schedule": {"kind": "interval", "every": 3600}},
+            result={"approved": True, "yes": 3, "no": 0,
+                    "effect_state": "scheduled", "effect_periodic": True,
+                    "effect_term_seconds": 7200},
+            execution_ref="directive:md1")
+        assert stack.lifecycle._effect_state(vote) == "scheduled"
+        text = stack.lifecycle._facts_text({
+            "kind": "moderation", "vote_state": votes.VOTE_EXECUTED,
+            "outcome": "approved", "tallied": True, "yes": 3, "no": 0,
+            "action_label": "Мут", "capability": "mute",
+            "effect_state": stack.lifecycle._effect_state(vote),
+            "periodicity": "каждые 1 ч", "term_kind": "finite",
+            "duration": 7200, "refund_state": "not_applicable",
+        })
+        assert "Статус: принято; действие запланировано по расписанию" in text
+        assert "эффект запланирован по расписанию" in text
+        assert "эффект применён" not in text
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_result_renders_writer_markup_as_telegram_html(tmp_path):
+    """Key facts can be visually highlighted with Telegram formatting."""
+    writer = FakeWriter("**Мут** LightWorker на 1 ч.")
+    stack = _stack(tmp_path, writer=writer)
+    try:
+        _, result = await _publish_v60(stack)
+        await _finalize_with(stack, [(11, votes.OPTION_YES),
+                                     (12, votes.OPTION_YES),
+                                     (13, votes.OPTION_YES)])
+        assert stack.store.get(result.vote_id).state == votes.VOTE_EXECUTED
+        message = _result_messages(stack)[0]
+        assert message["parse_mode"] == "HTML"
+        assert "<b>Мут</b>" in message["text"]
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
 async def test_result_is_not_duplicated_on_replay_or_restart(tmp_path):
     writer = FakeWriter()
     stack = _stack(tmp_path, writer=writer)

@@ -183,6 +183,9 @@ class OrdersAdapter:
     def mark_delivered(self, *args, **kwargs):
         return self.orders.mark_delivered(*args, **kwargs)
 
+    def mark_refund_attention(self, *args, **kwargs):
+        return self.orders.mark_refund_attention(*args, **kwargs)
+
     def cancel(self, *args, **kwargs):
         return self.orders.cancel(*args, **kwargs)
 
@@ -668,6 +671,33 @@ async def test_periodic_moderation_uses_existing_directive_runner(stack):
         actor_source="shop_panel", reason="admin_stop") is True
     assert await stack.lifecycle.standing_rule_live(
         order_id=vote.order_id) is False
+
+@pytest.mark.asyncio
+async def test_periodic_schedule_failure_is_publicly_truthful(
+        stack, monkeypatch):
+    """A directive-create failure is never announced as scheduled."""
+    async def _fail_create(db, **kwargs):
+        return SimpleNamespace(ok=False, reason_code="store_error",
+                               directive=None)
+
+    monkeypatch.setattr(md, "create_directive", _fail_create)
+    stack.bot.seed_member()
+    _, vote = await _make_vote(
+        stack, vote_id="periodic-fail", capability="mute",
+        duration=2 * DAY, schedule={"kind": "interval", "every": DAY},
+        effect_duration_seconds=8 * HOUR, paid=True)
+    assert await stack.lifecycle._apply_moderation(
+        vote, {"approved": True, "yes": 3, "no": 0}, NOW) is True
+    fresh = stack.vote_store.get(vote.vote_id)
+    assert fresh.result["effect_state"] == "failed"
+    texts = [c[1]["text"] for c in stack.bot.calls if c[0] == "send"]
+    assert texts
+    text = texts[-1]
+    assert "Периодическое действие не удалось запланировать" in text
+    assert "запланировано" not in text
+    assert stack.store.get(vote.order_id).financial_state \
+        is FinancialState.REFUND_ATTENTION
+
 
 @pytest.mark.asyncio
 async def test_idle_expiry_is_observed_and_does_not_reapply(stack):
