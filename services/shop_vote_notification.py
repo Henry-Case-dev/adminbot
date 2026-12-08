@@ -829,12 +829,36 @@ class ShopVoteNotificationCoordinator:
             self._store.begin_notification_dispatch, vote_id,
             token=dispatch_token, now=moment,
             lease_seconds=DISPATCH_LEASE_SECONDS)
-        if not began:
-            # Finalization committed before this dispatch began, or another
-            # dispatcher owns the boundary: no transport call is allowed.
+        if began != shop_votes.DISPATCH_OK:
+            if began == shop_votes.DISPATCH_BUSY:
+                # Another dispatch for the same still-open vote holds a fresh
+                # lease (e.g. a crash/restart mid-send).  This is not a reason
+                # to drop the remaining chunks: release the claimed row back to
+                # pending and retry after the dispatch lease.  The crashed row
+                # is resolved by the existing stale-outbox path.
+                state = await asyncio.to_thread(
+                    self._store.notification_dispatch_state, vote_id)
+                started_at = int(state.get("started_at") or 0)
+                lease = int(state.get("lease_seconds")
+                            or DISPATCH_LEASE_SECONDS)
+                not_before = max(int(moment), started_at + lease)
+                deferred = await asyncio.to_thread(
+                    self._store.retry_notification, vote_id, step,
+                    chunk_index, next_attempt_at=not_before,
+                    error="dispatch_busy")
+                if deferred:
+                    await asyncio.to_thread(
+                        self._store.record_event, vote_id,
+                        "rich_notification_dispatch_busy", actor="system",
+                        detail=f"chunk={chunk_index} retry_at={not_before}")
+                    return "retry"
+                return "cancelled"
+            reason = (shop_votes.DISPATCH_NOT_OPEN
+                      if began == shop_votes.DISPATCH_NOT_OPEN
+                      else "plan_not_complete")
             await asyncio.to_thread(
                 self._store.cancel_notification_row, vote_id, step,
-                chunk_index, reason="dispatch_refused")
+                chunk_index, reason=reason)
             return "cancelled"
         try:
             from aiogram.types import (InputRichMessage, ReplyParameters)

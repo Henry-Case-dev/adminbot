@@ -411,6 +411,16 @@ class NotificationPlanFenced(RuntimeError):
     """The caller no longer owns the single notification-plan claim."""
 
 
+#: Typed result of the dispatch-boundary CAS.  A busy refusal (another
+#: in-flight call for the same open vote) is retryable; a not-open refusal is
+#: terminal for the notification.
+DISPATCH_OK = "ok"
+DISPATCH_NOT_OPEN = "not_open"
+DISPATCH_BUSY = "busy"
+DISPATCH_NO_PLAN = "no_plan"
+DISPATCH_MISSING = "missing"
+
+
 def timer_action_of(capability: Any) -> str:
     """Map an existing moderation capability to its canonical timer key."""
     value = str(capability or "").strip().lower()
@@ -2560,11 +2570,20 @@ class ShopVoteStore:
 
     def begin_notification_dispatch(
             self, vote_id: str, *, token: str, now: int,
-            lease_seconds: int = 120) -> bool:
+            lease_seconds: int = 120) -> str:
         """Claim the right to make one transport call for an open vote.
 
+        Returns a typed boundary result:
+
+        * ``ok`` — this caller owns the next transport call;
+        * ``busy`` — another dispatch for the same still-open vote holds a
+          fresh lease; the caller must release its outbox claim back to
+          ``pending`` and retry after the lease, never cancel the chunk;
+        * ``not_open`` — finalization/cancel won; no transport may start;
+        * ``no_plan``/``missing`` — no complete plan or no vote row.
+
         This CAS is the dispatch boundary: the finalizer transitions
-        ``open -> finalizing`` and then waits for this row to be resolved.  If
+        ``open -> finalizing`` and then waits for this dispatch to resolve.  If
         finalization commits first, this method refuses, so no new transport
         call can begin after the terminal transition.  A crashed dispatch is
         re-claimable only after its lease; the vote state must still be open.
@@ -2573,15 +2592,17 @@ class ShopVoteStore:
             row = self._conn.execute(
                 f"SELECT state, notification_json FROM {SHOP_VOTES_TABLE} "
                 "WHERE vote_id=?", (str(vote_id),)).fetchone()
-            if row is None or str(row["state"]) != VOTE_OPEN:
-                return False
+            if row is None:
+                return DISPATCH_MISSING
+            if str(row["state"]) != VOTE_OPEN:
+                return DISPATCH_NOT_OPEN
             current = _loads(row["notification_json"], {})
             if not isinstance(current, dict):
                 current = {}
             claim = current.get("plan_claim")
             if (not isinstance(claim, dict)
                     or str(claim.get("state") or "") != "done"):
-                return False
+                return DISPATCH_NO_PLAN
             dispatch = current.get("dispatch")
             if not isinstance(dispatch, dict):
                 dispatch = {}
@@ -2590,7 +2611,7 @@ class ShopVoteStore:
             previous_lease = _as_int(dispatch.get("lease_seconds")) or int(
                 lease_seconds)
             if state == "in_flight" and started_at + previous_lease > int(now):
-                return False
+                return DISPATCH_BUSY
             generation = int(dispatch.get("generation") or 0) + 1
             current["dispatch"] = {
                 "state": "in_flight", "token": str(token),
@@ -2601,7 +2622,9 @@ class ShopVoteStore:
                 f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=?, "
                 "updated_at=? WHERE vote_id=? AND state=?",
                 (_json(current), self._now(), str(vote_id), VOTE_OPEN))
-            return int(cursor.rowcount or 0) > 0
+            if int(cursor.rowcount or 0) <= 0:
+                return DISPATCH_NOT_OPEN
+            return DISPATCH_OK
 
     def resolve_notification_dispatch(
             self, vote_id: str, *, token: str, step: str, chunk_index: int,
@@ -3049,6 +3072,8 @@ __all__ = [
     "NOTIFICATION_MODE_PIN_AND_MENTIONS", "NOTIFICATION_MODE_PIN_ONLY",
     "DEFAULT_NOTIFICATION_MODE", "normalize_notification_mode",
     "notification_mode_from_values",
+    "DISPATCH_OK", "DISPATCH_NOT_OPEN", "DISPATCH_BUSY",
+    "DISPATCH_NO_PLAN", "DISPATCH_MISSING", "NotificationPlanFenced",
     "PUBLISHED_STATES", "RULE_ACTIVE", "RULE_CANCELLED", "RULE_COMPLETED",
     "RULE_FAILED", "SESSION_CANCELLED", "SESSION_COLLECTING", "SESSION_EXPIRED",
     "SESSION_PREVIEW", "SESSION_PURCHASED", "SHOP_CHECKOUT_SESSIONS_TABLE",

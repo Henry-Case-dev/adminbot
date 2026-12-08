@@ -278,3 +278,35 @@ failed `late_after_terminal`, no second send).  Both fail on `d821f920`
 Re-run: rich suite 31 passed; affected vote/web/param/moderation/store batch
 351 passed; Playwright UI matrix PASS; `py_compile`, `git diff --check` clean.
 Live Telegram/push and independent Browser Use remain Reviewer-stage.
+
+## Rev52 busy-refusal fix (remaining chunks)
+
+Independent probe found one more defect: `_deliver` treated every
+`begin_notification_dispatch()` refusal as terminal and cancelled the claimed
+row.  A valid in-flight lease for the **same open vote** (crash/restart
+mid-send) therefore cancelled the next pending chunk; remaining chunks were
+never delivered.
+
+Fix:
+
+* `begin_notification_dispatch` now returns a typed result:
+  `ok` / `busy` / `not_open` / `no_plan` / `missing`.
+* `_deliver` cancels only `not_open` (or missing/incomplete plan).
+* On `busy` with the vote still open, the claimed row is returned to
+  `pending` through the existing `retry_notification` method with
+  `next_attempt_at >= dispatch.started_at + dispatch.lease_seconds`; no new
+  runtime/scheduler.  The existing stale-outbox path resolves the crashed
+  chunk as `delivery_unknown`; the deferred chunk is delivered once after the
+  lease.  No duplicate recipients/chunks and no cancellation of remaining
+  chunks.
+* Terminal behavior is unchanged: `not_open` still cancels; terminal
+  settle/late_unknown invariants are preserved.
+
+New regression:
+`test_busy_dispatch_keeps_remaining_chunk_pending_and_delivers_later` (crash
+mid-send + remaining pending chunk: first tick does not cancel; later exactly
+one delivery of the remaining chunk; crashed chunk becomes failed
+`delivery_unknown`; vote stays open) and
+`test_not_open_dispatch_refusal_still_cancels_chunk` (terminal refusal still
+cancels, no transport).  Both fail on `cee1ad57` (RED) and pass on rev52
+(GREEN).  Rich suite 33 passed; affected regression 353 passed; UI unchanged.

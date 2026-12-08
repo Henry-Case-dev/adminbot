@@ -831,6 +831,105 @@ async def test_finalization_timeout_marks_late_transport_unknown(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_busy_dispatch_keeps_remaining_chunk_pending_and_delivers_later(
+        tmp_path):
+    """A crashed in-flight chunk must not cancel the still-pending chunks."""
+    rows = [(1000 + i, f"u{1000 + i}", f"U{1000 + i}", False, "member", 1)
+            for i in range(1300)]
+    stack = await sim.build_stack(tmp_path,
+                                  notification_mode="pin_and_mentions",
+                                  member_count=len(rows))
+    try:
+        await _seed(stack, rows)
+        now = stack.clock["now"]
+        await stack.db.upsert_tg_chat_sync_state(
+            sim.DEFAULT_CHAT, telegram_count=len(rows), completeness="full",
+            last_sync_at=now, now=now)
+        order, vote = await _publish(stack, poll=3600)
+        planned = stack.vote_store.notification_rows(vote.vote_id)
+        assert len(planned) > 1, "test needs more than one technical chunk"
+        # Simulate a process crash after chunk0 was claimed and its dispatch
+        # began, before the transport outcome was recorded.
+        crashed = stack.vote_store.claim_notification(
+            int(now), delivery_kind="mention_batch",
+            coverage_marker="rich_v1")
+        assert crashed and int(crashed["chunk_index"]) == 0
+        began = stack.vote_store.begin_notification_dispatch(
+            vote.vote_id, token="crashed", now=int(now),
+            lease_seconds=notify.DISPATCH_LEASE_SECONDS)
+        assert began
+        # First tick: the next chunk sees a valid in-flight lease. It must be
+        # released to pending, never cancelled.
+        await stack.vote_worker.tick()
+        assert stack.session.rich_messages == []
+        after_first = stack.vote_store.notification_rows(vote.vote_id)
+        pending = [row for row in after_first
+                   if int(row["chunk_index"]) == 1]
+        assert pending and pending[0]["state"] == "pending"
+        assert int(pending[0]["next_attempt_at"] or 0) >= (
+            int(now) + notify.DISPATCH_LEASE_SECONDS)
+        assert not any(row["state"] == "cancelled" for row in after_first)
+        # After the lease, exactly the remaining chunk is delivered once.
+        stack.advance(notify.DISPATCH_LEASE_SECONDS + 1)
+        await stack.vote_worker.tick()
+        assert len(stack.session.rich_messages) == 1
+        delivered_ids = [
+            int(value.split('"')[0])
+            for value in stack.session.rich_messages[0]["html"].split(
+                'tg://user?id=')[1:]]
+        assert len(delivered_ids) == len(set(delivered_ids))
+        # The crashed chunk is resolved by the existing stale path as unknown,
+        # never retried or duplicated.
+        stack.advance(notify.CLAIM_STALE_SECONDS + 1)
+        await stack.vote_worker.tick()
+        final_rows = stack.vote_store.notification_rows(vote.vote_id)
+        crashed_rows = [row for row in final_rows
+                        if int(row["chunk_index"]) == 0]
+        assert crashed_rows and crashed_rows[0]["state"] == "failed"
+        assert crashed_rows[0]["last_error"] == "delivery_unknown"
+        assert len(stack.session.rich_messages) == 1
+        assert stack.vote_store.get(vote.vote_id).state == votes.VOTE_OPEN
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_not_open_dispatch_refusal_still_cancels_chunk(tmp_path):
+    """A terminal transition between the read and begin still cancels the row."""
+    stack = await sim.build_stack(tmp_path,
+                                  notification_mode="pin_and_mentions")
+    try:
+        await _seed(stack, [(11, "alice", "Alice", False, "member", 1)])
+        now = stack.clock["now"]
+        await stack.db.upsert_tg_chat_sync_state(
+            sim.DEFAULT_CHAT, telegram_count=1, completeness="full",
+            last_sync_at=now, now=now)
+        order, vote = await _publish(stack)
+        row = stack.vote_store.notification_rows(vote.vote_id)[0]
+        payload = json.loads(row["coverage_json"])
+        original_begin = stack.vote_store.begin_notification_dispatch
+
+        def _begin_then_closed(vote_id, *, token, now, lease_seconds):
+            # Deterministic race: the vote transitions after _deliver's initial
+            # read but before the dispatch CAS.
+            stack.vote_store.transition(
+                vote_id, expected=(votes.VOTE_OPEN,),
+                state=votes.VOTE_FINALIZING)
+            return original_begin(vote_id, token=token, now=now,
+                                  lease_seconds=lease_seconds)
+
+        stack.vote_store.begin_notification_dispatch = _begin_then_closed
+        outcome = await stack.notifier._deliver(row, payload, int(now))
+        assert outcome == "cancelled"
+        fresh = stack.vote_store.notification_rows(vote.vote_id)[0]
+        assert fresh["state"] == "cancelled"
+        assert fresh["last_error"] == "not_open"
+        assert stack.session.rich_messages == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
 async def test_roster_read_failure_releases_plan_for_retry(tmp_path):
     """A transient registry failure never seals an empty, permanent plan."""
     stack = await sim.build_stack(tmp_path,
