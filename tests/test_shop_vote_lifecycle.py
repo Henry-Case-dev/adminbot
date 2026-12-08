@@ -106,6 +106,10 @@ class FakeVoteBot:
     async def get_chat(self, chat_id):
         return SimpleNamespace(id=chat_id, type=self.chat_type)
 
+    async def get_chat_member_count(self, chat_id):
+        # A normal chat fact for the deterministic microgroup check.
+        return 5
+
     async def get_chat_member(self, chat_id, user_id):
         uid = int(user_id)
         if uid == BOT_ID:

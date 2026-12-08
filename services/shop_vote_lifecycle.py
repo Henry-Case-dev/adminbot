@@ -492,6 +492,15 @@ class ShopVoteLifecycle:
             notification_policy = dict(notification_policy or {})
         deterministic_contract = (
             fixation is not None and int(effective_quorum) <= 0)
+        if (deterministic_contract and mode == DECISION_POLL
+                and vote_policy().microgroup_owner_confirmation
+                and (decision is None
+                     or decision.participant_count is None)):
+            # Preview/confirm had a verified count and planned a poll, but the
+            # live basis for the microgroup rule is now unknown.  Do not create
+            # an ordinary poll; the effect fails through the existing refund
+            # path.  Legacy frozen rows keep their historical behavior.
+            return PublishResult(False, reason="chat_facts_unavailable")
         stored_intent = dict(intent)
         stored_intent["decision_mode"] = mode
         if not deterministic_contract:

@@ -21,6 +21,7 @@ from services import shop_vote_policy as policy
 from services import shop_votes as votes
 from services.shop_catalog import ProductKey
 from services.shop_moderation_intake import ShopModerationIntake
+from services.shop_orders import OrderStatus
 from tests.support import vote_simulation as sim
 
 CHAT = sim.DEFAULT_CHAT
@@ -97,9 +98,10 @@ async def _confirm_and_publish(stack, intake, preview):
     return confirmed, sim.latest_vote(stack, confirmed.order_id)
 
 
-async def _stack(tmp_path, *, members=None, member_count: int = 8):
+async def _stack(tmp_path, *, members=None, member_count: int = 8,
+                 price: int = 0):
     return await sim.build_stack(
-        tmp_path, price=0, member_count=member_count,
+        tmp_path, price=price, member_count=member_count,
         members=members or _members(11, 12, 13, 14), owner_id=OWNER)
 
 
@@ -537,5 +539,117 @@ async def test_new_vote_drops_legacy_quorum_payload_only_for_new_rows(
         assert legacy_vote.intent["configured_quorum"] == 3
         assert legacy_vote.intent["quorum_source"] == "policy"
         assert "eligible_voters" in legacy_vote.intent
+    finally:
+        await stack.close()
+
+
+# ── rev125: preview→confirm/publish chat-facts race ────────────────────────
+@pytest.mark.asyncio
+async def test_confirm_refuses_unknown_count_after_a_known_poll_preview(
+        tmp_path):
+    stack = await _stack(tmp_path, member_count=4, members=_members(11))
+    try:
+        intake = _intake_with_llm(stack)
+        preview = await _describe_moderation(intake)
+        assert preview.status == "preview"
+        assert preview.preview["decision_mode"] == "poll"
+
+        original = stack.session.make_request
+
+        async def unavailable_count(bot, method, timeout=None):
+            if type(method).__name__ == "GetChatMemberCount":
+                raise RuntimeError("count unavailable")
+            return await original(bot, method, timeout=timeout)
+
+        stack.session.make_request = unavailable_count
+        confirmed = await intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert confirmed.status == "unavailable"
+        assert confirmed.reason == "chat_facts_unavailable"
+        assert confirmed.retryable is True
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.session.invoices == []
+        assert not stack.session.polls
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_confirm_refuses_when_count_shrinks_into_microgroup(tmp_path):
+    stack = await _stack(tmp_path, member_count=4, members=_members(11))
+    try:
+        intake = _intake_with_llm(stack)
+        preview = await _describe_moderation(intake)
+        assert preview.status == "preview"
+        assert preview.preview["decision_mode"] == "poll"
+
+        stack.session.member_count = 3
+        confirmed = await intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert confirmed.status == "unavailable"
+        assert confirmed.reason == "preview_changed"
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.session.invoices == []
+        assert not stack.session.polls
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_publish_refuses_unknown_count_before_poll_and_refunds(
+        tmp_path):
+    stack = await _stack(tmp_path, member_count=4, members=_members(11),
+                         price=75)
+    try:
+        _plan_obj, document, reason = await _plan(stack)
+        assert reason == ""
+        order = await sim.purchase(
+            stack, ProductKey.MODERATION, price=75, duration_seconds=600,
+            target=sim.moderation_target(duration_seconds=600),
+            vote_policy=document)
+        original = stack.session.make_request
+
+        async def unavailable_count(bot, method, timeout=None):
+            if type(method).__name__ == "GetChatMemberCount":
+                raise RuntimeError("count unavailable")
+            return await original(bot, method, timeout=timeout)
+
+        stack.session.make_request = unavailable_count
+        results = await stack.run_shop_worker()
+        assert results
+        assert not any(result.status == "completed" for result in results)
+        assert not stack.session.polls
+        failed = stack.orders.store.get(order.order_id)
+        assert failed.status in (OrderStatus.FAILED, OrderStatus.REFUNDED)
+        assert sim.outbox_refunds(stack)
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_new_personality_control_has_no_quorum_text(tmp_path):
+    stack = await _stack(tmp_path, member_count=6, members=_members(11))
+    try:
+        document = conditions.build_deterministic_document(
+            capability="personality_change", duration_seconds=3600,
+            cadence=1, target_scope="chat", target_user_id=None,
+            initiator_user_id=BUYER, revision=1,
+            decision_mode=policy.DECISION_POLL,
+            poll_duration_seconds=600)
+        order = await sim.purchase(
+            stack, ProductKey.PERSONALITY_VOTE, price=0,
+            duration_seconds=3600,
+            target=sim.personality_target(text="Новая спокойная личность"),
+            vote_policy=document)
+        await sim.publish_via_worker(stack)
+        sim.latest_vote(stack, order.order_id)
+        controls = [str(m.get("text") or "") for m in stack.session.messages
+                    if "Предложение новой личности" in str(m.get("text") or "")]
+        assert controls
+        for text in controls:
+            assert "кворум" not in text.lower()
+            assert "строгое большинство" in text.lower()
     finally:
         await stack.close()

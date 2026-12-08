@@ -2652,15 +2652,36 @@ class ShopModerationIntake:
         if isinstance(frozen, Mapping) and frozen:
             bound_limits = conditions.limits_from_policy(frozen)
             class_key = str(bound_limits.get("class_key") or "")
+            scoped_policy = await self._policy(int(chat_id))
+            microgroup_enabled = bool(
+                scoped_policy.microgroup_owner_confirmation)
+            facts = None
             try:
                 facts = await moderation.inspect_chat_decision(
                     getattr(self._service, "bot", None) or _NullBot(),
                     chat_id=int(chat_id), initiator_user_id=int(user_id))
+            except Exception:      # noqa: BLE001 — no proof = honest refusal
+                if microgroup_enabled:
+                    return IntakeOutcome(
+                        STATUS_UNAVAILABLE, session_id=session_id,
+                        text=_VOTE_REASON_TEXT["chat_facts_unavailable"],
+                        reason="chat_facts_unavailable", retryable=True)
+            if facts is not None:
+                mode = conditions.lifecycle_decision_mode(
+                    bound_limits.get("decision_mode"))
+                if (facts.participant_count is None and (
+                        microgroup_enabled
+                        or mode == votes.DECISION_OWNER_CONFIRMATION)):
+                    # Preview→confirm race: preview had a verified count, live
+                    # count is now unknown.  Never create an order/payment on
+                    # an unverified microgroup basis.
+                    return IntakeOutcome(
+                        STATUS_UNAVAILABLE, session_id=session_id,
+                        text=_VOTE_REASON_TEXT["chat_facts_unavailable"],
+                        reason="chat_facts_unavailable", retryable=True)
                 # Owner contract: NEW votes have no quorum; the frozen
                 # quorum=0 must not look like a "composition changed" event.
                 required = 0
-                mode = conditions.lifecycle_decision_mode(
-                    bound_limits.get("decision_mode"))
                 if mode == votes.DECISION_POLL:
                     # Last pre-payment boundary: the bot's real right to pin
                     # and publish the poll may have changed since preview.
@@ -2685,8 +2706,8 @@ class ShopModerationIntake:
                         bound_limits.get("quorum") or 0):
                     changed = True
                 if mode == votes.DECISION_OWNER_CONFIRMATION and (
-                        facts.participant_count is None
-                        or facts.participant_count > 3):
+                        facts.participant_count is not None
+                        and facts.participant_count > 3):
                     changed = True
                 if mode == votes.DECISION_OWNER_DIRECT and (
                         not facts.initiator_is_owner):
@@ -2694,7 +2715,7 @@ class ShopModerationIntake:
                 if mode == votes.DECISION_POLL and facts.participant_count \
                         is not None and facts.participant_count <= 3:
                     changed = True
-            except Exception:      # noqa: BLE001 — no proof = re-confirm
+            else:
                 changed = True
             if changed:
                 return IntakeOutcome(
