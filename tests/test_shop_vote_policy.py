@@ -532,67 +532,7 @@ def test_plan_rejects_floats_and_bools_for_integers():
     assert policy.REASON_PLANNER_INVALID in codes(result)
 
 
-# ── notifications / authority / conflicts / rationale ─────────────────────
-def test_notification_rules():
-    serious_none = validate(
-        plan_dict(policy.CLASS_SERIOUS, strategy=policy.NOTIFY_NONE),
-        make_input(capability="kick", duration_seconds=None))
-    assert policy.REASON_NOTIFICATION_BELOW_MIN in codes(serious_none)
-
-    serious_unavailable = validate(
-        plan_dict(policy.CLASS_SERIOUS),
-        make_input(capability="kick", duration_seconds=None),
-        notification=policy.NotificationSettings(known_members_available=False))
-    assert policy.REASON_NOTIFICATION_UNAVAILABLE in codes(serious_unavailable)
-
-    severe_mass_off = validate(
-        plan_dict(policy.CLASS_SEVERE),
-        make_input(capability="ban", duration_seconds=None),
-        notification=policy.NotificationSettings(allow_mass_mentions=False))
-    assert policy.REASON_NOTIFICATION_UNAVAILABLE in codes(severe_mass_off)
-
-    severe_fallback = validate(
-        plan_dict(policy.CLASS_SEVERE, strategy=policy.NOTIFY_KNOWN_MEMBERS),
-        make_input(capability="ban", duration_seconds=None),
-        notification=policy.NotificationSettings(allow_mass_mentions=False))
-    assert severe_fallback.ok, codes(severe_fallback)
-
-    severe_default = policy.class_defaults(
-        policy.CLASS_SEVERE, eligible_voters=50,
-        notification=policy.NotificationSettings(broad_chat_available=False))
-    assert severe_default is not None
-    assert severe_default.notification_strategy == policy.NOTIFY_KNOWN_MEMBERS
-
-    moderate_quiet = validate(
-        plan_dict(policy.CLASS_MODERATE, strategy=policy.NOTIFY_NONE),
-        make_input(capability="mute", duration_seconds=1800),
-        notification=policy.NotificationSettings(recently_active_available=False))
-    assert moderate_quiet.ok, codes(moderate_quiet)
-
-    moderate_pref = validate(
-        plan_dict(policy.CLASS_MODERATE, strategy=policy.NOTIFY_NONE),
-        make_input(capability="mute", duration_seconds=1800))
-    assert policy.REASON_NOTIFICATION_BELOW_MIN in codes(moderate_pref)
-
-    pin = plan_dict(policy.CLASS_SERIOUS)
-    pin["pin_important"] = True
-    assert policy.REASON_PIN_NOT_PERMITTED in codes(validate(
-        pin, make_input(capability="kick", duration_seconds=None),
-        notification=policy.NotificationSettings(allow_pin=False)))
-
-    reminder = plan_dict(policy.CLASS_MODERATE)
-    reminder["reminder_strategy"] = policy.REMINDER_ONCE
-    assert policy.REASON_REMINDER_NOT_ALLOWED in codes(validate(
-        reminder, make_input(capability="mute", duration_seconds=1800),
-        notification=policy.NotificationSettings(reminder_allowed=False)))
-
-    short_reminder = plan_dict(policy.CLASS_LIGHT)
-    short_reminder["reminder_strategy"] = policy.REMINDER_ONCE
-    assert policy.REASON_REMINDER_NOT_ALLOWED in codes(validate(
-        short_reminder, make_input(capability="delete_message",
-                                   duration_seconds=None)))
-
-
+# ── authority / conflicts / rationale ──────────────────────────────────────
 def test_pin_and_send_poll_rights_are_enforced():
     pin = plan_dict(policy.CLASS_SERIOUS)
     pin["pin_important"] = True
@@ -628,22 +568,6 @@ def test_unknown_bot_rights_are_recoverable_not_a_denial():
     assert policy.REASON_BOT_RIGHTS_UNAVAILABLE in codes(result)
     assert policy.REASON_BOT_RIGHTS_MISSING not in codes(result)
     assert policy.REASON_PIN_NOT_PERMITTED not in codes(result)
-
-
-def test_moderate_class_defaults_use_fallback_strategy():
-    known = policy.class_defaults(
-        policy.CLASS_MODERATE, eligible_voters=50, bounds=BOUNDS,
-        notification=policy.NotificationSettings(
-            recently_active_available=False, known_members_available=True))
-    assert known is not None
-    assert known.notification_strategy == policy.NOTIFY_KNOWN_MEMBERS
-
-    quiet = policy.class_defaults(
-        policy.CLASS_MODERATE, eligible_voters=50, bounds=BOUNDS,
-        notification=policy.NotificationSettings(
-            recently_active_available=False, known_members_available=False))
-    assert quiet is not None
-    assert quiet.notification_strategy == policy.NOTIFY_NONE
 
 
 def test_target_rights_capability_and_effect():

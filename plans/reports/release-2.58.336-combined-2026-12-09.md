@@ -65,8 +65,57 @@ vs `services/database.py`, `services/participant_directory.py`,
   historical 6/11. The candidate removed the table but the old 2.58.297 pin
   still expected it; the test now asserts the true assembled schema.
 
+## rev8 review corrective — dead notification settings removed
+
+The combined review found the mass-mention removal incomplete: the adaptive
+notification-settings layer still read the hidden
+`shop.votes.notify.allow_mass_mentions` hot key, although it had no production
+caller (only `VotePolicyValidator.validate`, `class_defaults` and the unused
+adaptive builder used it). Removed entirely:
+
+- `services/shop_vote_policy.py`: `NotificationSettings`,
+  `_notification_settings()`, `_notification_issues()`,
+  `_default_notification_strategy()`, the unused `_fixed_legacy_plan()` and
+  `_fallback_mode()`, the `notification=` overrides on
+  `VotePolicyValidator`/`validate`/`class_defaults`, and the now-unused
+  `REASON_NOTIFICATION_BELOW_MIN`, `REASON_NOTIFICATION_UNAVAILABLE`,
+  `REASON_REMINDER_NOT_ALLOWED` protocol values.
+- `class_defaults()` still builds the same legacy `vote_plan/v1` shape but
+  fixes `notification_strategy="none"` (the native pin is the only delivery);
+  `parse_vote_plan()`, the `VotePlan` fields and
+  `conditions.notification_policy()` stay as legacy schema/frozen-document
+  compatibility for old rows, not as an active notification mechanism.  The
+  inert `ClassBounds.notification_minimum` field remains only as legacy
+  schema metadata; the validator no longer gates a vote on it.
+- `services/shop_config_migrations.py`: the dead
+  `shop.votes.notify.allow_mass_mentions` key is removed from the migration
+  fingerprint/snapshot. The remaining `shop.votes.notify.*` entries stay in
+  that historical commercial snapshot (they are not live settings; they were
+  already dead before this release). Removing the key changes
+  `compute_source_fingerprint()`; a future rerun of the one-time pricing
+  migration must use a fingerprint computed from the current key set
+  (fail-closed by design).
+- `web/api/shop.py`: removed the unused `_is_owner()` helper and its now-unused
+  `settings` import.
+- `services/shop_vote_lifecycle.py`: removed the unreachable
+  `notification_undelivered` fallback and its user-facing lead (no producer).
+- Legacy `shop_votes.notification_json` / `notified_at` / `reminded_at`
+  columns are kept in the schema so existing databases still upgrade, but the
+  runtime no longer reads or writes them: `VoteRecord` and `_VOTE_COLUMNS`
+  dropped the three fields and the INSERT lets the database defaults apply.
+  A new row therefore keeps `'{}'` / `NULL` / `NULL`; the retired
+  `shop_vote_notifications` table is likewise untouched and unread.
+- Tests: the dead `test_notification_rules` and
+  `test_moderate_class_defaults_use_fallback_strategy` were removed; the
+  native-notification test now asserts the legacy columns keep their defaults
+  and that the removed layer/hot key/migration key are actually absent.
+  `test_shop_vote_lifecycle_adaptive` asserts the same legacy-column defaults.
+
 ## Version and audit pins (2.58.336)
 
+- Corrective commit: the commit containing this report (child of
+  `febf7dce5`). `APP_VERSION` stays **2.58.336** — this rev8 pass removes the
+  dead notification layer only and does not bump the release.
 - `config/settings.py` — `APP_VERSION = "2.58.336"` with a release note; 2.58.335
   demoted to `Prior:`.
 - `tests/test_moderation_interaction_live_220.py` — live rev header bumped to
@@ -92,7 +141,8 @@ settings reset, no result/state/pin-mutation work (that is 2.58.337).
 
 ## Checks and results
 
-- `pytest -q tests/test_shop*.py` — **1466 passed**.
+- `pytest -q tests/test_shop*.py` — **1464 passed** (two dead notification
+  tests removed; the rest of the suite is unchanged).
 - Focused combined group (`test_mtproto_identity_01`, cancel history/race,
   `test_moderation_interaction_live_220`, electorate removal,
   `test_param_catalog`, `test_release_manifest`, `test_q07_field_stats`,
@@ -101,7 +151,7 @@ settings reset, no result/state/pin-mutation work (that is 2.58.337).
   `test_shop_vote_lifecycle_adaptive`) — **304 passed**.
 - `pytest -q tests/test_evol018_prompt_audit.py` — **12 passed** (390-file pin).
 - `python -m tests.routes_contract --check` — OK (routes.py + shop.py fixtures).
-- `py_compile` of all 24 changed Python modules — OK.
+- `py_compile` of the 8 changed Python modules — OK (24 changed vs `79d2f960`).
 - `node --check web/app.js` — OK.
 - `git diff --check` — OK.
 

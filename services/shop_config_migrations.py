@@ -90,7 +90,6 @@ _PRICE_KEYS: tuple[str, ...] = tuple(
     "shop.votes.adaptive_quorum",
     "shop.votes.microgroup_owner_confirmation",
     "shop.votes.notify.enabled",
-    "shop.votes.notify.allow_mass_mentions",
     "shop.votes.notify.allow_pin",
     "shop.votes.notify.require_minimum",
     "shop.votes.notify.reminder_allowed",

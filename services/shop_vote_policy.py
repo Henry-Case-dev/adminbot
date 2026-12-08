@@ -9,8 +9,8 @@ timer resolver, so no ``shop.vote_policy`` prompt is active.
 * **Code owns the decision.** ``VotePolicyValidator`` derives the consequence
   class from capability + effect, computes the size-aware quorum with exact
   integer arithmetic, checks the electorate/roster gates, class bounds,
-  threshold strength, notification minimum, authority facts, conflicts,
-  small-chat mode and the disabled early completion.
+  threshold strength, authority facts, conflicts, small-chat mode and the
+  disabled early completion.
 * **No lexical rules.** Nothing here looks at user wording. The only inputs
   are typed fields: capability ids, integer durations, structured roster
   facts, capability classes and owner settings. A new phrasing must not need a
@@ -69,7 +69,6 @@ NOTIFY_BROAD_CHAT = "broad_chat"
 NOTIFICATION_STRATEGIES = (
     NOTIFY_NONE, NOTIFY_RECENTLY_ACTIVE, NOTIFY_KNOWN_MEMBERS,
     NOTIFY_BROAD_CHAT)
-_NOTIFY_RANK = {name: rank for rank, name in enumerate(NOTIFICATION_STRATEGIES)}
 
 REMINDER_NONE = "none"
 REMINDER_ONCE = "once_before_close"
@@ -110,10 +109,7 @@ REASON_MIN_OPEN_EXCEEDS_POLL = "min_open_exceeds_poll"
 REASON_EARLY_COMPLETION_UNPROVABLE = "early_completion_unprovable"
 REASON_VALIDITY_MISSING = "validity_missing_for_urgent"
 REASON_VALIDITY_SHORT = "validity_shorter_than_poll"
-REASON_NOTIFICATION_BELOW_MIN = "notification_below_minimum"
-REASON_NOTIFICATION_UNAVAILABLE = "notification_unavailable"
 REASON_PIN_NOT_PERMITTED = "pin_not_permitted"
-REASON_REMINDER_NOT_ALLOWED = "reminder_not_allowed"
 REASON_TARGET_NOT_IN_CHAT = "target_not_in_chat"
 REASON_BOT_RIGHTS_MISSING = "bot_rights_missing"
 REASON_BOT_RIGHTS_UNAVAILABLE = "bot_rights_unavailable"
@@ -144,10 +140,7 @@ _REPAIRABLE_ISSUES = frozenset({
     REASON_EARLY_COMPLETION_UNPROVABLE,
     REASON_VALIDITY_MISSING,
     REASON_VALIDITY_SHORT,
-    REASON_NOTIFICATION_BELOW_MIN,
-    REASON_NOTIFICATION_UNAVAILABLE,
     REASON_PIN_NOT_PERMITTED,
-    REASON_REMINDER_NOT_ALLOWED,
     REASON_RATIONALE_MISSING,
     REASON_PARAMETERS_CONTRADICT,
 })
@@ -182,13 +175,7 @@ _ISSUE_DETAILS = {
         "proposal validity is required for this class/urgency",
     REASON_VALIDITY_SHORT:
         "proposal validity is shorter than the poll duration",
-    REASON_NOTIFICATION_BELOW_MIN:
-        "notification strategy is below the class minimum",
-    REASON_NOTIFICATION_UNAVAILABLE:
-        "requested notification strategy is not available",
     REASON_PIN_NOT_PERMITTED: "pinning is not permitted",
-    REASON_REMINDER_NOT_ALLOWED:
-        "reminder is not allowed or the poll is too short for it",
     REASON_TARGET_NOT_IN_CHAT: "target is not a confirmed present member",
     REASON_BOT_RIGHTS_MISSING: "bot lacks a required capability",
     REASON_BOT_RIGHTS_UNAVAILABLE:
@@ -364,19 +351,6 @@ class PolicyValidation:
     @property
     def ok(self) -> bool:
         return self.plan is not None and not self.issues
-
-
-@dataclass(frozen=True)
-class NotificationSettings:
-    allow_mass_mentions: bool = True
-    allow_pin: bool = True
-    reminder_allowed: bool = True
-    reminder_min_poll_seconds: int = 600
-    require_minimum: bool = True
-    quiet_hours: str = ""
-    recently_active_available: bool = True
-    known_members_available: bool = True
-    broad_chat_available: bool = True
 
 
 @dataclass(frozen=True)
@@ -975,29 +949,6 @@ def _plan_settings() -> SmallChatSettings:
     )
 
 
-def _notification_settings() -> NotificationSettings:
-    min_poll, max_poll = _poll_limits()
-    return NotificationSettings(
-        allow_mass_mentions=_hot_bool(
-            "shop.votes.notify.allow_mass_mentions", True),
-        allow_pin=_hot_bool("shop.votes.notify.allow_pin", True),
-        reminder_allowed=_hot_bool(
-            "shop.votes.notify.reminder_allowed", True),
-        reminder_min_poll_seconds=_hot_int(
-            "shop.votes.notify.reminder_min_poll_seconds", 600,
-            min_poll, max_poll),
-        require_minimum=_hot_bool(
-            "shop.votes.notify.require_minimum", True),
-        quiet_hours=str(hot.get("shop.votes.notify.quiet_hours", "") or ""),
-    )
-
-
-def _fallback_mode() -> str:
-    value = str(hot.get("shop.votes.fallback_mode", "class_defaults") or "")
-    return value if value in ("class_defaults", "fixed_legacy", "refuse") \
-        else "class_defaults"
-
-
 def _finite_impact_total(effect: Mapping) -> int | None:
     """Accumulated finite impact from the server effect document.
 
@@ -1197,59 +1148,6 @@ def resolve_decision_mode(
     return DECISION_POLL
 
 
-def _notification_issues(
-    plan: VotePlan,
-    class_bounds: ClassBounds,
-    notification: NotificationSettings,
-) -> list[PolicyIssue]:
-    issues: list[PolicyIssue] = []
-    strategy = plan.notification_strategy
-    minimum = class_bounds.notification_minimum
-    minimum_rank = _NOTIFY_RANK.get(minimum, 0)
-    rank = _NOTIFY_RANK.get(strategy, 0)
-    if strategy == NOTIFY_BROAD_CHAT and (
-            not notification.allow_mass_mentions
-            or not notification.broad_chat_available):
-        issues.append(_issue(REASON_NOTIFICATION_UNAVAILABLE, "broad_chat"))
-    if plan.pin_important and not notification.allow_pin:
-        issues.append(_issue(REASON_PIN_NOT_PERMITTED, "pin_important"))
-    if plan.reminder_strategy != REMINDER_NONE:
-        if not notification.reminder_allowed:
-            issues.append(_issue(REASON_REMINDER_NOT_ALLOWED,
-                                 "reminder_allowed"))
-        elif plan.poll_duration_seconds < \
-                notification.reminder_min_poll_seconds:
-            issues.append(_issue(REASON_REMINDER_NOT_ALLOWED,
-                                 "reminder_min_poll_seconds"))
-
-    if class_bounds.key == CLASS_MODERATE:
-        # The moderate minimum is a preference, not a hard gate: a quiet/new
-        # chat may fall back to known_members or none with coverage_partial.
-        if notification.recently_active_available and rank < minimum_rank:
-            issues.append(_issue(REASON_NOTIFICATION_BELOW_MIN,
-                                 "recently_active"))
-        return issues
-    if class_bounds.key not in (CLASS_SERIOUS, CLASS_SEVERE):
-        return issues
-    effective_min = minimum_rank
-    if class_bounds.key == CLASS_SEVERE and (
-            not notification.allow_mass_mentions
-            or not notification.broad_chat_available):
-        # The contract's fallback for severe is known_members + target.
-        effective_min = _NOTIFY_RANK[NOTIFY_KNOWN_MEMBERS]
-    if effective_min and not notification.require_minimum:
-        # The owner explicitly disabled the hard minimum.
-        effective_min = 0
-    if effective_min and rank < effective_min:
-        issues.append(_issue(REASON_NOTIFICATION_BELOW_MIN, minimum))
-    if (effective_min >= _NOTIFY_RANK[NOTIFY_KNOWN_MEMBERS]
-            and rank >= _NOTIFY_RANK[NOTIFY_KNOWN_MEMBERS]
-            and not notification.known_members_available):
-        issues.append(_issue(REASON_NOTIFICATION_UNAVAILABLE,
-                             "known_members"))
-    return issues
-
-
 # ── validator ──────────────────────────────────────────────────────────────
 class VotePolicyValidator:
     """Deterministic policy validation; no model call happens here."""
@@ -1258,11 +1156,9 @@ class VotePolicyValidator:
         self,
         *,
         bounds: Mapping[str, ClassBounds] | None = None,
-        notification: NotificationSettings | None = None,
         small_chat: SmallChatSettings | None = None,
     ):
         self._bounds_override = bounds
-        self._notification_override = notification
         self._small_chat_override = small_chat
 
     def validate(
@@ -1273,7 +1169,6 @@ class VotePolicyValidator:
         decision_mode: str | None = None,
         resolved_effect: Mapping[str, Any] | None = None,
         now: int | None = None,
-        notification: NotificationSettings | None = None,
         small_chat: SmallChatSettings | None = None,
     ) -> PolicyValidation:
         if not isinstance(plan_input, Mapping):
@@ -1466,9 +1361,6 @@ class VotePolicyValidator:
         if _effect_mismatch(plan_input, resolved_effect):
             issues.append(_issue(REASON_EFFECT_MISMATCH, "resolved_effect"))
         issues.extend(_conflict_issues(plan_input, now=now))
-        notif = (notification or self._notification_override
-                 or _notification_settings())
-        issues.extend(_notification_issues(plan, class_bounds, notif))
 
         deduped: list[PolicyIssue] = []
         seen: set[tuple[str, str]] = set()
@@ -1510,33 +1402,21 @@ _CLASS_REVERSIBILITY = {
 }
 
 
-def _default_notification_strategy(
-    class_key: str,
-    class_bounds: ClassBounds,
-    notification: NotificationSettings,
-) -> str:
-    strategy = class_bounds.notification_minimum
-    if class_key == CLASS_SEVERE and (
-            not notification.allow_mass_mentions
-            or not notification.broad_chat_available):
-        return NOTIFY_KNOWN_MEMBERS
-    if (class_key == CLASS_MODERATE
-            and not notification.recently_active_available):
-        return (NOTIFY_KNOWN_MEMBERS if notification.known_members_available
-                else NOTIFY_NONE)
-    return strategy
-
-
 def class_defaults(
     class_key: str,
     *,
     eligible_voters: int | None,
     urgency: str = "normal",
     bounds: Mapping[str, ClassBounds] | None = None,
-    notification: NotificationSettings | None = None,
     rationale: str = "",
 ) -> VotePlan | None:
-    """The safe policy of a class (owner-editable), or ``None`` if unprovable."""
+    """The safe policy of a class (owner-editable), or ``None`` if unprovable.
+
+    The plan shape still carries the legacy ``notification_strategy`` /
+    ``pin_important`` / ``reminder_strategy`` keys for ``vote_plan/v1``
+    compatibility, but new votes never use a mass notification: the native
+    pin is the only delivery, so the strategy is fixed to ``none``.
+    """
     if class_key not in CONSEQUENCE_CLASSES:
         return None
     resolved = resolve_class_bounds(bounds=bounds)
@@ -1544,8 +1424,6 @@ def class_defaults(
     required = required_quorum(class_bounds, eligible_voters)
     if required is None:
         return None
-    notif = notification or _notification_settings()
-    strategy = _default_notification_strategy(class_key, class_bounds, notif)
     validity = (class_bounds.poll_default
                 if class_bounds.validity_required or urgency == "high"
                 else 0)
@@ -1561,68 +1439,13 @@ def class_defaults(
             class_bounds.approval_comparison),
         minimum_open_seconds=class_bounds.min_open,
         early_completion=False,
-        notification_strategy=strategy,
+        notification_strategy=NOTIFY_NONE,
         pin_important=False,
         reminder_strategy=REMINDER_NONE,
         proposal_validity_seconds=validity,
         rationale=rationale or (
             "Безопасные условия класса: кворум по размеру беседы, "
             "порог класса и штатное закрытие по сроку."),
-    )
-
-
-def _fixed_legacy_plan(
-    class_key: str,
-    *,
-    eligible_voters: int | None,
-    bounds: Mapping[str, ClassBounds] | None = None,
-    notification: NotificationSettings | None = None,
-    legacy_policy: Any | None = None,
-) -> VotePlan | None:
-    """Compatibility fallback: legacy fixed poll/quorum, class safety kept.
-
-    The legacy values are clamped to the class bounds and the resulting plan
-    still goes through the validator. For a large serious/severe chat the old
-    fixed quorum is insufficient and the fallback honestly refuses instead of
-    publishing a weaker decision.
-    """
-    from services.shop_votes import vote_policy
-
-    if class_key not in CONSEQUENCE_CLASSES:
-        return None
-    # The intake passes the chat-scoped policy; the global read remains only
-    # for legacy callers/tests that do not have a scope.
-    legacy = legacy_policy if legacy_policy is not None else vote_policy()
-    resolved = resolve_class_bounds(bounds=bounds)
-    class_bounds = resolved[class_key]
-    required = required_quorum(class_bounds, eligible_voters)
-    if required is None:
-        return None
-    poll = min(max(int(legacy.poll_seconds), class_bounds.poll_min),
-               class_bounds.poll_max)
-    quorum = max(int(legacy.quorum), required)
-    notif = notification or _notification_settings()
-    strategy = _default_notification_strategy(class_key, class_bounds, notif)
-    validity = (max(class_bounds.poll_default, poll)
-                if class_bounds.validity_required else 0)
-    return VotePlan(
-        urgency="normal",
-        impact=_CLASS_IMPACT[class_key],
-        reversibility=_CLASS_REVERSIBILITY[class_key],
-        poll_duration_seconds=poll,
-        quorum=quorum,
-        approval_threshold=ApprovalThreshold(
-            class_bounds.approval_numerator,
-            class_bounds.approval_denominator,
-            class_bounds.approval_comparison),
-        minimum_open_seconds=class_bounds.min_open,
-        early_completion=False,
-        notification_strategy=strategy,
-        pin_important=False,
-        reminder_strategy=REMINDER_NONE,
-        proposal_validity_seconds=validity,
-        rationale=("Резервные условия: прежний опрос при безопасном пороге "
-                   "класса и штатном закрытии по сроку."),
     )
 
 
@@ -1637,7 +1460,6 @@ __all__ = [
     "EARLY_COMPLETION_SUPPORTED",
     "NOTIFY_BROAD_CHAT", "NOTIFY_KNOWN_MEMBERS", "NOTIFY_NONE",
     "NOTIFY_RECENTLY_ACTIVE", "NOTIFICATION_STRATEGIES",
-    "NotificationSettings",
     "PolicyBoundsError", "PolicyIssue", "PolicyValidation",
     "REMINDER_NONE", "REMINDER_ONCE", "REMINDER_STRATEGIES",
     "REASON_ALREADY_RESTRICTED", "REASON_APPROVAL_WEAKER",
@@ -1647,12 +1469,11 @@ __all__ = [
     "REASON_EARLY_COMPLETION_UNPROVABLE", "REASON_EFFECT_MISMATCH",
     "REASON_ELECTORATE_UNVERIFIED", "REASON_INPUT_INVALID",
     "REASON_MIN_OPEN_BELOW_CLASS", "REASON_MIN_OPEN_EXCEEDS_POLL",
-    "REASON_NOTIFICATION_BELOW_MIN", "REASON_NOTIFICATION_UNAVAILABLE",
     "REASON_PARAMETERS_CONTRADICT", "REASON_PIN_NOT_PERMITTED",
     "REASON_PLANNER_INVALID", "REASON_POLL_TOO_LONG",
     "REASON_POLL_TOO_SHORT", "REASON_POLICY_BOUNDS_INVALID",
     "REASON_QUORUM_BELOW_REQUIRED", "REASON_QUORUM_UNREACHABLE",
-    "REASON_RATIONALE_MISSING", "REASON_REMINDER_NOT_ALLOWED",
+    "REASON_RATIONALE_MISSING",
     "REASON_SMALL_CHAT_MODE_INVALID", "REASON_TARGET_NOT_IN_CHAT",
     "REASON_THRESHOLD_INVALID", "REASON_THRESHOLD_UNSATISFIABLE",
     "REASON_UNPUBLISHABLE", "REASON_VALIDITY_MISSING",

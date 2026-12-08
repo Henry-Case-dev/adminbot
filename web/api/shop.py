@@ -34,7 +34,6 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from config.settings import settings
 from handlers.shop import get_shop_service
 from services import action_grants as grants
 from services import chat_access
@@ -409,21 +408,6 @@ def _is_global_admin(request: Request, user) -> bool:
     try:
         return bool(chat_access.is_admin_with_cache(int(user.id), cache))
     except Exception:      # noqa: BLE001 — RBAC unavailable = deny
-        return False
-
-
-def _is_owner(request: Request, user) -> bool:
-    """The explicitly configured owner identity (``settings.ADMIN_USER_ID``).
-
-    Global product *behaviour* (the vote notification mode) is an owner
-    decision, not a generic global-admin edit: an effective global-admin role
-    is not the owner.  Chat overrides keep using the existing shop-edit scope.
-    No second identity system is introduced — this is the same explicit owner
-    fallback the bot and other admin endpoints already use.
-    """
-    try:
-        return int(user.id) == int(settings.ADMIN_USER_ID)
-    except (TypeError, ValueError, AttributeError):
         return False
 
 

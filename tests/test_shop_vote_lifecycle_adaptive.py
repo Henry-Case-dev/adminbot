@@ -369,8 +369,14 @@ async def test_v60_publication_freezes_conditions_and_refuses_early_close(
         assert order.quote.terms["vote_policy_snapshot"]["policy_id"] == \
             document["policy_id"]
         # The retired adaptive notification fields are not part of the active
-        # contract; the native pin is the only notification.
-        assert vote.notification == {}
+        # contract; the native pin is the only notification.  The legacy
+        # columns remain for old databases but keep their defaults for a new
+        # row (nothing in the runtime writes or reads them).
+        conn = getattr(stack.db, "db", stack.db)
+        cursor = await conn.execute(
+            "SELECT notification_json, notified_at, reminded_at FROM "
+            "shop_votes WHERE vote_id=?", (vote.vote_id,))
+        assert tuple(await cursor.fetchone()) == ("{}", None, None)
         for uid in (11, 12, 13):
             await stack.cast(vote.vote_id, uid, votes.OPTION_YES)
         # Early close is refused even with quorum and majority.

@@ -1458,8 +1458,7 @@ class ShopVoteLifecycle:
             free = order.payment is None
             undecidable = reason in (
                 "incomplete_ballots", "membership_unverified",
-                "poll_unavailable", "poll_not_closed", "policy_unavailable",
-                "notification_undelivered")
+                "poll_unavailable", "poll_not_closed", "policy_unavailable")
             if undecidable:
                 # The service was not delivered and the outcome is not
                 # proven: system refund + attention, not "vote lost".
@@ -1468,10 +1467,7 @@ class ShopVoteLifecycle:
                     reason=f"vote_{reason}", attention=False)
                 order = _order_of(self._orders, vote.order_id) or order
                 tail = self._refund_phrase(order)
-                lead = ("Голосование остановлено: не удалось обеспечить "
-                        "обязательное уведомление участников."
-                        if reason == "notification_undelivered" else
-                        "Не удалось достоверно определить итог голосования.")
+                lead = "Не удалось достоверно определить итог голосования."
                 await self._announce(vote, f"{lead} {tail}")
                 return
             if vote.kind == KIND_MODERATION:

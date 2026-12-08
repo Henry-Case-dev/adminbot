@@ -116,8 +116,15 @@ async def test_publish_is_a_loud_pin_and_no_mass_mention(tmp_path):
             assert "tg://user" not in text
             assert "<blockquote" not in text
             assert "@alice" not in text and "@carol" not in text
-        # The retired mode/outbox is not frozen into a new vote.
-        assert vote.notification == {}
+        # The retired mode/outbox is not frozen into a new vote.  The legacy
+        # notification columns stay in the schema for old databases, but the
+        # native-pin runtime neither writes nor reads them: a new row keeps
+        # only their database defaults.
+        conn = getattr(stack.db, "db", stack.db)
+        cursor = await conn.execute(
+            "SELECT notification_json, notified_at, reminded_at FROM "
+            "shop_votes WHERE vote_id=?", (vote.vote_id,))
+        assert tuple(await cursor.fetchone()) == ("{}", None, None)
         assert "notification_mode" not in vote.intent
         assert "notification_mode_source" not in vote.intent
     finally:
@@ -201,8 +208,25 @@ async def test_cancel_unpins_only_its_own_poll(tmp_path):
 def test_retired_notification_surface_is_actually_gone():
     assert importlib.util.find_spec("services.shop_vote_notification") is None
     from services import param_catalog
+    from services import shop_config_migrations
     keys = {spec.pg_key for spec in param_catalog.REGISTRY.values()}
     assert "shop.votes.notification_mode" not in keys
+    assert "shop.votes.notify.allow_mass_mentions" not in keys
+    # The dead adaptive notification-settings layer and its hot key are gone;
+    # only the native pin remains.  Legacy vote_plan/v1 fields and frozen
+    # document readers stay for old rows.
+    assert not hasattr(policy, "NotificationSettings")
+    assert not hasattr(policy, "_notification_settings")
+    assert not hasattr(policy, "_notification_issues")
+    assert not hasattr(policy, "_default_notification_strategy")
+    assert "shop.votes.notify.allow_mass_mentions" not in \
+        shop_config_migrations._PRICE_KEYS
+    # Even the severe class default keeps the fixed native-pin contract: no
+    # adaptive mass-mention/known-members fallback is computed any more.
+    severe_default = policy.class_defaults(
+        policy.CLASS_SEVERE, eligible_voters=50)
+    assert severe_default is not None
+    assert severe_default.notification_strategy == policy.NOTIFY_NONE
     from web.api import shop as shop_api
     assert not hasattr(shop_api, "shop_admin_save_vote_notification_mode")
     assert not hasattr(shop_api, "_notification_mode_payload")

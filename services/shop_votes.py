@@ -793,9 +793,6 @@ class VoteRecord:
     failure_reason: str = ""
     baseline: Mapping[str, Any] = field(default_factory=dict)
     role_until: int | None = None
-    notification: Mapping[str, Any] = field(default_factory=dict)
-    notified_at: int | None = None
-    reminded_at: int | None = None
     pinned_message_id: int | None = None
     #: v60 adaptive fixation record (empty for explicitly legacy rows).
     policy: Mapping[str, Any] = field(default_factory=dict)
@@ -1110,9 +1107,9 @@ SHOP_VOTES_SCHEMA_DDL_ALL: tuple[str, ...] = (
 
 #: Additive columns on ``shop_votes`` (adaptive voting r5/r60).  SQLite has no
 #: ``ADD COLUMN IF NOT EXISTS``; the guard is ``PRAGMA table_info`` so repeated
-#: ``ensure_schema`` calls are safe.  Notification columns are owned by
-#: LP-VOTING-NOTIFY-01 and are included here so one idempotent seam owns the
-#: complete additive schema.
+#: ``ensure_schema`` calls are safe.  ``notification_json`` / ``notified_at`` /
+#: ``reminded_at`` are legacy LP-VOTING-NOTIFY-01 columns kept only so existing
+#: databases still upgrade; the native-pin runtime does not read or write them.
 SHOP_VOTES_ADDITIVE_COLUMNS: tuple[tuple[str, str], ...] = (
     ("notification_json", "TEXT NOT NULL DEFAULT '{}'"),
     ("notified_at", "INTEGER"),
@@ -1170,9 +1167,8 @@ _VOTE_COLUMNS = (
     "revision, state, intent_json, question, description, proposal_text, "
     "poll_id, message_id, control_message_id, closes_at, created_at, "
     "updated_at, result_json, execution_ref, failure_reason, baseline_json, "
-    "role_until, notification_json, notified_at, reminded_at, "
-    "pinned_message_id, policy_json, policy_hash, policy_schema_version, "
-    "opens_at, valid_until"
+    "role_until, pinned_message_id, policy_json, policy_hash, "
+    "policy_schema_version, opens_at, valid_until"
 )
 
 
@@ -1205,11 +1201,6 @@ def _vote_from_row(row: sqlite3.Row) -> VoteRecord:
         baseline=_loads(row["baseline_json"], {}),
         role_until=(int(row["role_until"])
                     if row["role_until"] is not None else None),
-        notification=_loads(row["notification_json"], {}),
-        notified_at=(int(row["notified_at"])
-                     if row["notified_at"] is not None else None),
-        reminded_at=(int(row["reminded_at"])
-                     if row["reminded_at"] is not None else None),
         pinned_message_id=(int(row["pinned_message_id"])
                            if row["pinned_message_id"] is not None else None),
         policy=_loads(row["policy_json"], {}),
@@ -1363,7 +1354,7 @@ class ShopVoteStore:
             try:
                 cursor = self._conn.execute(
                     f"INSERT OR IGNORE INTO {SHOP_VOTES_TABLE} "
-                    f"({_VOTE_COLUMNS}) VALUES (" + ",".join("?" * 33) + ")",
+                    f"({_VOTE_COLUMNS}) VALUES (" + ",".join("?" * 30) + ")",
                     (vote.vote_id, vote.kind, vote.order_id, vote.grant_id,
                      int(vote.chat_id), vote.scope_key, int(vote.buyer_user_id),
                      int(vote.revision), vote.state, _json(dict(vote.intent)),
@@ -1373,9 +1364,7 @@ class ShopVoteStore:
                      int(vote.created_at), int(vote.updated_at),
                      _json(dict(vote.result)), vote.execution_ref,
                      vote.failure_reason, _json(dict(vote.baseline)),
-                     vote.role_until, _json(dict(vote.notification)),
-                     vote.notified_at, vote.reminded_at,
-                     vote.pinned_message_id,
+                     vote.role_until, vote.pinned_message_id,
                      (_json(dict(vote.policy)) if vote.policy else ""),
                      str(vote.policy_hash or ""),
                      int(vote.policy_schema_version or 0),
