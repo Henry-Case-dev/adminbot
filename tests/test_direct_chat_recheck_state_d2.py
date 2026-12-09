@@ -350,3 +350,39 @@ async def test_neutral_reply_to_bot_still_reads_state_but_hides_frame(
         if m.get("role") == "user")
     assert "<Correction_Frame" not in user_content
     assert "оспаривают" not in user_content
+
+
+@pytest.mark.asyncio
+async def test_reply_to_human_does_not_read_state(monkeypatch, speech_on):
+    """Negative: an ordinary Reply-to-human is not a recheck of own output.
+
+    A participant-subject correction frame (Reply to another person) must not
+    trigger ``get_current_state`` / ``include_history`` even though a frame
+    object is built before the relevance filter.
+    """
+    from tests.test_asap7_direct_l1 import (
+        _FakeLLM, _FakeRouter, _drive, _plan_json, _window)
+
+    human_reply = _message(text="я тогда сказал другое", message_id=773)
+    human_reply.from_user.id = 777
+    human_reply.from_user.first_name = "Олег"
+    router = _FakeRouter(
+        outputs={"get_current_state": "STATE: rejected vote 0:0"})
+    llm = _FakeLLM(
+        l1=_plan_json(own_claim_relevant=False, response_act="answer"),
+        l2="тогда ты говорил про другое")
+    memory = FakeMemory(window=_window([("Никита", "они тогда поссорились")]))
+    svc, _react, bot, msg, user = _drive(
+        monkeypatch, "а что я тогда говорил?",
+        reply=human_reply, llm=llm, tool_router=router, memory=memory,
+        real_user_content=True)
+    await svc.handle(bot, msg, user)
+
+    assert [d for d in router.dispatched
+            if d["tool"] == "get_current_state"] == [], router.dispatched
+    assert not any("include_history" in d["arguments"]
+                   for d in router.dispatched)
+    user_content = "\n".join(
+        str(m.get("content")) for m in llm.last_messages("l2_writer")
+        if m.get("role") == "user")
+    assert "STATE: rejected vote" not in user_content

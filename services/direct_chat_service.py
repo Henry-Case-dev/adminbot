@@ -5659,6 +5659,22 @@ def _correction_frame_facts(blocks) -> dict:
     return {}
 
 
+def _correction_block_is_own(block) -> bool:
+    """Структурный recheck-сигнал: рамка построена про СВОЙ ответ.
+
+    D2 r3 (rev192): only ``subject="own_claim"`` (Reply to the bot or an
+    addressed continuation of the bot's own delivered reply) is a recheck of
+    the bot's own output. A Reply to a HUMAN (``subject="participant"``) and an
+    unresolved frame are ordinary turns and must not trigger the current-state
+    read. The decision reads the frame's own machine attribute — not participant
+    text and not a new classifier."""
+    text = str(block or "")
+    if "<Correction_Frame" not in text:
+        return False
+    facts = _correction_frame_facts([text])
+    return str(facts.get("subject") or "") == CORRECTION_SUBJECT_OWN
+
+
 def _optional_int(value) -> int | None:
     """Необязательное целое из строки/числа (иначе None). Никогда не бросает."""
     try:
@@ -8217,15 +8233,18 @@ class DirectChatService:
             # Writer получает `time_line` в payload (ниже) — отметка стоит на
             # фактической доставке; инструменты отмечаются в `_l1_tool_phase`,
             # планировщик — в `_plan_direct_l1`.
-            # D2 (live 2.58.340, SEM-D-FEEDBACK): a correction frame CONSTRUCTED
-            # for this turn is the structural dispute/recheck signal (Reply to
-            # the bot or an addressed continuation of its own delivery). It is
-            # captured BEFORE the plan-content filter can remove the frame text:
-            # a model relevance miss must not hide the current-state read. The
-            # frame stays hidden when the plan says the turn is not an objection
-            # (2.58.317 behaviour); only the read-only evidence is added.
+            # D2 (live 2.58.340, SEM-D-FEEDBACK): an OWN-subject correction frame
+            # CONSTRUCTED for this turn is the structural dispute/recheck signal
+            # (Reply to the bot or an addressed continuation of its own
+            # delivery). It is captured BEFORE the plan-content filter can
+            # remove the frame text: a model relevance miss must not hide the
+            # current-state read. A Reply to a HUMAN (subject="participant") and
+            # an unresolved frame are ordinary turns and are NOT counted — no
+            # state read on unrelated human threads. The frame stays hidden when
+            # the plan says the turn is not an objection (2.58.317 behaviour);
+            # only the read-only evidence is added.
             _correction_built = any(
-                str(block).lstrip().startswith("<Correction_Frame")
+                _correction_block_is_own(block)
                 for block in (user_blocks or ()))
             # SEM-P0 live 2.58.317 / owner 2026-12-07 (reply anchor ≠ objection):
             # the correction frame is built from transport structure (a Reply to
