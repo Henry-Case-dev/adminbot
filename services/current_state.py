@@ -236,6 +236,7 @@ class ActiveObligation:
     recurrence_label: str
     next_run_ts: int | None
     end: dict[str, Any] = field(default_factory=dict)
+    run_count: int = 0
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -247,6 +248,7 @@ class ActiveObligation:
             "recurrence": self.recurrence_label,
             "next_run_ts": self.next_run_ts,
             "next_run_clock": format_clock(self.next_run_ts),
+            "run_count": int(self.run_count),
             **self.end,
         }
 
@@ -262,6 +264,7 @@ class StateSummary:
     personality_participant: dict[str, Any] | None = None
     services: list[ActiveService] = field(default_factory=list)
     pending_execution: list[dict[str, Any]] = field(default_factory=list)
+    refunds: list[dict[str, Any]] = field(default_factory=list)
     sources: dict[str, str] = field(default_factory=dict)
     #: False when the caller did not supply a readable store handle (test
     #: double / pre-DB path). Unavailable sections are then not surfaced as a
@@ -279,6 +282,7 @@ class StateSummary:
             "personality_participant": self.personality_participant,
             "services": [item.as_dict() for item in self.services],
             "pending_execution": list(self.pending_execution),
+            "refunds": list(self.refunds),
             "sources": dict(self.sources),
         }
 
@@ -294,7 +298,8 @@ class StateSummary:
     def has_active(self) -> bool:
         return bool(self.effects or self.votes or self.obligations
                     or self.personality or self.personality_participant
-                    or self.services or self.pending_execution)
+                    or self.services or self.pending_execution
+                    or self.refunds)
 
     @property
     def unavailable_sections(self) -> list[str]:
@@ -451,7 +456,8 @@ async def read_active_obligations(db, *, chat_id: int,
             recurrence_label=str(entry.recurrence_label or ""),
             next_run_ts=_int_or_none(entry.next_run_ts),
             end=end_fact(entry.end_ts, indefinite=bool(entry.indefinite),
-                         now=now)))
+                         now=now),
+            run_count=int(getattr(entry, "run_count", 0) or 0)))
     return result, SOURCE_OK
 
 
@@ -688,6 +694,74 @@ async def read_active_services(db, *, chat_id: int,
     return result, SOURCE_OK
 
 
+async def read_recent_refunds(db, *, chat_id: int,
+                              viewer_user_id: int | None = None,
+                              now: float | int | None = None,
+                              limit: int = 5) -> tuple[
+                                  list[dict[str, Any]], str]:
+    """Recent refund/cancel outcomes for the *current viewer's* own orders.
+
+    Refunds are financial facts: they are private to the buyer.  The shared
+    chat context only ever carries the viewer's own refunded orders, so the
+    Writer can truthfully answer "куда делись Stars" without enumerating other
+    participants' payments.  Read-only; no order is created or mutated.
+    """
+    if viewer_user_id is None:
+        return [], SOURCE_OK
+    conn = _conn_of(db)
+    if conn is None:
+        return [], SOURCE_UNAVAILABLE
+    try:
+        cursor = await conn.execute(
+            "SELECT order_id, product_key, buyer_user_id, status, "
+            "financial_state, failure_reason, updated_at FROM shop_orders "
+            "WHERE (chat_id=? OR origin_chat_id=?) AND buyer_user_id=? "
+            "AND status IN ('refunded','cancelled','failed') "
+            "ORDER BY updated_at DESC, order_id DESC LIMIT ?",
+            (int(chat_id), int(chat_id), int(viewer_user_id),
+             max(1, int(limit))))
+        rows = list(await cursor.fetchall())
+    except Exception as exc:      # noqa: BLE001
+        if _missing_schema(exc):
+            return [], SOURCE_UNAVAILABLE
+        logger.warning("[current-state] refund read failed | chat=%s",
+                       chat_id, exc_info=True)
+        return [], SOURCE_UNAVAILABLE
+    from services import shop_catalog as catalog
+    #: Financial states that represent real Stars money in flight/returned.
+    paid_states = {"stars_paid", "refund_pending", "refund_attention",
+                   "refunded"}
+    result: list[dict[str, Any]] = []
+    for row in rows:
+        financial = str(_row_value(row, "financial_state") or "")
+        if financial not in paid_states:
+            continue
+        product_key = str(_row_value(row, "product_key") or "")
+        spec = None
+        try:
+            spec = catalog.PRODUCT_SPECS.get(catalog.ProductKey(product_key))
+        except Exception:      # noqa: BLE001 — unknown id is honest
+            spec = None
+        if financial == "refunded" \
+                or str(_row_value(row, "status") or "") == "refunded":
+            refund_state = "refunded"
+        elif financial == "refund_attention":
+            refund_state = "attention"
+        else:
+            refund_state = "pending"
+        result.append({
+            "order_id": str(_row_value(row, "order_id") or ""),
+            "product_key": product_key,
+            "title": str(getattr(spec, "title", "") or product_key),
+            "status": str(_row_value(row, "status") or ""),
+            "financial_state": financial,
+            "refund_state": refund_state,
+            "failure_reason": str(_row_value(row, "failure_reason") or ""),
+            "updated_at": str(_row_value(row, "updated_at") or ""),
+        })
+    return result, SOURCE_OK
+
+
 async def _service_claims_map(conn, *, chat_id: int,
                               now: int) -> dict[str, dict[str, Any]]:
     """Live held/pending claims for this chat's resources (aiosqlite)."""
@@ -878,6 +952,9 @@ async def read_summary(db, *, chat_id: int, now: float | int | None = None,
         db, chat_id=chat_id, now=moment, tz_name=tz_name)
     summary.pending_execution, summary.sources["pending_execution"] = (
         pending, pending_src)
+    refunds, refunds_src = await read_recent_refunds(
+        db, chat_id=chat_id, viewer_user_id=viewer_user_id, now=moment)
+    summary.refunds, summary.sources["refunds"] = refunds, refunds_src
     return summary
 
 
@@ -911,6 +988,7 @@ _SOURCE_LABELS = {
     "obligations": "поручения",
     "services": "услуги",
     "pending_execution": "ожидающие действия",
+    "refunds": "возвраты",
 }
 
 
@@ -961,6 +1039,8 @@ def render_block(summary: StateSummary) -> str:
                 if obligation.next_run_ts:
                     item += f", следующее {format_clock(obligation.next_run_ts)}"
                 item += ")"
+            if int(getattr(obligation, "run_count", 0) or 0) > 0:
+                item += f", выполнено {int(obligation.run_count)}"
             end = _end_phrase(obligation.end)
             if end:
                 item += f" — {end}"
@@ -1001,6 +1081,17 @@ def render_block(summary: StateSummary) -> str:
         # gets an aggregate count, details stay behind the addressed tool.
         lines.append("Ожидают исполнения: %d" % (
             len(pending_services) + len(summary.pending_execution)))
+    if summary.refunds:
+        refund_labels = {"refunded": "Stars возвращены",
+                         "pending": "возврат ожидается",
+                         "attention": "результат возврата не подтверждён"}
+        parts = []
+        for refund in summary.refunds:
+            item = f'«{str(refund.get("title") or "").strip()[:80]}»'
+            item += " — " + refund_labels.get(
+                str(refund.get("refund_state") or ""), "возврат")
+            parts.append(item)
+        lines.append("Возвраты: " + "; ".join(parts))
     unavailable = summary.coverage_gaps
     if unavailable:
         labels = ", ".join(_SOURCE_LABELS.get(key, key)

@@ -5821,6 +5821,7 @@ class ToolRouter:
                 payload["pending_execution"] = data["pending_execution"]
                 payload["pending_services_count"] = sum(
                     1 for item in all_services if item["phase"] == "pending")
+                payload["refunds"] = data.get("refunds") or []
             payload["sources"] = data["sources"]
 
             subject: dict[str, Any] | None = None

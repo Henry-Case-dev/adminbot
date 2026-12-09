@@ -1839,12 +1839,11 @@ async def reconcile_star_transactions(store: SQLiteShopStore,
     unrecorded: list[dict] = []
     unmatched_refunds: list[dict] = []
     unverifiable: list[dict] = []
-    local_refunds = Counter(
-        (entry.amount_xtr,
-         entry.payer_user_id if entry.payer_user_id is not None
-         else getattr(store.get(entry.order_id), "buyer_user_id", None))
-        for entry in store.confirmed_refunds()
-    )
+    local_refunds_by_charge = {
+        str(entry.charge_id): entry for entry in store.confirmed_refunds()
+        if getattr(entry, "charge_id", "")}
+    seen_credit_ids: set[str] = set()
+    matched_refund_ids: set[str] = set()
     offset = 0
     pages = 0
     truncated = False
@@ -1857,39 +1856,65 @@ async def reconcile_star_transactions(store: SQLiteShopStore,
             transaction_id = str(getattr(transaction, "id", ""))
             user_id, payload = _transaction_user(transaction)
             if amount > 0:
-                if not payload:
-                    continue
-                try:
-                    decoded = decode_invoice_payload(str(payload), secret=secret)
-                except PaymentError:
-                    unverifiable.append({"transaction_id": transaction_id,
-                                         "amount_xtr": amount,
-                                         "reason": "payload_unverifiable"})
-                    continue
-                order = store.get(decoded.order_id)
-                if (order is not None and order.payment is not None
-                        and order.payment.amount_xtr == amount):
-                    matched_credits += 1
-                else:
+                if transaction_id in seen_credit_ids:
                     unrecorded.append({
                         "transaction_id": transaction_id,
-                        "order_id": decoded.order_id,
                         "amount_xtr": amount,
-                        "reason": ("payment_fact_missing" if order is not None
-                                   else "unknown_order"),
-                    })
+                        "reason": "duplicate_transaction"})
+                    continue
+                seen_credit_ids.add(transaction_id)
+                entry = store.charge_entry(transaction_id)
+                payer_matches = (
+                    entry is not None
+                    and (entry.payer_user_id is None or user_id is None
+                         or int(entry.payer_user_id) == int(user_id)))
+                if (entry is not None and entry.amount_xtr == amount
+                        and payer_matches):
+                    matched_credits += 1
+                    continue
+                reason = ("amount_mismatch" if entry is not None
+                          else "payment_fact_missing")
+                if entry is None and payload:
+                    try:
+                        decoded = decode_invoice_payload(
+                            str(payload), secret=secret)
+                        order = store.get(decoded.order_id)
+                        reason = ("payment_fact_missing" if order is not None
+                                  else "unknown_order")
+                    except PaymentError:
+                        unverifiable.append({
+                            "transaction_id": transaction_id,
+                            "amount_xtr": amount,
+                            "reason": "payload_unverifiable"})
+                        continue
+                unrecorded.append({
+                    "transaction_id": transaction_id,
+                    "amount_xtr": amount,
+                    "reason": reason})
             elif amount < 0:
-                key = (-amount, user_id)
-                if local_refunds[key] > 0:
-                    local_refunds[key] -= 1
+                if transaction_id in matched_refund_ids:
+                    unmatched_refunds.append({
+                        "transaction_id": transaction_id,
+                        "amount_xtr": amount,
+                        "user_id": user_id,
+                        "reason": "duplicate_transaction"})
+                    continue
+                entry = local_refunds_by_charge.get(transaction_id)
+                payer_matches = (
+                    entry is not None
+                    and (entry.payer_user_id is None or user_id is None
+                         or int(entry.payer_user_id) == int(user_id)))
+                if (entry is not None and entry.amount_xtr == -amount
+                        and payer_matches):
                     matched_refunds += 1
+                    matched_refund_ids.add(transaction_id)
                 else:
                     unmatched_refunds.append({
                         "transaction_id": transaction_id,
                         "amount_xtr": amount,
                         "user_id": user_id,
-                        "reason": "refund_fact_missing",
-                    })
+                        "reason": ("amount_mismatch" if entry is not None
+                                   else "refund_fact_missing")})
         if len(transactions) < limit:
             break
         offset += limit
@@ -1898,11 +1923,14 @@ async def reconcile_star_transactions(store: SQLiteShopStore,
         truncated = True
     missing: list[dict] = []
     if not truncated:
-        for (amount, user_id), count in local_refunds.items():
-            if count > 0:
-                missing.append({"amount_xtr": amount, "user_id": user_id,
-                                "count": count,
-                                "reason": "local_refund_not_in_telegram"})
+        for charge_id, entry in local_refunds_by_charge.items():
+            if charge_id not in matched_refund_ids:
+                missing.append({
+                    "amount_xtr": entry.amount_xtr,
+                    "user_id": entry.payer_user_id,
+                    "charge_id": charge_id,
+                    "count": 1,
+                    "reason": "local_refund_not_in_telegram"})
     return StarReconciliationReport(
         checked=checked, matched_credits=matched_credits,
         unrecorded_credits=tuple(unrecorded),

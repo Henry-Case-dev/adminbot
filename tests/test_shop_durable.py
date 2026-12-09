@@ -1754,18 +1754,18 @@ async def test_star_transactions_reconciliation_reports_discrepancies(tmp_path):
         refund_partner = TransactionPartnerUser(
             type="user", transaction_type="invoice_payment", user=user)
         bot.star_pages = [[
-            StarTransaction(id="tx-paid", amount=100, date=NOW, source=payer),
+            StarTransaction(id="recon-paid", amount=100, date=NOW, source=payer),
             StarTransaction(id="tx-unpaid", amount=80, date=NOW,
                             source=unpaid_partner),
             StarTransaction(id="tx-bad", amount=10, date=NOW,
                             source=bad_partner),
-            StarTransaction(id="tx-refund", amount=-100, date=NOW,
+            StarTransaction(id="recon-paid", amount=-100, date=NOW,
                             source=TransactionPartnerOther(type="other"),
                             receiver=refund_partner),
         ]]
         # Локальный подтверждённый возврат той же суммы/пользователя.
         record_refund_result(order_id=paid.order_id, refund_id="rf-recon",
-                             charge_id="ch-recon-refund", amount_xtr=100,
+                             charge_id="recon-paid", amount_xtr=100,
                              confirmed=True, ledger=store, now=NOW)
         report = await reconcile_star_transactions(
             store, bot, secret=SECRET)
