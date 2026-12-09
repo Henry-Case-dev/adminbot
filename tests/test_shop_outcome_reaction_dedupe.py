@@ -113,6 +113,33 @@ def _paid(amount: int = 50) -> PaymentRecord:
         payload_nonce="n1", paid_at=NOW)
 
 
+def _personality_vote_order(*, duration: int = 86400,
+                            tier_label: str = "24 часа",
+                            vote_seconds: int = 600,
+                            status=OrderStatus.EXECUTING,
+                            price: int = 0) -> Order:
+    from services import shop_vote_conditions as conditions
+
+    snapshot = conditions.build_deterministic_document(
+        capability="personality_change",
+        duration_seconds=int(duration),
+        target_scope="chat",
+        target_user_id=None,
+        initiator_user_id=7001,
+        revision=1,
+        decision_mode=votes.DECISION_POLL,
+        poll_duration_seconds=int(vote_seconds),
+    )
+    return Order(
+        order_id="ord-pv", product_key=ProductKey.PERSONALITY_VOTE,
+        buyer_user_id=7001, chat_id=100, origin_chat_id=100, status=status,
+        quote=_quote(ProductKey.PERSONALITY_VOTE, price=price,
+                     duration=duration, tier_label=tier_label,
+                     terms={"vote_policy_snapshot": snapshot}),
+        draft_revision=1, created_at=NOW, updated_at=NOW, version=2,
+        financial_state=FinancialState.NONE)
+
+
 def test_one_time_exclusion_does_not_use_vote_time_as_effect_duration():
     order = _moderation_order(capability="kick", action_duration=None,
                               vote_seconds=3600)
@@ -170,6 +197,53 @@ def test_target_label_with_digits_is_not_a_numeric_claim():
     # A standalone invented amount is still rejected.
     assert reaction.validate_reply("Списали 999 ★.", facts) == \
         "untrusted_amount"
+
+
+@pytest.mark.parametrize("reply", [
+    "Голосование за кик @user_5005 запущено.",
+    "Голосование за кик @user-5005 запущено.",
+    "Голосование за кик user_5005 запущено.",
+])
+def test_trusted_username_token_forms_are_not_numeric_claims(reply):
+    order = _moderation_order(capability="kick", action_duration=None,
+                              vote_seconds=600, target_label="user_5005")
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_STARTED)
+    assert reaction.validate_reply(reply, facts) == ""
+
+
+@pytest.mark.parametrize("reply", [
+    "Списали999★.",
+    "Списали 999★.",
+    "Списали 999 ★.",
+])
+def test_fake_amount_glued_to_a_word_is_still_rejected(reply):
+    order = _moderation_order(capability="kick", action_duration=None,
+                              vote_seconds=600, status=OrderStatus.PAID,
+                              price=50, payment=_paid(50))
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_STARTED)
+    assert reaction.validate_reply(reply, facts) == "untrusted_amount"
+
+
+@pytest.mark.parametrize("kind,status", [
+    (reaction.OUTCOME_STARTED, OrderStatus.EXECUTING),
+    (reaction.OUTCOME_COMPLETED, OrderStatus.DELIVERED),
+])
+def test_personality_vote_keeps_its_own_duration_separate_from_vote_time(
+        kind, status):
+    order = _personality_vote_order(status=status)
+    facts = reaction.facts_for_order(order, kind)
+
+    assert facts.action_label == "Переписать личность"
+    assert facts.action_duration_label == "24 часа"
+    assert facts.duration_label == "24 часа"
+    assert facts.vote_time_label == "10 мин"
+    assert facts.one_time is False
+    payload = facts.as_payload()
+    assert payload["action"] == {
+        "name": "Переписать личность",
+        "duration_label": "24 часа",
+    }
+    assert payload["vote_time_label"] == "10 мин"
 
 
 def test_vote_time_numbers_are_trusted_but_not_a_money_claim():

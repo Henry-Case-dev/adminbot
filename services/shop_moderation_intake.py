@@ -299,6 +299,7 @@ _ESTABLISHED_KEYS = (
     # up again and keeps "source unavailable" distinct from "not found".
     "target_username",
     "target_mention",
+    "target_label",
     "target_resolution",
 )
 

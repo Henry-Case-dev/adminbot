@@ -32,6 +32,7 @@ from fastapi.testclient import TestClient
 from handlers import shop as handlers_shop
 from handlers import shop_votes as handlers_shop_votes
 from services import shop_moderation_intent as mi
+from services import shop_outcome_reaction as reaction
 from services import shop_votes as votes
 from services.shop_catalog import (
     MappingSettings,
@@ -74,10 +75,11 @@ NOW = datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
 class FakeBot:
     id = BOT_ID
 
-    def __init__(self, *, statuses=None, usernames=None):
+    def __init__(self, *, statuses=None, usernames=None, names=None):
         self.invoices = []
         self.statuses = dict(statuses or {})
         self.usernames = dict(usernames or {})
+        self.names = dict(names or {})
 
     async def send_invoice(self, **kwargs):
         self.invoices.append(kwargs)
@@ -126,7 +128,7 @@ class FakeBot:
             status=status, is_member=status != "left",
             user=SimpleNamespace(
                 id=uid, username=self.usernames.get(uid, f"u{uid}"),
-                first_name=f"У{uid}", last_name=""))
+                first_name=self.names.get(uid, f"У{uid}"), last_name=""))
 
 
 class FakeAccess:
@@ -344,6 +346,37 @@ async def test_confirm_creates_invoice_for_owner_only(tmp_path):
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
         assert again.status == STATUS_PURCHASED
         assert len(stack.bot.invoices) == 1
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("username,name", [
+    ("u5005", "Лёха"),   # display name + username
+    ("", "Лёха"),        # display name only
+])
+async def test_confirmed_display_name_reaches_reaction_facts(
+        tmp_path, username, name):
+    slug = "with-user" if username else "name-only"
+    bot = FakeBot(names={TARGET: "Лёха"}, usernames={TARGET: username})
+    stack = _stack(tmp_path / slug, bot=bot)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день",
+            reply=_reply(username=username, name=name))
+        assert preview.status == STATUS_PREVIEW
+        confirmed = await stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+        assert confirmed.status == STATUS_PURCHASED
+        order = stack.orders.store.get(confirmed.order_id)
+        params = order.quote.terms["params"]
+        assert params.get("target_label") == "Лёха"
+        assert (params.get("target_username") or "") == username
+
+        facts = reaction.facts_for_order(order, reaction.OUTCOME_STARTED)
+        assert facts.target_label == "Лёха"
+        assert not facts.target_label.startswith("@")
     finally:
         _close(stack)
 

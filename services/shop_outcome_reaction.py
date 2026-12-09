@@ -115,6 +115,25 @@ _NUMERAL_SCALES = {
 }
 _WORD_RE = re.compile(r"[а-яё]+", re.IGNORECASE)
 
+
+def _label_pattern(label: Any) -> re.Pattern[str] | None:
+    """Regex for one trusted context label, tolerant of separators.
+
+    The label's letters/digits must appear in order; whitespace, ``@``, ``_``
+    or ``-`` may separate them.  This accepts ``user_5005``, ``@user-5005``,
+    ``Иван 5005`` and ``У5005`` as the same trusted identity without accepting
+    an arbitrary number glued to an unrelated word.
+    """
+    text = str(label or "").strip()
+    if not any(char.isdigit() for char in text) \
+            or not any(char.isalpha() for char in text):
+        return None
+    parts = [re.escape(char) for char in text if char.isalnum()]
+    if len(parts) < 2:
+        return None
+    return re.compile(r"[\s@_-]*".join(parts), re.IGNORECASE | re.UNICODE)
+
+
 #: Formal URL/host syntax (scheme, scheme-relative, www, bare domain, IPv4).
 #: No domain blocklist and no semantic words: only what parses as a link/host.
 _SCHEME_RE = re.compile(r"\b[a-z][a-z0-9+.-]*://", re.IGNORECASE)
@@ -238,6 +257,25 @@ class OutcomeFacts:
             except InvalidOperation:
                 continue
         return frozenset(values)
+
+    def trusted_label_spans(self, text: str) -> tuple[tuple[int, int], ...]:
+        """Spans of trusted context labels that contain letters and digits.
+
+        A digit run inside one of these spans belongs to a server-owned label
+        (target/status/duration), not to a standalone numeric claim.  The
+        label match tolerates separators, so ``user_5005``, ``@user-5005``,
+        ``Иван 5005`` and ``У5005`` are the same trusted identity.
+        """
+        source = str(text or "")
+        spans: list[tuple[int, int]] = []
+        for label in self.context_texts():
+            pattern = _label_pattern(label)
+            if pattern is None:
+                continue
+            for match in pattern.finditer(source):
+                if match.end() > match.start():
+                    spans.append((match.start(), match.end()))
+        return tuple(spans)
 
 
 @dataclass(frozen=True)
@@ -430,6 +468,15 @@ def facts_for_order(order: Order, kind: str) -> OutcomeFacts:
             action_label, action_duration, one_time = \
                 _moderation_action_facts(order)
             target = _target_label(order)
+        elif order.product_key is shop_catalog.ProductKey.PERSONALITY_VOTE:
+            # The collective decision changes the bot personality.  Its own
+            # term comes from the frozen quote; the poll timer stays separate.
+            action_label = shop_catalog.PRODUCT_SPECS[
+                shop_catalog.ProductKey.PERSONALITY].title
+            quote = order.quote
+            action_duration = ("бессрочно"
+                               if bool(getattr(quote, "indefinite", False))
+                               else _duration_label(order))
         initiator = "покупатель"
         duration = action_duration
     else:
@@ -762,15 +809,19 @@ def _is_number_start(text: str, match: re.Match) -> bool:
     prefix = text[:match.start()]
     if prefix and (prefix[-1].isdigit() or prefix[-1] in ".,"):
         return False
-    # A digit run glued to the preceding word is part of a name/identifier
-    # (``У5005``, ``User123``), not a standalone numeric claim.  A spaced or
-    # symbol-marked amount (``200 ★``, ``Списано 200``) is still parsed.
-    if prefix and prefix[-1].isalpha():
-        return False
     # Digits inside "200 целых 5 десятых" belong to the same expression.
     if re.search(r"(?<![а-яё])(?:целых|с)\s+$", prefix, re.IGNORECASE):
         return False
     return True
+
+
+def _digit_in_trusted_span(text: str, start: int, end: int,
+                           trusted_spans: tuple[tuple[int, int], ...]) -> bool:
+    """True only when this digit run lies inside a trusted label span."""
+    for span_start, span_end in trusted_spans:
+        if span_start <= start and end <= span_end:
+            return True
+    return False
 
 
 def _money_role(text: str, start: int, end: int, markers: list[re.Match]
@@ -793,18 +844,25 @@ def _money_role(text: str, start: int, end: int, markers: list[re.Match]
     return False
 
 
-def _number_expressions(text: str) -> list[_NumberExpression]:
+def _number_expressions(
+        text: str,
+        trusted_spans: tuple[tuple[int, int], ...] = (),
+) -> list[_NumberExpression]:
     """Every standalone numeric claim, with or without a money marker.
 
     Sign and fraction are parsed independently of the marker, so
     ``Списано -200.`` / ``200 с половиной`` cannot bypass the guard by
     dropping ``★``.  Marker adjacency only selects the money role; the value
-    is always compared with the trusted facts.
+    is always compared with the trusted facts.  A digit run inside a trusted
+    context label span is not a standalone claim.
     """
     markers = list(_MONEY_MARKER_RE.finditer(text))
     expressions: list[_NumberExpression] = []
     seen: set[tuple[int, int]] = set()
     for match in _TRUSTED_NUMBER_RE.finditer(text):
+        if _digit_in_trusted_span(text, match.start(), match.end(),
+                                  trusted_spans):
+            continue
         if not _is_number_start(text, match):
             continue
         start, end, value, varied = _expand_number_expression(text, match)
@@ -865,7 +923,8 @@ def validate_reply(reply: str, facts: OutcomeFacts) -> str:
     text = normalize_numeral_words(text)
     amount_values = facts.amount_values()
     context_values = facts.context_values()
-    for expression in _number_expressions(text):
+    trusted_spans = facts.trusted_label_spans(text)
+    for expression in _number_expressions(text, trusted_spans):
         if expression.money_role:
             if not amount_values or expression.value not in amount_values:
                 return "untrusted_amount"
