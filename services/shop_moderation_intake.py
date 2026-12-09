@@ -2530,6 +2530,7 @@ class ShopModerationIntake:
                        else str(stored.get("tier_id") or "") or None)
         new_indefinite = current_indefinite
         target_mention = ""
+        target_username = ""
         current_state = {
             "capability": current_cap,
             "duration_seconds": current_duration,
@@ -2582,12 +2583,15 @@ class ShopModerationIntake:
                         expected_state=session.state,
                         expected_revision=session.revision)
                 target_mention = parsed_edit.target_mention
+                target_username = str(
+                    parsed_edit.target_username or "").lstrip("@")
                 if moderation.is_bot_target(
                         bot=getattr(self._service, "bot", None),
                         name=target_mention):
                     # A self/bot mention is the addressee, not the target of a
                     # correction; keep the established or clarified addressee.
                     target_mention = ""
+                    target_username = ""
             current_reply = reply
         elif field == EDIT_FIELD_DURATION:
             if indefinite:
@@ -2703,24 +2707,63 @@ class ShopModerationIntake:
         # The edit prompt reports the user's own wording as ``target_mention``;
         # it is a cross-check, not an identity key (an inflected name is not an
         # exact Telegram identity). Identity comes from the real sources: the
-        # replied message, an exact roster name, or the addressee stored on the
-        # card. ``build_intent`` then resolves and re-verifies it.
+        # explicit name resolved through the full canonical directory, the
+        # replied message, or the addressee stored on the card.  An explicitly
+        # named *present* participant takes priority over the reply/established
+        # target; a name that is genuinely absent keeps the reply path, while
+        # an unreadable/forbidden directory is reported as unavailable rather
+        # than silently substituting another person.  ``build_intent`` then
+        # re-verifies the chosen target.
         roster = await self._roster(
             chat_id=chat_id, reply=current_reply,
             text=str(text or session.proposal_text))
-        mentioned_ref = ""
-        if target_mention:
-            matches = [item for item in roster.find_exact(target_mention)
-                       if item.user_id is not None]
-            if len({item.user_id for item in matches}) > 1:
+        new_meta = moderation.MODERATION_CAPABILITIES.get(new_cap)
+        explicit_target: moderation.ReplyTarget | None = None
+        if (new_meta is not None and new_meta.needs_target_user
+                and (target_mention or target_username)):
+            probed = await moderation.resolve_explicit_target(
+                moderation.ParsedIntent(
+                    capability=new_cap, target_username=target_username,
+                    target_mention=target_mention),
+                roster=roster,
+                lookup_member=lambda uid: self._lookup_member(chat_id, uid),
+                chat_id=int(chat_id), db=self._db,
+                bot=getattr(self._service, "bot", None),
+                mtproto=getattr(participant_directory.get_runtime(),
+                                "mtproto", None))
+            status = str(probed.target_resolution or "")
+            if status == "own_bot":
+                return await self._refuse_own_bot(
+                    session_id=session_id, user_id=user_id, chat_id=chat_id,
+                    product=product, proposal_text=session.proposal_text,
+                    question=_REASON_TEXT["target_own_bot"],
+                    expected_state=session.state,
+                    expected_revision=session.revision)
+            if probed.target_user_id is not None:
+                explicit_target = moderation.ReplyTarget(
+                    user_id=int(probed.target_user_id),
+                    username=str(probed.target_username or "").lstrip("@"),
+                    name=str(probed.target_mention or ""),
+                    ref=f"u{int(probed.target_user_id)}", source="╤А╨╡╨╡╤Б╤В╤А")
+            elif status == "ambiguous":
                 return await self._clarify(
                     session_id=session_id, user_id=user_id, chat_id=chat_id,
                     product=product, proposal_text=session.proposal_text,
                     question=_REASON_TEXT["target_ambiguous"],
-                    missing=("target",), expected_state=session.state,
+                    missing=("target_ambiguous",), expected_state=session.state,
                     expected_revision=session.revision)
-            if matches:
-                mentioned_ref = matches[0].ref
+            elif status in ("source_unavailable", "no_rights"):
+                reason_code = ("target_source_unavailable"
+                               if status == "source_unavailable"
+                               else "target_unavailable")
+                return await self._clarify(
+                    session_id=session_id, user_id=user_id, chat_id=chat_id,
+                    product=product, proposal_text=session.proposal_text,
+                    question=_REASON_TEXT[reason_code],
+                    missing=(reason_code,), expected_state=session.state,
+                    expected_revision=session.revision)
+            # A genuine not-found/absent name is not a new identity: the
+            # replied participant remains the authoritative target.
         parsed_intent = moderation.ParsedIntent(
             capability=new_cap,
             duration_seconds=(int(new_duration)
@@ -2728,7 +2771,12 @@ class ShopModerationIntake:
             indefinite=bool(new_indefinite),
             cadence=cadence,
             match_media=match_media,
-            target_ref=mentioned_ref,
+            target_ref=(explicit_target.ref if explicit_target is not None
+                        else ""),
+            target_user_id=(explicit_target.user_id
+                            if explicit_target is not None else None),
+            target_username=(explicit_target.username
+                             if explicit_target is not None else ""),
             needs_clarification=False)
         intent, reason, missing = moderation.build_intent(
             parsed_intent, reply=current_reply, buyer_user_id=int(user_id),

@@ -749,6 +749,23 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                    target_resolution=("ambiguous" if ambiguous else ""))
 
 
+async def resolve_explicit_target(parsed: ParsedIntent, *, roster,
+                                  lookup_member=None, chat_id: int | None = None,
+                                  db=None, bot=None, mtproto=None,
+                                  known_unresolved: Mapping | None = None
+                                  ) -> ParsedIntent:
+    """Resolve an explicitly named identity through the canonical directory.
+
+    Public seam for the initial parse and for a target correction: a model may
+    name a participant by display name, nickname, old name or alias.  The
+    server resolves it against the full chat-scoped identity directory and
+    live membership (never a compact sample) and returns a typed status.
+    """
+    return await _materialize_target(
+        parsed, roster=roster, lookup_member=lookup_member, chat_id=chat_id,
+        db=db, bot=bot, mtproto=mtproto, known_unresolved=known_unresolved)
+
+
 async def parse_intent(llm, text: str, *, chat_title: str = "",
                        reply_author: Mapping | None = None,
                        buyer_is_reply_author: bool = False,
