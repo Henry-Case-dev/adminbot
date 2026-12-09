@@ -116,10 +116,13 @@ def _one_off_plan(*, parts=(), text=""):
     return plan
 
 
-def _cancel_plan():
-    plan = l1.normalize_l1_plan({
-        "action": "reply", "request_kind": "ordinary", "source": "llm",
-        "service_action": "cancel"})
+def _cancel_plan(obligation_id=None):
+    payload = {"action": "reply", "request_kind": "ordinary", "source": "llm",
+               "service_action": "cancel"}
+    if obligation_id:
+        payload["cancel_target"] = {"kind": "free_task",
+                                    "obligation_id": str(obligation_id)}
+    plan = l1.normalize_l1_plan(payload)
     assert plan is not None
     return plan
 
@@ -243,8 +246,10 @@ async def test_no_active_after_a_past_cancel_exposes_structured_state(db):
             Message("поставь поручение"),
             chat_id=CHAT, snapshot=_snapshot(), now=NOW)
         first = Message("отмени это", message_id=81)
+        # The setup cancel names the task: a bare cancel never picks a row.
         cancelled = await free_tasks.submit_plan(
-            _cancel_plan(), first, chat_id=CHAT, now=NOW + 1)
+            _cancel_plan(created[free_tasks.DIRECTIVE_ID]), first,
+            chat_id=CHAT, now=NOW + 1)
         assert cancelled[free_tasks.REASON] == "cancelled"
 
         # No active task now. The historical cancellation is a fact, not an

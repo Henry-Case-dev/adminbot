@@ -96,20 +96,23 @@ def _canonical_plan():
     return plan
 
 
-def _one_off_plan():
+def _one_off_plan(text="поручение"):
     plan = l1.normalize_l1_plan({
         "action": "reply", "request_kind": "ordinary", "source": "llm",
         "free_task": {"needed": True, "kind": "reminder",
-                      "text": "поручение",
+                      "text": text,
                       "due": {"day_offset": 1, "hour": 12, "minute": 0}}})
     assert plan is not None and plan.free_task is not None
     return plan
 
 
-def _cancel_plan():
-    plan = l1.normalize_l1_plan({
-        "action": "reply", "request_kind": "ordinary", "source": "llm",
-        "service_action": "cancel"})
+def _cancel_plan(obligation_id=None):
+    payload = {"action": "reply", "request_kind": "ordinary", "source": "llm",
+               "service_action": "cancel"}
+    if obligation_id:
+        payload["cancel_target"] = {"kind": "free_task",
+                                    "obligation_id": str(obligation_id)}
+    plan = l1.normalize_l1_plan(payload)
     assert plan is not None
     return plan
 
@@ -210,10 +213,11 @@ async def test_concurrent_cancel_win_is_reported_as_already_cancelled(
         db, monkeypatch):
     """A cancel that loses the race must not claim it performed the stop.
 
-    The live snapshot is read before the CAS; another actor cancels the same
-    obligation in between. ``cancel_directive`` then finds the row already in
-    the target state (an idempotent, no-write success). The turn must report
-    "already cancelled", never a fresh cancellation it did not perform.
+    The target is resolved while the row is still live; another actor cancels
+    the same obligation before the CAS. ``cancel_directive`` then finds the row
+    already in the target state (an idempotent, no-write success). The turn
+    must report "already cancelled", never a fresh cancellation it did not
+    perform.
     """
     sender = Sender()
     _setup_free(db, sender)
@@ -225,12 +229,12 @@ async def test_concurrent_cancel_win_is_reported_as_already_cancelled(
         stale = await md.get_directive(db, directive_id)
         assert stale is not None and stale.state == md.STATE_ACTIVE
 
-        async def _stale_live(_db, *, chat_id, owner_user_id):
-            return [stale]
+        async def _stale_get(_db, _directive_id, *args, **kwargs):
+            return stale
 
-        monkeypatch.setattr(md, "list_live_obligations", _stale_live)
+        # The target read happened before the other actor's cancel.
+        monkeypatch.setattr(md, "get_directive", _stale_get)
 
-        # The other actor wins the CAS before this turn reaches the store.
         winner = await md.cancel_directive(
             db, directive_id, expected_generation=stale.generation,
             actor_user_id=USER, actor_source="direct_chat",
@@ -240,12 +244,242 @@ async def test_concurrent_cancel_win_is_reported_as_already_cancelled(
 
         message = Message("отмени это", message_id=71)
         result = await free_tasks.submit_plan(
-            _cancel_plan(), message, chat_id=CHAT, now=NOW + 2)
+            _cancel_plan(directive_id), message, chat_id=CHAT, now=NOW + 2)
         assert result[free_tasks.REASON] == "already_cancelled"
         assert message.answers == [free_tasks.CANCEL_ALREADY_TEXT]
         assert free_tasks.CANCEL_DONE_TEXT not in message.answers
     finally:
         free_tasks.reset()
+
+
+# ── wrong-target protection (live 2.58.341 duplicate-cancel defect) ────────
+
+
+@pytest.mark.asyncio
+async def test_duplicate_cancel_of_terminal_target_spares_unrelated_live_task(
+        db):
+    """Live F1: re-cancelling an already-cancelled reminder cancelled «цветы».
+
+    The terminal target is absent from the ACTIVE OBLIGATIONS list, so the plan
+    can only be a generic cancel. The server must not treat the only live
+    obligation as the target: it asks, the unrelated reminder stays active and
+    no false "Поручение отменено" is produced.
+    """
+    sender = Sender()
+    _setup_free(db, sender)
+    try:
+        backup = await free_tasks.submit_plan(
+            _one_off_plan("бэкап"), Message("напомни про бэкап"),
+            chat_id=CHAT, snapshot=_snapshot(), now=NOW)
+        backup_id = backup[free_tasks.DIRECTIVE_ID]
+        first = await free_tasks.submit_plan(
+            _cancel_plan(backup_id), Message("отмени бэкап", message_id=60),
+            chat_id=CHAT, now=NOW + 1)
+        assert first[free_tasks.REASON] == "cancelled"
+
+        flowers = await free_tasks.submit_plan(
+            _one_off_plan("цветы"), Message("напомни про цветы",
+                                            message_id=61),
+            chat_id=CHAT, snapshot=_snapshot(), now=NOW + 2)
+        flowers_id = flowers[free_tasks.DIRECTIVE_ID]
+
+        plan = _cancel_plan()
+        message = Message("отмени ещё раз напоминание про бэкап",
+                          message_id=62)
+        result = await free_tasks.submit_plan(
+            plan, message, chat_id=CHAT, now=NOW + 3)
+
+        assert result[free_tasks.REASON] == "needs_clarification"
+        assert result[free_tasks.SUPPRESS_WRITER] is False
+        assert message.answers == [], "no false 'Поручение отменено'"
+        state = result["cancel_state"]
+        assert state["outcome"] == "needs_clarification"
+        assert state["active"] == 1
+        block = l1.build_l2_plan_block(plan)
+        assert "отмена НЕ выполнена" in block
+
+        assert (await md.get_directive(db, backup_id)).state \
+            == md.STATE_CANCELLED
+        assert (await md.get_directive(db, flowers_id)).state \
+            == md.STATE_ACTIVE
+    finally:
+        free_tasks.reset()
+
+
+@pytest.mark.asyncio
+async def test_generic_cancel_with_one_live_task_does_not_guess(db):
+    """A bare cancel never selects the only live row by itself."""
+    sender = Sender()
+    _setup_free(db, sender)
+    try:
+        created = await free_tasks.submit_plan(
+            _one_off_plan("единственное"), Message("напомни"),
+            chat_id=CHAT, snapshot=_snapshot(), now=NOW)
+        directive_id = created[free_tasks.DIRECTIVE_ID]
+
+        message = Message("отмени", message_id=63)
+        result = await free_tasks.submit_plan(
+            _cancel_plan(), message, chat_id=CHAT, now=NOW + 1)
+
+        assert result[free_tasks.REASON] == "needs_clarification"
+        assert result[free_tasks.SUPPRESS_WRITER] is False
+        assert message.answers == []
+        assert result["cancel_state"]["active"] == 1
+        assert (await md.get_directive(db, directive_id)).state \
+            == md.STATE_ACTIVE
+    finally:
+        free_tasks.reset()
+
+
+@pytest.mark.asyncio
+async def test_explicit_terminal_target_reports_already_cancelled(db):
+    """An explicitly named terminal target is answered honestly, never re-cancelled."""
+    sender = Sender()
+    _setup_free(db, sender)
+    try:
+        backup = await free_tasks.submit_plan(
+            _one_off_plan("бэкап"), Message("напомни про бэкап"),
+            chat_id=CHAT, snapshot=_snapshot(), now=NOW)
+        backup_id = backup[free_tasks.DIRECTIVE_ID]
+        await free_tasks.submit_plan(
+            _cancel_plan(backup_id), Message("отмени бэкап", message_id=64),
+            chat_id=CHAT, now=NOW + 1)
+        flowers = await free_tasks.submit_plan(
+            _one_off_plan("цветы"), Message("напомни про цветы",
+                                            message_id=65),
+            chat_id=CHAT, snapshot=_snapshot(), now=NOW + 2)
+        flowers_id = flowers[free_tasks.DIRECTIVE_ID]
+
+        message = Message("отмени напоминание про бэкап", message_id=66)
+        result = await free_tasks.submit_plan(
+            _cancel_plan(backup_id), message, chat_id=CHAT, now=NOW + 3)
+
+        assert result[free_tasks.REASON] == "already_cancelled"
+        assert message.answers == [free_tasks.CANCEL_ALREADY_TEXT]
+        assert free_tasks.CANCEL_DONE_TEXT not in message.answers
+        assert (await md.get_directive(db, flowers_id)).state \
+            == md.STATE_ACTIVE
+    finally:
+        free_tasks.reset()
+
+
+@pytest.mark.asyncio
+async def test_one_live_clarification_uses_terminal_record_not_live_row(db):
+    """The only live obligation is never described as historical/not active.
+
+    Live review of 31530175a: the "last record" fact used the newest free row
+    of ANY state, i.e. the sole live obligation, and the plan block said
+    «активно (историческая запись, не активное поручение)». The fact must come
+    from the newest TERMINAL row (or be absent).
+    """
+    sender = Sender()
+    _setup_free(db, sender)
+    try:
+        old = await free_tasks.submit_plan(
+            _one_off_plan("бэкап"), Message("напомни про бэкап"),
+            chat_id=CHAT, snapshot=_snapshot(), now=NOW)
+        old_id = old[free_tasks.DIRECTIVE_ID]
+        await free_tasks.submit_plan(
+            _cancel_plan(old_id), Message("отмени бэкап", message_id=68),
+            chat_id=CHAT, now=NOW + 1)
+
+        live = await free_tasks.submit_plan(
+            _one_off_plan("цветы"), Message("напомни про цветы",
+                                            message_id=69),
+            chat_id=CHAT, snapshot=_snapshot(), now=NOW + 2)
+        live_id = live[free_tasks.DIRECTIVE_ID]
+
+        plan = _cancel_plan()
+        message = Message("отмени напоминание", message_id=70)
+        result = await free_tasks.submit_plan(
+            plan, message, chat_id=CHAT, now=NOW + 3)
+
+        assert result[free_tasks.REASON] == "needs_clarification"
+        state = result["cancel_state"]
+        assert state["active"] == 1
+        # The last-record fact is the terminal row, never the live obligation.
+        assert state["latest_state"] == md.STATE_CANCELLED
+
+        block = l1.build_l2_plan_block(plan)
+        assert "отменено (историческая запись" in block
+        assert "активно (историческая запись" not in block
+        assert (await md.get_directive(db, live_id)).state == md.STATE_ACTIVE
+    finally:
+        free_tasks.reset()
+
+
+@pytest.mark.asyncio
+async def test_one_live_clarification_without_terminal_history_has_no_claim(
+        db):
+    """With no terminal record the block makes no history claim at all."""
+    sender = Sender()
+    _setup_free(db, sender)
+    try:
+        live = await free_tasks.submit_plan(
+            _one_off_plan("единственное"), Message("напомни"),
+            chat_id=CHAT, snapshot=_snapshot(), now=NOW)
+        live_id = live[free_tasks.DIRECTIVE_ID]
+
+        plan = _cancel_plan()
+        message = Message("отмени", message_id=71)
+        result = await free_tasks.submit_plan(
+            plan, message, chat_id=CHAT, now=NOW + 1)
+
+        state = result["cancel_state"]
+        assert state["active"] == 1
+        assert state["latest_state"] == ""
+        block = l1.build_l2_plan_block(plan)
+        assert "историческая запись" not in block
+        assert "отмена НЕ выполнена" in block
+        assert (await md.get_directive(db, live_id)).state == md.STATE_ACTIVE
+    finally:
+        free_tasks.reset()
+
+
+@pytest.mark.asyncio
+async def test_generic_cancel_never_stops_a_live_paid_order(tmp_path):
+    """A bare cancel must not cancel a live paid shop obligation either.
+
+    The same seam owns shop-order directives. Without an identified target a
+    generic cancel now asks instead of stopping a purchased task.
+    """
+    from services.shop_orders import OrderStatus
+    from tests.test_shop_panel import BUYER as SHOP_BUYER
+    from tests.test_shop_panel import CHAT as SHOP_CHAT
+    from tests.test_shop_personality_task_effects import (
+        NOW as SHOP_NOW,
+        Stack,
+        _make_task,
+        _task_plan,
+    )
+
+    stack = await Stack(tmp_path).init()
+    try:
+        payload = _task_plan(
+            steps=[{"action": "deliver", "text": "PAID-ORDER"}],
+            trigger={"kind": "at", "at": int(SHOP_NOW.timestamp()) + 60})
+        order, _grant, ref = await _make_task(stack, payload)
+        directive_id = ref.split(":", 2)[-1]
+
+        sender = Sender()
+        executor = md.build_tool_executor(
+            None, bot=None, sender=sender, db=stack.db)
+        free_tasks.setup(stack.db, executor=executor, sender=sender,
+                         active_tools=lambda chat_id: (), clock=lambda: NOW)
+        message = Message("отмени", message_id=67, user_id=SHOP_BUYER)
+        result = await free_tasks.submit_plan(
+            _cancel_plan(), message, chat_id=SHOP_CHAT, now=NOW + 1)
+
+        assert result[free_tasks.REASON] == "needs_clarification"
+        assert result[free_tasks.SUPPRESS_WRITER] is False
+        assert message.answers == []
+        assert (await md.get_directive(stack.db, directive_id)).state \
+            == md.STATE_ACTIVE
+        assert stack.store.get(order.order_id).status is OrderStatus.EXECUTING
+    finally:
+        free_tasks.reset()
+        await stack.db.close()
+        stack.store.close()
 
 
 # ── paid periodic equivalent ───────────────────────────────────────────────
