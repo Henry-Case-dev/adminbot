@@ -1054,9 +1054,37 @@ async def resolve_explicit(value: str, kind: str, *, chat_id: int,
         resolved_db, bot=resolved_bot, mtproto=resolved_mtproto)
     if not str(value or "").strip():
         return ResolutionResult(UNKNOWN_USER)
-    if str(kind or "").strip().casefold() == "username":
-        return await runtime.resolve_username(value, int(chat_id))
-    if str(kind or "").strip().casefold() in ("user_id", "id"):
+    kind_norm = str(kind or "").strip().casefold()
+    if kind_norm == "username":
+        result = await runtime.resolve_username(value, int(chat_id))
+        if result.status in (RESOLVED, AMBIGUOUS, NO_RIGHTS):
+            # Identity resolved, or the answer is formally ambiguous / the
+            # bot has no right to inspect membership: complete answers.
+            return result
+        # The named token may be a display name, nickname, old name or chat
+        # alias rather than a Telegram username: names and usernames can refer
+        # to one person.  A global account that owns the token is not evidence
+        # about *this chat*; the chat-scoped full identity directory is.  The
+        # display-name/alias lookup resolves against all known chat identities
+        # (never the compact prompt sample) and confirms the candidate's
+        # current membership through the same live getChatMember seam.
+        named = await runtime.resolve_display_name(value, int(chat_id))
+        if named.status in (RESOLVED, AMBIGUOUS):
+            return named
+        if named.status == SOURCE_UNAVAILABLE:
+            # An unreadable chat directory cannot prove absence of a
+            # participant named by the token; keep an honest unavailable
+            # state instead of "not in chat".  A more specific "not found"
+            # is also not warranted while the source is unreadable.
+            return named if result.status in (
+                UNKNOWN_USER, INVALID_USERNAME) else result
+        if named.status == NOT_MEMBER and result.status in (
+                UNKNOWN_USER, INVALID_USERNAME):
+            # The token matches a known chat identity by name/alias, and that
+            # identity's absence is live-verified: report the real absence.
+            return named
+        return result
+    if kind_norm in ("user_id", "id"):
         return await runtime.resolve_user_id(value, int(chat_id))
     return await runtime.resolve_display_name(value, int(chat_id))
 
