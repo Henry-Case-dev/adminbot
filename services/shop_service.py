@@ -58,6 +58,7 @@ from services.shop_orders import (
     RefundReason,
     RefundRecord,
     RefundScenario,
+    invoice_sent,
     invoice_sent_key,
     order_outcome_text,
 )
@@ -760,6 +761,41 @@ class ShopPaymentService:
                 spec.key.value, f"restriction_reserved:{int(existing)}")
         return True
 
+    def _release_moderation_reservation(self, order_id: str | None) -> None:
+        """Drop a reservation created for a checkout that did not happen."""
+        if not order_id:
+            return
+        release = getattr(self.orders.store,
+                          "release_moderation_reservation", None)
+        if not callable(release):
+            return
+        try:
+            release(str(order_id))
+        except Exception:      # noqa: BLE001 - never mask the real refusal
+            logger.warning("[shop] moderation reservation release failed | "
+                           "order=%s", order_id, exc_info=True)
+
+    def _moderation_reservation_committed(self, order_id: str | None) -> bool:
+        """True only when the order really represents an accepted purchase.
+
+        ``begin_checkout`` alone is not acceptance: a Stars order whose invoice
+        was never accepted, and a free order that was never authorized, give
+        the buyer no service and must not keep a ghost accumulation term.
+        """
+        if not order_id:
+            return False
+        try:
+            order = self.orders.store.get(str(order_id))
+        except Exception:      # noqa: BLE001 - unreadable means not accepted
+            return False
+        if order is None:
+            return False
+        if order.status is OrderStatus.AWAITING_PAYMENT:
+            return bool(invoice_sent(order))
+        return order.status in (OrderStatus.AUTHORIZED_UNPAID,
+                                OrderStatus.PAID, OrderStatus.EXECUTING,
+                                OrderStatus.DELIVERED)
+
     @staticmethod
     def _assert_expected_bid(product_key, offer, expected_conflict,
                              expected_price_xtr: int | None,
@@ -948,145 +984,144 @@ class ShopPaymentService:
         reserved = self._reserve_moderation_restriction(
             spec=spec, context=context, offer=offer, order_id=order_id,
             now=moment)
-        # The checkout claim is the one winner for this generation.  The fence
-        # runs after every await and immediately before the first durable order
-        # write/read, so a stale executor cannot create or resurrect an order
-        # after cancel/recovery.
-        if claim_guard is not None and not claim_guard():
-            if reserved:
-                release = getattr(self.orders.store,
-                                  "release_moderation_reservation", None)
-                if callable(release):
-                    release(str(order_id))
-            raise PurchaseClaimLost()
-        # The stable checkout id makes order creation+recovery idempotent: an
-        # interrupted attempt that already inserted DRAFT/QUOTED is resumed,
-        # never duplicated.  A non-resumable existing status is refused and the
-        # caller can report/link the real order.
-        existing = (self.orders.store.get(order_id)
-                    if order_id else None)
-        if existing is not None:
-            if (int(existing.buyer_user_id) != int(user_id)
-                    or existing.product_key != spec.key):
-                raise PaymentStateError(order_id, "order_owner_mismatch")
-            if (existing.chat_id is not None and chat_id is not None
-                    and int(existing.chat_id) != int(chat_id)):
-                raise PaymentStateError(order_id, "order_scope_mismatch")
-            if existing.status not in (OrderStatus.DRAFT,
-                                       OrderStatus.QUOTED):
-                raise PaymentStateError(order_id, "order_not_resumable")
-            if existing.status is OrderStatus.QUOTED \
-                    and existing.quote is not None:
-                # Never replay a frozen quote for different material.  Build
-                # the current prospective quote without persisting it and
-                # compare the exact confirmed content (description/plan/
-                # target/term/price/conflict).  A mismatch cancels the old
-                # un-invoiced quote and requires a truthful re-confirm.
-                frozen_terms = existing.quote.terms if isinstance(
-                    existing.quote.terms, MappingABC) else {}
-                comparison_tier = tier_id or frozen_terms.get("tier_id")
-                comparison_duration = (
-                    duration_seconds
-                    if duration_seconds is not None
-                    else existing.quote.duration_seconds)
-                try:
-                    prospective = catalog.build_quote(
-                        spec.key, context, buyer_user_id=int(user_id),
-                        duration_seconds=comparison_duration,
-                        tier_id=comparison_tier,
-                        revision=existing.draft_revision + 1,
-                        quote_id=existing.order_id, now=moment)
-                except Exception:      # noqa: BLE001 — unavailable = no resume
-                    raise StaleCheckoutMaterial() from None
-                if _quote_material(prospective) \
-                        != _quote_material(existing.quote):
+        # No refusal/error after this point may leave the reservation
+        # behind: a phantom term inflates the next honest quote and
+        # blocks competitors for a purchase that never existed.
+        try:
+            # The checkout claim is the one winner for this generation.  The
+            # fence runs after every await and immediately before the first
+            # durable order write/read, so a stale executor cannot create or
+            # resurrect an order after cancel/recovery.
+            if claim_guard is not None and not claim_guard():
+                raise PurchaseClaimLost()
+            # The stable checkout id makes order creation+recovery idempotent:
+            # an interrupted attempt that already inserted DRAFT/QUOTED is
+            # resumed, never duplicated.  A non-resumable existing status is
+            # refused and the caller can report/link the real order.
+            existing = (self.orders.store.get(order_id)
+                        if order_id else None)
+            if existing is not None:
+                if (int(existing.buyer_user_id) != int(user_id)
+                        or existing.product_key != spec.key):
+                    raise PaymentStateError(order_id, "order_owner_mismatch")
+                if (existing.chat_id is not None and chat_id is not None
+                        and int(existing.chat_id) != int(chat_id)):
+                    raise PaymentStateError(order_id, "order_scope_mismatch")
+                if existing.status not in (OrderStatus.DRAFT,
+                                           OrderStatus.QUOTED):
+                    raise PaymentStateError(order_id, "order_not_resumable")
+                if existing.status is OrderStatus.QUOTED \
+                        and existing.quote is not None:
+                    # Never replay a frozen quote for different material.  Build
+                    # the current prospective quote without persisting it and
+                    # compare the exact confirmed content (description/plan/
+                    # target/term/price/conflict).  A mismatch cancels the old
+                    # un-invoiced quote and requires a truthful re-confirm.
+                    frozen_terms = existing.quote.terms if isinstance(
+                        existing.quote.terms, MappingABC) else {}
+                    comparison_tier = tier_id or frozen_terms.get("tier_id")
+                    comparison_duration = (
+                        duration_seconds
+                        if duration_seconds is not None
+                        else existing.quote.duration_seconds)
                     try:
-                        self.orders.cancel(
-                            existing.order_id,
-                            expected_version=existing.version,
-                            idempotency_key=(
-                                "shop-material-change:"
-                                f"{existing.order_id}:{existing.version}"),
-                            reason="checkout_material_changed",
-                            now=moment)
-                    except Exception:      # noqa: BLE001 — report stale anyway
-                        logger.warning(
-                            "[shop] stale quote cancel failed | order=%s",
-                            existing.order_id, exc_info=True)
-                    raise StaleCheckoutMaterial()
-            draft = existing
-        else:
-            # The quote boundary uses the same server-resolved ADMIN_BYPASS
-            # contract as evaluate(): payment is waived, execution checks stay.
-            draft = self.orders.create_draft(
-                buyer_user_id=int(user_id), product_key=spec.key,
-                chat_id=chat_id, order_id=order_id, now=moment)
-        quoted = self.orders.freeze_quote(
-            draft.order_id, context=context,
-            expected_version=draft.version,
-            idempotency_key=f"shop-quote:{draft.order_id}",
-            duration_seconds=duration_seconds, tier_id=tier_id, now=moment,
-            catalog=catalog)
-        self._require_avatar_payload(quoted, context)
-        await self._run_checkout_preflight(quoted, context)
-        checkout = self.orders.begin_checkout(
-            quoted.order_id, expected_version=quoted.version,
-            idempotency_key=f"shop-checkout:{draft.order_id}", now=moment)
-        quote = checkout.quote
-        if quote is None:
-            raise PaymentStateError(checkout.order_id, "quote_required")
-        if quote.requires_stars:
-            invoice = await self.create_invoice(
-                checkout.order_id, context=context,
+                        prospective = catalog.build_quote(
+                            spec.key, context, buyer_user_id=int(user_id),
+                            duration_seconds=comparison_duration,
+                            tier_id=comparison_tier,
+                            revision=existing.draft_revision + 1,
+                            quote_id=existing.order_id, now=moment)
+                    except Exception:      # noqa: BLE001 — unavailable = no resume
+                        raise StaleCheckoutMaterial() from None
+                    if _quote_material(prospective) \
+                            != _quote_material(existing.quote):
+                        try:
+                            self.orders.cancel(
+                                existing.order_id,
+                                expected_version=existing.version,
+                                idempotency_key=(
+                                    "shop-material-change:"
+                                    f"{existing.order_id}:{existing.version}"),
+                                reason="checkout_material_changed",
+                                now=moment)
+                        except Exception:      # noqa: BLE001 — report stale anyway
+                            logger.warning(
+                                "[shop] stale quote cancel failed | order=%s",
+                                existing.order_id, exc_info=True)
+                        raise StaleCheckoutMaterial()
+                draft = existing
+            else:
+                # The quote boundary uses the same server-resolved ADMIN_BYPASS
+                # contract as evaluate(): payment is waived, execution checks stay.
+                draft = self.orders.create_draft(
+                    buyer_user_id=int(user_id), product_key=spec.key,
+                    chat_id=chat_id, order_id=order_id, now=moment)
+            quoted = self.orders.freeze_quote(
+                draft.order_id, context=context,
+                expected_version=draft.version,
+                idempotency_key=f"shop-quote:{draft.order_id}",
+                duration_seconds=duration_seconds, tier_id=tier_id, now=moment,
+                catalog=catalog)
+            self._require_avatar_payload(quoted, context)
+            await self._run_checkout_preflight(quoted, context)
+            checkout = self.orders.begin_checkout(
+                quoted.order_id, expected_version=quoted.version,
+                idempotency_key=f"shop-checkout:{draft.order_id}", now=moment)
+            quote = checkout.quote
+            if quote is None:
+                raise PaymentStateError(checkout.order_id, "quote_required")
+            if quote.requires_stars:
+                invoice = await self.create_invoice(
+                    checkout.order_id, context=context,
+                    expected_version=checkout.version,
+                    idempotency_key=f"shop-invoice:{checkout.order_id}",
+                    send=True, now=moment)
+                return PurchaseResult(order=invoice.order, offer=offer,
+                                      invoice=invoice)
+            admin_mode = (
+                quote.authorization_source is AuthorizationSource.ADMIN_BYPASS)
+            # The frozen free/paid basis must still be live at the moment the free
+            # execution is authorized. A revoked owner-free privilege or a changed
+            # free-upto/current restriction is a new commercial condition, not a
+            # silent free run.
+            fresh = catalog.quote_freshness(quote, context=context)
+            if not fresh.is_current:
+                try:
+                    self.orders.cancel(
+                        checkout.order_id, expected_version=checkout.version,
+                        idempotency_key=f"shop-free-stale:{checkout.order_id}",
+                        reason="checkout_commercial_changed", now=moment)
+                except Exception:      # noqa: BLE001 - report stale anyway
+                    logger.warning("[shop] stale free quote cancel failed | "
+                                   "order=%s", checkout.order_id, exc_info=True)
+                if fresh.price_matches and fresh.authorization_matches:
+                    raise QuoteStaleError(
+                        checkout.order_id,
+                        ",".join(r.value for r in fresh.reasons)
+                        or "configuration_changed")
+                current = catalog.evaluate(
+                    spec.key, context,
+                    duration_seconds=(0 if quote.indefinite
+                                      else quote.duration_seconds),
+                    tier_id=quote.terms.get("tier_id")
+                    if isinstance(quote.terms, Mapping) else None,
+                    directives=quote.directives,
+                    indefinite=bool(quote.indefinite))
+                raise PriceChangedError(
+                    checkout.order_id, quote.list_price_xtr,
+                    current.effective_price_xtr)
+            result = await self.authorize_free(
+                checkout.order_id, user_id=int(user_id),
                 expected_version=checkout.version,
-                idempotency_key=f"shop-invoice:{checkout.order_id}",
-                send=True, now=moment)
-            return PurchaseResult(order=invoice.order, offer=offer,
-                                  invoice=invoice)
-        admin_mode = (
-            quote.authorization_source is AuthorizationSource.ADMIN_BYPASS)
-        # The frozen free/paid basis must still be live at the moment the free
-        # execution is authorized. A revoked owner-free privilege or a changed
-        # free-upto/current restriction is a new commercial condition, not a
-        # silent free run.
-        fresh = catalog.quote_freshness(quote, context=context)
-        if not fresh.is_current:
-            try:
-                self.orders.cancel(
-                    checkout.order_id, expected_version=checkout.version,
-                    idempotency_key=f"shop-free-stale:{checkout.order_id}",
-                    reason="checkout_commercial_changed", now=moment)
-            except Exception:      # noqa: BLE001 - report stale anyway
-                logger.warning("[shop] stale free quote cancel failed | "
-                               "order=%s", checkout.order_id, exc_info=True)
-            if reserved:
-                release = getattr(self.orders.store,
-                                  "release_moderation_reservation", None)
-                if callable(release):
-                    release(checkout.order_id)
-            if fresh.price_matches and fresh.authorization_matches:
-                raise QuoteStaleError(
-                    checkout.order_id,
-                    ",".join(r.value for r in fresh.reasons)
-                    or "configuration_changed")
-            current = catalog.evaluate(
-                spec.key, context,
-                duration_seconds=(0 if quote.indefinite
-                                  else quote.duration_seconds),
-                tier_id=quote.terms.get("tier_id")
-                if isinstance(quote.terms, Mapping) else None,
-                directives=quote.directives,
-                indefinite=bool(quote.indefinite))
-            raise PriceChangedError(
-                checkout.order_id, quote.list_price_xtr,
-                current.effective_price_xtr)
-        result = await self.authorize_free(
-            checkout.order_id, user_id=int(user_id),
-            expected_version=checkout.version,
-            idempotency_key=f"shop-free:{checkout.order_id}",
-            admin_mode=admin_mode, now=moment)
-        return PurchaseResult(order=result.order, offer=offer,
-                              free_result=result)
+                idempotency_key=f"shop-free:{checkout.order_id}",
+                admin_mode=admin_mode, now=moment)
+            return PurchaseResult(order=result.order, offer=offer,
+                                  free_result=result)
+        except BaseException:
+            if reserved and not self._moderation_reservation_committed(
+                    order_id):
+                self._release_moderation_reservation(order_id)
+            raise
 
     # --- invoice --------------------------------------------------------
     async def create_invoice(self, order_id: str, *, context: OfferContext,

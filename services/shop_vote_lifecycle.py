@@ -1742,6 +1742,10 @@ class ShopVoteLifecycle:
             await self._cleanup_poll(vote)
             order = _order_of(self._orders, vote.order_id)
             if order is not None:
+                release = getattr(self._orders.store,
+                                  "release_moderation_reservation", None)
+                if vote.kind == KIND_MODERATION and callable(release):
+                    release(order.order_id)
                 self._refund(
                     order,
                     scenario=RefundScenario.MODERATION_TARGET_UNAVAILABLE,
@@ -2767,6 +2771,10 @@ class ShopVoteLifecycle:
                     RefundScenario.SYSTEM_DELIVERY_FAILURE
                     if attention or vote.state == VOTE_FAILED
                     else RefundScenario.MODERATION_VOTE_NOT_PASSED)
+                release = getattr(self._orders.store,
+                                  "release_moderation_reservation", None)
+                if callable(release):
+                    release(order.order_id)
                 self._refund(order, scenario=scenario,
                              reason=f"reconciled_{vote.state}",
                              attention=attention)
@@ -4085,6 +4093,10 @@ class ShopVoteLifecycle:
                                      actor="system")
             order = _order_of(self._orders, vote.order_id)
             if order is not None:
+                release = getattr(self._orders.store,
+                                  "release_moderation_reservation", None)
+                if vote.kind == KIND_MODERATION and callable(release):
+                    release(order.order_id)
                 self._refund(order,
                              scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
                              reason="publish_unconfirmed", attention=True)

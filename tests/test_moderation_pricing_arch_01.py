@@ -600,6 +600,53 @@ def test_migration_runner_idempotent_on_pg_path(tmp_path):
     assert second.get("reason") == "already_migrated"
 
 
+def test_migrated_chat_disable_keeps_its_override_and_can_be_released():
+    """A chat legacy ``enabled=false`` becomes a saved ``disabled`` mode.
+
+    Dropping the legacy key alone would silently re-inherit the global rule,
+    so the migration must write the equivalent mode in that chat and remove
+    the competing key.  Saving inherit/tiers afterwards is then an explicit
+    admin decision, not a hidden resurrection of a disabled action.
+    """
+    global_values = _settings({
+        "shop.products.moderation.pricing_mode": "tiers",
+    })
+    chat_override = {"shop.moderation.actions.mute.enabled": False}
+    plan = plan_moderation_pricing_migration(
+        global_values=global_values,
+        chat_roots={-1001: {"overrides": dict(chat_override)}},
+        v1_report={"products": {}})
+    chat_updates = plan.chat_updates[-1001]
+    assert chat_updates["shop.moderation.actions.mute.pricing_mode"] \
+        == "disabled"
+    assert "shop.moderation.actions.mute.enabled" \
+        in plan.chat_removals[-1001]
+
+    overrides = dict(chat_override)
+    overrides.update(chat_updates)
+    for key in plan.chat_removals[-1001]:
+        overrides.pop(key, None)
+    assert "shop.moderation.actions.mute.enabled" not in overrides
+    migrated = _catalog(values=global_values, overrides=overrides)
+    assert _offer(migrated, "mute", seconds=HOUR).can_purchase is False
+
+    from web.api.shop import _moderation_action_write_items
+
+    items, removed = _moderation_action_write_items("mute", {"mode": "inherit"})
+    preview = migrated.preview_with(items, frozenset(removed))
+    assert preview.effective(ProductKey.MODERATION,
+                             action_key="mute").enabled is True
+    assert _offer(preview, "mute", seconds=HOUR).can_purchase is True
+
+    items, removed = _moderation_action_write_items("mute", {"mode": "tiers"})
+    preview = migrated.preview_with(items, frozenset(removed))
+    assert _offer(preview, "mute", seconds=HOUR).can_purchase is True
+
+    items, removed = _moderation_action_write_items("mute", {"mode": "disabled"})
+    preview = migrated.preview_with(items, frozenset(removed))
+    assert _offer(preview, "mute", seconds=HOUR).can_purchase is False
+
+
 def test_claim_guard_refusal_releases_reservation(tmp_path):
     import asyncio
     from tests.test_shop_moderation_intake import (
@@ -625,6 +672,91 @@ def test_claim_guard_refusal_releases_reservation(tmp_path):
         key = moderation_pricing_resource_key(CHAT, 5005)
         assert stack.shop_store.moderation_reserved_until(
             key, now=int(NOW.timestamp())) is None
+    finally:
+        stack.vote_store.close()
+        stack.shop_store.close()
+
+
+def test_checkout_failure_after_reservation_releases_it(tmp_path):
+    """A failure after reserving must not leave a phantom accumulation term."""
+    import asyncio
+    from tests.test_shop_moderation_intake import (
+        BUYER, CHAT, NOW, _stack)
+
+    stack = _stack(tmp_path, price=0, secret=None)
+    key = moderation_pricing_resource_key(CHAT, 5005)
+    try:
+        class Port:
+            async def remaining(self, **_kwargs):
+                from services.shop_context import RestrictionState
+                return RestrictionState(
+                    indefinite=False, remaining_seconds=0, revision=0)
+
+        stack.service.context_provider._moderation_state_port = Port()
+
+        def _boom(order, context=None):
+            # The reservation already exists here; the failure must undo it.
+            assert stack.shop_store.moderation_reserved_until(
+                key, now=int(NOW.timestamp())) is not None
+            raise RuntimeError("preflight_failed")
+
+        stack.service.set_checkout_preflight(_boom)
+        target = {"action_key": "temp_ban", "target_user_id": 5005,
+                  "chat_id": CHAT, "duration_seconds": 3600}
+        with pytest.raises(RuntimeError):
+            asyncio.run(stack.service.start_purchase(
+                ProductKey.MODERATION, user_id=BUYER, chat_id=CHAT,
+                duration_seconds=3600, target=target,
+                order_id="probe-error-order"))
+        assert stack.shop_store.moderation_reserved_until(
+            key, now=int(NOW.timestamp())) is None
+    finally:
+        stack.vote_store.close()
+        stack.shop_store.close()
+
+
+def test_order_cancel_and_expiry_release_reservation(tmp_path):
+    """A cancelled or expired invoice can never apply its reserved term."""
+    from datetime import timedelta
+    from tests.test_shop_moderation_intake import BUYER, CHAT, NOW, _stack
+
+    stack = _stack(tmp_path, price=0, secret=None)
+    key = moderation_pricing_resource_key(CHAT, 5005)
+    now_ts = int(NOW.timestamp())
+    try:
+        draft = stack.orders.create_draft(
+            buyer_user_id=BUYER, product_key=ProductKey.MODERATION,
+            chat_id=CHAT, now=NOW)
+        stack.shop_store.reserve_moderation_restriction(
+            key, now_ts + 3600, order_id=draft.order_id, now=now_ts)
+        assert stack.shop_store.moderation_reserved_until(
+            key, now=now_ts) is not None
+        stack.orders.cancel(
+            draft.order_id, expected_version=draft.version,
+            idempotency_key="probe-cancel", reason="probe", now=NOW)
+        assert stack.shop_store.moderation_reserved_until(
+            key, now=now_ts) is None
+
+        draft = stack.orders.create_draft(
+            buyer_user_id=BUYER, product_key=ProductKey.MODERATION,
+            chat_id=CHAT, now=NOW)
+        stack.shop_store.reserve_moderation_restriction(
+            key, now_ts + 3600, order_id=draft.order_id, now=now_ts)
+        quoted = stack.orders.freeze_quote(
+            draft.order_id,
+            context=OfferContext(
+                chat_id=CHAT, viewer=ViewerContext(user_id=BUYER),
+                target={"action_key": "temp_ban", "target_user_id": 5005}),
+            expected_version=draft.version,
+            idempotency_key="probe-quote", duration_seconds=3600, now=NOW,
+            catalog=stack.catalog)
+        awaiting = stack.orders.begin_checkout(
+            quoted.order_id, expected_version=quoted.version,
+            idempotency_key="probe-checkout", now=NOW)
+        stack.orders.expire_if_due(
+            awaiting.order_id, now=NOW + timedelta(minutes=20))
+        assert stack.shop_store.moderation_reserved_until(
+            key, now=now_ts) is None
     finally:
         stack.vote_store.close()
         stack.shop_store.close()

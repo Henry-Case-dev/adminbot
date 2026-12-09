@@ -1953,6 +1953,16 @@ class ShopOrderExecuteWorker:
         if order.status in (OrderStatus.DELIVERED, OrderStatus.REFUNDED,
                             OrderStatus.CANCELLED):
             return
+        # A failed order never delivers the term it was priced with, so its
+        # accumulation reservation must not keep inflating the target's
+        # remaining time.  The DAO is idempotent and absent on test ports.
+        release = getattr(self._store, "release_moderation_reservation", None)
+        if callable(release):
+            try:
+                release(str(order_id))
+            except Exception:      # noqa: BLE001 — terminal outcome stays
+                logger.warning("[shop] moderation reservation release failed | "
+                               "order=%s", order_id, exc_info=True)
         if order.payment is None:
             if order.status in (OrderStatus.AUTHORIZED_UNPAID,
                                 OrderStatus.EXECUTING, OrderStatus.FAILED):

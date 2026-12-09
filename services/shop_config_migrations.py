@@ -878,8 +878,13 @@ def plan_moderation_pricing_migration(
         # --- long actions: one coherent mode + shared grid ----------------
         modes = _long_action_modes(scope, global_values, local=local)
         for action, (mode, free_upto) in modes.items():
+            legacy_enabled = scope.get(moderation_enabled_key(action))
             if not local or moderation_mode_key(action) in scope \
-                    or "shop.products.moderation.pricing_mode" in scope:
+                    or "shop.products.moderation.pricing_mode" in scope \
+                    or (legacy_enabled is not None
+                        and not _as_bool(legacy_enabled, True)):
+                # A chat legacy disable is itself a saved override: keep it as
+                # the ``disabled`` mode instead of silently re-inheriting.
                 updates[moderation_mode_key(action)] = mode.value
                 if mode is ModerationPricingMode.FREE_UPTO:
                     updates[moderation_free_upto_key(action)] = int(
