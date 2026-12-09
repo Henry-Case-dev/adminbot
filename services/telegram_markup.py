@@ -58,6 +58,11 @@ _FENCE_OPEN_RE = re.compile(r"^[ \t]{0,3}```+[ \t]*([^\s`]{0,32})[ \t]*$")
 _FENCE_CLOSE_RE = re.compile(r"^[ \t]{0,3}```+[ \t]*$")
 _HEADING_RE = re.compile(r"^[ \t]{0,3}(#{1,6})[ \t]+(.+?)[ \t]*#*[ \t]*$")
 _QUOTE_RE = re.compile(r"^[ \t]{0,3}>[ \t]?(.*)$")
+# Thematic break (``---``/``***``/``___`` on its own line): Markdown syntax,
+# not user content. Telegram has no equivalent entity, so the block renders as
+# a blank separator instead of leaking the raw delimiter.
+_HR_RE = re.compile(
+    r"^[ \t]{0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$")
 _UL_RE = re.compile(r"^[ \t]{0,3}[-*+][ \t]+(.+?)[ \t]*$")
 _OL_RE = re.compile(r"^[ \t]{0,3}(\d{1,9})[.)][ \t]+(.+?)[ \t]*$")
 # DIRECT-CHAT-SEMANTIC-P0-01 §15: Markdown tables are syntax, not semantics.
@@ -379,6 +384,7 @@ def _is_block_start(line: str) -> bool:
         _FENCE_OPEN_RE.match(line)
         or _HEADING_RE.match(line)
         or _QUOTE_RE.match(line)
+        or _HR_RE.match(line)
         or _UL_RE.match(line)
         or _OL_RE.match(line)
         or _looks_like_table_row(line)
@@ -446,6 +452,13 @@ def _parse_blocks(text: str) -> list[Block]:
         pseudo = _pseudo_heading(line)
         if pseudo is not None:
             blocks.append(("heading", 0, pseudo))
+            index += 1
+            continue
+
+        if _HR_RE.match(line):
+            # A thematic break carries no text; dropping the delimiter keeps
+            # the surrounding paragraphs separated without a raw ``---``.
+            blocks.append(("hr",))
             index += 1
             continue
 
@@ -524,6 +537,10 @@ def _render_blocks(blocks: Iterable[Block], *, mode: str, tier: int) -> str:
     for block in blocks:
         kind = block[0]
         if kind == "blank":
+            parts.append("")
+        elif kind == "hr":
+            # Syntax only: a blank line preserves separation without the raw
+            # Markdown delimiter in any delivery mode.
             parts.append("")
         elif kind == "paragraph":
             parts.append("\n".join(

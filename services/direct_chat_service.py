@@ -193,7 +193,6 @@ from services.smartmodule_utils import (
     REACTION_OK,
     _is_reply_target_gone,
     _reply,
-    escape_lore_html,
     react_moai,
     reaction_mechanics_enabled,
     send_chunked_reply,
@@ -5135,6 +5134,13 @@ CORRECTION_CHALLENGE_UNKNOWN = "unknown"
 #: передаётся полностью; реальный предел — контекстное окно модели и лимит
 #: длины сообщения источника (Telegram), а не произвольная константа.
 _CORRECTION_MAX_ROWS = 8
+#: Display snippet for one line of the bot's own delivered history in the
+#: correction frame. This is NOT a product limit on what the bot may say: the
+#: full delivered text stays in the ledger and the visible history, and the
+#: role frame only needs enough to identify the event (a failed vote or a
+#: cancelled order fits well inside this preview). Same purpose/precedent as
+#: the history-supplement snippet, not a token budget for the answer.
+_CORRECTION_OWN_HISTORY_SNIPPET_MAX = 400
 #: Контрактный разбор СВОЕГО маркера (не текста участников): атрибуты кодов —
 #: единственный машинный слой рамки, из него собирается диагностика/манифест.
 _CORRECTION_FRAME_ATTR_RE = re.compile(
@@ -5200,6 +5206,87 @@ def _correction_own_ref(record: dict) -> str:
     except (TypeError, ValueError):
         tg_id = None
     return resolve_item_id(tg_message_id=tg_id) if tg_id else ""
+
+
+async def _correction_own_output_history(db, chat_id: int, *, since_ts: int,
+                                         until_ts: int,
+                                         exclude_refs=(),
+                                         fallback_limit: int = 40):
+    """Доставленные собственные ответы в том же отрезке + честное покрытие.
+
+    D2 (live 2.58.338, SEM-D-FEEDBACK): a recheck must not deny its own
+    visible deliveries. The readable window (`smart_messages`) contains the
+    person's messages, while the bot's own delivered replies live only in the
+    durable ledger (`mca_bot_outputs`). Re-read the FULL ledger range
+    ``[since_ts, until_ts]`` — not the last few cached replies — so a failed
+    vote / cancelled order that the bot actually published is present.
+
+    Reuses the existing read-paths (no second store):
+    * ``bot_output_ledger.read_bot_output_history_raw`` — keyset pagination to
+      exhaustion; a read failure is not presented as an empty window;
+    * ``list_recent_bot_outputs`` — the dict reader already used by the frame
+      for legacy/test doubles without a raw connection (coverage stays honest).
+
+    Returns ``(rows_oldest_first, coverage)`` where coverage is one of
+    ``full`` | ``partial`` | ``error`` | ``limited`` | ``unavailable``.
+    Never raises except ``CancelledError``."""
+    delivered: list[dict] = []
+    coverage = "unavailable"
+    partial_raw: list = []
+    if _ledger.ledger_enabled():
+        try:
+            raw = await _ledger.read_bot_output_history_raw(
+                db, int(chat_id), since_ts=int(since_ts or 0),
+                until_ts=int(until_ts or 0),
+                page_size=_LEDGER_HISTORY_PAGE_ROWS,
+                partial_out=partial_raw)
+            delivered, _ = _ledger.dedupe_bot_output_history(raw)
+            coverage = "full"
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            cause = getattr(exc, "__cause__", None)
+            text = f"{exc} {cause or ''}".lower()
+            if "reader_unavailable" in text or "no such table" in text:
+                coverage = "unavailable"
+            else:
+                coverage = "partial" if partial_raw else "error"
+            if partial_raw:
+                delivered, _ = _ledger.dedupe_bot_output_history(partial_raw)
+    if not delivered and coverage != "full":
+        # Existing dict reader: same ledger rows, no raw connection. The
+        # caller still knows this was not a full-range assertion.
+        try:
+            rows = await db.list_recent_bot_outputs(
+                int(chat_id), limit=max(1, int(fallback_limit)))
+        except Exception:
+            rows = []
+        delivered = [row for row in (rows or []) if isinstance(row, dict)]
+        if delivered and coverage == "unavailable":
+            coverage = "limited"
+    excluded = {str(ref) for ref in (exclude_refs or ()) if ref}
+    result: list[dict] = []
+    for row in delivered:
+        if str(row.get("delivery_status") or "") not in ("", "delivered"):
+            continue
+        body = str(row.get("content_text") or row.get("text") or "").strip()
+        if not body:
+            continue
+        try:
+            sent = int(row.get("sent_at") or 0)
+        except (TypeError, ValueError):
+            sent = 0
+        if since_ts and sent and sent < int(since_ts):
+            continue
+        if until_ts and sent and sent > int(until_ts):
+            continue
+        ref = _correction_own_ref(row)
+        if ref and ref in excluded:
+            continue                       # уже показан как предмет/в цепочке
+        result.append(row)
+    result.sort(key=lambda row: (int(row.get("sent_at") or 0),
+                                 int(row.get("output_id") or 0)))
+    return result, coverage
 
 
 def _correction_reference_kind(row, *, by_tg_id: dict,
@@ -5326,7 +5413,10 @@ def _render_correction_frame(*, link: str, subject: str, trigger_label: str,
                              intervening: int = 0,
                              other_claims: tuple = (),
                              counting: dict | None = None,
-                             window_size: int = 0) -> str:
+                             window_size: int = 0,
+                             own_history: tuple = (),
+                             own_coverage: str = "",
+                             own_history_total: int = 0) -> str:
     """Рендер рамки (роли — отдельными строками, не нарративная каша).
 
     Текст собственной реплики НЕ дублируется, если она уже есть в цепочке
@@ -5417,6 +5507,36 @@ def _render_correction_frame(*, link: str, subject: str, trigger_label: str,
                    + f"; реплик человека в окне: {int(window_size)}")
     lines.append(source_line)
 
+    if own_coverage:
+        if own_history:
+            lines.append(
+                "твои доставленные ответы в том же отрезке (роль: история "
+                "твоих слов; это не доказательство правоты):")
+            for when, body in own_history:
+                prefix = f"- {when}: " if when else "- "
+                lines.append(prefix + escape_xml_text(_ha_snippet(
+                    body, _CORRECTION_OWN_HISTORY_SNIPPET_MAX)))
+        if own_coverage == "full":
+            lines.append(
+                "история твоих доставленных ответов за тот же отрезок "
+                "прочитана полностью; в кадре показано "
+                f"{int(own_history_total)} (кроме уже показанного предмета/"
+                "цепочки).")
+        elif own_coverage in ("partial", "error"):
+            lines.append(
+                "история твоих доставленных ответов прочитана НЕ полностью "
+                f"(в кадре {int(own_history_total)}): не заявляй отсутствие "
+                "событий за пределами прочитанного.")
+        else:
+            lines.append(
+                "история твоих доставленных ответов недоступна или прочитана "
+                "ограниченно: не заявляй, что провалившихся голосований или "
+                "отменённых оформлений не было.")
+        lines.append(
+            "Отсутствие активных эффектов не означает отсутствия "
+            "провалившихся голосований или отменённых оформлений: это разные "
+            "состояния; не отрицай события, которые видны выше.")
+
     if counting and (counting.get("total") or counting.get("standalone")
                      or counting.get("references_same")
                      or counting.get("references_bot")
@@ -5446,7 +5566,9 @@ def _render_correction_frame(*, link: str, subject: str, trigger_label: str,
              f'refs_same="{int((counting or {}).get("references_same") or 0)}" '
              f'refs_bot="{int((counting or {}).get("references_bot") or 0)}" '
              f'standalone="{int((counting or {}).get("standalone") or 0)}" '
-             f'questions="{int((counting or {}).get("questions") or 0)}"')
+             f'questions="{int((counting or {}).get("questions") or 0)}" '
+             f'own_outputs="{int(own_history_total or 0)}" '
+             f'own_coverage="{own_coverage or ""}"')
     body = "".join("\n" + line for line in lines if line)
     return f"<Correction_Frame {attrs}>{body}\n</Correction_Frame>"
 
@@ -13022,8 +13144,9 @@ class DirectChatService:
 
         Обычный путь — байт-в-байт `parse_mode=None`. Под-путь safe-HTML
         (режим «Летописца» `lore` ИЛИ F3 `deep_research` прямого чата):
-        ЛОКАЛЬНЫЙ ``parse_mode="HTML"``, текст экранируется по whitelist-тегов
-        (`escape_lore_html`); при ``TelegramBadRequest`` (битая разметка) —
+        ЛОКАЛЬНЫЙ ``parse_mode="HTML"``, текст проходит block-aware рендер
+        (`render_tables_for_safe_html`: Markdown-заголовки/жирный/код
+        интерпретируются, whitelist-теги сохраняются через `escape_lore_html`); при ``TelegramBadRequest`` (битая разметка) —
         деградация на plain-text с ИСХОДНЫМ текстом (диалог не роняется,
         история не теряется). Глобальный `parse_mode` не меняется.
 
@@ -13183,7 +13306,14 @@ class DirectChatService:
                 correlation_id=correlation_id, op_name=_ttrace.OP_PLAIN,
                 channel="plain")
         if lore:
-            _html_source = escape_lore_html(text)
+            # D1 (live 2.58.338, SEM-FORMATTING-EDGES): a lore answer goes
+            # through the SAME block-aware renderer as the report branch.
+            # Whitelisted author tags still survive (safe mode delegates to
+            # `escape_lore_html`); Markdown headings/bold/hr/code are
+            # interpreted instead of rendering as literal ``**``/``###``.
+            _html_source = _tm.render_tables_for_safe_html(text)
+            # The bad-HTML fallback keeps the ORIGINAL text (dialog must not
+            # lose content); the long plain path below renders it block-aware.
             _table_plain = text
         else:
             # DIRECT-CHAT-SEMANTIC-P0-01 §15 (SEM-P0-F1): an explicit report
@@ -13230,7 +13360,12 @@ class DirectChatService:
                     channel="plain", reason="html_fallback")
         logger.info("[direct] text too long for safe HTML — plain | "
                     "chat=%s | chars=%d", chat_id, len(escaped))
-        _plain_payload = strip_lore_html(_table_plain)
+        # D1 (live 2.58.338, SEM-FORMATTING-EDGES): the long fallback must be
+        # the SAME block-aware plain representation as the report branch.
+        # Previously the lore branch sent `text` with only HTML tags stripped,
+        # so ``**``/``###``/``---``/backticks reached the user literally.
+        # Parse the source once; no second LLM generation, no content loss.
+        _plain_payload = strip_lore_html(_tm.render_tables_as_plain(text))
         _verify_style_payload(_plain_payload, style_outcome, chat_id,
                               stage="direct_plain_long",
                               correlation_id=correlation_id)
@@ -20675,6 +20810,7 @@ class DirectChatService:
         reply = getattr(message, "reply_to_message", None)
         link = subject = ""
         claim_label = claim_text = quote_text = participant_label = ""
+        claim_ref = ""
         claim_in_payload = False
         claim_text_from_chain = False
         source_present = True
@@ -20699,6 +20835,7 @@ class DirectChatService:
                 link = CORRECTION_LINK_REPLY
                 subject = CORRECTION_SUBJECT_OWN
                 if reply_tg is not None:
+                    claim_ref = resolve_item_id(tg_message_id=reply_tg)
                     claim_label = projection.message_label(
                         resolve_item_id(tg_message_id=reply_tg))
                     claim_in_payload = (
@@ -20783,6 +20920,66 @@ class DirectChatService:
                         continue
                 other_claims = tuple(item for item in labels if item)
 
+        # D2 (live 2.58.338, SEM-D-FEEDBACK): on a challenge/recheck the
+        # Writer must see the bot's own delivered replies from the same
+        # segment, not only the single disputed claim. A failed vote or a
+        # cancelled order is a delivered bot message; denying it contradicts
+        # visible history. The range comes from the SAME visible window the
+        # composer already uses; no new store and no guessed year.
+        own_history: tuple = ()
+        own_coverage = ""
+        own_history_total = 0
+        try:
+            trig_date = getattr(message, "date", None)
+            trig_unix = None
+            if trig_date is not None:
+                try:
+                    trig_unix = int(trig_date.timestamp())
+                except Exception:                      # pragma: no cover
+                    trig_unix = None
+            visible_ts = []
+            for row in rows:
+                try:
+                    ts = int(row_get(row, "timestamp") or 0)
+                except (TypeError, ValueError):
+                    ts = 0
+                if ts > 0 and (trig_unix is None or ts <= trig_unix):
+                    visible_ts.append(ts)
+            since_ts = min(visible_ts) if visible_ts else 0
+            if since_ts > 0 and subject == CORRECTION_SUBJECT_OWN:
+                exclude = set(chain_ids)
+                if claim_ref:
+                    exclude.add(claim_ref)
+                # If the readable window already carries a bot message, the
+                # ledger copy is the same delivery: do not duplicate it.
+                if bot_id not in (None, ""):
+                    for win_row in (window or ()):
+                        win_uid = row_get(win_row, "user_id")
+                        if win_uid is None or str(win_uid) != str(bot_id):
+                            continue
+                        win_tg = _tg_id_of_row(win_row)
+                        if win_tg is not None:
+                            exclude.add(resolve_item_id(
+                                tg_message_id=win_tg))
+                own_rows, own_coverage = await _correction_own_output_history(
+                    self.db, int(chat_id), since_ts=since_ts,
+                    until_ts=(trig_unix or 0), exclude_refs=exclude,
+                    fallback_limit=max(8, len(rows) * 2 + 8))
+                own_history = tuple(
+                    (_ha_fmt_ts(row.get("sent_at")),
+                     str(row.get("content_text") or row.get("text") or "")
+                     .strip())
+                    for row in own_rows
+                    if str(row.get("content_text") or row.get("text") or "")
+                    .strip())
+                own_history_total = len(own_history)
+            elif subject == CORRECTION_SUBJECT_OWN:
+                own_coverage = "unavailable"
+        except Exception:                              # pragma: no cover
+            logger.debug("direct: own output history read failed | chat=%s",
+                         chat_id, exc_info=True)
+            own_history, own_coverage, own_history_total = (), "", 0
+
         # SXR-I6-02: содержательное утверждение человека не обрезается
         # искусственно — полный текст источника передаётся в рамку (потеря
         # «хвоста» утверждения недопустима). Упаковку по РЕАЛЬНОМУ
@@ -20798,7 +20995,9 @@ class DirectChatService:
             quote_text=escape_xml_text(quote_text) if quote_text else "",
             participant_label=participant_label,
             intervening=intervening, other_claims=other_claims,
-            counting=counting, window_size=window_size)
+            counting=counting, window_size=window_size,
+            own_history=own_history, own_coverage=own_coverage,
+            own_history_total=own_history_total)
         facts = _correction_frame_facts([block])
         # §12.4: воспроизводимое основание ответа — в СУЩЕСТВУЮЩУЮ диагностику
         # (mca_events), только ID/коды/счётчики; полной переписки нет. Статус
