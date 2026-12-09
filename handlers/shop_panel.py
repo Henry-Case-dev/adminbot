@@ -4276,6 +4276,7 @@ async def _react_to_purchase(bot, order) -> None:
     deterministic panel text above is already shown and is never replaced.
     """
     if order is None or _natural_llm is None \
+            or not outcome_reaction.purchase_reaction_allowed(order) \
             or not outcome_reaction.purchase_confirmed(order):
         return
     try:

@@ -369,6 +369,8 @@ class ShopVoteLifecycle:
                                  policy_document: Mapping[str, Any]
                                  | None = None,
                                  before_send: Callable[[str], Awaitable[bool]]
+                                 | None = None,
+                                 on_published: Callable[[Order], None]
                                  | None = None) -> PublishResult:
         return await self._publish(
             order=order, grant_id=grant_id, kind=KIND_MODERATION,
@@ -377,13 +379,15 @@ class ShopVoteLifecycle:
             proposal_text=intent.proposal_text,
             question_fallback="Применить предложенное действие?",
             before_send=before_send, target_facts=target_facts,
-            policy_document=policy_document)
+            policy_document=policy_document, on_published=on_published)
 
     async def publish_personality(self, *, order: Order, grant_id: str,
                                   proposal_text: str,
                                   policy_document: Mapping[str, Any]
                                   | None = None,
                                   before_send: Callable[[str], Awaitable[bool]]
+                                  | None = None,
+                                  on_published: Callable[[Order], None]
                                   | None = None) -> PublishResult:
         duration = int(order.quote.duration_seconds) if order.quote else 0
         question = (f"Принять предложенную личность на "
@@ -394,13 +398,15 @@ class ShopVoteLifecycle:
             question=question, proposal_text=proposal_text,
             question_fallback="Принять предложенную личность?",
             before_send=before_send, target_facts=None,
-            policy_document=policy_document)
+            policy_document=policy_document, on_published=on_published)
 
     async def _publish(self, *, order: Order, grant_id: str, kind: str,
                        intent: Mapping[str, Any], question: str,
                        proposal_text: str, question_fallback: str,
                        before_send, target_facts,
                        policy_document: Mapping[str, Any]
+                       | None = None,
+                       on_published: Callable[[Order], None]
                        | None = None) -> PublishResult:
         quote = order.quote
         if quote is None or order.chat_id is None:
@@ -646,6 +652,17 @@ class ShopVoteLifecycle:
         self._store.record_event(
             vote_id, "published", actor="system",
             detail=f"poll={poll_id} message={message_id}")
+        # The poll is now really published.  This is the single user-facing
+        # "vote started" stage; the optional in-character line is scheduled by
+        # the existing outcome-notifier contour, never generated from the
+        # preliminary EXECUTING transition.  A duplicate publisher returns
+        # before this point, so a retry/restart cannot generate it twice.
+        if on_published is not None:
+            try:
+                on_published(order)
+            except Exception:      # noqa: BLE001 — reaction stays optional
+                logger.info("[shop-vote] publication announcement failed | "
+                            "order=%s", order.order_id, exc_info=True)
         logger.info("[shop-vote] published | vote=%s | order=%s | chat=%s",
                     vote_id, order.order_id, chat_id)
         return PublishResult(True, vote_id=vote_id,

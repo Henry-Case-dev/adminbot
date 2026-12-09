@@ -148,14 +148,33 @@ class BackgroundLLMPort(Protocol):
 
 @dataclass(frozen=True)
 class OutcomeFacts:
-    """Structured server view handed to the model (never a user phrase)."""
+    """Structured server view handed to the model (never a user phrase).
+
+    The effect term and the voting timer are deliberately separate fields: a
+    one-time action (e.g. a kick) has no action duration, while the poll still
+    runs for its own server-owned timer.  Conflating them made the bot say
+    "управление чатом на час" for a single exclusion.
+    """
 
     kind: str
     product_key: str
     product_title: str
     status: str
     amount_label: str = ""
+    #: Term of the action/service itself (never the voting timer).
     duration_label: str = ""
+    #: Specific known action name (e.g. "Кик"), not a generic category.
+    action_label: str = ""
+    #: Duration of the action itself ("" when the action is one-shot).
+    action_duration_label: str = ""
+    #: Server-owned voting timer for vote-stage products.
+    vote_time_label: str = ""
+    #: Participant the action is aimed at (when known).
+    target_label: str = ""
+    #: Who initiated the order (role, never a raw id).
+    initiator_label: str = ""
+    #: True when the action is applied once and has no effect duration.
+    one_time: bool = False
 
     def as_payload(self) -> dict:
         payload: dict[str, Any] = {
@@ -170,11 +189,28 @@ class OutcomeFacts:
             payload["amount_label"] = self.amount_label
         if self.duration_label:
             payload["duration_label"] = self.duration_label
+        action: dict[str, Any] = {}
+        if self.action_label:
+            action["name"] = self.action_label
+        if self.action_duration_label:
+            action["duration_label"] = self.action_duration_label
+        if self.one_time:
+            action["one_time"] = True
+        if action:
+            payload["action"] = action
+        if self.vote_time_label:
+            payload["vote_time_label"] = self.vote_time_label
+        if self.target_label:
+            payload["target_label"] = self.target_label
+        if self.initiator_label:
+            payload["initiator_label"] = self.initiator_label
         return payload
 
     def context_texts(self) -> tuple[str, ...]:
         """Non-money trusted labels (status may contain dates/duration)."""
-        return (self.product_title, self.status, self.duration_label)
+        return (self.product_title, self.status, self.duration_label,
+                self.action_label, self.action_duration_label,
+                self.vote_time_label, self.target_label)
 
     def amount_numbers(self) -> frozenset[str]:
         """Digits of the trusted money label only (empty for no amount)."""
@@ -233,17 +269,131 @@ def _duration_label(order: Order) -> str:
     return f"{max(1, seconds // 60)} мин"
 
 
-def _amount_label(order: Order) -> str:
-    """Trusted amount only for a confirmed purchase event.
+def _amount_label(order: Order, kind: str = OUTCOME_PURCHASED) -> str:
+    """Trusted amount only for a confirmed financial fact.
 
     An invoice awaiting payment is not a purchase; a refund-attention case has
     no settled amount to promise.  Both therefore expose no amount at all.
     """
+    if kind == OUTCOME_REFUND_ATTENTION:
+        return ""
     if order.payment is not None:
         return f"{int(order.payment.amount_xtr)} ★"
     if order.is_free_authorization:
         return "Бесплатно"
     return ""
+
+
+def _human_duration(seconds: Any) -> str:
+    """Compact server fact for a duration (no semantic wording)."""
+    try:
+        value = int(seconds or 0)
+    except (TypeError, ValueError):
+        return ""
+    if value <= 0:
+        return ""
+    if value % 86400 == 0:
+        return f"{value // 86400} сут"
+    if value % 3600 == 0:
+        return f"{value // 3600} ч"
+    return f"{max(1, (value + 59) // 60)} мин"
+
+
+def _order_params(order: Order) -> Mapping[str, Any]:
+    quote = order.quote
+    terms = quote.terms if quote is not None else None
+    if not isinstance(terms, Mapping):
+        return {}
+    params = terms.get("params")
+    return params if isinstance(params, Mapping) else {}
+
+
+def product_has_vote_stage(order: Order) -> bool:
+    """True for a product whose real user-facing stage is the published vote."""
+    spec = shop_catalog.PRODUCT_SPECS.get(order.product_key)
+    return bool(spec is not None and spec.requires_vote)
+
+
+def purchase_reaction_allowed(order: Order) -> bool:
+    """A vote-stage purchase is confirmed by the mandatory order text.
+
+    Its one in-character line belongs to the actual poll publication, so the
+    confirmation step must not generate a second, near-identical reaction.
+    """
+    return not product_has_vote_stage(order)
+
+
+def _moderation_action_facts(order: Order) -> tuple[str, str, bool]:
+    """(specific action label, action duration label, one_time) from order."""
+    params = _order_params(order)
+    capability = str(params.get("capability") or "").strip().lower()
+    action_key = str(shop_catalog.moderation_action_key(params) or "").strip()
+    spec = None
+    if capability:
+        from services import shop_moderation_intent as moderation
+        spec = moderation.MODERATION_CAPABILITIES.get(capability)
+    label = (shop_catalog.MODERATION_ACTION_TITLES.get(action_key, "").strip()
+             or (spec.title if spec is not None else ""))
+    quote = order.quote
+    indefinite = (bool(params.get("indefinite"))
+                  or bool(getattr(quote, "indefinite", False)))
+    if indefinite and spec is not None:
+        # A permanent ban is not the finite "Временный бан" action title.
+        label = spec.title or label
+    if spec is None or not spec.needs_duration:
+        # A one-time exclusion / deletion / reverse action has no effect term.
+        return label, "", bool(spec is not None)
+    if indefinite:
+        return label, "бессрочно", False
+    seconds = params.get("effect_duration_seconds")
+    if seconds is None:
+        seconds = params.get("duration_seconds")
+    if seconds is None and quote is not None:
+        seconds = quote.duration_seconds
+    duration = _human_duration(seconds)
+    tier_label = str(getattr(quote, "tier_label", "") or "").strip()
+    if (tier_label and quote is not None
+            and _same_positive_int(seconds, quote.duration_seconds)):
+        duration = tier_label
+    return label, duration, False
+
+
+def _same_positive_int(left: Any, right: Any) -> bool:
+    try:
+        value = int(left or 0)
+        other = int(right or 0)
+    except (TypeError, ValueError):
+        return False
+    return value > 0 and value == other
+
+
+def _vote_time_label(order: Order) -> str:
+    """Server-owned voting timer captured for this order, else live policy."""
+    quote = order.quote
+    terms = quote.terms if quote is not None else None
+    snapshot = terms.get("vote_policy_snapshot") if isinstance(
+        terms, Mapping) else None
+    if isinstance(snapshot, Mapping):
+        try:
+            from services import shop_vote_conditions as conditions
+            if conditions.verify_policy(snapshot):
+                label = _human_duration(
+                    conditions.limits_from_policy(snapshot).get("poll_seconds"))
+                if label:
+                    return label
+        except Exception:      # noqa: BLE001 — fall back to live policy
+            pass
+    from services import shop_votes as votes
+    return _human_duration(votes.vote_policy().poll_seconds)
+
+
+def _target_label(order: Order) -> str:
+    params = _order_params(order)
+    label = str(params.get("target_label") or "").strip()
+    if not label:
+        username = str(params.get("target_username") or "").strip()
+        label = f"@{username}" if username else ""
+    return label
 
 
 def _status_text(order: Order, kind: str = "") -> str:
@@ -264,7 +414,26 @@ def facts_for_order(order: Order, kind: str) -> OutcomeFacts:
     """Project one order into the closed structured outcome contract."""
     if kind not in OUTCOME_KINDS:
         raise ValueError(f"unknown shop outcome kind: {kind!r}")
-    amount = _amount_label(order) if kind == OUTCOME_PURCHASED else ""
+    amount = _amount_label(order, kind)
+    duration = ""
+    action_label = ""
+    action_duration = ""
+    vote_time = ""
+    target = ""
+    initiator = ""
+    one_time = False
+    if product_has_vote_stage(order):
+        # The purchase term and the poll timer are different facts.  A
+        # one-time action has no effect duration; the poll has its own timer.
+        vote_time = _vote_time_label(order)
+        if order.product_key is shop_catalog.ProductKey.MODERATION:
+            action_label, action_duration, one_time = \
+                _moderation_action_facts(order)
+            target = _target_label(order)
+        initiator = "покупатель"
+        duration = action_duration
+    else:
+        duration = _duration_label(order)
     return OutcomeFacts(
         kind=kind,
         product_key=str(getattr(order.product_key, "value",
@@ -272,7 +441,13 @@ def facts_for_order(order: Order, kind: str) -> OutcomeFacts:
         product_title=_product_title(order),
         status=_status_text(order, kind),
         amount_label=amount,
-        duration_label=_duration_label(order),
+        duration_label=duration,
+        action_label=action_label,
+        action_duration_label=action_duration,
+        vote_time_label=vote_time,
+        target_label=target,
+        initiator_label=initiator,
+        one_time=one_time,
     )
 
 
@@ -771,6 +946,10 @@ async def react_to_outcome(bot, order: Order, kind: str, *,
     skips the optional reaction.
     """
     facts = facts_for_order(order, kind)
+    if kind == OUTCOME_PURCHASED and not purchase_reaction_allowed(order):
+        # A vote-stage order's single in-character line is tied to the actual
+        # poll publication, not to the checkout confirmation.
+        return OutcomeReaction(reason="vote_stage", facts=facts)
     chat_id = order.chat_id if order.chat_id is not None \
         else order.origin_chat_id
     if chat_id is None:
@@ -802,7 +981,9 @@ __all__ = [
     "compose_outcome",
     "facts_for_order",
     "parse_reply",
+    "product_has_vote_stage",
     "purchase_confirmed",
+    "purchase_reaction_allowed",
     "react_to_outcome",
     "validate_reply",
 ]

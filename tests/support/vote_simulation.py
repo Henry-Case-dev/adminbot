@@ -146,6 +146,7 @@ class FakeTelegramSession(BaseSession):
         self.restricted_nonmembers: set[int] = set()
         self.bot_admins: set[int] = set()
         self.stop_poll_raises = False
+        self.send_poll_raises = False
         self.next_message_id = 1000
         self.next_poll = 0
 
@@ -197,6 +198,8 @@ class FakeTelegramSession(BaseSession):
             return User(id=int(bot.id), is_bot=True, first_name="Adminbot",
                         username="adminbot")
         if name == "SendPoll":
+            if self.send_poll_raises:
+                raise RuntimeError("simulated send_poll failure")
             self.next_poll += 1
             poll_id = f"poll-{self.next_poll}"
             message_id = self._next_id()
@@ -489,6 +492,7 @@ class VoteSimStack:
     now: datetime
     update_id: int = 0
     purchases: list[Any] = field(default_factory=list)
+    outcome_notifier: Any = None
 
     # -- scenario primitives ------------------------------------------------
     async def feed(self, **kwargs) -> None:
@@ -576,6 +580,7 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
                       persona: TestPersonaPort | None = None,
                       policy_resolver=None,
                       now: datetime | None = None,
+                      outcome_notifier=None,
                       existing: VoteSimStack | None = None) -> VoteSimStack:
     """Build the real service graph on a throwaway SQLite database."""
     if existing is not None:
@@ -617,12 +622,22 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
         policy_resolver=policy_resolver,
         now_fn=lambda: clock["now"])
     effects = ShopEffectRegistry()
+    shop_grants = ActionGrantsPort(db)
+    worker = ShopOrderExecuteWorker(
+        store=shop_store, orders=orders, grants=shop_grants,
+        effects=effects, db=db, pending_guard=lifecycle.has_pending_vote,
+        poll_seconds=0.05, batch=5, timeout_seconds=5, stale_seconds=1,
+        recovery_interval_seconds=3600, executing_sweep_seconds=3600,
+        now_fn=lambda: now, outcome_notifier=outcome_notifier)
+    # Effects are registered after the worker so the actual poll-publication
+    # stage can reuse the worker's existing optional notifier contour.
     effects.register(ProductKey.MODERATION, build_moderation_handler(
-        bot=bot, store=vote_store, lifecycle=lifecycle, llm=None))
+        bot=bot, store=vote_store, lifecycle=lifecycle, llm=None,
+        on_published=worker.notify_outcome))
     effects.register(ProductKey.PERSONALITY_VOTE,
                      build_personality_vote_handler(
-                         bot=bot, store=vote_store, lifecycle=lifecycle))
-    shop_grants = ActionGrantsPort(db)
+                         bot=bot, store=vote_store, lifecycle=lifecycle,
+                         on_published=worker.notify_outcome))
     provider = ShopContextProvider(
         catalog=catalog, access_port=_Access(), slot_port=_Slot(),
         vote_port=_VoteAvailability(), effects=effects,
@@ -632,12 +647,6 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
         execution_queue=TaskJobExecutionQueue(db, shop_grants),
         grant_port=shop_grants, secret=SECRET, now_fn=lambda: now,
         context_provider=provider, resolver=policy_resolver)
-    worker = ShopOrderExecuteWorker(
-        store=shop_store, orders=orders, grants=shop_grants,
-        effects=effects, db=db, pending_guard=lifecycle.has_pending_vote,
-        poll_seconds=0.05, batch=5, timeout_seconds=5, stale_seconds=1,
-        recovery_interval_seconds=3600, executing_sweep_seconds=3600,
-        now_fn=lambda: now)
     vote_worker = ShopVoteLifecycleWorker(lifecycle, interval_seconds=0.2,
                                           batch=10,
                                           now_fn=lambda: clock["now"])
@@ -648,7 +657,8 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
         orders=orders, vote_store=vote_store, session=session, bot=bot,
         persona=persona, effects=effects, shop_grants=shop_grants,
         lifecycle=lifecycle, vote_worker=vote_worker, service=service,
-        worker=worker, dispatcher=dispatcher, clock=clock, now=now)
+        worker=worker, dispatcher=dispatcher, clock=clock, now=now,
+        outcome_notifier=outcome_notifier)
     return stack
 
 
@@ -741,4 +751,5 @@ async def restart(stack: VoteSimStack) -> VoteSimStack:
     except Exception:
         pass
     await stack.db.close()
-    return await build_stack(None, existing=stack)
+    return await build_stack(None, existing=stack,
+                             outcome_notifier=stack.outcome_notifier)
