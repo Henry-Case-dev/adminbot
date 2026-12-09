@@ -1344,15 +1344,15 @@ def build_question(intent: IntentDraft) -> str:
         return (f"Замутить {who} бессрочно?" if intent.indefinite
                 else f"Замутить {who} на {term}?")
     if capability == CAP_KICK:
-        return f"Исключить {who} из чата с возможностью вернуться?"
+        return f"Кикнуть {who}?"
     if capability == CAP_BAN:
         if recurring:
-            return (f"Запрещать {who} вход {recurring} на {effect} "
+            return (f"Банить {who} {recurring} на {effect} "
                     f"в течение {term}?")
-        return (f"Запретить {who} вход в чат навсегда?" if intent.indefinite
-                else f"Запретить {who} вход в чат на {term}?")
+        return (f"Забанить {who} бессрочно?" if intent.indefinite
+                else f"Забанить {who} на {term}?")
     if capability == CAP_DELETE_MESSAGE:
-        return f"Удалить сообщение #{int(intent.target_message_id or 0)}?"
+        return f"Удалить сообщение {who}?"
     if capability == CAP_DELETE_NEW:
         every = "каждое" if intent.cadence <= 1 else f"каждое {intent.cadence}-е"
         media = media_phrase(intent)
@@ -1360,9 +1360,9 @@ def build_question(intent: IntentDraft) -> str:
         return (f"Удалять {every} новое сообщение{only} {who} в течение "
                 f"{_human_duration(intent.duration_seconds)}?")
     if capability == CAP_UNMUTE:
-        return f"Снять мут с {who}?"
+        return f"Размутить {who}?"
     if capability == CAP_UNBAN:
-        return f"Разрешить {who} вход в чат?"
+        return f"Разбанить {who}?"
     if capability == CAP_WARN:
         return f"Предупредить {who}?"
     return "Применить предложенное действие?"
@@ -1371,38 +1371,38 @@ def build_question(intent: IntentDraft) -> str:
 def action_text(intent: IntentDraft) -> str:
     """Человекочитаемое действие без срока и цены (единый источник)."""
     if intent.capability == CAP_MUTE:
-        return "ограничить отправку сообщений"
+        return "замутить"
     if intent.capability == CAP_KICK:
-        return "исключить из чата с возможностью вернуться"
+        return "кикнуть"
     if intent.capability == CAP_BAN:
-        return "запретить вход в чат"
+        return "забанить"
     if intent.capability == CAP_DELETE_MESSAGE:
         return "удалить сообщение"
     if intent.capability == CAP_DELETE_NEW:
         return "удалять новые сообщения"
     if intent.capability == CAP_UNMUTE:
-        return "снять мут"
+        return "размутить"
     if intent.capability == CAP_UNBAN:
-        return "снять бан"
+        return "разбанить"
     return "модерационное действие"
 
 
 def _action_details_lines(intent: IntentDraft) -> list[str]:
     if intent.capability == CAP_MUTE:
-        lines = ["Действие: запрет отправлять сообщения."]
+        lines = ["Действие: мут."]
         if intent.indefinite:
             lines.append("Срок: бессрочно, до отдельного снятия.")
         return lines
     if intent.capability == CAP_KICK:
-        return ["Действие: однократное исключение; участник сможет "
-                "вернуться сам. Это не бан."]
+        return ["Действие: кик."]
     if intent.capability == CAP_BAN:
-        lines = ["Действие: запрет входа в чат."]
+        lines = ["Действие: бан."]
         if intent.indefinite:
             lines.append("Срок: бессрочно, до отдельного разбана.")
         return lines
     if intent.capability == CAP_DELETE_MESSAGE:
-        return ["Действие: необратимое удаление одного сообщения."]
+        return ["Действие: удаление одного сообщения без возможности "
+                "восстановить."]
     if intent.capability == CAP_DELETE_NEW:
         lines = ["Действие: удаление только новых подходящих сообщений "
                  "после активации; прошлая история не затрагивается."]
@@ -1411,11 +1411,9 @@ def _action_details_lines(intent: IntentDraft) -> list[str]:
         lines.append(f"Удалять: {every} новое сообщение.")
         return lines
     if intent.capability == CAP_UNMUTE:
-        return ["Действие: снять ограничение на отправку сообщений "
-                "(включая бессрочный мут). Участник остаётся в чате."]
+        return ["Действие: размут."]
     if intent.capability == CAP_UNBAN:
-        return ["Действие: снять запрет входа в чат (включая бессрочный бан). "
-                "Участник не возвращается автоматически и сможет войти сам."]
+        return ["Действие: разбан."]
     return []
 
 
@@ -1478,45 +1476,32 @@ def build_terms_text(intent: IntentDraft, *, quorum: int,
                      cleanup_guaranteed: bool, free: bool | None = None,
                      effective_quorum: int | None = None,
                      eligible_voters: int | None = None,
-                     approval_text: str = "") -> str:
-    """Полные неизменяемые условия в связанном сообщении (§7.3/§7.4)."""
-    who = target_label(intent)
-    lines = [f"Предложение: {build_question(intent)}"]
-    lines.extend(_action_details_lines(intent))
-    lines.append(f"Цена: {price_text}")
-    lines.append(f"Голосование открытое (видно, кто как голосовал), "
-                 f"один голос на участника, голос можно изменить.")
-    effective = int(quorum if effective_quorum is None else effective_quorum)
-    if effective <= 0:
-        decision_text = ("Решение: «За» больше «Против» — предложение "
-                         "одобрено; при равенстве или отсутствии голосов — "
-                         "отклонено. Один голос «За» при отсутствии «Против» "
-                         "достаточен.")
-    else:
-        if eligible_voters is None:
-            quorum_text = f"Кворум: {effective} действительных голоса."
-        else:
-            quorum_text = (f"Кворум: {effective} из "
-                           f"{int(eligible_voters)} участников с правом голоса.")
-        decision_text = (f"Одобрение: {approval_text}."
-                         if approval_text
-                         else "Одобрение: строгое большинство «За».")
-        decision_text = f"{quorum_text} {decision_text}"
-    lines.append(f"{decision_text} Длительность голосования: "
-                 f"{_human_duration(poll_seconds)}.")
-    is_free = (price_text.strip().lower() in ("бесплатно", "0 ★")
+                     approval_text: str = "",
+                     initiator: str = "") -> str:
+    """Compact immutable voting terms (one rule; no duplicate question).
+
+    Only the initiator, the actual financial state, the single decision rule
+    and an explicitly given reason are shown.  The poll itself carries the
+    question and native timer, so repeating them here is noise.
+    """
+    # Contract parameters kept for existing callers; the derby/quorum axes are
+    # no longer part of the rendered terms for new orders.
+    del quorum, poll_seconds, cleanup_guaranteed, effective_quorum
+    del eligible_voters, approval_text
+    is_free = (price_text.strip().lower() in ("бесплатно", "0 ★", "0 ⭐")
                if free is None else bool(free))
+    lines: list[str] = []
+    if str(initiator or "").strip():
+        lines.extend([f"Инициатор: {str(initiator).strip()}", ""])
     if is_free:
-        lines.append("Оплата не списывалась: возврат Stars не требуется.")
+        lines.append("Бесплатно. Одобрено, если «За» больше «Против».")
     else:
-        lines.append("Отмена покупателем до финализации возвращает оплату; "
-                     "проигранное голосование по модерации возвращает оплату.")
-    if not cleanup_guaranteed:
-        lines.append("Внимание: опрос длиннее 48 часов — Telegram может не "
-                     "позволить удалить сообщение опроса; предложение всё "
-                     "равно деактивируется на сервере.")
-    if intent.reason:
-        lines.append(f"Заявленная инициатором причина: {intent.reason}")
+        lines.append(f"Оплачено: {price_text.strip()}")
+        lines.append("")
+        lines.append("Одобрено, если «За» больше «Против». "
+                     "При отклонении — возврат.")
+    if str(intent.reason or "").strip():
+        lines.extend(["", f"Причина: {str(intent.reason).strip()}"])
     return "\n".join(lines)
 
 

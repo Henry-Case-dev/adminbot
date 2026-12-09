@@ -164,10 +164,12 @@ async def test_repeated_shop_edits_the_same_window():
 
     second = _message("/shop", message_id=501, bot=stack.bot)
     await panel_handler.open_shop_panel(second)
-    # No second panel message: the registered window was edited in place.
-    assert _panel_creates(second) == 0
-    assert stack.bot.edited[-1]["message_id"] == window_id
-    assert panel_handler._sessions.window(CHAT, BUYER).message_id == window_id
+    # Editing never moves a message down: a repeated /shop posts a fresh
+    # window at the true bottom and retires the previous interface card.
+    assert _panel_creates(second) == 1
+    assert (CHAT, window_id) in stack.bot.deleted
+    new_id = panel_handler._sessions.window(CHAT, BUYER).message_id
+    assert new_id == second.message_id and new_id != window_id
 
 
 @pytest.mark.asyncio
@@ -185,12 +187,15 @@ async def test_edit_failure_retires_old_window_and_registers_replacement():
     new_id = panel_handler._sessions.window(CHAT, BUYER).message_id
     assert new_id == second.message_id and new_id != old_id
 
-    # The replacement is registered: a third /shop edits it, not a new post.
+    # A further /shop floats the same way; exactly one window stays live and
+    # each replaced interface message is retired.
     stack.bot.fail_edit_ids.clear()
     third = _message("/shop", message_id=502, bot=stack.bot)
     await panel_handler.open_shop_panel(third)
-    assert _panel_creates(third) == 0
-    assert stack.bot.edited[-1]["message_id"] == new_id
+    assert _panel_creates(third) == 1
+    assert (CHAT, new_id) in stack.bot.deleted
+    assert panel_handler._sessions.window(CHAT, BUYER).message_id \
+        == third.message_id
 
 
 @pytest.mark.asyncio
@@ -292,7 +297,10 @@ async def test_idle_window_is_cleaned_but_draft_survives_and_resumes(tmp_path):
         clock[0] = NOW + timedelta(hours=2)   # idle > UI TTL, << 24h draft TTL
         sweep = getattr(panel_handler, "sweep_shop_windows")
         result = await sweep(now=clock[0])
-        assert result["windows"] >= 1 and result["drafts"] >= 1
+        # The single-surface checkout window is the idle one now; the main
+        # menu card was already replaced when the checkout started.
+        assert result["drafts"] >= 1
+        assert result["retired"] >= 1
         assert (CHAT, window_id) in stack.bot.deleted
         assert (CHAT, session_id) in stack.bot.deleted
 
@@ -334,9 +342,9 @@ async def test_window_registry_survives_restart(tmp_path):
         try:
             again = _message("/shop", message_id=501, bot=stack.bot)
             await panel_handler.open_shop_panel(again)
-            assert _panel_creates(again) == 0
-            assert stack.bot.edited[-1]["message_id"] == window_id
-            assert restarted.window(CHAT, BUYER).message_id == window_id
+            assert _panel_creates(again) == 1
+            assert (CHAT, window_id) in stack.bot.deleted
+            assert restarted.window(CHAT, BUYER).message_id == again.message_id
         finally:
             restarted.close()
     finally:
@@ -407,7 +415,7 @@ async def test_late_render_cannot_revive_superseded_window():
 
 
 @pytest.mark.asyncio
-async def test_close_shop_removes_parallel_checkout_but_keeps_draft():
+async def test_close_checkout_removes_surface_but_keeps_draft():
     stack = _stack()
     home = _message("/shop", message_id=500, bot=stack.bot)
     await panel_handler.open_shop_panel(home)
@@ -415,8 +423,11 @@ async def test_close_shop_removes_parallel_checkout_but_keeps_draft():
     session_id = session.session_message_id
     token = session.token
 
+    # The checkout is the single live surface; closing it removes the
+    # temporary window but the durable draft stays resumable.
     close = FakeCallback("sp:close", bot=stack.bot,
-                         message=_message("", message_id=500, bot=stack.bot))
+                         message=_message("", message_id=session_id,
+                                          bot=stack.bot))
     await panel_handler.shop_panel_callback(close)
     assert (CHAT, session_id) in stack.bot.deleted
     stored = panel_handler._sessions.by_token_any(token)
@@ -700,18 +711,23 @@ async def test_sqlite_concurrent_start_retires_late_window(tmp_path):
         first_task = asyncio.create_task(panel_handler.shop_panel_callback(
             FakeCallback("sp:start:personality:3600", bot=stack.bot)))
         await asyncio.wait_for(stack.bot.send_entered.wait(), timeout=5)
-        await panel_handler.shop_panel_callback(
-            FakeCallback("sp:start:personality:21600", bot=stack.bot))
+        second_task = asyncio.create_task(panel_handler.shop_panel_callback(
+            FakeCallback("sp:start:personality:21600", bot=stack.bot)))
+        # Both same-owner operations serialise; releasing the transport lets the
+        # first finish and the newer start replace its window.
+        await asyncio.sleep(0)
+        stack.bot.send_release.set()
+        await asyncio.wait_for(
+            asyncio.gather(first_task, second_task), timeout=5)
+
         current = store.get(CHAT, BUYER)
         assert current is not None and current.stage == "awaiting_description"
+        assert current.duration_seconds == 21600
         new_id = current.session_message_id
-        stack.bot.send_release.set()
-        await asyncio.wait_for(first_task, timeout=5)
-
         rows = _active_rows(tmp_path / "panel.db")
         assert len(rows) == 1 and rows[0][0] == current.token
         stale_ids = [message_id for _chat, message_id in stack.bot.deleted]
-        assert stale_ids, "the late first window must be deleted"
+        assert stale_ids, "the replaced first window must be deleted"
         assert new_id not in stale_ids
         assert store.get(CHAT, BUYER).token == current.token
     finally:
@@ -743,8 +759,13 @@ async def test_sqlite_claim_cas_and_revision(tmp_path):
         clock[0] = NOW + timedelta(hours=5)
         assert store.claim_draft_window(session.token, 721, clock[0]) is True
         after = store.by_token_any(session.token)
-        assert after is not None and after.session_message_id is None
+        # Claim leases the row and keeps the message id until Telegram confirms
+        # the external delete; only then does retirement detach it.
+        assert after is not None and after.session_message_id == 721
         assert after.revision == before + 1
+        assert store.finish_session_window_retirement(session.token, 721) is True
+        final = store.by_token_any(session.token)
+        assert final is not None and final.session_message_id is None
     finally:
         store.close()
 
@@ -877,23 +898,21 @@ async def test_pending_input_during_first_send_keeps_valid_draft(tmp_path):
             FakeCallback("sp:start:personality:3600", bot=stack.bot)))
         await asyncio.wait_for(stack.bot.send_entered.wait(), timeout=5)
 
-        # The user types the description while the first prompt send is blocked.
-        await panel_handler.shop_panel_pending_input(
-            pending_answer("Будь дерзким", bot=stack.bot))
-        during = store.get(CHAT, BUYER)
-        assert during is not None and during.stage == "preview"
-        preview_id = during.session_message_id
-        assert preview_id is not None
-        token = during.token
-
+        # The user types the description while the first prompt send is blocked;
+        # the same-owner surface lock orders it behind the send.
+        input_task = asyncio.create_task(
+            panel_handler.shop_panel_pending_input(
+                pending_answer("Будь дерзким", bot=stack.bot)))
+        await asyncio.sleep(0)
         stack.bot.send_release.set()
-        await asyncio.wait_for(first_task, timeout=5)
+        await asyncio.wait_for(
+            asyncio.gather(first_task, input_task), timeout=5)
 
         current = store.get(CHAT, BUYER)
-        assert current is not None and current.token == token
-        assert current.stage == "preview"
+        assert current is not None and current.stage == "preview"
         assert current.description == "Будь дерзким"
-        assert current.session_message_id == preview_id
+        assert current.session_message_id is not None
+        preview_id = current.session_message_id
         deleted_ids = [message_id for _chat, message_id in stack.bot.deleted]
         assert preview_id not in deleted_ids
         assert stack.store.list_by_user(BUYER) == []

@@ -128,8 +128,8 @@ def _deleted_ids(bot) -> set[int]:
 
 
 def _assert_protected(bot) -> None:
-    protected = {PREVIEW_ID, *USER_REPLY_IDS}
-    leaked = _deleted_ids(bot) & protected
+    """User replies are history; the temporary shop card is disposable."""
+    leaked = _deleted_ids(bot) & {*USER_REPLY_IDS}
     assert not leaked, f"cancel/cleanup deleted protected messages: {leaked}"
 
 
@@ -158,16 +158,17 @@ async def test_cancel_keeps_preview_and_user_replies(tmp_path):
         await panel_handler.shop_panel_callback(cancel)
 
         _assert_protected(stack.bot)
+        assert (CHAT, PREVIEW_ID) in stack.bot.deleted
         row = store.by_token_any(session.token)
         assert row is not None and row.stage == "cancelled"
         assert row.session_message_id is None
         assert row.window_lost is True
-        # The kept terminal card's anchor is detached so no later sweep can
-        # mistake it for disposable shop UI.
+        # The temporary card is gone and its anchor is detached so no later
+        # sweep can mistake the kept user replies for disposable shop UI.
         assert row.panel_message_id is None
         terminal = [item for item in stack.bot.edited
                     if item["message_id"] == PREVIEW_ID]
-        assert terminal, "cancelled status was not shown on the preview card"
+        assert terminal, "cancelled status was not shown before removal"
         assert "Оформление отменено" in terminal[-1]["text"]
         assert terminal[-1]["reply_markup"] is None
 
@@ -199,8 +200,8 @@ async def test_cancel_keeps_preview_and_user_replies(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_cancel_does_not_delete_the_preview_card(tmp_path):
-    """The exact live deletion: Cancel removed the preview card (972)."""
+async def test_cancel_deletes_the_temporary_preview_card(tmp_path):
+    """The test chat follows the normal temporary-window lifecycle too."""
     clock = [NOW]
     stack = _stack(effects=_effects(), values=_values(),
                    usernames={5005: "light34"})
@@ -213,12 +214,11 @@ async def test_cancel_does_not_delete_the_preview_card(tmp_path):
                                                   message_id=PREVIEW_ID))
         await panel_handler.shop_panel_callback(cancel)
         _assert_protected(stack.bot)
+        assert (CHAT, PREVIEW_ID) in stack.bot.deleted
         terminal = [item for item in stack.bot.edited
                     if item["message_id"] == PREVIEW_ID]
         assert terminal and "Оформление отменено" in terminal[-1]["text"]
         assert terminal[-1]["reply_markup"] is None
-        assert any(item["message_id"] == PREVIEW_ID
-                   for item in stack.bot.deactivated)
     finally:
         store.close()
 

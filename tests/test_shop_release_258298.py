@@ -128,7 +128,8 @@ async def test_superseded_awaiting_duration_resume_reoffers_terms_then_confirms(
         await panel_handler.shop_panel_callback(resume)
         resumed = store.by_token(token, CHAT, BUYER)
         assert resumed is not None and resumed.stage == "awaiting_duration"
-        resumed_view = stack.bot.edited[-1]
+        # The resumed term question floats below the newer checkout surface.
+        resumed_view = stack.bot.sent[-1]
         assert "Выбери срок" in resumed_view["text"]
         data = [button.callback_data
                 for row in resumed_view["reply_markup"].inline_keyboard

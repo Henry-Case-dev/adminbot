@@ -73,8 +73,8 @@ def test_terms_text_states_the_single_rule():
     lowered = text.lower()
     assert "кворум" not in lowered
     assert "«за» больше «против»" in lowered
-    assert "равенстве" in lowered
-    assert "один голос «за»" in lowered
+    assert "один голос" not in lowered
+    assert "открытое" not in lowered
 
 
 @pytest.mark.asyncio

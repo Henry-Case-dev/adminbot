@@ -395,12 +395,20 @@ def test_question_states_action_target_and_term():
     assert "@target" not in question
     assert "дн." in question or "24" in question or "ч" in question
     assert len(question) <= 300
-    # Полные условия остаются в связанном сообщении, а не обрезаются.
+    # Compact terms: one rule, no repeated question/quorum/timer noise.
     terms = mi.build_terms_text(
         intent, quorum=3, poll_seconds=600, price_text="Бесплатно",
-        cleanup_guaranteed=True)
-    assert "кворум" in terms.lower()
+        cleanup_guaranteed=True, initiator="Иван")
+    assert terms.startswith("Инициатор: Иван\n\n")
     assert "Бесплатно" in terms
+    assert "«За» больше «Против»" in terms
+    assert "кворум" not in terms.lower()
+    assert "опрос" not in terms.lower()
+    paid = mi.build_terms_text(
+        intent, quorum=0, poll_seconds=600, price_text="75 ⭐",
+        cleanup_guaranteed=True, free=False)
+    assert "Оплачено: 75 ⭐" in paid
+    assert "При отклонении — возврат" in paid
 
 
 def test_typed_username_status_is_reported_without_reasking():

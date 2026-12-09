@@ -26,6 +26,21 @@ def _message_of(update):
             or getattr(update, "edited_message", None))
 
 
+def _note_shop_window_message(message) -> None:
+    """Feed the shop's chat-bottom cursor from the existing update stream.
+
+    The shop only needs the latest message id per chat/topic to keep its
+    interactive window at the true bottom; this reuses the same observation
+    middleware that already records identity.  Fail-open: it can never break
+    the update pipeline.
+    """
+    try:
+        from handlers import shop_panel
+        shop_panel.note_incoming_message(message)
+    except Exception:      # noqa: BLE001 — observation is best effort
+        logger.debug("[shop-panel] bottom cursor note skipped", exc_info=True)
+
+
 class ParticipantObservationMiddleware(BaseMiddleware):
     """Record Telegram facts before the update reaches its routers."""
 
@@ -34,6 +49,7 @@ class ParticipantObservationMiddleware(BaseMiddleware):
             message = _message_of(event)
             if message is not None:
                 await participant_directory.observe_message(message)
+                _note_shop_window_message(message)
             else:
                 chat_member = getattr(event, "chat_member", None)
                 my_chat_member = getattr(event, "my_chat_member", None)

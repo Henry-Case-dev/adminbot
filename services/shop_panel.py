@@ -98,9 +98,8 @@ PRODUCT_UI: dict[ProductKey, tuple[str, str, str, str]] = {
     ProductKey.PERSONALITY: (
         "🧠",
         "Личность",
-        "Временно изменю характер в этой беседе. Когда срок закончится, "
-        "вернусь к обычной личности.",
-        "После выбора срока опишите желаемую личность обычным сообщением.",
+        "Измени мой характер на выбранное время. Без голосования.",
+        "Опишите желаемую личность обычным сообщением.",
     ),
     ProductKey.TASK: (
         "📋",
@@ -119,7 +118,7 @@ PRODUCT_UI: dict[ProductKey, tuple[str, str, str, str]] = {
     ),
     ProductKey.PERSONALITY_VOTE: (
         "🗳",
-        "Решение конфы",
+        "Личность через голосование",
         "Предложи новую личность. Участники беседы решат, принимать ли её.",
         "Опишите предлагаемую личность обычным сообщением.",
     ),
@@ -145,8 +144,8 @@ HOME_LINES: dict[ProductKey, str] = {
     ProductKey.TASK: "📋 <b>Поручение</b> — дать боту задание.",
     ProductKey.MODERATION: "⚖️ <b>Модерация</b> — предложить действие "
                            "в отношении участника.",
-    ProductKey.PERSONALITY_VOTE: "🗳 <b>Решение конфы</b> — коллективно "
-                                 "изменить личность.",
+    ProductKey.PERSONALITY_VOTE: "🗳 <b>Личность через голосование</b> — "
+                                 "коллективно изменить личность.",
     ProductKey.AVATAR: "👤 <b>Аватар</b> — изменить изображение профиля.",
     ProductKey.IMAGE_GENERATION: "🎨 <b>Генерации</b> — купить "
                                  "дополнительные генерации изображений.",
@@ -154,8 +153,7 @@ HOME_LINES: dict[ProductKey, str] = {
 
 PROMPT_UI: dict[ProductKey, str] = {
     ProductKey.PERSONALITY: (
-        "Опишите, каким я должен стать. Одно сообщение — и я покажу условия "
-        "покупки."
+        "Напиши обычным сообщением, каким я должен стать."
     ),
     ProductKey.TASK: (
         "Опишите поручение: что сделать, когда и до какого момента."
@@ -955,6 +953,26 @@ def unavailable_reason(view: ShopProductOffer) -> str | None:
     return None
 
 
+def _tariff_selectable(session: "PanelSession", offer: Offer) -> bool:
+    """A vote tariff is selectable once its description is confirmed.
+
+    Before the intake parses the description, vote offers carry
+    ``TARGET_UNAVAILABLE``; that reason is resolved by the content confirmation,
+    so it must not hide the real tariff buttons.  All other blockers still do.
+    """
+    price_ok = (owner_bypass(offer)
+                or (not owner_price_error(offer)
+                    and offer.price_state is not PriceState.INVALID))
+    if offer.can_purchase:
+        return price_ok
+    if (session.product_key is ProductKey.PERSONALITY_VOTE
+            and getattr(session, "content_confirmed", False)):
+        blocking = {reason for reason in offer.reasons
+                    if reason is not UnavailableReason.TARGET_UNAVAILABLE}
+        return not blocking and price_ok
+    return False
+
+
 def action_possible(view: ShopProductOffer) -> bool:
     if unavailable_reason(view) is not None:
         return False
@@ -1420,6 +1438,14 @@ def home_view(views: Sequence[ShopProductOffer], *,
               now: datetime | None = None,
               bot_name: str | None = None) -> PanelView:
     by_key = {view.product.key: view for view in views}
+
+    def enabled(key: ProductKey) -> bool:
+        view = by_key.get(key)
+        if view is None:
+            return False
+        effective = getattr(view, "effective", None)
+        return bool(getattr(effective, "enabled", True))
+
     moment = _as_utc(now) or datetime.now(timezone.utc)
     state = live or PanelLive()
     lines = [
@@ -1453,31 +1479,75 @@ def home_view(views: Sequence[ShopProductOffer], *,
             lines.append(f"…и ещё {state.total_recent - len(state.recent)}")
         lines.append("")
 
+    # One «Личность» section with two ways; only enabled ways appear.
+    personality = [key for key in (ProductKey.PERSONALITY,
+                                   ProductKey.PERSONALITY_VOTE)
+                   if enabled(key)]
+    sections: list[tuple[str, str]] = []
+    if len(personality) == 2:
+        sections.append(("🧠 Личность",
+                         f"{PANEL_CALLBACK_PREFIX}:per"))
+    elif len(personality) == 1:
+        key = personality[0]
+        if key is ProductKey.PERSONALITY:
+            # Content-first sequence: no tariff before the description.
+            sections.append(("🧠 Личность",
+                             f"{PANEL_CALLBACK_PREFIX}:start:"
+                             f"{ProductKey.PERSONALITY.value}:0"))
+        else:
+            sections.append(("🗳 Личность через голосование",
+                             f"{PANEL_CALLBACK_PREFIX}:start:"
+                             f"{ProductKey.PERSONALITY_VOTE.value}:0"))
+    for key, label in (
+            (ProductKey.TASK, "📋 Поручения"),
+            (ProductKey.MODERATION, "⚖️ Модерация"),
+            (ProductKey.AVATAR, "👤 Аватар"),
+            (ProductKey.IMAGE_GENERATION, "🎨 Генерации")):
+        if enabled(key):
+            sections.append((label, f"{PANEL_CALLBACK_PREFIX}:p:{key.value}"))
+
     rows: list[tuple[PanelButton, ...]] = []
-    product_row: list[PanelButton] = []
-    for key in PRODUCT_ORDER:
-        if key not in by_key:
-            continue
-        label = PRODUCT_UI[key][1]
-        product_row.append(PanelButton(
-            f"{PRODUCT_UI[key][0]} {label}",
-            f"{PANEL_CALLBACK_PREFIX}:p:{key.value}"))
-        if len(product_row) == 2:
-            rows.append(tuple(product_row))
-            product_row = []
-    if product_row:
-        rows.append(tuple(product_row))
+    pair: list[PanelButton] = []
+    for label, data in sections:
+        pair.append(PanelButton(label, data))
+        if len(pair) == 2:
+            rows.append(tuple(pair))
+            pair = []
+    if pair:
+        rows.append(tuple(pair))
     rows.append((
         PanelButton("Мои покупки", f"{PANEL_CALLBACK_PREFIX}:mine"),
-        PanelButton("История", f"{PANEL_CALLBACK_PREFIX}:hist"),
+        PanelButton("История услуг", f"{PANEL_CALLBACK_PREFIX}:hist"),
     ))
     rows.append((
-        PanelButton("Активные действия", f"{PANEL_CALLBACK_PREFIX}:active"),
-        PanelButton("Обновить", f"{PANEL_CALLBACK_PREFIX}:home"),
+        PanelButton("Мои активные услуги",
+                    f"{PANEL_CALLBACK_PREFIX}:active"),
+        PanelButton("Закрыть", f"{PANEL_CALLBACK_PREFIX}:close"),
     ))
     if showcase_url:
         rows.append((PanelButton("Открыть витрину ↗", url=showcase_url),))
-    rows.append((PanelButton("Закрыть", f"{PANEL_CALLBACK_PREFIX}:close"),))
+    return PanelView("\n".join(lines), tuple(rows))
+
+
+def personality_choice_view(*, immediate: bool, vote: bool) -> PanelView:
+    """One «Личность» section: two independent ways, no third product."""
+    lines = [
+        "🧠 <b>Личность</b>",
+        "Измени мой характер на выбранное время.",
+    ]
+    rows: list[tuple[PanelButton, ...]] = []
+    if immediate:
+        rows.append((PanelButton(
+            "Изменить сразу",
+            f"{PANEL_CALLBACK_PREFIX}:start:"
+            f"{ProductKey.PERSONALITY.value}:0"),))
+    if vote:
+        rows.append((PanelButton(
+            "Через голосование",
+            f"{PANEL_CALLBACK_PREFIX}:start:"
+            f"{ProductKey.PERSONALITY_VOTE.value}:0"),))
+    rows.append((PanelButton("← Назад",
+                             f"{PANEL_CALLBACK_PREFIX}:home"),))
     return PanelView("\n".join(lines), tuple(rows))
 
 
@@ -1716,6 +1786,27 @@ def prompt_view(session: PanelSession) -> PanelView:
     ),))
 
 
+def content_confirm_view(session: PanelSession) -> PanelView:
+    """Content confirmation before any tariff/commerce (owner §8)."""
+    key = session.product_key
+    if key is ProductKey.PERSONALITY:
+        head = "Меняем личность на эту?"
+    elif key is ProductKey.PERSONALITY_VOTE:
+        head = "Предлагаем эту личность?"
+    else:
+        head = "Всё верно?"
+    text = f"{head}\n{escape(session.description or '')}\nВсё верно?"
+    label = getattr(session, "target_chat_label", None)
+    if label and key in (ProductKey.PERSONALITY, ProductKey.PERSONALITY_VOTE):
+        text = (f"{head}\nЛичность для {escape(label)}\n"
+                f"{escape(session.description or '')}\nВсё верно?")
+    return PanelView(text, (
+        (PanelButton("Да", f"{PANEL_CALLBACK_PREFIX}:cc:{session.token}"),),
+        (PanelButton("Изменить", f"{PANEL_CALLBACK_PREFIX}:ce:{session.token}"),
+         PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:cx:{session.token}")),
+    ))
+
+
 def preview_view(session: PanelSession, offer: Offer, *,
                  viewer_user_id: int | None = None,
                  notice: str | None = None,
@@ -1724,7 +1815,10 @@ def preview_view(session: PanelSession, offer: Offer, *,
     key = session.product_key
     emoji, label, _, _ = PRODUCT_UI.get(key, ("🛒", "Товар", "", ""))
     lines = [f"{emoji} <b>{escape(label)}</b>"]
-    excerpt = display_excerpt(session.description)
+    full_text = session.description or ""
+    excerpt = (full_text if key in (ProductKey.PERSONALITY,
+                                    ProductKey.PERSONALITY_VOTE)
+               else display_excerpt(full_text))
     if key is ProductKey.PERSONALITY:
         lines.append(f"Характер: {escape(excerpt)}")
     elif key is ProductKey.TASK:
@@ -1742,9 +1836,13 @@ def preview_view(session: PanelSession, offer: Offer, *,
             f"Пакет: {int(pack)} "
             f"{_plural(int(pack), 'генерация', 'генерации', 'генераций')}"
             if pack else "Пакет: 1 генерация")
-    if excerpt != (session.description or ""):
+    if excerpt != full_text:
         lines.append("<i>Показано начало описания; полный текст сохранён.</i>")
 
+    target_label = getattr(session, "target_chat_label", None)
+    if target_label and key in (ProductKey.PERSONALITY,
+                                ProductKey.PERSONALITY_VOTE):
+        lines.append(f"Личность для {escape(target_label)}")
     lines.append(f"Область действия: {_scope_text(offer.scope)}")
     if key is not ProductKey.IMAGE_GENERATION:
         # Для модерации это тариф, а не запрошенный срок действия: точный
@@ -1775,6 +1873,28 @@ def preview_view(session: PanelSession, offer: Offer, *,
             "Нужна настройка администратора; звёзды не списываются.",
         ]
         allow_confirm = False
+    elif key is ProductKey.PERSONALITY_VOTE:
+        if free:
+            lines += [
+                "",
+                "После подтверждения начнётся голосование. Решение — «За» "
+                "больше «Против».",
+            ]
+        else:
+            lines += [
+                "",
+                "После оплаты начнётся голосование. Решение — «За» больше "
+                "«Против»; при отклонении — возврат.",
+            ]
+    elif key is ProductKey.PERSONALITY:
+        lines += [
+            "",
+            "После подтверждения личность изменится на выбранное время.",
+        ]
+        if free:
+            lines.append("Бесплатно: звёзды не списываются.")
+        else:
+            lines.append("Оплата звёздами Telegram.")
     elif key in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
         if free:
             lines += [
@@ -1838,11 +1958,22 @@ def preview_view(session: PanelSession, offer: Offer, *,
                     f"{shown_price}:{confirmation_fingerprint(session, offer)}")
     if notice:
         lines += ["", f"❓ {escape(notice)}"]
-    back = (
-        PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
-        PanelButton("Изменить", f"{PANEL_CALLBACK_PREFIX}:e:{session.token}"),
-        PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
-    )
+    if key in (ProductKey.PERSONALITY, ProductKey.PERSONALITY_VOTE):
+        back = (
+            PanelButton("Изменить",
+                        f"{PANEL_CALLBACK_PREFIX}:e:{session.token}"),
+            PanelButton("Отмена",
+                        f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
+        )
+    else:
+        back = (
+            PanelButton("← Назад",
+                        f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
+            PanelButton("Изменить",
+                        f"{PANEL_CALLBACK_PREFIX}:e:{session.token}"),
+            PanelButton("Отмена",
+                        f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
+        )
     if not allow_confirm:
         # A missing parameter is a question, not a charge: no confirm button
         # is shown until the recompiled plan is ready.
@@ -1901,15 +2032,19 @@ def duration_choice_view(session: PanelSession,
     """
     emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
                                         ("🛒", "Товар", "", ""))
-    usable = [offer for offer in offers if offer.can_purchase
-              and (owner_bypass(offer)
-                   or (not owner_price_error(offer)
-                       and offer.price_state is not PriceState.INVALID))]
+    usable = [offer for offer in offers
+              if _tariff_selectable(session, offer)]
     if not usable:
         reasons = tuple(dict.fromkeys(
             reason for offer in offers for reason in offer.reasons))
         return unavailable_session_view(session, _reasons_text(reasons) or None)
     lines = [f"{emoji} <b>{escape(label)}</b>", "Выбери срок:", ""]
+    deadline_epoch = getattr(session, "tariff_deadline_epoch", None)
+    if deadline_epoch:
+        moment = datetime.fromtimestamp(int(deadline_epoch), tz=timezone.utc)
+        formatted = _format_moment(moment)
+        if formatted:
+            lines.insert(2, f"Выбери тариф до {formatted}")
     excerpt = display_excerpt(session.description)
     if excerpt:
         lines.append(f"Суть: {escape(excerpt)}")
@@ -2066,6 +2201,12 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
             PanelButton("Отмена",
                         f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
         ))
+        deadline_epoch = getattr(session, "tariff_deadline_epoch", None)
+        if deadline_epoch:
+            formatted = _format_moment(datetime.fromtimestamp(
+                int(deadline_epoch), tz=timezone.utc))
+            if formatted:
+                text += f"\n\nВыбери тариф до {formatted}"
         return PanelView(text, tuple(rows))
     if status == INTAKE_CLARIFICATION:
         preview = outcome.preview or {}
@@ -2754,6 +2895,8 @@ def parse_callback(data: str | None) -> PanelAction | None:
     if len(parts) < 2:
         return None
     kind = parts[1]
+    if kind == "per":
+        return PanelAction("personality") if len(parts) == 2 else None
     if kind in ("home", "close", "mine", "active", "bal"):
         return (PanelAction("balance" if kind == "bal" else kind)
                 if len(parts) == 2 else None)
@@ -2814,8 +2957,8 @@ def parse_callback(data: str | None) -> PanelAction | None:
                 return None
         return PanelAction("confirm", token=token, price_xtr=price,
                            fingerprint=fingerprint)
-    if kind in ("e", "x", "bk", "ic", "ie", "ix", "r", "rf") \
-            and len(parts) in (3, 4):
+    if kind in ("e", "x", "bk", "ic", "ie", "ix", "r", "rf",
+                "cc", "ce", "cx") and len(parts) in (3, 4):
         token = parts[2]
         if not re.fullmatch(r"[0-9a-f]{8,32}", token):
             return None
@@ -2830,6 +2973,8 @@ def parse_callback(data: str | None) -> PanelAction | None:
             "e": "edit", "x": "cancel_session",
             "bk": "back", "ic": "intake_confirm", "ie": "intake_edit",
             "ix": "intake_cancel", "r": "resume", "rf": "refresh",
+            "cc": "content_confirm", "ce": "content_edit",
+            "cx": "content_cancel",
         }[kind], token=token, fingerprint=fingerprint)
     if kind == "if" and len(parts) == 4:
         token, field = parts[2], parts[3]

@@ -352,7 +352,7 @@ async def test_managed_personality_missing_description_asks_one_question():
     assert await panel_handler.execute_service_request(plan, message) is True
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "awaiting_description"
-    assert "Опишите" in stack.bot.sent[0]["text"]
+    assert "каким я должен стать" in stack.bot.sent[0]["text"]
 
     follow = FakeMessage(
         "как старый пират", bot=stack.bot, message_id=780,

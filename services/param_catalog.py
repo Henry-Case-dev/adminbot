@@ -4293,10 +4293,10 @@ _RANDOM_IBM_LIMITS: list[ParamSpec] = [
 # заводских значений: отсутствие price_xtr/tiers — честный PRICE_MISSING,
 # а не 0. Тарифы (`tiers`) — список {duration_seconds, price_xtr, label}.
 _SHOP_PRODUCTS: tuple[tuple[str, str], ...] = (
-    ("personality", "Переписать личность"),
+    ("personality", "Личность: изменение сразу"),
     ("task", "Дать поручение"),
     ("moderation", "Управление чатом"),
-    ("personality_vote", "Решение конфы"),
+    ("personality_vote", "Личность: изменение через голосование"),
     ("avatar", "Сменить аватар"),
     # F2 (release 2.58.294 review): без этой записи ключи товара существовали
     # только в SHOP_SETTING_KEYS, а POST /api/config отвергал их с 422.

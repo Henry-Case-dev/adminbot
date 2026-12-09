@@ -37626,6 +37626,34 @@
       shopAdminProducts: function () {
         return (this.shopAdmin && this.shopAdmin.products) || [];
       },
+      shopAdminProductRows: function () {
+        // One «Личность» category with two sub-sections, without duplicating
+        // config keys: the existing personality/personality_vote rows stay the
+        // canonical editors, only their presentation is grouped.
+        var products = (this.shopAdminOverview && this.shopAdminOverview.products) || [];
+        var rows = [];
+        var personality = [];
+        var rest = [];
+        for (var i = 0; i < products.length; i++) {
+          var p = products[i];
+          if (p && (p.key === 'personality' || p.key === 'personality_vote')) {
+            personality.push(p);
+          } else if (p) {
+            rest.push(p);
+          }
+        }
+        for (var j = 0; j < personality.length; j++) {
+          var item = personality[j];
+          rows.push(Object.assign({}, item, {
+            group_key: j === 0 ? 'personality' : '',
+            group_title: j === 0 ? 'Личность' : '',
+            section_title: item.key === 'personality'
+              ? 'Изменение сразу' : 'Изменение через голосование'
+          }));
+        }
+        for (var k = 0; k < rest.length; k++) rows.push(rest[k]);
+        return rows;
+      },
 
       canViewTab: function (tabId) {
         // F3 (10.14): «Личность» — special-screen (НЕ config-вкладка TABS;

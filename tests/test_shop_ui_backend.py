@@ -469,7 +469,7 @@ async def test_shop_command_routes_to_native_panel():
     labels = [button.text for row in markup.inline_keyboard
               for button in row]
     assert "Мои покупки" in labels
-    assert "История" in labels
+    assert "История услуг" in labels
     assert "🧠 Личность" in labels
 
 

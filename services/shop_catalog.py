@@ -557,7 +557,7 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
     ),
     ProductKey.PERSONALITY_VOTE: ProductSpec(
         key=ProductKey.PERSONALITY_VOTE,
-        title="Решение конфы",
+        title="Личность через голосование",
         summary="Публикация предложения новой личности и коллективный выбор.",
         scope=ProductScope.CHAT,
         slot=SlotKind.CHAT,

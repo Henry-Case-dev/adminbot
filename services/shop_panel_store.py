@@ -57,6 +57,10 @@ DEFAULT_PANEL_WINDOW_TTL_SECONDS = 120
 PANEL_TIER_WAIT_STAGE = "awaiting_tier"
 PANEL_TIER_RESOLVING_STAGE = "tier_resolving"
 _TIER_WAIT_KEY = "_tier_wait"
+_CONTENT_REQUIRED_KEY = "_content_required"
+_CONTENT_CONFIRMED_KEY = "_content_confirmed"
+_TARIFF_DEADLINE_KEY = "_tariff_deadline"
+_TARGET_CHAT_KEY = "_target_chat_label"
 _THREAD_ID_KEY = "_thread_id"
 
 SHOP_PANEL_DRAFTS_SCHEMA_VERSION = 58
@@ -148,7 +152,8 @@ SHOP_PANEL_DRAFTS_SINGLE_ACTIVE_DDL = (
 #: terminal for the current checkout but stay in the table as evidence.
 ACTIVE_STAGES = frozenset({
     "awaiting_description", "awaiting_image", "awaiting_clarification",
-    "awaiting_duration", PANEL_TIER_WAIT_STAGE, PANEL_TIER_RESOLVING_STAGE,
+    "awaiting_duration", "awaiting_content_confirm",
+    PANEL_TIER_WAIT_STAGE, PANEL_TIER_RESOLVING_STAGE,
     "preview", "intake_preview", "intake_error", "submitting",
 })
 RECOVERABLE_STAGES = ACTIVE_STAGES | {"expired"}
@@ -234,6 +239,16 @@ class PanelSession:
     #: ``deadline_epoch`` and the resolved winner live in the same reserved
     #: ``reply_target_json`` blob (no DDL).
     tier_wait: dict | None = None
+    #: SHOP-UX-FINAL-OVERHAUL-01: the personality sequence confirms the exact
+    #: description before any tariff/commerce.  These markers are durable in
+    #: the existing blob and are cleared whenever the description changes.
+    content_required: bool = False
+    content_confirmed: bool = False
+    #: Deadline (epoch seconds) shown on the tariff screen.  Expiry cancels an
+    #: incomplete selection; no automatic tariff is chosen.
+    tariff_deadline_epoch: int | None = None
+    #: Human target-chat label shown in the checkout («Личность для {чат}»).
+    target_chat_label: str | None = None
     #: Forum topic of the checkout; durable in the same blob so a replacement
     #: or restart re-sends into the same topic instead of General.
     thread_id: int | None = None
@@ -325,6 +340,22 @@ def _session_reply_blob(session: PanelSession) -> dict:
         data[_TIER_WAIT_KEY] = dict(session.tier_wait)
     else:
         data.pop(_TIER_WAIT_KEY, None)
+    if session.content_required:
+        data[_CONTENT_REQUIRED_KEY] = True
+    else:
+        data.pop(_CONTENT_REQUIRED_KEY, None)
+    if session.content_confirmed:
+        data[_CONTENT_CONFIRMED_KEY] = True
+    else:
+        data.pop(_CONTENT_CONFIRMED_KEY, None)
+    if session.tariff_deadline_epoch:
+        data[_TARIFF_DEADLINE_KEY] = int(session.tariff_deadline_epoch)
+    else:
+        data.pop(_TARIFF_DEADLINE_KEY, None)
+    if session.target_chat_label:
+        data[_TARGET_CHAT_KEY] = str(session.target_chat_label)
+    else:
+        data.pop(_TARGET_CHAT_KEY, None)
     if session.thread_id is not None:
         data[_THREAD_ID_KEY] = int(session.thread_id)
     else:
@@ -783,8 +814,17 @@ class SessionStore:
     def claim_expired_window(self, chat_id: int, user_id: int,
                              message_id: int, now: datetime | None = None, *,
                              kind: str = "main",
-                             thread_id: int | None = None) -> PanelWindow | None:
-        """Atomically take an idle window only if it is still that window."""
+                             thread_id: int | None = None,
+                             lease_seconds: float = SWEEP_LEASE_SECONDS
+                             ) -> PanelWindow | None:
+        """Atomically lease an idle window without dropping its registration.
+
+        The registration must survive until Telegram confirms the external
+        delete; a retryable failure keeps the row (``expires_at`` is pushed to
+        the retry moment) and a confirmed/permanent outcome removes it via
+        :meth:`finish_expired_window`.  Deleting the SQLite row before the
+        Telegram call would otherwise lose the only retry handle.
+        """
         moment = _as_utc(now) or self._now()
         with self._lock:
             key = self._window_key(chat_id, user_id, kind, thread_id)
@@ -793,7 +833,51 @@ class SessionStore:
                 return None
             if window.expires_at is None or window.expires_at > moment:
                 return None
-            return self._windows.pop(key)
+            window.expires_at = moment + timedelta(
+                seconds=max(1.0, float(lease_seconds)))
+            return window
+
+    def defer_expired_window(self, chat_id: int, user_id: int,
+                             message_id: int, not_before: datetime,
+                             *, kind: str = "main",
+                             thread_id: int | None = None) -> bool:
+        """Keep an undeleted window registered and retry it after the gap."""
+        with self._lock:
+            key = self._window_key(chat_id, user_id, kind, thread_id)
+            window = self._windows.get(key)
+            if window is None or int(window.message_id) != int(message_id):
+                return False
+            window.expires_at = _as_utc(not_before)
+            return True
+
+    def finish_expired_window(self, chat_id: int, user_id: int,
+                              message_id: int, *, kind: str = "main",
+                              thread_id: int | None = None) -> bool:
+        """Drop a registration only after its Telegram message is handled."""
+        with self._lock:
+            key = self._window_key(chat_id, user_id, kind, thread_id)
+            window = self._windows.get(key)
+            if window is None or int(window.message_id) != int(message_id):
+                return False
+            self._windows.pop(key, None)
+            return True
+
+    def window_owner(self, chat_id: int, thread_id: int | None,
+                     message_id: int | None) -> int | None:
+        """Which user, if any, registered this exact message as a main window."""
+        if message_id is None:
+            return None
+        with self._lock:
+            for (window_chat, window_user, window_kind), window \
+                    in self._windows.items():
+                if int(window_chat) != int(chat_id):
+                    continue
+                base, window_thread = _split_window_kind(window_kind)
+                if base != "main" or window_thread != thread_id:
+                    continue
+                if int(window.message_id) == int(message_id):
+                    return int(window_user)
+        return None
 
     def _main_window_points_to(self, chat_id: int, user_id: int,
                                message_id: int | None) -> bool:
@@ -829,7 +913,8 @@ class SessionStore:
                     PANEL_TIER_WAIT_STAGE, PANEL_TIER_RESOLVING_STAGE)
                 and session.updated_at is not None
                 and session.updated_at
-                <= moment - self._ttl_for(session.chat_id))
+                <= moment - self._ttl_for(session.chat_id)
+                and _sweep_ready(session, moment))
 
     def clear_session_window(self, token: str,
                              message_id: int | None = None, *,
@@ -859,8 +944,14 @@ class SessionStore:
             session.revision = int(session.revision or 0) + 1
 
     def claim_draft_window(self, token: str, message_id: int,
-                           now: datetime | None = None) -> bool:
-        """Atomically detach only an unchanged idle checkout window."""
+                           now: datetime | None = None, *,
+                           lease_seconds: float = SWEEP_LEASE_SECONDS) -> bool:
+        """Atomically lease an unchanged idle checkout window.
+
+        The message id survives a retryable Telegram failure; only a confirmed
+        delete (or a permanent error) detaches it through
+        :meth:`finish_session_window_retirement`.
+        """
         moment = _as_utc(now) or self._now()
         with self._lock:
             session = self._items.get(str(token))
@@ -873,8 +964,33 @@ class SessionStore:
             if session.updated_at is None or session.updated_at > \
                     moment - self._ttl_for(session.chat_id):
                 return False
-            session.session_message_id = None
-            session.window_lost = True
+            if not _sweep_ready(session, moment):
+                return False
+            if session.sweep_lease_until is not None \
+                    and session.sweep_lease_until > moment:
+                return False
+            session.sweep_lease_until = moment + timedelta(
+                seconds=max(1.0, float(lease_seconds)))
+            return True
+
+    def defer_draft_window(self, token: str, message_id: int,
+                           not_before: datetime,
+                           now: datetime | None = None) -> bool:
+        """Keep a non-terminal checkout id and retry its delete after a gap."""
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            session = self._items.get(str(token))
+            if session is None or session.session_message_id is None:
+                return False
+            if int(session.session_message_id) != int(message_id):
+                return False
+            if session.stage in TERMINAL_STAGES:
+                return False
+            if session.updated_at is None or session.updated_at > \
+                    moment - self._ttl_for(session.chat_id):
+                return False
+            session.sweep_not_before = _as_utc(not_before)
+            session.sweep_lease_until = None
             session.revision = int(session.revision or 0) + 1
             return True
 
@@ -914,6 +1030,55 @@ class SessionStore:
             due.sort(key=lambda item: (item.updated_at or item.created_at
                                        or moment))
             return tuple(due)
+
+    def tariff_selections_due(
+            self, now: datetime | None = None) -> tuple[PanelSession, ...]:
+        """Open tariff selections whose displayed deadline elapsed."""
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            return tuple(
+                session for session in self._items.values()
+                if not session.superseded
+                and session.stage in ("awaiting_duration", "intake_preview")
+                and session.tariff_deadline_epoch
+                and int(session.tariff_deadline_epoch) <= moment.timestamp())
+
+    def expire_tariff_selection(
+            self, token: str, now: datetime | None = None
+            ) -> PanelSession | None:
+        """One atomic winner: an expired selection returns to content confirm.
+
+        The description is preserved, but the old commercial state is cleared
+        so the user re-confirms content and a fresh tariff is shown.  The old
+        confirm/tariff buttons can no longer activate anything.
+        """
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            session = self._items.get(str(token))
+            if session is None or session.superseded:
+                return None
+            if session.stage not in ("awaiting_duration", "intake_preview"):
+                return None
+            deadline = session.tariff_deadline_epoch
+            try:
+                if deadline is None or int(deadline) > moment.timestamp():
+                    return None
+            except (TypeError, ValueError):
+                return None
+            if session.stage == "intake_preview":
+                session.stage = "cancelled"
+                session.superseded = True
+            else:
+                session.stage = "awaiting_content_confirm"
+            session.content_confirmed = False
+            session.duration_seconds = 0
+            session.tier_id = None
+            session.tariff_deadline_epoch = None
+            session.session_message_id = None
+            session.window_lost = True
+            session.updated_at = moment
+            session.revision = int(session.revision or 0) + 1
+            return session
 
     def resolve_tier_wait(self, token: str, now: datetime | None = None, *,
                           tier_id: str | None = None,
@@ -1281,6 +1446,10 @@ class SQLitePanelDraftStore(SessionStore):
         tier_id = None
         tier_wait = None
         thread_id = None
+        content_required = False
+        content_confirmed = False
+        tariff_deadline_epoch = None
+        target_chat_label = None
         if isinstance(reply_target, dict):
             reply_target = dict(reply_target)
             stored = reply_target.pop(_TASK_PLAN_STATE_KEY, None)
@@ -1302,6 +1471,19 @@ class SQLitePanelDraftStore(SessionStore):
             raw_wait = reply_target.pop(_TIER_WAIT_KEY, None)
             if isinstance(raw_wait, dict) and raw_wait:
                 tier_wait = dict(raw_wait)
+            content_required = bool(
+                reply_target.pop(_CONTENT_REQUIRED_KEY, False))
+            content_confirmed = bool(
+                reply_target.pop(_CONTENT_CONFIRMED_KEY, False))
+            raw_chat_label = reply_target.pop(_TARGET_CHAT_KEY, None)
+            if isinstance(raw_chat_label, str) and raw_chat_label.strip():
+                target_chat_label = raw_chat_label.strip()
+            raw_deadline = reply_target.pop(_TARIFF_DEADLINE_KEY, None)
+            try:
+                tariff_deadline_epoch = (int(raw_deadline)
+                                         if raw_deadline is not None else None)
+            except (TypeError, ValueError):
+                tariff_deadline_epoch = None
             raw_thread = reply_target.pop(_THREAD_ID_KEY, None)
             try:
                 thread_id = (int(raw_thread)
@@ -1342,6 +1524,10 @@ class SQLitePanelDraftStore(SessionStore):
             tier_id=tier_id,
             tier_wait=tier_wait,
             thread_id=thread_id,
+            content_required=content_required,
+            content_confirmed=content_confirmed,
+            tariff_deadline_epoch=tariff_deadline_epoch,
+            target_chat_label=target_chat_label,
         )
 
     def _expire_due(self) -> None:
@@ -1758,7 +1944,9 @@ class SQLitePanelDraftStore(SessionStore):
     def claim_expired_window(self, chat_id: int, user_id: int,
                              message_id: int, now: datetime | None = None, *,
                              kind: str = "main",
-                             thread_id: int | None = None) -> PanelWindow | None:
+                             thread_id: int | None = None,
+                             lease_seconds: float = SWEEP_LEASE_SECONDS
+                             ) -> PanelWindow | None:
         moment = _as_utc(now) or self._now()
         stored_kind = _window_kind_for_topic(kind, thread_id)
         with self.atomic():
@@ -1767,14 +1955,56 @@ class SQLitePanelDraftStore(SessionStore):
                 return None
             if window.expires_at is None or window.expires_at > moment:
                 return None
+            retry_at = moment + timedelta(
+                seconds=max(1.0, float(lease_seconds)))
             cursor = self._conn.execute(
-                f"DELETE FROM {SHOP_PANEL_WINDOWS_TABLE} "
+                f"UPDATE {SHOP_PANEL_WINDOWS_TABLE} SET expires_at=? "
                 "WHERE chat_id=? AND user_id=? AND kind=? AND message_id=? "
                 "AND expires_at > 0 AND expires_at <= ?",
-                (int(chat_id), int(user_id), stored_kind, int(message_id),
-                 _epoch(moment)))
+                (_epoch(retry_at), int(chat_id), int(user_id), stored_kind,
+                 int(message_id), _epoch(moment)))
             self._conn.commit()
             return window if int(cursor.rowcount or 0) > 0 else None
+
+    def defer_expired_window(self, chat_id: int, user_id: int,
+                             message_id: int, not_before: datetime,
+                             *, kind: str = "main",
+                             thread_id: int | None = None) -> bool:
+        """Keep an undeleted window and retry it at ``not_before``."""
+        stored_kind = _window_kind_for_topic(kind, thread_id)
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_WINDOWS_TABLE} SET expires_at=? "
+                "WHERE chat_id=? AND user_id=? AND kind=? AND message_id=?",
+                (_epoch(_as_utc(not_before)), int(chat_id), int(user_id),
+                 stored_kind, int(message_id)))
+            self._conn.commit()
+            return int(cursor.rowcount or 0) > 0
+
+    def finish_expired_window(self, chat_id: int, user_id: int,
+                              message_id: int, *, kind: str = "main",
+                              thread_id: int | None = None) -> bool:
+        """Drop a registration only after its message was deleted/deactivated."""
+        stored_kind = _window_kind_for_topic(kind, thread_id)
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"DELETE FROM {SHOP_PANEL_WINDOWS_TABLE} "
+                "WHERE chat_id=? AND user_id=? AND kind=? AND message_id=?",
+                (int(chat_id), int(user_id), stored_kind, int(message_id)))
+            self._conn.commit()
+            return int(cursor.rowcount or 0) > 0
+
+    def window_owner(self, chat_id: int, thread_id: int | None,
+                     message_id: int | None) -> int | None:
+        """Which user, if any, registered this exact message as a main window."""
+        if message_id is None:
+            return None
+        stored_kind = _window_kind_for_topic("main", thread_id)
+        row = self._conn.execute(
+            f"SELECT user_id FROM {SHOP_PANEL_WINDOWS_TABLE} "
+            "WHERE chat_id=? AND kind=? AND message_id=? LIMIT 1",
+            (int(chat_id), stored_kind, int(message_id))).fetchone()
+        return int(row["user_id"]) if row is not None else None
 
     def _main_window_points_to(self, chat_id: int, user_id: int,
                                message_id: int | None) -> bool:
@@ -1803,7 +2033,8 @@ class SQLitePanelDraftStore(SessionStore):
                                         for row in rows)
                 if session.updated_at is not None
                 and session.updated_at
-                <= moment - self._ttl_for(session.chat_id))
+                <= moment - self._ttl_for(session.chat_id)
+                and _sweep_ready(session, moment))
 
     def clear_session_window(self, token: str,
                              message_id: int | None = None, *,
@@ -1839,7 +2070,8 @@ class SQLitePanelDraftStore(SessionStore):
             self._conn.commit()
 
     def claim_draft_window(self, token: str, message_id: int,
-                           now: datetime | None = None) -> bool:
+                           now: datetime | None = None, *,
+                           lease_seconds: float = SWEEP_LEASE_SECONDS) -> bool:
         moment = _as_utc(now) or self._now()
         with self.atomic():
             session = self._fetch(str(token))
@@ -1854,12 +2086,47 @@ class SQLitePanelDraftStore(SessionStore):
                     or session.updated_at > \
                     moment - self._ttl_for(session.chat_id):
                 return False
-            session.session_message_id = None
-            session.window_lost = True
+            if not _sweep_ready(session, moment):
+                return False
+            if session.sweep_lease_until is not None \
+                    and session.sweep_lease_until > moment:
+                return False
+            session.sweep_lease_until = moment + timedelta(
+                seconds=max(1.0, float(lease_seconds)))
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
-                "SET session_message_id=NULL, reply_target_json=?, "
-                "revision=revision+1 "
+                "SET reply_target_json=?, revision=revision+1 "
+                "WHERE token=? AND session_message_id=? AND updated_at<=? "
+                "AND stage NOT IN ('done', 'cancelled')",
+                (json.dumps(_session_reply_blob(session),
+                            ensure_ascii=False),
+                 str(token), int(message_id), cutoff))
+            self._conn.commit()
+            return int(cursor.rowcount or 0) > 0
+
+    def defer_draft_window(self, token: str, message_id: int,
+                           not_before: datetime,
+                           now: datetime | None = None) -> bool:
+        """Keep a non-terminal checkout id and retry its delete after a gap."""
+        moment = _as_utc(now) or self._now()
+        with self.atomic():
+            session = self._fetch(str(token))
+            if session is None or session.session_message_id is None:
+                return False
+            if int(session.session_message_id) != int(message_id):
+                return False
+            if session.stage in TERMINAL_STAGES:
+                return False
+            cutoff = _epoch(moment - self._ttl_for(session.chat_id))
+            if session.updated_at is None \
+                    or session.updated_at > \
+                    moment - self._ttl_for(session.chat_id):
+                return False
+            session.sweep_not_before = _as_utc(not_before)
+            session.sweep_lease_until = None
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET reply_target_json=?, revision=revision+1 "
                 "WHERE token=? AND session_message_id=? AND updated_at<=? "
                 "AND stage NOT IN ('done', 'cancelled')",
                 (json.dumps(_session_reply_blob(session),
@@ -1907,6 +2174,68 @@ class SQLitePanelDraftStore(SessionStore):
                     continue
                 due.append(session)
             return tuple(due)
+
+    def tariff_selections_due(
+            self, now: datetime | None = None) -> tuple[PanelSession, ...]:
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
+                "WHERE stage IN ('awaiting_duration', 'intake_preview') "
+                "AND superseded=0 ORDER BY updated_at ASC").fetchall()
+            due = []
+            for row in rows:
+                session = self._row_to_session(row)
+                deadline = session.tariff_deadline_epoch
+                try:
+                    if deadline is None or int(deadline) > moment.timestamp():
+                        continue
+                except (TypeError, ValueError):
+                    continue
+                due.append(session)
+            return tuple(due)
+
+    def expire_tariff_selection(
+            self, token: str, now: datetime | None = None
+            ) -> PanelSession | None:
+        moment = _as_utc(now) or self._now()
+        with self.atomic():
+            session = self._fetch(str(token))
+            if session is None or session.superseded \
+                    or session.stage not in ("awaiting_duration",
+                                             "intake_preview"):
+                return None
+            deadline = session.tariff_deadline_epoch
+            try:
+                if deadline is None or int(deadline) > moment.timestamp():
+                    return None
+            except (TypeError, ValueError):
+                return None
+            terminal = session.stage == "intake_preview"
+            revision = int(session.revision or 0)
+            session.stage = "cancelled" if terminal else "awaiting_content_confirm"
+            session.superseded = bool(terminal)
+            session.content_confirmed = False
+            session.duration_seconds = 0
+            session.tier_id = None
+            session.tariff_deadline_epoch = None
+            session.session_message_id = None
+            session.window_lost = True
+            session.updated_at = moment
+            session.revision = revision + 1
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET stage=?, superseded=?, duration_seconds=0, "
+                "session_message_id=NULL, reply_target_json=?, "
+                "updated_at=?, revision=revision+1 "
+                "WHERE token=? AND stage IN ('awaiting_duration', "
+                "'intake_preview') AND revision=? AND superseded=0",
+                (session.stage, 1 if terminal else 0,
+                 json.dumps(_session_reply_blob(session),
+                            ensure_ascii=False),
+                 _epoch(moment), str(token), revision))
+            self._conn.commit()
+            return session if int(cursor.rowcount or 0) > 0 else None
 
     def resolve_tier_wait(self, token: str, now: datetime | None = None, *,
                           tier_id: str | None = None,
