@@ -31,6 +31,7 @@ import pytest
 from config.settings import Settings
 from services import direct_l1 as _l1
 from services import direct_capabilities as _caps
+from services import prompt_style_blocks as _psb
 from services import response_extent as _extent
 from services.llm_client import LLMError
 from services.tool_loop import ToolLoopResult
@@ -469,8 +470,14 @@ class TestGoldenExtentContracts:
         for call in llm.calls_of("l2_writer"):
             full_prompt = "\n".join(str(m.get("content"))
                                     for m in call["messages"]).lower()
-            assert "коротко" not in full_prompt
-            assert "по делу" not in full_prompt
+            # Owner focus directive (09.12.2026) legitimately says "иногда
+            # достаточно ... короткого замечания" — that is a semantic
+            # permission, not a hidden global length cap. The cap check runs
+            # on the prompt without that single directive.
+            without_focus = full_prompt.replace(
+                _psb.WRITER_FOCUS_DIRECTIVE_TEXT.lower(), "")
+            assert "коротко" not in without_focus
+            assert "по делу" not in without_focus
         svc._send_direct_answer.assert_awaited_once()
 
     @pytest.mark.asyncio

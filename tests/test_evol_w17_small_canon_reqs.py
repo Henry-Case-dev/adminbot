@@ -189,7 +189,11 @@ def test_scenario25_canon_has_two_phase_contract():
                          cp._DIRECT_L1_RELATION_SCHEMA_NEW, 1)
             + cp._DIRECT_L1_SERVICE_RELATION)
     assert cp.PREV_DIRECT_L1_PLANNER_SC19 == sc19
-    assert canon == sc19 + cp._DIRECT_L1_SELF_MENTION_RELATION
+    old_active = sc19 + cp._DIRECT_L1_SELF_MENTION_RELATION
+    assert cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01 == old_active
+    assert canon == old_active.replace(
+        cp._DIRECT_L1_INTENT_UPDATE_PA5,
+        cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1)
     # Обе фазы названы, и у каждой свой маркер из СУЩЕСТВУЮЩИХ полей плана.
     assert "САММАРИ И ПРОВЕРКА" in canon
     assert "response_act=summarization" in canon
@@ -211,7 +215,7 @@ def test_scenario25_canon_has_two_phase_contract():
     assert "подробную хронику, исследование, полный" in canon
     # Печать и метка — та же ревизия, что в реестре (канон не «висит» мимо).
     label, seal = pr.FACTORY_REVISION_SEALS["direct.base.l1_planner"]
-    assert label == "l1-planner-self-mention-relation"
+    assert label == "l1-planner-judgment-01"
     assert pr.FACTORY_REVISION_LABELS["direct.base.l1_planner"] == label
     assert pr.sha12(pr.factory_text("direct.base.l1_planner")) == seal
     assert pr.seal_integrity() == {}

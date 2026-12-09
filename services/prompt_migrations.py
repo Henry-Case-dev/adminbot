@@ -93,6 +93,7 @@ from services.chat_prompts import (
     PREV_DIRECT_L1_PLANNER_SC17,
     PREV_DIRECT_L1_PLANNER_SC18,
     PREV_DIRECT_L1_PLANNER_SC19,
+    PREV_DIRECT_L1_PLANNER_JUDGMENT_01,
     PREV_DIRECT_VERBALIZER_REV191,
     PREV_DIRECT_VERBALIZER_SC17,
     PREV_CHAT_W2_SYSTEM_PROMPT,
@@ -450,6 +451,12 @@ PROMPT_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
         (PREV_DIRECT_L1_PLANNER_P0CS2, DIRECT_L1_PLANNER_SYSTEM_PROMPT),
         (PREV_DIRECT_L1_PLANNER_P0CS, DIRECT_L1_PLANNER_SYSTEM_PROMPT),
         (PREV_DIRECT_L1_PLANNER_R3B, DIRECT_L1_PLANNER_SYSTEM_PROMPT),
+        # DIRECT-CHAT-SEMANTIC/UNIFIED-REPLY (09.12.2026): the previous active
+        # bytes (before the judgment/no-repetition edition) lead to the new
+        # active canon. Kept at the ladder tail so every existing prod step and
+        # its index stay unchanged; exact byte match only, owner custom safe.
+        (PREV_DIRECT_L1_PLANNER_JUDGMENT_01,
+         DIRECT_L1_PLANNER_SYSTEM_PROMPT),
         (PREV_DIRECT_L1_PLANNER_R3, DIRECT_L1_PLANNER_SYSTEM_PROMPT)],
     "prompts.summary_system_prompt": [
         (PREV_SUMMARY_SYSTEM_PROMPT, SYSTEM_PROMPT),
@@ -691,7 +698,8 @@ ROLLBACK_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     "prompts.direct_l1_planner_system_prompt": [
         # верхняя ступень (rev168, 08.12.2026): активный канон с self-mention/
         # ordinary-relation -> прежние активные байты SC19; ниже — прежняя
-        # цепочка.
+        # цепочка. Снимок JUDGMENT_01 остаётся известной заводской редакцией
+        # и ступенью апгрейда, но откат сохраняет существующую цепочку.
         (DIRECT_L1_PLANNER_SYSTEM_PROMPT,
          PREV_DIRECT_L1_PLANNER_SC19),
         (PREV_DIRECT_L1_PLANNER_SC19,

@@ -273,7 +273,8 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
     целы; активный канон = ред.5 + новое правило 4."""
     canon = cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT
     prev5 = cp.PREV_DIRECT_L1_PLANNER_PA5W2
-    assert canon.count(cp._DIRECT_L1_INTENT_UPDATE_PA5) == 1
+    assert canon.count(cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01) == 1
+    assert canon.count(cp._DIRECT_L1_INTENT_UPDATE_PA5) == 0
     head, _tail = prev5.rsplit(cp._DIRECT_L1_PLANNER_RULES, 1)
     # ASAP-EVIDENCE-ROUTING-01 v3 (волна 5): к байтам ред.5+правило PA5W2
     # добавлена секция «ВНЕШНИЕ УТВЕРЖДЕНИЯ» + optional-поле в схеме.
@@ -339,7 +340,11 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
                          cp._DIRECT_L1_RELATION_SCHEMA_NEW, 1)
             + cp._DIRECT_L1_SERVICE_RELATION)
     assert cp.PREV_DIRECT_L1_PLANNER_SC19 == sc19
-    assert canon == sc19 + cp._DIRECT_L1_SELF_MENTION_RELATION
+    old_active = sc19 + cp._DIRECT_L1_SELF_MENTION_RELATION
+    assert cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01 == old_active
+    assert canon == old_active.replace(
+        cp._DIRECT_L1_INTENT_UPDATE_PA5,
+        cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1)
     assert len(cp.PREV_DIRECT_L1_PLANNER_PA5W1) == 9750
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_PA5W1) == "422e9d73d316"
     assert _sha12(prev5) == "902dd00edf52"
@@ -364,7 +369,7 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC14) == "1d3fac099fb2"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC17) == "cf262e9d6386"
-    assert _sha12(canon) == "c94bc771c346"
+    assert _sha12(canon) == "175a936e6951"
     steps = dict(pm.PROMPT_MIGRATIONS[L1_KEY])
     assert steps[prev5] == canon
     assert steps[cp.PREV_DIRECT_L1_PLANNER_EVR0] == canon
@@ -574,7 +579,7 @@ def test_labels_and_fingerprint_after_bump():
     # доставки); прежняя — в слепке PREV_DIRECT_L1_PLANNER_SC12.
     # LP-REQUEST-KIND-01 (05.12.2026): метка L1 — l1-planner-request-kind.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка L1 — пересказ/время/предмет.
-    assert "l1-planner-self-mention-relation" in pr.factory_revision(
+    assert "l1-planner-judgment-01" in pr.factory_revision(
         "direct.base.l1_planner")
     assert "toolphase-runtime-evidence" in pr.factory_revision(
         "direct.base.tool_phase")

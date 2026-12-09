@@ -90,7 +90,8 @@ def test_rule7_distinguishes_product_from_material():
     # DIRECT-CHAT-SPEECH-01: SC15 (пересказ/время/предмет) -> новый active.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC17) == "cf262e9d6386"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "c94bc771c346"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "175a936e6951"
+    assert _sha12(cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01) == "c94bc771c346"
     assert cp.PREV_DIRECT_L1_PLANNER_EVR6 != canon
 
 
@@ -302,6 +303,8 @@ def test_canon_ladder_has_p0gm_step():
                         cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
     assert steps[4] == (cp.PREV_DIRECT_L1_PLANNER_SC15,
                         cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
+    assert (cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01,
+            cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) in steps
     assert (cp.PREV_DIRECT_L1_PLANNER_SC14,
             cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) in steps
     assert (cp.PREV_DIRECT_L1_PLANNER_SC13,

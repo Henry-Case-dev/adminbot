@@ -1025,8 +1025,10 @@ class TestMca23Migration:
         # пересказа/хронологии/предмета -> 9805eca91e32; L2 не менялся.
         cache = FakeCache(values={l1_key: DIRECT_L1_PLANNER_SYSTEM_PROMPT,
                                   l2_key: DIRECT_VERBALIZER_SYSTEM_PROMPT})
+        # 09.12.2026: L1 active canon gets the judgment/no-repetition edition;
+        # the L2 Writer bytes are unchanged.
         assert (sha12(cache.values[l1_key]), sha12(cache.values[l2_key])) == \
-            ("c94bc771c346", "0de153f1c652")
+            ("175a936e6951", "0de153f1c652")
 
         # лестница снята: любые вызовы — отказ без записи
         assert await rollback_prompt_canons(cache) == {}

@@ -221,7 +221,10 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # moderation service_params — the code carries both instruction sets.
     # MODERATION-INTERACTION-CORE-01 live: model-owned relation to an open
     # checkout (new/continue/edit) in the same L1 plan.
-    "direct.base.l1_planner": "l1-planner-self-mention-relation",
+    # DIRECT-CHAT-SEMANTIC/UNIFIED-REPLY (09.12.2026): own judgment and
+    # continuation instead of recap/repeat; new edition of the intent-update
+    # section. Previous bytes: PREV_DIRECT_L1_PLANNER_JUDGMENT_01.
+    "direct.base.l1_planner": "l1-planner-judgment-01",
     # Режимы вербализатора (легаси-совместимость)
     "verbilizer.mode.casual": "mode-r1023",
     "verbilizer.mode.serious": "mode-r1023",
@@ -489,8 +492,11 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # SEM-P0 corrective (07.12.2026): ambiguous references use the existing
     # needs_clarification field; a quantitative per-topic ranking selects the
     # existing chat_memory counter via the optional topic_ranking flag.
-    "direct.base.l1_planner": ("l1-planner-self-mention-relation",
-                               "c94bc771c346"),
+    # DIRECT-CHAT-SEMANTIC/UNIFIED-REPLY (09.12.2026): new edition of the
+    # intent-update section (own judgment/continuation, not recap/repeat);
+    # previous active bytes stay as PREV_DIRECT_L1_PLANNER_JUDGMENT_01.
+    "direct.base.l1_planner": ("l1-planner-judgment-01",
+                               "175a936e6951"),
     "verbilizer.mode.casual": ("mode-r1023", "60feacddfea8"),
     "verbilizer.mode.serious": ("mode-r1023", "0ffb292caf70"),
     "verbilizer.mode.deep_research": ("mode-no-meta-lexical", "81721f7406a9"),
@@ -3364,7 +3370,10 @@ def factory_set_fingerprint() -> str:
 #: LP-VOTING-ENGINE-01 (08.12.2026): the inactive ``shop.vote_policy`` planner
 #: block/seal/label was removed (no active quorum/threshold instruction remains
 #: in the factory set) -> ``d4410e69287b``.
-FACTORY_SET_SHA256_12 = "d4410e69287b"
+#: DIRECT-CHAT-SEMANTIC/UNIFIED-REPLY (09.12.2026): the L1 intent-update
+#: section now separates recap/explanation/own opinion/continuation and
+#: forbids assigning a repeat without a request -> ``037d86554be0``.
+FACTORY_SET_SHA256_12 = "037d86554be0"
 
 
 

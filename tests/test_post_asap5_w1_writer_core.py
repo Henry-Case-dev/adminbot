@@ -43,6 +43,10 @@ from services import prompt_style_blocks as psb
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "plans" / "features" / "post-asap5-corrective" / \
     "source-2026-10-27.md"
+# DIRECT-CHAT-SEMANTIC/UNIFIED-REPLY (09.12.2026): active focus directive
+# source. Historical SOURCE above stays untouched for the frozen edition.
+SOURCE_JUDGMENT = ROOT / "plans" / "owner_inputs" / \
+    "2026-12-09-direct-chat-judgment-no-repetition.md"
 
 L1_KEY = "prompts.direct_l1_planner_system_prompt"
 
@@ -57,11 +61,18 @@ def _sha12(text: str) -> str:
 
 
 def _source_directive() -> str:
-    """Verbatim-якорь §8 (строка 473) прямо из снапшота источника."""
-    lines = SOURCE.read_text(encoding="utf-8").splitlines()
-    raw = lines[472].strip()
-    assert raw.startswith('"') and raw.endswith('"'), raw
-    return raw[1:-1]
+    """Verbatim-якорь действующей редакции из нового owner-источника.
+
+    Четыре абзаца между «Разговаривай…» и служебной строкой «Сохранить…»;
+    пробелы внутри абзацев нормализуются, границы абзацев — пустая строка.
+    """
+    text = SOURCE_JUDGMENT.read_text(encoding="utf-8")
+    body = text[text.index("## Изменение Writer"):].split("\n", 1)[1]
+    body = body.split("\n## ", 1)[0]
+    body = body[body.index("Разговаривай"):
+                body.index("Сохранить существующий")].strip()
+    paragraphs = [" ".join(p.split()) for p in body.split("\n\n") if p.strip()]
+    return "\n\n".join(paragraphs)
 
 
 def _plan(**kwargs) -> l1.L1Plan:
@@ -95,10 +106,18 @@ def _payload(plan, *, include_delta: bool | None = None,
 # ═══ §8. Директива фокуса: verbatim, один носитель, без дублей ══════════════
 
 def test_focus_directive_verbatim_from_source():
-    assert psb.WRITER_FOCUS_DIRECTIVE_TEXT == _source_directive()
-    assert psb.WRITER_FOCUS_DIRECTIVE_TEXT.startswith("Спорь и шути свободно")
+    active = "\n\n".join(
+        " ".join(p.split())
+        for p in psb.WRITER_FOCUS_DIRECTIVE_TEXT.split("\n\n"))
+    assert active == _source_directive()
+    assert psb.WRITER_FOCUS_DIRECTIVE_TEXT.startswith("Разговаривай")
     assert psb.WRITER_FOCUS_DIRECTIVE_TEXT.endswith(
         "не заменяй расчёт насмешками.")
+    # Предыдущая редакция сохранена только как история/откат.
+    assert psb.PREV_WRITER_FOCUS_DIRECTIVE_TEXT.startswith(
+        "Спорь и шути свободно")
+    assert psb.PREV_WRITER_FOCUS_DIRECTIVE_TEXT != \
+        psb.WRITER_FOCUS_DIRECTIVE_TEXT
 
 
 @pytest.mark.parametrize("plan_kwargs", [
@@ -120,8 +139,10 @@ def test_focus_rides_plan_block_exactly_once(plan_kwargs):
 def test_focus_line_labeled_and_no_composition_mandate():
     plan = _plan()
     block = l1.build_l2_plan_block(plan)
+    assert block.count(psb.WRITER_FOCUS_DIRECTIVE_TEXT) == 1
+    assert ("фокус ответа: " + psb.WRITER_FOCUS_DIRECTIVE_TEXT) in block
     line = next(ln for ln in block.splitlines()
-                if psb.WRITER_FOCUS_DIRECTIVE_TEXT in ln)
+                if ln.startswith("фокус ответа: "))
     assert line.startswith("фокус ответа: ")
     # без квот и обязательной композиции: ни чисел-лимитов, ни порядка
     for banned in ("символов", "токен", "знаков", "сначала", "первым "
@@ -177,8 +198,10 @@ def test_focus_coexists_with_no_meta_and_delta_without_duplication():
 
 def test_l1_intent_update_section_present_once_before_rules():
     canon = cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT
-    section = cp._DIRECT_L1_INTENT_UPDATE_PA5
+    section = cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01
     assert canon.count(section) == 1
+    # Прежняя редакция секции осталась только в исторических слепках.
+    assert canon.count(cp._DIRECT_L1_INTENT_UPDATE_PA5) == 0
     assert "ИЗМЕНЕНИЕ ЗАДАЧИ И ВОЗРАЖЕНИЯ" in section
     # после контракта уточнений/продолжения, до ПРАВИЛ
     assert canon.index("УТОЧНЕНИЯ И ПРОДОЛЖЕНИЕ ДИАЛОГА") < \
@@ -186,7 +209,7 @@ def test_l1_intent_update_section_present_once_before_rules():
 
 
 def test_l1_intent_update_semantic_anchors():
-    section = cp._DIRECT_L1_INTENT_UPDATE_PA5
+    section = cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01
     # §3.1: перечитывание актуального сообщения, пересмотр постановки
     for anchor in ("Перечитывай актуальное сообщение каждый ход",
                    "действующая постановка задачи задаётся текущей "
@@ -218,19 +241,26 @@ def test_l1_intent_update_semantic_anchors():
     assert "отклоняется аргументами, а не настойчивостью собеседника" \
         in section
     # §3.2 (классификация): disagreement только при реальном споре
-    assert "disagreement - только когда сообщение действительно оспаривает" \
-        in section
+    assert "disagreement выбирай только тогда, когда сообщение действительно " \
+        "оспаривает" in section
+    # 09.12.2026: пересказ/объяснение/мнение/продолжение различимы; мнение —
+    # не просьба пересказать чужие утверждения; повтор не назначается.
+    assert "Различай пересказ уже сказанного, объяснение ситуации, " \
+        "собственное мнение и продолжение разговора" in section
+    assert "Просьба высказать мнение или оценить ситуацию не является " \
+        "просьбой пересказать чужие утверждения" in section
+    assert "Не назначай повтор прежнего ответа" in section
 
 
 def test_l1_intent_update_no_hardcode_no_quota_no_style_ban():
-    section = cp._DIRECT_L1_INTENT_UPDATE_PA5
+    section = cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01
     joined = section + psb.WRITER_FOCUS_DIRECTIVE_TEXT
     # запрет хардкода слов/фраз инцидента (§3.1 «Не создавать хардкод»)
     for word in _INCIDENT_WORDS:
         assert word.lower() not in joined.lower(), word
-    # языковая дисциплина: без ёлочек и длинных тире (прецедент R5/R9)
+    # языковая дисциплина: без ёлочек; длинное тире — только в дословном
+    # тексте владельца (09.12.2026), не как новая стилевая инструкция.
     assert "«" not in section and "»" not in section
-    assert "—" not in section
     # без квот/лимитов (ADDENDUM #3 §2.10) и без шаблона речи
     for banned in ("символов", "токен", "знаков", "обязательная структура",
                    "шаблон ответа"):
@@ -321,11 +351,16 @@ def test_l1_canon_persona_and_rules_bytes_preserved():
                          cp._DIRECT_L1_RELATION_SCHEMA_NEW, 1)
             + cp._DIRECT_L1_SERVICE_RELATION)
     assert cp.PREV_DIRECT_L1_PLANNER_SC19 == sc19
-    assert canon == sc19 + cp._DIRECT_L1_SELF_MENTION_RELATION
+    old_active = sc19 + cp._DIRECT_L1_SELF_MENTION_RELATION
+    assert cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01 == old_active
+    assert canon == old_active.replace(
+        cp._DIRECT_L1_INTENT_UPDATE_PA5,
+        cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1)
     assert cp.PREV_DIRECT_L1_PLANNER_SC13.count(
         cp._DIRECT_L1_PLANNER_RULES_SC12) == 1
     assert canon.count(cp._DIRECT_L1_PLANNER_RULES_SC15) == 1
-    assert canon.count(cp._DIRECT_L1_INTENT_UPDATE_PA5) == 1
+    assert canon.count(cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01) == 1
+    assert canon.count(cp._DIRECT_L1_INTENT_UPDATE_PA5) == 0
     assert canon.count(cp._DIRECT_L1_CLARIFICATION_CONTRACT) == 1
     assert canon.count(cp._DIRECT_L1_CONTINUATION_R3B) == 1
     # Core: характер сохранён, корректность не подчинена стилю (§7.2)
@@ -395,7 +430,10 @@ def test_pa5w1_snapshot_is_exact_previous_active_bytes():
     # пересказа/хронологии/предмета (9805eca91e32).
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC17) == "cf262e9d6386"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "c94bc771c346"
+    # 09.12.2026: прежний активный снимок сохранён байт-в-байт, активный
+    # канон получил новую редакцию секции (новый sha12).
+    assert _sha12(cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01) == "c94bc771c346"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "175a936e6951"
     assert "ИЗМЕНЕНИЕ ЗАДАЧИ И ВОЗРАЖЕНИЯ" not in prev
 
 
@@ -434,7 +472,7 @@ def test_pa5w1_migration_step_and_rollback_head():
     from services import prompt_registry as pr
     assert pr.is_known_canon(cp.PREV_DIRECT_L1_PLANNER_PA5W1)
     assert pr.is_known_canon(cp.PREV_DIRECT_L1_PLANNER_PA5W2)
-    assert "l1-planner-self-mention-relation" in pr.factory_revision(
+    assert "l1-planner-judgment-01" in pr.factory_revision(
         "direct.base.l1_planner")
     assert pr.factory_set_fingerprint() == pr.FACTORY_SET_SHA256_12
 

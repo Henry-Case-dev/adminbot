@@ -222,12 +222,15 @@ def test_grep_audit_counts_are_stable():
     # service/panel context boundary): 94 / 92 / 2 / 0.
     # LP-VOTING-ENGINE-01 removes the inactive vote-policy planner prompt
     # constant (no registry declaration), one fewer candidate: 93 / 91 / 2 / 0.
-    assert len(every) == 93, (
+    # DIRECT-CHAT-SEMANTIC/UNIFIED-REPLY (09.12.2026) adds the frozen previous
+    # and the new active intent-update editions (same registry block): one more
+    # candidate -> 94 / 92 / 2 / 0.
+    assert len(every) == 94, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (
         "кандидатов в allowlist "
         f"{len(every) - len(after_allowlist)}: обновите §5 и этот пин")
-    assert len(after_allowlist) == 91, (
+    assert len(after_allowlist) == 92, (
         f"закрыто code_source {len(after_allowlist)}: обновите §5 и этот пин")
     assert outside == [], (
         "кандидаты вне реестра: " + repr(outside))

@@ -775,7 +775,8 @@ def test_canon_revision_keeps_deployed_bytes_as_rollback_target():
     assert cp._DIRECT_L1_SUBJECT_SC15 in CANON
     # rev168 (08.12.2026): поверх SC19 — self-mention/ordinary-relation.
     assert cp._DIRECT_L1_SELF_MENTION_RELATION in CANON
-    sc19 = CANON.replace(cp._DIRECT_L1_SELF_MENTION_RELATION, "")
+    sc19 = cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01.replace(
+        cp._DIRECT_L1_SELF_MENTION_RELATION, "")
     assert cp.PREV_DIRECT_L1_PLANNER_SC19 == sc19
     # MODERATION-INTERACTION-CORE-01 live (08.12.2026): поверх SC18 — relation.
     assert cp._DIRECT_L1_SERVICE_RELATION in sc19
@@ -907,7 +908,7 @@ def test_migration_and_rollback_only_match_exact_deployed_bytes():
     # LP-REQUEST-KIND-01 (05.12.2026): метка — ревизия категории запроса.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка — пересказ/время/предмет.
     # SEM-P0 corrective (07.12.2026): метка — отсылки/счётчик тем.
-    assert label == "l1-planner-self-mention-relation"
+    assert label == "l1-planner-judgment-01"
     assert sealed == pr.sha12(CANON)
     assert pr.sealed_factory_revision("direct.base.l1_planner").endswith(
         pr.sha12(label))
