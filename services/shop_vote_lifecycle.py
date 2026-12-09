@@ -2048,6 +2048,20 @@ class ShopVoteLifecycle:
             return False
         self._store.record_event(vote.vote_id, "executed", actor="system",
                                  detail=outcome.ref)
+        # Settle the already-paid moderation contribution against the existing
+        # claim registry only after the proven external effect. This is the
+        # same delivery transaction contract as every other moderation effect;
+        # no second executor or price path is introduced.
+        order = _order_of(self._orders, vote.order_id)
+        if order is not None:
+            try:
+                self._settle_moderation_commerce(vote, order)
+            except Exception:      # noqa: BLE001 — effect already applied
+                logger.warning("[shop-vote] moderation settlement failed | "
+                               "vote=%s", vote.vote_id, exc_info=True)
+                self._store.record_event(
+                    vote.vote_id, "settlement_deferred", actor="system",
+                    detail="claim_store_unavailable")
         logger.info("[shop-vote] moderation executed | vote=%s | ref=%s",
                     vote.vote_id, outcome.ref)
         # Delivery is the actual action, not the poll publication.

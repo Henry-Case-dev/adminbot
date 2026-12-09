@@ -2090,6 +2090,9 @@ class CatalogUpdateRequest(BaseModel):
     #: ``{action_key: {"mode": "inherit"|"free"|"fixed", "price_xtr": int}}``.
     #: A product-level duration grid can never price these actions.
     action_pricing: dict[str, dict[str, Any]] | None = None
+    #: Explicit owner acknowledgement that the migration-only indefinite-ban
+    #: price conflict has been resolved. Never implied by another save.
+    resolve_indefinite_conflict: bool = False
     expected_updated_at: str | None = None
     expected_config_revision: str | None = None
     # Image-generation package parameters (canonical billing/image limits).
@@ -4667,6 +4670,16 @@ def _moderation_action_write_items(
                         "action": action_key,
                         "message": "Укажите цену или доступность действия."})
         price = entry.get("price_xtr")
+        if "price_xtr" not in entry:
+            # Availability-only change: do not turn a missing one-shot price
+            # into an explicit free 0.
+            if "enabled" in entry:
+                items.append((moderation_enabled_key(action_key),
+                              bool(entry.get("enabled")), CATEGORY_LIMITS))
+            removed.extend([moderation_mode_key(action_key),
+                            moderation_free_upto_key(action_key),
+                            f"shop.moderation.actions.{action_key}.tiers"])
+            return items, removed
         if price is None or (isinstance(price, str) and not price.strip()):
             price = 0
         if isinstance(price, bool) or not isinstance(price, int) or price < 0:
@@ -4690,6 +4703,16 @@ def _moderation_action_write_items(
 
     raw_mode = str(entry.get("mode") or entry.get("pricing_mode") or "")
     raw_mode = raw_mode.strip().lower()
+    if raw_mode == "inherit":
+        # A chat can return the action to the global rule by removing its own
+        # mode/params; global scope has no parent and rejects this below.
+        removed.extend([
+            moderation_mode_key(action_key),
+            moderation_free_upto_key(action_key),
+            moderation_price_key(action_key),
+            f"shop.moderation.actions.{action_key}.tiers",
+        ])
+        return items, removed
     if raw_mode not in ("tiers", "free_upto", "free", "disabled"):
         raise HTTPException(
             status_code=422,
@@ -4699,6 +4722,12 @@ def _moderation_action_write_items(
     items.append((moderation_mode_key(action_key), raw_mode,
                   CATEGORY_LIMITS))
     if raw_mode == "free_upto":
+        if action_key not in ("mute", "temp_ban"):
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "free_upto_unsupported", "action": action_key,
+                        "message": "Режим «Бесплатно до…» доступен только для "
+                                   "мута и бана."})
         seconds = entry.get("free_upto_seconds")
         if isinstance(seconds, bool) or not isinstance(seconds, int) \
                 or seconds <= 0:
@@ -4756,6 +4785,16 @@ def _moderation_write_plan(
     for raw_key, entry in actions.items():
         canonical = MODERATION_CAPABILITY_ACTION.get(
             str(raw_key), str(raw_key))
+        mode_text = str((entry or {}).get("mode")
+                        or (entry or {}).get("pricing_mode") or "").lower() \
+            if isinstance(entry, Mapping) else ""
+        if chat_id is None and mode_text == "inherit":
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "action_mode_invalid",
+                        "action": canonical,
+                        "message": "Глобальное правило не может наследовать "
+                                   "само себя."})
         extra_items, extra_removed = _moderation_action_write_items(
             canonical, entry)
         items.extend(extra_items)
@@ -4766,10 +4805,8 @@ def _moderation_write_plan(
         f"shop.products.{spec.key.value}.pricing_mode",
         spec.price_setting_key,
     ])
-    if grid_written or "temp_ban" in touched_actions:
-        # Saving the shared grid or the ban rule is the owner's resolution of
-        # a migration-only indefinite-price conflict. Unrelated one-shot edits
-        # must not silently unblock indefinite-ban sales.
+    if getattr(body, "resolve_indefinite_conflict", False):
+        # Only an explicit owner resolution clears the migration-only flag.
         removed.append(moderation_indefinite_conflict_key())
     if (grid_written or touched_actions) and catalog is not None:
         preview = catalog.preview_with(items, frozenset(removed))
@@ -4785,6 +4822,17 @@ def _moderation_write_plan(
                 detail={"code": "tier_invalid", "field": "tiers",
                         "message": "Добавьте общую сетку тарифов или "
                                    "отключите длительные действия."})
+        for action in touched_actions:
+            if action not in MODERATION_ONESHOT_ACTIONS:
+                continue
+            eff = preview.effective(ProductKey.MODERATION, action_key=action)
+            if (eff.price_state is not PriceState.CONFIGURED
+                    or eff.price_xtr is None):
+                raise HTTPException(
+                    status_code=422,
+                    detail={"code": "action_price_invalid",
+                            "field": "action_price", "action": action,
+                            "message": "Цена разового действия не настроена."})
     if not items and not removed:
         raise HTTPException(status_code=422, detail="Нет изменений.")
     return items, removed
@@ -5029,8 +5077,14 @@ async def shop_admin_moderation_update(
         entry["free_upto_seconds"] = body.free_upto_seconds
     if "enabled" in body.model_fields_set:
         entry["enabled"] = body.enabled
+    if chat_id is None and str(entry.get("mode") or "").lower() == "inherit":
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "action_mode_invalid", "action": canonical,
+                    "message": "Глобальное правило не может наследовать "
+                               "само себя."})
     items, removed = _moderation_action_write_items(canonical, entry)
-    if canonical in MODERATION_DURATION_ACTIONS and canonical == "temp_ban":
+    if getattr(body, "resolve_indefinite_conflict", False):
         removed.append(moderation_indefinite_conflict_key())
     if not items and not removed:
         raise HTTPException(status_code=422, detail="Нет изменений.")
@@ -5046,6 +5100,17 @@ async def shop_admin_moderation_update(
                 status_code=422,
                 detail={"code": "tier_invalid", "field": "tiers",
                         "message": "Сначала добавьте общую сетку тарифов."})
+    else:
+        preview = scoped.preview_with(items, frozenset(removed))
+        preview_action = preview.effective(
+            ProductKey.MODERATION, action_key=canonical)
+        if (preview_action.price_state is not PriceState.CONFIGURED
+                or preview_action.price_xtr is None):
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "action_price_invalid",
+                        "field": "action_price", "action": canonical,
+                        "message": "Цена разового действия не настроена."})
     await _require_shop_edit(
         request, user, chat_id,
         [key for key, _value, _cat in items] + list(removed), auth=auth)

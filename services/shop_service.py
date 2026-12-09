@@ -705,6 +705,60 @@ class ShopPaymentService:
             applied += 1
         return applied
 
+    def _reserve_moderation_restriction(
+            self, *, spec, context, offer, order_id: str | None,
+            now: datetime) -> None:
+        """Atomically reserve the resulting per-target end before purchase.
+
+        This is commerce serialization, not a second moderation executor: the
+        existing executor still applies the native restriction. It makes two
+        concurrent confirmations evaluate against the same already-owned future
+        term instead of each buying a free extension from the same stale value.
+        """
+        if spec.key is not ProductKey.MODERATION:
+            return
+        if not order_id:
+            # Normal checkout always has a stable order id; a direct no-id
+            # call has no idempotency key to own the reservation row.
+            return
+        action = shop_catalog.moderation_pricing_action(
+            shop_catalog.moderation_action_key(context.target))
+        if action not in ("mute", "temp_ban"):
+            return
+        if offer.indefinite or offer.duration_seconds <= 0:
+            return
+        remaining = context.moderation_remaining_seconds
+        if remaining is None:
+            return
+        store = self.orders.store
+        reserve = getattr(store, "reserve_moderation_restriction", None)
+        if not callable(reserve):
+            return
+        existing = store.get(order_id)
+        if existing is not None and existing.status in (
+                OrderStatus.CANCELLED, OrderStatus.FAILED,
+                OrderStatus.REFUNDED):
+            release = getattr(store, "release_moderation_reservation", None)
+            if callable(release):
+                release(str(order_id))
+        target = context.target if isinstance(context.target, Mapping) else {}
+        try:
+            user_id = int(target.get("target_user_id") or 0)
+            chat_id = int(context.chat_id or 0)
+        except (TypeError, ValueError):
+            return
+        if not user_id or not chat_id:
+            return
+        end = (int(now.timestamp()) + max(0, int(remaining))
+               + int(offer.duration_seconds))
+        key = shop_catalog.moderation_pricing_resource_key(chat_id, user_id)
+        ok, existing = reserve(
+            key, end, order_id=str(order_id or ""),
+            now=int(now.timestamp()))
+        if not ok:
+            raise shop_catalog.OfferChanged(
+                spec.key.value, f"restriction_reserved:{int(existing)}")
+
     @staticmethod
     def _assert_expected_bid(product_key, offer, expected_conflict,
                              expected_price_xtr: int | None,
@@ -750,7 +804,9 @@ class ShopPaymentService:
 
     async def _context_for_product(self, product_key: ProductKey | str, *,                                   user_id: int, chat_id: int | None,
                                    duration_seconds: int | None = None,
-                                   target=None) -> OfferContext:
+                                   target=None,
+                                   exclude_order_id: str | None = None
+                                   ) -> OfferContext:
         """Реальный контекст витрины/checkout; без провайдера — отказ."""
         provider = self.context_provider
         if provider is None:
@@ -761,7 +817,8 @@ class ShopPaymentService:
             raise PaymentConfigError(
                 "offer context provider cannot build a pre-order context")
         value = builder(product_key, user_id=int(user_id), chat_id=chat_id,
-                        duration_seconds=duration_seconds, target=target)
+                        duration_seconds=duration_seconds, target=target,
+                        exclude_order_id=exclude_order_id)
         if hasattr(value, "__await__"):
             value = await value
         if value is None:
@@ -820,6 +877,8 @@ class ShopPaymentService:
                              expected_conflict=None,
                              expected_price_xtr: int | None = None,
                              expected_authorization: Sequence[str] | None = None,
+                             expected_restriction_revision:
+                             int | None = None,
                              task_plan=None,
                              vote_policy: Mapping[str, Any] | None = None,
                              claim_guard: Callable[[], bool] | None = None,
@@ -861,7 +920,8 @@ class ShopPaymentService:
         catalog = await self.catalog_for(chat_id)
         context = await self._context_for_product(
             spec.key, user_id=user_id, chat_id=chat_id,
-            duration_seconds=duration_seconds, target=target)
+            duration_seconds=duration_seconds, target=target,
+            exclude_order_id=order_id)
         if vote_policy is not None:
             # The intake froze this record before the card was confirmed; the
             # quote carries it so the executor/lifecycle cannot re-plan.
@@ -869,10 +929,24 @@ class ShopPaymentService:
         offer = catalog.evaluate(
             spec.key, context, duration_seconds=duration_seconds,
             tier_id=tier_id)
+        if (expected_restriction_revision is not None
+                and spec.key is ProductKey.MODERATION
+                and offer.restriction_revision is not None
+                and int(offer.restriction_revision)
+                != int(expected_restriction_revision)):
+            raise shop_catalog.OfferChanged(
+                spec.key.value, "restriction_changed")
         self._assert_expected_bid(spec.key, offer, expected_conflict,
                                   expected_price_xtr, expected_authorization)
         if not offer.can_purchase:
             raise shop_catalog.OfferUnavailable(spec.key.value, offer.reasons)
+        # Durable per-target serialization of accumulation: the native
+        # restriction is applied asynchronously, so a second confirmed purchase
+        # must observe the first purchase's reserved interval end before it is
+        # priced. The reservation is created before any order/invoice exists.
+        self._reserve_moderation_restriction(
+            spec=spec, context=context, offer=offer, order_id=order_id,
+            now=moment)
         # The checkout claim is the one winner for this generation.  The fence
         # runs after every await and immediately before the first durable order
         # write/read, so a stale executor cannot create or resurrect an order

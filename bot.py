@@ -1386,7 +1386,7 @@ async def on_startup():
             vote_port=_ShopVotes(bot),
             effects=_shop_effects,
             module_gate=_ShopModuleGate(_shop_grant_port),
-            moderation_state_port=_ShopModerationState(bot, db),
+            moderation_state_port=_ShopModerationState(bot, db, _shop_store),
         )
         _shop_service = _ShopPaymentService(
             order_service=_shop_orders,

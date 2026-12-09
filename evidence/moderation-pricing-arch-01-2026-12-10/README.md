@@ -93,6 +93,47 @@ Candidate: branch tip `feat/moderation-pricing-arch-01` (rebased onto
 - `node tests/js/shop_ui_test.js` → SHOP-UI-OK.
 - `py_compile` for all changed Python modules.
 
+## Rev8 review fixes
+
+- Legacy `enabled=false` on a long action is preserved as mode `disabled`
+  regardless of the product mode, and runtime `_resolve_enabled` honors it.
+- Missing/invalid one-shot price no longer becomes explicit free 0: the admin
+  row blocks saving, omitted rows are not written, and the server rejects any
+  touched one-shot whose effective price is not configured.
+- Long-action rows render local/global source and a chat reset («Как глобально»);
+  unchanged inherited modes are not frozen, and `inherit` removes the local rule.
+- Accumulation is serialized by a durable per-target reservation
+  (`shop_moderation_pricing_reservations`) created before order/invoice. The
+  quote freezes `restriction_revision`; start_purchase refuses a stale
+  revision/reservation and the provider reads the reserved future end.
+  The existing vote lifecycle now calls `_settle_moderation_commerce` after the
+  proven effect (failures are audited, not turned into a second executor).
+- `free_upto` is offered only for mute/ban, where a real remaining restriction
+  source exists; media/delete-new-messages reject the mode instead of showing a
+  free preview and a paid offer.
+- The preview discloses a projected total beyond the free boundary with the
+  additional cost.
+- The indefinite-ban migration conflict is visible in the admin editor, marks
+  the indefinite tariff unavailable, and is cleared only by an explicit owner
+  action (`resolve_indefinite_conflict`).
+- Web tier display uses server `effective_price_xtr`/`effective_free`.
+- The v2 migration refuses to rewrite scopes that v1 deliberately blocked
+  (`blocked_source_mismatch`, unexpected local override, test-chat local shop,
+  missing target).
+- Param catalog count updated for the 5 net new keys.
+
+## Rev8 checks
+
+- `pytest tests/test_moderation_pricing_arch_01.py` → 18 passed (includes a
+  faithful PG-path idempotency run and a provider/reservation concurrency case).
+- `pytest tests/test_param_catalog.py` → 43 passed.
+- Focused shop suites (core, intake, owner privilege, commercial parity,
+  chat config, live corrective, enablement, UI backend, vote lifecycle/effects,
+  moderation interaction, outcome reaction) → all green; exact runs are in the
+  task record.
+- `node tests/js/shop_chat_config_web_test.js` → SHOP-CHAT-CONFIG-WEB-OK.
+- `node tests/js/shop_ui_test.js` → SHOP-UI-OK.
+
 ## Not done / handed to independent review
 
 - No deployment.

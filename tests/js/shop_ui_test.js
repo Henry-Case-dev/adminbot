@@ -115,6 +115,14 @@ assert.strictEqual(methods.shopPriceLabel.call(tierCtx, personality, tier),
   '25 ★', 'цена выбранного тарифа');
 assert.strictEqual(methods.shopProductPriceLabel.call(tierCtx, personality),
   '25 ★', 'цена товара по выбранному тарифу');
+assert.strictEqual(methods.shopPriceLabel.call(tierCtx, personality, {
+  duration_seconds: 86400, price_xtr: 500, effective_price_xtr: 0,
+  effective_free: true,
+}), 'Бесплатно', 'server effective free overrides grid base price');
+assert.strictEqual(methods.shopPriceLabel.call(tierCtx, personality, {
+  duration_seconds: 604800, price_xtr: 500, effective_price_xtr: 1000,
+  effective_free: false,
+}), '1000 ★', 'server effective paid price overrides grid base price');
 
 // Витрина: только серверная метка; локального min-расчёта нет.
 const storeCtx = {

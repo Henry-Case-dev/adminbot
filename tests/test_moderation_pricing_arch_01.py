@@ -13,6 +13,7 @@ from services.shop_catalog import (
     ProductKey,
     ShopCatalog,
     ViewerContext,
+    moderation_pricing_resource_key,
 )
 from services.shop_config import ShopScope
 from services.shop_config_migrations import (
@@ -336,6 +337,223 @@ def test_product_moderation_off_cannot_be_bypassed_by_action_setting():
     }))
     assert _offer(catalog, "kick").can_purchase is False
     assert _offer(catalog, "mute", seconds=HOUR).can_purchase is False
+
+
+def test_migration_preserves_action_level_disabled_with_product_mode():
+    values = _settings({
+        "shop.products.moderation.pricing_mode": "tiers",
+        "shop.moderation.actions.mute.enabled": False,
+        "shop.moderation.actions.media_restrict.enabled": False,
+    })
+    plan = plan_moderation_pricing_migration(
+        global_values=values, chat_roots={}, v1_report={"products": {}})
+    assert plan.global_updates[
+        "shop.moderation.actions.mute.pricing_mode"] == "disabled"
+    assert plan.global_updates[
+        "shop.moderation.actions.media_restrict.pricing_mode"] == "disabled"
+
+    catalog = _catalog(values=_settings({
+        "shop.products.moderation.pricing_mode": "tiers",
+        "shop.moderation.actions.mute.pricing_mode": "tiers",
+        "shop.moderation.actions.mute.enabled": False,
+    }))
+    mute = catalog.effective(ProductKey.MODERATION, action_key="mute")
+    assert mute.enabled is False
+    assert _offer(catalog, "mute", seconds=HOUR).can_purchase is False
+
+
+def test_missing_one_shot_price_is_not_saved_as_free():
+    from web.api.shop import CatalogUpdateRequest, _moderation_write_plan
+    from services.shop_catalog import PRODUCT_SPECS
+
+    values = _settings()
+    values.pop("shop.moderation.actions.kick.price_xtr", None)
+    catalog = _catalog(values=values)
+    body = CatalogUpdateRequest(
+        action_pricing={"kick": {"enabled": True}})
+    with pytest.raises(Exception):
+        _moderation_write_plan(
+            PRODUCT_SPECS[ProductKey.MODERATION], body, chat_id=None,
+            catalog=catalog)
+    # An explicit owner-entered 0 is a real free action.
+    body = CatalogUpdateRequest(
+        action_pricing={"kick": {"price_xtr": 0, "enabled": True}})
+    items, _removed = _moderation_write_plan(
+        PRODUCT_SPECS[ProductKey.MODERATION], body, chat_id=None,
+        catalog=catalog)
+    written = {key: value for key, value, _cat in items}
+    assert written["shop.moderation.actions.kick.price_xtr"] == 0
+
+
+def test_chat_can_return_long_action_to_global_rule():
+    from web.api.shop import CatalogUpdateRequest, _moderation_action_write_items
+
+    items, removed = _moderation_action_write_items(
+        "mute", {"mode": "inherit"})
+    assert items == []
+    assert "shop.moderation.actions.mute.pricing_mode" in removed
+    assert "shop.moderation.actions.mute.free_upto_seconds" in removed
+    body = CatalogUpdateRequest(action_pricing={"mute": {"mode": "inherit"}})
+    assert body.action_pricing["mute"]["mode"] == "inherit"
+
+
+def test_concurrent_accumulation_uses_provider_reservation(monkeypatch,
+                                                           tmp_path):
+    import asyncio
+    from types import SimpleNamespace
+    from services import shop_context as context_mod
+    from services import shop_moderation_intent as intent_mod
+    from services.shop_store import SQLiteShopStore
+
+    store = SQLiteShopStore(str(tmp_path / "reserve.db"))
+    now = 1_800_000_000
+    target_end = now + 18 * HOUR
+    reserved_end = now + 24 * HOUR
+
+    async def fake_assess_intent(bot, db, *, chat_id, intent, now=None):
+        state = SimpleNamespace(
+            banned=True, ban_until=target_end, ban_indefinite=False,
+            muted=False, mute_until=None, mute_indefinite=False)
+        return None, state, ""
+
+    monkeypatch.setattr(intent_mod, "assess_intent", fake_assess_intent)
+
+    class Access:
+        async def snapshot(self, user_id, chat_id):
+            return context_mod.AccessSnapshot(
+                True, ViewerContext(user_id=user_id))
+
+    class Slots:
+        async def slot_state(self, **_kwargs):
+            return context_mod.SlotState(True)
+
+    class Votes:
+        async def available(self, _chat_id):
+            return True
+
+    class Effects:
+        def available(self, _product):
+            return True
+
+    port = context_mod.TelegramModerationStatePort(None, None, store)
+    provider = context_mod.ShopContextProvider(
+        catalog=_catalog(), access_port=Access(), slot_port=Slots(),
+        vote_port=Votes(), effects=Effects(),
+        moderation_state_port=port, now_fn=lambda: __import__(
+            "datetime").datetime.fromtimestamp(now, __import__(
+                "datetime").timezone.utc))
+    key = moderation_pricing_resource_key(-1001, 42)
+    ok, _until = store.reserve_moderation_restriction(
+        key, reserved_end, order_id="o1", now=now)
+    assert ok
+
+    ctx = asyncio.run(provider.context_for_offer(
+        ProductKey.MODERATION, user_id=7, chat_id=-1001,
+        duration_seconds=6 * HOUR,
+        target={"action_key": "temp_ban", "target_user_id": 42},
+        exclude_order_id="o2"))
+    assert ctx.moderation_remaining_seconds == 24 * HOUR
+    assert ctx.moderation_restriction_revision == reserved_end
+    offer = _catalog().evaluate(
+        ProductKey.MODERATION, ctx, duration_seconds=6 * HOUR)
+    assert offer.price_xtr == 250
+    store.close()
+
+
+def test_migration_runner_idempotent_on_pg_path(tmp_path):
+    import asyncio
+    import json
+    from services.shop_config import MIGRATION_MARKER_KEY
+    from services.shop_config_migrations import (
+        MODERATION_PRICING_MARKER_KEY, run_moderation_pricing_migration)
+
+    class Conn:
+        def __init__(self):
+            self.settings = {
+                "shop.products.moderation.pricing_mode": "tiers",
+                "shop.products.moderation.tiers": _grid(),
+                "shop.moderation.actions.kick.price_xtr": 0,
+                MIGRATION_MARKER_KEY: {
+                    "state": "applied",
+                    "products": {"moderation": {
+                        "fixed_actions_migrated": ["kick"]}}},
+            }
+            self.profiles = [{
+                "chat_id": -1001,
+                "chat_params": {"overrides": {
+                    "shop.products.moderation.pricing_mode": "tiers",
+                    "shop.products.moderation.tiers": _grid(),
+                }},
+            }]
+            self.markers = {}
+            self.history = []
+
+        def transaction(self):
+            class T:
+                async def __aenter__(self_inner):
+                    return self_inner
+                async def __aexit__(self_inner, *exc):
+                    return False
+            return T()
+
+        async def execute(self, sql, *args):
+            if sql.startswith("DELETE FROM bot_settings"):
+                self.settings.pop(args[0], None)
+            elif "INSERT INTO bot_settings" in sql:
+                self.settings[args[0]] = json.loads(args[1]) \
+                    if isinstance(args[1], str) else args[1]
+                if args[0] in (MODERATION_PRICING_MARKER_KEY,
+                               MIGRATION_MARKER_KEY):
+                    self.markers[args[0]] = self.settings[args[0]]
+            elif "INSERT INTO chat_lore_history" in sql:
+                self.history.append(args)
+            return "OK"
+
+        async def fetchrow(self, sql, *args):
+            if "FROM bot_settings WHERE key = $1" in sql:
+                value = self.settings.get(args[0]) \
+                    if args[0] in self.markers or args[0] not in (
+                        MODERATION_PRICING_MARKER_KEY,
+                        MIGRATION_MARKER_KEY) else self.settings.get(args[0])
+                return ({"value": value} if value is not None else None)
+            if "FOR UPDATE" in sql:
+                return next((p for p in self.profiles
+                             if int(p["chat_id"]) == int(args[0])), None)
+            return None
+
+        async def fetch(self, sql, *args):
+            if "FROM bot_settings" in sql:
+                keys = set(args[0])
+                return [{"key": k, "value": v}
+                        for k, v in self.settings.items() if k in keys]
+            if "FROM chat_profiles" in sql:
+                return self.profiles
+            return []
+
+    conn = Conn()
+    cache = type("Cache", (), {
+        "pg_available": True,
+        "pg": type("PG", (), {"pool": type("Pool", (), {
+            "acquire": lambda self: type("A", (), {
+                "__aenter__": lambda s: _async(conn),
+                "__aexit__": lambda s, *e: _async(False)})(),
+        })()})(),
+        "reload": lambda self: _async(None),
+    })()
+
+    def _async(value):
+        async def run():
+            return value
+        return run()
+
+    first = asyncio.run(run_moderation_pricing_migration(cache))
+    assert first.get("state") == "applied"
+    assert conn.settings[
+        "shop.moderation.actions.mute.pricing_mode"] in ("tiers", "free")
+    assert "shop.moderation.actions.kick.price_xtr" not in conn.settings
+    assert MODERATION_PRICING_MARKER_KEY in conn.settings
+    second = asyncio.run(run_moderation_pricing_migration(cache))
+    assert second.get("reason") == "already_migrated"
 
 
 def test_indefinite_conflict_blocks_only_indefinite_ban_sales():

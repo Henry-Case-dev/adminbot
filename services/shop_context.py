@@ -109,11 +109,14 @@ class RestrictionState:
 
     indefinite: bool = False
     remaining_seconds: int = 0
+    revision: int = 0
 
 
 class ModerationStatePort(Protocol):
     async def remaining(self, *, chat_id: int, user_id: int,
-                        capability: str, now: float) -> RestrictionState | None: ...
+                        capability: str, now: float,
+                        exclude_order_id: str | None = None
+                        ) -> RestrictionState | None: ...
 
 
 class ShopContextProvider:
@@ -246,34 +249,36 @@ class ShopContextProvider:
 
     async def _moderation_remaining(
             self, *, chat_id: int | None,
-            target: Mapping[str, Any] | None, now: datetime
-    ) -> tuple[int | None, bool]:
+            target: Mapping[str, Any] | None, now: datetime,
+            exclude_order_id: str | None = None
+    ) -> tuple[int | None, bool, int | None]:
         """Actual remaining continuous restriction for a free-upto boundary."""
         if self._moderation_state_port is None or chat_id is None:
-            return None, False
+            return None, False, None
         params = target if isinstance(target, Mapping) else {}
         action = shop_catalog.moderation_pricing_action(
             shop_catalog.moderation_action_key(params))
         if action not in ("mute", "temp_ban"):
-            return None, False
+            return None, False, None
         try:
             user_id = int(params.get("target_user_id") or 0)
         except (TypeError, ValueError):
-            return None, False
+            return None, False, None
         if not user_id:
-            return None, False
+            return None, False, None
         capability = "mute" if action == "mute" else "ban"
         try:
             state = await self._moderation_state_port.remaining(
                 chat_id=int(chat_id), user_id=user_id, capability=capability,
-                now=int(now.timestamp()))
+                now=int(now.timestamp()), exclude_order_id=exclude_order_id)
         except Exception:      # noqa: BLE001 — unknown = never assume free
             logger.warning("[shop] moderation state read failed — unknown | "
                            "chat=%s", chat_id, exc_info=True)
-            return None, False
+            return None, False, None
         if state is None:
-            return None, False
-        return (int(state.remaining_seconds), bool(state.indefinite))
+            return None, False, None
+        return (int(state.remaining_seconds), bool(state.indefinite),
+                int(state.revision))
 
     # --- availability ---------------------------------------------------
     async def context_for_offer(self, product_key: ProductKey | str, *,
@@ -306,11 +311,12 @@ class ShopContextProvider:
                 user_id=int(user_id), now=moment,
                 duration_seconds=duration_seconds,
                 admin=bool(access.viewer and access.viewer.has_global_bypass))
-        remaining, restriction_indefinite = (0, False)
+        remaining, restriction_indefinite, restriction_revision = (0, False, 0)
         if spec.key is ProductKey.MODERATION:
-            remaining, restriction_indefinite = \
+            remaining, restriction_indefinite, restriction_revision = \
                 await self._moderation_remaining(
-                    chat_id=chat_id, target=params, now=moment)
+                    chat_id=chat_id, target=params, now=moment,
+                    exclude_order_id=exclude_order_id)
         return OfferContext(
             chat_id=chat_id,
             viewer=access.viewer,
@@ -325,6 +331,7 @@ class ShopContextProvider:
             conflict=conflict,
             moderation_remaining_seconds=remaining,
             moderation_restriction_indefinite=restriction_indefinite,
+            moderation_restriction_revision=restriction_revision,
         )
 
     async def context_for_order(self, order) -> OfferContext:
@@ -684,13 +691,16 @@ class TelegramModerationStatePort:
     ``free_upto`` term is never made free on uncertainty.
     """
 
-    def __init__(self, bot, db) -> None:
+    def __init__(self, bot, db, store=None) -> None:
         self._bot = bot
         self._db = db
+        self._store = store
 
     async def remaining(self, *, chat_id: int, user_id: int,
-                        capability: str, now: float
+                        capability: str, now: float,
+                        exclude_order_id: str | None = None
                         ) -> RestrictionState | None:
+        from services import shop_catalog as catalog
         from services import shop_moderation_intent as moderation
 
         try:
@@ -708,16 +718,33 @@ class TelegramModerationStatePort:
         if str(capability) == "mute":
             indefinite = bool(getattr(state, "mute_indefinite", False))
             until = getattr(state, "mute_until", None)
+            evidenced = bool(getattr(state, "muted", False))
         else:
             indefinite = bool(getattr(state, "ban_indefinite", False))
             until = getattr(state, "ban_until", None)
+            evidenced = bool(getattr(state, "banned", False))
         if indefinite:
-            return RestrictionState(indefinite=True, remaining_seconds=0)
-        if until is None:
-            return RestrictionState(indefinite=False, remaining_seconds=0)
+            return RestrictionState(indefinite=True, remaining_seconds=0,
+                                    revision=-1)
+        native_end = int(until) if until is not None else 0
+        if not evidenced:
+            native_end = 0
+        reserved_end = 0
+        if self._store is not None:
+            try:
+                reserved_end = int(self._store.moderation_reserved_until(
+                    catalog.moderation_pricing_resource_key(chat_id, user_id),
+                    now=int(now),
+                    exclude_order_id=exclude_order_id) or 0)
+            except Exception:      # noqa: BLE001 — unknown is not free
+                logger.warning("[shop] moderation reservation read failed | "
+                               "chat=%s", chat_id, exc_info=True)
+                return None
+        end = max(native_end, reserved_end)
         return RestrictionState(
             indefinite=False,
-            remaining_seconds=max(0, int(until) - int(now)))
+            remaining_seconds=max(0, end - int(now)),
+            revision=int(end))
 
 
 class BotVotePort:

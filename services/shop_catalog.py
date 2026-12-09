@@ -493,6 +493,12 @@ def moderation_indefinite_conflict_key() -> str:
     """
     return "shop.moderation.indefinite_price_conflict"
 
+
+def moderation_pricing_resource_key(chat_id: int, target_user_id: int) -> str:
+    """Durable per-target accumulation reservation key."""
+    return (f"moderation.pricing:chat:{int(chat_id)}:"
+            f"target:{int(target_user_id)}")
+
 #: Human labels for the formal action ids above. Commercial/admin UI metadata
 #: only; pricing and availability are always resolved from the catalog.
 MODERATION_ACTION_TITLES: dict[str, str] = {
@@ -836,6 +842,8 @@ class OfferContext:
     #: not be established, so a free-upto term is never assumed free.
     moderation_remaining_seconds: int | None = 0
     moderation_restriction_indefinite: bool = False
+    #: Native/reserved restriction end used for a final CAS check. 0 = none.
+    moderation_restriction_revision: int | None = 0
 
 
 @dataclass(frozen=True)
@@ -1048,11 +1056,13 @@ class QuoteFreshness:
     enabled: bool
     reasons: tuple[UnavailableReason, ...]
     authorization_matches: bool = True
+    restriction_matches: bool = True
 
     @property
     def is_current(self) -> bool:
         return (self.price_matches and self.revision_matches and self.enabled
-                and self.authorization_matches and not self.reasons)
+                and self.authorization_matches and self.restriction_matches
+                and not self.reasons)
 
 
 @dataclass(frozen=True)
@@ -1128,6 +1138,7 @@ class Offer:
     #: evidence shown before confirmation.
     active_restriction_seconds: int | None = 0
     projected_restriction_seconds: int | None = None
+    restriction_revision: int | None = 0
 
     @property
     def is_free(self) -> bool:
@@ -2120,6 +2131,10 @@ class ShopCatalog:
         mode_value = PricingMode(mode.value)
 
         if mode is ModerationPricingMode.FREE_UPTO:
+            if canonical not in ("mute", "temp_ban"):
+                return (None, (), PriceState.INVALID,
+                        "free_upto_unsupported", PricingMode.FREE_UPTO,
+                        source, None, kind, blocked)
             present, raw = self._present(source, moderation_free_upto_key(
                 canonical))
             value = _coerce_int(raw) if present else None
@@ -2313,9 +2328,23 @@ class ShopCatalog:
                          ) -> tuple[bool, ConfigSource]:
         if (action_key and spec.key is ProductKey.MODERATION
                 and moderation_action_kind(action_key) == "duration"):
-            # A long action's four-mode rule (``disabled``) is its only
-            # availability switch.  Legacy ``enabled``/product pricing_mode
-            # must not silently disable a mode=tiers action after migration.
+            # A legacy action-level enabled=false is a real disabled setting;
+            # the four-mode rule and product availability are both respected.
+            for key, source in (
+                (f"shop.moderation.actions.{action_key}.enabled",
+                 ConfigSource.CHAT_ACTION),
+                (f"shop.moderation.actions.{action_key}.enabled",
+                 ConfigSource.GLOBAL_ACTION),
+            ):
+                if source is ConfigSource.CHAT_ACTION:
+                    present, raw = self._local(key)
+                else:
+                    raw = self._global(key, _MISSING)
+                    present = raw is not _MISSING and raw is not None
+                if present and raw not in (None, ""):
+                    if not _read_bool(raw, True):
+                        return False, source
+                    break
             local_present, local_raw = self._local(spec.enabled_setting_key)
             if local_present and local_raw not in (None, ""):
                 return _read_bool(local_raw, True), ConfigSource.CHAT_PRODUCT
@@ -2879,6 +2908,7 @@ class ShopCatalog:
             free_reason=free_reason,
             active_restriction_seconds=active_remaining,
             projected_restriction_seconds=projected,
+            restriction_revision=context.moderation_restriction_revision,
         )
 
     def assert_commerce_scope(self, quote: Quote) -> None:
@@ -2961,13 +2991,23 @@ class ShopCatalog:
                 and (quote.authorization_source is not
                      AuthorizationSource.STARS
                      or current.price_xtr == quote.actual_price_xtr))
+            frozen_pricing = terms.get("pricing")
+            frozen_revision = (
+                frozen_pricing.get("restriction_revision")
+                if isinstance(frozen_pricing, Mapping) else None)
+            restriction_matches = (
+                frozen_revision is None
+                or (current.restriction_revision is not None
+                    and int(current.restriction_revision)
+                    == int(frozen_revision)))
             return QuoteFreshness(
                 product_key=quote.product_key,
                 price_matches=price_matches,
                 revision_matches=revision_matches,
                 enabled=current.effective.enabled,
                 reasons=tuple(dict.fromkeys(reasons)),
-                authorization_matches=authorization_matches)
+                authorization_matches=authorization_matches,
+                restriction_matches=restriction_matches)
         if auction_quote:
             # SHOP-AUCTION-01: an auction quote is priced by the frozen replace
             # agreement (holder/revision/bid/required), not by the tariff.  The
@@ -3102,6 +3142,7 @@ class ShopCatalog:
                 "free_reason": offer.free_reason,
                 "free_upto_seconds": offer.effective.free_upto_seconds,
                 "active_restriction_seconds": offer.active_restriction_seconds,
+                "restriction_revision": offer.restriction_revision,
                 "projected_restriction_seconds": (
                     offer.projected_restriction_seconds),
                 "action_kind": offer.effective.action_kind,

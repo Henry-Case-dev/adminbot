@@ -674,6 +674,12 @@ def preview_fingerprint(*, product: ProductKey, proposal_text: str,
         "base_price_xtr": getattr(offer, "base_price_xtr", None),
         "free_reason": str(getattr(offer, "free_reason", "") or ""),
         "price_kind": str(getattr(offer, "price_kind", "") or ""),
+        "active_restriction_seconds": getattr(
+            offer, "active_restriction_seconds", None),
+        "restriction_revision": getattr(
+            offer, "restriction_revision", None),
+        "projected_restriction_seconds": getattr(
+            offer, "projected_restriction_seconds", None),
         "authorization": options,
         "pricing_revision": str(
             getattr(getattr(offer, "effective", None), "revision", "") or ""),
@@ -1992,7 +1998,23 @@ class ShopModerationIntake:
                 media = moderation.media_phrase(intent)
                 only = f" (только {media})" if media else ""
                 lines.append(f"Удалять: {every} новое сообщение{only}.")
-            lines.append(f"Стоимость: {price_text}.")
+            over_free = bool(
+                offer.effective.free_upto_seconds
+                and offer.active_restriction_seconds is not None
+                and offer.projected_restriction_seconds is not None
+                and int(offer.projected_restriction_seconds)
+                > int(offer.effective.free_upto_seconds)
+                and int(offer.price_xtr or 0) > 0
+                and intent.duration_seconds)
+            if over_free:
+                lines.append(
+                    f"Ограничение продлится ещё на "
+                    f"{_human(intent.duration_seconds)}. Общий оставшийся "
+                    f"срок превысит бесплатные "
+                    f"{_human(int(offer.effective.free_upto_seconds))}. "
+                    f"Стоимость: {price_text}.")
+            else:
+                lines.append(f"Стоимость: {price_text}.")
             lines.append(
                 "Условия: оплата не списывалась; возврат Stars не "
                 "требуется." if free else
@@ -3215,6 +3237,7 @@ class ShopModerationIntake:
                 expected_conflict=offer.conflict,
                 expected_price_xtr=int(offer.price_xtr or 0),
                 expected_authorization=current_authorization,
+                expected_restriction_revision=offer.restriction_revision,
                 vote_policy=(dict(frozen_policy)
                              if isinstance(frozen_policy, Mapping)
                              and frozen_policy else None),

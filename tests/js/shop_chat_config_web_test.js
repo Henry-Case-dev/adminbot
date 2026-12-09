@@ -1890,8 +1890,12 @@ const pFixedActionPricing = (async function fixedActionPricing() {
 
   const unban = methods.shopAdminOneShot.call(ctx, 'unban');
   unban.price_xtr = '';
+  assert.ok(/Цена не настроена/.test(
+    methods.shopAdminValidateDraft.call(ctx, draft)),
+    'a missing one-shot price is blocked, not converted to free');
+  unban.price_xtr = 0;
   assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '',
-    'empty one-shot price is an explicit free value, not a validation error');
+    'an explicit 0 is a free one-shot value');
   let body = methods.shopAdminBuildSaveBody.call(ctx, draft);
   assert.strictEqual(body.action_pricing.unban.price_xtr, 0);
 

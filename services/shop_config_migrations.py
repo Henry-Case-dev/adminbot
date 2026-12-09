@@ -765,23 +765,30 @@ def _long_action_modes(
             mode = ModerationPricingMode.TIERS
         free_upto = None
         if mode is ModerationPricingMode.FREE_UPTO:
-            seconds_raw = scope.get(moderation_free_upto_key(action))
-            if seconds_raw is None and not local:
-                seconds_raw = global_values.get(
-                    moderation_free_upto_key(action))
-            try:
-                free_upto = int(seconds_raw) if seconds_raw is not None else None
-            except (TypeError, ValueError):
-                free_upto = None
-            if free_upto is None or free_upto <= 0:
-                # Rule+params are one coherent setting; a missing parameter is
-                # not a free action.
-                mode, free_upto = ModerationPricingMode.DISABLED, None
-        if (enabled_raw is not None
-                and not _as_bool(enabled_raw, True)
-                and raw is None
-                and product_mode is None):
-            mode = ModerationPricingMode.DISABLED
+            free_upto = None
+            if action not in ("mute", "temp_ban"):
+                # These actions have no live restriction source that can
+                # prove the resulting continuous term; the mode is not offered.
+                mode = ModerationPricingMode.DISABLED
+            else:
+                seconds_raw = scope.get(moderation_free_upto_key(action))
+                if seconds_raw is None and not local:
+                    seconds_raw = global_values.get(
+                        moderation_free_upto_key(action))
+                try:
+                    free_upto = (int(seconds_raw)
+                                 if seconds_raw is not None else None)
+                except (TypeError, ValueError):
+                    free_upto = None
+                if free_upto is None or free_upto <= 0:
+                    # Rule+params are one coherent setting; a missing
+                    # parameter is not a free action.
+                    mode, free_upto = ModerationPricingMode.DISABLED, None
+        if enabled_raw is not None \
+                and not _as_bool(enabled_raw, True):
+            # Legacy action-level disable is a real product setting and must
+            # survive migration independently of the product-level mode.
+            mode, free_upto = ModerationPricingMode.DISABLED, None
         modes[action] = (mode, free_upto)
     return modes
 
@@ -1243,6 +1250,14 @@ async def run_moderation_pricing_migration(cache: Any) -> dict[str, Any]:
                 MIGRATION_MARKER_KEY)
             v1_report = _decode_setting(v1_row.get("value")) \
                 if v1_row is not None else None
+            v1_state = (str(v1_report.get("state") or "")
+                        if isinstance(v1_report, Mapping) else "")
+            if v1_state in ("blocked_source_mismatch",
+                            "blocked_unexpected_local_override",
+                            "blocked_test_chat_local_shop",
+                            "blocked_target_missing"):
+                return {"state": "blocked_v1_guard", "reason": v1_state,
+                        "marker": v1_report}
             profile_rows = await conn.fetch(_SELECT_PROFILES_SQL)
             chat_roots: dict[int, dict[str, Any]] = {}
             for item in profile_rows:
