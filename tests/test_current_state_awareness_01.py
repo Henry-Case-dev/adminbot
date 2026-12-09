@@ -28,6 +28,9 @@ from services import current_state as cs
 from services import managed_directives as md
 from services import obligation_effects as effects
 from services import shop_votes
+from services import direct_execution as dx
+from services import direct_l1 as l1
+from services import tool_loop
 from services.tool_router import ToolContext, ToolDeps, ToolRouter
 
 
@@ -707,6 +710,66 @@ async def test_dispatch_services_is_read_only(tmp_path):
     )).fetchone()
     assert (after["n"], after["s"]) == (before["n"], before["s"])
     await conn.close()
+
+
+# ── live 2.58.337 cause: L1 selected current_state, executor dropped it ────
+
+
+class _StateRouter:
+    def __init__(self, payload):
+        self.payload = payload
+        self.calls = []
+
+    async def dispatch(self, name, arguments, ctx):
+        self.calls.append((name, dict(arguments or {})))
+        return json.dumps(self.payload, ensure_ascii=False)
+
+
+def test_current_state_capability_derives_existing_tool_step():
+    plan = l1.L1Plan(capabilities_needed=("current_state",),
+                     target_user_id=34)
+    steps, limitations = dx.derive_simple_steps(
+        plan, query="он ещё в муте?", ctx=ToolContext(CHAT, "q", user_id=7),
+        announced={"get_current_state"})
+    assert [step["tool"] for step in steps] == ["get_current_state"]
+    assert steps[0]["arguments"] == {"scope": "all", "user_id": 34}
+    assert not [line for line in limitations
+                if "нет дет. деривации" in line]
+
+
+def test_current_state_without_target_is_chat_wide():
+    plan = l1.L1Plan(capabilities_needed=("current_state",))
+    steps, _ = dx.derive_simple_steps(
+        plan, query="что сейчас в работе?", announced={"get_current_state"})
+    assert steps[0]["arguments"] == {"scope": "all"}
+
+
+@pytest.mark.asyncio
+async def test_current_state_step_really_dispatches(monkeypatch):
+    async def _limits(_chat_id):
+        return tool_loop.resolve_chain_limits(budgets_enabled=False)
+
+    monkeypatch.setattr(dx, "resolve_chain_limits_for", _limits)
+    plan = l1.L1Plan(capabilities_needed=("current_state",),
+                     target_user_id=34)
+    router = _StateRouter({
+        "status": "ok", "chat_id": CHAT,
+        "effects": [{"capability": "mute", "target_user_id": 34,
+                     "expires_at": NOW + 600, "indefinite": False,
+                     "remaining_seconds": 600}],
+        "sources": {"effects": "ok"}})
+    result = await dx.run_simple_tools(
+        plan=plan, router=router,
+        ctx=ToolContext(CHAT, "он ещё в муте?", user_id=7),
+        query="он ещё в муте?", chat_id=CHAT, correlation_id="cs-live-1",
+        announced={"get_current_state"})
+    assert result is not None
+    assert router.calls == [("get_current_state",
+                             {"scope": "all", "user_id": 34})]
+    assert [src.tool for src in result.evidence_sources] == [
+        "get_current_state"]
+    assert all(src.status != "unsupported"
+               for src in result.evidence_sources)
 
 
 # ── CS-01: private participant overlay never leaks to a foreign viewer ──────
