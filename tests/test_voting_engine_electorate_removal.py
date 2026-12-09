@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from handlers import shop_votes as handlers_shop_votes
 from services import shop_moderation_intent as moderation
 from services import shop_panel as shop_panel
 from services import shop_vote_conditions as conditions
@@ -494,6 +495,64 @@ async def test_new_microgroup_document_publishes_poll_not_owner_route(
             vote.vote_id, actor_user_id=OWNER, chat_id=CHAT, approve=True)
         assert result.ok is False and result.reason == "not_applicable"
         assert stack.session.restricted == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_stored_legacy_owner_preview_confirms_as_a_poll(tmp_path):
+    stack = await _stack(tmp_path, member_count=4, members=_members(11, 12))
+    try:
+        intake = _intake_with_llm(stack)
+        preview = await _describe_moderation(intake)
+        assert preview.status == "preview"
+        # Simulate a card created by the previous deployment: the durable
+        # session still advertises owner confirmation.
+        stored = stack.vote_store.session(preview.session_id)
+        assert stored is not None
+        patched = dict(stored.preview or {})
+        patched["decision_mode"] = votes.DECISION_OWNER_CONFIRMATION
+        patched["initiator_is_owner"] = False
+        patched["buttons"] = [
+            {"id": "confirm", "label": "Подтвердить действие"},
+            {"id": "edit", "label": "Изменить"},
+            {"id": "cancel", "label": "Отмена"},
+        ]
+        assert stack.vote_store.update_session(
+            preview.session_id, preview=patched,
+            expected_revision=stored.revision)
+
+        confirmed = await intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert confirmed.status == "purchased", (
+            confirmed.status, confirmed.reason, confirmed.text)
+        message = (confirmed.text or "").lower()
+        assert "голосование" in message
+        assert "ожидаю подтверждения" not in message
+        assert "владельц" not in message
+        assert "выполняю действие" not in message
+
+        await sim.publish_via_worker(stack)
+        vote = sim.latest_vote(stack, confirmed.order_id)
+        assert vote.intent["decision_mode"] == votes.DECISION_POLL
+        assert vote.intent["single_rule"] is True
+        assert stack.session.polls
+        assert not any(
+            "ownerok" in str(getattr(button, "callback_data", ""))
+            for message_row in stack.session.messages
+            for row in (getattr(message_row.get("reply_markup"),
+                                "inline_keyboard", None) or [])
+            for button in row)
+
+        # The legacy handler label path is normalized too.
+        markup = handlers_shop_votes._preview_keyboard(
+            "session", fingerprint="fp")
+        labels = [button.text for row in markup.inline_keyboard
+                  for button in row]
+        assert "Подтвердить действие" not in labels
+        assert "Изменить" not in labels
+        assert "Изменить действие" in labels
     finally:
         await stack.close()
 

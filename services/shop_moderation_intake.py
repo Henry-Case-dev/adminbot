@@ -3044,18 +3044,14 @@ class ShopModerationIntake:
                 STATUS_PURCHASED, session_id=session_id,
                 order_id=order.order_id, invoice_sent=True,
                 text="Ожидаю оплату. Счёт отправлен в чат.")
-        preview = dict(session.preview or {})
-        owner_mode = (str(preview.get("decision_mode") or "")
-                      == votes.DECISION_OWNER_CONFIRMATION)
-        if owner_mode and not preview.get("initiator_is_owner"):
-            text = ("Заказ создан. Ожидаю подтверждения владельца группы.")
-        elif owner_mode:
-            text = "Подтверждено. Выполняю действие."
-        else:
-            text = "Бесплатный запуск подтверждён. Публикую голосование."
+        # Any new order publishes a single-rule poll. A stored preview created
+        # before this change may still carry the retired
+        # ``decision_mode=owner_confirmation``; it must never make the buyer
+        # wait for an owner confirmation that will not happen.
         return IntakeOutcome(
             STATUS_PURCHASED, session_id=session_id, order_id=order.order_id,
-            free_authorized=True, text=text)
+            free_authorized=True,
+            text="Бесплатный запуск подтверждён. Публикую голосование.")
 
     async def begin_edit(self, *, user_id: int, chat_id: int,
                          session_id: str) -> IntakeOutcome | None:

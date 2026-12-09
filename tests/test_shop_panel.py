@@ -1612,6 +1612,20 @@ async def test_vote_product_card_states_the_single_rule():
         assert "подтверждением владельца" not in text
         assert "кворум" not in text
 
+
+def test_legacy_owner_preview_panel_uses_poll_label():
+    session = SimpleNamespace(token="tok")
+    outcome = SimpleNamespace(
+        status=panel.INTAKE_PREVIEW, text="Предложение",
+        preview={"decision_mode": "owner_confirmation", "price_xtr": 0,
+                 "fingerprint": "fp", "owner_privilege": False,
+                 "fields": []})
+    view = panel.intake_view(session, outcome)
+    labels = [button.text for row in view.rows for button in row]
+    assert "Подтвердить действие" not in labels
+    assert any("Подтвердить" in label or "Получить" in label
+               for label in labels)
+
 # ---------------------------------------------------------------------------
 # SHOP-DYNAMIC-CATALOG-CORE-01: name + actual duration/indefinite + price/free
 # ---------------------------------------------------------------------------

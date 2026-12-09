@@ -93,24 +93,21 @@ def _reply_target(message: types.Message) -> moderation.ReplyTarget | None:
         is_bot=bool(getattr(user, "is_bot", False)))
 
 
-def _preview_keyboard(session_id: str, *, decision_mode: str = "",
-                      fingerprint: str = "", owner_free: bool = False):
-    owner_mode = decision_mode == votes.DECISION_OWNER_CONFIRMATION
+def _preview_keyboard(session_id: str, *, fingerprint: str = "",
+                      owner_free: bool = False):
+    # A new order is always a single-rule poll: the retired owner-confirmation
+    # label must never be rendered, including for a stored pre-deploy preview.
     confirm = f"shopmod:ok:{session_id}"
     if fingerprint:
         confirm = f"{confirm}:{fingerprint}"
-    if owner_mode:
-        confirm_label = "Подтвердить действие"
-    elif owner_free:
-        confirm_label = "Подтвердить бесплатно"
-    else:
-        confirm_label = "Подтвердить и оплатить"
+    confirm_label = ("Подтвердить бесплатно" if owner_free
+                     else "Подтвердить и оплатить")
     return types.InlineKeyboardMarkup(inline_keyboard=[[
         types.InlineKeyboardButton(
             text=confirm_label,
             callback_data=confirm)], [
         types.InlineKeyboardButton(
-            text=("Изменить" if owner_mode else "Изменить действие"),
+            text="Изменить действие",
             callback_data=f"shopmod:edit:{session_id}")], [
         types.InlineKeyboardButton(
             text="Отмена",
@@ -149,12 +146,10 @@ async def handle_shop_command(message: types.Message,
 
 async def _send_outcome(message: types.Message, outcome) -> None:
     if outcome.status == STATUS_PREVIEW:
-        decision_mode = str(
-            (outcome.preview or {}).get("decision_mode") or "")
         await message.reply(
             outcome.text,
             reply_markup=_preview_keyboard(
-                outcome.session_id, decision_mode=decision_mode,
+                outcome.session_id,
                 fingerprint=str((outcome.preview or {}).get("fingerprint")
                                 or ""),
                 owner_free=bool((outcome.preview or {}).get(
