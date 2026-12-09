@@ -1566,9 +1566,10 @@ def product_view(view: ShopProductOffer, *,
     if spec.requires_vote:
         lines += [
             "",
-            "<b>Решение:</b> принимается в этой беседе — голосованием "
-            "или подтверждением владельца группы. Точный способ, кворум, "
-            "срок действия и условия показаны до подтверждения.",
+            "<b>Решение:</b> после таймера. «За» больше «Против» — "
+            "предложение одобрено; при равенстве или отсутствии голосов — "
+            "отклонено. Одного голоса «За» при отсутствии «Против» "
+            "достаточно. Решение принимается только голосованием.",
         ]
     if spec.scope is ProductScope.GLOBAL:
         lines += [
@@ -2034,15 +2035,11 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
             price = int((outcome.preview or {}).get("price_xtr") or 0)
         except (TypeError, ValueError):
             price = 0
-        owner_mode = (
-            str((outcome.preview or {}).get("decision_mode") or "")
-            == "owner_confirmation")
         owner_free = bool((outcome.preview or {}).get("owner_privilege"))
-        if owner_mode:
-            confirm = "Подтвердить действие"
-        else:
-            confirm = ("Получить бесплатно" if price <= 0 or owner_free
-                       else "Подтвердить и оплатить")
+        # Any new order is a single-rule poll; a stored pre-deploy preview's
+        # owner_confirmation label must not be rendered.
+        confirm = ("Получить бесплатно" if price <= 0 or owner_free
+                   else "Подтвердить и оплатить")
         preview = outcome.preview or {}
         fingerprint = str(preview.get("fingerprint") or "")
         confirm_data = f"{PANEL_CALLBACK_PREFIX}:ic:{session.token}"

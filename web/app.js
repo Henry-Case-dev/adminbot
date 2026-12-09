@@ -34398,10 +34398,6 @@
       shopIntakeCtaLabel: function () {
         if (this.shopIntakeBusy) return 'Проверяем…';
         if (this.shopIntake && this.shopIntake.status === 'preview') {
-          var pv = this.shopIntake.preview || {};
-          if (pv.decision_mode === 'owner_confirmation') {
-            return 'Подтвердить действие';
-          }
           var p = this.shopCheckoutProduct;
           if (shopOwnerPrivilegeOf(this) || (p && this.shopIsFree(p))) {
             return 'Подтвердить бесплатно';

@@ -529,10 +529,8 @@ def build_deterministic_document(
         },
         "decision_mode": str(decision_mode),
         "small_chat": {
-            "applied": str(decision_mode) in (
-                policy.DECISION_MICROGROUP, policy.DECISION_OWNER_DIRECT),
-            "reason": ("" if str(decision_mode) == policy.DECISION_POLL
-                       else str(decision_mode)),
+            "applied": False,
+            "reason": "",
         },
         "rationale": "",
         "planner": dict(planner_meta or {}),

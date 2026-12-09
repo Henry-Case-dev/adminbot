@@ -1482,8 +1482,10 @@ def build_terms_text(intent: IntentDraft, *, quorum: int,
                  f"один голос на участника, голос можно изменить.")
     effective = int(quorum if effective_quorum is None else effective_quorum)
     if effective <= 0:
-        decision_text = ("Решение: строгое большинство — голосов «За» должно "
-                         "быть больше, чем «Против».")
+        decision_text = ("Решение: «За» больше «Против» — предложение "
+                         "одобрено; при равенстве или отсутствии голосов — "
+                         "отклонено. Один голос «За» при отсутствии «Против» "
+                         "достаточен.")
     else:
         if eligible_voters is None:
             quorum_text = f"Кворум: {effective} действительных голоса."
@@ -2257,7 +2259,7 @@ async def chat_population(bot, *, chat_id: int
 
     ``participant_count`` включает этого бота; ``eligible_voters`` — уже без
     него (каноническая формула ``count_eligible_voters``). ``None`` — Telegram
-    не дал достоверного числа; вызывающий код не понижает требования молча.
+    не дал достоверного числа; вызывающий код не подменяет его догадкой.
     """
     total = await _participant_count(bot, chat_id=int(chat_id))
     if total is None:
@@ -2324,10 +2326,6 @@ class ChatDecisionFacts:
         return (self.owner_user_id is not None
                 and self.initiator_user_id is not None
                 and int(self.owner_user_id) == int(self.initiator_user_id))
-
-    @property
-    def microgroup(self) -> bool:
-        return votes.is_microgroup(self.participant_count)
 
     @property
     def owner_known(self) -> bool:

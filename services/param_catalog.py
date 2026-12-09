@@ -4440,8 +4440,11 @@ _SHOP_PARAMS.extend([
               "Подтверждение владельца в малой группе", "bool", secret=False,
               pg_id="shop.votes.microgroup_owner_confirmation",
               group="limits_service",
-              description=("В малой группе действие может подтвердить владелец "
-                           "без отдельного опроса; отдельное право §6.")),
+              description=("Устаревший режим микрочата; новые голосования его "
+                           "не используют. Единое правило действует для всех "
+                           "размеров чата. Значение хранится только для чтения "
+                           "исторических строк."),
+              hidden=True),
     # LP-VOTING-ENGINE-01 (2026-12-08): canonical per-chat timer table.  Same
     # capability ids and the same resolver as real checkout.  The raw JSON is
     # hidden from the generic config editor; the shop workspace edits it through

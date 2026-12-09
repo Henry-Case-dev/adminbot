@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from handlers import shop_votes as handlers_shop_votes
 from services import shop_moderation_intent as moderation
 from services import shop_panel as shop_panel
 from services import shop_vote_conditions as conditions
@@ -63,9 +64,7 @@ def _members(*extra: int) -> dict:
 def _patch_global_policy(monkeypatch, enabled: bool) -> None:
     import services.shop_vote_lifecycle as lifecycle_module
 
-    policy = votes.VotePolicy(
-        poll_seconds=600, quorum=3, adaptive_quorum=True,
-        microgroup_owner_confirmation=bool(enabled))
+    policy = votes.VotePolicy(poll_seconds=600, quorum=0)
     monkeypatch.setattr(lifecycle_module, "vote_policy", lambda: policy)
 
 
@@ -411,16 +410,38 @@ def _legacy_document(*, quorum: int = 3) -> dict:
         decision_mode=policy.DECISION_POLL)
 
 
+def _restore_legacy_vote(vote_id: str, document: dict, *,
+                         closes_at: int = 1_000) -> votes.VoteRecord:
+    """A durable row that already existed before this deployment.
+
+    New publications are always single-rule polls; frozen legacy conditions can
+    only be exercised by an already-existing row.
+    """
+    moment = 100
+    return votes.VoteRecord(
+        vote_id=vote_id, kind=votes.KIND_MODERATION,
+        order_id=f"order:{vote_id}", grant_id=f"grant:{vote_id}",
+        chat_id=CHAT, scope_key=f"chat:{CHAT}", buyer_user_id=BUYER,
+        revision=1, state=votes.VOTE_OPEN,
+        intent={"capability": "mute", "duration_seconds": 600,
+                "target_user_id": TARGET, "decision_mode": "poll"},
+        question="legacy", description="", proposal_text="legacy",
+        closes_at=int(closes_at), created_at=moment, updated_at=moment,
+        policy=dict(document), policy_hash=str(document.get("policy_id") or ""),
+        policy_schema_version=60, opens_at=moment)
+
+
 @pytest.mark.asyncio
 async def test_frozen_legacy_quorum_document_still_tallies_identically(
         tmp_path):
     stack = await _stack(tmp_path, members=_members(11, 12, 13))
     try:
         document = _legacy_document(quorum=3)
-        _order, vote = await _publish(stack, document)
+        vote = _restore_legacy_vote("legacy-frozen", document)
+        assert stack.vote_store.create(vote)
         now = int(stack.clock["now"])
         # One valid yes is below the frozen quorum: legacy result is not
-        # approved even though the new contract would approve it.
+        # approved even though a new vote would approve it.
         tally, reason = await stack.lifecycle._tally(
             vote, [_ballot(vote.vote_id, 11, votes.OPTION_YES,
                            updated_at=now)])
@@ -442,32 +463,122 @@ async def test_frozen_legacy_quorum_document_still_tallies_identically(
         await stack.close()
 
 
-# ── rev119: microgroup integration and quorum-free copy ────────────────────
+# ── single rule: chat size never selects another route ─────────────────────
 @pytest.mark.asyncio
-async def test_microgroup_ordinary_member_gets_owner_confirmation_not_poll(
+async def test_new_microgroup_document_publishes_poll_not_owner_route(
         tmp_path):
     stack = await _stack(tmp_path, member_count=3, members=_members())
     try:
-        intake = _intake_with_llm(stack)
-        preview = await _describe_moderation(intake)
-        assert preview.status == "preview", (preview.status, preview.reason)
-        assert preview.preview["decision_mode"] == "owner_confirmation"
-        assert preview.preview["initiator_is_owner"] is False
-
-        confirmed, vote = await _confirm_and_publish(stack, intake, preview)
-        assert confirmed.order_id
+        document = conditions.build_deterministic_document(
+            capability="mute", duration_seconds=600, cadence=1,
+            target_scope="member", target_user_id=TARGET,
+            target_username="u", target_label="U",
+            initiator_user_id=BUYER, revision=1,
+            decision_mode=policy.DECISION_MICROGROUP,
+            poll_duration_seconds=600)
+        _order, vote = await _publish(stack, document)
+        # A legacy microgroup quote crossing deployment creates a NEW poll.
+        assert stack.session.polls
         assert vote.state == votes.VOTE_OPEN
-        assert vote.intent["decision_mode"] == votes.DECISION_OWNER_CONFIRMATION
-        assert not stack.session.polls
-        assert any("shopmod:ownerok:" in str(message.get("reply_markup"))
-                   for message in stack.session.messages)
+        assert vote.intent["decision_mode"] == votes.DECISION_POLL
+        assert vote.intent["single_rule"] is True
+        controls = [m for m in stack.session.messages
+                    if m.get("reply_markup") is not None]
+        assert controls
+        assert not any(
+            "ownerok" in str(getattr(button, "callback_data", ""))
+            or "ownerno" in str(getattr(button, "callback_data", ""))
+            for control in controls
+            for row in control["reply_markup"].inline_keyboard
+            for button in row)
+        result = await stack.lifecycle.owner_decision(
+            vote.vote_id, actor_user_id=OWNER, chat_id=CHAT, approve=True)
+        assert result.ok is False and result.reason == "not_applicable"
+        assert stack.session.restricted == []
     finally:
         await stack.close()
 
 
 @pytest.mark.asyncio
-async def test_microgroup_unknown_count_refuses_instead_of_publishing_poll(
-        tmp_path):
+async def test_stored_legacy_owner_preview_confirms_as_a_poll(tmp_path):
+    stack = await _stack(tmp_path, member_count=4, members=_members(11, 12))
+    try:
+        intake = _intake_with_llm(stack)
+        preview = await _describe_moderation(intake)
+        assert preview.status == "preview"
+        # Simulate a card created by the previous deployment: the durable
+        # session still advertises owner confirmation.
+        stored = stack.vote_store.session(preview.session_id)
+        assert stored is not None
+        patched = dict(stored.preview or {})
+        patched["decision_mode"] = votes.DECISION_OWNER_CONFIRMATION
+        patched["initiator_is_owner"] = False
+        patched["buttons"] = [
+            {"id": "confirm", "label": "Подтвердить действие"},
+            {"id": "edit", "label": "Изменить"},
+            {"id": "cancel", "label": "Отмена"},
+        ]
+        assert stack.vote_store.update_session(
+            preview.session_id, preview=patched,
+            expected_revision=stored.revision)
+
+        confirmed = await intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert confirmed.status == "purchased", (
+            confirmed.status, confirmed.reason, confirmed.text)
+        message = (confirmed.text or "").lower()
+        assert "голосование" in message
+        assert "ожидаю подтверждения" not in message
+        assert "владельц" not in message
+        assert "выполняю действие" not in message
+
+        await sim.publish_via_worker(stack)
+        vote = sim.latest_vote(stack, confirmed.order_id)
+        assert vote.intent["decision_mode"] == votes.DECISION_POLL
+        assert vote.intent["single_rule"] is True
+        assert stack.session.polls
+        assert not any(
+            "ownerok" in str(getattr(button, "callback_data", ""))
+            for message_row in stack.session.messages
+            for row in (getattr(message_row.get("reply_markup"),
+                                "inline_keyboard", None) or [])
+            for button in row)
+
+        # The legacy handler label path is normalized too.
+        markup = handlers_shop_votes._preview_keyboard(
+            "session", fingerprint="fp")
+        labels = [button.text for row in markup.inline_keyboard
+                  for button in row]
+        assert "Подтвердить действие" not in labels
+        assert "Изменить" not in labels
+        assert "Изменить действие" in labels
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_ordinary_member_in_three_member_chat_gets_a_poll(tmp_path):
+    stack = await _stack(tmp_path, member_count=3, members=_members())
+    try:
+        intake = _intake_with_llm(stack)
+        preview = await _describe_moderation(intake)
+        assert preview.status == "preview", (preview.status, preview.reason)
+        assert preview.preview["decision_mode"] == votes.DECISION_POLL
+        assert preview.preview["initiator_is_owner"] is False
+
+        _confirmed, vote = await _confirm_and_publish(stack, intake, preview)
+        assert vote.state == votes.VOTE_OPEN
+        assert vote.intent["decision_mode"] == votes.DECISION_POLL
+        assert stack.session.polls
+        assert not any("shopmod:ownerok:" in str(message.get("reply_markup"))
+                       for message in stack.session.messages)
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_unknown_participant_count_does_not_block_preview(tmp_path):
     stack = await _stack(tmp_path, member_count=3, members=_members())
     try:
         original = stack.session.make_request
@@ -480,18 +591,17 @@ async def test_microgroup_unknown_count_refuses_instead_of_publishing_poll(
         stack.session.make_request = unavailable_count
         intake = _intake_with_llm(stack)
         preview = await _describe_moderation(intake)
-        assert preview.status == "unavailable"
-        assert preview.reason == "chat_facts_unavailable"
-        assert preview.retryable is True
-        assert not stack.session.polls
-        assert stack.orders.store.list_by_user(BUYER) == []
+        assert preview.status == "preview", (preview.status, preview.reason)
+        assert preview.preview["decision_mode"] == votes.DECISION_POLL
+        _confirmed, vote = await _confirm_and_publish(stack, intake, preview)
+        assert vote.state == votes.VOTE_OPEN
+        assert stack.session.polls
     finally:
         await stack.close()
 
 
 @pytest.mark.asyncio
-async def test_microgroup_admin_read_failure_still_owner_confirmation(
-        tmp_path):
+async def test_admin_read_failure_does_not_block_poll(tmp_path):
     stack = await _stack(tmp_path, member_count=3, members=_members())
     try:
         original = stack.session.make_request
@@ -505,10 +615,10 @@ async def test_microgroup_admin_read_failure_still_owner_confirmation(
         intake = _intake_with_llm(stack)
         preview = await _describe_moderation(intake)
         assert preview.status == "preview", (preview.status, preview.reason)
-        assert preview.preview["decision_mode"] == "owner_confirmation"
+        assert preview.preview["decision_mode"] == votes.DECISION_POLL
         _confirmed, vote = await _confirm_and_publish(stack, intake, preview)
-        assert vote.intent["decision_mode"] == votes.DECISION_OWNER_CONFIRMATION
-        assert not stack.session.polls
+        assert vote.intent["decision_mode"] == votes.DECISION_POLL
+        assert stack.session.polls
     finally:
         await stack.close()
 
@@ -521,7 +631,8 @@ async def test_new_preview_and_control_have_no_quorum_text(tmp_path):
         preview = await _describe_moderation(intake)
         assert preview.status == "preview", (preview.status, preview.reason)
         assert "кворум" not in preview.text.lower()
-        assert "побеждает сторона" in preview.text.lower()
+        assert "больше" in preview.text.lower()
+        assert "равенстве" in preview.text.lower()
         _confirmed, _vote = await _confirm_and_publish(stack, intake, preview)
         controls = [str(m.get("text") or "") for m in stack.session.messages
                     if "Голосование открытое" in str(m.get("text") or "")]
@@ -534,7 +645,8 @@ async def test_new_preview_and_control_have_no_quorum_text(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_legacy_frozen_control_keeps_quorum_text(tmp_path):
+async def test_legacy_document_new_publication_uses_single_rule_control(
+        tmp_path):
     stack = await _stack(tmp_path, member_count=8, members=_members(11, 12))
     try:
         document = _legacy_document(quorum=3)
@@ -542,9 +654,12 @@ async def test_legacy_frozen_control_keeps_quorum_text(tmp_path):
         controls = [str(m.get("text") or "") for m in stack.session.messages
                     if "Голосование открытое" in str(m.get("text") or "")]
         assert controls
-        assert any("Кворум" in text for text in controls)
-        assert vote.intent["effective_quorum"] == 3
-        assert vote.intent["quorum_source"] == "policy"
+        # A legacy quote crossing deployment creates a NEW single-rule poll:
+        # its control text must not advertise the old quorum.
+        assert not any("Кворум" in text for text in controls)
+        assert any("больше" in text.lower() for text in controls)
+        assert vote.intent["single_rule"] is True
+        assert vote.intent["decision_mode"] == votes.DECISION_POLL
     finally:
         await stack.close()
 
@@ -574,7 +689,8 @@ def test_admin_panel_hides_zero_quorum_but_keeps_legacy_text():
 @pytest.mark.asyncio
 async def test_new_vote_drops_legacy_quorum_payload_only_for_new_rows(
         tmp_path):
-    stack = await _stack(tmp_path, member_count=8, members=_members(11, 12))
+    stack = await _stack(tmp_path, member_count=8,
+                         members=_members(11, 12, 13))
     try:
         intake = _intake_with_llm(stack)
         preview = await _describe_moderation(intake)
@@ -588,24 +704,43 @@ async def test_new_vote_drops_legacy_quorum_payload_only_for_new_rows(
 
         legacy_doc = _legacy_document(quorum=3)
         _order, legacy_vote = await _publish(stack, legacy_doc)
-        assert legacy_vote.intent["effective_quorum"] == 3
-        assert legacy_vote.intent["configured_quorum"] == 3
-        assert legacy_vote.intent["quorum_source"] == "policy"
-        assert "eligible_voters" in legacy_vote.intent
+        # A legacy quote that creates a new row is still the single rule: it
+        # stores no quorum payload, like every other new vote.
+        assert legacy_vote.intent["single_rule"] is True
+        assert legacy_vote.intent["decision_mode"] == votes.DECISION_POLL
+        for key in ("eligible_voters", "configured_quorum",
+                    "effective_quorum", "quorum_source"):
+            assert key not in legacy_vote.intent
+
+        # An already-existing frozen row keeps its stored conditions.
+        restored = _restore_legacy_vote("legacy-stored", legacy_doc)
+        assert stack.vote_store.create(restored)
+        now = int(stack.clock["now"])
+        tally, _reason = await stack.lifecycle._tally(
+            restored, [
+                _ballot(restored.vote_id, 11, votes.OPTION_YES,
+                        updated_at=now),
+                _ballot(restored.vote_id, 12, votes.OPTION_YES,
+                        updated_at=now),
+                _ballot(restored.vote_id, 13, votes.OPTION_YES,
+                        updated_at=now),
+            ])
+        assert tally["quorum"] == 3
+        assert tally["configured_quorum"] == 3
+        assert tally["approved"] is True
     finally:
         await stack.close()
 
 
-# ── rev125: preview→confirm/publish chat-facts race ────────────────────────
+# ── single rule: unknown/shrinking participant count is not a gate ─────────
 @pytest.mark.asyncio
-async def test_confirm_refuses_unknown_count_after_a_known_poll_preview(
-        tmp_path):
+async def test_confirm_proceeds_when_participant_count_unavailable(tmp_path):
     stack = await _stack(tmp_path, member_count=4, members=_members(11))
     try:
         intake = _intake_with_llm(stack)
         preview = await _describe_moderation(intake)
         assert preview.status == "preview"
-        assert preview.preview["decision_mode"] == "poll"
+        assert preview.preview["decision_mode"] == votes.DECISION_POLL
 
         original = stack.session.make_request
 
@@ -618,41 +753,43 @@ async def test_confirm_refuses_unknown_count_after_a_known_poll_preview(
         confirmed = await intake.confirm(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
             expected_fingerprint=preview.preview["fingerprint"])
-        assert confirmed.status == "unavailable"
-        assert confirmed.reason == "chat_facts_unavailable"
-        assert confirmed.retryable is True
-        assert stack.orders.store.list_by_user(BUYER) == []
-        assert stack.session.invoices == []
-        assert not stack.session.polls
+        assert confirmed.status == "purchased", (
+            confirmed.status, confirmed.reason, confirmed.text)
+        await sim.publish_via_worker(stack)
+        vote = sim.latest_vote(stack, confirmed.order_id)
+        assert vote.state == votes.VOTE_OPEN
+        assert stack.session.polls
     finally:
         await stack.close()
 
 
 @pytest.mark.asyncio
-async def test_confirm_refuses_when_count_shrinks_into_microgroup(tmp_path):
+async def test_confirm_publishes_poll_when_chat_size_changes(tmp_path):
     stack = await _stack(tmp_path, member_count=4, members=_members(11))
     try:
         intake = _intake_with_llm(stack)
         preview = await _describe_moderation(intake)
         assert preview.status == "preview"
-        assert preview.preview["decision_mode"] == "poll"
+        assert preview.preview["decision_mode"] == votes.DECISION_POLL
 
+        # A 4→3 change would have crossed the removed microgroup threshold.
         stack.session.member_count = 3
         confirmed = await intake.confirm(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
             expected_fingerprint=preview.preview["fingerprint"])
-        assert confirmed.status == "unavailable"
-        assert confirmed.reason == "preview_changed"
-        assert stack.orders.store.list_by_user(BUYER) == []
-        assert stack.session.invoices == []
-        assert not stack.session.polls
+        assert confirmed.status == "purchased", (
+            confirmed.status, confirmed.reason, confirmed.text)
+        await sim.publish_via_worker(stack)
+        vote = sim.latest_vote(stack, confirmed.order_id)
+        assert vote.state == votes.VOTE_OPEN
+        assert vote.intent["decision_mode"] == votes.DECISION_POLL
+        assert stack.session.polls
     finally:
         await stack.close()
 
 
 @pytest.mark.asyncio
-async def test_publish_refuses_unknown_count_before_poll_and_refunds(
-        tmp_path):
+async def test_publish_proceeds_when_participant_count_unavailable(tmp_path):
     stack = await _stack(tmp_path, member_count=4, members=_members(11),
                          price=75)
     try:
@@ -672,11 +809,10 @@ async def test_publish_refuses_unknown_count_before_poll_and_refunds(
         stack.session.make_request = unavailable_count
         results = await stack.run_shop_worker()
         assert results
-        assert not any(result.status == "completed" for result in results)
-        assert not stack.session.polls
-        failed = stack.orders.store.get(order.order_id)
-        assert failed.status in (OrderStatus.FAILED, OrderStatus.REFUNDED)
-        assert sim.outbox_refunds(stack)
+        assert stack.session.polls
+        assert not sim.outbox_refunds(stack)
+        assert stack.shop_store.get(order.order_id).status \
+            in (OrderStatus.EXECUTING, OrderStatus.DELIVERED)
     finally:
         await stack.close()
 
@@ -703,33 +839,56 @@ async def test_new_personality_control_has_no_quorum_text(tmp_path):
         assert controls
         for text in controls:
             assert "кворум" not in text.lower()
-            assert "строгое большинство" in text.lower()
+            assert "больше" in text.lower()
     finally:
         await stack.close()
 
 
-# ── rev131: scoped policy, not the global resolver ────────────────────────
+# ── rev131: the single rule is independent of chat size ───────────────────
 @pytest.mark.asyncio
-async def test_chat_disabled_microgroup_allows_poll_in_three_member_chat(
-        tmp_path, monkeypatch):
+@pytest.mark.parametrize("member_count", [3, 4, 8])
+async def test_same_poll_rule_for_three_four_and_eight_member_chats(
+        tmp_path, monkeypatch, member_count):
+    _patch_global_policy(monkeypatch, False)
+    resolver = _scoped_resolver(global_enabled=False, chat_enabled=True)
+    stack = await _stack(tmp_path, member_count=member_count,
+                         members=_members(11), policy_resolver=resolver)
+    try:
+        intake = _intake_with_llm(stack)
+        preview = await _describe_moderation(intake)
+        assert preview.status == "preview", (preview.status, preview.reason)
+        assert preview.preview["decision_mode"] == votes.DECISION_POLL
+        _confirmed, vote = await _confirm_and_publish(stack, intake, preview)
+        assert vote.state == votes.VOTE_OPEN
+        assert vote.intent["decision_mode"] == votes.DECISION_POLL
+        assert stack.session.polls
+        assert not any("shopmod:ownerok:" in str(message.get("reply_markup"))
+                       for message in stack.session.messages)
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_nonowner_in_three_member_chat_gets_poll(tmp_path, monkeypatch):
     _patch_global_policy(monkeypatch, True)
-    resolver = _scoped_resolver(global_enabled=True, chat_enabled=False)
+    resolver = _scoped_resolver(global_enabled=True, chat_enabled=True)
     stack = await _stack(tmp_path, member_count=3, members=_members(),
                          policy_resolver=resolver)
     try:
         intake = _intake_with_llm(stack)
         preview = await _describe_moderation(intake)
-        assert preview.status == "preview", (preview.status, preview.reason)
-        assert preview.preview["decision_mode"] == "poll"
+        assert preview.status == "preview"
+        assert preview.preview["decision_mode"] == votes.DECISION_POLL
+        assert preview.preview["initiator_is_owner"] is False
         _confirmed, vote = await _confirm_and_publish(stack, intake, preview)
-        assert vote.state == votes.VOTE_OPEN
+        assert vote.intent["decision_mode"] == votes.DECISION_POLL
         assert stack.session.polls
     finally:
         await stack.close()
 
 
 @pytest.mark.asyncio
-async def test_chat_disabled_count_failure_at_publish_keeps_valid_paid_poll(
+async def test_count_failure_at_publish_keeps_valid_paid_poll(
         tmp_path, monkeypatch):
     _patch_global_policy(monkeypatch, True)
     resolver = _scoped_resolver(
@@ -756,95 +915,6 @@ async def test_chat_disabled_count_failure_at_publish_keeps_valid_paid_poll(
         assert not sim.outbox_refunds(stack)
         assert stack.shop_store.get(order.order_id).status \
             in (OrderStatus.EXECUTING, OrderStatus.DELIVERED)
-    finally:
-        await stack.close()
-
-
-@pytest.mark.asyncio
-async def test_chat_enabled_unknown_count_refuses_confirm_despite_global_off(
-        tmp_path, monkeypatch):
-    _patch_global_policy(monkeypatch, False)
-    resolver = _scoped_resolver(global_enabled=False, chat_enabled=True)
-    stack = await _stack(tmp_path, member_count=4, members=_members(11),
-                         policy_resolver=resolver)
-    try:
-        intake = _intake_with_llm(stack)
-        preview = await _describe_moderation(intake)
-        assert preview.status == "preview"
-        assert preview.preview["decision_mode"] == "poll"
-        original = stack.session.make_request
-
-        async def unavailable_count(bot, method, timeout=None):
-            if type(method).__name__ == "GetChatMemberCount":
-                raise RuntimeError("count unavailable")
-            return await original(bot, method, timeout=timeout)
-
-        stack.session.make_request = unavailable_count
-        confirmed = await intake.confirm(
-            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
-            expected_fingerprint=preview.preview["fingerprint"])
-        assert confirmed.status == "unavailable"
-        assert confirmed.reason == "chat_facts_unavailable"
-        assert confirmed.retryable is True
-        assert stack.orders.store.list_by_user(BUYER) == []
-        assert stack.session.invoices == []
-        assert not stack.session.polls
-    finally:
-        await stack.close()
-
-
-@pytest.mark.asyncio
-async def test_chat_enabled_unknown_count_refunds_paid_publish_despite_global_off(
-        tmp_path, monkeypatch):
-    _patch_global_policy(monkeypatch, False)
-    resolver = _scoped_resolver(
-        global_enabled=False, chat_enabled=True, price=75)
-    stack = await _stack(tmp_path, member_count=4, members=_members(11),
-                         price=75, policy_resolver=resolver)
-    try:
-        _plan_obj, document, reason = await _plan(stack)
-        assert reason == ""
-        order = await sim.purchase(
-            stack, ProductKey.MODERATION, price=75, duration_seconds=600,
-            target=sim.moderation_target(duration_seconds=600),
-            vote_policy=document)
-        original = stack.session.make_request
-
-        async def unavailable_count(bot, method, timeout=None):
-            if type(method).__name__ == "GetChatMemberCount":
-                raise RuntimeError("count unavailable")
-            return await original(bot, method, timeout=timeout)
-
-        stack.session.make_request = unavailable_count
-        results = await stack.run_shop_worker()
-        assert results
-        assert not any(result.status == "completed" for result in results)
-        assert not stack.session.polls
-        failed = stack.orders.store.get(order.order_id)
-        assert failed.status in (OrderStatus.FAILED, OrderStatus.REFUNDED)
-        assert sim.outbox_refunds(stack)
-    finally:
-        await stack.close()
-
-
-@pytest.mark.asyncio
-async def test_chat_enabled_three_member_nonowner_gets_owner_confirmation(
-        tmp_path, monkeypatch):
-    _patch_global_policy(monkeypatch, False)
-    resolver = _scoped_resolver(global_enabled=False, chat_enabled=True)
-    stack = await _stack(tmp_path, member_count=3, members=_members(),
-                         policy_resolver=resolver)
-    try:
-        intake = _intake_with_llm(stack)
-        preview = await _describe_moderation(intake)
-        assert preview.status == "preview"
-        assert preview.preview["decision_mode"] == "owner_confirmation"
-        assert preview.preview["initiator_is_owner"] is False
-        _confirmed, vote = await _confirm_and_publish(stack, intake, preview)
-        assert vote.intent["decision_mode"] == votes.DECISION_OWNER_CONFIRMATION
-        assert not stack.session.polls
-        assert any("shopmod:ownerok:" in str(message.get("reply_markup"))
-                   for message in stack.session.messages)
     finally:
         await stack.close()
 
@@ -891,8 +961,7 @@ async def test_unavailable_scope_refuses_confirm_before_order(
         intake = _intake_with_llm(stack)
         preview = await _describe_moderation(intake)
         assert preview.status == "preview"
-        assert preview.preview["decision_mode"] == (
-            "poll" if global_enabled else "owner_confirmation")
+        assert preview.preview["decision_mode"] == votes.DECISION_POLL
         failing["fail"] = True
         confirmed = await intake.confirm(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
@@ -909,7 +978,7 @@ async def test_unavailable_scope_refuses_confirm_before_order(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("global_enabled", [True, False])
-async def test_unavailable_scope_refunds_paid_publish_without_poll(
+async def test_unavailable_scope_still_publishes_frozen_deterministic_poll(
         tmp_path, global_enabled):
     failing = {"fail": False}
     resolver = _scoped_resolver(
@@ -927,10 +996,11 @@ async def test_unavailable_scope_refunds_paid_publish_without_poll(
         failing["fail"] = True
         results = await stack.run_shop_worker()
         assert results
-        assert not any(result.status == "completed" for result in results)
-        assert not stack.session.polls
-        failed = stack.orders.store.get(order.order_id)
-        assert failed.status in (OrderStatus.FAILED, OrderStatus.REFUNDED)
-        assert sim.outbox_refunds(stack)
+        # The timer and single rule are frozen in the document; a later
+        # chat-scope read failure cannot block the already-paid poll.
+        assert stack.session.polls
+        assert not sim.outbox_refunds(stack)
+        assert stack.shop_store.get(order.order_id).status \
+            in (OrderStatus.EXECUTING, OrderStatus.DELIVERED)
     finally:
         await stack.close()

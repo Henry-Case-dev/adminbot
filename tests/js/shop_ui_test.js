@@ -430,6 +430,14 @@ const intakeFreeCtx = Object.assign({}, intakePreviewCtx, {
 });
 assert.strictEqual(methods.shopIntakeCtaLabel.call(intakeFreeCtx),
   'Подтвердить бесплатно', 'бесплатный intake CTA');
+const intakeLegacyOwnerCtx = Object.assign({}, intakePreviewCtx, {
+  shopIntake: { status: 'preview', session_id: 'sess-owner',
+                preview: { conditions: 'Предложение новой личности',
+                           decision_mode: 'owner_confirmation' } },
+});
+assert.strictEqual(methods.shopIntakeCtaLabel.call(intakeLegacyOwnerCtx),
+  'Подтвердить и оплатить',
+  'legacy owner preview uses the single-rule poll CTA');
 const intakeClarifyCtx = {
   shopIntake: { status: 'clarification', session_id: 'sess-2',
                 message: 'Ответьте на сообщение участника.' },

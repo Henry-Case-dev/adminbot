@@ -975,6 +975,7 @@ class TestVoteControlsHiddenFromGenericAdmin:
     HIDDEN = (
         "shop.votes.quorum",
         "shop.votes.adaptive_quorum",
+        "shop.votes.microgroup_owner_confirmation",
         "shop.votes.poll_seconds",
         "shop.votes.timers",
     )
@@ -985,8 +986,6 @@ class TestVoteControlsHiddenFromGenericAdmin:
             assert spec is not None, key
             assert spec.hidden is True, key
         # Active, useful settings stay visible to the generic admin.
-        micro = pc.get_by_pg_key("shop.votes.microgroup_owner_confirmation")
-        assert micro is not None and micro.hidden is False
         ttl = pc.get_by_pg_key("shop.votes.session_ttl_seconds")
         assert ttl is not None and ttl.hidden is False
 
@@ -997,6 +996,7 @@ class TestVoteControlsHiddenFromGenericAdmin:
             "shop.votes.poll_seconds": 900,
             "shop.votes.quorum": 7,
             "shop.votes.adaptive_quorum": False,
+            "shop.votes.microgroup_owner_confirmation": True,
             "shop.votes.timers": {
                 "mute": {"ranges": [[7200, 480], [None, 900]],
                          "indefinite": 1200},
@@ -1004,7 +1004,9 @@ class TestVoteControlsHiddenFromGenericAdmin:
         })
         assert policy.poll_seconds == 900
         assert policy.quorum == 7
-        assert policy.adaptive_quorum is False
+        # The removed adaptive/microgroup settings are not consumed at all.
+        assert not hasattr(policy, "adaptive_quorum")
+        assert not hasattr(policy, "microgroup_owner_confirmation")
         # The canonical timer resolver still reads the stored timer table.
         assert votes.resolve_vote_timer(
             policy, "mute", effect_seconds=7201) == 900

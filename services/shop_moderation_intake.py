@@ -721,8 +721,8 @@ class ShopModerationIntake:
 
         ``ShopConfigResolver.scope`` returns ``available=False`` on a
         chat_params read failure and ``vote_policy`` then silently falls back
-        to global values.  For microgroup decisions that is unsafe: an
-        unavailable scope must be a typed refusal, not a global policy.
+        to global values. An unavailable scope must be a typed refusal, not a
+        global policy, so the server timer and rights basis stay authoritative.
         """
         resolver = getattr(self._service, "resolver", None)
         scope_getter = getattr(resolver, "scope", None) if resolver else None
@@ -1554,31 +1554,20 @@ class ShopModerationIntake:
             int(chat_id))
         if scoped_policy is None:
             return None, None, policy_reason or "chat_facts_unavailable"
-        # Microchat owner confirmation is chosen from the real chat facts,
-        # independent of who initiated.  The initiator's owner status only
-        # controls the direct execution bypass later in the lifecycle.
-        if scoped_policy.microgroup_owner_confirmation:
-            if chat_decision is None or chat_decision.participant_count is None:
-                # No verified basis for the small-chat rule.  Do not silently
-                # publish an ordinary poll that the lifecycle would reject (or
-                # that would bypass owner confirmation).
-                return None, None, "chat_facts_unavailable"
-            mode = (vote_policy.DECISION_MICROGROUP
-                    if chat_decision.microgroup
-                    else vote_policy.DECISION_POLL)
-        else:
-            mode = vote_policy.DECISION_POLL
-        if mode == vote_policy.DECISION_POLL:
-            # Owner contract: the pin is a required part of the published
-            # poll, so the bot's real chat rights are proven BEFORE payment,
-            # not after the charge.  An unknown/failed rights read is a
-            # recoverable state, never a permanent "cannot".
-            if not rights.get("rights_known", False):
-                return None, None, "bot_rights_unavailable"
-            if rights.get("can_send_polls") is not True:
-                return None, None, "bot_cannot_poll"
-            if rights.get("can_pin_messages") is not True:
-                return None, None, "bot_cannot_pin"
+        # One deterministic rule for every chat size: a native poll decided by
+        # «За» > «Против» after the timer. Chat size, participant count,
+        # turnout and owner status never select another route.
+        mode = vote_policy.DECISION_POLL
+        # The mandatory poll pin is part of the published poll, so the bot's
+        # real chat rights are proven BEFORE payment, not after the charge.
+        # An unknown/failed rights read is a recoverable state, never a
+        # permanent "cannot".
+        if not rights.get("rights_known", False):
+            return None, None, "bot_rights_unavailable"
+        if rights.get("can_send_polls") is not True:
+            return None, None, "bot_cannot_poll"
+        if rights.get("can_pin_messages") is not True:
+            return None, None, "bot_cannot_pin"
         effect_for_timer = (projected_total
                             if projected_total is not None else effect_seconds)
         if capability == "personality_change":
@@ -1848,101 +1837,84 @@ class ShopModerationIntake:
                                  text=reason_text, reason=plan_reason)
         if policy_document is not None:
             fixed = conditions.limits_from_policy(policy_document)
-            decision_mode = conditions.lifecycle_decision_mode(
-                fixed.get("decision_mode"))
-            owner_mode = decision_mode == votes.DECISION_OWNER_CONFIRMATION
+            poll_seconds = int(fixed.get("poll_seconds") or 0)
             effective_quorum = int(fixed.get("quorum") or 0)
             quorum_source = "policy"
-            poll_seconds = int(fixed.get("poll_seconds") or 0)
             approval_text = conditions.threshold_text(
                 dict(fixed.get("threshold") or {}))
-            policy_mode = ("deterministic" if effective_quorum <= 0
-                           else "adaptive")
+            policy_mode = "deterministic"
         else:
-            owner_mode = bool(
-                policy.microgroup_owner_confirmation and decision is not None
-                and decision.microgroup and decision.owner_known)
-            effective_quorum, quorum_source = votes.resolve_quorum(
-                policy.quorum,
-                (decision.eligible_voters if decision is not None else None),
-                adaptive=policy.adaptive_quorum)
+            # No verified document: keep the preview honest and quorum-free.
+            fixed = {}
+            effective_quorum = 0
+            quorum_source = "configured"
             poll_seconds = int(policy.poll_seconds)
             approval_text = "строгое большинство «За»"
             policy_mode = "legacy_fixed"
+        # Every new vote is an ordinary poll; there is no owner-confirmation
+        # card and no chat-size alternative.
+        owner_mode = False
         if intent is not None:
             who = moderation.target_label(intent)
             action = _ACTION_TEXT.get(intent.capability,
                                      "модерационное действие")
-            if owner_mode:
-                text = moderation.build_owner_confirmation_text(
-                    intent, price_text=price_text, free=free,
-                    initiator_is_owner=bool(decision.initiator_is_owner))
-            else:
-                lines = [
-                    "Предложение на голосование",
-                    f"Действие: {action}.",
-                    f"Участник: {who}.",
-                ]
-                if intent.duration_seconds:
-                    lines.append(
-                        f"Срок действия: {_human(intent.duration_seconds)}.")
-                if intent.schedule:
-                    lines.append(
-                        "Расписание: "
-                        f"{moderation.schedule_phrase(intent)}; одно "
-                        f"ограничение — {_human(intent.effect_duration_seconds)}.")
-                if intent.capability == moderation.CAP_DELETE_NEW:
-                    every = ("каждое" if intent.cadence <= 1
-                             else f"каждое {intent.cadence}-е")
-                    media = moderation.media_phrase(intent)
-                    only = f" (только {media})" if media else ""
-                    lines.append(f"Удалять: {every} новое сообщение{only}.")
-                lines.append(f"Стоимость: {price_text}.")
+            lines = [
+                "Предложение на голосование",
+                f"Действие: {action}.",
+                f"Участник: {who}.",
+            ]
+            if intent.duration_seconds:
                 lines.append(
-                    "Условия: оплата не списывалась; возврат Stars не "
-                    "требуется." if free else
-                    "Условия: действие будет выполнено только при "
-                    "положительном результате голосования; при отклонении "
-                    "применяется возврат оплаты.")
-                lines.append(self._decision_line(
-                    effective_quorum, quorum_source,
-                    (decision.eligible_voters
-                     if decision is not None else None),
-                    poll_seconds, approval_text))
-                text = "\n".join(lines)
+                    f"Срок действия: {_human(intent.duration_seconds)}.")
+            if intent.schedule:
+                lines.append(
+                    "Расписание: "
+                    f"{moderation.schedule_phrase(intent)}; одно "
+                    f"ограничение — {_human(intent.effect_duration_seconds)}.")
+            if intent.capability == moderation.CAP_DELETE_NEW:
+                every = ("каждое" if intent.cadence <= 1
+                         else f"каждое {intent.cadence}-е")
+                media = moderation.media_phrase(intent)
+                only = f" (только {media})" if media else ""
+                lines.append(f"Удалять: {every} новое сообщение{only}.")
+            lines.append(f"Стоимость: {price_text}.")
+            lines.append(
+                "Условия: оплата не списывалась; возврат Stars не "
+                "требуется." if free else
+                "Условия: действие будет выполнено только при "
+                "положительном результате голосования; при отклонении "
+                "применяется возврат оплаты.")
+            lines.append(self._decision_line(
+                effective_quorum, quorum_source,
+                (decision.eligible_voters
+                 if decision is not None else None),
+                poll_seconds, approval_text))
+            text = "\n".join(lines)
         else:
-            if owner_mode:
-                text = moderation.build_personality_owner_confirmation_text(
-                    proposal_text=proposal_text,
-                    duration_seconds=duration_seconds, price_text=price_text,
-                    free=free,
-                    initiator_is_owner=bool(decision.initiator_is_owner))
-            else:
-                lines = [
-                    "Предложение новой личности",
-                    f"Личность: {proposal_text}",
-                    "Область: этот чат.",
-                    f"Срок роли: {_human(duration_seconds)}.",
-                    f"Стоимость: {price_text}.",
-                ]
-                lines.append(
-                    "Оплата не списывалась: возврат Stars не требуется."
-                    if free else
-                    "Если голосование не пройдёт, оплата не возвращается "
-                    "по условиям товара.")
-                lines.append(self._decision_line(
-                    effective_quorum, quorum_source,
-                    (decision.eligible_voters
-                     if decision is not None else None),
-                    poll_seconds, approval_text))
-                text = "\n".join(lines)
+            lines = [
+                "Предложение новой личности",
+                f"Личность: {proposal_text}",
+                "Область: этот чат.",
+                f"Срок роли: {_human(duration_seconds)}.",
+                f"Стоимость: {price_text}.",
+            ]
+            lines.append(
+                "Оплата не списывалась: возврат Stars не требуется."
+                if free else
+                "Если голосование не пройдёт, оплата не возвращается "
+                "по условиям товара.")
+            lines.append(self._decision_line(
+                effective_quorum, quorum_source,
+                (decision.eligible_voters
+                 if decision is not None else None),
+                poll_seconds, approval_text))
+            text = "\n".join(lines)
         # The card already names exactly one actual price for this buyer
         # ("Стоимость: Бесплатно" for a verified owner bypass).  Do not add a
         # second public-price line or owner-privilege wording here.
-        confirm_label = ("Подтвердить действие" if owner_mode
-                         else ("Подтвердить бесплатно" if owner_free
-                               else "Подтвердить и оплатить"))
-        edit_label = "Изменить" if owner_mode else "Изменить действие"
+        confirm_label = ("Подтвердить бесплатно" if owner_free
+                         else "Подтвердить и оплатить")
+        edit_label = "Изменить действие"
         fields = [{"id": field_id, "label": label}
                   for field_id, label in EDIT_FIELDS.get(product, ())]
         duration_options = await self._duration_options(
@@ -1973,12 +1945,7 @@ class ShopModerationIntake:
                 {"id": "cancel", "label": "Отмена"},
             ],
             "intent": dict(intent.as_intent()) if intent is not None else {},
-            "decision_mode": (
-                conditions.lifecycle_decision_mode(
-                    (policy_document or {}).get("decision_mode"))
-                if policy_document is not None
-                else (votes.DECISION_OWNER_CONFIRMATION
-                      if owner_mode else votes.DECISION_POLL)),
+            "decision_mode": votes.DECISION_POLL,
             "initiator_is_owner": bool(
                 decision is not None and decision.initiator_is_owner),
             "owner_user_id": (int(decision.owner_user_id)
@@ -2289,22 +2256,11 @@ class ShopModerationIntake:
                        eligible_voters: int | None,
                        poll_seconds: int,
                        approval_text: str = "строгое большинство «За»") -> str:
-        if int(effective_quorum) <= 0:
-            # Owner contract: a new vote has no quorum at all.  The preview
-            # states the actual rule instead of displaying a zero quorum.
-            return ("Решение: голосование; побеждает сторона, набравшая "
-                    "больше голосов; длительность голосования "
-                    f"{_human(poll_seconds)}.")
-        if eligible_voters is None:
-            quorum = (f"кворум {int(effective_quorum)} действительных "
-                      "голосов")
-        else:
-            quorum = (f"кворум {int(effective_quorum)} из "
-                      f"{int(eligible_voters)} участников с правом голоса")
-        source = (" (настроенный)" if quorum_source == "configured" else "")
-        return (f"Решение: голосование, {quorum}{source}, "
-                f"одобрение: {approval_text}; длительность голосования "
-                f"{_human(poll_seconds)}.")
+        # One deterministic rule for every chat size: no quorum is displayed.
+        return ("Решение: «За» больше «Против» — предложение одобрено; при "
+                "равенстве голосов или при отсутствии голосов — отклонено. "
+                "Один голос «За» при отсутствии «Против» достаточен. "
+                f"Длительность голосования {_human(poll_seconds)}.")
 
     # ── per-field edit (editable pre-confirmation) ─────────────────────
     @staticmethod
@@ -2840,89 +2796,24 @@ class ShopModerationIntake:
                 reason="preview_changed")
         frozen = (dict(fresh.intent or {})).get("vote_policy")
         if isinstance(frozen, Mapping) and frozen:
-            bound_limits = conditions.limits_from_policy(frozen)
-            class_key = str(bound_limits.get("class_key") or "")
-            if scoped_policy is None:
-                scoped_policy, scoped_reason = \
-                    await self._checked_scoped_vote_policy(int(chat_id))
-            if scoped_policy is None:
+            # Last pre-payment boundary: the bot's real right to pin and
+            # publish the poll may have changed since preview. Chat size,
+            # turnout and owner status are not part of the decision.
+            rights = await self._bot_rights(int(chat_id))
+            pin_reason = ""
+            if not rights.get("rights_known", False):
+                pin_reason = "bot_rights_unavailable"
+            elif rights.get("can_send_polls") is not True:
+                pin_reason = "bot_cannot_poll"
+            elif rights.get("can_pin_messages") is not True:
+                pin_reason = "bot_cannot_pin"
+            if pin_reason:
                 return IntakeOutcome(
                     STATUS_UNAVAILABLE, session_id=session_id,
-                    text=_VOTE_REASON_TEXT["chat_facts_unavailable"],
-                    reason=(scoped_reason or "chat_facts_unavailable"),
-                    retryable=True)
-            microgroup_enabled = bool(
-                scoped_policy.microgroup_owner_confirmation)
-            facts = None
-            try:
-                facts = await moderation.inspect_chat_decision(
-                    getattr(self._service, "bot", None) or _NullBot(),
-                    chat_id=int(chat_id), initiator_user_id=int(user_id))
-            except Exception:      # noqa: BLE001 — no proof = honest refusal
-                if microgroup_enabled:
-                    return IntakeOutcome(
-                        STATUS_UNAVAILABLE, session_id=session_id,
-                        text=_VOTE_REASON_TEXT["chat_facts_unavailable"],
-                        reason="chat_facts_unavailable", retryable=True)
-            if facts is not None:
-                mode = conditions.lifecycle_decision_mode(
-                    bound_limits.get("decision_mode"))
-                if (facts.participant_count is None and (
-                        microgroup_enabled
-                        or mode == votes.DECISION_OWNER_CONFIRMATION)):
-                    # Preview→confirm race: preview had a verified count, live
-                    # count is now unknown.  Never create an order/payment on
-                    # an unverified microgroup basis.
-                    return IntakeOutcome(
-                        STATUS_UNAVAILABLE, session_id=session_id,
-                        text=_VOTE_REASON_TEXT["chat_facts_unavailable"],
-                        reason="chat_facts_unavailable", retryable=True)
-                # Owner contract: NEW votes have no quorum; the frozen
-                # quorum=0 must not look like a "composition changed" event.
-                required = 0
-                if mode == votes.DECISION_POLL:
-                    # Last pre-payment boundary: the bot's real right to pin
-                    # and publish the poll may have changed since preview.
-                    rights = await self._bot_rights(int(chat_id))
-                    pin_reason = ""
-                    if not rights.get("rights_known", False):
-                        pin_reason = "bot_rights_unavailable"
-                    elif rights.get("can_send_polls") is not True:
-                        pin_reason = "bot_cannot_poll"
-                    elif rights.get("can_pin_messages") is not True:
-                        pin_reason = "bot_cannot_pin"
-                    if pin_reason:
-                        return IntakeOutcome(
-                            STATUS_UNAVAILABLE, session_id=session_id,
-                            text=_VOTE_REASON_TEXT.get(
-                                pin_reason,
-                                "У бота нет необходимых прав для "
-                                "голосования."),
-                            reason=pin_reason)
-                changed = False
-                if required is not None and required > int(
-                        bound_limits.get("quorum") or 0):
-                    changed = True
-                if mode == votes.DECISION_OWNER_CONFIRMATION and (
-                        facts.participant_count is not None
-                        and facts.participant_count > 3):
-                    changed = True
-                if mode == votes.DECISION_OWNER_DIRECT and (
-                        not facts.initiator_is_owner):
-                    changed = True
-                if (mode == votes.DECISION_POLL and microgroup_enabled
-                        and facts.participant_count is not None
-                        and facts.participant_count <= 3):
-                    changed = True
-            else:
-                changed = True
-            if changed:
-                return IntakeOutcome(
-                    STATUS_UNAVAILABLE, session_id=session_id,
-                    text="Состав или условия голосования изменились. "
-                         "Проверьте обновлённую карточку и подтвердите ещё "
-                         "раз — звёзды не списаны.",
-                    reason="preview_changed")
+                    text=_VOTE_REASON_TEXT.get(
+                        pin_reason,
+                        "У бота нет необходимых прав для голосования."),
+                    reason=pin_reason)
         if product is ProductKey.MODERATION:
             # The target was verified at preview; verify again right before
             # payment so a member who left or changed rights cannot be hit.
@@ -3153,18 +3044,14 @@ class ShopModerationIntake:
                 STATUS_PURCHASED, session_id=session_id,
                 order_id=order.order_id, invoice_sent=True,
                 text="Ожидаю оплату. Счёт отправлен в чат.")
-        preview = dict(session.preview or {})
-        owner_mode = (str(preview.get("decision_mode") or "")
-                      == votes.DECISION_OWNER_CONFIRMATION)
-        if owner_mode and not preview.get("initiator_is_owner"):
-            text = ("Заказ создан. Ожидаю подтверждения владельца группы.")
-        elif owner_mode:
-            text = "Подтверждено. Выполняю действие."
-        else:
-            text = "Бесплатный запуск подтверждён. Публикую голосование."
+        # Any new order publishes a single-rule poll. A stored preview created
+        # before this change may still carry the retired
+        # ``decision_mode=owner_confirmation``; it must never make the buyer
+        # wait for an owner confirmation that will not happen.
         return IntakeOutcome(
             STATUS_PURCHASED, session_id=session_id, order_id=order.order_id,
-            free_authorized=True, text=text)
+            free_authorized=True,
+            text="Бесплатный запуск подтверждён. Публикую голосование.")
 
     async def begin_edit(self, *, user_id: int, chat_id: int,
                          session_id: str) -> IntakeOutcome | None:

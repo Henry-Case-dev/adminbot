@@ -111,6 +111,13 @@ def _member(user_id: int, *, status: str = "member") -> dict:
     return {int(user_id): status}
 
 
+def _ballot(vote_id: str, user_id: int, option: int, *, updated_at: int):
+    return votes.Ballot(
+        vote_id=str(vote_id), user_id=int(user_id),
+        option_ids=(int(option),), update_order=1,
+        updated_at=int(updated_at))
+
+
 # ── pure contract ──────────────────────────────────────────────────────────
 def test_policy_hash_binds_conditions_not_linkage():
     document = make_document()
@@ -231,7 +238,7 @@ async def test_existing_restriction_is_a_server_capability_fact():
     assert weaker == "weaker"
 
 
-def test_owner_direct_only_for_verified_creator_under_unreachable_quorum():
+def test_decision_mode_is_always_poll_regardless_of_size_and_electorate():
     plan_input, reason = conditions.build_plan_input(
         chat_id=sim.DEFAULT_CHAT, capability="personality_change",
         duration_seconds=None, cadence=1, target_scope="chat",
@@ -240,14 +247,16 @@ def test_owner_direct_only_for_verified_creator_under_unreachable_quorum():
         profile=profile(eligible=3, participant=4, confirmed=3),
         bot_rights={"can_send_polls": True}, now=100)
     assert reason == ""
-    mode = policy.resolve_decision_mode(
-        plan_input, required=7, voter_upper_bound=3, participant_count=4)
-    assert mode == policy.DECISION_OWNER_DIRECT
+    # Unreachable quorum / tiny chat / owner initiator no longer select a
+    # direct-owner or unpublishable route: the single rule is a poll.
+    assert policy.resolve_decision_mode(
+        plan_input, required=7, voter_upper_bound=3,
+        participant_count=4) == policy.DECISION_POLL
     plan_input["action"]["initiator_is_owner"] = False
     plan_input["initiator"]["initiator_is_owner"] = False
     assert policy.resolve_decision_mode(
         plan_input, required=7, voter_upper_bound=3,
-        participant_count=4) == policy.DECISION_UNPUBLISHABLE
+        participant_count=4) == policy.DECISION_POLL
 
 
 def test_active_vote_conflict_uses_the_same_opaque_target_key():
@@ -352,6 +361,75 @@ async def _publish_v60(stack, document, *, product=ProductKey.MODERATION,
     return order, sim.latest_vote(stack, order.order_id)
 
 
+def _restore_legacy_vote(stack, document, *, order, grant_id,
+                        decision_mode=None, closes_at=None,
+                        buyer=sim.DEFAULT_BUYER,
+                        owner_id=sim.DEFAULT_OWNER):
+    """Insert an already-existing durable row (created before deployment).
+
+    A NEW publication is always a single-rule poll. The frozen legacy owner-
+    confirmation path can only be exercised on a row that already existed.
+    """
+    effect = (document.get("effect")
+              if isinstance(document.get("effect"), dict) else {})
+    target = (document.get("target")
+              if isinstance(document.get("target"), dict) else {})
+    draft = moderation.IntentDraft(
+        capability=str(effect.get("capability") or "mute"),
+        target_user_id=target.get("user_id"),
+        target_label=str(target.get("label") or ""),
+        target_username=str(target.get("username") or ""),
+        target_message_id=target.get("message_id"),
+        duration_seconds=effect.get("duration_seconds"),
+        indefinite=bool(effect.get("indefinite")),
+        cadence=int(effect.get("cadence") or 1),
+        match_media=str(effect.get("match_media") or ""),
+        schedule=effect.get("schedule"),
+        effect_duration_seconds=effect.get("effect_duration_seconds"),
+        reason="", proposal_text="legacy")
+    intent = draft.as_intent()
+    intent.update({
+        "decision_mode": (decision_mode
+                          or str(document.get("decision_mode") or "poll")),
+        "policy_id": str(document.get("policy_id") or ""),
+        "approval": dict(document.get("approval") or {}),
+        "minimum_open_seconds": int(
+            (document.get("poll") or {}).get("minimum_open_seconds") or 0),
+        "early_completion": False,
+        "proposal_validity_seconds": int(
+            document.get("validity_seconds") or 0),
+        "initiator_user_id": int(buyer),
+        "initiator_is_owner": bool(owner_id is not None
+                                   and int(buyer) == int(owner_id)),
+        "owner_user_id": owner_id,
+        "indefinite": bool(effect.get("indefinite")),
+        "cadence": effect.get("cadence"),
+        "match_media": effect.get("match_media"),
+        "schedule": effect.get("schedule"),
+        "effect_duration_seconds": effect.get("effect_duration_seconds"),
+    })
+    if target.get("message_id") is not None:
+        intent["message_id"] = target["message_id"]
+    moment = int(stack.clock["now"])
+    vote_id = f"legacy-{order.order_id[-6:]}"
+    row = votes.VoteRecord(
+        vote_id=vote_id, kind=votes.KIND_MODERATION, order_id=order.order_id,
+        grant_id=str(grant_id), chat_id=sim.DEFAULT_CHAT,
+        scope_key=f"chat:{sim.DEFAULT_CHAT}", buyer_user_id=int(buyer),
+        revision=int(order.quote.revision), state=votes.VOTE_OPEN,
+        intent=intent, question="legacy vote", description="",
+        proposal_text="legacy", poll_id="", message_id=None,
+        control_message_id=None,
+        closes_at=(int(closes_at) if closes_at is not None
+                   else moment + 600),
+        created_at=moment, updated_at=moment, result={},
+        policy=dict(document),
+        policy_hash=str(document.get("policy_id") or ""),
+        policy_schema_version=60, opens_at=moment, valid_until=None)
+    assert stack.vote_store.create(row)
+    return row
+
+
 @pytest.mark.asyncio
 async def test_v60_publication_freezes_conditions_and_refuses_early_close(
         tmp_path):
@@ -386,8 +464,8 @@ async def test_v60_publication_freezes_conditions_and_refuses_early_close(
         assert await stack.lifecycle.finalize_due()
         fresh = stack.vote_store.get(vote.vote_id)
         assert fresh.state == votes.VOTE_EXECUTED
-        assert fresh.result["quorum_source"] == "policy"
-        assert fresh.result["quorum"] == document["quorum"]
+        assert fresh.intent.get("single_rule") is True
+        assert "quorum" not in fresh.result
         assert len(stack.session.restricted) == 1
         assert stack.session.restricted[0]["user_id"] == sim.DEFAULT_TARGET
     finally:
@@ -462,7 +540,7 @@ async def test_v60_change_retract_and_duplicate_are_counted_once(tmp_path):
         assert fresh.result["no"] == 1
         assert fresh.result["valid"] == 2
         assert fresh.state == votes.VOTE_REJECTED
-        assert fresh.result["reason"] == "quorum_short"
+        assert fresh.result["reason"] == "tie"
         assert stack.session.restricted == []
     finally:
         await stack.close()
@@ -538,17 +616,31 @@ async def test_v60_restart_does_not_execute_twice(tmp_path):
 
 
 @pytest.mark.asyncio
+async def _legacy_owner_row(stack, *, price: int = 0, closes_at=None,
+                            buyer: int = sim.DEFAULT_BUYER):
+    document = make_document(
+        class_key=policy.CLASS_LIGHT, duration=60, eligible=2,
+        poll=10, min_open=2, validity=30,
+        decision_mode=policy.DECISION_MICROGROUP)
+    order = await sim.purchase(
+        stack, ProductKey.MODERATION, price=price, duration_seconds=60,
+        target=sim.moderation_target(duration_seconds=60))
+    grant_id = await sim.grant_id_for_order(stack, order.order_id)
+    vote = _restore_legacy_vote(
+        stack, document, order=order, grant_id=grant_id,
+        decision_mode=votes.DECISION_OWNER_CONFIRMATION,
+        closes_at=closes_at, buyer=buyer)
+    return order, vote
+
+
+@pytest.mark.asyncio
 async def test_v60_owner_confirmation_preserves_creator_only_approval(
         tmp_path):
     stack = await _stack(tmp_path, member_count=3, members={
         sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member"},
         owner=sim.DEFAULT_OWNER)
     try:
-        document = make_document(
-            class_key=policy.CLASS_LIGHT, duration=60, eligible=2,
-            poll=10, min_open=2, validity=30,
-            decision_mode=policy.DECISION_MICROGROUP)
-        order, vote = await _publish_v60(stack, document, duration=60)
+        order, vote = await _legacy_owner_row(stack)
         assert vote.state == votes.VOTE_OPEN
         assert vote.intent["decision_mode"] == votes.DECISION_OWNER_CONFIRMATION
         # Non-owner cannot self-approve.
@@ -571,11 +663,7 @@ async def test_v60_owner_rejection_revokes_grant_with_owner_reason(tmp_path):
         sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member"},
         owner=sim.DEFAULT_OWNER)
     try:
-        document = make_document(
-            class_key=policy.CLASS_LIGHT, duration=60, eligible=2,
-            poll=10, min_open=2, validity=30,
-            decision_mode=policy.DECISION_MICROGROUP)
-        order, vote = await _publish_v60(stack, document, duration=60)
+        order, vote = await _legacy_owner_row(stack)
         rejected = await stack.lifecycle.owner_decision(
             vote.vote_id, actor_user_id=sim.DEFAULT_OWNER,
             chat_id=sim.DEFAULT_CHAT, approve=False)
@@ -584,6 +672,72 @@ async def test_v60_owner_rejection_revokes_grant_with_owner_reason(tmp_path):
         grant = await _grant(stack, order.order_id)
         assert grant.state == action_grants.STATE_REVOKED
         assert grant.reason == "owner_rejected"
+        assert stack.session.restricted == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_legacy_owner_timeout_is_not_rendered_as_rejection(tmp_path):
+    stack = await _stack(tmp_path, member_count=3, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member"},
+        owner=sim.DEFAULT_OWNER)
+    try:
+        moment = int(stack.clock["now"])
+        _order, vote = await _legacy_owner_row(stack, closes_at=moment - 1)
+        expired = await stack.lifecycle.owner_decision(
+            vote.vote_id, actor_user_id=sim.DEFAULT_OWNER,
+            chat_id=sim.DEFAULT_CHAT, approve=True)
+        assert expired.ok is False and expired.reason == "expired"
+        row = stack.vote_store.get(vote.vote_id)
+        assert row.state == votes.VOTE_REJECTED
+        assert row.failure_reason == "owner_confirmation_missing"
+        texts = [str(m.get("text") or "") for m in stack.session.messages]
+        assert any("не подтвердил" in text for text in texts), texts
+        assert not any("отклонил" in text.lower() for text in texts), texts
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_legacy_owner_active_rejection_names_the_rejecting_owner(
+        tmp_path):
+    stack = await _stack(tmp_path, member_count=3, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member"},
+        owner=sim.DEFAULT_OWNER)
+    try:
+        _order, vote = await _legacy_owner_row(stack)
+        rejected = await stack.lifecycle.owner_decision(
+            vote.vote_id, actor_user_id=sim.DEFAULT_OWNER,
+            chat_id=sim.DEFAULT_CHAT, approve=False)
+        assert rejected.ok is True
+        row = stack.vote_store.get(vote.vote_id)
+        assert row.result["rejected_by"] == sim.DEFAULT_OWNER
+        texts = [str(m.get("text") or "") for m in stack.session.messages]
+        rejected_texts = [text for text in texts if "отклонил" in text.lower()]
+        assert rejected_texts, texts
+        assert any(str(sim.DEFAULT_OWNER) in text
+                   or "U9001" in text for text in rejected_texts), rejected_texts
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_legacy_owner_rejection_refunds_paid_order(tmp_path):
+    stack = await _stack(tmp_path, price=75, member_count=3, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member"},
+        owner=sim.DEFAULT_OWNER)
+    try:
+        order, vote = await _legacy_owner_row(stack, price=75)
+        rejected = await stack.lifecycle.owner_decision(
+            vote.vote_id, actor_user_id=sim.DEFAULT_OWNER,
+            chat_id=sim.DEFAULT_CHAT, approve=False)
+        assert rejected.ok is True
+        outbox = [entry for entry in stack.shop_store.outbox_entries()
+                  if getattr(entry, "requires_refund", False)]
+        assert len(outbox) == 1
+        assert stack.shop_store.get(order.order_id).financial_state \
+            is FinancialState.REFUND_PENDING
         assert stack.session.restricted == []
     finally:
         await stack.close()
@@ -606,8 +760,11 @@ async def test_legacy_purchase_is_explicitly_marked_fallback(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_legacy_purchase_still_completes_on_its_stored_conditions(
-        tmp_path):
+async def test_legacy_purchase_ignores_mutable_quorum_for_new_rows(
+        tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        lifecycle_mod, "vote_policy",
+        lambda: votes.VotePolicy(poll_seconds=600, quorum=3))
     stack = await _stack(tmp_path, member_count=5, members={
         sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
         11: "member", 12: "member", 13: "member"})
@@ -618,22 +775,57 @@ async def test_legacy_purchase_still_completes_on_its_stored_conditions(
         await sim.publish_via_worker(stack)
         vote = sim.latest_vote(stack, order.order_id)
         assert vote.intent.get("legacy_fixed_policy") is True
-        # The legacy row keeps its frozen conditions: three valid yes votes
-        # still complete it even though NEW voting config has no quorum.
-        for uid in (11, 12, 13):
-            await stack.cast(vote.vote_id, uid, votes.OPTION_YES)
+        assert vote.intent.get("single_rule") is True
+        # Configured quorum=3 must not reject a new no-fixation 1:0 vote.
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
         stack.advance(601)
         await stack.lifecycle.finalize_due()
         fresh = stack.vote_store.get(vote.vote_id)
         assert fresh.state == votes.VOTE_EXECUTED
-        assert fresh.result["quorum_source"] in ("configured", "adaptive")
+        assert "quorum" not in fresh.result
         assert len(stack.session.restricted) == 1
     finally:
         await stack.close()
 
 
 @pytest.mark.asyncio
-async def test_v60_raised_two_thirds_threshold_rejects_60_percent(tmp_path):
+async def test_legacy_purchase_still_completes_on_its_stored_conditions(
+        tmp_path):
+    stack = await _stack(tmp_path, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member", 13: "member"})
+    try:
+        document = make_document(
+            class_key=policy.CLASS_LIGHT, duration=60, eligible=3,
+            poll=30, min_open=5, validity=300, quorum=3)
+        order = await sim.purchase(
+            stack, ProductKey.MODERATION, price=0, duration_seconds=60,
+            target=sim.moderation_target(duration_seconds=60))
+        grant_id = await sim.grant_id_for_order(stack, order.order_id)
+        vote = _restore_legacy_vote(stack, document, order=order,
+                                   grant_id=grant_id)
+        now = int(stack.clock["now"])
+        tally, reason = await stack.lifecycle._tally(
+            vote, [_ballot(vote.vote_id, 11, votes.OPTION_YES,
+                           updated_at=now)])
+        assert reason == "quorum_short"
+        assert tally["approved"] is False
+        assert tally["quorum"] == 3
+        tally2, reason2 = await stack.lifecycle._tally(
+            vote, [
+                _ballot(vote.vote_id, 11, votes.OPTION_YES, updated_at=now),
+                _ballot(vote.vote_id, 12, votes.OPTION_YES, updated_at=now),
+                _ballot(vote.vote_id, 13, votes.OPTION_YES, updated_at=now),
+            ])
+        assert reason2 == ""
+        assert tally2["approved"] is True
+        assert tally2["quorum"] == 3
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_frozen_two_thirds_threshold_rejects_60_percent(tmp_path):
     stack = await _stack(tmp_path, member_count=8, members={
         sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
         11: "member", 12: "member", 13: "member", 14: "member",
@@ -643,19 +835,36 @@ async def test_v60_raised_two_thirds_threshold_rejects_60_percent(tmp_path):
             class_key=policy.CLASS_SERIOUS, duration=86400, eligible=7,
             poll=30, min_open=5, validity=300, quorum=5,
             profile_data=profile(eligible=7, participant=8, confirmed=6))
-        order, vote = await _publish_v60(stack, document, duration=86400)
-        for uid in (11, 12, 13):
-            await stack.cast(vote.vote_id, uid, votes.OPTION_YES)
-        for uid in (14, 15):
-            await stack.cast(vote.vote_id, uid, votes.OPTION_NO)
-        stack.advance(31)
-        await stack.lifecycle.finalize_due()
-        fresh = stack.vote_store.get(vote.vote_id)
-        assert fresh.state == votes.VOTE_REJECTED
-        assert fresh.result["valid"] == 5
-        assert fresh.result["yes"] == 3 and fresh.result["no"] == 2
-        assert fresh.result["reason"] == "vote_not_passed"
-        assert stack.session.restricted == []
+        order = await sim.purchase(
+            stack, ProductKey.MODERATION, price=0, duration_seconds=86400,
+            target=sim.moderation_target(duration_seconds=86400))
+        grant_id = await sim.grant_id_for_order(stack, order.order_id)
+        vote = _restore_legacy_vote(stack, document, order=order,
+                                   grant_id=grant_id)
+        now = int(stack.clock["now"])
+        tally, reason = await stack.lifecycle._tally(
+            vote, [
+                _ballot(vote.vote_id, 11, votes.OPTION_YES, updated_at=now),
+                _ballot(vote.vote_id, 12, votes.OPTION_YES, updated_at=now),
+                _ballot(vote.vote_id, 13, votes.OPTION_YES, updated_at=now),
+                _ballot(vote.vote_id, 14, votes.OPTION_NO, updated_at=now),
+                _ballot(vote.vote_id, 15, votes.OPTION_NO, updated_at=now),
+            ])
+        assert reason == "vote_not_passed"
+        assert tally["valid"] == 5
+        assert tally["yes"] == 3 and tally["no"] == 2
+        assert tally["approved"] is False
+        # Four of five crosses the frozen two-thirds threshold.
+        tally2, reason2 = await stack.lifecycle._tally(
+            vote, [
+                _ballot(vote.vote_id, 11, votes.OPTION_YES, updated_at=now),
+                _ballot(vote.vote_id, 12, votes.OPTION_YES, updated_at=now),
+                _ballot(vote.vote_id, 13, votes.OPTION_YES, updated_at=now),
+                _ballot(vote.vote_id, 14, votes.OPTION_YES, updated_at=now),
+                _ballot(vote.vote_id, 15, votes.OPTION_NO, updated_at=now),
+            ])
+        assert reason2 == ""
+        assert tally2["approved"] is True
     finally:
         await stack.close()
 

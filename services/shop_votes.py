@@ -110,7 +110,7 @@ SESSION_EXPIRED = "expired"
 #: Значения редактируемые (hot settings), но с явными заводскими дефолтами:
 #: пустая конфигурация не должна отключать готовый продукт.
 DEFAULT_POLL_SECONDS = 600           # 10 минут (§7.4)
-DEFAULT_QUORUM = 3                   # уникальных действительных голоса
+DEFAULT_QUORUM = 0                   # единое правило: без кворума
 DEFAULT_SESSION_TTL_SECONDS = 900    # окно предпросмотра/подтверждения
 MIN_POLL_SECONDS = 5                 # нижняя граница native poll timer
 MAX_POLL_SECONDS = 2_628_000         # верхняя граница native poll timer
@@ -118,15 +118,11 @@ MAX_POLL_SECONDS = 2_628_000         # верхняя граница native poll
 #: опрос честно помечается как «очистка недостижима», но не запрещается.
 MESSAGE_DELETE_WINDOW_SECONDS = 48 * 3600
 
-#: Адаптивная механика (owner 2026-12-04): включена по умолчанию. Она не
-#: отменяет настройку кворума, а ограничивает её фактическим числом
-#: избирателей и заменяет невозможный опрос подтверждением владельца.
-DEFAULT_ADAPTIVE_QUORUM = True
-DEFAULT_MICROGROUP_OWNER_CONFIRMATION = True
-MICROGROUP_MAX_PARTICIPANTS = 3
-
 #: Способ принятия решения. Хранится в intent/result durable-строки.
 DECISION_POLL = "poll"
+#: Исторический совместимый словарь: эти строки уже сохранены в durable
+#: intent/result старых голосований и читаются при их завершении. Новые
+#: голосования всегда используют единое правило `DECISION_POLL`.
 DECISION_OWNER_CONFIRMATION = "owner_confirmation"
 DECISION_OWNER_DIRECT = "owner_direct"
 DECISION_UNPUBLISHABLE = "unpublishable"
@@ -140,9 +136,6 @@ class VotePolicy:
     poll_seconds: int = DEFAULT_POLL_SECONDS
     quorum: int = DEFAULT_QUORUM
     session_ttl_seconds: int = DEFAULT_SESSION_TTL_SECONDS
-    adaptive_quorum: bool = DEFAULT_ADAPTIVE_QUORUM
-    microgroup_owner_confirmation: bool = (
-        DEFAULT_MICROGROUP_OWNER_CONFIRMATION)
     #: Scoped ``shop.votes.timers`` override (JSON/dict). ``None`` = defaults.
     timers: Mapping[str, Any] | None = None
 
@@ -244,15 +237,10 @@ def vote_policy(source: Any = None) -> VotePolicy:
         poll_seconds=_int("shop.votes.poll_seconds",
                           DEFAULT_POLL_SECONDS,
                           MIN_POLL_SECONDS, MAX_POLL_SECONDS),
-        quorum=_int("shop.votes.quorum", DEFAULT_QUORUM, 1, 10_000),
+        quorum=_int("shop.votes.quorum", DEFAULT_QUORUM, 0, 10_000),
         session_ttl_seconds=_int("shop.votes.session_ttl_seconds",
                                  DEFAULT_SESSION_TTL_SECONDS, 60,
                                  7 * 86400),
-        adaptive_quorum=_bool("shop.votes.adaptive_quorum",
-                              DEFAULT_ADAPTIVE_QUORUM),
-        microgroup_owner_confirmation=_bool(
-            "shop.votes.microgroup_owner_confirmation",
-            DEFAULT_MICROGROUP_OWNER_CONFIRMATION),
         timers=_timer_setting(source),
     )
 
@@ -289,26 +277,21 @@ def vote_grant_term_seconds(duration_seconds: Any,
     return duration + poll + VOTE_GRANT_MARGIN_SECONDS
 
 
-def resolve_quorum(configured: int, eligible_voters: int | None, *,
-                   adaptive: bool) -> tuple[int, str]:
-    """Эффективный кворум: не больше фактических избирателей.
+def resolve_quorum(configured: int, eligible_voters: int | None = None
+                   ) -> tuple[int, str]:
+    """Кворум для чтения/завершения исторических строк.
 
-    ``adaptive=False`` или неизвестное число участников → настроенное
-    значение (не произвольное понижение). Известное число участников
-    ограничивает кворум; при нуле избирателей кворум 0, но решение всё равно
-    требует строгого «За > Против», поэтому автоматического одобрения нет.
+    Новые голосования не используют кворум: единственное правило — строгое
+    большинство действительных голосов («За» > «Против»). Здесь остаётся
+    только чтение настроенного значения для уже созданных legacy-строк;
+    ``eligible_voters`` принимается для совместимости вызова и не понижает и
+    не повышает сохранённое значение.
     """
     try:
         configured_value = max(0, int(configured))
     except (TypeError, ValueError):
         configured_value = DEFAULT_QUORUM
-    if not adaptive or eligible_voters is None:
-        return configured_value, "configured"
-    try:
-        eligible = max(0, int(eligible_voters))
-    except (TypeError, ValueError):
-        return configured_value, "configured"
-    return min(configured_value, eligible), "adaptive"
+    return configured_value, "configured"
 
 
 # ── configurable voting timers (owner 2026-12-08, Part III) ─────────────────
@@ -717,19 +700,13 @@ def preview_timers_view(
     return out
 
 
-def is_microgroup(participant_count: int | None) -> bool:
-    """Не более трёх участников, включая бота и владельца группы."""
-    if participant_count is None:
-        return False
-    try:
-        value = int(participant_count)
-    except (TypeError, ValueError):
-        return False
-    return 0 < value <= MICROGROUP_MAX_PARTICIPANTS
-
-
 def decision_mode_of(record: Mapping[str, Any] | None) -> str:
-    """Способ решения из durable intent/result; старые строки — опрос."""
+    """Способ решения из durable intent/result; старые строки — опрос.
+
+    Новые голосования всегда ``DECISION_POLL``. Исторические значения
+    ``owner_confirmation``/``owner_direct``/``unpublishable`` читаются, чтобы
+    корректно завершить уже созданные строки.
+    """
     if not isinstance(record, Mapping):
         return DECISION_POLL
     value = str(record.get("decision_mode") or "").strip().lower()
@@ -2373,10 +2350,9 @@ class ShopVoteStore:
 __all__ = [
     "Ballot", "CheckoutSession", "DECISION_OWNER_CONFIRMATION",
     "DECISION_OWNER_DIRECT", "DECISION_POLL", "DECISION_UNPUBLISHABLE",
-    "DEFAULT_ADAPTIVE_QUORUM",
-    "DEFAULT_MICROGROUP_OWNER_CONFIRMATION", "FINALIZABLE_STATES",
+    "FINALIZABLE_STATES",
     "KIND_MODERATION", "KIND_PERSONALITY", "MAX_POLL_SECONDS",
-    "MESSAGE_DELETE_WINDOW_SECONDS", "MICROGROUP_MAX_PARTICIPANTS",
+    "MESSAGE_DELETE_WINDOW_SECONDS",
     "MIN_POLL_SECONDS", "ModerationRule", "OPTION_NO", "OPTION_YES",
     "PUBLISHED_STATES", "RULE_ACTIVE", "RULE_CANCELLED", "RULE_COMPLETED",
     "RULE_FAILED", "SESSION_CANCELLED", "SESSION_COLLECTING", "SESSION_EXPIRED",
@@ -2394,7 +2370,7 @@ __all__ = [
     "PERIODIC_RESOLVE_SENT_MISSING_ID", "PERIODIC_RESOLVE_PENDING_SEND",
     "PERIODIC_RESOLVE_ALREADY", "PERIODIC_RESOLVE_MISSING",
     "VOTE_GRANT_MARGIN_SECONDS", "vote_grant_term_seconds",
-    "VoteRecord", "decision_mode_of", "ensure_schema", "is_microgroup",
+    "VoteRecord", "decision_mode_of", "ensure_schema",
     "now_ts", "resolve_quorum", "vote_policy",
     "TIMER_ACTION_KINDS", "TIMER_KINDS", "TIMER_LONG_ACTIONS",
     "TIMER_ONE_OFF_ACTIONS", "TIMER_REVERSE_ACTIONS",

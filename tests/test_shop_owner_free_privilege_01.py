@@ -42,7 +42,7 @@ from services.shop_panel_store import PanelSession
 from services.shop_service import ShopPaymentService, ShopProductOffer
 from services.shop_store import SQLiteShopStore
 from services.shop_votes import ShopVoteStore
-from tests.test_shop_adaptive_votes import (
+from tests.support.vote_helpers import (
     FakeLLM,
     FakeQueue,
     FakeSlot,

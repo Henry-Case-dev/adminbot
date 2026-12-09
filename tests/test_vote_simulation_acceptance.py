@@ -23,8 +23,7 @@ from tests.support.vote_simulation import (
 
 
 def _set_policy(monkeypatch, **overrides):
-    values = dict(poll_seconds=600, quorum=3, adaptive_quorum=True,
-                  microgroup_owner_confirmation=False)
+    values = dict(poll_seconds=600, quorum=0)
     values.update(overrides)
     policy = votes.VotePolicy(**values)
     monkeypatch.setattr(votes, "vote_policy", lambda: policy)
@@ -61,7 +60,7 @@ async def _open_personality(stack, *, price: int = 0, text: str,
 
 @pytest.mark.asyncio
 async def test_smoke_positive_paid_vote(tmp_path, monkeypatch):
-    _set_policy(monkeypatch, quorum=3)
+    _set_policy(monkeypatch, quorum=0)
     members = _members(11, 12, 13, 14)
     stack = await build_stack(tmp_path, price=75, member_count=6,
                               members=members, owner_id=DEFAULT_OWNER)
@@ -76,7 +75,8 @@ async def test_smoke_positive_paid_vote(tmp_path, monkeypatch):
         row = stack.vote_store.get(vote.vote_id)
         assert row.state == votes.VOTE_EXECUTED
         assert row.result["approved"] is True
-        assert row.result["quorum_source"] == "adaptive"
+        assert row.result.get("quorum") is None
+        assert row.result.get("quorum_source") in (None, "single_rule")
         assert stack.session.restricted[0]["user_id"] == DEFAULT_TARGET
         assert stack.shop_store.get(order.order_id).status is OrderStatus.DELIVERED
 
@@ -145,11 +145,10 @@ async def test_lost_vote_refunds_exactly_once_across_retries_and_restart(
 
 
 @pytest.mark.asyncio
-async def test_adaptive_quorum_is_capped_by_real_eligible_voters(
-        tmp_path, monkeypatch):
-    # "3 participants, one is the bot": owner + one member + bot. Configured
-    # quorum 3 must not become an impossible requirement.
-    _set_policy(monkeypatch, quorum=3, microgroup_owner_confirmation=False)
+async def test_one_yes_in_three_member_chat_is_approved(tmp_path, monkeypatch):
+    # One «За» with no «Против» is sufficient regardless of chat size. The
+    # old 3-participant microgroup threshold must not change that.
+    _set_policy(monkeypatch, quorum=0)
     stack = await build_stack(tmp_path, price=0, member_count=3,
                               members={11: "member"},
                               owner_id=DEFAULT_OWNER)
@@ -157,16 +156,13 @@ async def test_adaptive_quorum_is_capped_by_real_eligible_voters(
         order, vote = await _open_personality(
             stack, text="спокойная личность", buyer=11)
         assert vote.state == votes.VOTE_OPEN
-        assert stack.session.polls, "regular group must use a native poll"
+        assert stack.session.polls, "even a 3-member chat uses a native poll"
         await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
-        await stack.cast(vote.vote_id, DEFAULT_OWNER, votes.OPTION_YES)
         stack.advance(601)
         await stack.run_vote_worker()
         row = stack.vote_store.get(vote.vote_id)
-        assert row.result["eligible_voters"] == 2
-        assert row.result["quorum"] == 2
-        assert row.result["quorum_source"] == "adaptive"
         assert row.state == votes.VOTE_EXECUTED
+        assert row.result["yes"] == 1 and row.result["no"] == 0
         assert stack.persona.overrides == "спокойная личность"
         assert stack.shop_store.get(order.order_id).status is OrderStatus.DELIVERED
     finally:
@@ -174,45 +170,55 @@ async def test_adaptive_quorum_is_capped_by_real_eligible_voters(
 
 
 @pytest.mark.asyncio
-async def test_adaptive_quorum_does_not_lower_a_reachable_configuration(
-        tmp_path, monkeypatch):
-    # 3 eligible voters: quorum 3 stays 3, two votes are not enough.
-    _set_policy(monkeypatch, quorum=3, microgroup_owner_confirmation=False)
-    stack = await build_stack(tmp_path, price=0, member_count=4,
-                              members=_members(11, 12, 13),
-                              owner_id=DEFAULT_OWNER)
+@pytest.mark.parametrize("yes,no,expected", [
+    (1, 0, votes.VOTE_EXECUTED),
+    (0, 1, votes.VOTE_REJECTED),
+])
+async def test_new_no_fixation_ignores_configured_quorum(
+        tmp_path, monkeypatch, yes, no, expected):
+    # A new purchase without a frozen document must use the single rule even
+    # when the mutable legacy quorum setting is 3.
+    _set_policy(monkeypatch, quorum=3)
+    stack = await build_stack(tmp_path, price=0, member_count=5,
+                              members=_members(11, 12, 13, 14))
     try:
-        order, vote = await _open_personality(
-            stack, text="слишком рано", buyer=11)
-        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
-        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
+        order, vote = await _open_moderation(stack, price=0)
+        assert vote.intent.get("single_rule") is True
+        for index in range(yes):
+            await stack.cast(vote.vote_id, 11 + index, votes.OPTION_YES)
+        for index in range(no):
+            await stack.cast(vote.vote_id, 12 + index, votes.OPTION_NO)
         stack.advance(601)
         await stack.run_vote_worker()
         row = stack.vote_store.get(vote.vote_id)
-        assert row.result["eligible_voters"] == 3
-        assert row.result["quorum"] == 3
-        assert row.state == votes.VOTE_REJECTED
-        assert stack.persona.overrides == "исходная личность"
-        assert stack.shop_store.get(order.order_id).status is OrderStatus.FAILED
+        assert row.state == expected
+        assert "quorum" not in row.result
+        assert stack.shop_store.get(order.order_id).status in (
+            OrderStatus.DELIVERED, OrderStatus.CANCELLED)
     finally:
         await stack.close()
 
 
 @pytest.mark.asyncio
-async def test_microgroup_owner_initiated_moderation_executes_without_poll(
-        tmp_path, monkeypatch):
-    _set_policy(monkeypatch, quorum=3, microgroup_owner_confirmation=True)
-    stack = await build_stack(tmp_path, price=0, member_count=3,
-                              members={DEFAULT_TARGET: "member"},
+@pytest.mark.parametrize("member_count", [3, 4, 8])
+async def test_same_ballots_same_result_across_chat_sizes(
+        tmp_path, monkeypatch, member_count):
+    # 2 «За» / 1 «Против» must approve in every size, including both sides of
+    # the removed 3/4 microgroup threshold.
+    _set_policy(monkeypatch, quorum=0)
+    stack = await build_stack(tmp_path, price=75, member_count=member_count,
+                              members=_members(11, 12, 13, 14),
                               owner_id=DEFAULT_OWNER)
     try:
-        order, vote = await _open_moderation(
-            stack, price=0, buyer=DEFAULT_OWNER,
-            target=moderation_target(target_user_id=DEFAULT_TARGET))
-        assert not stack.session.polls
-        assert vote.state == votes.VOTE_EXECUTED
-        assert votes.decision_mode_of(vote.intent) \
-            == votes.DECISION_OWNER_CONFIRMATION
+        order, vote = await _open_moderation(stack, price=75)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 13, votes.OPTION_NO)
+        stack.advance(601)
+        await stack.run_vote_worker()
+        row = stack.vote_store.get(vote.vote_id)
+        assert row.result["approved"] is True
+        assert row.state == votes.VOTE_EXECUTED
         assert stack.session.restricted[0]["user_id"] == DEFAULT_TARGET
         assert stack.shop_store.get(order.order_id).status is OrderStatus.DELIVERED
     finally:
@@ -220,48 +226,26 @@ async def test_microgroup_owner_initiated_moderation_executes_without_poll(
 
 
 @pytest.mark.asyncio
-async def test_microgroup_member_needs_factual_owner_confirmation(
+async def test_three_member_member_gets_a_poll_not_owner_confirmation(
         tmp_path, monkeypatch):
-    _set_policy(monkeypatch, quorum=3, microgroup_owner_confirmation=True)
+    _set_policy(monkeypatch, quorum=0)
     stack = await build_stack(tmp_path, price=0, member_count=3,
                               members={11: "member"}, owner_id=DEFAULT_OWNER)
     try:
-        rejected_order, rejected_vote = await _open_personality(
-            stack, text="не та личность", buyer=11)
-        assert not stack.session.polls
-        assert rejected_vote.state == votes.VOTE_OPEN
+        order, vote = await _open_personality(
+            stack, text="новая личность", buyer=11)
+        assert stack.session.polls
+        assert votes.decision_mode_of(vote.intent) == votes.DECISION_POLL
         controls = [m for m in stack.session.messages
                     if m.get("reply_markup") is not None]
         assert controls
-        assert "Решение подтверждает владелец группы" in controls[0]["text"]
-        assert any("ownerok" in str(getattr(button, "callback_data", ""))
-                   for row in controls[0]["reply_markup"].inline_keyboard
-                   for button in row)
-
-        # A regular member cannot confirm, even though the vote belongs to
-        # their own proposal.
-        await stack.click(f"shopmod:ownerok:{rejected_vote.vote_id}", 11)
-        assert stack.vote_store.get(rejected_vote.vote_id).state == votes.VOTE_OPEN
-        assert stack.session.restricted == []
-        assert any("только владелец группы" in answer["text"]
-                   for answer in stack.session.callback_answers)
-
-        # The factual group creator may reject; the free order is cancelled
-        # and the persona is not applied.
-        await stack.click(f"shopmod:ownerno:{rejected_vote.vote_id}",
-                          DEFAULT_OWNER)
-        assert stack.vote_store.get(rejected_vote.vote_id).state \
-            == votes.VOTE_REJECTED
-        assert stack.persona.overrides == "исходная личность"
+        assert not any("ownerok" in str(getattr(button, "callback_data", ""))
+                       for control in controls
+                       for row in control["reply_markup"].inline_keyboard
+                       for button in row)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        stack.advance(601)
         await stack.run_vote_worker()
-        assert stack.shop_store.get(rejected_order.order_id).status \
-            is OrderStatus.FAILED
-
-        order, vote = await _open_personality(
-            stack, text="новая личность", buyer=11)
-        await stack.click(f"shopmod:ownerok:{vote.vote_id}", DEFAULT_OWNER)
-        row = stack.vote_store.get(vote.vote_id)
-        assert row.state == votes.VOTE_EXECUTED
         assert stack.persona.overrides == "новая личность"
         assert stack.shop_store.get(order.order_id).status is OrderStatus.DELIVERED
     finally:
@@ -374,7 +358,7 @@ async def test_vote_change_and_retraction_follow_last_update(
 
         order_b, vote_b = await _open_moderation(stack)
         await stack.cast(vote_b.vote_id, 11, votes.OPTION_YES)
-        await stack.cast(vote_b.vote_id, 12, votes.OPTION_YES)
+        await stack.cast(vote_b.vote_id, 12, votes.OPTION_NO)
         await stack.cast(vote_b.vote_id, 13, votes.OPTION_YES)
         await stack.cast(vote_b.vote_id, 13, None)
 
@@ -385,6 +369,7 @@ async def test_vote_change_and_retraction_follow_last_update(
         assert row_a.result["yes"] == 2 and row_a.result["no"] == 1
         assert row_a.state == votes.VOTE_EXECUTED
         assert row_b.result["valid"] == 2
+        assert row_b.result["yes"] == 1 and row_b.result["no"] == 1
         assert row_b.state == votes.VOTE_REJECTED
         assert [entry["user_id"] for entry in stack.session.restricted] \
             == [DEFAULT_TARGET]
@@ -413,9 +398,9 @@ async def test_non_member_and_bot_ballots_are_not_valid(tmp_path, monkeypatch):
         row = stack.vote_store.get(vote.vote_id)
         assert row.result["valid"] == 2
         assert row.result["eligible"] == 2
-        assert row.state == votes.VOTE_REJECTED
-        assert stack.session.restricted == []
-        assert stack.shop_store.get(order.order_id).status is OrderStatus.CANCELLED
+        assert row.state == votes.VOTE_EXECUTED
+        assert stack.session.restricted
+        assert stack.shop_store.get(order.order_id).status is OrderStatus.DELIVERED
     finally:
         await stack.close()
 
@@ -888,9 +873,9 @@ async def test_self_closed_poll_without_quorum_reports_real_tally(
         tmp_path, monkeypatch):
     """The live shape: one real ballot must never be announced as 0/0.
 
-    The poll self-closes, ``stop_poll`` fails, one yes is recorded. The vote
-    is rejected for the real tally (no quorum), not for an unavailable poll,
-    and the announcement carries the recorded numbers.
+    The poll self-closes, ``stop_poll`` fails, one yes is recorded. The single
+    rule approves it from the real tally (not an unavailable poll), and the
+    announcement carries the recorded numbers.
     """
     _set_policy(monkeypatch, quorum=3, poll_seconds=600)
     stack = await build_stack(tmp_path, price=0, member_count=6,
@@ -902,15 +887,12 @@ async def test_self_closed_poll_without_quorum_reports_real_tally(
         stack.advance(601)
         await stack.run_vote_worker()
         row = stack.vote_store.get(vote.vote_id)
-        assert row.state == votes.VOTE_REJECTED
-        assert row.failure_reason == "vote_not_passed"
+        assert row.state == votes.VOTE_EXECUTED
         assert row.result["yes"] == 1 and row.result["no"] == 0
+        assert row.result["approved"] is True
         assert row.result["recorded"] == 1
-        texts = [str(m.get("text") or "") for m in stack.session.messages]
-        assert any("Голосование не прошло: 1 за, 0 против" in text
-                   for text in texts), texts
-        assert stack.session.restricted == []
+        assert stack.session.restricted
         assert stack.shop_store.get(order.order_id).status \
-            is OrderStatus.CANCELLED
+            is OrderStatus.DELIVERED
     finally:
         await stack.close()

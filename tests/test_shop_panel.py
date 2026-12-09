@@ -1595,6 +1595,37 @@ async def test_user_facing_views_have_no_technical_ids_or_reason_codes():
         assert forbidden not in combined
     assert result.order.order_id not in combined
 
+
+@pytest.mark.asyncio
+async def test_vote_product_card_states_the_single_rule():
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.PERSONALITY)
+    stack = setup(make_stack(effects=effects))
+    views = await stack.service.list_offers(user_id=BUYER, chat_id=CHAT)
+    vote_views = [view for view in views if view.product.requires_vote]
+    assert vote_views
+    for view in vote_views:
+        text = panel.product_view(view).text.lower()
+        assert "«за» больше «против»" in text
+        assert "равенстве" in text
+        assert "одного голоса «за»" in text
+        assert "подтверждением владельца" not in text
+        assert "кворум" not in text
+
+
+def test_legacy_owner_preview_panel_uses_poll_label():
+    session = SimpleNamespace(token="tok")
+    outcome = SimpleNamespace(
+        status=panel.INTAKE_PREVIEW, text="Предложение",
+        preview={"decision_mode": "owner_confirmation", "price_xtr": 0,
+                 "fingerprint": "fp", "owner_privilege": False,
+                 "fields": []})
+    view = panel.intake_view(session, outcome)
+    labels = [button.text for row in view.rows for button in row]
+    assert "Подтвердить действие" not in labels
+    assert any("Подтвердить" in label or "Получить" in label
+               for label in labels)
+
 # ---------------------------------------------------------------------------
 # SHOP-DYNAMIC-CATALOG-CORE-01: name + actual duration/indefinite + price/free
 # ---------------------------------------------------------------------------
