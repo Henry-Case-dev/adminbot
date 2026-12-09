@@ -1144,11 +1144,26 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
                  str(moment)))
         return True, int(until)
 
-    def release_moderation_reservation(self, order_id: str) -> int:
-        with self._write():
-            cur = self._conn.execute(
-                "DELETE FROM shop_moderation_pricing_reservations "
-                "WHERE order_id=?", (str(order_id),))
+    def release_moderation_reservation(self, order_id: str, *,
+                                       resource_key: str | None = None) -> int:
+        """Delete reservation rows for one order.
+
+        ``resource_key`` scopes the delete to the exact resource this call
+        reserved: refused/incompatible checkouts can reuse an order id for a
+        different target, and the other target's legitimate reservation must
+        survive.
+        """
+        if resource_key is not None:
+            with self._write():
+                cur = self._conn.execute(
+                    "DELETE FROM shop_moderation_pricing_reservations "
+                    "WHERE order_id=? AND resource_key=?",
+                    (str(order_id), str(resource_key)))
+        else:
+            with self._write():
+                cur = self._conn.execute(
+                    "DELETE FROM shop_moderation_pricing_reservations "
+                    "WHERE order_id=?", (str(order_id),))
         return int(cur.rowcount or 0)
 
     # --- ReplacementStore (v59, SHOP-AUCTION-01) ------------------------

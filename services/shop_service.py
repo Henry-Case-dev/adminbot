@@ -706,35 +706,52 @@ class ShopPaymentService:
             applied += 1
         return applied
 
+    @staticmethod
+    def _assert_existing_order_compatible(existing, *, spec, user_id,
+                                          chat_id) -> None:
+        """Refuse an order id already owned by another buyer/chat/product."""
+        if existing is None:
+            return
+        if (int(existing.buyer_user_id) != int(user_id)
+                or existing.product_key != spec.key):
+            raise PaymentStateError(existing.order_id, "order_owner_mismatch")
+        if (existing.chat_id is not None and chat_id is not None
+                and int(existing.chat_id) != int(chat_id)):
+            raise PaymentStateError(existing.order_id, "order_scope_mismatch")
+
     def _reserve_moderation_restriction(
             self, *, spec, context, offer, order_id: str | None,
-            now: datetime) -> bool:
+            now: datetime) -> str | None:
         """Atomically reserve the resulting per-target end before purchase.
 
         This is commerce serialization, not a second moderation executor: the
         existing executor still applies the native restriction. It makes two
         concurrent confirmations evaluate against the same already-owned future
         term instead of each buying a free extension from the same stale value.
+
+        Returns the exact resource key this call reserved (``None`` when the
+        serialization does not apply), so a later refusal can release only this
+        call's target instead of every target that shares the order id.
         """
         if spec.key is not ProductKey.MODERATION:
-            return False
+            return None
         if not order_id:
             # Normal checkout always has a stable order id; a direct no-id
             # call has no idempotency key to own the reservation row.
-            return False
+            return None
         action = shop_catalog.moderation_pricing_action(
             shop_catalog.moderation_action_key(context.target))
         if action not in ("mute", "temp_ban"):
-            return False
+            return None
         if offer.indefinite or offer.duration_seconds <= 0:
-            return False
+            return None
         remaining = context.moderation_remaining_seconds
         if remaining is None:
-            return False
+            return None
         store = self.orders.store
         reserve = getattr(store, "reserve_moderation_restriction", None)
         if not callable(reserve):
-            return False
+            return None
         existing = store.get(order_id)
         if existing is not None and existing.status in (
                 OrderStatus.CANCELLED, OrderStatus.FAILED,
@@ -747,9 +764,9 @@ class ShopPaymentService:
             user_id = int(target.get("target_user_id") or 0)
             chat_id = int(context.chat_id or 0)
         except (TypeError, ValueError):
-            return False
+            return None
         if not user_id or not chat_id:
-            return False
+            return None
         end = (int(now.timestamp()) + max(0, int(remaining))
                + int(offer.duration_seconds))
         key = shop_catalog.moderation_pricing_resource_key(chat_id, user_id)
@@ -759,9 +776,11 @@ class ShopPaymentService:
         if not ok:
             raise shop_catalog.OfferChanged(
                 spec.key.value, f"restriction_reserved:{int(existing)}")
-        return True
+        return key
 
-    def _release_moderation_reservation(self, order_id: str | None) -> None:
+    def _release_moderation_reservation(
+            self, order_id: str | None, *,
+            resource_key: str | None = None) -> None:
         """Drop a reservation created for a checkout that did not happen."""
         if not order_id:
             return
@@ -770,17 +789,23 @@ class ShopPaymentService:
         if not callable(release):
             return
         try:
-            release(str(order_id))
+            if resource_key is not None:
+                release(str(order_id), resource_key=str(resource_key))
+            else:
+                release(str(order_id))
         except Exception:      # noqa: BLE001 - never mask the real refusal
             logger.warning("[shop] moderation reservation release failed | "
                            "order=%s", order_id, exc_info=True)
 
-    def _moderation_reservation_committed(self, order_id: str | None) -> bool:
-        """True only when the order really represents an accepted purchase.
+    def _moderation_reservation_committed(
+            self, order_id: str | None, resource_key: str) -> bool:
+        """True only when the order really represents this exact purchase.
 
         ``begin_checkout`` alone is not acceptance: a Stars order whose invoice
         was never accepted, and a free order that was never authorized, give
-        the buyer no service and must not keep a ghost accumulation term.
+        the buyer no service and must not keep a ghost accumulation term.  A
+        reused/appeared order for another target must never keep the term that
+        this call reserved for its own target.
         """
         if not order_id:
             return False
@@ -791,10 +816,35 @@ class ShopPaymentService:
         if order is None:
             return False
         if order.status is OrderStatus.AWAITING_PAYMENT:
-            return bool(invoice_sent(order))
-        return order.status in (OrderStatus.AUTHORIZED_UNPAID,
-                                OrderStatus.PAID, OrderStatus.EXECUTING,
-                                OrderStatus.DELIVERED)
+            if not invoice_sent(order):
+                return False
+        elif order.status not in (OrderStatus.AUTHORIZED_UNPAID,
+                                  OrderStatus.PAID, OrderStatus.EXECUTING,
+                                  OrderStatus.DELIVERED):
+            return False
+        return self._order_moderation_resource_key(order) == str(resource_key)
+
+    @staticmethod
+    def _order_moderation_resource_key(order) -> str | None:
+        """The reservation key the accepted order actually bought, if any."""
+        quote = getattr(order, "quote", None)
+        terms = quote.terms if quote is not None and isinstance(
+            quote.terms, MappingABC) else {}
+        params = terms.get("params") if isinstance(terms, MappingABC) else None
+        if not isinstance(params, MappingABC):
+            return None
+        target_id = params.get("target_user_id")
+        chat_id = params.get("chat_id")
+        if chat_id in (None, ""):
+            chat_id = (order.chat_id if order.chat_id is not None
+                       else order.origin_chat_id)
+        if target_id in (None, "") or chat_id in (None, ""):
+            return None
+        try:
+            return shop_catalog.moderation_pricing_resource_key(
+                int(chat_id), int(target_id))
+        except (TypeError, ValueError):
+            return None
 
     @staticmethod
     def _assert_expected_bid(product_key, offer, expected_conflict,
@@ -977,6 +1027,14 @@ class ShopPaymentService:
                                   expected_price_xtr, expected_authorization)
         if not offer.can_purchase:
             raise shop_catalog.OfferUnavailable(spec.key.value, offer.reasons)
+        # An incompatible existing order must be refused before this call
+        # reserves anything: the reservation key belongs to the *new* target,
+        # while the order id may already belong to another buyer/target's
+        # accepted purchase.  Reserving first would either create a phantom
+        # term for the wrong target or risk deleting the accepted one.
+        self._assert_existing_order_compatible(
+            self.orders.store.get(order_id) if order_id else None,
+            spec=spec, user_id=user_id, chat_id=chat_id)
         # Durable per-target serialization of accumulation: the native
         # restriction is applied asynchronously, so a second confirmed purchase
         # must observe the first purchase's reserved interval end before it is
@@ -1001,12 +1059,8 @@ class ShopPaymentService:
             existing = (self.orders.store.get(order_id)
                         if order_id else None)
             if existing is not None:
-                if (int(existing.buyer_user_id) != int(user_id)
-                        or existing.product_key != spec.key):
-                    raise PaymentStateError(order_id, "order_owner_mismatch")
-                if (existing.chat_id is not None and chat_id is not None
-                        and int(existing.chat_id) != int(chat_id)):
-                    raise PaymentStateError(order_id, "order_scope_mismatch")
+                self._assert_existing_order_compatible(
+                    existing, spec=spec, user_id=user_id, chat_id=chat_id)
                 if existing.status not in (OrderStatus.DRAFT,
                                            OrderStatus.QUOTED):
                     raise PaymentStateError(order_id, "order_not_resumable")
@@ -1119,8 +1173,9 @@ class ShopPaymentService:
                                   free_result=result)
         except BaseException:
             if reserved and not self._moderation_reservation_committed(
-                    order_id):
-                self._release_moderation_reservation(order_id)
+                    order_id, reserved):
+                self._release_moderation_reservation(
+                    order_id, resource_key=reserved)
             raise
 
     # --- invoice --------------------------------------------------------

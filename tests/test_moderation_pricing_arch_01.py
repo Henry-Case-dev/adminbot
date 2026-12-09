@@ -715,6 +715,70 @@ def test_checkout_failure_after_reservation_releases_it(tmp_path):
         stack.shop_store.close()
 
 
+def test_incompatible_existing_order_does_not_reserve_new_target(tmp_path):
+    """A refused checkout must not leave a phantom term for its own target.
+
+    A reused order id may already belong to another buyer's accepted purchase;
+    the reservation created for the new target must be released without
+    touching the accepted target's reservation.
+    """
+    import asyncio
+    from services.shop_context import RestrictionState
+    from services.shop_orders import OrderStatus, PaymentStateError
+    from tests.test_shop_moderation_intake import (
+        BUYER, CHAT, NOW, _stack)
+
+    stack = _stack(tmp_path, price=0, secret=None)
+    key_5005 = moderation_pricing_resource_key(CHAT, 5005)
+    key_6006 = moderation_pricing_resource_key(CHAT, 6006)
+    now_ts = int(NOW.timestamp())
+
+    class Port:
+        async def remaining(self, **_kwargs):
+            return RestrictionState(
+                indefinite=False, remaining_seconds=0, revision=0)
+
+    stack.service.context_provider._moderation_state_port = Port()
+    target_5005 = {"action_key": "temp_ban", "target_user_id": 5005,
+                   "chat_id": CHAT, "duration_seconds": 3600}
+    target_6006 = {"action_key": "temp_ban", "target_user_id": 6006,
+                   "chat_id": CHAT, "duration_seconds": 3600}
+    try:
+        accepted = asyncio.run(stack.service.start_purchase(
+            ProductKey.MODERATION, user_id=BUYER, chat_id=CHAT,
+            duration_seconds=3600, target=target_5005,
+            order_id="shared-order"))
+        assert accepted.order.status is OrderStatus.AUTHORIZED_UNPAID
+        assert stack.shop_store.moderation_reserved_until(
+            key_5005, now=now_ts) is not None
+
+        # Another buyer reuses the accepted order id for a different target.
+        with pytest.raises(PaymentStateError):
+            asyncio.run(stack.service.start_purchase(
+                ProductKey.MODERATION, user_id=BUYER + 1, chat_id=CHAT,
+                duration_seconds=3600, target=target_6006,
+                order_id="shared-order"))
+        assert stack.shop_store.moderation_reserved_until(
+            key_6006, now=now_ts) is None
+        assert stack.shop_store.moderation_reserved_until(
+            key_5005, now=now_ts) is not None
+
+        # Same buyer and order id, different target: the accepted order is not
+        # resumable and the reservation made for 6006 must be released.
+        with pytest.raises(PaymentStateError):
+            asyncio.run(stack.service.start_purchase(
+                ProductKey.MODERATION, user_id=BUYER, chat_id=CHAT,
+                duration_seconds=3600, target=target_6006,
+                order_id="shared-order"))
+        assert stack.shop_store.moderation_reserved_until(
+            key_6006, now=now_ts) is None
+        assert stack.shop_store.moderation_reserved_until(
+            key_5005, now=now_ts) is not None
+    finally:
+        stack.vote_store.close()
+        stack.shop_store.close()
+
+
 def test_order_cancel_and_expiry_release_reservation(tmp_path):
     """A cancelled or expired invoice can never apply its reserved term."""
     from datetime import timedelta
