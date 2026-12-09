@@ -231,7 +231,7 @@ async def test_existing_restriction_is_a_server_capability_fact():
     assert weaker == "weaker"
 
 
-def test_owner_direct_only_for_verified_creator_under_unreachable_quorum():
+def test_decision_mode_is_always_poll_regardless_of_size_and_electorate():
     plan_input, reason = conditions.build_plan_input(
         chat_id=sim.DEFAULT_CHAT, capability="personality_change",
         duration_seconds=None, cadence=1, target_scope="chat",
@@ -240,14 +240,16 @@ def test_owner_direct_only_for_verified_creator_under_unreachable_quorum():
         profile=profile(eligible=3, participant=4, confirmed=3),
         bot_rights={"can_send_polls": True}, now=100)
     assert reason == ""
-    mode = policy.resolve_decision_mode(
-        plan_input, required=7, voter_upper_bound=3, participant_count=4)
-    assert mode == policy.DECISION_OWNER_DIRECT
+    # Unreachable quorum / tiny chat / owner initiator no longer select a
+    # direct-owner or unpublishable route: the single rule is a poll.
+    assert policy.resolve_decision_mode(
+        plan_input, required=7, voter_upper_bound=3,
+        participant_count=4) == policy.DECISION_POLL
     plan_input["action"]["initiator_is_owner"] = False
     plan_input["initiator"]["initiator_is_owner"] = False
     assert policy.resolve_decision_mode(
         plan_input, required=7, voter_upper_bound=3,
-        participant_count=4) == policy.DECISION_UNPUBLISHABLE
+        participant_count=4) == policy.DECISION_POLL
 
 
 def test_active_vote_conflict_uses_the_same_opaque_target_key():

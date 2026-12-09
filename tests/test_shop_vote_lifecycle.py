@@ -310,7 +310,8 @@ async def test_publish_creates_native_open_poll_and_control_message(tmp_path):
         assert row.poll_id == poll["poll_id"]
         assert row.closes_at == CLOCK["now"] + 600
         control = stack.bot.messages[0]
-        assert "кворум" in control["text"].lower()
+        assert "кворум" not in control["text"].lower()
+        assert "больше" in control["text"].lower()
         assert control["reply_markup"] is not None
         assert order.status is OrderStatus.EXECUTING
     finally:
@@ -485,7 +486,7 @@ async def test_negative_vote_refunds_paid_moderation_and_never_executes(tmp_path
 
 
 @pytest.mark.asyncio
-async def test_no_quorum_is_rejection_and_free_order_is_cancelled(tmp_path):
+async def test_yes_majority_approves_and_free_order_is_delivered(tmp_path):
     stack = _stack(tmp_path, price=0)
     try:
         order, result = await _publish(stack, paid=False)
@@ -494,9 +495,12 @@ async def test_no_quorum_is_rejection_and_free_order_is_cancelled(tmp_path):
                                (12, votes.OPTION_YES)])
         CLOCK["now"] += 601
         await stack.lifecycle.finalize_due()
-        assert stack.store.get(result.vote_id).state == votes.VOTE_REJECTED
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_EXECUTED
+        assert row.result["yes"] == 2 and row.result["no"] == 0
+        assert stack.bot.restricted
         assert stack.shop_store.outbox_entries() == []
-        assert stack.shop_store.get(order.order_id).status is OrderStatus.CANCELLED
+        assert stack.shop_store.get(order.order_id).status is OrderStatus.DELIVERED
     finally:
         _close(stack)
 
@@ -626,7 +630,7 @@ async def test_self_closed_poll_finalizes_recorded_ballots(tmp_path):
 
 @pytest.mark.asyncio
 async def test_self_closed_poll_reports_real_tally_without_quorum(tmp_path):
-    """The live shape: one recorded yes is announced as 1/0, not 0/0."""
+    """The live shape: one recorded yes is a real 1/0 (never 0/0)."""
     stack = _stack(tmp_path, price=0)
     try:
         order, result = await _publish(stack, paid=False)
@@ -635,15 +639,12 @@ async def test_self_closed_poll_reports_real_tally_without_quorum(tmp_path):
         CLOCK["now"] += 601
         await stack.lifecycle.finalize_due()
         row = stack.store.get(result.vote_id)
-        assert row.state == votes.VOTE_REJECTED
-        assert row.failure_reason == "vote_not_passed"
+        assert row.state == votes.VOTE_EXECUTED
         assert row.result["yes"] == 1 and row.result["no"] == 0
-        texts = [str(m.get("text") or "") for m in stack.bot.messages]
-        assert any("Голосование не прошло: 1 за, 0 против" in text
-                   for text in texts), texts
-        assert stack.bot.restricted == []
+        assert row.result["approved"] is True
+        assert stack.bot.restricted
         assert stack.shop_store.get(order.order_id).status \
-            is OrderStatus.CANCELLED
+            is OrderStatus.DELIVERED
     finally:
         _close(stack)
 

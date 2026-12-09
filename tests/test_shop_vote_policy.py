@@ -318,111 +318,89 @@ def test_validator_accepts_class_defaults(class_key, eligible):
     assert result.ok, codes(result)
 
 
-def test_quorum_below_required_rejected():
-    result = validate(
-        plan_dict(policy.CLASS_SERIOUS, quorum=4),
-        make_input(capability="kick", duration_seconds=None))
-    assert policy.REASON_QUORUM_BELOW_REQUIRED in codes(result)
+def test_quorum_is_not_a_validator_gate():
+    # The single rule has no quorum: any stored/proposed value is accepted and
+    # cannot reject a new vote.
+    for quorum in (0, 1, 4, 50):
+        result = validate(
+            plan_dict(policy.CLASS_SERIOUS, quorum=quorum),
+            make_input(capability="kick", duration_seconds=None))
+        assert result.ok, codes(result)
 
 
-def test_unknown_electorate_follows_class_rule():
-    light_ok = validate(
-        plan_dict(policy.CLASS_LIGHT, quorum=2),
-        make_input(capability="delete_message", duration_seconds=None,
-                   eligible=None, known_bots=None, confirmed=None))
-    assert light_ok.ok, codes(light_ok)
-
-    light_above_floor = validate(
-        plan_dict(policy.CLASS_LIGHT, quorum=3),
-        make_input(capability="delete_message", duration_seconds=None,
-                   eligible=None, known_bots=None, confirmed=None))
-    assert policy.REASON_ELECTORATE_UNVERIFIED in codes(light_above_floor)
-
-    for class_key, capability in (
-        (policy.CLASS_MODERATE, "mute"),
-        (policy.CLASS_SERIOUS, "kick"),
-        (policy.CLASS_SEVERE, "ban"),
+def test_unknown_electorate_does_not_block_a_new_vote():
+    for class_key, capability, duration in (
+        (policy.CLASS_LIGHT, "delete_message", None),
+        (policy.CLASS_MODERATE, "mute", 1800),
+        (policy.CLASS_SERIOUS, "kick", None),
+        (policy.CLASS_SEVERE, "ban", None),
     ):
         result = validate(
             plan_dict(class_key),
-            make_input(capability=capability, duration_seconds=1800,
+            make_input(capability=capability, duration_seconds=duration,
                        eligible=None, known_bots=None, confirmed=None))
-        assert policy.REASON_ELECTORATE_UNVERIFIED in codes(result)
+        assert result.ok, codes(result)
 
 
-def test_roster_completeness_gate_for_serious_and_severe():
-    serious_low = validate(
-        plan_dict(policy.CLASS_SERIOUS),
-        make_input(capability="kick", duration_seconds=None, confirmed=4))
-    assert policy.REASON_ELECTORATE_UNVERIFIED in codes(serious_low)
-
-    serious_min = validate(
-        plan_dict(policy.CLASS_SERIOUS),
-        make_input(capability="kick", duration_seconds=None, confirmed=5))
-    assert serious_min.ok, codes(serious_min)
-
-    severe_low = validate(
-        plan_dict(policy.CLASS_SEVERE),
-        make_input(capability="ban", duration_seconds=None, confirmed=6))
-    assert policy.REASON_ELECTORATE_UNVERIFIED in codes(severe_low)
-
-    severe_min = validate(
-        plan_dict(policy.CLASS_SEVERE),
-        make_input(capability="ban", duration_seconds=None, confirmed=7))
-    assert severe_min.ok, codes(severe_min)
+def test_roster_completeness_is_not_a_gate():
+    for class_key, capability, confirmed in (
+        (policy.CLASS_SERIOUS, "kick", 0),
+        (policy.CLASS_SERIOUS, "kick", 4),
+        (policy.CLASS_SERIOUS, "kick", 5),
+        (policy.CLASS_SEVERE, "ban", 0),
+        (policy.CLASS_SEVERE, "ban", 6),
+        (policy.CLASS_SEVERE, "ban", 7),
+    ):
+        result = validate(
+            plan_dict(class_key),
+            make_input(capability=capability, duration_seconds=None,
+                       confirmed=confirmed))
+        assert result.ok, codes(result)
 
 
-def test_quorum_unreachable_and_small_chat_paths():
+def test_no_size_or_unreachable_route_changes_validation():
     small = make_input(
         capability="kick", duration_seconds=None, eligible=3, known_bots=0,
         confirmed=3, participant_count=4)
-    unreachable = validate(
+    poll_result = validate(
         plan_dict(policy.CLASS_SERIOUS, quorum=5), small,
         decision_mode=policy.DECISION_POLL)
-    assert policy.REASON_QUORUM_UNREACHABLE in codes(unreachable)
-
-    owner_direct = validate(
+    assert poll_result.ok, codes(poll_result)
+    # Server mode resolution is always a poll regardless of size/quorum.
+    assert policy.resolve_decision_mode(
+        small, required=7, voter_upper_bound=3,
+        participant_count=4) == policy.DECISION_POLL
+    repeated = validate(
         plan_dict(policy.CLASS_SERIOUS, quorum=5),
         {**small, "action": {**small["action"],
                              "initiator_is_owner": True}},
         decision_mode=policy.DECISION_OWNER_DIRECT)
-    assert owner_direct.ok, codes(owner_direct)
-
-    ordinary = validate(
-        plan_dict(policy.CLASS_SERIOUS, quorum=5), small,
-        decision_mode=policy.DECISION_UNPUBLISHABLE)
-    assert policy.REASON_UNPUBLISHABLE in codes(ordinary)
-
-    fake_owner = validate(
-        plan_dict(policy.CLASS_SERIOUS, quorum=5), small,
-        decision_mode=policy.DECISION_OWNER_DIRECT)
-    assert policy.REASON_SMALL_CHAT_MODE_INVALID in codes(fake_owner)
-
-    micro = make_input(
-        capability="kick", duration_seconds=None, eligible=2, known_bots=0,
-        confirmed=2, participant_count=3)
-    micro_result = validate(
-        plan_dict(policy.CLASS_SERIOUS, quorum=5), micro,
-        decision_mode=policy.DECISION_MICROGROUP)
-    assert micro_result.ok, codes(micro_result)
+    # A legacy mode token is still a known enum; it is not required by size.
+    assert repeated.decision_mode == policy.DECISION_POLL
 
 
 # ── poll / min_open / early / validity / threshold ─────────────────────────
 def test_poll_and_minimum_open_limits():
+    # Only the native Telegram timer bounds apply; class polls windows are gone.
     short = validate(
-        plan_dict(policy.CLASS_SERIOUS, poll=600),
+        plan_dict(policy.CLASS_SERIOUS, poll=4),
         make_input(capability="kick", duration_seconds=None))
     assert policy.REASON_POLL_TOO_SHORT in codes(short)
 
     long = validate(
-        plan_dict(policy.CLASS_SERIOUS, poll=100_000),
+        plan_dict(policy.CLASS_SERIOUS, poll=2_628_001),
         make_input(capability="kick", duration_seconds=None))
     assert policy.REASON_POLL_TOO_LONG in codes(long)
 
-    low_open = validate(
-        plan_dict(policy.CLASS_SERIOUS, min_open=299),
+    mid = validate(
+        plan_dict(policy.CLASS_SERIOUS, poll=600),
         make_input(capability="kick", duration_seconds=None))
-    assert policy.REASON_MIN_OPEN_BELOW_CLASS in codes(low_open)
+    assert mid.ok, codes(mid)
+
+    negative_open = validate(
+        plan_dict(policy.CLASS_SERIOUS, min_open=-1),
+        make_input(capability="kick", duration_seconds=None))
+    assert policy.REASON_MIN_OPEN_BELOW_CLASS in codes(negative_open)
 
     over_open = validate(
         plan_dict(policy.CLASS_SERIOUS, min_open=10_801),
@@ -438,38 +416,32 @@ def test_early_completion_is_disabled_in_v1():
     assert policy.EARLY_COMPLETION_SUPPORTED is False
 
 
-def test_validity_rules_per_class_and_urgency():
-    light_missing = validate(
-        plan_dict(policy.CLASS_LIGHT, validity=0),
-        make_input(capability="delete_message", duration_seconds=None))
-    assert policy.REASON_VALIDITY_MISSING in codes(light_missing)
+def test_validity_is_only_a_non_negative_parameter():
+    # New deterministic votes carry validity 0; class/urgency no longer
+    # requires a proposal validity window.
+    for class_key, capability, duration in (
+        (policy.CLASS_LIGHT, "delete_message", None),
+        (policy.CLASS_SERIOUS, "kick", None),
+    ):
+        zero = validate(
+            plan_dict(class_key, validity=0),
+            make_input(capability=capability, duration_seconds=duration))
+        assert zero.ok, codes(zero)
 
-    light_short = validate(
-        plan_dict(policy.CLASS_LIGHT, validity=299),
-        make_input(capability="delete_message", duration_seconds=None))
-    assert policy.REASON_VALIDITY_SHORT in codes(light_short)
-
-    serious_zero = validate(
-        plan_dict(policy.CLASS_SERIOUS, validity=0),
+    negative = validate(
+        plan_dict(policy.CLASS_SERIOUS, validity=-1),
         make_input(capability="kick", duration_seconds=None))
-    assert serious_zero.ok, codes(serious_zero)
+    assert policy.REASON_PARAMETERS_CONTRADICT in codes(negative)
 
     urgent_plan = plan_dict(policy.CLASS_SERIOUS, validity=0)
     urgent_plan["urgency"] = "high"
-    serious_urgent = validate(
+    urgent = validate(
         urgent_plan,
         make_input(capability="kick", duration_seconds=None, urgency="high"))
-    assert policy.REASON_VALIDITY_MISSING in codes(serious_urgent)
-
-    urgent_ok_plan = plan_dict(policy.CLASS_SERIOUS, validity=10_800)
-    urgent_ok_plan["urgency"] = "high"
-    serious_urgent_ok = validate(
-        urgent_ok_plan,
-        make_input(capability="kick", duration_seconds=None, urgency="high"))
-    assert serious_urgent_ok.ok, codes(serious_urgent_ok)
+    assert urgent.ok, codes(urgent)
 
 
-def test_threshold_rules_and_class_strength():
+def test_threshold_is_structural_not_class_based():
     invalid_zero = plan_dict(policy.CLASS_SERIOUS)
     invalid_zero["approval_threshold"]["denominator"] = 0
     assert policy.REASON_THRESHOLD_INVALID in codes(validate(
@@ -485,26 +457,14 @@ def test_threshold_rules_and_class_strength():
     assert policy.REASON_THRESHOLD_INVALID in codes(validate(
         invalid_comparison, make_input(capability="kick", duration_seconds=None)))
 
-    weaker = plan_dict(policy.CLASS_SERIOUS)
-    weaker["approval_threshold"] = {
-        "numerator": 2, "denominator": 3,
-        "comparison": policy.COMPARISON_AT_LEAST}
-    assert policy.REASON_APPROVAL_WEAKER in codes(validate(
-        weaker, make_input(capability="kick", duration_seconds=None)))
-
-    lower_fraction = plan_dict(policy.CLASS_SERIOUS)
-    lower_fraction["approval_threshold"] = {
-        "numerator": 1, "denominator": 2,
-        "comparison": policy.COMPARISON_STRICTLY_GREATER}
-    assert policy.REASON_APPROVAL_WEAKER in codes(validate(
-        lower_fraction, make_input(capability="kick", duration_seconds=None)))
-
-    stronger = plan_dict(policy.CLASS_SERIOUS)
-    stronger["approval_threshold"] = {
-        "numerator": 3, "denominator": 4,
-        "comparison": policy.COMPARISON_STRICTLY_GREATER}
-    assert validate(
-        stronger, make_input(capability="kick", duration_seconds=None)).ok
+    # Arbitrary valid fractions are accepted: no class minimum applies.
+    for numerator, denominator in ((1, 2), (2, 3), (3, 4)):
+        plan = plan_dict(policy.CLASS_SERIOUS)
+        plan["approval_threshold"] = {
+            "numerator": numerator, "denominator": denominator,
+            "comparison": policy.COMPARISON_STRICTLY_GREATER}
+        assert validate(
+            plan, make_input(capability="kick", duration_seconds=None)).ok
 
     unsatisfiable = plan_dict(policy.CLASS_LIGHT)
     unsatisfiable["approval_threshold"] = {
@@ -639,18 +599,20 @@ def test_start_time_must_be_a_server_known_form():
     assert validate(plan_dict(policy.CLASS_SERIOUS), iso).ok
 
 
-def test_rationale_and_small_chat_mode():
+def test_rationale_and_single_rule_mode():
     no_rationale = plan_dict(policy.CLASS_SERIOUS)
     no_rationale["rationale"] = "   "
     assert policy.REASON_RATIONALE_MISSING in codes(validate(
         no_rationale, make_input(capability="kick", duration_seconds=None)))
 
+    # A 3-participant chat with quorum 5 is still a normal poll: size and
+    # quorum no longer produce a small-chat mode error.
     micro_poll = validate(
         plan_dict(policy.CLASS_SERIOUS, quorum=5),
         make_input(capability="kick", duration_seconds=None, eligible=2,
                    known_bots=0, confirmed=2, participant_count=3),
         decision_mode=policy.DECISION_POLL)
-    assert policy.REASON_SMALL_CHAT_MODE_INVALID in codes(micro_poll)
+    assert micro_poll.ok, codes(micro_poll)
 
 
 def test_invalid_class_bounds_fail_closed():

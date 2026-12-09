@@ -436,35 +436,20 @@ class ShopVoteLifecycle:
                         fixation.get("policy_id") or ""):
                     return PublishResult(False, reason="policy_unavailable")
             limits = conditions.limits_from_policy(fixation)
+            poll_seconds = int(limits.get("poll_seconds") or 0)
+            effective_quorum = int(limits.get("quorum") or 0)
+            if poll_seconds <= 0 or effective_quorum < 0:
+                return PublishResult(False, reason="policy_unavailable")
+            deterministic_contract = effective_quorum <= 0
             mode = conditions.lifecycle_decision_mode(
                 limits.get("decision_mode"))
             if mode == DECISION_UNPUBLISHABLE:
                 return PublishResult(False, reason="unpublishable")
             if mode == DECISION_OWNER_DIRECT and (
                     decision is None or not decision.initiator_is_owner):
-                # Owner-direct is only for a verified chat creator; an
-                # ordinary initiator never receives the bypass.
+                # Frozen legacy owner-direct row: only a verified creator may
+                # complete it. New votes never take this route.
                 return PublishResult(False, reason="unpublishable")
-            poll_seconds = int(limits.get("poll_seconds") or 0)
-            effective_quorum = int(limits.get("quorum") or 0)
-            if poll_seconds <= 0 or effective_quorum < 0:
-                return PublishResult(False, reason="policy_unavailable")
-            deterministic_contract = effective_quorum <= 0
-            if deterministic_contract:
-                scoped_policy = await self._vote_policy_for_chat(int(chat_id))
-                if scoped_policy is None:
-                    return PublishResult(
-                        False, reason="chat_facts_unavailable")
-                microgroup_enabled = bool(
-                    scoped_policy.microgroup_owner_confirmation)
-            else:
-                # Legacy frozen quorum>0 rows keep the global behavior.
-                microgroup_enabled = bool(
-                    vote_policy().microgroup_owner_confirmation)
-            if (decision is not None and decision.microgroup
-                    and mode != DECISION_OWNER_CONFIRMATION
-                    and microgroup_enabled):
-                return PublishResult(False, reason="small_chat_mode_invalid")
             approval = dict(limits.get("threshold") or {})
             min_open = int(limits.get("minimum_open_seconds") or 0)
             early_allowed = bool(limits.get("early_completion"))
@@ -476,33 +461,18 @@ class ShopVoteLifecycle:
             quorum_source = "policy"
         else:
             # Explicitly marked legacy path: no fixation record.  The fixed
-            # settings are a compatibility fallback, never the adaptive main
-            # path.  New intake purchases always carry a v60 document.
+            # settings are read-only compatibility for rows created before the
+            # deterministic contract; new intake purchases always carry a v60
+            # document and never reach this branch.
             policy = vote_policy()
             mode = DECISION_POLL
             deterministic_contract = False
-            microgroup_enabled = bool(policy.microgroup_owner_confirmation)
-            if (policy.microgroup_owner_confirmation and decision is not None
-                    and decision.microgroup and decision.owner_known):
-                mode = DECISION_OWNER_CONFIRMATION
-            effective_quorum, quorum_source = resolve_quorum(
-                policy.quorum,
-                (decision.eligible_voters if decision is not None else None),
-                adaptive=policy.adaptive_quorum)
+            effective_quorum, quorum_source = resolve_quorum(policy.quorum)
             approval = {"numerator": 1, "denominator": 2,
                         "comparison": "strictly_greater"}
             min_open = 0
             early_allowed = False
             validity = 0
-        if (deterministic_contract and mode == DECISION_POLL
-                and microgroup_enabled
-                and (decision is None
-                     or decision.participant_count is None)):
-            # Preview/confirm had a verified count and planned a poll, but the
-            # live basis for the microgroup rule is now unknown.  Do not create
-            # an ordinary poll; the effect fails through the existing refund
-            # path.  Legacy frozen rows keep their historical behavior.
-            return PublishResult(False, reason="chat_facts_unavailable")
         stored_intent = dict(intent)
         stored_intent["decision_mode"] = mode
         # The buyer is the concrete initiator of this proposal.  Persist the
@@ -576,12 +546,14 @@ class ShopVoteLifecycle:
         }
         owner_confirmed = bool(
             decision is not None and decision.initiator_is_owner)
-        if (mode in (DECISION_OWNER_CONFIRMATION, DECISION_OWNER_DIRECT)
+        if (not deterministic_contract
+                and mode in (DECISION_OWNER_CONFIRMATION,
+                             DECISION_OWNER_DIRECT)
                 and owner_confirmed):
-            # Владелец сам подтвердил действие в предпросмотре (microgroup)
-            # либо verified creator действует напрямую при недостижимом
-            # кворуме: отдельного опроса нет, но исполнение идёт тем же путём
-            # grant/action.  Обычный инициатор сюда не попадает.
+            # Frozen legacy owner-confirmation/direct row: the owner confirmed
+            # the action in the old preview, so it executes through the same
+            # grant/action path without a poll. New quorum-free votes are
+            # always ordinary polls and never reach this branch.
             confirmed = {
                 "decision_mode": mode,
                 "confirmed_by": int(decision.owner_user_id),
@@ -1350,8 +1322,7 @@ class ShopVoteLifecycle:
             eligible_voters = await moderation.count_eligible_voters(
                 self._bot, chat_id=int(vote.chat_id))
             effective, quorum_source = resolve_quorum(
-                legacy.quorum, eligible_voters,
-                adaptive=legacy.adaptive_quorum)
+                legacy.quorum, eligible_voters)
             quorum_met = valid >= int(effective)
             approved = bool(quorum_met and yes > no)
             frozen = eligible_voters

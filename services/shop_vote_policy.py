@@ -6,11 +6,12 @@ This module is the deterministic seam for the v60 vote policy contract
 vote-policy planner: new votes use a server-fixed majority and the server
 timer resolver, so no ``shop.vote_policy`` prompt is active.
 
-* **Code owns the decision.** ``VotePolicyValidator`` derives the consequence
-  class from capability + effect, computes the size-aware quorum with exact
-  integer arithmetic, checks the electorate/roster gates, class bounds,
-  threshold strength, authority facts, conflicts, small-chat mode and the
-  disabled early completion.
+* **Code owns the decision.** ``VotePolicyValidator`` checks the typed action,
+  target admissibility, bot authority, effect integrity and conflicts. New
+  votes use ONE deterministic rule for every chat size: after the timer,
+  ``За > Против`` approves; a tie or no votes rejects. No size-based quorum,
+  class threshold, microgroup or owner-direct route exists for a new vote.
+  ``resolve_decision_mode`` always returns ``DECISION_POLL``.
 * **No lexical rules.** Nothing here looks at user wording. The only inputs
   are typed fields: capability ids, integer durations, structured roster
   facts, capability classes and owner settings. A new phrasing must not need a
@@ -353,13 +354,6 @@ class PolicyValidation:
         return self.plan is not None and not self.issues
 
 
-@dataclass(frozen=True)
-class SmallChatSettings:
-    microgroup_max_participants: int = 3
-    microgroup_owner_confirmation: bool = True
-    owner_direct_when_unreachable: bool = True
-
-
 class PolicyBoundsError(ValueError):
     """Owner class bounds are malformed; serious decisions fail closed."""
 
@@ -443,21 +437,6 @@ def _hot_int(key: str, default: int, minimum: int, maximum: int) -> int:
     except (TypeError, ValueError):
         return default
     return value if minimum <= value <= maximum else default
-
-
-def _hot_bool(key: str, default: bool) -> bool:
-    raw = hot.get(key, default)
-    if isinstance(raw, bool):
-        return raw
-    if isinstance(raw, (int, float)):
-        return bool(raw)
-    if isinstance(raw, str):
-        token = raw.strip().lower()
-        if token in ("1", "true", "on", "yes", "enabled"):
-            return True
-        if token in ("0", "false", "off", "no", "disabled"):
-            return False
-    return default
 
 
 def _poll_limits() -> tuple[int, int]:
@@ -873,82 +852,6 @@ def _opt_int(value: Any) -> int | None:
     return value if _is_int(value) else None
 
 
-def _opt_bool(value: Any) -> bool | None:
-    return value if isinstance(value, bool) else None
-
-
-def _participant_count(plan_input: Mapping) -> int | None:
-    participation = _mapping(plan_input.get("participation"))
-    value = _opt_int(participation.get("participant_count"))
-    if value is None:
-        value = _opt_int(plan_input.get("participant_count"))
-    return value
-
-
-def _eligible(plan_input: Mapping) -> int | None:
-    participation = _mapping(plan_input.get("participation"))
-    roster = _mapping(plan_input.get("roster"))
-    for source, key in ((participation, "eligible_voters"),
-                        (roster, "eligible_voters")):
-        value = _opt_int(source.get(key))
-        if value is not None:
-            return value
-    return None
-
-
-def _confirmed_people(plan_input: Mapping) -> int | None:
-    roster = _mapping(plan_input.get("roster"))
-    value = _opt_int(roster.get("confirmed_people"))
-    if value is not None:
-        return value
-    return _opt_int(_mapping(plan_input.get("participation"))
-                    .get("confirmed_people"))
-
-
-def _known_bots(plan_input: Mapping) -> int | None:
-    roster = _mapping(plan_input.get("roster"))
-    value = _opt_int(roster.get("known_bots"))
-    if value is not None:
-        return value
-    value = _opt_int(_mapping(plan_input.get("participation")).get("known_bots"))
-    return value
-
-
-def _voter_upper_bound(plan_input: Mapping) -> int | None:
-    roster = _mapping(plan_input.get("roster"))
-    value = _opt_int(roster.get("voter_upper_bound"))
-    if value is not None:
-        return value
-    eligible = _eligible(plan_input)
-    if eligible is None:
-        return None
-    known = _known_bots(plan_input)
-    return max(0, eligible - (known or 0))
-
-
-def _initiator_is_owner(plan_input: Mapping) -> bool:
-    action = _mapping(plan_input.get("action"))
-    for source in (action, _mapping(action.get("initiator")),
-                   _mapping(plan_input.get("participation")),
-                   _mapping(plan_input.get("roster"))):
-        value = _opt_bool(source.get("initiator_is_owner"))
-        if value is not None:
-            return value
-    return False
-
-
-def _plan_settings() -> SmallChatSettings:
-    return SmallChatSettings(
-        microgroup_max_participants=_hot_int(
-            "shop.votes.small_chat.microgroup_max_participants", 3, 0,
-            (1 << 63) - 1),
-        microgroup_owner_confirmation=_hot_bool(
-            "shop.votes.microgroup_owner_confirmation", True),
-        owner_direct_when_unreachable=_hot_bool(
-            "shop.votes.small_chat.owner_direct_when_unreachable", True),
-    )
-
-
 def _finite_impact_total(effect: Mapping) -> int | None:
     """Accumulated finite impact from the server effect document.
 
@@ -1125,26 +1028,23 @@ def _conflict_issues(
     return issues
 
 
-# ── decision mode (small-chat rules, §2.3) ─────────────────────────────────
+# ── decision mode (единое правило, без размера чата) ───────────────────────
 def resolve_decision_mode(
     plan_input: Mapping[str, Any],
     *,
-    required: int | None,
-    voter_upper_bound: int | None,
-    participant_count: int | None,
-    settings: SmallChatSettings | None = None,
+    required: int | None = None,
+    voter_upper_bound: int | None = None,
+    participant_count: int | None = None,
+    settings: Any = None,
 ) -> str:
-    settings = settings or _plan_settings()
-    if (settings.microgroup_owner_confirmation
-            and participant_count is not None
-            and participant_count <= settings.microgroup_max_participants):
-        return DECISION_MICROGROUP
-    if required is not None and voter_upper_bound is not None \
-            and voter_upper_bound < required:
-        if settings.owner_direct_when_unreachable \
-                and _initiator_is_owner(plan_input):
-            return DECISION_OWNER_DIRECT
-        return DECISION_UNPUBLISHABLE
+    """Новые голосования всегда решаются обычным опросом.
+
+    Размер чата, число участников, явка и достижимость кворума больше не
+    выбирают другой маршрут: нет микрочат-подтверждения владельца, прямого
+    исполнения владельцем и «непубликуемого» исхода. Единственное правило —
+    строгое большинство действительных голосов после таймера. Параметры
+    сохранены в подписи для обратной совместимости вызовов и игнорируются.
+    """
     return DECISION_POLL
 
 
@@ -1156,10 +1056,8 @@ class VotePolicyValidator:
         self,
         *,
         bounds: Mapping[str, ClassBounds] | None = None,
-        small_chat: SmallChatSettings | None = None,
     ):
         self._bounds_override = bounds
-        self._small_chat_override = small_chat
 
     def validate(
         self,
@@ -1169,7 +1067,7 @@ class VotePolicyValidator:
         decision_mode: str | None = None,
         resolved_effect: Mapping[str, Any] | None = None,
         now: int | None = None,
-        small_chat: SmallChatSettings | None = None,
+        small_chat: Any = None,
     ) -> PolicyValidation:
         if not isinstance(plan_input, Mapping):
             return PolicyValidation(
@@ -1199,104 +1097,24 @@ class VotePolicyValidator:
         if consequence is None:
             return PolicyValidation(
                 plan=None, issues=tuple(issues),
-                decision_mode=decision_mode or "")
-        class_bounds = bounds[consequence.key]
-
-        eligible = _eligible(plan_input)
-        voter_upper_bound = _voter_upper_bound(plan_input)
-        confirmed = _confirmed_people(plan_input)
-        participant_count = _participant_count(plan_input)
-        required = required_quorum(class_bounds, eligible)
-        settings = (small_chat or self._small_chat_override
-                    or _plan_settings())
-        expected_mode = resolve_decision_mode(
-            plan_input, required=required,
-            voter_upper_bound=voter_upper_bound,
-            participant_count=participant_count, settings=settings)
-        mode = decision_mode or expected_mode
-        if mode not in DECISION_MODES:
+                decision_mode=DECISION_POLL)
+        mode = DECISION_POLL
+        if decision_mode is not None and decision_mode not in DECISION_MODES:
             issues.append(_issue(REASON_SMALL_CHAT_MODE_INVALID,
                                  "decision_mode"))
-            mode = expected_mode
 
-        # ── electorate / quorum / roster gate ─────────────────────────────
-        if mode == DECISION_POLL:
-            if eligible is None:
-                if consequence.key == CLASS_LIGHT:
-                    if plan.quorum < class_bounds.floor:
-                        issues.append(_issue(
-                            REASON_QUORUM_BELOW_REQUIRED,
-                            f"required={class_bounds.floor} "
-                            f"proposed={plan.quorum}"))
-                    elif plan.quorum > class_bounds.floor:
-                        issues.append(_issue(REASON_ELECTORATE_UNVERIFIED,
-                                             "eligible unknown"))
-                else:
-                    issues.append(_issue(REASON_ELECTORATE_UNVERIFIED,
-                                         "eligible unknown"))
-            else:
-                if required is not None and plan.quorum < required:
-                    issues.append(_issue(
-                        REASON_QUORUM_BELOW_REQUIRED,
-                        f"required={required} proposed={plan.quorum}"))
-                if (voter_upper_bound is not None
-                        and required is not None
-                        and required > voter_upper_bound):
-                    issues.append(_issue(REASON_QUORUM_UNREACHABLE,
-                                         f"required={required} "
-                                         f"upper={voter_upper_bound}"))
-                elif (voter_upper_bound is not None
-                      and plan.quorum > voter_upper_bound):
-                    issues.append(_issue(REASON_QUORUM_UNREACHABLE,
-                                         f"upper={voter_upper_bound}"))
-                if (consequence.key in (CLASS_SERIOUS, CLASS_SEVERE)
-                        and required is not None
-                        and voter_upper_bound is not None
-                        and required <= voter_upper_bound):
-                    gate = min(class_bounds.min_confirmed_people,
-                               voter_upper_bound)
-                    if confirmed is None or confirmed < gate:
-                        issues.append(_issue(REASON_ELECTORATE_UNVERIFIED,
-                                             f"confirmed>={gate}"))
-        elif mode == DECISION_OWNER_DIRECT:
-            if eligible is None or voter_upper_bound is None:
-                issues.append(_issue(REASON_ELECTORATE_UNVERIFIED,
-                                     "owner_direct electorate"))
-            if not _initiator_is_owner(plan_input) \
-                    or not settings.owner_direct_when_unreachable:
-                issues.append(_issue(REASON_SMALL_CHAT_MODE_INVALID,
-                                     "owner_direct"))
-        elif mode == DECISION_MICROGROUP:
-            if participant_count is None:
-                issues.append(_issue(REASON_SMALL_CHAT_MODE_INVALID,
-                                     "microgroup participant_count"))
-        else:  # unpublishable
-            issues.append(_issue(REASON_UNPUBLISHABLE, "ordinary initiator"))
-
-        if decision_mode and decision_mode != expected_mode:
-            # A caller (not the model) may only choose the server-derived mode.
-            if decision_mode != DECISION_UNPUBLISHABLE:
-                issues.append(_issue(REASON_SMALL_CHAT_MODE_INVALID,
-                                     "decision_mode"))
-        if expected_mode == DECISION_MICROGROUP \
-                and mode != DECISION_MICROGROUP:
-            issues.append(_issue(REASON_SMALL_CHAT_MODE_INVALID,
-                                 "microgroup required"))
-        if expected_mode == DECISION_OWNER_DIRECT \
-                and mode not in (DECISION_OWNER_DIRECT,
-                                 DECISION_UNPUBLISHABLE):
-            issues.append(_issue(REASON_QUORUM_UNREACHABLE,
-                                 "owner_direct required"))
-
-        # ── class bounds / threshold / duration ───────────────────────────
+        # ── single deterministic rule ─────────────────────────────────────
+        # No size/electorate/quorum/class threshold gating for a new vote.
+        # Target admissibility, bot authority, effect integrity and conflicts
+        # below remain mandatory.
         min_poll, max_poll = _poll_limits()
         poll = plan.poll_duration_seconds
-        if poll < max(min_poll, class_bounds.poll_min):
+        if poll < min_poll:
             issues.append(_issue(REASON_POLL_TOO_SHORT, "poll"))
-        elif poll > min(max_poll, class_bounds.poll_max):
+        elif poll > max_poll:
             issues.append(_issue(REASON_POLL_TOO_LONG, "poll"))
 
-        if plan.minimum_open_seconds < class_bounds.min_open:
+        if plan.minimum_open_seconds < 0:
             issues.append(_issue(REASON_MIN_OPEN_BELOW_CLASS, "min_open"))
         if plan.minimum_open_seconds > poll:
             issues.append(_issue(REASON_MIN_OPEN_EXCEEDS_POLL, "min_open"))
@@ -1313,23 +1131,13 @@ class VotePolicyValidator:
                 or threshold.numerator > threshold.denominator
                 or threshold.comparison not in COMPARISONS):
             issues.append(_issue(REASON_THRESHOLD_INVALID, "approval"))
-        else:
-            if threshold_weaker_than_class(threshold, class_bounds):
-                issues.append(_issue(REASON_APPROVAL_WEAKER, "approval"))
-            if (threshold.comparison == COMPARISON_STRICTLY_GREATER
-                    and threshold.numerator == threshold.denominator):
-                issues.append(_issue(REASON_THRESHOLD_UNSATISFIABLE,
-                                     "approval"))
+        elif (threshold.comparison == COMPARISON_STRICTLY_GREATER
+              and threshold.numerator == threshold.denominator):
+            issues.append(_issue(REASON_THRESHOLD_UNSATISFIABLE,
+                                 "approval"))
 
-        needs_validity = (class_bounds.validity_required
-                          or plan.urgency == "high")
         if plan.proposal_validity_seconds < 0:
             issues.append(_issue(REASON_PARAMETERS_CONTRADICT, "validity"))
-        elif needs_validity and plan.proposal_validity_seconds <= 0:
-            issues.append(_issue(REASON_VALIDITY_MISSING, "validity"))
-        elif (plan.proposal_validity_seconds > 0
-              and plan.proposal_validity_seconds < poll):
-            issues.append(_issue(REASON_VALIDITY_SHORT, "validity"))
 
         if not str(plan.rationale or "").strip():
             issues.append(_issue(REASON_RATIONALE_MISSING, "rationale"))
@@ -1350,8 +1158,7 @@ class VotePolicyValidator:
             if missing_rights:
                 issues.append(_issue(REASON_BOT_RIGHTS_MISSING,
                                      ",".join(missing_rights)))
-            if (mode == DECISION_POLL
-                    and bot_rights.get("can_send_polls") is not True):
+            if bot_rights.get("can_send_polls") is not True:
                 issues.append(_issue(REASON_BOT_RIGHTS_MISSING,
                                      "can_send_polls"))
             if (plan.pin_important
@@ -1375,7 +1182,7 @@ class VotePolicyValidator:
             issues=tuple(deduped),
             decision_mode=mode,
             class_key=consequence.key,
-            required_quorum=required,
+            required_quorum=0,
         )
 
 
@@ -1479,7 +1286,7 @@ __all__ = [
     "REASON_UNPUBLISHABLE", "REASON_VALIDITY_MISSING",
     "REASON_VALIDITY_SHORT",
     "SCHEMA_PLAN", "SCHEMA_PLAN_INPUT", "SCHEMA_POLICY",
-    "SmallChatSettings", "URGENCY_VALUES",
+    "URGENCY_VALUES",
     "VotePlan", "VotePolicyValidator",
     "class_defaults", "classify_consequence", "consequence_for_input",
     "default_class_bounds",
