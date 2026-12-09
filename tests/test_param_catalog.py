@@ -396,6 +396,8 @@ class TestCompleteness:
             assert spec.pg_key.count(".") >= 1
             assert (spec.pg_key.startswith(spec.category + ".")
                     or spec.pg_key.startswith(NS_EXCEPTIONS)
+                    or spec.pg_key.startswith(
+                        "shop.moderation.actions.")
                     or spec.pg_key in NS_KEY_EXCEPTIONS)
 
     def test_titles_and_types(self):
@@ -833,8 +835,10 @@ class TestGroups8424:
         # §47 hotfix: the 13 dead shop.votes.notify.* specs are removed.
         # 2026-12-09: the owner-selected notification mode is removed with the
         # mass-mention mechanism (limits back to 357).
+        # 2026-12-10: +5 moderation keys (9 free_upto_seconds added, 4
+        # permanent_ban action specs removed) -> limits 362.
         assert counts == {"prompts": 29, "models": 78, "keys": 40,
-                          "limits": 357, "flags": 111, "reactions": 39,
+                          "limits": 362, "flags": 111, "reactions": 39,
                           "content": 5, "memory": 68, "temporal": 2}
         assert {g.category for g in GROUPS} >= set(CATEGORIES)
 

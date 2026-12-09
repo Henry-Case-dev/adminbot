@@ -1290,6 +1290,10 @@ class ShopVoteLifecycle:
         await self._cleanup_poll(vote)
         order = _order_of(self._orders, vote.order_id)
         if order is not None:
+            release = getattr(self._orders.store,
+                              "release_moderation_reservation", None)
+            if vote.kind == KIND_MODERATION and callable(release):
+                release(order.order_id)
             # T14.13/§4.3: an undecidable outcome is a system failure, not a
             # lost vote.  It goes to the refund-attention lane (no automatic
             # double refund); the admin/reconciliation path owns the money.
@@ -1311,6 +1315,11 @@ class ShopVoteLifecycle:
             return
         self._store.record_event(vote.vote_id, "rejected", actor="system",
                                  detail=reason)
+        order = _order_of(self._orders, vote.order_id)
+        release = getattr(self._orders.store,
+                          "release_moderation_reservation", None)
+        if order is not None and callable(release):
+            release(order.order_id)
         await self._cleanup_poll(vote)
         owner_mode = (self._decision_mode(vote)
                       == DECISION_OWNER_CONFIRMATION)
@@ -1733,6 +1742,10 @@ class ShopVoteLifecycle:
             await self._cleanup_poll(vote)
             order = _order_of(self._orders, vote.order_id)
             if order is not None:
+                release = getattr(self._orders.store,
+                                  "release_moderation_reservation", None)
+                if vote.kind == KIND_MODERATION and callable(release):
+                    release(order.order_id)
                 self._refund(
                     order,
                     scenario=RefundScenario.MODERATION_TARGET_UNAVAILABLE,
@@ -2048,6 +2061,20 @@ class ShopVoteLifecycle:
             return False
         self._store.record_event(vote.vote_id, "executed", actor="system",
                                  detail=outcome.ref)
+        # Settle the already-paid moderation contribution against the existing
+        # claim registry only after the proven external effect. This is the
+        # same delivery transaction contract as every other moderation effect;
+        # no second executor or price path is introduced.
+        order = _order_of(self._orders, vote.order_id)
+        if order is not None:
+            try:
+                self._settle_moderation_commerce(vote, order)
+            except Exception:      # noqa: BLE001 — effect already applied
+                logger.warning("[shop-vote] moderation settlement failed | "
+                               "vote=%s", vote.vote_id, exc_info=True)
+                self._store.record_event(
+                    vote.vote_id, "settlement_deferred", actor="system",
+                    detail="claim_store_unavailable")
         logger.info("[shop-vote] moderation executed | vote=%s | ref=%s",
                     vote.vote_id, outcome.ref)
         # Delivery is the actual action, not the poll publication.
@@ -2259,6 +2286,10 @@ class ShopVoteLifecycle:
         await self._cleanup_poll(vote)
         order = _order_of(self._orders, vote.order_id)
         if order is not None:
+            release = getattr(self._orders.store,
+                              "release_moderation_reservation", None)
+            if vote.kind == KIND_MODERATION and callable(release):
+                release(order.order_id)
             self._refund(
                 order, scenario=RefundScenario.PROPOSAL_EXPIRED,
                 reason="proposal_expired",
@@ -2294,6 +2325,10 @@ class ShopVoteLifecycle:
             if vote.kind == KIND_MODERATION
             else RefundScenario.ACTIVATION_FAILED)
         if vote.kind == KIND_MODERATION:
+            release = getattr(self._orders.store,
+                              "release_moderation_reservation", None)
+            if callable(release):
+                release(order.order_id)
             self._refund(order, scenario=scenario,
                          reason=f"execution_{reason}", attention=attention,
                          reason_override=refund_reason_override)
@@ -2354,6 +2389,11 @@ class ShopVoteLifecycle:
         order = _order_of(self._orders, vote.order_id)
         if order is None:
             return CancelResult(True)
+        if vote.kind == KIND_MODERATION:
+            release = getattr(self._orders.store,
+                              "release_moderation_reservation", None)
+            if callable(release):
+                release(order.order_id)
         if admin:
             # Emergency stop: неизвестный исход → ручная сверка, не
             # автоматический refund за возможно оказанную услугу.
@@ -2731,6 +2771,10 @@ class ShopVoteLifecycle:
                     RefundScenario.SYSTEM_DELIVERY_FAILURE
                     if attention or vote.state == VOTE_FAILED
                     else RefundScenario.MODERATION_VOTE_NOT_PASSED)
+                release = getattr(self._orders.store,
+                                  "release_moderation_reservation", None)
+                if callable(release):
+                    release(order.order_id)
                 self._refund(order, scenario=scenario,
                              reason=f"reconciled_{vote.state}",
                              attention=attention)
@@ -4049,6 +4093,10 @@ class ShopVoteLifecycle:
                                      actor="system")
             order = _order_of(self._orders, vote.order_id)
             if order is not None:
+                release = getattr(self._orders.store,
+                                  "release_moderation_reservation", None)
+                if vote.kind == KIND_MODERATION and callable(release):
+                    release(order.order_id)
                 self._refund(order,
                              scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
                              reason="publish_unconfirmed", attention=True)
@@ -4275,6 +4323,9 @@ class ShopVoteLifecycle:
                     expected_state=c.state.value, new_state="released",
                     release_reason="authorized_reverse", now=moment)
                 displaced = store.get(c.holder_order_id)
+                release = getattr(store, "release_moderation_reservation", None)
+                if callable(release):
+                    release(c.holder_order_id)
                 if (displaced is not None and displaced.payment is not None
                         and displaced.financial_state is FinancialState.STARS_PAID):
                     self._record_pending(displaced, "superseded_by_bid",

@@ -2400,7 +2400,8 @@ async def _handle_intake_confirm(callback, service, user_id: int,
                                     "Звёзды не списаны.", alert=True)
             return
         if (outcome.status == INTAKE_UNAVAILABLE
-                and outcome.reason == "preview_changed"):
+                and outcome.reason in ("preview_changed", "price_changed",
+                                       "offer_changed")):
             # The user confirmed an outdated card: show the current server
             # preview instead of charging, and require a fresh confirmation.
             fresh = await intake.refresh_preview(

@@ -33,6 +33,10 @@ class PricingMode(str, Enum):
     FREE = "free"
     FIXED = "fixed"
     TIERS = "tiers"
+    #: Moderation long-action rules (owner 2026-12-10 §6).  They are valid only
+    #: on an action row; a product-level mode using them is invalid.
+    FREE_UPTO = "free_upto"
+    DISABLED = "disabled"
 
 
 class ConfigSource(str, Enum):

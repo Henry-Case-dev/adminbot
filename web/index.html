@@ -18562,6 +18562,10 @@
 
                     <div v-if="shopAdminDraft.pricingMode === 'tiers'"
                          data-shop-admin-tiers>
+                      <div v-if="shopAdminDraft.key === 'moderation'"
+                           class="shop-editor-help">
+                        Тарифы. Общие цены для длительных действий.
+                      </div>
                       <div class="shop-tier-table" role="table" aria-label="Тарифы">
                         <div class="shop-tier-row shop-tier-row--head" role="row">
                           <div class="shop-tier-cell shop-tier-cell--name" role="columnheader">Название</div>
@@ -18670,43 +18674,155 @@
                     </div>
 
                     <div class="shop-editor-grid"
-                         v-if="shopAdminDraft.key === 'moderation'
-                               && (shopAdminDraft.fixedActions || []).length"
-                         data-shop-admin-fixed-actions>
-                      <div class="shop-editor-help">
-                        Разовые действия без срока: у каждого своя цена,
-                        бесплатное исполнение или наследование совместимой
-                        настройки. Тариф по сроку к ним не применяется.
+                         v-if="shopAdminDraft.key === 'moderation'"
+                         data-shop-admin-long-actions>
+                      <div v-if="shopAdminDraft.indefiniteConflict"
+                           class="shop-note shop-note--err"
+                           data-shop-admin-indefinite-conflict>
+                        Бессрочный бан временно недоступен для новых покупок:
+                        прежняя отдельная цена не совпадает с общим бессрочным
+                        тарифом. Проверьте сетку и подтвердите решение.
+                        <button type="button" class="btn-ghost text-xs"
+                                data-shop-admin-resolve-conflict
+                                @click="shopAdminResolveConflict()">
+                          Снять ограничение
+                        </button>
                       </div>
-                      <div v-for="a in shopAdminDraft.fixedActions"
-                           :key="'shop-fa-' + a.key"
+                      <div class="shop-editor-help">
+                        Длительные действия: одна общая сетка тарифов выше.
+                        Бесплатный срок — только ценовое условие; бессрочный
+                        срок в него не входит.
+                      </div>
+                      <div v-for="a in shopAdminDraft.longActions"
+                           :key="'shop-la-' + a.key"
                            class="shop-field"
-                           :data-shop-admin-action="a.key">
+                           :data-shop-admin-long-action="a.key">
                         <label class="shop-field__label">{{ a.title }}</label>
-                        <div class="flex gap-2 items-center">
-                          <select class="field"
-                                  :value="a.mode"
-                                  :data-shop-admin-action-mode="a.key"
-                                  @change="shopAdminSetActionMode(a.key, $event.target.value)">
-                            <option value="inherit">{{ a.inheritLabel }}</option>
-                            <option value="free">Бесплатно</option>
-                            <option value="fixed">Своя цена</option>
-                          </select>
-                          <input v-if="a.mode === 'fixed'"
-                                 class="field" type="number" min="0"
-                                 v-model="a.price_xtr"
-                                 :data-shop-admin-action-price="a.key"
-                                 @input="shopAdminTouchActionPrice(a.key)">
+                        <select class="field"
+                                :value="a.mode"
+                                :data-shop-admin-long-mode="a.key"
+                                @change="shopAdminSetLongActionMode(a.key, $event.target.value)">
+                          <option v-if="shopAdminDraft.chatId != null"
+                                  value="inherit">Как глобально</option>
+                          <option value="tiers">По тарифам</option>
+                          <option value="free_upto">Бесплатно до…</option>
+                          <option value="free">Бесплатно</option>
+                          <option value="disabled">Отключено</option>
+                        </select>
+                        <div v-if="a.inherited" class="shop-hint"
+                             :data-shop-admin-long-inherited="a.key">
+                          Сейчас действует глобальное правило:
+                          {{ a.effective_mode === 'tiers' ? 'По тарифам'
+                             : (a.effective_mode === 'free_upto' ? 'Бесплатно до…'
+                             : (a.effective_mode === 'free' ? 'Бесплатно' : 'Отключено')) }}
                         </div>
-                        <div v-if="a.needs_action_price && a.mode === 'inherit'"
-                             class="shop-hint" :data-shop-admin-action-warning="a.key">
-                          Сейчас совместимой цены нет: выберите цену или
-                          бесплатное исполнение.
+                        <div v-if="a.mode === 'free_upto'"
+                             class="shop-tier-duration"
+                             :data-shop-admin-free-upto="a.key">
+                          <input class="field" type="number" min="1"
+                                 step="1" inputmode="numeric"
+                                 aria-label="Бесплатный срок"
+                                 v-model="a.free_upto_value">
+                          <select class="field shop-tier-unit"
+                                  aria-label="Единица бесплатного срока"
+                                  v-model="a.free_upto_unit">
+                            <option value="minutes">мин</option>
+                            <option value="hours">ч</option>
+                            <option value="days">дн</option>
+                          </select>
                         </div>
                         <div v-if="shopAdminActionError(a.key)"
                              class="shop-field__error"
-                             :data-shop-admin-action-error="a.key">
+                             :data-shop-admin-long-error="a.key">
                           {{ shopAdminActionError(a.key) }}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="shop-editor-grid"
+                         v-if="shopAdminDraft.key === 'moderation'"
+                         data-shop-admin-one-shot-actions>
+                      <div class="shop-editor-help">
+                        Разовые действия: своя цена Stars, без срока.
+                        0 или пустая цена — бесплатно.
+                      </div>
+                      <div v-for="a in shopAdminDraft.oneShotActions"
+                           :key="'shop-os-' + a.key"
+                           class="shop-field"
+                           :data-shop-admin-one-shot="a.key">
+                        <label class="shop-field__label">{{ a.title }}</label>
+                        <div class="flex gap-2 items-center">
+                          <label class="shop-check">
+                            <input type="checkbox"
+                                   :checked="a.enabled !== false"
+                                   :data-shop-admin-one-shot-enabled="a.key"
+                                   @change="a.enabled = $event.target.checked; shopAdminTouchOneShot(a.key)">
+                            <span>Доступно</span>
+                          </label>
+                          <input class="field" type="number" min="0"
+                                 step="1" inputmode="numeric"
+                                 placeholder="Бесплатно"
+                                 v-model="a.price_xtr"
+                                 :data-shop-admin-one-shot-price="a.key"
+                                 @input="shopAdminTouchOneShot(a.key)">
+                          <span class="shop-tier-edit__unit" aria-hidden="true">★</span>
+                        </div>
+                        <div v-if="a.price_state === 'invalid'"
+                             class="shop-hint">
+                          Цена не настроена: задайте 0/пусто для бесплатного
+                          действия или положительную цену.
+                        </div>
+                        <div v-if="shopAdminActionError(a.key)"
+                             class="shop-field__error"
+                             :data-shop-admin-one-shot-error="a.key">
+                          {{ shopAdminActionError(a.key) }}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="shop-editor-grid"
+                         v-if="shopAdminDraft.key === 'moderation'"
+                         data-shop-admin-effective-preview>
+                      <div class="shop-editor-help">
+                        Предпросмотр эффективных цен выполняет сервер по
+                        действующим правилам.
+                      </div>
+                      <div class="flex gap-2 items-center flex-wrap">
+                        <select class="field"
+                                aria-label="Действие для предпросмотра"
+                                v-model="shopAdminDraft.previewActionKey"
+                                data-shop-admin-preview-action
+                                @change="shopAdminDraft.previewData = null">
+                          <option v-for="a in shopAdminDraft.longActions"
+                                  :key="'shop-pa-l-' + a.key"
+                                  :value="a.key">{{ a.title }} — срок</option>
+                          <option v-for="a in shopAdminDraft.oneShotActions"
+                                  :key="'shop-pa-o-' + a.key"
+                                  :value="a.key">{{ a.title }} — разово</option>
+                        </select>
+                        <button type="button" class="btn-ghost text-xs"
+                                data-shop-admin-preview-toggle
+                                @click="shopAdminTogglePreview()">
+                          {{ shopAdminDraft.previewOpen ? 'Скрыть цены' : 'Показать цены' }}
+                        </button>
+                      </div>
+                      <div v-if="shopAdminDraft.previewOpen"
+                           data-shop-admin-preview-body>
+                        <div v-if="shopAdminDraft.previewLoading"
+                             class="shop-hint">Считаем…</div>
+                        <div v-else-if="shopAdminDraft.previewError"
+                             class="shop-field__error">
+                          {{ shopAdminDraft.previewError }}
+                        </div>
+                        <div v-else-if="shopAdminDraft.previewData"
+                             class="shop-note shop-note--muted">
+                          <div v-for="t in (shopAdminDraft.previewData.shared_tiers || [])"
+                               :key="'shop-prev-' + t.tier_id"
+                               :data-shop-admin-preview-tier="t.tier_id">
+                            {{ t.name || t.label || 'Тариф' }} · {{ t.duration_seconds ? shopAdminDurationText(t.duration_seconds) : 'бессрочно' }} ·
+                            <strong v-if="t.available === false">недоступно</strong>
+                            <strong v-else>{{ t.effective_price_xtr === 0 ? 'Бесплатно' : (t.effective_price_xtr + ' ★') }}</strong>
+                          </div>
                         </div>
                       </div>
                     </div>

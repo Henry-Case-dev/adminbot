@@ -168,6 +168,20 @@ CREATE TABLE IF NOT EXISTS shop_refund_tx_bindings (
 )
 """
 
+#: Per-target pricing reservation for moderation accumulation. The native
+#: restriction is applied by the asynchronous executor; a concurrent second
+#: purchase must nevertheless see the first purchase's already-owned future
+#: term. The row is the durable per-target serialization point: one interval
+#: end per (chat,target), extended only by a later successful purchase.
+SHOP_MODERATION_RESERVATION_DDL = """
+CREATE TABLE IF NOT EXISTS shop_moderation_pricing_reservations (
+    resource_key TEXT PRIMARY KEY,
+    until INTEGER NOT NULL,
+    order_id TEXT,
+    updated_at TEXT NOT NULL
+)
+"""
+
 SHOP_INDEX_DDL: tuple[str, ...] = (
     # Один charge — один платёжный факт глобально и один confirmed refund.
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_orders_payment_charge "
@@ -201,6 +215,7 @@ SHOP_DDL: tuple[str, ...] = (
     SHOP_LEDGER_DDL,
     SHOP_IDEMPOTENCY_DDL,
     SHOP_REFUND_TX_DDL,
+    SHOP_MODERATION_RESERVATION_DDL,
 ) + SHOP_INDEX_DDL
 
 
@@ -1069,6 +1084,87 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
                 continue        # another writer advanced/closed it first
             released += 1
         return released
+
+    # --- moderation pricing reservations (accumulation serialization) ---
+    def moderation_reserved_until(self, resource_key: str, *,
+                                  now: int | None = None,
+                                  exclude_order_id: str | None = None
+                                  ) -> int | None:
+        moment = int(now if now is not None else time.time())
+        with self._lock:
+            if exclude_order_id:
+                row = self._conn.execute(
+                    "SELECT until FROM shop_moderation_pricing_reservations "
+                    "WHERE resource_key=? AND until > ? AND order_id<>?",
+                    (str(resource_key), moment,
+                     str(exclude_order_id))).fetchone()
+            else:
+                row = self._conn.execute(
+                    "SELECT until FROM shop_moderation_pricing_reservations "
+                    "WHERE resource_key=? AND until > ?",
+                    (str(resource_key), moment)).fetchone()
+        return int(row["until"]) if row is not None else None
+
+    def reserve_moderation_restriction(self, resource_key: str, until: int,
+                                       *, order_id: str = "",
+                                       now: int | None = None
+                                       ) -> tuple[bool, int]:
+        """Atomically reserve one per-target interval end.
+
+        ``False`` means another confirmed purchase already owns a live
+        reservation: the caller must re-present the offer instead of charging
+        a second free term from the same stale remaining value.
+        """
+        moment = int(now if now is not None else time.time())
+        with self._write():
+            self._conn.execute(
+                "DELETE FROM shop_moderation_pricing_reservations "
+                "WHERE resource_key=? AND until <= ?",
+                (str(resource_key), moment))
+            row = self._conn.execute(
+                "SELECT until, order_id FROM shop_moderation_pricing_reservations "
+                "WHERE resource_key=?", (str(resource_key),)).fetchone()
+            if row is not None:
+                if order_id and str(row["order_id"] or "") == str(order_id):
+                    return True, int(row["until"])
+                if int(row["until"]) < int(until):
+                    self._conn.execute(
+                        "UPDATE shop_moderation_pricing_reservations "
+                        "SET until=?, order_id=?, updated_at=? "
+                        "WHERE resource_key=?",
+                        (int(until), str(order_id or ""), str(moment),
+                         str(resource_key)))
+                    return True, int(until)
+                return False, int(row["until"])
+            self._conn.execute(
+                "INSERT INTO shop_moderation_pricing_reservations "
+                "(resource_key, until, order_id, updated_at) "
+                "VALUES (?, ?, ?, ?)",
+                (str(resource_key), int(until), str(order_id or ""),
+                 str(moment)))
+        return True, int(until)
+
+    def release_moderation_reservation(self, order_id: str, *,
+                                       resource_key: str | None = None) -> int:
+        """Delete reservation rows for one order.
+
+        ``resource_key`` scopes the delete to the exact resource this call
+        reserved: refused/incompatible checkouts can reuse an order id for a
+        different target, and the other target's legitimate reservation must
+        survive.
+        """
+        if resource_key is not None:
+            with self._write():
+                cur = self._conn.execute(
+                    "DELETE FROM shop_moderation_pricing_reservations "
+                    "WHERE order_id=? AND resource_key=?",
+                    (str(order_id), str(resource_key)))
+        else:
+            with self._write():
+                cur = self._conn.execute(
+                    "DELETE FROM shop_moderation_pricing_reservations "
+                    "WHERE order_id=?", (str(order_id),))
+        return int(cur.rowcount or 0)
 
     # --- ReplacementStore (v59, SHOP-AUCTION-01) ------------------------
     # Deliberately on the SAME connection/transaction as the claim and order

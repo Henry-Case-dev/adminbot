@@ -30,6 +30,7 @@ FSM:
 from __future__ import annotations
 
 import copy
+import logging
 import threading
 import uuid
 from dataclasses import dataclass, field, replace
@@ -47,6 +48,8 @@ from services.shop_catalog import (
     ShopCatalog,
     XTR_CURRENCY,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class OrderError(Exception):
@@ -699,6 +702,17 @@ class OrderService:
             raise OrderVersionConflict(order.order_id, expected_version,
                                        order.version)
 
+    def _release_pricing_reservation(self, order_id: str) -> None:
+        """A cancelled/expired order can never apply the term it reserved."""
+        release = getattr(self.store, "release_moderation_reservation", None)
+        if not callable(release):
+            return
+        try:
+            release(str(order_id))
+        except Exception:      # noqa: BLE001 — the durable transition is primary
+            logger.warning("[shop-orders] reservation release failed | "
+                           "order=%s", order_id, exc_info=True)
+
     def _commit(self, order: Order, target: OrderStatus, *, expected_version: int,
                 idempotency_key: str | None, reason: str | None,
                 now: datetime, changes: Mapping[str, object]) -> Order:
@@ -883,13 +897,15 @@ class OrderService:
                       idempotency_key: str | None = None) -> Order:
         order = self._get(order_id)
         if order.status is not OrderStatus.AWAITING_PAYMENT:
+            if order.status is OrderStatus.CANCELLED:
+                self._release_pricing_reservation(order.order_id)
             return order
         moment = self._now(now)
         if order.reservation_until is None or moment < order.reservation_until:
             return order
         key = idempotency_key or (
             f"expire:{order.order_id}:{order.reservation_until.isoformat()}")
-        return self._commit(
+        expired = self._commit(
             order, OrderStatus.CANCELLED,
             expected_version=order.version,
             idempotency_key=key,
@@ -900,6 +916,8 @@ class OrderService:
                 "failure_reason": "reservation_expired",
             },
         )
+        self._release_pricing_reservation(expired.order_id)
+        return expired
 
     # --- payment facts --------------------------------------------------
     def mark_paid(self, order_id: str, payment: PaymentRecord, *,
@@ -1282,8 +1300,10 @@ class OrderService:
         replayed = self._replayed(order, key=idempotency_key,
                                   target=OrderStatus.CANCELLED)
         if replayed is not None:
+            self._release_pricing_reservation(replayed.order_id)
             return replayed
         if order.status is OrderStatus.CANCELLED:
+            self._release_pricing_reservation(order.order_id)
             return order
         self._check_expected(order, expected_version)
         if order.has_payment_fact or order.financial_state in (
@@ -1298,7 +1318,7 @@ class OrderService:
         free_authorized = order.financial_state in (
             FinancialState.ZERO_PRICE, FinancialState.ADMIN_BYPASS)
         moment = self._now(now)
-        return self._commit(
+        cancelled = self._commit(
             order, OrderStatus.CANCELLED,
             expected_version=expected_version,
             idempotency_key=idempotency_key,
@@ -1313,6 +1333,8 @@ class OrderService:
                 "failure_reason": reason,
             },
         )
+        self._release_pricing_reservation(cancelled.order_id)
+        return cancelled
 
     # --- reads ----------------------------------------------------------
     def list_by_user(self, buyer_user_id: int, *,

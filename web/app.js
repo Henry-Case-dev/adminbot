@@ -6876,8 +6876,18 @@
       if (selected.enabled === false || selected.available === false) {
         return { state: 'invalid', price: null, label: 'Недоступно' };
       }
-      if (selected.free === true) {
+      if (selected.effective_free === true
+          || selected.effective_price_xtr === 0) {
         return { state: 'free', price: 0, label: 'Бесплатно' };
+      }
+      if (selected.effective_price_xtr != null
+          && selected.effective_price_xtr !== '') {
+        var effectivePrice = Number(selected.effective_price_xtr);
+        if (isFinite(effectivePrice) && effectivePrice > 0) {
+          return { state: 'paid', price: effectivePrice,
+                   label: effectivePrice + ' ★' };
+        }
+        return { state: 'invalid', price: null, label: 'Недоступно' };
       }
       var tierRaw = selected.price_xtr;
       if (tierRaw === '' || tierRaw == null) {
@@ -6935,6 +6945,13 @@
   function shopTierPriceText(tier, free, inherit) {
     if (inherit) return 'Наследует';
     if (free) return 'Бесплатно';
+    if (tier && tier.effective_price_xtr != null
+        && tier.effective_price_xtr !== '') {
+      var effective = Number(tier.effective_price_xtr);
+      if (isFinite(effective) && effective >= 0) {
+        return effective === 0 ? 'Бесплатно' : (effective + ' ★');
+      }
+    }
     var raw = tier && tier.price_xtr;
     if (raw === '' || raw == null) {
       if (tier && tier.price_label) return String(tier.price_label);
@@ -6955,7 +6972,8 @@
     var inherit = raw.inherit === true;
     // R7: inheritance is a technical source marker, not a user-facing value.
     // The effective payload still carries the real duration/price; show those.
-    var free = raw.free === true || raw.price_semantics === 'free'
+    var free = raw.effective_free === true || raw.free === true
+      || raw.price_semantics === 'free'
       || (raw.price_xtr !== '' && raw.price_xtr != null
           && Number(raw.price_xtr) === 0);
     var enabled = raw.enabled !== false;
@@ -6970,6 +6988,8 @@
       durationLabel: shopTierDurationText(raw),
       indefinite: raw.indefinite === true,
       price_xtr: raw.price_xtr,
+      effective_price_xtr: raw.effective_price_xtr,
+      effective_free: raw.effective_free === true,
       price_label: raw.price_label,
       free: free,
       inherit: inherit,
@@ -7025,6 +7045,89 @@
       .map(function (action) {
         return shopFixedActionView(action, chatId);
       });
+  }
+
+  function shopFreeUptoParts(seconds) {
+    var value = Number(seconds);
+    if (!isFinite(value) || value <= 0) {
+      return { value: '', unit: 'hours' };
+    }
+    if (value % 86400 === 0) return { value: value / 86400, unit: 'days' };
+    if (value % 3600 === 0) return { value: value / 3600, unit: 'hours' };
+    return { value: Math.round(value / 60), unit: 'minutes' };
+  }
+
+  function shopLongActionView(action, chatId) {
+    var raw = (action && typeof action === 'object') ? action : {};
+    var source = String(raw.pricing_source || '');
+    var inherited = chatId != null && source.indexOf('global_') === 0;
+    var effectiveMode = String(raw.mode || raw.pricing_mode || 'tiers');
+    if (['tiers', 'free_upto', 'free', 'disabled'].indexOf(effectiveMode) < 0) {
+      effectiveMode = 'tiers';
+    }
+    var mode = inherited ? 'inherit' : effectiveMode;
+    var parts = shopFreeUptoParts(raw.free_upto_seconds);
+    return {
+      key: String(raw.key || ''),
+      title: String(raw.title || raw.key || ''),
+      mode: mode,
+      effective_mode: effectiveMode,
+      server_mode: effectiveMode,
+      inherited: inherited,
+      pricing_source: source,
+      free_upto_value: parts.value,
+      free_upto_unit: parts.unit,
+      error: '',
+    };
+  }
+
+  function shopOneShotActionView(action, chatId) {
+    var raw = (action && typeof action === 'object') ? action : {};
+    var configured = raw.price_state === 'configured';
+    var source = String(raw.pricing_source || '');
+    var inherited = chatId != null && source === 'global_action';
+    return {
+      key: String(raw.key || ''),
+      title: String(raw.title || raw.key || ''),
+      enabled: raw.enabled !== false,
+      server_enabled: raw.enabled !== false,
+      server_price_xtr: configured && raw.price_xtr != null
+        ? raw.price_xtr : null,
+      price_xtr: configured && raw.price_xtr != null ? raw.price_xtr : '',
+      price_state: String(raw.price_state || ''),
+      needs_action_price: raw.needs_action_price === true,
+      inherited: inherited,
+      pricing_source: source,
+      error: '',
+    };
+  }
+
+  function shopLongActionsOf(product, chatId) {
+    if (!product || product.key !== 'moderation') return [];
+    var source = (product.moderation && Array.isArray(
+      product.moderation.long_actions))
+      ? product.moderation.long_actions
+      : (Array.isArray(product.actions) ? product.actions : []);
+    return source.filter(function (action) {
+      return action && (action.kind === 'duration'
+        || action.duration_policy === 'tiers');
+    }).map(function (action) {
+      return shopLongActionView(action, chatId);
+    });
+  }
+
+  function shopOneShotActionsOf(product, chatId) {
+    if (!product || product.key !== 'moderation') return [];
+    var source = (product.moderation && Array.isArray(
+      product.moderation.one_shot_actions))
+      ? product.moderation.one_shot_actions
+      : (Array.isArray(product.actions) ? product.actions : []);
+    return source.filter(function (action) {
+      return action && (action.kind === 'one_shot'
+        || action.duration_policy === 'fixed_only');
+    }).map(function (action) {
+      return shopOneShotActionView(action, chatId);
+    });
   }
 
   function shopTiersOf(product) {
@@ -34398,10 +34501,18 @@
       shopIntakeCtaLabel: function () {
         if (this.shopIntakeBusy) return 'Проверяем…';
         if (this.shopIntake && this.shopIntake.status === 'preview') {
-          var p = this.shopCheckoutProduct;
-          if (shopOwnerPrivilegeOf(this) || (p && this.shopIsFree(p))) {
-            return 'Подтвердить бесплатно';
+          var preview = this.shopIntake.preview || {};
+          // Server-owned labels: the same preview that states the actual
+          // price/authorization also states the confirm action. Never derive
+          // this from product-level JS price logic (action-level free would
+          // otherwise show "Бесплатно" with a paid CTA).
+          var buttons = preview.buttons || [];
+          for (var i = 0; i < buttons.length; i++) {
+            if (buttons[i] && buttons[i].id === 'confirm' && buttons[i].label) {
+              return buttons[i].label;
+            }
           }
+          if (preview.free === true) return 'Подтвердить бесплатно';
           return 'Подтвердить и оплатить';
         }
         return 'Продолжить';
@@ -35962,6 +36073,23 @@
               ? '' : Number(a.price_xtr),
           };
         });
+        var longActions = ((draft.longActions) || []).map(function (a) {
+          return {
+            key: String(a.key || ''),
+            mode: String(a.mode || 'tiers'),
+            free_upto_value: (a.free_upto_value === ''
+              || a.free_upto_value == null) ? '' : Number(a.free_upto_value),
+            free_upto_unit: a.free_upto_unit || 'hours',
+          };
+        });
+        var oneShotActions = ((draft.oneShotActions) || []).map(function (a) {
+          return {
+            key: String(a.key || ''),
+            enabled: a.enabled !== false,
+            price_xtr: (a.price_xtr === '' || a.price_xtr == null)
+              ? '' : Number(a.price_xtr),
+          };
+        });
         return JSON.stringify({
           chatId: draft.chatId == null ? null : String(draft.chatId),
           pricingMode: draft.pricingMode || '',
@@ -35969,6 +36097,9 @@
             ? '' : Number(draft.priceXtr),
           tiers: tiers,
           fixedActions: actions,
+          longActions: longActions,
+          oneShotActions: oneShotActions,
+          resolveIndefiniteConflict: !!draft.resolveIndefiniteConflict,
           enabled: draft.enabled !== false,
           pack_size: draft.pack_size === '' || draft.pack_size == null
             ? '' : Number(draft.pack_size),
@@ -35985,22 +36116,34 @@
           ? !!product.tiers_supported
           : Number(product.default_duration_seconds || 0) > 0;
         var supportsIndefinite = product.supports_indefinite === true;
+        if (product.key === 'moderation') {
+          tiersSupported = true;
+          supportsIndefinite = true;
+        }
         var tiers = [];
         // Use the same order rule as the card/checkout, not raw array order.
         // Map back to raw tiers so an empty name is not persisted as a
         // synthetic placeholder.
-        var tierSource = shopTiersOf(product).map(function (view) {
-          return (Array.isArray(product.tiers) ? product.tiers : [])[view._index];
+        var tierArray = (product.key === 'moderation'
+          && product.moderation
+          && Array.isArray(product.moderation.shared_tiers))
+          ? product.moderation.shared_tiers
+          : (Array.isArray(product.tiers) ? product.tiers : []);
+        var tierSource = shopTiersOf({ tiers: tierArray }).map(function (view) {
+          return tierArray[view._index];
         }).filter(function (tier) { return !!tier; });
         if (tiersSupported
             && (product.pricing_mode === 'tiers'
-                || product.has_tiers || product.tiers_raw_present)
+                || product.has_tiers || product.tiers_raw_present
+                || tierArray.length)
             && typeof this.shopAdminTierFromServer === 'function') {
           tiers = tierSource.map(this.shopAdminTierFromServer, this);
         }
         var storedMode = String(product.pricing_mode || '');
         var pricingMode;
-        if (tiersSupported && (storedMode === 'tiers'
+        if (product.key === 'moderation') {
+          pricingMode = 'tiers';
+        } else if (tiersSupported && (storedMode === 'tiers'
                                || (!storedMode
                                    && (product.has_tiers
                                        || product.tiers_raw_present)))) {
@@ -36009,6 +36152,8 @@
           pricingMode = 'fixed';
         }
         var fixedActions = shopFixedActionsOf(product, chatId);
+        var longActions = shopLongActionsOf(product, chatId);
+        var oneShotActions = shopOneShotActionsOf(product, chatId);
         var priceDraft = '';
         if (storedMode !== 'tiers') {
           if (storedMode === 'free') {
@@ -36069,7 +36214,7 @@
           // One meaningful commercial choice: a single price or a duration
           // grid. Inherit/free modes stay internal and are never re-exposed.
           pricingMode: pricingMode,
-          modeChoice: tiersSupported,
+          modeChoice: product.key !== 'moderation' && tiersSupported,
           minDuration: Number(product.min_duration_seconds || 0) || 0,
           maxDuration: (product.max_duration_seconds == null)
             ? null : Number(product.max_duration_seconds),
@@ -36079,6 +36224,17 @@
           inheritedFixed: inheritedFixed,
           tiers: tiers,
           fixedActions: fixedActions,
+          longActions: longActions,
+          oneShotActions: oneShotActions,
+          previewActionKey: (longActions[0] && longActions[0].key)
+            || (oneShotActions[0] && oneShotActions[0].key) || '',
+          previewOpen: false,
+          previewLoading: false,
+          previewData: null,
+          previewError: '',
+          indefiniteConflict: (product.moderation
+            && product.moderation.indefinite_conflict) || null,
+          resolveIndefiniteConflict: false,
           enabled: product.enabled !== false,
           pack_size: '',
           free_daily: '',
@@ -36296,6 +36452,7 @@
       shopAdminSetMode: function (mode) {
         var d = this.shopAdminDraft;
         if (!d) return;
+        if (d.key === 'moderation') return;   // four-mode action block owns it
         if (mode !== 'fixed' && mode !== 'tiers') return;
         if (mode === 'tiers' && !d.tiersSupported) return;
         d.pricingMode = mode;
@@ -36335,6 +36492,107 @@
         var d = this.shopAdminDraft;
         var rows = (d && d.fieldErrors && d.fieldErrors.actions) || {};
         return rows[key] || '';
+      },
+      shopAdminLongAction: function (key) {
+        var d = this.shopAdminDraft;
+        var rows = (d && d.longActions) || [];
+        for (var i = 0; i < rows.length; i++) {
+          if (rows[i].key === key) return rows[i];
+        }
+        return null;
+      },
+      shopAdminSetLongActionMode: function (key, mode) {
+        var row = this.shopAdminLongAction(key);
+        if (!row) return;
+        if (['tiers', 'free_upto', 'free', 'disabled', 'inherit']
+            .indexOf(mode) < 0) return;
+        row.mode = mode;
+        if (mode === 'free_upto'
+            && (row.free_upto_value === '' || row.free_upto_value == null)) {
+          row.free_upto_value = 1;
+          row.free_upto_unit = 'days';
+        }
+        var d = this.shopAdminDraft;
+        if (d) {
+          d.previewData = null;
+          d.fieldErrors = { price: '', tiers: {}, actions: {}, general: '' };
+        }
+      },
+      shopAdminFreeUptoSeconds: function (row) {
+        var value = Number(row && row.free_upto_value);
+        if (!isFinite(value) || value <= 0) return 0;
+        var unit = String((row && row.free_upto_unit) || 'hours');
+        var factor = unit === 'days' ? 86400
+          : (unit === 'minutes' ? 60 : 3600);
+        return Math.round(value * factor);
+      },
+      shopAdminOneShot: function (key) {
+        var d = this.shopAdminDraft;
+        var rows = (d && d.oneShotActions) || [];
+        for (var i = 0; i < rows.length; i++) {
+          if (rows[i].key === key) return rows[i];
+        }
+        return null;
+      },
+      shopAdminTouchOneShot: function (key) {
+        var row = this.shopAdminOneShot(key);
+        if (!row) return;
+        var d = this.shopAdminDraft;
+        if (d && d.fieldErrors && d.fieldErrors.actions) {
+          delete d.fieldErrors.actions[key];
+        }
+        if (d) d.previewData = null;
+      },
+      shopAdminResolveConflict: function () {
+        var d = this.shopAdminDraft;
+        if (!d) return;
+        d.resolveIndefiniteConflict = true;
+        d.indefiniteConflict = null;
+      },
+      shopAdminTogglePreview: async function () {
+        var d = this.shopAdminDraft;
+        if (!d) return;
+        d.previewOpen = !d.previewOpen;
+        if (d.previewOpen) await this.shopAdminLoadPreview();
+      },
+      shopAdminLoadPreview: async function () {
+        var d = this.shopAdminDraft;
+        if (!d || !d.previewActionKey) return;
+        var longAction = this.shopAdminLongAction(d.previewActionKey);
+        var oneShot = this.shopAdminOneShot(d.previewActionKey);
+        var entry = { action_key: d.previewActionKey };
+        if (longAction) {
+          entry.mode = longAction.mode;
+          if (longAction.mode === 'free_upto') {
+            entry.free_upto_seconds = this.shopAdminFreeUptoSeconds(
+              longAction);
+          }
+        } else if (oneShot) {
+          entry.price_xtr = (oneShot.price_xtr === '' || oneShot.price_xtr == null)
+            ? 0 : Math.round(Number(oneShot.price_xtr));
+          entry.enabled = oneShot.enabled !== false;
+        }
+        entry.tiers = this.shopAdminCanonicalTiers(d);
+        d.previewLoading = true;
+        d.previewError = '';
+        try {
+          var result = await this.api(
+            '/api/shop/admin/moderation/effective-preview', {
+              method: 'POST',
+              body: JSON.stringify(entry),
+              chatId: d.chatId,
+              timeoutMs: 15000,
+            });
+          if (this.shopAdminDraft !== d) return;
+          d.previewData = result || null;
+        } catch (e) {
+          if (this.shopAdminDraft !== d) return;
+          d.previewData = null;
+          d.previewError = (e && e.message) ? String(e.message)
+            : 'Не удалось рассчитать цены.';
+        } finally {
+          if (this.shopAdminDraft === d) d.previewLoading = false;
+        }
       },
       shopAdminAddTier: function () {
         var d = this.shopAdminDraft;
@@ -36493,6 +36751,35 @@
             }
           }
         }
+        var longs = d.longActions || [];
+        for (var li = 0; li < longs.length; li++) {
+          var longAction = longs[li];
+          if (longAction.mode === 'free_upto') {
+            var freeValue = Number(longAction.free_upto_value);
+            if (!isFinite(freeValue) || freeValue <= 0) {
+              issues.actions[longAction.key] =
+                'Укажите бесплатный срок больше нуля.';
+            }
+          }
+        }
+        var oneShots = d.oneShotActions || [];
+        for (var oi = 0; oi < oneShots.length; oi++) {
+          var one = oneShots[oi];
+          if (one.needs_action_price
+              && (one.price_xtr === '' || one.price_xtr == null)) {
+            issues.actions[one.key] =
+              'Цена не настроена: введите 0 для бесплатного действия или '
+              + 'положительную цену.';
+            continue;
+          }
+          if (one.price_xtr !== '' && one.price_xtr != null) {
+            var onePrice = Number(one.price_xtr);
+            if (!isFinite(onePrice) || onePrice < 0
+                || Math.round(onePrice) !== onePrice) {
+              issues.actions[one.key] = 'Цена — целое число ≥ 0.';
+            }
+          }
+        }
         if (d.key === 'image_generation') {
           var pack = Number(d.pack_size);
           var free = Number(d.free_daily);
@@ -36555,6 +36842,67 @@
           mode: 'set',
           enabled: d.enabled !== false,
         };
+        if (d.key === 'moderation') {
+          body.pricing = {
+            mode: 'tiers',
+            tiers: this.shopAdminCanonicalTiers(d),
+          };
+          var actionPricing = {};
+          var longs = d.longActions || [];
+          for (var li = 0; li < longs.length; li++) {
+            var longAction = longs[li];
+            if (longAction.inherited && longAction.mode === 'inherit') {
+              // Unchanged global rule stays inherited; do not freeze it into
+              // every chat on an unrelated save.
+              continue;
+            }
+            var longMode = String(longAction.mode || 'tiers');
+            if (longMode === 'inherit') {
+              actionPricing[longAction.key] = { mode: 'inherit' };
+              continue;
+            }
+            var entry = { mode: longMode };
+            if (longMode === 'free_upto') {
+              entry.free_upto_seconds = Math.round(
+                this.shopAdminFreeUptoSeconds(longAction));
+            }
+            actionPricing[longAction.key] = entry;
+          }
+          var oneShots = d.oneShotActions || [];
+          for (var oi = 0; oi < oneShots.length; oi++) {
+            var one = oneShots[oi];
+            if (one.needs_action_price
+                && (one.price_xtr === '' || one.price_xtr == null)) {
+              // A missing/invalid price is not an explicit free 0. The row
+              // stays unconfigured until the owner enters a value (0 explicit).
+              continue;
+            }
+            var onePrice = (one.price_xtr === '' || one.price_xtr == null)
+              ? 0 : Math.round(Number(one.price_xtr));
+            if (one.inherited
+                && onePrice === one.server_price_xtr
+                && (one.enabled !== false) === (one.server_enabled !== false)) {
+              // Unchanged inherited global one-shot stays inherited; do not
+              // freeze a global value into a local override on an unrelated
+              // save.
+              continue;
+            }
+            actionPricing[one.key] = {
+              enabled: one.enabled !== false,
+              price_xtr: onePrice,
+            };
+          }
+          body.action_pricing = actionPricing;
+          if (d.resolveIndefiniteConflict) {
+            body.resolve_indefinite_conflict = true;
+          }
+          if (d.chatId != null && d.expectedUpdatedAt) {
+            body.expected_updated_at = d.expectedUpdatedAt;
+          } else if (d.chatId == null && d.expectedConfigRevision) {
+            body.expected_config_revision = d.expectedConfigRevision;
+          }
+          return body;
+        }
         if (d.pricingMode === 'tiers') {
           body.pricing = { mode: 'tiers',
                            tiers: this.shopAdminCanonicalTiers(d) };

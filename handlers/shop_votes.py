@@ -36,6 +36,12 @@ shop_votes_router = Router(name="shop_votes")
 _intake = None
 _lifecycle = None
 
+#: Reasons that mean the confirmed card no longer matches live commercial
+#: state. The buyer must see the actual offer again, never a stale charge/free
+#: run. Kept as the shared transport vocabulary of ``IntakeOutcome.reason``.
+_MATERIAL_CHANGE_REASONS = frozenset(
+    {"price_changed", "offer_changed", "preview_changed"})
+
 #: Выбор товара — это ярлык витрины, а не классификатор намерения.
 _PRODUCT_ALIASES: dict[str, str] = {
     "moderation": "moderation",
@@ -94,13 +100,15 @@ def _reply_target(message: types.Message) -> moderation.ReplyTarget | None:
 
 
 def _preview_keyboard(session_id: str, *, fingerprint: str = "",
-                      owner_free: bool = False):
+                      free: bool = False):
     # A new order is always a single-rule poll: the retired owner-confirmation
     # label must never be rendered, including for a stored pre-deploy preview.
+    # The confirm label states the actual charge for this buyer: any real
+    # zero-price offer is confirmed for free, not "paid".
     confirm = f"shopmod:ok:{session_id}"
     if fingerprint:
         confirm = f"{confirm}:{fingerprint}"
-    confirm_label = ("Подтвердить бесплатно" if owner_free
+    confirm_label = ("Подтвердить бесплатно" if free
                      else "Подтвердить и оплатить")
     return types.InlineKeyboardMarkup(inline_keyboard=[[
         types.InlineKeyboardButton(
@@ -146,14 +154,22 @@ async def handle_shop_command(message: types.Message,
 
 async def _send_outcome(message: types.Message, outcome) -> None:
     if outcome.status == STATUS_PREVIEW:
+        preview = outcome.preview or {}
+        if "free" in preview:
+            is_free = bool(preview.get("free"))
+        else:
+            # A card stored before the price-truth fix may not carry ``free``;
+            # a stored zero price is still a free confirmation.
+            try:
+                is_free = int(preview.get("price_xtr") or 0) <= 0
+            except (TypeError, ValueError):
+                is_free = False
         await message.reply(
             outcome.text,
             reply_markup=_preview_keyboard(
                 outcome.session_id,
-                fingerprint=str((outcome.preview or {}).get("fingerprint")
-                                or ""),
-                owner_free=bool((outcome.preview or {}).get(
-                    "owner_privilege"))))
+                fingerprint=str(preview.get("fingerprint") or ""),
+                free=is_free))
         return
     if outcome.status == STATUS_CLARIFICATION:
         sent = await message.reply(outcome.question or outcome.text)
@@ -248,6 +264,18 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
         outcome = await intake.confirm(
             user_id=int(actor.id), chat_id=chat_id, session_id=target_id,
             expected_fingerprint=fingerprint)
+        if (outcome.status == STATUS_UNAVAILABLE
+                and outcome.reason in _MATERIAL_CHANGE_REASONS):
+            # The clicked card no longer matches the server offer. Do not
+            # confirm/charge it: show the actual current offer with a fresh
+            # fingerprint and require a new confirmation.
+            fresh = await intake.refresh_preview(
+                user_id=int(actor.id), chat_id=chat_id, session_id=target_id)
+            await _strip_buttons(callback)
+            await _send_outcome(callback.message, fresh)
+            await callback.answer(outcome.text[:180] or "Условия изменились.",
+                                  show_alert=True)
+            return
         await callback.answer(outcome.text[:180] or "Обрабатываю.")
         if outcome.status in (STATUS_PURCHASED, STATUS_UNAVAILABLE,
                               STATUS_EXPIRED, STATUS_NOT_OWNER):

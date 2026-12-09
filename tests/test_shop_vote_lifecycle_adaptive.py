@@ -24,7 +24,10 @@ from services import shop_vote_policy as policy
 from services import shop_votes as votes
 from services.shop_moderation_intake import ShopModerationIntake
 from services.shop_orders import FinancialState, OrderStatus
-from services.shop_catalog import ProductKey
+from services.shop_catalog import (
+    ProductKey,
+    moderation_pricing_resource_key,
+)
 from tests.support import vote_simulation as sim
 
 
@@ -557,6 +560,13 @@ async def test_v60_expired_validity_fails_before_any_effect(tmp_path):
                                  min_open=2, validity=10, quorum=2)
         order, vote = await _publish_v60(
             stack, document, duration=60, price=75)
+        reservation_key = moderation_pricing_resource_key(
+            sim.DEFAULT_CHAT, sim.DEFAULT_TARGET)
+        stack.shop_store.reserve_moderation_restriction(
+            reservation_key, int(stack.clock["now"]) + 3600,
+            order_id=order.order_id, now=int(stack.clock["now"]))
+        assert stack.shop_store.moderation_reserved_until(
+            reservation_key, now=int(stack.clock["now"])) is not None
         await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
         await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
         stack.advance(11)       # validity elapsed before finalization
@@ -564,6 +574,8 @@ async def test_v60_expired_validity_fails_before_any_effect(tmp_path):
         fresh = stack.vote_store.get(vote.vote_id)
         assert fresh.state == votes.VOTE_FAILED
         assert fresh.failure_reason == "proposal_expired"
+        assert stack.shop_store.moderation_reserved_until(
+            reservation_key, now=int(stack.clock["now"])) is None
         assert stack.session.restricted == []
         outbox = stack.shop_store.outbox_entries()
         assert outbox and outbox[0].requires_refund is True
@@ -1218,6 +1230,13 @@ async def test_v60_native_total_mismatch_is_failed_with_attention(tmp_path):
                                  min_open=2, validity=60, quorum=2)
         order, vote = await _publish_v60(
             stack, document, price=75)
+        reservation_key = moderation_pricing_resource_key(
+            sim.DEFAULT_CHAT, sim.DEFAULT_TARGET)
+        stack.shop_store.reserve_moderation_restriction(
+            reservation_key, int(stack.clock["now"]) + 3600,
+            order_id=order.order_id, now=int(stack.clock["now"]))
+        assert stack.shop_store.moderation_reserved_until(
+            reservation_key, now=int(stack.clock["now"])) is not None
         await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
         await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
         # Telegram knows one more ballot than the durable event stream (lost
@@ -1232,6 +1251,8 @@ async def test_v60_native_total_mismatch_is_failed_with_attention(tmp_path):
         assert fresh.result["native_total"] == 3
         assert fresh.result["recorded"] == 2
         assert stack.session.restricted == []
+        assert stack.shop_store.moderation_reserved_until(
+            reservation_key, now=int(stack.clock["now"])) is None
         entries = stack.shop_store.entries_for_order(order.order_id)
         attention = [entry for entry in entries
                      if getattr(entry.kind, "value", entry.kind)
@@ -1388,6 +1409,13 @@ async def test_v60_approved_restart_within_validity_executes(tmp_path):
                                  min_open=2, validity=300, quorum=2)
         order, vote = await _publish_v60(
             stack, document, duration=60, price=75)
+        reservation_key = moderation_pricing_resource_key(
+            sim.DEFAULT_CHAT, sim.DEFAULT_TARGET)
+        stack.shop_store.reserve_moderation_restriction(
+            reservation_key, int(stack.clock["now"]) + 3600,
+            order_id=order.order_id, now=int(stack.clock["now"]))
+        assert stack.shop_store.moderation_reserved_until(
+            reservation_key, now=int(stack.clock["now"])) is not None
         assert vote.valid_until == vote.opens_at + 300
         assert stack.vote_store.transition(
             vote.vote_id, expected=(votes.VOTE_OPEN,),
@@ -1399,6 +1427,38 @@ async def test_v60_approved_restart_within_validity_executes(tmp_path):
         fresh = stack.vote_store.get(vote.vote_id)
         assert fresh.state == votes.VOTE_EXECUTED, fresh.failure_reason
         assert len(stack.session.restricted) == 1
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_publish_failure_releases_moderation_reservation(tmp_path):
+    """A failed poll publication is a refused purchase: no phantom term stays."""
+    stack = await _stack(tmp_path, price=75, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member", 13: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=600, eligible=4, poll=10,
+                                 min_open=2, validity=60, quorum=2)
+        order = await sim.purchase(
+            stack, ProductKey.MODERATION, price=75, duration_seconds=600,
+            target=sim.moderation_target(duration_seconds=600),
+            vote_policy=document)
+        reservation_key = moderation_pricing_resource_key(
+            sim.DEFAULT_CHAT, sim.DEFAULT_TARGET)
+        stack.shop_store.reserve_moderation_restriction(
+            reservation_key, int(stack.clock["now"]) + 3600,
+            order_id=order.order_id, now=int(stack.clock["now"]))
+        assert stack.shop_store.moderation_reserved_until(
+            reservation_key, now=int(stack.clock["now"])) is not None
+        stack.session.send_poll_raises = True
+        results = await stack.run_shop_worker()
+        assert results
+        assert stack.shop_store.moderation_reserved_until(
+            reservation_key, now=int(stack.clock["now"])) is None
+        fresh = stack.shop_store.get(order.order_id)
+        assert fresh.status in (OrderStatus.FAILED, OrderStatus.CANCELLED)
     finally:
         await stack.close()
 
@@ -1420,6 +1480,13 @@ async def test_v60_approved_restart_after_validity_refunds_honestly(tmp_path):
                                  min_open=2, validity=300, quorum=2)
         order, vote = await _publish_v60(
             stack, document, duration=60, price=75)
+        reservation_key = moderation_pricing_resource_key(
+            sim.DEFAULT_CHAT, sim.DEFAULT_TARGET)
+        stack.shop_store.reserve_moderation_restriction(
+            reservation_key, int(stack.clock["now"]) + 3600,
+            order_id=order.order_id, now=int(stack.clock["now"]))
+        assert stack.shop_store.moderation_reserved_until(
+            reservation_key, now=int(stack.clock["now"])) is not None
         assert vote.valid_until == vote.opens_at + 300
         assert stack.vote_store.transition(
             vote.vote_id, expected=(votes.VOTE_OPEN,),
@@ -1431,6 +1498,8 @@ async def test_v60_approved_restart_after_validity_refunds_honestly(tmp_path):
         fresh = stack.vote_store.get(vote.vote_id)
         assert fresh.state == votes.VOTE_FAILED
         assert fresh.failure_reason == "proposal_expired"
+        assert stack.shop_store.moderation_reserved_until(
+            reservation_key, now=int(stack.clock["now"])) is None
         assert stack.session.restricted == []
         outbox = stack.shop_store.outbox_entries()
         assert outbox and any(entry.requires_refund for entry in outbox)
