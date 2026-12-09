@@ -8217,17 +8217,6 @@ class DirectChatService:
             # Writer получает `time_line` в payload (ниже) — отметка стоит на
             # фактической доставке; инструменты отмечаются в `_l1_tool_phase`,
             # планировщик — в `_plan_direct_l1`.
-            # SEM-P0 live 2.58.317 / owner 2026-12-07 (reply anchor ≠ objection):
-            # the correction frame is built from transport structure (a Reply to
-            # the bot). A Reply is only a thread anchor; the frame must appear
-            # only when the semantic plan confirms the current turn actually
-            # engages the bot's own prior answer. Otherwise remove it from the
-            # Writer payload so a neutral/multi-subject question is not dragged
-            # into the bot's own prior correction (FEEDBACK-D1 dominance).
-            if l1_plan is not None and not _l1.own_claim_relevant(l1_plan):
-                user_blocks = [
-                    block for block in (user_blocks or ())
-                    if not str(block).lstrip().startswith("<Correction_Frame")]
             # D2 (live 2.58.340, SEM-D-FEEDBACK): a correction frame CONSTRUCTED
             # for this turn is the structural dispute/recheck signal (Reply to
             # the bot or an addressed continuation of its own delivery). It is

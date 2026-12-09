@@ -313,3 +313,40 @@ async def test_recheck_subset_announces_current_state(monkeypatch):
     resolved = {s["function"]["name"] for s in names}
     assert "get_current_state" in resolved
     assert "get_recent_history" in resolved
+
+
+@pytest.mark.asyncio
+async def test_neutral_reply_to_bot_still_reads_state_but_hides_frame(
+        monkeypatch, speech_on):
+    """Order-of-computation: structural frame signal is captured pre-filter.
+
+    A neutral reply to the bot (``own_claim_relevant=false``) must still run
+    ``get_current_state(include_history=True)`` (read-only evidence), while the
+    ``<Correction_Frame>`` text stays hidden from the Writer payload (2.58.317).
+    """
+    from tests.test_asap7_direct_l1 import (
+        _FakeLLM, _FakeRouter, _bot_reply, _drive, _plan_json, _window)
+
+    router = _FakeRouter(
+        outputs={"get_current_state": "STATE: rejected vote 0:0"})
+    llm = _FakeLLM(
+        l1=_plan_json(own_claim_relevant=False, response_act="answer"),
+        l2="не знаю, о ком речь")
+    memory = FakeMemory(window=_window([("Никита", "они тогда поссорились")]))
+    svc, _react, bot, msg, user = _drive(
+        monkeypatch, "напомни, из-за чего они тогда посрались",
+        reply=_bot_reply(772, "FEEDBACK-D1: тестовый отчёт про конфликт"),
+        llm=llm, tool_router=router, memory=memory,
+        real_user_content=True)
+    await svc.handle(bot, msg, user)
+
+    state_calls = [d for d in router.dispatched
+                   if d["tool"] == "get_current_state"]
+    assert state_calls, router.dispatched
+    assert state_calls[0]["arguments"].get("include_history") is True
+    # The frame text remains hidden from the model (neutral turn).
+    user_content = "\n".join(
+        str(m.get("content")) for m in llm.last_messages("l2_writer")
+        if m.get("role") == "user")
+    assert "<Correction_Frame" not in user_content
+    assert "оспаривают" not in user_content
