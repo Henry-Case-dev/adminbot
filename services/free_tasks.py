@@ -51,6 +51,39 @@ CANCEL_NONE_TEXT = "Активных отложенных поручений с�
 CANCEL_COMPLETED_TEXT = "Это поручение уже выполнено, отменять нечего."
 CANCEL_INACTIVE_TEXT = "Это поручение уже не активно."
 CANCEL_FAILED_TEXT = "Не удалось отменить поручение. Попробуйте ещё раз."
+CANCEL_AMBIGUOUS_TEXT = ("Уточните, что именно отменить: активных поручений "
+                         "сейчас несколько.")
+CANCEL_TARGET_MISSING_TEXT = ("Не нашёл это активное поручение. Уточните, "
+                              "что именно отменить.")
+#: The plan named a target whose explicit kind contradicts the resolved row
+#: (e.g. ``kind=shop_order`` with the obligation id of a free task). A formal
+#: contradiction is refused without touching any obligation, never resolved by
+#: silently preferring one id.
+REASON_INVALID_TARGET = "invalid_target"
+
+#: A recurring plan that still needs several *distinct* messages per occurrence
+#: cannot honour "total N deliveries"; it is clarified before any directive is
+#: created. Not a phrase matcher: the structured plan is ambiguous by shape.
+REASON_AMBIGUOUS_PLAN = "ambiguous_plan"
+FREE_TASK_AMBIGUOUS_TEXT = (
+    "Уточни, пожалуйста: в повторяющемся поручении за один раз должно уходить "
+    "одно сообщение или несколько разных? После уточнения поставлю точно.")
+
+#: Result key carrying the structured free-task state (``active`` /
+#: ``latest_state`` ...) so the model formulates the cancel answer from facts.
+CANCEL_STATE = "cancel_state"
+
+#: Protocol state labels for the model-facing state line. These translate the
+#: closed directive-state enum; they never match user wording.
+_CANCEL_STATE_LABELS = {
+    _md.STATE_ACTIVE: "активно",
+    _md.STATE_PAUSED: "приостановлено",
+    _md.STATE_STOPPED: "остановлено",
+    _md.STATE_CANCELLED: "отменено",
+    _md.STATE_EXPIRED: "истекло",
+    _md.STATE_COMPLETED: "выполнено",
+    _md.STATE_FAILED: "завершилось ошибкой",
+}
 
 _state: dict[str, Any] = {
     "db": None,
@@ -149,60 +182,346 @@ async def _reply(message, text: str) -> None:
         logger.warning("[free-task] cancel reply failed", exc_info=True)
 
 
-async def _cancel_free_plan(message, *, chat_id: int, now: int) -> dict:
-    """Cancel the user's newest live free directive in this chat.
+async def _finalize_shop_order_cancel(directive, *, owner: int, now: int
+                                      ) -> None:
+    """Best-effort reconciliation after a shop-order directive was cancelled.
+
+    The directive is already durably ``cancelled`` — that alone stops every
+    future delivery. The order row is the buyer-visible half of the same
+    obligation: an unfinished free order can be moved to ``cancelled`` right
+    here; a paid order is settled by the existing shop worker/refund path, so
+    this helper never invents a payment outcome. No purchase is created.
+    """
+    grant_id = str(getattr(directive, "grant_id", "") or "")
+    if grant_id:
+        try:
+            from services import action_grants as grants
+            await grants.revoke_grant(
+                _state["db"], grant_id, actor_user_id=owner,
+                reason="buyer_cancelled_from_chat", now=now)
+        except Exception:      # noqa: BLE001 — the directive is authoritative
+            logger.warning("[free-task] shop-order grant revoke failed | "
+                           "directive=%s", directive.directive_id,
+                           exc_info=True)
+    order_id = str(getattr(directive, "order_id", "") or "")
+    if not order_id:
+        return
+    try:
+        from handlers.shop_panel import get_shop_panel_service
+        service = get_shop_panel_service()
+    except Exception:      # noqa: BLE001 — no service, directive still stops
+        service = None
+    if service is None:
+        return
+    try:
+        order = service.orders.store.get(order_id)
+    except Exception:      # noqa: BLE001
+        logger.warning("[free-task] shop-order read failed | order=%s",
+                       order_id, exc_info=True)
+        return
+    if order is None:
+        return
+    # Reuse the product effect's cleanup (dir/behavior overlays) after the
+    # directive CAS. The effect is idempotent on an already-cancelled row.
+    try:
+        from services import shop_task_effect
+        effect = shop_task_effect.default_effect()
+        if effect is not None:
+            await effect.cancel(
+                order, actor_user_id=owner, actor_source="direct_chat",
+                reason="user_cancelled")
+    except Exception:      # noqa: BLE001 — the directive is already stopped
+        logger.warning("[free-task] shop-order effect cleanup failed | "
+                       "order=%s", order_id, exc_info=True)
+    try:
+        from services.shop_orders import OrderStatus
+        if order.status is not OrderStatus.EXECUTING:
+            # Paid/terminal orders are owned by the existing settlement/refund
+            # path; this seam only shortens an unfinished free execution.
+            return
+        if getattr(order, "has_payment_fact", False):
+            return
+        service.orders.cancel(
+            order.order_id, expected_version=order.version,
+            idempotency_key=f"chat-cancel:{order.order_id}:{order.version}",
+            reason="buyer_cancelled_from_chat")
+    except Exception:      # noqa: BLE001 — settlement remains the backstop
+        logger.warning("[free-task] shop-order cancel failed | order=%s",
+                       order_id, exc_info=True)
+
+
+async def render_active_obligations(*, db, chat_id: int,
+                                    owner_user_id: int) -> str:
+    """Render this owner's live obligations as L1 context DATA.
+
+    Each line carries the exact structured references the model may put in
+    ``cancel_target`` (``obligation_id`` and, for a shop order, ``order_id``),
+    the closed kind and the stored source text. The full stored description is
+    rendered: it is decision data, so no arbitrary per-binding truncation is
+    applied here (the message layer owns Telegram's physical per-message
+    limit). This is context, not authority: the server re-resolves the row and
+    checks owner/chat/live state before cancelling. An empty/absent store
+    yields "" so existing L1 context bytes are unchanged.
+    """
+    if db is None:
+        return ""
+    try:
+        rows = await _md.list_live_obligations(
+            db, chat_id=chat_id, owner_user_id=owner_user_id)
+    except Exception:
+        logger.debug("[free-task] active obligation lookup failed",
+                     exc_info=True)
+        return ""
+    if not rows:
+        return ""
+    lines = ["Список от нового к старому."]
+    for row in rows:
+        source_kind = str(getattr(row, "source_kind", "") or "")
+        label = ("заказ магазина" if source_kind == _md.SOURCE_SHOP_ORDER
+                 else "бесплатное поручение")
+        refs = [f"obligation_id={row.directive_id}"]
+        order_id = str(getattr(row, "order_id", "") or "")
+        if order_id:
+            refs.append(f"order_id={order_id}")
+        source = " ".join(str(getattr(row, "source_text", "") or "").split())
+        line = f"- {label}; " + "; ".join(refs)
+        if source:
+            line += f"; описание: {source}"
+        lines.append(line)
+    return "\n".join(lines)
+
+
+async def _cancel_free_plan(message, plan=None, *, chat_id: int, now: int
+                            ) -> dict:
+    """Cancel the obligation the model actually pointed at.
 
     The structured ``service_action=cancel`` intent is executed against the
-    SAME durable directive row the scheduler reads. ``cancel_directive`` is a
-    CAS transition inside the store's single writer, so an occurrence claimed
-    concurrently either completes before the cancel (and is then reported as
-    completed) or is refused afterwards by the live gate. Ownership/chat scope
-    are enforced by the query, so another user's or chat's task is untouched.
+    SAME durable directive row the scheduler reads. The optional structured
+    ``cancel_target`` (kind and/or an ``order_id``/``obligation_id`` from the
+    ACTIVE OBLIGATIONS context) is resolved server-side scoped to the
+    requesting owner/chat; its live state is re-read here, never trusted from
+    the plan. When no target was named:
+
+    * exactly one live candidate -> unambiguous, it is the target;
+    * several live candidates -> a short clarification (never guess);
+    * none -> the honest ``no_active_task`` state (not a historical
+      ``cancelled`` row; F1).
+
+    ``cancel_directive`` remains the authoritative CAS, so a concurrent claim
+    either completes before the cancel (reported as completed) or is refused
+    afterwards by the live gate. Ownership/chat scope are enforced by the
+    query, so another user's or chat's task is untouched.
     """
     if not configured():
         return {HANDLED: False, REASON: "runtime_unavailable"}
+    from services import direct_l1 as _l1
     db = _state["db"]
     owner = await _owner_id(message, chat_id)
     scope = _md._normalize_scope_key(chat_id)
-    try:
-        live = await _md.list_directives(
-            db, scope_key=scope, owner_user_id=owner,
-            states=_md.LIVE_STATES, limit=200)
-    except Exception:
-        logger.warning("[free-task] cancel lookup failed | chat=%s",
-                       chat_id, exc_info=True)
-        await _reply(message, CANCEL_FAILED_TEXT)
-        return {HANDLED: True, SUPPRESS_WRITER: True,
-                REASON: "cancel_lookup_failed"}
-    free_live = [d for d in live if d.source_kind == _md.SOURCE_FREE]
-    if not free_live:
-        # Idempotent repeat: distinguish "already cancelled" from "nothing
-        # to cancel" without ever claiming a stop that did not happen.
+
+    def _owned(row) -> bool:
+        return (row is not None
+                and getattr(row, "owner_user_id", None) == owner
+                and str(getattr(row, "scope_key", "")) == scope)
+
+    target = getattr(plan, "cancel_target", None)
+    kind = str(getattr(target, "kind", "") or "")
+    order_ref = str(getattr(target, "order_id", "") or "")
+    obligation_ref = str(getattr(target, "obligation_id", "") or "")
+    explicit_target = bool(kind or order_ref or obligation_ref)
+
+    def _kind_matches(row) -> bool:
+        if kind == _l1.CANCEL_TARGET_FREE:
+            return row.source_kind == _md.SOURCE_FREE
+        if kind == _l1.CANCEL_TARGET_SHOP:
+            return row.source_kind == _md.SOURCE_SHOP_ORDER
+        return True
+
+    def _cancellable(row) -> bool:
+        # This seam owns exactly the two obligation sources created by the
+        # durable free/shop runtime. A directive of another source is never a
+        # cancel target even if its id is passed explicitly.
+        return str(getattr(row, "source_kind", "")) in (
+            _md.SOURCE_FREE, _md.SOURCE_SHOP_ORDER)
+
+    # An explicit target is resolved with a targeted store read (directive id,
+    # or the order's own directive rows), scoped to this owner/chat and
+    # validated as a live free/shop obligation. It must not depend on a bounded
+    # page of directives: an older live target is never hidden by an arbitrarily
+    # long chat history (owner corrective §4), and no unrelated source can be
+    # cancelled through an id reference.
+    referenced: list = []
+    if obligation_ref:
         try:
-            earlier = await _md.list_directives(
-                db, scope_key=scope, owner_user_id=owner,
-                states=(_md.STATE_CANCELLED,), limit=200)
+            row = await _md.get_directive(db, obligation_ref)
         except Exception:
-            earlier = []
-        if any(d.source_kind == _md.SOURCE_FREE for d in earlier):
-            await _reply(message, CANCEL_ALREADY_TEXT)
+            row = None
+        if _owned(row):
+            referenced = [row]
+    elif order_ref:
+        try:
+            rows = await _md.list_by_order(db, order_ref)
+        except Exception:
+            rows = []
+        referenced = [row for row in rows if _owned(row)]
+
+    chosen = None
+    if referenced:
+        live_rows = [row for row in referenced
+                     if _cancellable(row) and row.state in _md.LIVE_STATES]
+        if obligation_ref and order_ref:
+            # Two explicit references must name the same obligation; a plan
+            # that points at one row by directive and another by order is
+            # contradictory, never resolved by preferring one id.
+            consistent = [row for row in live_rows
+                          if str(row.order_id or "") == order_ref]
+            if live_rows and not consistent:
+                await _reply(message, CANCEL_TARGET_MISSING_TEXT)
+                return {HANDLED: True, SUPPRESS_WRITER: True,
+                        REASON: REASON_INVALID_TARGET}
+        else:
+            consistent = live_rows
+        if consistent:
+            chosen = consistent[0]
+            # The explicit kind is a formal constraint, not a hint: a row that
+            # contradicts it (a free task named as ``shop_order`` or an order
+            # named as ``free_task``) is a contradictory plan and is refused
+            # before any side effect.
+            if not _kind_matches(chosen):
+                await _reply(message, CANCEL_TARGET_MISSING_TEXT)
+                return {HANDLED: True, SUPPRESS_WRITER: True,
+                        REASON: REASON_INVALID_TARGET}
+        else:
+            # The referenced obligation exists and is owned but is not a live
+            # cancellable target. Report its actual state so the answer is
+            # truthful instead of cancelling a different live row or inventing
+            # a historical claim.
+            history = referenced[0]
+            if not _cancellable(history):
+                await _reply(message, CANCEL_TARGET_MISSING_TEXT)
+                return {HANDLED: True, SUPPRESS_WRITER: True,
+                        REASON: REASON_INVALID_TARGET}
+            state = str(getattr(history, "state", "") or "")
+            if state == _md.STATE_CANCELLED:
+                await _reply(message, CANCEL_ALREADY_TEXT)
+                return {HANDLED: True, SUPPRESS_WRITER: True,
+                        REASON: "already_cancelled"}
+            if state == _md.STATE_COMPLETED:
+                await _reply(message, CANCEL_COMPLETED_TEXT)
+                return {HANDLED: True, SUPPRESS_WRITER: True,
+                        REASON: "already_completed"}
+            if state in (_md.STATE_FAILED, _md.STATE_EXPIRED):
+                await _reply(message, CANCEL_INACTIVE_TEXT)
+                return {HANDLED: True, SUPPRESS_WRITER: True,
+                        REASON: "inactive"}
+            await _reply(message, CANCEL_TARGET_MISSING_TEXT)
             return {HANDLED: True, SUPPRESS_WRITER: True,
-                    REASON: "already_cancelled"}
-        await _reply(message, CANCEL_NONE_TEXT)
+                    REASON: "needs_clarification"}
+    elif obligation_ref or order_ref:
+        # The explicit reference is not an owned directive at all. Distinguish
+        # "nothing active" from "this reference is not a live target" using the
+        # scoped, source-filtered live query; either branch has no side effect.
+        try:
+            live = await _md.list_live_obligations(
+                db, chat_id=chat_id, owner_user_id=owner)
+        except Exception:
+            logger.warning("[free-task] cancel lookup failed | chat=%s",
+                           chat_id, exc_info=True)
+            await _reply(message, CANCEL_FAILED_TEXT)
+            return {HANDLED: True, SUPPRESS_WRITER: True,
+                    REASON: "cancel_lookup_failed"}
+        if not live:
+            await _reply(message, CANCEL_NONE_TEXT)
+            return {HANDLED: True, SUPPRESS_WRITER: True,
+                    REASON: "no_active_task"}
+        await _reply(message, CANCEL_TARGET_MISSING_TEXT)
         return {HANDLED: True, SUPPRESS_WRITER: True,
-                REASON: "no_active_task"}
-    target = max(free_live, key=lambda d: (int(d.created_at),
-                                           str(d.directive_id)))
+                REASON: "needs_clarification"}
+    else:
+        # No explicit reference: the scoped, source-filtered live query is the
+        # store-level contract (never a bounded directive list with a Python
+        # post-filter). When several obligations remain, the request is
+        # genuinely ambiguous: ask, and never pick the newest row.
+        try:
+            live = await _md.list_live_obligations(
+                db, chat_id=chat_id, owner_user_id=owner)
+        except Exception:
+            logger.warning("[free-task] cancel lookup failed | chat=%s",
+                           chat_id, exc_info=True)
+            await _reply(message, CANCEL_FAILED_TEXT)
+            return {HANDLED: True, SUPPRESS_WRITER: True,
+                    REASON: "cancel_lookup_failed"}
+        if not live and not explicit_target:
+            # Bare ``service_action=cancel`` with nothing live: the release
+            # contract. The historical row is a FACT, not an answer: report the
+            # structured state (no active + last state) and let the model phrase
+            # honestly whether this means "already cancelled" or "none active".
+            # The Writer is NOT suppressed and no fixed phrase is sent; the
+            # previous "any cancelled row ever" precedence made the no-active
+            # answer unreachable after the first cancellation (F1).
+            latest = None
+            try:
+                latest = await _md.latest_directive_for_source(
+                    db, scope_key=scope, owner_user_id=owner,
+                    source_kind=_md.SOURCE_FREE)
+            except Exception:
+                latest = None
+            state = {
+                "outcome": "no_active_task",
+                "reason": "no_live_obligation",
+                "active": 0,
+                "latest_state": (str(latest.state)
+                                 if latest is not None else ""),
+                "latest_reason": (str(latest.reason)
+                                  if latest is not None else ""),
+                "latest_updated_at": (int(latest.updated_at)
+                                      if latest is not None else 0),
+            }
+            return {HANDLED: True, SUPPRESS_WRITER: False,
+                    REASON: "no_active_task", CANCEL_STATE: state}
+        candidates = [row for row in live if _kind_matches(row)]
+        if kind and not candidates and live:
+            # The model named a kind that has no live candidate, while other
+            # obligations are live: do not silently cancel a different one.
+            await _reply(message, CANCEL_TARGET_MISSING_TEXT)
+            return {HANDLED: True, SUPPRESS_WRITER: True,
+                    REASON: "needs_clarification"}
+        if not candidates:
+            # No live obligation of any cancellable kind: that is the honest
+            # structural answer for a target that could not be resolved. A
+            # cancelled row in history is a fact, not a target; it must not
+            # masquerade as "already cancelled" for the current request (F1).
+            await _reply(message, CANCEL_NONE_TEXT)
+            return {HANDLED: True, SUPPRESS_WRITER: True,
+                    REASON: "no_active_task"}
+        if len(candidates) > 1:
+            # More than one plausible live obligation and the model did not
+            # name one: ask, never pick by position or creation time.
+            await _reply(message, CANCEL_AMBIGUOUS_TEXT)
+            return {HANDLED: True, SUPPRESS_WRITER: True,
+                    REASON: "needs_clarification"}
+        chosen = candidates[0]
+    target = chosen
     result = await _md.cancel_directive(
         db, target.directive_id, expected_generation=target.generation,
         actor_user_id=owner, actor_source="direct_chat",
         reason="user_cancelled", now=now)
     if result.ok and result.directive is not None \
             and result.directive.state == _md.STATE_CANCELLED:
+        if result.reason_code == _md.REASON_DIRECTIVE_ALREADY_TARGET:
+            # A concurrent cancel won the CAS: the row is genuinely cancelled,
+            # but this turn did not perform the stop. Report it honestly.
+            await _reply(message, CANCEL_ALREADY_TEXT)
+            return {HANDLED: True, SUPPRESS_WRITER: True,
+                    REASON: "already_cancelled",
+                    DIRECTIVE_ID: target.directive_id}
+        if target.source_kind == _md.SOURCE_SHOP_ORDER:
+            await _finalize_shop_order_cancel(
+                target, owner=owner, now=now)
         await _reply(message, CANCEL_DONE_TEXT)
         logger.info("[free-task] cancelled | chat=%s | directive=%s | "
-                    "trigger=%s", chat_id, target.directive_id,
-                    (target.trigger or {}).get("kind"))
+                    "source=%s | trigger=%s", chat_id, target.directive_id,
+                    target.source_kind, (target.trigger or {}).get("kind"))
         return {HANDLED: True, SUPPRESS_WRITER: True,
                 REASON: "cancelled", DIRECTIVE_ID: target.directive_id}
     # A concurrent tick/claim may have moved the generation. Re-read once and
@@ -219,6 +538,14 @@ async def _cancel_free_plan(message, *, chat_id: int, now: int) -> dict:
             reason="user_cancelled", now=now)
         if retry.ok and retry.directive is not None \
                 and retry.directive.state == _md.STATE_CANCELLED:
+            if retry.reason_code == _md.REASON_DIRECTIVE_ALREADY_TARGET:
+                await _reply(message, CANCEL_ALREADY_TEXT)
+                return {HANDLED: True, SUPPRESS_WRITER: True,
+                        REASON: "already_cancelled",
+                        DIRECTIVE_ID: target.directive_id}
+            if target.source_kind == _md.SOURCE_SHOP_ORDER:
+                await _finalize_shop_order_cancel(
+                    target, owner=owner, now=now)
             await _reply(message, CANCEL_DONE_TEXT)
             return {HANDLED: True, SUPPRESS_WRITER: True,
                     REASON: "cancelled", DIRECTIVE_ID: target.directive_id}
@@ -240,6 +567,31 @@ async def _cancel_free_plan(message, *, chat_id: int, now: int) -> dict:
             REASON: "cancel_failed"}
 
 
+def _cancel_state_line(state: dict) -> str:
+    """Render the structured no-active state for the model (facts only).
+
+    The model receives the exact execution outcome/state/reason and formulates
+    the answer; no user wording is matched and no canned "already cancelled" /
+    "none" precedence is applied here. The line explicitly forbids claiming a
+    cancellation that did not happen, and labels the historical row as history.
+    """
+    if not isinstance(state, dict):
+        return ""
+    outcome = str(state.get("outcome") or "no_active_task")
+    reason = str(state.get("reason") or "")
+    facts = f"outcome={outcome}"
+    if reason:
+        facts += f", reason={reason}"
+    head = (f"бесплатные поручения: активных сейчас нет ({facts}); "
+            "не утверждай, что отмена только что выполнена")
+    latest_state = str(state.get("latest_state") or "")
+    if latest_state:
+        label = _CANCEL_STATE_LABELS.get(latest_state, latest_state)
+        return (head + "; последнее бесплатное поручение — "
+                f"{label} (историческая запись, не активное поручение).")
+    return head + "; бесплатных поручений в истории этого чата нет."
+
+
 def _deliver_steps(task, plan) -> list[dict]:
     reply_to = getattr(plan, "target_message_id", None)
     reply = ({"reply_to": int(reply_to)}
@@ -248,7 +600,11 @@ def _deliver_steps(task, plan) -> list[dict]:
     texts = list(getattr(task, "parts", ()) or ())
     if not texts and str(getattr(task, "text", "") or "").strip():
         texts = [str(task.text)]
-    return [{"action": "deliver", "text": text, **reply} for text in texts]
+    steps = [{"action": "deliver", "text": text, **reply} for text in texts]
+    # Structural normalization shared with the shop planner: two identical
+    # deliver steps are the same message, never an extra repetition. A repeated
+    # action belongs to the interval trigger and its ``repeat`` total.
+    return _md.dedupe_identical_delivery_steps(steps)
 
 
 async def _active_tool_names_async(chat_id: int) -> tuple[str, ...]:
@@ -492,7 +848,18 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
     # new task is created and the Writer never narrates an unverified stop.
     wants_cancel = getattr(plan, "wants_free_task_cancel", None)
     if callable(wants_cancel) and wants_cancel():
-        return await _cancel_free_plan(message, chat_id=int(chat_id), now=ts)
+        cancel_result = await _cancel_free_plan(
+            message, plan, chat_id=int(chat_id), now=ts)
+        state = cancel_result.get(CANCEL_STATE)
+        if isinstance(state, dict):
+            # The Writer receives the factual state through the existing plan
+            # block; it formulates the answer instead of a frozen phrase.
+            try:
+                plan.free_task_cancel_state = _cancel_state_line(state)
+            except Exception:
+                logger.debug("[free-task] cancel state attach failed",
+                             exc_info=True)
+        return cancel_result
     if task is None or not bool(getattr(task, "needed", False)):
         return {HANDLED: False, REASON: "not_free_task"}
     if snapshot is None:
@@ -510,6 +877,24 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
         goal=str(getattr(task, "goal", "") or ""))
     if not steps:
         return {HANDLED: False, REASON: "no_executable_steps"}
+    if recurring:
+        # ``repeat`` is the user's TOTAL number of deliveries, and each
+        # interval run executes every step. After identical-step dedupe, more
+        # than one distinct deliver step would silently multiply repeat ×
+        # parts (e.g. two different messages × "всего 2 раза" = 4 sends).
+        # That is ambiguous: ask before creating any durable send.
+        deliver_steps = [
+            step for step in steps
+            if isinstance(step, dict)
+            and str(step.get("action") or "") == "deliver"]
+        if len(deliver_steps) > 1:
+            logger.warning(
+                "[free-task] ambiguous recurring plan | chat=%s | "
+                "deliver_steps=%d | repeat=%s; clarifying",
+                chat_id, len(deliver_steps), getattr(task, "repeat", None))
+            await _reply(message, FREE_TASK_AMBIGUOUS_TEXT)
+            return {HANDLED: True, SUPPRESS_WRITER: True,
+                    REASON: REASON_AMBIGUOUS_PLAN}
     targets: dict = {}
     target_message = getattr(plan, "target_message_id", None)
     if isinstance(target_message, int) and not isinstance(target_message, bool) \
@@ -597,8 +982,11 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
 
 __all__ = [
     "setup", "reset", "configured", "resolve_due", "build_steps",
-    "submit_plan", "HANDLED", "DEFERRED", "IMMEDIATE", "SUPPRESS_WRITER",
+    "submit_plan", "render_active_obligations", "HANDLED", "DEFERRED",
+    "IMMEDIATE", "SUPPRESS_WRITER",
     "DIRECTIVE_ID", "REASON", "CANCEL_DONE_TEXT", "CANCEL_ALREADY_TEXT",
     "CANCEL_NONE_TEXT", "CANCEL_COMPLETED_TEXT", "CANCEL_INACTIVE_TEXT",
-    "CANCEL_FAILED_TEXT",
+    "CANCEL_FAILED_TEXT", "CANCEL_STATE", "REASON_AMBIGUOUS_PLAN",
+    "REASON_INVALID_TARGET", "FREE_TASK_AMBIGUOUS_TEXT",
+    "CANCEL_AMBIGUOUS_TEXT", "CANCEL_TARGET_MISSING_TEXT",
 ]

@@ -2315,7 +2315,12 @@ async def _transition(
             return DirectiveResult(False,
                                    reason_code=REASON_DIRECTIVE_NOT_FOUND)
         if row.state == to_state:
-            return DirectiveResult(True, directive=row)
+            # Idempotent success: the row is already in the requested state and
+            # no transition happens here. The typed code lets a caller report
+            # "already X" instead of claiming it performed the stop itself.
+            return DirectiveResult(
+                True, directive=row,
+                reason_code=REASON_DIRECTIVE_ALREADY_TARGET)
         if row.state not in from_states:
             return DirectiveResult(False, directive=row,
                                    reason_code=REASON_DIRECTIVE_STATE_INVALID)
