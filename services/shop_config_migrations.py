@@ -130,6 +130,21 @@ MODERATION_PRICING_MARKER_KEY = "shop.moderation.pricing_migration_2026_12_10"
 MODERATION_PRICING_SOURCE_KEY = (
     "shop.moderation.pricing_migration_2026_12_10.source")
 MODERATION_PRICING_VERSION = 1
+V1_GUARD_STATES = frozenset({
+    "blocked_source_mismatch",
+    "blocked_unexpected_local_override",
+    "blocked_test_chat_local_shop",
+    "blocked_target_missing",
+})
+
+
+def moderation_migration_v1_guard(v1_report: Mapping[str, Any] | None) -> str:
+    """Return the v1 blocked state that must prevent a v2 rewrite."""
+    if not isinstance(v1_report, Mapping):
+        return ""
+    state = str(v1_report.get("state") or "")
+    return state if state in V1_GUARD_STATES else ""
+
 MODERATION_ACTION_KEYS: tuple[str, ...] = tuple(
     key
     for action in (*MODERATION_DURATION_ACTIONS, *MODERATION_ONESHOT_ACTIONS,
@@ -1250,12 +1265,9 @@ async def run_moderation_pricing_migration(cache: Any) -> dict[str, Any]:
                 MIGRATION_MARKER_KEY)
             v1_report = _decode_setting(v1_row.get("value")) \
                 if v1_row is not None else None
-            v1_state = (str(v1_report.get("state") or "")
-                        if isinstance(v1_report, Mapping) else "")
-            if v1_state in ("blocked_source_mismatch",
-                            "blocked_unexpected_local_override",
-                            "blocked_test_chat_local_shop",
-                            "blocked_target_missing"):
+            v1_state = moderation_migration_v1_guard(
+                v1_report if isinstance(v1_report, Mapping) else None)
+            if v1_state:
                 return {"state": "blocked_v1_guard", "reason": v1_state,
                         "marker": v1_report}
             profile_rows = await conn.fetch(_SELECT_PROFILES_SQL)

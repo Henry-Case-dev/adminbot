@@ -1930,10 +1930,43 @@ const pFixedActionPricing = (async function fixedActionPricing() {
   assert.ok(/Кик/.test(methods.shopAdminActionError.call(errCtx, 'kick')));
 })();
 
+const pConflictAndInherit = (async function conflictAndInherit() {
+  const ctx = baseCtx();
+  methods.shopAdminOpenEditor.call(ctx, {
+    key: 'moderation', title: 'Модерация', enabled: true,
+    pricing_mode: 'tiers', has_tiers: true, tiers_raw_present: true,
+    tiers: [{ id: 'h1', name: 'Час', duration_seconds: 3600,
+              price_xtr: 10, order: 0 }],
+    moderation: {
+      indefinite_conflict: { actions: ['temp_ban'] },
+      long_actions: [{
+        key: 'temp_ban', title: 'Бан', kind: 'duration',
+        pricing_source: 'global_action', mode: 'tiers',
+        price_state: 'configured',
+      }],
+      one_shot_actions: [],
+    },
+  });
+  const draft = ctx.shopAdminDraft;
+  assert.ok(draft.indefiniteConflict, 'migration conflict is visible');
+  assert.strictEqual(draft.longActions[0].mode, 'inherit',
+    'a chat row inherits the global long-action rule');
+  let body = methods.shopAdminBuildSaveBody.call(ctx, draft);
+  assert.strictEqual(body.action_pricing.temp_ban, undefined,
+    'unchanged inherited long rule is not frozen');
+  assert.strictEqual(body.resolve_indefinite_conflict, undefined,
+    'unrelated save does not clear the conflict');
+  methods.shopAdminResolveConflict.call(ctx);
+  body = methods.shopAdminBuildSaveBody.call(ctx, draft);
+  assert.strictEqual(body.resolve_indefinite_conflict, true,
+    'explicit owner resolution clears the conflict');
+})();
+
 Promise.all([
   pEpochRace, pSaveRecovery, pSaveOnSwitch, pApiTimeout,
   pTimers, pB3LeaveErrors, pR1LeaveRace, pP0CheckoutCas,
   pLiveFiniteGate, pFixedActionPricing, pFixedActionScope,
+  pConflictAndInherit,
 ]).then(function () {
   console.log('SHOP-CHAT-CONFIG-WEB-OK');
 }).catch(function (err) {

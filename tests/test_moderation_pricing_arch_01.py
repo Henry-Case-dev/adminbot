@@ -17,6 +17,7 @@ from services.shop_catalog import (
 )
 from services.shop_config import ShopScope
 from services.shop_config_migrations import (
+    moderation_migration_v1_guard,
     plan_moderation_pricing_migration,
 )
 
@@ -458,6 +459,15 @@ def test_concurrent_accumulation_uses_provider_reservation(monkeypatch,
         ProductKey.MODERATION, ctx, duration_seconds=6 * HOUR)
     assert offer.price_xtr == 250
     store.close()
+
+
+def test_v2_migration_respects_v1_blocked_guards():
+    for state in ("blocked_source_mismatch",
+                  "blocked_unexpected_local_override",
+                  "blocked_test_chat_local_shop",
+                  "blocked_target_missing"):
+        assert moderation_migration_v1_guard({"state": state}) == state
+    assert moderation_migration_v1_guard({"state": "applied"}) == ""
 
 
 def test_migration_runner_idempotent_on_pg_path(tmp_path):

@@ -124,9 +124,11 @@ Candidate: branch tip `feat/moderation-pricing-arch-01` (rebased onto
 
 ## Rev8 checks
 
-- `pytest tests/test_moderation_pricing_arch_01.py` → 18 passed (includes a
-  faithful PG-path idempotency run and a provider/reservation concurrency case).
+- `pytest tests/test_moderation_pricing_arch_01.py` → 19 passed (includes a
+  faithful PG-path idempotency run, v1 guard coverage, and a
+  provider/reservation concurrency case).
 - `pytest tests/test_param_catalog.py` → 43 passed.
+- `pytest tests -k "shop or moderation"` → 1716 passed, 0 failed.
 - Focused shop suites (core, intake, owner privilege, commercial parity,
   chat config, live corrective, enablement, UI backend, vote lifecycle/effects,
   moderation interaction, outcome reaction) → all green; exact runs are in the
