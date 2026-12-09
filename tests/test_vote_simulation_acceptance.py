@@ -75,7 +75,8 @@ async def test_smoke_positive_paid_vote(tmp_path, monkeypatch):
         row = stack.vote_store.get(vote.vote_id)
         assert row.state == votes.VOTE_EXECUTED
         assert row.result["approved"] is True
-        assert row.result["quorum_source"] == "configured"
+        assert row.result.get("quorum") is None
+        assert row.result.get("quorum_source") in (None, "single_rule")
         assert stack.session.restricted[0]["user_id"] == DEFAULT_TARGET
         assert stack.shop_store.get(order.order_id).status is OrderStatus.DELIVERED
 
@@ -164,6 +165,36 @@ async def test_one_yes_in_three_member_chat_is_approved(tmp_path, monkeypatch):
         assert row.result["yes"] == 1 and row.result["no"] == 0
         assert stack.persona.overrides == "спокойная личность"
         assert stack.shop_store.get(order.order_id).status is OrderStatus.DELIVERED
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("yes,no,expected", [
+    (1, 0, votes.VOTE_EXECUTED),
+    (0, 1, votes.VOTE_REJECTED),
+])
+async def test_new_no_fixation_ignores_configured_quorum(
+        tmp_path, monkeypatch, yes, no, expected):
+    # A new purchase without a frozen document must use the single rule even
+    # when the mutable legacy quorum setting is 3.
+    _set_policy(monkeypatch, quorum=3)
+    stack = await build_stack(tmp_path, price=0, member_count=5,
+                              members=_members(11, 12, 13, 14))
+    try:
+        order, vote = await _open_moderation(stack, price=0)
+        assert vote.intent.get("single_rule") is True
+        for index in range(yes):
+            await stack.cast(vote.vote_id, 11 + index, votes.OPTION_YES)
+        for index in range(no):
+            await stack.cast(vote.vote_id, 12 + index, votes.OPTION_NO)
+        stack.advance(601)
+        await stack.run_vote_worker()
+        row = stack.vote_store.get(vote.vote_id)
+        assert row.state == expected
+        assert "quorum" not in row.result
+        assert stack.shop_store.get(order.order_id).status in (
+            OrderStatus.DELIVERED, OrderStatus.CANCELLED)
     finally:
         await stack.close()
 
@@ -327,7 +358,7 @@ async def test_vote_change_and_retraction_follow_last_update(
 
         order_b, vote_b = await _open_moderation(stack)
         await stack.cast(vote_b.vote_id, 11, votes.OPTION_YES)
-        await stack.cast(vote_b.vote_id, 12, votes.OPTION_YES)
+        await stack.cast(vote_b.vote_id, 12, votes.OPTION_NO)
         await stack.cast(vote_b.vote_id, 13, votes.OPTION_YES)
         await stack.cast(vote_b.vote_id, 13, None)
 
@@ -338,6 +369,7 @@ async def test_vote_change_and_retraction_follow_last_update(
         assert row_a.result["yes"] == 2 and row_a.result["no"] == 1
         assert row_a.state == votes.VOTE_EXECUTED
         assert row_b.result["valid"] == 2
+        assert row_b.result["yes"] == 1 and row_b.result["no"] == 1
         assert row_b.state == votes.VOTE_REJECTED
         assert [entry["user_id"] for entry in stack.session.restricted] \
             == [DEFAULT_TARGET]
@@ -366,9 +398,9 @@ async def test_non_member_and_bot_ballots_are_not_valid(tmp_path, monkeypatch):
         row = stack.vote_store.get(vote.vote_id)
         assert row.result["valid"] == 2
         assert row.result["eligible"] == 2
-        assert row.state == votes.VOTE_REJECTED
-        assert stack.session.restricted == []
-        assert stack.shop_store.get(order.order_id).status is OrderStatus.CANCELLED
+        assert row.state == votes.VOTE_EXECUTED
+        assert stack.session.restricted
+        assert stack.shop_store.get(order.order_id).status is OrderStatus.DELIVERED
     finally:
         await stack.close()
 
@@ -841,9 +873,9 @@ async def test_self_closed_poll_without_quorum_reports_real_tally(
         tmp_path, monkeypatch):
     """The live shape: one real ballot must never be announced as 0/0.
 
-    The poll self-closes, ``stop_poll`` fails, one yes is recorded. The vote
-    is rejected for the real tally (no quorum), not for an unavailable poll,
-    and the announcement carries the recorded numbers.
+    The poll self-closes, ``stop_poll`` fails, one yes is recorded. The single
+    rule approves it from the real tally (not an unavailable poll), and the
+    announcement carries the recorded numbers.
     """
     _set_policy(monkeypatch, quorum=3, poll_seconds=600)
     stack = await build_stack(tmp_path, price=0, member_count=6,
@@ -855,15 +887,12 @@ async def test_self_closed_poll_without_quorum_reports_real_tally(
         stack.advance(601)
         await stack.run_vote_worker()
         row = stack.vote_store.get(vote.vote_id)
-        assert row.state == votes.VOTE_REJECTED
-        assert row.failure_reason == "vote_not_passed"
+        assert row.state == votes.VOTE_EXECUTED
         assert row.result["yes"] == 1 and row.result["no"] == 0
+        assert row.result["approved"] is True
         assert row.result["recorded"] == 1
-        texts = [str(m.get("text") or "") for m in stack.session.messages]
-        assert any("Голосование не прошло: 1 за, 0 против" in text
-                   for text in texts), texts
-        assert stack.session.restricted == []
+        assert stack.session.restricted
         assert stack.shop_store.get(order.order_id).status \
-            is OrderStatus.CANCELLED
+            is OrderStatus.DELIVERED
     finally:
         await stack.close()

@@ -51,7 +51,6 @@ from services.shop_votes import (
     DECISION_OWNER_CONFIRMATION,
     DECISION_OWNER_DIRECT,
     DECISION_POLL,
-    DECISION_UNPUBLISHABLE,
     KIND_MODERATION,
     KIND_PERSONALITY,
     OPTION_NO,
@@ -72,7 +71,6 @@ from services.shop_votes import (
     ModerationRule,
     VoteRecord,
     decision_mode_of,
-    resolve_quorum,
     vote_policy,
 )
 from services.stars_payments import LedgerEntry, LedgerKind
@@ -437,37 +435,34 @@ class ShopVoteLifecycle:
                     return PublishResult(False, reason="policy_unavailable")
             limits = conditions.limits_from_policy(fixation)
             poll_seconds = int(limits.get("poll_seconds") or 0)
-            effective_quorum = int(limits.get("quorum") or 0)
-            if poll_seconds <= 0 or effective_quorum < 0:
+            if poll_seconds <= 0:
                 return PublishResult(False, reason="policy_unavailable")
-            deterministic_contract = effective_quorum <= 0
-            mode = conditions.lifecycle_decision_mode(
-                limits.get("decision_mode"))
-            if mode == DECISION_UNPUBLISHABLE:
-                return PublishResult(False, reason="unpublishable")
-            if mode == DECISION_OWNER_DIRECT and (
-                    decision is None or not decision.initiator_is_owner):
-                # Frozen legacy owner-direct row: only a verified creator may
-                # complete it. New votes never take this route.
-                return PublishResult(False, reason="unpublishable")
+            # A NEW vote row is always the single deterministic poll. A legacy
+            # document that crosses deployment (microgroup owner confirmation,
+            # owner-direct, frozen quorum) may only describe an already-existing
+            # durable row; it must never create a new non-poll route. The
+            # document still supplies the effect/target/timer provenance.
+            effective_quorum = 0
+            mode = DECISION_POLL
             approval = dict(limits.get("threshold") or {})
             min_open = int(limits.get("minimum_open_seconds") or 0)
             early_allowed = bool(limits.get("early_completion"))
             validity = int(limits.get("validity_seconds") or 0)
             policy = SimpleNamespace(
-                poll_seconds=poll_seconds, quorum=effective_quorum,
+                poll_seconds=poll_seconds, quorum=0,
                 cleanup_guaranteed=(poll_seconds
                                     <= votes.MESSAGE_DELETE_WINDOW_SECONDS))
-            quorum_source = "policy"
         else:
-            # Explicitly marked legacy path: no fixation record.  The fixed
-            # settings are read-only compatibility for rows created before the
-            # deterministic contract; new intake purchases always carry a v60
-            # document and never reach this branch.
+            # No fixation record. A newly published row still follows the one
+            # deterministic rule; the configured legacy quorum is not used.
             policy = vote_policy()
+            poll_seconds = int(policy.poll_seconds)
+            policy = SimpleNamespace(
+                poll_seconds=poll_seconds, quorum=0,
+                cleanup_guaranteed=(poll_seconds
+                                    <= votes.MESSAGE_DELETE_WINDOW_SECONDS))
             mode = DECISION_POLL
-            deterministic_contract = False
-            effective_quorum, quorum_source = resolve_quorum(policy.quorum)
+            effective_quorum = 0
             approval = {"numerator": 1, "denominator": 2,
                         "comparison": "strictly_greater"}
             min_open = 0
@@ -475,14 +470,11 @@ class ShopVoteLifecycle:
             validity = 0
         stored_intent = dict(intent)
         stored_intent["decision_mode"] = mode
+        stored_intent["single_rule"] = True
         # The buyer is the concrete initiator of this proposal.  Persist the
         # role explicitly instead of leaving the result path to infer it from
         # whichever participant happens to appear in the text.
         stored_intent["initiator_user_id"] = int(order.buyer_user_id)
-        if not deterministic_contract:
-            stored_intent["configured_quorum"] = int(policy.quorum)
-            stored_intent["effective_quorum"] = int(effective_quorum)
-            stored_intent["quorum_source"] = quorum_source
         stored_intent["approval"] = dict(approval)
         stored_intent["minimum_open_seconds"] = int(min_open)
         stored_intent["early_completion"] = bool(early_allowed)
@@ -512,10 +504,6 @@ class ShopVoteLifecycle:
             stored_intent["legacy_fixed_policy"] = True
         if decision is not None:
             stored_intent["initiator_is_owner"] = decision.initiator_is_owner
-            if (not deterministic_contract
-                    and decision.eligible_voters is not None):
-                stored_intent["eligible_voters"] = int(
-                    decision.eligible_voters)
             if decision.owner_user_id is not None:
                 stored_intent["owner_user_id"] = int(decision.owner_user_id)
         free = int(quote.actual_price_xtr) <= 0
@@ -544,84 +532,19 @@ class ShopVoteLifecycle:
             "valid_until": (int(moment) + int(validity)
                             if fixation and int(validity) > 0 else None),
         }
-        owner_confirmed = bool(
-            decision is not None and decision.initiator_is_owner)
-        if (not deterministic_contract
-                and mode in (DECISION_OWNER_CONFIRMATION,
-                             DECISION_OWNER_DIRECT)
-                and owner_confirmed):
-            # Frozen legacy owner-confirmation/direct row: the owner confirmed
-            # the action in the old preview, so it executes through the same
-            # grant/action path without a poll. New quorum-free votes are
-            # always ordinary polls and never reach this branch.
-            confirmed = {
-                "decision_mode": mode,
-                "confirmed_by": int(decision.owner_user_id),
-                "confirmed_at": int(moment),
-            }
-            if not deterministic_contract:
-                confirmed["configured_quorum"] = int(policy.quorum)
-                confirmed["effective_quorum"] = int(effective_quorum)
-                confirmed["quorum_source"] = quorum_source
-                if decision.eligible_voters is not None:
-                    confirmed["eligible_voters"] = int(
-                        decision.eligible_voters)
-            row = VoteRecord(
-                vote_id=vote_id, kind=kind, order_id=order.order_id,
-                grant_id=str(grant_id), chat_id=chat_id,
-                scope_key=scope_key,
-                buyer_user_id=int(order.buyer_user_id),
-                revision=int(quote.revision), state=VOTE_APPROVED,
-                intent=stored_intent, question=_freeze_question(
-                    question, fallback=question_fallback),
-                description="",
-                proposal_text=str(proposal_text or "")[:4000],
-                closes_at=0, created_at=moment, updated_at=moment,
-                result=confirmed,
-                **policy_columns)
-            if not self._store.create(row):
-                again = self._store.find_by_order(
-                    order.order_id, int(quote.revision), kind)
-                if again is None:
-                    return PublishResult(False, reason="store_conflict")
-                return PublishResult(
-                    True, vote_id=again.vote_id,
-                    ref=f"{VOTE_REF_PREFIX}{again.vote_id}", duplicate=True)
-            # Durable pre-effect курсор: рестарт между подтверждением и
-            # действием не превращается в слепой повтор/ложный возврат.
-            if before_send is not None:
-                if not await before_send(f"{vote_id}"):
-                    self._store.transition(
-                        vote_id, expected=(VOTE_APPROVED,),
-                        state=VOTE_FAILED,
-                        failure_reason="checkpoint_unwritable")
-                    self._store.record_event(
-                        vote_id, "publish_failed", actor="system",
-                        detail="checkpoint_unwritable")
-                    return PublishResult(False, vote_id=vote_id,
-                                         reason="checkpoint_unwritable")
-            self._store.record_event(
-                vote_id, "owner_confirmed", actor="buyer",
-                detail=f"owner={int(decision.owner_user_id)}")
-            logger.info("[shop-vote] owner confirmed directly | vote=%s | "
-                        "order=%s | chat=%s", vote_id, order.order_id, chat_id)
-            executed = await self._execute_approved(row, confirmed)
-            return PublishResult(True, vote_id=vote_id,
-                                 ref=f"{VOTE_REF_PREFIX}{vote_id}",
-                                 executed=bool(executed))
-
-        owner_mode = mode == DECISION_OWNER_CONFIRMATION
+        # A newly published row is always an ordinary poll. The legacy owner-
+        # confirmation direct-execution route exists only for durable rows
+        # created before this change and is completed through owner_decision.
         row = VoteRecord(
             vote_id=vote_id, kind=kind, order_id=order.order_id,
             grant_id=str(grant_id), chat_id=chat_id, scope_key=scope_key,
             buyer_user_id=int(order.buyer_user_id),
             revision=int(quote.revision),
-            state=(VOTE_OPEN if owner_mode else VOTE_PUBLISHING),
+            state=VOTE_PUBLISHING,
             intent=stored_intent, question=_freeze_question(
                 question, fallback=question_fallback),
             description="", proposal_text=str(proposal_text or "")[:4000],
-            closes_at=(int(moment) + int(policy.poll_seconds)
-                       if owner_mode else 0),
+            closes_at=0,
             created_at=moment, updated_at=moment,
             **policy_columns)
         if not self._store.create(row):
@@ -635,47 +558,6 @@ class ShopVoteLifecycle:
             return PublishResult(
                 True, vote_id=again.vote_id,
                 ref=f"{VOTE_REF_PREFIX}{again.vote_id}", duplicate=True)
-
-        if owner_mode:
-            # Durable pending ДО внешнего сообщения: рестарт после отправки
-            # не превращает живое предложение в «outcome_unknown»/возврат.
-            if before_send is not None:
-                if not await before_send(f"{vote_id}"):
-                    self._store.transition(
-                        vote_id, expected=(VOTE_OPEN,), state=VOTE_FAILED,
-                        failure_reason="checkpoint_unwritable")
-                    return PublishResult(False, vote_id=vote_id,
-                                         reason="checkpoint_unwritable")
-            control_id = await self._send_control(
-                vote_id, kind=kind, intent=stored_intent,
-                proposal_text=proposal_text, chat_id=chat_id,
-                policy=policy, order=order, target_facts=target_facts,
-                decision_mode=mode, decision=decision,
-                effective_quorum=int(effective_quorum),
-                eligible_voters=(None if deterministic_contract else
-                                 (decision.eligible_voters
-                                  if decision is not None else None)))
-            if control_id is None:
-                self._store.transition(
-                    vote_id, expected=(VOTE_OPEN,), state=VOTE_FAILED,
-                    failure_reason="confirmation_message_failed")
-                self._store.record_event(
-                    vote_id, "publish_failed", actor="system",
-                    detail="confirmation_message_failed")
-                return PublishResult(False, vote_id=vote_id,
-                                     reason="publish_failed")
-            self._store.set_control_message(vote_id, control_id)
-            owner_ref = (int(decision.owner_user_id)
-                         if decision is not None
-                         and decision.owner_user_id is not None else "unknown")
-            self._store.record_event(
-                vote_id, "awaiting_owner", actor="system",
-                detail=f"owner={owner_ref}")
-            logger.info("[shop-vote] owner confirmation published | vote=%s "
-                        "| order=%s | chat=%s", vote_id, order.order_id,
-                        chat_id)
-            return PublishResult(True, vote_id=vote_id,
-                                 ref=f"{VOTE_REF_PREFIX}{vote_id}")
 
         if before_send is not None:
             if not await before_send(f"{vote_id}"):
@@ -757,9 +639,7 @@ class ShopVoteLifecycle:
             order=order, target_facts=target_facts,
             decision_mode=DECISION_POLL,
             effective_quorum=int(effective_quorum),
-            eligible_voters=(None if deterministic_contract else
-                             (decision.eligible_voters
-                              if decision is not None else None)),
+            eligible_voters=None,
             free=free)
         if control_id is not None:
             self._store.set_control_message(vote_id, control_id)
@@ -1219,19 +1099,21 @@ class ShopVoteLifecycle:
     async def _tally(self, vote: VoteRecord, ballots: Sequence[votes.Ballot]
                      ) -> tuple[dict, str]:
         document = self._verified_policy(vote)
+        single_rule = bool(vote.intent.get("single_rule"))
         if document is not None:
             fixed = conditions.limits_from_policy(document)
-            frozen_quorum = int(fixed.get("quorum") or 0)
+            frozen_quorum = (0 if single_rule
+                             else int(fixed.get("quorum") or 0))
             frozen_threshold = dict(fixed.get("threshold") or {})
             frozen_electorate = (document.get("electorate")
                                  if isinstance(document.get("electorate"),
                                                Mapping) else {})
             frozen_eligible = frozen_electorate.get("eligible_voters")
         else:
-            # Explicit legacy fallback: the fixed global settings are used
-            # only for rows that carry no fixation record.
-            legacy = vote_policy()
-            frozen_quorum = int(legacy.quorum)
+            # No fixation record: the only truthful rule is the single
+            # deterministic majority. The mutable configured quorum is not
+            # consulted for a new or old unfixed row.
+            frozen_quorum = 0
             frozen_threshold = {"numerator": 1, "denominator": 2,
                                 "comparison": "strictly_greater"}
             frozen_eligible = None
@@ -1318,19 +1200,19 @@ class ShopVoteLifecycle:
                           if isinstance(frozen_eligible, int)
                           else eligible_voters)
         else:
-            # Explicit legacy fallback (no fixation record).
-            eligible_voters = await moderation.count_eligible_voters(
-                self._bot, chat_id=int(vote.chat_id))
-            effective, quorum_source = resolve_quorum(
-                legacy.quorum, eligible_voters)
-            quorum_met = valid >= int(effective)
-            approved = bool(quorum_met and yes > no)
-            frozen = eligible_voters
+            # No fixation record (new row or an older unfixed row): the only
+            # truthful rule is the single deterministic majority.
+            effective = 0
+            quorum_source = "single_rule"
+            outcome = conditions.decide_outcome(yes, no)
+            approved = outcome == conditions.OUTCOME_APPROVED
+            quorum_met = True
+            frozen = None
             if approved:
                 tally_reason = ""
-            elif not quorum_met:
-                tally_reason = "quorum_short"
-            elif yes == no:
+            elif outcome == conditions.OUTCOME_NO_VOTES:
+                tally_reason = "no_votes"
+            elif outcome == conditions.OUTCOME_TIE:
                 tally_reason = "tie"
             else:
                 tally_reason = "vote_not_passed"
@@ -1338,8 +1220,9 @@ class ShopVoteLifecycle:
                   "eligible": len(eligible),
                   "approval": frozen_threshold,
                   "approved": bool(approved)}
-        if document is None or int(frozen_quorum) > 0:
-            # Legacy/adaptive rows keep their historical result payload.
+        if not single_rule and (document is None
+                                or int(frozen_quorum) > 0):
+            # Historical legacy rows keep their old result payload.
             result.update({
                 "eligible_voters": frozen,
                 "configured_quorum": int(frozen_quorum),

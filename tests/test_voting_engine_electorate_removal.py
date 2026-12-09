@@ -409,16 +409,38 @@ def _legacy_document(*, quorum: int = 3) -> dict:
         decision_mode=policy.DECISION_POLL)
 
 
+def _restore_legacy_vote(vote_id: str, document: dict, *,
+                         closes_at: int = 1_000) -> votes.VoteRecord:
+    """A durable row that already existed before this deployment.
+
+    New publications are always single-rule polls; frozen legacy conditions can
+    only be exercised by an already-existing row.
+    """
+    moment = 100
+    return votes.VoteRecord(
+        vote_id=vote_id, kind=votes.KIND_MODERATION,
+        order_id=f"order:{vote_id}", grant_id=f"grant:{vote_id}",
+        chat_id=CHAT, scope_key=f"chat:{CHAT}", buyer_user_id=BUYER,
+        revision=1, state=votes.VOTE_OPEN,
+        intent={"capability": "mute", "duration_seconds": 600,
+                "target_user_id": TARGET, "decision_mode": "poll"},
+        question="legacy", description="", proposal_text="legacy",
+        closes_at=int(closes_at), created_at=moment, updated_at=moment,
+        policy=dict(document), policy_hash=str(document.get("policy_id") or ""),
+        policy_schema_version=60, opens_at=moment)
+
+
 @pytest.mark.asyncio
 async def test_frozen_legacy_quorum_document_still_tallies_identically(
         tmp_path):
     stack = await _stack(tmp_path, members=_members(11, 12, 13))
     try:
         document = _legacy_document(quorum=3)
-        _order, vote = await _publish(stack, document)
+        vote = _restore_legacy_vote("legacy-frozen", document)
+        assert stack.vote_store.create(vote)
         now = int(stack.clock["now"])
         # One valid yes is below the frozen quorum: legacy result is not
-        # approved even though the new contract would approve it.
+        # approved even though a new vote would approve it.
         tally, reason = await stack.lifecycle._tally(
             vote, [_ballot(vote.vote_id, 11, votes.OPTION_YES,
                            updated_at=now)])
@@ -441,6 +463,41 @@ async def test_frozen_legacy_quorum_document_still_tallies_identically(
 
 
 # ── single rule: chat size never selects another route ─────────────────────
+@pytest.mark.asyncio
+async def test_new_microgroup_document_publishes_poll_not_owner_route(
+        tmp_path):
+    stack = await _stack(tmp_path, member_count=3, members=_members())
+    try:
+        document = conditions.build_deterministic_document(
+            capability="mute", duration_seconds=600, cadence=1,
+            target_scope="member", target_user_id=TARGET,
+            target_username="u", target_label="U",
+            initiator_user_id=BUYER, revision=1,
+            decision_mode=policy.DECISION_MICROGROUP,
+            poll_duration_seconds=600)
+        _order, vote = await _publish(stack, document)
+        # A legacy microgroup quote crossing deployment creates a NEW poll.
+        assert stack.session.polls
+        assert vote.state == votes.VOTE_OPEN
+        assert vote.intent["decision_mode"] == votes.DECISION_POLL
+        assert vote.intent["single_rule"] is True
+        controls = [m for m in stack.session.messages
+                    if m.get("reply_markup") is not None]
+        assert controls
+        assert not any(
+            "ownerok" in str(getattr(button, "callback_data", ""))
+            or "ownerno" in str(getattr(button, "callback_data", ""))
+            for control in controls
+            for row in control["reply_markup"].inline_keyboard
+            for button in row)
+        result = await stack.lifecycle.owner_decision(
+            vote.vote_id, actor_user_id=OWNER, chat_id=CHAT, approve=True)
+        assert result.ok is False and result.reason == "not_applicable"
+        assert stack.session.restricted == []
+    finally:
+        await stack.close()
+
+
 @pytest.mark.asyncio
 async def test_ordinary_member_in_three_member_chat_gets_a_poll(tmp_path):
     stack = await _stack(tmp_path, member_count=3, members=_members())
@@ -529,7 +586,8 @@ async def test_new_preview_and_control_have_no_quorum_text(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_legacy_frozen_control_keeps_quorum_text(tmp_path):
+async def test_legacy_document_new_publication_uses_single_rule_control(
+        tmp_path):
     stack = await _stack(tmp_path, member_count=8, members=_members(11, 12))
     try:
         document = _legacy_document(quorum=3)
@@ -537,9 +595,12 @@ async def test_legacy_frozen_control_keeps_quorum_text(tmp_path):
         controls = [str(m.get("text") or "") for m in stack.session.messages
                     if "Голосование открытое" in str(m.get("text") or "")]
         assert controls
-        assert any("Кворум" in text for text in controls)
-        assert vote.intent["effective_quorum"] == 3
-        assert vote.intent["quorum_source"] == "policy"
+        # A legacy quote crossing deployment creates a NEW single-rule poll:
+        # its control text must not advertise the old quorum.
+        assert not any("Кворум" in text for text in controls)
+        assert any("больше" in text.lower() for text in controls)
+        assert vote.intent["single_rule"] is True
+        assert vote.intent["decision_mode"] == votes.DECISION_POLL
     finally:
         await stack.close()
 
@@ -569,7 +630,8 @@ def test_admin_panel_hides_zero_quorum_but_keeps_legacy_text():
 @pytest.mark.asyncio
 async def test_new_vote_drops_legacy_quorum_payload_only_for_new_rows(
         tmp_path):
-    stack = await _stack(tmp_path, member_count=8, members=_members(11, 12))
+    stack = await _stack(tmp_path, member_count=8,
+                         members=_members(11, 12, 13))
     try:
         intake = _intake_with_llm(stack)
         preview = await _describe_moderation(intake)
@@ -583,10 +645,30 @@ async def test_new_vote_drops_legacy_quorum_payload_only_for_new_rows(
 
         legacy_doc = _legacy_document(quorum=3)
         _order, legacy_vote = await _publish(stack, legacy_doc)
-        assert legacy_vote.intent["effective_quorum"] == 3
-        assert legacy_vote.intent["configured_quorum"] == 3
-        assert legacy_vote.intent["quorum_source"] == "policy"
-        assert "eligible_voters" in legacy_vote.intent
+        # A legacy quote that creates a new row is still the single rule: it
+        # stores no quorum payload, like every other new vote.
+        assert legacy_vote.intent["single_rule"] is True
+        assert legacy_vote.intent["decision_mode"] == votes.DECISION_POLL
+        for key in ("eligible_voters", "configured_quorum",
+                    "effective_quorum", "quorum_source"):
+            assert key not in legacy_vote.intent
+
+        # An already-existing frozen row keeps its stored conditions.
+        restored = _restore_legacy_vote("legacy-stored", legacy_doc)
+        assert stack.vote_store.create(restored)
+        now = int(stack.clock["now"])
+        tally, _reason = await stack.lifecycle._tally(
+            restored, [
+                _ballot(restored.vote_id, 11, votes.OPTION_YES,
+                        updated_at=now),
+                _ballot(restored.vote_id, 12, votes.OPTION_YES,
+                        updated_at=now),
+                _ballot(restored.vote_id, 13, votes.OPTION_YES,
+                        updated_at=now),
+            ])
+        assert tally["quorum"] == 3
+        assert tally["configured_quorum"] == 3
+        assert tally["approved"] is True
     finally:
         await stack.close()
 
