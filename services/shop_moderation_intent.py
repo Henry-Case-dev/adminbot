@@ -41,6 +41,36 @@ from services.shop_bot_rights import is_full_admin as _is_full_admin
 
 logger = logging.getLogger(__name__)
 
+#: Boolean administrator rights exposed by the Bot API member object.  The
+#: snapshot is taken before demotion and drives the exact restoration; unknown
+#: future fields are ignored instead of invented.
+ADMIN_RIGHT_FIELDS: tuple[str, ...] = (
+    "is_anonymous",
+    "can_manage_chat",
+    "can_delete_messages",
+    "can_manage_video_chats",
+    "can_restrict_members",
+    "can_promote_members",
+    "can_change_info",
+    "can_invite_users",
+    "can_post_stories",
+    "can_edit_stories",
+    "can_delete_stories",
+    "can_send_welcome_messages",
+    "can_post_messages",
+    "can_edit_messages",
+    "can_pin_messages",
+    "can_manage_topics",
+    "can_manage_direct_messages",
+    "can_manage_tags",
+)
+
+#: Cadence of the existing directive runner for an admin-rights restoration
+#: obligation.  It is a technical retry cadence on the one shared scheduler,
+#: not a product limit: the obligation stays until it is settled or the owner
+#: cancels it.
+ADMIN_RESTORE_POLL_SECONDS = 60
+
 
 def interactive_deadline_seconds() -> float:
     """Предел одного интерактивного разбора модерации.
@@ -67,6 +97,11 @@ CAP_DELETE_NEW = "delete_new_messages"
 CAP_UNMUTE = "unmute"
 CAP_UNBAN = "unban"
 CAP_WARN = "warn"
+
+#: Capabilities whose Telegram execution needs the target to stop being an
+#: administrator first.  Deleting a message (or a standing delete rule) does
+#: NOT need demotion, and reverse actions do not either.
+ADMIN_DEMOTION_CAPABILITIES = frozenset({CAP_MUTE, CAP_BAN, CAP_KICK})
 
 #: Telegram документирует превращение слишком коротких/длинных ``until_date``
 #: в бессрочное ограничение (менее 30 секунд или более 366 суток).
@@ -231,6 +266,10 @@ class IntentDraft:
     reason: str = ""
     proposal_text: str = ""
     revision: str = ""
+    #: The target is an administrator and the purchased action needs a
+    #: temporary demotion.  Server fact from ``verify_target``; it only drives
+    #: the compact pre-confirmation note and the execution obligation.
+    admin_demotion_required: bool = False
 
     def as_params(self) -> dict:
         """Плоские params для frozen quote (только JSON-примитивы)."""
@@ -263,6 +302,8 @@ class IntentDraft:
             if self.effect_duration_seconds is not None:
                 params["effect_duration_seconds"] = int(
                     self.effect_duration_seconds)
+        if self.admin_demotion_required:
+            params["admin_demotion_required"] = True
         if self.revision:
             params["proposal_revision"] = self.revision[:64]
         return params
@@ -1560,6 +1601,20 @@ def _action_details_lines(intent: IntentDraft) -> list[str]:
     return []
 
 
+def admin_demotion_note(intent: IntentDraft) -> str:
+    """One compact pre-confirmation line when admin rights must be removed."""
+    if not bool(getattr(intent, "admin_demotion_required", False)):
+        return ""
+    if intent.capability == CAP_KICK:
+        return ("Перед киком административные права будут сняты; после "
+                "возвращения в чат бот попробует восстановить их.")
+    if intent.capability == CAP_BAN:
+        return "На время бана административные права будут сняты."
+    if intent.capability == CAP_MUTE:
+        return "На время мута административные права будут сняты."
+    return ""
+
+
 def build_owner_confirmation_text(intent: IntentDraft, *, price_text: str,
                                   free: bool,
                                   initiator_is_owner: bool) -> str:
@@ -1570,6 +1625,9 @@ def build_owner_confirmation_text(intent: IntentDraft, *, price_text: str,
     """
     lines = ["Предложение действия", *_action_details_lines(intent),
              f"Участник: {target_label(intent)}."]
+    note = admin_demotion_note(intent)
+    if note:
+        lines.append(note)
     if intent.indefinite:
         lines.append("Срок: бессрочно.")
     elif intent.duration_seconds:
@@ -1657,19 +1715,58 @@ class TargetFacts:
     username: str = ""
     name: str = ""
     chat_type: str = ""
+    #: Target is an administrator and the setting allowed moderation.
+    admin: bool = False
+    #: This capability must temporarily remove the target's admin rights.
+    admin_demotion_required: bool = False
+
+
+async def _admin_moderation_allowed(chat_id: int) -> bool:
+    from services import shop_config
+    return await shop_config.admin_moderation_allowed(int(chat_id))
+
+
+def _admin_rights_snapshot(member: Any) -> dict[str, bool]:
+    """Real boolean admin rights of an administrator member (no invention)."""
+    rights: dict[str, bool] = {}
+    for name in ADMIN_RIGHT_FIELDS:
+        value = getattr(member, name, None)
+        if isinstance(value, bool):
+            rights[name] = value
+    return rights
+
+
+def admin_demotion_required(capability: str, *, needs_restrict: bool) -> bool:
+    """Whether this action needs the target demoted before execution."""
+    if capability:
+        return capability in ADMIN_DEMOTION_CAPABILITIES
+    # Legacy callers pass only the right flags; a restricting action is the
+    # conservative case that needs a removable admin status.
+    return bool(needs_restrict)
 
 
 async def verify_target(bot, *, chat_id: int, user_id: int | None,
                         needs_restrict: bool, needs_delete: bool,
                         buyer_user_id: int,
                         reverse: bool = False,
-                        allow_banned: bool = False) -> TargetFacts:
+                        allow_banned: bool = False,
+                        capability: str = "",
+                        allow_admin_moderation: bool | None = None
+                        ) -> TargetFacts:
     """Проверить фактический тип чата, членство цели и права бота.
 
     ``reverse`` relaxes the *membership* gate for ``unmute``/``unban``: their
     legitimate target is precisely a currently restricted/kicked participant,
     who is not an ordinary present member. The protected-target and self-target
     checks still apply; authorization is still the approved grant/order.
+
+    Administrator targets are governed by the per-chat setting
+    ``Разрешить модерацию администраторов`` (owner 2026-12-10 §19-20).  With
+    the setting OFF the previous protection stays.  With it ON, the admin
+    status alone is not a refusal; the action still needs the real Telegram
+    rights: ``can_be_edited`` on the target and ``can_promote_members`` on the
+    bot for actions that require removing admin rights.  The chat owner and
+    this bot remain unconditionally protected.
     """
     try:
         chat = await bot.get_chat(chat_id=int(chat_id))
@@ -1728,9 +1825,38 @@ async def verify_target(bot, *, chat_id: int, user_id: int | None,
     if bool(getattr(user, "is_bot", False)):
         return TargetFacts(False, "target_protected", status=status,
                            username=username, name=name, chat_type=chat_type)
-    if status in ("creator", "administrator"):
+    if status == "creator":
+        # The Telegram chat owner's membership and rights are never a shop
+        # target, regardless of the per-chat admin-moderation setting.
         return TargetFacts(False, "target_protected", status=status,
                            username=username, name=name, chat_type=chat_type)
+    if status == "administrator":
+        allowed = allow_admin_moderation
+        if allowed is None:
+            allowed = await _admin_moderation_allowed(int(chat_id))
+        if not allowed:
+            return TargetFacts(False, "target_protected", status=status,
+                               username=username, name=name,
+                               chat_type=chat_type)
+        demotion = admin_demotion_required(
+            capability, needs_restrict=needs_restrict)
+        if demotion:
+            if not bool(getattr(member, "can_be_edited", False)):
+                # Real Bot API fact: this administrator cannot be edited by
+                # this bot.  Never report a false "participant not found".
+                return TargetFacts(False, "target_admin_immutable",
+                                   status=status, username=username,
+                                   name=name, chat_type=chat_type)
+            bot_can_promote = (_is_full_admin(rights)
+                               or bool(getattr(rights, "can_promote_members",
+                                               False)))
+            if not bot_can_promote:
+                return TargetFacts(False, "bot_cannot_edit_admin",
+                                   status=status, username=username,
+                                   name=name, chat_type=chat_type)
+        return TargetFacts(True, status=status, username=username, name=name,
+                           chat_type=chat_type, admin=True,
+                           admin_demotion_required=bool(demotion))
     if status == "restricted":
         if not bool(getattr(member, "is_member", False)) and not reverse:
             return TargetFacts(False, "target_not_member", status=status,
@@ -1750,6 +1876,407 @@ async def verify_target(bot, *, chat_id: int, user_id: int | None,
                            username=username, name=name, chat_type=chat_type)
     return TargetFacts(True, status=status, username=username, name=name,
                        chat_type=chat_type)
+
+
+@dataclass(frozen=True)
+class AdminRemovalPlan:
+    """Server facts for one temporary admin demotion."""
+
+    required: bool = False
+    reason: str = ""
+    snapshot: Mapping[str, bool] | None = None
+    restore_directive_id: str = ""
+
+
+async def _read_member(bot, *, chat_id: int, user_id: int):
+    return await bot.get_chat_member(chat_id=int(chat_id),
+                                     user_id=int(user_id))
+
+
+async def inspect_admin_removal(
+    bot, db, *, chat_id: int, user_id: int | None, capability: str,
+    authority: Any | None, now: int,
+    allow_admin_moderation: bool | None = None,
+) -> AdminRemovalPlan:
+    """Re-read the real target/bot rights right before a paid execution.
+
+    No state is changed here.  A required demotion needs a durable restoration
+    obligation (``ensure_admin_restore_obligation``) before any native call.
+    """
+    if capability not in ADMIN_DEMOTION_CAPABILITIES \
+            or not isinstance(user_id, int):
+        return AdminRemovalPlan()
+    try:
+        member = await _read_member(bot, chat_id=int(chat_id),
+                                    user_id=int(user_id))
+    except Exception:      # noqa: BLE001 — not proven = refuse, never invent
+        return AdminRemovalPlan(required=True, reason="target_unavailable")
+    status = _status_value(member)
+    if status == "creator":
+        return AdminRemovalPlan(required=True, reason="target_protected")
+    if status != "administrator":
+        return AdminRemovalPlan()
+    allowed = allow_admin_moderation
+    if allowed is None:
+        allowed = await _admin_moderation_allowed(int(chat_id))
+    if not allowed:
+        return AdminRemovalPlan(required=True, reason="target_protected")
+    if not bool(getattr(member, "can_be_edited", False)):
+        return AdminRemovalPlan(required=True, reason="target_admin_immutable")
+    bot_id = await _bot_user_id(bot)
+    if bot_id is None:
+        return AdminRemovalPlan(required=True, reason="bot_unavailable")
+    try:
+        bot_member = await _read_member(bot, chat_id=int(chat_id),
+                                        user_id=int(bot_id))
+    except Exception:      # noqa: BLE001
+        return AdminRemovalPlan(required=True, reason="bot_rights_unavailable")
+    if not (_is_full_admin(bot_member)
+            or bool(getattr(bot_member, "can_promote_members", False))):
+        return AdminRemovalPlan(required=True, reason="bot_cannot_edit_admin")
+    if not (_is_full_admin(bot_member)
+            or bool(getattr(bot_member, "can_restrict_members", False))):
+        return AdminRemovalPlan(required=True, reason="bot_cannot_restrict")
+    snapshot = _admin_rights_snapshot(member)
+    if not snapshot:
+        return AdminRemovalPlan(required=True, reason="target_admin_rights_unknown")
+    if authority is None or db is None:
+        # A demotion without the durable restoration obligation is not
+        # acceptable: it would turn a temporary restriction into an
+        # unaccounted indefinite loss of rights.
+        return AdminRemovalPlan(
+            required=True, reason="admin_rights_obligation_unavailable")
+    directive_id, reason = await ensure_admin_restore_obligation(
+        db, authority=authority, chat_id=int(chat_id),
+        user_id=int(user_id), capability=capability, snapshot=snapshot,
+        now=int(now))
+    if not directive_id:
+        return AdminRemovalPlan(
+            required=True,
+            reason=reason or "admin_rights_obligation_unavailable")
+    return AdminRemovalPlan(required=True, snapshot=snapshot,
+                            restore_directive_id=directive_id)
+
+
+async def ensure_admin_restore_obligation(
+    db, *, authority, chat_id: int, user_id: int, capability: str,
+    snapshot: Mapping[str, bool], now: int,
+) -> tuple[str, str]:
+    """Create the durable restore obligation in the existing directive store.
+
+    It is a separate obligation (its own ``obligation_id``) so cancelling the
+    restoration can never mark the paid mute/ban effect as reverted.  The
+    existing directive runner is the only executor/scheduler.
+    """
+    from services import managed_directives as directives
+
+    if db is None or authority is None:
+        return "", "admin_rights_obligation_unavailable"
+    targets = dict(getattr(authority, "target", {}) or {})
+    order_id = str(targets.get("order_id") or "") or None
+    owner = _positive_int(getattr(authority, "actor_user_id", None))
+    if owner is None:
+        owner = _positive_int(targets.get("buyer_user_id"))
+    if owner is None:
+        owner = _positive_int(targets.get("owner_user_id"))
+    operation_key = str(getattr(authority, "operation_key", "") or "")
+    if owner is None or not operation_key:
+        return "", "admin_rights_obligation_scope_missing"
+    idem = "moderation-admin-restore:%s:%s:%s" % (
+        operation_key, int(user_id), str(capability))
+    restore_targets = {
+        "kind": "moderation_admin_restore",
+        "chat_id": int(chat_id),
+        "target_user_id": int(user_id),
+        "capability": str(capability),
+        "admin_rights": {str(key): bool(value)
+                         for key, value in snapshot.items()
+                         if isinstance(value, bool)},
+        "admin_rights_captured_at": int(now),
+        "order_id": order_id,
+        "buyer_user_id": int(owner),
+        "basis": str(getattr(authority, "basis", "") or ""),
+        "grant_capability": str(getattr(authority, "capability", "") or ""),
+    }
+    try:
+        result = await directives.create_directive(
+            db, owner_user_id=int(owner), chat_id=int(chat_id),
+            steps=[{"action": "moderation"}],
+            # The shared runner retries on its normal tick.  This is a
+            # technical cadence, not a product term limit; the obligation
+            # remains until it is settled or the owner cancels it.
+            trigger={"kind": "interval",
+                     "every": int(ADMIN_RESTORE_POLL_SECONDS)},
+            grant_id=str(getattr(authority, "grant_id", "") or ""),
+            grant_generation=int(
+                getattr(authority, "grant_generation", 0) or 0),
+            source_kind=directives.SOURCE_SHOP_ORDER,
+            order_id=order_id,
+            source_text=("Восстановление прав администратора после "
+                         "ограничения"),
+            targets=restore_targets,
+            expires_at=None,
+            idempotency_key=idem,
+            obligation_id="adminrestore:" + uuid.uuid4().hex,
+            indefinite=True,
+            now=int(now))
+    except Exception:      # noqa: BLE001 — no durable duty = no demotion
+        logger.warning("[shop-moderation] admin restore obligation create "
+                       "failed | chat=%s | target=%s", chat_id, user_id,
+                       exc_info=True)
+        return "", "admin_rights_obligation_unavailable"
+    if result.ok and result.directive is not None:
+        return str(result.directive.directive_id), ""
+    if str(result.reason_code or "") \
+            == getattr(directives, "REASON_DIRECTIVE_IDEMPOTENCY_CONFLICT",
+                       ""):
+        if result.directive is not None:
+            return str(result.directive.directive_id), ""
+    return "", str(result.reason_code
+                   or "admin_rights_obligation_unavailable")
+
+
+async def demote_admin_once(bot, *, chat_id: int, user_id: int,
+                            snapshot: Mapping[str, bool]) -> tuple[bool, str]:
+    """Remove exactly the administrator rights Telegram allows this bot to."""
+    rights = {str(key): False for key, value in snapshot.items()
+              if isinstance(value, bool)}
+    if not rights:
+        return False, "target_admin_rights_unknown"
+    try:
+        await bot.promote_chat_member(
+            chat_id=int(chat_id), user_id=int(user_id), **rights)
+    except Exception as exc:      # noqa: BLE001 — honest typed reason
+        reason = classify_telegram_failure(exc, CAP_KICK)
+        logger.warning("[shop-moderation] admin demotion failed | chat=%s | "
+                       "target=%s | reason=%s", chat_id, user_id, reason)
+        if reason in ("bot_cannot_restrict", "bot_cannot_delete"):
+            return False, "bot_cannot_edit_admin"
+        if reason == "target_not_member":
+            return False, "target_not_member"
+        return False, "admin_rights_removal_failed"
+    try:
+        member = await _read_member(bot, chat_id=int(chat_id),
+                                    user_id=int(user_id))
+    except Exception:      # noqa: BLE001 — not proven = not declared success
+        return False, "target_unavailable"
+    if _status_value(member) == "administrator":
+        return False, "admin_rights_removal_failed"
+    return True, ""
+
+
+def _restorable_admin_rights(snapshot: Mapping[str, Any],
+                             bot_member: Any) -> dict[str, bool]:
+    """Original rights the bot is actually able to grant back.
+
+    Passing every original flag is not enough: a bot cannot grant a right it
+    does not hold.  Rights outside the bot's own set are reported as a partial
+    restoration instead of a false full success.
+    """
+    bot_full = _is_full_admin(bot_member)
+    rights: dict[str, bool] = {}
+    for key, value in snapshot.items():
+        if not isinstance(value, bool):
+            continue
+        if value and not bot_full \
+                and not bool(getattr(bot_member, str(key), False)):
+            continue
+        rights[str(key)] = value
+    return rights
+
+
+def _restore_confirmed(snapshot: Mapping[str, Any], member: Any) -> list[str]:
+    """Original rights still missing after the promote call."""
+    missing: list[str] = []
+    for key, value in snapshot.items():
+        if isinstance(value, bool) and value \
+                and not bool(getattr(member, str(key), False)):
+            missing.append(str(key))
+    return missing
+
+
+def _classify_restore_failure(exc: BaseException) -> str:
+    """``transient`` when a later tick can succeed, else ``permanent``."""
+    try:
+        from aiogram import exceptions as tg
+    except Exception:      # pragma: no cover
+        return "transient"
+    if isinstance(exc, (getattr(tg, "TelegramRetryAfter", ()),
+                        getattr(tg, "TelegramNetworkError", ()),
+                        getattr(tg, "TelegramServerError", ()))):
+        return "transient"
+    text = str(exc or "").lower()
+    if any(token in text for token in (
+            "user not found", "participant", "user is deactivated",
+            "user_id_invalid")):
+        # The participant is not in the chat right now; the membership gate
+        # already defers, and this race stays retryable.
+        return "transient"
+    if isinstance(exc, getattr(tg, "TelegramForbiddenError", ())) \
+            or any(token in text for token in (
+                "not enough rights", "chat_admin_required",
+                "not an administrator", "have no rights")):
+        return "permanent"
+    return "transient"
+
+
+async def _notify_admin_restore(sender, chat_id: int, text: str) -> None:
+    if not callable(sender):
+        return
+    try:
+        await sender(int(chat_id), str(text))
+    except Exception:      # noqa: BLE001 — the durable result is authoritative
+        logger.warning("[shop-moderation] admin restore notice failed | "
+                       "chat=%s", chat_id, exc_info=True)
+
+
+def _restore_message(capability: str, outcome: str) -> str:
+    if capability == CAP_MUTE:
+        if outcome == "restored":
+            return "Мут закончился. Права администратора восстановлены."
+        if outcome == "partial":
+            return ("Мут закончился. Права администратора восстановлены "
+                    "не полностью.")
+        return "Мут закончился, но восстановить права администратора не удалось."
+    if outcome == "restored":
+        return "Ограничение закончилось. Права администратора восстановлены."
+    if outcome == "partial":
+        return ("Ограничение закончилось. Права администратора восстановлены "
+                "не полностью.")
+    return ("Ограничение закончилось, но восстановить права администратора "
+            "не удалось.")
+
+
+async def _settle_restore_directive(db, ctx, *, reason: str) -> None:
+    from services import managed_directives as directives
+    try:
+        await directives.cancel_directive(
+            db, str(getattr(ctx, "directive_id", "") or ""),
+            expected_generation=int(getattr(ctx, "directive_generation", 0) or 0),
+            actor_source="system", reason=reason)
+    except Exception:      # noqa: BLE001 — the run result remains recorded
+        logger.warning("[shop-moderation] admin restore directive settle "
+                       "failed | directive=%s",
+                       getattr(ctx, "directive_id", ""), exc_info=True)
+
+
+async def execute_admin_restore_step(
+    step, *, ctx, db, bot, sender=None, now_fn=None,
+) -> dict:
+    """One restoration tick for the existing directive runner.
+
+    Deferral is a successful tick (the interval schedules the next one); a
+    confirmed restoration/partial/permanent failure settles the obligation.
+    The checks use the live Telegram state, so restarts, extensions and
+    concurrent restrictions are handled by observation, not by a second
+    scheduler or a mutable in-memory flag.
+    """
+    del step
+    from services import shop_bot_rights
+
+    targets = dict(getattr(ctx, "targets", {}) or {})
+    chat_id = _int_or_none(targets.get("chat_id")) or _int_or_none(
+        getattr(ctx, "chat_id", None))
+    user_id = _int_or_none(targets.get("target_user_id"))
+    capability = str(targets.get("capability") or "")
+    snapshot = targets.get("admin_rights")
+    if chat_id is None or user_id is None or not capability \
+            or not isinstance(snapshot, Mapping):
+        return {"ok": False, "reason": "admin_restore_scope_missing"}
+    try:
+        member = await _read_member(bot, chat_id=int(chat_id),
+                                    user_id=int(user_id))
+    except Exception:      # noqa: BLE001 — not proven = try again later
+        return {"ok": True, "result": {"restored": False,
+                                       "deferred": True,
+                                       "reason": "target_unavailable"}}
+    status = _status_value(member)
+    if status == "creator":
+        # The owner's later decision / platform protection wins.
+        await _settle_restore_directive(db, ctx, reason="owner_protected")
+        return {"ok": True, "result": {"restored": False,
+                                       "complete": True,
+                                       "reason": "owner_protected"}}
+    if status == "administrator":
+        # Somebody (the owner or another admin) promoted the participant after
+        # the shop demoted them.  Never overwrite that later decision.
+        await _settle_restore_directive(db, ctx, reason="external_admin_change")
+        return {"ok": True, "result": {"restored": False,
+                                       "complete": True,
+                                       "reason": "external_admin_change"}}
+    if status in ("restricted", "kicked", "banned", "left"):
+        # An incompatible restriction or missing membership is a real reason
+        # not to restore yet; the obligation stays durable.
+        return {"ok": True, "result": {"restored": False, "deferred": True,
+                                       "reason": status}}
+    if status != "member":
+        return {"ok": True, "result": {"restored": False, "deferred": True,
+                                       "reason": "membership_unknown"}}
+    bot_id = await _bot_user_id(bot)
+    if bot_id is None:
+        return {"ok": True, "result": {"restored": False, "deferred": True,
+                                       "reason": "bot_unavailable"}}
+    try:
+        bot_member = await _read_member(bot, chat_id=int(chat_id),
+                                        user_id=int(bot_id))
+    except Exception:      # noqa: BLE001
+        return {"ok": True, "result": {"restored": False, "deferred": True,
+                                       "reason": "bot_rights_unavailable"}}
+    if not (shop_bot_rights.is_full_admin(bot_member)
+            or bool(getattr(bot_member, "can_promote_members", False))):
+        # The bot cannot currently grant any admin right.  Keep the duty
+        # visible (active directive) instead of silently dropping it.
+        return {"ok": True, "result": {"restored": False, "deferred": True,
+                                       "reason": "bot_cannot_edit_admin"}}
+    rights = _restorable_admin_rights(snapshot, bot_member)
+    if not rights:
+        await _notify_admin_restore(
+            sender, int(chat_id), _restore_message(capability, "failed"))
+        await _settle_restore_directive(db, ctx, reason="admin_rights_not_restorable")
+        return {"ok": True, "result": {"restored": False, "complete": True,
+                                       "reason": "admin_rights_not_restorable"}}
+    try:
+        await bot.promote_chat_member(
+            chat_id=int(chat_id), user_id=int(user_id), **rights)
+    except Exception as exc:      # noqa: BLE001 — typed, never a false success
+        kind = _classify_restore_failure(exc)
+        logger.warning("[shop-moderation] admin rights restore failed | "
+                       "chat=%s | target=%s | kind=%s | %s", chat_id, user_id,
+                       kind, exc.__class__.__name__)
+        if kind == "permanent":
+            await _notify_admin_restore(
+                sender, int(chat_id), _restore_message(capability, "failed"))
+            await _settle_restore_directive(
+                db, ctx, reason="admin_rights_restore_failed")
+            return {"ok": True, "result": {
+                "restored": False, "complete": True,
+                "reason": "admin_rights_restore_failed"}}
+        return {"ok": True, "result": {"restored": False, "deferred": True,
+                                       "reason": "telegram_transient"}}
+    try:
+        confirmed = await _read_member(bot, chat_id=int(chat_id),
+                                       user_id=int(user_id))
+    except Exception:      # noqa: BLE001 — not proven = not successful
+        return {"ok": True, "result": {"restored": False, "deferred": True,
+                                       "reason": "restore_unconfirmed"}}
+    if _status_value(confirmed) != "administrator":
+        return {"ok": True, "result": {"restored": False, "deferred": True,
+                                       "reason": "restore_unconfirmed"}}
+    missing = _restore_confirmed(snapshot, confirmed)
+    if missing:
+        # A truthful partial outcome: the bot cannot grant more than it holds.
+        await _notify_admin_restore(
+            sender, int(chat_id), _restore_message(capability, "partial"))
+        await _settle_restore_directive(db, ctx, reason="admin_rights_partial")
+        return {"ok": True, "result": {
+            "restored": False, "partial": True, "complete": True,
+            "missing_rights": missing,
+            "reason": "admin_rights_partial"}}
+    await _notify_admin_restore(
+        sender, int(chat_id), _restore_message(capability, "restored"))
+    await _settle_restore_directive(db, ctx, reason="admin_rights_restored")
+    return {"ok": True, "result": {"restored": True, "complete": True,
+                                   "reason": "admin_rights_restored"}}
 
 
 async def existing_restriction_state(
@@ -2519,6 +3046,9 @@ class ExecutionOutcome:
     sub_index: int = 0
     next_sub_index: int | None = None
     expected_until: int | None = None
+    #: The original administrator rights snapshot when this execution had to
+    #: demote the target (empty for ordinary actions).
+    admin_rights_snapshot: Mapping[str, bool] | None = None
 
 
 def _mute_permissions():
@@ -3051,6 +3581,13 @@ async def _record_pending(db, *, effect_key: str, authority, intent: Mapping,
                 "logical_end": intent.get("logical_end"),
                 "logical_start": intent.get("logical_start"),
                 "indefinite": bool(intent.get("indefinite")),
+                "admin_demotion_required": bool(
+                    intent.get("admin_demotion_required")),
+                "admin_rights_snapshot": {
+                    str(key): bool(value)
+                    for key, value in (
+                        intent.get("admin_rights_snapshot") or {}).items()
+                    if isinstance(value, bool)},
             },
             expected_until=expected_until, now=now)
         row = await effects.get_effect(conn, effect_key)
@@ -3330,6 +3867,7 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
     compat = ""
     effect_key = ""
     effect_state = ""
+    admin_plan = AdminRemovalPlan()
     ctx = authority
     if ctx is None:
         compat = "authority_compat_none"
@@ -3337,6 +3875,22 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
             "[shop-moderation] authority_compat_none | chat=%s | capability=%s "
             "| target=%s", chat_id, capability,
             user_id if isinstance(user_id, int) else "-")
+        if (journal and consume_authority
+                and capability in ADMIN_DEMOTION_CAPABILITIES
+                and isinstance(user_id, int)):
+            # A compatibility caller has no durable restoration obligation.
+            # Never demote an administrator without that obligation; for an
+            # ordinary member this inspection is a no-op.
+            admin_guard = await inspect_admin_removal(
+                bot, db, chat_id=int(chat_id), user_id=int(user_id),
+                capability=capability, authority=None, now=moment)
+            if admin_guard.required:
+                return ExecutionOutcome(
+                    False,
+                    reason=(admin_guard.reason
+                            or "admin_rights_obligation_unavailable"),
+                    compat=compat, plan=plan_terms, sub_index=used_index,
+                    expected_until=expected_until)
     else:
         from services import effect_authority as effect_authority
         from services import obligation_effects as effects
@@ -3391,6 +3945,26 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
                     outcome=interaction.OUTCOME_INVALID_REPEAT,
                     plan=plan_terms, sub_index=used_index,
                     expected_until=expected_until)
+        # Temporary admin removal is part of the paid effect, but only after
+        # the approved authority/journal boundary and before the native call.
+        # Its own durable restoration obligation is created first, so a crash
+        # can never lose the original rights.
+        admin_plan = AdminRemovalPlan()
+        if (journal and consume_authority
+                and capability in ADMIN_DEMOTION_CAPABILITIES
+                and isinstance(user_id, int)):
+            admin_plan = await inspect_admin_removal(
+                bot, db, chat_id=int(chat_id), user_id=int(user_id),
+                capability=capability, authority=ctx, now=moment)
+            if admin_plan.required and admin_plan.reason:
+                return ExecutionOutcome(
+                    False, reason=admin_plan.reason, effect_state=effect_state,
+                    compat=compat, plan=plan_terms, sub_index=used_index,
+                    expected_until=expected_until)
+            if admin_plan.required:
+                intent["admin_demotion_required"] = True
+                intent["admin_rights_snapshot"] = dict(
+                    admin_plan.snapshot or {})
         if journal:
             if capability in interaction.FINITE_ACTIONS:
                 previous = await latest_resource_effect(
@@ -3459,7 +4033,10 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
         return ExecutionOutcome(
             ok, ref=ref, reason=reason, effect_state=effect_state,
             compat=compat, plan=plan_terms, sub_index=used_index,
-            next_sub_index=next_index, expected_until=expected_until)
+            next_sub_index=next_index, expected_until=expected_until,
+            admin_rights_snapshot=(
+                dict(intent.get("admin_rights_snapshot") or {})
+                if admin_plan.required else None))
 
     async def _pre_send_failure(reason: str) -> ExecutionOutcome:
         """A validation reject is durable ``failed``, never a dangling pending."""
@@ -3505,6 +4082,14 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
 
         if not await _journal_write(db, arm):
             return await _pre_send_failure("moderation_resource_fenced")
+
+    if admin_plan.required:
+        removed, remove_reason = await demote_admin_once(
+            bot, chat_id=int(chat_id), user_id=int(user_id),
+            snapshot=admin_plan.snapshot or {})
+        if not removed:
+            return await _pre_send_failure(
+                remove_reason or "admin_rights_removal_failed")
 
     try:
         if indefinite and capability == CAP_MUTE:
@@ -4028,20 +4613,26 @@ def validate_frozen_intent(intent: Mapping[str, Any]) -> IntentDraft:
         proposal_text=str(intent.get("proposal_text")
                           or intent.get("proposal") or ""),
         revision=str(intent.get("proposal_revision") or ""),
+        admin_demotion_required=bool(intent.get("admin_demotion_required")),
     )
 
 
 __all__ = [
+    "ADMIN_DEMOTION_CAPABILITIES", "ADMIN_RESTORE_POLL_SECONDS",
+    "AdminRemovalPlan",
     "CAP_BAN", "CAP_DELETE_MESSAGE", "CAP_DELETE_NEW", "CAP_KICK", "CAP_MUTE",
     "CAP_UNMUTE", "CAP_UNBAN", "CAP_WARN",
     "ChatDecisionFacts", "ExecutionOutcome", "IntentDraft", "IntentError",
     "MATCH_MEDIA_VALUES", "MAX_CADENCE", "MODERATION_CAPABILITIES",
     "ModerationCapability", "ParsedIntent",
-    "ReplyTarget", "TargetFacts", "action_text", "build_intent",
+    "ReplyTarget", "TargetFacts", "action_text", "admin_demotion_note",
+    "build_intent",
     "build_owner_confirmation_text", "build_personality_owner_confirmation_text",
     "build_question", "build_terms_text", "capability_needs", "media_phrase",
     "resolve_schedule", "schedule_phrase",
     "capability_duration", "count_eligible_voters", "execute_capability",
+    "execute_admin_restore_step", "inspect_admin_removal",
+    "ensure_admin_restore_obligation", "demote_admin_once",
     "schedule_renewal_directive",
     "fetch_chat_owner", "inspect_chat_decision", "parse_edit_intent",
     "parse_intent", "parse_llm_intent", "resolve_target",

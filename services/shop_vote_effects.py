@@ -235,7 +235,8 @@ def build_moderation_handler(*, bot, store: votes.ShopVoteStore,
             buyer_user_id=int(order.buyer_user_id),
             reverse=intent.capability in (moderation.CAP_UNMUTE,
                                           moderation.CAP_UNBAN),
-            allow_banned=intent.capability == moderation.CAP_BAN)
+            allow_banned=intent.capability == moderation.CAP_BAN,
+            capability=intent.capability)
         if not facts.ok:
             raise ShopEffectFailed(f"target:{facts.reason}")
         if facts.username and not intent.target_username:

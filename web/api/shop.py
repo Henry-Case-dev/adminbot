@@ -47,6 +47,7 @@ from services.shop_catalog import (
     PRODUCT_SPECS,
     MODERATION_ACTION_POLICIES,
     MODERATION_ACTION_TITLES,
+    MODERATION_ADMIN_ALLOWED_KEY,
     MODERATION_CAPABILITY_ACTION,
     MODERATION_DURATION_ACTIONS,
     MODERATION_ONESHOT_ACTIONS,
@@ -2100,6 +2101,9 @@ class CatalogUpdateRequest(BaseModel):
     free_daily: int | None = Field(default=None, ge=0, le=10_000)
     stars_enabled: bool | None = None
     resume_pending: bool | None = None
+    #: Per-chat «Разрешить модерацию администраторов» toggle (owner §19).
+    #: Chat scope only; global writes are rejected.
+    allow_admin_moderation: bool | None = None
 
 
 class RefundRequest(BaseModel):
@@ -2600,6 +2604,11 @@ async def _directive_actions(chat_id: int | None, db: Any
             "personality": "Временная личность",
             "task": "Поручение",
         }.get(source_kind, "Действие")
+        targets = (getattr(directive, "targets", {})
+                   if isinstance(getattr(directive, "targets", {}), Mapping)
+                   else {})
+        if str(targets.get("kind") or "") == "moderation_admin_restore":
+            title = "Восстановление прав администратора"
         excerpt = str(getattr(directive, "source_text", "") or "").strip()
         actions.append({
             "id": str(directive.directive_id),
@@ -2989,6 +2998,24 @@ async def _admin_overview(request: Request, user,
                 "indefinite_conflict": catalog.setting(
                     moderation_indefinite_conflict_key(), None),
             }
+            # The admin-moderation permission is a chat-local governance
+            # switch. It is never read from the global commercial scope and is
+            # editable only by the project owner or an explicitly authorized
+            # operator (the existing ACL matrix decides).
+            admin_denied = await _shop_key_denials(
+                auth, [MODERATION_ADMIN_ALLOWED_KEY])
+            raw_admin_flag = (
+                getattr(catalog.scope, "overrides", {}) or {}).get(
+                    MODERATION_ADMIN_ALLOWED_KEY)
+            payload["moderation"]["allow_admin_moderation"] = bool(
+                raw_admin_flag is True
+                or (isinstance(raw_admin_flag, str)
+                    and raw_admin_flag.strip().lower()
+                    in ("1", "true", "yes", "on")))
+            payload["moderation"]["admin_moderation_scope_supported"] = bool(
+                chat_id is not None)
+            payload["moderation"]["can_edit_admin_moderation"] = bool(
+                chat_id is not None and not admin_denied)
         executor = _executor_available(service, spec.key.value)
         products.append(_enrich_product(
             payload, executor_available=executor))
@@ -4833,6 +4860,15 @@ def _moderation_write_plan(
                     detail={"code": "action_price_invalid",
                             "field": "action_price", "action": action,
                             "message": "Цена разового действия не настроена."})
+    if ("allow_admin_moderation" in body.model_fields_set
+            and body.allow_admin_moderation is not None):
+        if chat_id is None:
+            raise HTTPException(
+                status_code=422,
+                detail="Разрешение модерации администраторов задаётся "
+                       "отдельно для каждого чата.")
+        items.append((MODERATION_ADMIN_ALLOWED_KEY,
+                      bool(body.allow_admin_moderation), CATEGORY_LIMITS))
     if not items and not removed:
         raise HTTPException(status_code=422, detail="Нет изменений.")
     return items, removed

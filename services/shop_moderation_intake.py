@@ -88,6 +88,22 @@ _REASON_TEXT: dict[str, str] = {
         "виду?"),
     "target_protected": (
         "Владельца чата, администраторов и бота нельзя выбирать целью."),
+    "target_admin_immutable": (
+        "У этого администратора нельзя изменить права: Telegram не разрешает "
+        "боту редактировать его полномочия."),
+    "bot_cannot_edit_admin": (
+        "У бота нет права изменять администраторов в этом чате, поэтому "
+        "действие с этим администратором невозможно."),
+    "target_admin_rights_unknown": (
+        "Не удалось прочитать права этого администратора. Попробуйте позже."),
+    "admin_rights_removal_failed": (
+        "Не удалось снять права администратора; действие не выполнено."),
+    "admin_rights_obligation_unavailable": (
+        "Не удалось сохранить обязательство восстановить права "
+        "администратора; действие не выполнено."),
+    "admin_periodic_not_supported": (
+        "Периодическая модерация администратора сейчас недоступна: права "
+        "пришлось бы снимать на весь срок повторений."),
     "target_own_bot": (
         "Это действие относится к самому боту: так нельзя. Ничего не "
         "исполнено и не списано."),
@@ -1253,7 +1269,7 @@ class ShopModerationIntake:
             getattr(self._service, "bot", None) or _NullBot(),
             chat_id=int(chat_id), user_id=intent.target_user_id,
             needs_restrict=needs_restrict, needs_delete=needs_delete,
-            buyer_user_id=int(user_id))
+            buyer_user_id=int(user_id), capability=intent.capability)
         if not facts.ok:
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
@@ -1263,6 +1279,20 @@ class ShopModerationIntake:
                 missing=(facts.reason,), params=intent_params,
                 expected_state=expected_state,
                 expected_revision=expected_revision)
+        if facts.admin_demotion_required and intent.schedule:
+            # A periodic obligation would need the administrator rights removed
+            # for its whole lifetime, while the current restoration obligation
+            # is tied to one continuous restriction.  Do not sell a periodic
+            # admin action whose rights lifecycle cannot be honored.
+            return await self._clarify(
+                session_id=session_id, user_id=user_id, chat_id=chat_id,
+                product=product, proposal_text=proposal_text,
+                question=_REASON_TEXT["admin_periodic_not_supported"],
+                missing=("admin_periodic_not_supported",), params=intent_params,
+                expected_state=expected_state,
+                expected_revision=expected_revision)
+        if facts.admin_demotion_required:
+            intent = replace(intent, admin_demotion_required=True)
         # The resolved member is the only authoritative target identity.  A
         # model/established string (for example the initiator's @username) must
         # never become the target mention of the poll/control message.  When
@@ -1984,6 +2014,9 @@ class ShopModerationIntake:
                 f"Действие: {action}.",
                 f"Участник: {who}.",
             ]
+            admin_note = moderation.admin_demotion_note(intent)
+            if admin_note:
+                lines.append(admin_note)
             if intent.duration_seconds:
                 lines.append(
                     f"Срок действия: {_human(intent.duration_seconds)}.")
@@ -3060,7 +3093,7 @@ class ShopModerationIntake:
                 getattr(self._service, "bot", None) or _NullBot(),
                 chat_id=int(chat_id), user_id=frozen.target_user_id,
                 needs_restrict=needs_restrict, needs_delete=needs_delete,
-                buyer_user_id=int(user_id))
+                buyer_user_id=int(user_id), capability=frozen.capability)
             if not facts.ok:
                 return IntakeOutcome(
                     STATUS_CLARIFICATION, session_id=session_id,

@@ -472,7 +472,15 @@ def default_matrix(pg_key: str, category: str | None = None) -> dict:
     | prompts.* | [local_admin] | [local_admin] |
     | остальные (limits/flags/reactions/content/memory/models) |
                 | [moderator, local_admin] | [local_admin] |
+
+    The admin-moderation permission is an owner-only governance switch: by
+    default only the project owner (global admin, which bypasses this matrix)
+    may read/change it.  An explicitly authorized operator can still be granted
+    it through the existing ``param_permissions``/``perm_overrides`` override
+    path; no second ACL is introduced.
     """
+    if pg_key == "shop.moderation.allow_admin_moderation":
+        return {"view_roles": [], "edit_roles": []}
     spec = get_by_pg_key(pg_key)
     cat = category or (spec.category if spec else (pg_key or "").split(".")[0])
     if cat == CATEGORY_KEYS:
