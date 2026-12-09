@@ -60,6 +60,7 @@ _TIER_WAIT_KEY = "_tier_wait"
 _CONTENT_REQUIRED_KEY = "_content_required"
 _CONTENT_CONFIRMED_KEY = "_content_confirmed"
 _TARIFF_DEADLINE_KEY = "_tariff_deadline"
+_TARGET_CHAT_KEY = "_target_chat_label"
 _THREAD_ID_KEY = "_thread_id"
 
 SHOP_PANEL_DRAFTS_SCHEMA_VERSION = 58
@@ -246,6 +247,8 @@ class PanelSession:
     #: Deadline (epoch seconds) shown on the tariff screen.  Expiry cancels an
     #: incomplete selection; no automatic tariff is chosen.
     tariff_deadline_epoch: int | None = None
+    #: Human target-chat label shown in the checkout («Личность для {чат}»).
+    target_chat_label: str | None = None
     #: Forum topic of the checkout; durable in the same blob so a replacement
     #: or restart re-sends into the same topic instead of General.
     thread_id: int | None = None
@@ -349,6 +352,10 @@ def _session_reply_blob(session: PanelSession) -> dict:
         data[_TARIFF_DEADLINE_KEY] = int(session.tariff_deadline_epoch)
     else:
         data.pop(_TARIFF_DEADLINE_KEY, None)
+    if session.target_chat_label:
+        data[_TARGET_CHAT_KEY] = str(session.target_chat_label)
+    else:
+        data.pop(_TARGET_CHAT_KEY, None)
     if session.thread_id is not None:
         data[_THREAD_ID_KEY] = int(session.thread_id)
     else:
@@ -1438,6 +1445,7 @@ class SQLitePanelDraftStore(SessionStore):
         content_required = False
         content_confirmed = False
         tariff_deadline_epoch = None
+        target_chat_label = None
         if isinstance(reply_target, dict):
             reply_target = dict(reply_target)
             stored = reply_target.pop(_TASK_PLAN_STATE_KEY, None)
@@ -1463,6 +1471,9 @@ class SQLitePanelDraftStore(SessionStore):
                 reply_target.pop(_CONTENT_REQUIRED_KEY, False))
             content_confirmed = bool(
                 reply_target.pop(_CONTENT_CONFIRMED_KEY, False))
+            raw_chat_label = reply_target.pop(_TARGET_CHAT_KEY, None)
+            if isinstance(raw_chat_label, str) and raw_chat_label.strip():
+                target_chat_label = raw_chat_label.strip()
             raw_deadline = reply_target.pop(_TARIFF_DEADLINE_KEY, None)
             try:
                 tariff_deadline_epoch = (int(raw_deadline)
@@ -1512,6 +1523,7 @@ class SQLitePanelDraftStore(SessionStore):
             content_required=content_required,
             content_confirmed=content_confirmed,
             tariff_deadline_epoch=tariff_deadline_epoch,
+            target_chat_label=target_chat_label,
         )
 
     def _expire_due(self) -> None:

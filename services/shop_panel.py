@@ -1476,7 +1476,8 @@ def home_view(views: Sequence[ShopProductOffer], *,
                              f"{ProductKey.PERSONALITY.value}:0"))
         else:
             sections.append(("🗳 Личность через голосование",
-                             f"{PANEL_CALLBACK_PREFIX}:p:{key.value}"))
+                             f"{PANEL_CALLBACK_PREFIX}:start:"
+                             f"{ProductKey.PERSONALITY_VOTE.value}:0"))
     for key, label in (
             (ProductKey.TASK, "📋 Поручения"),
             (ProductKey.MODERATION, "⚖️ Модерация"),
@@ -1523,8 +1524,8 @@ def personality_choice_view(*, immediate: bool, vote: bool) -> PanelView:
     if vote:
         rows.append((PanelButton(
             "Через голосование",
-            f"{PANEL_CALLBACK_PREFIX}:p:"
-            f"{ProductKey.PERSONALITY_VOTE.value}"),))
+            f"{PANEL_CALLBACK_PREFIX}:start:"
+            f"{ProductKey.PERSONALITY_VOTE.value}:0"),))
     rows.append((PanelButton("← Назад",
                              f"{PANEL_CALLBACK_PREFIX}:home"),))
     return PanelView("\n".join(lines), tuple(rows))
@@ -1775,6 +1776,10 @@ def content_confirm_view(session: PanelSession) -> PanelView:
     else:
         head = "Всё верно?"
     text = f"{head}\n{escape(session.description or '')}\nВсё верно?"
+    label = getattr(session, "target_chat_label", None)
+    if label and key in (ProductKey.PERSONALITY, ProductKey.PERSONALITY_VOTE):
+        text = (f"{head}\nЛичность для {escape(label)}\n"
+                f"{escape(session.description or '')}\nВсё верно?")
     return PanelView(text, (
         (PanelButton("Да", f"{PANEL_CALLBACK_PREFIX}:cc:{session.token}"),),
         (PanelButton("Изменить", f"{PANEL_CALLBACK_PREFIX}:ce:{session.token}"),
@@ -1814,6 +1819,10 @@ def preview_view(session: PanelSession, offer: Offer, *,
     if excerpt != full_text:
         lines.append("<i>Показано начало описания; полный текст сохранён.</i>")
 
+    target_label = getattr(session, "target_chat_label", None)
+    if target_label and key in (ProductKey.PERSONALITY,
+                                ProductKey.PERSONALITY_VOTE):
+        lines.append(f"Личность для {escape(target_label)}")
     lines.append(f"Область действия: {_scope_text(offer.scope)}")
     if key is not ProductKey.IMAGE_GENERATION:
         # Для модерации это тариф, а не запрошенный срок действия: точный

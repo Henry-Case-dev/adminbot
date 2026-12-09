@@ -1042,7 +1042,7 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
         return
     offers = list(view.offers)
     personality_no_term = (
-        key is ProductKey.PERSONALITY and not duration_seconds)
+        key in PERSONALITY_PRODUCTS and not duration_seconds)
     chosen_by_id = None
     if personality_no_term:
         # Content first: no tariff/offer is resolved until the description is
@@ -1122,6 +1122,9 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
         if personality_no_term:
             session.content_required = True
             session.content_confirmed = False
+            await _sessions.run_async("save", session)
+        if key in PERSONALITY_PRODUCTS:
+            session.target_chat_label = _target_chat_label(callback)
             await _sessions.run_async("save", session)
         if existing is not None:
             # Any non-terminal draft is replaced, including early
@@ -1227,10 +1230,8 @@ async def _shop_panel_pending_input(message: types.Message) -> bool:
         text = (getattr(message, "text", None) or "").strip()
         if not text:
             return False
-        if session.product_key in INTAKE_PRODUCTS:
-            return bool(await _handle_intake_describe(message, session, text))
-        session.description = text
         if session.content_required:
+            session.description = text
             session.stage = "awaiting_content_confirm"
             session.content_confirmed = False
             session.duration_seconds = 0
@@ -1242,6 +1243,9 @@ async def _shop_panel_pending_input(message: types.Message) -> bool:
                 return False
             return bool(await _edit_session_message(
                 message, session, panel.content_confirm_view(session)))
+        if session.product_key in INTAKE_PRODUCTS:
+            return bool(await _handle_intake_describe(message, session, text))
+        session.description = text
         session.stage = "preview"
         if await _sessions.run_async("save", session) is None:
             logger.info("[shop-panel] stale description save ignored | "
@@ -1878,14 +1882,8 @@ async def _consume_pending_session(message, session: panel.PanelSession,
         body = str(text or "").strip()
         if not body:
             return False
-        if session.product_key in INTAKE_PRODUCTS:
-            delivered = await _handle_intake_describe(message, session, body)
-            # A panel edit/send can fail for an old or removed prompt.  Do not
-            # swallow the turn: falling through lets Direct answer the current
-            # message instead of leaving it silent.
-            return bool(delivered)
-        session.description = body
         if session.content_required:
+            session.description = body
             session.stage = "awaiting_content_confirm"
             session.content_confirmed = False
             session.duration_seconds = 0
@@ -1896,6 +1894,13 @@ async def _consume_pending_session(message, session: panel.PanelSession,
                 return False
             return bool(await _edit_session_message(
                 message, session, panel.content_confirm_view(session)))
+        if session.product_key in INTAKE_PRODUCTS:
+            delivered = await _handle_intake_describe(message, session, body)
+            # A panel edit/send can fail for an old or removed prompt.  Do not
+            # swallow the turn: falling through lets Direct answer the current
+            # message instead of leaving it silent.
+            return bool(delivered)
+        session.description = body
         session.stage = "preview"
         if not await _render_session_preview(message, session, mention=False):
             session.stage = "awaiting_description"
@@ -2256,6 +2261,11 @@ async def _handle_intake_confirm(callback, service, user_id: int,
         return
     if session.stage == "done":
         await _show_done_order(callback, service, session)
+        return
+    if session.content_required and not session.content_confirmed:
+        await _edit_session_message(
+            callback.bot, session, panel.content_confirm_view(session))
+        await _answer(callback, "Сначала подтвердите описание.", alert=True)
         return
     panel_claim_key = checkout_claim.key_panel(session.token)
     if session.stage == "submitting":
@@ -2897,6 +2907,19 @@ async def _handle_content_confirm(callback, service, user_id: int,
                       alert=True)
         return
     session.content_confirmed = True
+    if session.product_key in INTAKE_PRODUCTS:
+        # The vote way confirms the description here, then the existing intake
+        # creates its preview/vote commercial step.  The vote starts only after
+        # the full sequence and a confirmed purchase.
+        session.stage = "awaiting_description"
+        if await _sessions.run_async("save", session) is None:
+            logger.info("[shop-panel] stale content confirm ignored | token=%s",
+                        session.token)
+            return
+        await _handle_intake_describe(
+            callback, session, str(session.description or ""))
+        await _answer(callback)
+        return
     if int(session.duration_seconds or 0) > 0:
         # An already-given term is kept; show its matching commercial card.
         session.stage = "preview"
@@ -4213,6 +4236,21 @@ _TERMINAL_DRAFT_STAGES = frozenset({"done", "cancelled"})
 
 def _supports_windows(store) -> bool:
     return callable(getattr(store, "register_window", None))
+
+
+def _target_chat_label(source) -> str | None:
+    """Human target-chat label for a checkout; never a numeric id."""
+    message = getattr(source, "message", None) or source
+    chat = getattr(message, "chat", None)
+    if chat is None:
+        return None
+    title = str(getattr(chat, "title", "") or "").strip()
+    chat_type = str(getattr(chat, "type", "") or "").lower()
+    if chat_type in ("group", "supergroup", "channel") and title:
+        return title
+    if chat_type == "private":
+        return "личные сообщения"
+    return title or None
 
 
 def _thread_id_of(source) -> int | None:
