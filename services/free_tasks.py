@@ -61,6 +61,15 @@ CANCEL_TARGET_MISSING_TEXT = ("Не нашёл это активное пору�
 #: silently preferring one id.
 REASON_INVALID_TARGET = "invalid_target"
 
+#: Cancel outcome: the plan identified no concrete obligation, so nothing was
+#: stopped. The state carries the facts (active count, last row) and the model
+#: asks which obligation is meant. A bare cancel never selects a live row by
+#: itself: the person may be asking about an obligation that is already
+#: terminal or absent, and picking the only live row would cancel an unrelated
+#: task (live F1 ``duplicate cancel`` defect).
+OUTCOME_CLARIFY = "needs_clarification"
+REASON_NO_EXPLICIT_TARGET = "no_explicit_target"
+
 #: A recurring plan that still needs several *distinct* messages per occurrence
 #: cannot honour "total N deliveries"; it is clarified before any directive is
 #: created. Not a phrase matcher: the structured plan is ambiguous by shape.
@@ -300,10 +309,14 @@ async def _cancel_free_plan(message, plan=None, *, chat_id: int, now: int
     ``cancel_target`` (kind and/or an ``order_id``/``obligation_id`` from the
     ACTIVE OBLIGATIONS context) is resolved server-side scoped to the
     requesting owner/chat; its live state is re-read here, never trusted from
-    the plan. When no target was named:
+    the plan. Only an obligation the plan explicitly identifies is ever
+    cancelled. When no obligation id was named:
 
-    * exactly one live candidate -> unambiguous, it is the target;
     * several live candidates -> a short clarification (never guess);
+    * exactly one live candidate -> also a clarification: the person may be
+      referring to an obligation that is already terminal or absent, so the
+      sole live row is NOT the target by default (live F1: a repeated cancel of
+      an already-cancelled reminder silently cancelled an unrelated live one);
     * none -> the honest ``no_active_task`` state (not a historical
       ``cancelled`` row; F1).
 
@@ -500,7 +513,33 @@ async def _cancel_free_plan(message, plan=None, *, chat_id: int, now: int
             await _reply(message, CANCEL_AMBIGUOUS_TEXT)
             return {HANDLED: True, SUPPRESS_WRITER: True,
                     REASON: "needs_clarification"}
-        chosen = candidates[0]
+        # Exactly one live obligation, but the plan never identified it. It is
+        # NOT the target by default: the person may be asking about an
+        # obligation that is already terminal or absent (a repeated cancel of
+        # an already-cancelled reminder), and silently cancelling the only
+        # live row destroys an unrelated task. Nothing is cancelled here; the
+        # factual state lets the model ask which obligation is meant (or say
+        # honestly that the referenced one is already terminal/absent).
+        latest = None
+        try:
+            latest = await _md.latest_directive_for_source(
+                db, scope_key=scope, owner_user_id=owner,
+                source_kind=_md.SOURCE_FREE)
+        except Exception:
+            latest = None
+        state = {
+            "outcome": OUTCOME_CLARIFY,
+            "reason": REASON_NO_EXPLICIT_TARGET,
+            "active": len(live),
+            "latest_state": (str(latest.state)
+                             if latest is not None else ""),
+            "latest_reason": (str(latest.reason)
+                              if latest is not None else ""),
+            "latest_updated_at": (int(latest.updated_at)
+                                  if latest is not None else 0),
+        }
+        return {HANDLED: True, SUPPRESS_WRITER: False,
+                REASON: "needs_clarification", CANCEL_STATE: state}
     target = chosen
     result = await _md.cancel_directive(
         db, target.directive_id, expected_generation=target.generation,
@@ -582,9 +621,29 @@ def _cancel_state_line(state: dict) -> str:
     facts = f"outcome={outcome}"
     if reason:
         facts += f", reason={reason}"
+    latest_state = str(state.get("latest_state") or "")
+    if outcome == OUTCOME_CLARIFY:
+        # The request named no concrete obligation: nothing was cancelled.
+        # The model gets the facts and asks which obligation is meant, or
+        # answers honestly that the referenced one is not active.
+        active = state.get("active")
+        try:
+            active_text = int(active or 0)
+        except (TypeError, ValueError):
+            active_text = 0
+        head = (f"бесплатные поручения: отмена НЕ выполнена — в плане не названо "
+                f"конкретное поручение ({facts}); активных сейчас "
+                f"{active_text}; назови активные из блока АКТИВНЫЕ ПОРУЧЕНИЯ и "
+                "спроси, какое именно отменить, либо честно скажи, что "
+                "подходящего активного поручения нет; не утверждай, что отмена "
+                "выполнена")
+        if latest_state:
+            label = _CANCEL_STATE_LABELS.get(latest_state, latest_state)
+            head += ("; последнее бесплатное поручение — "
+                     f"{label} (историческая запись, не активное поручение)")
+        return head + "."
     head = (f"бесплатные поручения: активных сейчас нет ({facts}); "
             "не утверждай, что отмена только что выполнена")
-    latest_state = str(state.get("latest_state") or "")
     if latest_state:
         label = _CANCEL_STATE_LABELS.get(latest_state, latest_state)
         return (head + "; последнее бесплатное поручение — "

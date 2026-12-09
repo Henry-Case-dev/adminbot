@@ -98,10 +98,20 @@ def _deferred_plan(text="отправь B4", *, day=1, hour=12, minute=0):
     return plan
 
 
-def _cancel_plan():
-    plan = l1.normalize_l1_plan({
-        "action": "reply", "request_kind": "ordinary", "source": "llm",
-        "service_action": "cancel"})
+def _cancel_plan(obligation_id=None):
+    """Cancel decision; an identified target when the turn means one task.
+
+    A bare cancel (no obligation id) is only a statement of intent: the server
+    never picks a live row for it (an unrelated task must not be cancelled), so
+    the tests that cancel a concrete task name it the way the model does from
+    the ACTIVE OBLIGATIONS block.
+    """
+    payload = {"action": "reply", "request_kind": "ordinary", "source": "llm",
+               "service_action": "cancel"}
+    if obligation_id:
+        payload["cancel_target"] = {"kind": "free_task",
+                                    "obligation_id": str(obligation_id)}
+    plan = l1.normalize_l1_plan(payload)
     assert plan is not None
     return plan
 
@@ -133,7 +143,8 @@ async def test_cancel_deferred_free_task_blocks_scheduled_delivery(db):
 
         cancel_message = Message("отмени это поручение", message_id=78)
         cancelled = await free_tasks.submit_plan(
-            _cancel_plan(), cancel_message, chat_id=CHAT, now=NOW + 1)
+            _cancel_plan(directive_id), cancel_message,
+            chat_id=CHAT, now=NOW + 1)
         assert cancelled[free_tasks.HANDLED]
         assert cancelled[free_tasks.SUPPRESS_WRITER] is True
         assert cancelled[free_tasks.REASON] == "cancelled"
@@ -197,7 +208,8 @@ async def test_cancel_is_idempotent_and_scoped_to_user_and_chat(db):
 
         first = Message("отмени", message_id=81)
         assert (await free_tasks.submit_plan(
-            _cancel_plan(), first, chat_id=CHAT, now=NOW + 1)
+            _cancel_plan(created[free_tasks.DIRECTIVE_ID]), first,
+            chat_id=CHAT, now=NOW + 1)
         )[free_tasks.REASON] == "cancelled"
         assert first.answers == [free_tasks.CANCEL_DONE_TEXT]
 
@@ -302,7 +314,7 @@ async def test_cancel_interval_mid_series_stops_further_deliveries(db):
 
         message = Message("отмени серию", message_id=84)
         cancelled = await free_tasks.submit_plan(
-            _cancel_plan(), message, chat_id=CHAT, now=NOW + 70)
+            _cancel_plan(directive_id), message, chat_id=CHAT, now=NOW + 70)
         assert cancelled[free_tasks.REASON] == "cancelled"
         assert message.answers == [free_tasks.CANCEL_DONE_TEXT]
         await scheduler.run_due(now=NOW + 120)
@@ -362,7 +374,8 @@ async def test_cancel_during_in_flight_series_blocks_remaining_sends(db):
 
         cancel_message = Message("отмени", message_id=85)
         cancelled = await free_tasks.submit_plan(
-            _cancel_plan(), cancel_message, chat_id=CHAT, now=due + 1)
+            _cancel_plan(directive_id), cancel_message,
+            chat_id=CHAT, now=due + 1)
         assert cancelled[free_tasks.REASON] == "cancelled"
         assert cancel_message.answers == [free_tasks.CANCEL_DONE_TEXT]
 
