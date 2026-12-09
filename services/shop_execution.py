@@ -38,7 +38,6 @@ from services.shop_grants import ConsumeOutcome
 from services.shop_outcome_reaction import (
     OUTCOME_COMPLETED,
     OUTCOME_REFUND_ATTENTION,
-    OUTCOME_STARTED,
 )
 from services.shop_orders import (
     Order,
@@ -476,6 +475,14 @@ class ShopOrderExecuteWorker:
 
         task.add_done_callback(_done)
 
+    def notify_outcome(self, order: Order | None, kind: str) -> None:
+        """Public scheduler used by a product effect's real user-facing stage.
+
+        It is the same optional notifier contour; it only exposes the existing
+        background scheduling to the vote lifecycle's publication seam.
+        """
+        self._notify_outcome(order, kind)
+
     async def flush_outcome_notifications(self) -> None:
         """Await outstanding optional reactions (tests/shutdown only)."""
         while self._outcome_tasks:
@@ -880,14 +887,16 @@ class ShopOrderExecuteWorker:
             return ShopExecutionResult(job_id, order_id, "failed",
                                        "claim_lost")
 
-        was_executing = order.status is OrderStatus.EXECUTING
         order = await self._start_execution_if_needed(order, job_id)
         if order is None:
             await self._fail_order(order_id, "execution_start_failed")
             return ShopExecutionResult(job_id, order_id, "failed",
                                        "execution_start_failed")
-        if not was_executing:
-            self._notify_outcome(order, OUTCOME_STARTED)
+        # The EXECUTING transition is part of the same immediate checkout step
+        # as the deterministic purchase confirmation; it is an internal
+        # lifecycle event, not a second user-facing stage.  A product that has
+        # a real later user-facing stage (e.g. the native poll publication)
+        # emits its single line at that event instead.
 
         consumed = await self._grants.consume_for_action(grant_id, action_key)
         if not consumed.ok:

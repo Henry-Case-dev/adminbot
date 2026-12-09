@@ -64,6 +64,7 @@ async def _react_to_purchase(message, order) -> None:
     line because the caller checks ``notify``.
     """
     if order is None or _reaction_llm is None \
+            or not outcome_reaction.purchase_reaction_allowed(order) \
             or not outcome_reaction.purchase_confirmed(order):
         return
     bot = getattr(message, "bot", None)

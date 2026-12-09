@@ -241,6 +241,12 @@ class IntentDraft:
             # Имя/username в заголовке опроса — из проверенного reply, не из
             # свободного текста и не из аргументов модели.
             params["target_username"] = str(self.target_username).lstrip("@")[:64]
+        if self.target_label:
+            # Verified display name from the resolved target; bounded metadata
+            # that also lets the outcome reaction distinguish the participant
+            # from the initiator without re-reading the durable session.
+            params["target_label"] = sanitize_target_label(
+                self.target_label)[:128]
         if self.target_message_id is not None:
             params["message_id"] = int(self.target_message_id)
         if self.indefinite:

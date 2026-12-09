@@ -34,6 +34,7 @@ from services.shop_execution import (
     ShopEffectFailed,
 )
 from services.shop_orders import OrderStatus
+from services.shop_outcome_reaction import OUTCOME_STARTED
 from services.shop_vote_lifecycle import ShopVoteLifecycle
 
 logger = logging.getLogger(__name__)
@@ -182,9 +183,27 @@ async def _intent_for_order(order, *, store, llm, bot) -> moderation.IntentDraft
     return intent
 
 
+def _publication_announcer(on_published):
+    """Adapt the shop notifier (order, kind) to the lifecycle (order) seam.
+
+    It must be a synchronous scheduler: the notifier schedules the optional
+    generation as a background task, so a slow model never extends the effect
+    transaction or its lease.
+    """
+    if on_published is None:
+        return None
+
+    def _announce(order) -> None:
+        on_published(order, OUTCOME_STARTED)
+
+    return _announce
+
+
 def build_moderation_handler(*, bot, store: votes.ShopVoteStore,
-                             lifecycle: ShopVoteLifecycle, llm=None):
+                             lifecycle: ShopVoteLifecycle, llm=None,
+                             on_published=None):
     """Handler ``ProductKey.MODERATION`` (нативная публикация предложения)."""
+    announce = _publication_announcer(on_published)
 
     async def handler(order, *, grant_id, job_id, action_key,
                       resume_cursor: str = "", checkpoint=None):
@@ -236,7 +255,8 @@ def build_moderation_handler(*, bot, store: votes.ShopVoteStore,
             order=order, grant_id=str(grant_id), intent=intent,
             target_facts=facts,
             policy_document=document,
-            before_send=_checkpoint_cb(checkpoint))
+            before_send=_checkpoint_cb(checkpoint),
+            on_published=announce)
         if not result.ok:
             raise ShopEffectFailed(result.reason or PUBLISH_FAILED)
         logger.info("[shop-vote] moderation published | order=%s | "
@@ -251,8 +271,10 @@ def build_moderation_handler(*, bot, store: votes.ShopVoteStore,
 
 
 def build_personality_vote_handler(*, bot, store: votes.ShopVoteStore,
-                                   lifecycle: ShopVoteLifecycle):
+                                   lifecycle: ShopVoteLifecycle,
+                                   on_published=None):
     """Handler ``ProductKey.PERSONALITY_VOTE`` (коллективная смена личности)."""
+    announce = _publication_announcer(on_published)
 
     async def handler(order, *, grant_id, job_id, action_key,
                       resume_cursor: str = "", checkpoint=None):
@@ -281,7 +303,8 @@ def build_personality_vote_handler(*, bot, store: votes.ShopVoteStore,
         result = await lifecycle.publish_personality(
             order=order, grant_id=str(grant_id), proposal_text=proposal,
             policy_document=document,
-            before_send=_checkpoint_cb(checkpoint))
+            before_send=_checkpoint_cb(checkpoint),
+            on_published=announce)
         if not result.ok:
             raise ShopEffectFailed(result.reason or PUBLISH_FAILED)
         logger.info("[shop-vote] personality published | order=%s | "

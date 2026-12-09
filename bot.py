@@ -1562,13 +1562,15 @@ async def on_startup():
             _ShopProductKey.MODERATION,
             _build_moderation_effect(
                 bot=bot, store=_shop_vote_store,
-                lifecycle=_shop_vote_lifecycle, llm=_llm_client),
+                lifecycle=_shop_vote_lifecycle, llm=_llm_client,
+                on_published=_shop_execute_worker.notify_outcome),
             cancel=_moderation_effect.cancel)
         _shop_register(
             _ShopProductKey.PERSONALITY_VOTE,
             _build_personality_vote_effect(
                 bot=bot, store=_shop_vote_store,
-                lifecycle=_shop_vote_lifecycle))
+                lifecycle=_shop_vote_lifecycle,
+                on_published=_shop_execute_worker.notify_outcome))
         _setup_shop_votes(
             intake=_ShopIntake(store=_shop_vote_store,
                                service=_shop_service, llm=_llm_client,
