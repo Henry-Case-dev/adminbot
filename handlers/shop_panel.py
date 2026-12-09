@@ -88,6 +88,10 @@ logger = logging.getLogger(__name__)
 INTAKE_PRODUCTS = frozenset({ProductKey.MODERATION,
                              ProductKey.PERSONALITY_VOTE})
 
+#: Personality ways share one content-first sequence (owner 2026-12-09).
+PERSONALITY_PRODUCTS = frozenset({ProductKey.PERSONALITY,
+                                  ProductKey.PERSONALITY_VOTE})
+
 shop_panel_router = Router(name="shop_panel")
 _panel_service: ShopPaymentService | None = None
 _sessions = panel.SessionStore()
@@ -101,7 +105,7 @@ _SESSION_ACTIONS = frozenset({
     "confirm", "edit", "cancel_session", "back", "intake_confirm",
     "intake_edit", "intake_edit_field", "intake_edit_duration",
     "intake_edit_action", "intake_cancel", "resume", "refresh",
-    "tier_wait",
+    "tier_wait", "content_confirm", "content_edit", "content_cancel",
 })
 #: These actions are allowed to revive a superseded/expired draft.
 _RECOVERY_ACTIONS = frozenset({"resume", "refresh", "cancel_session"})
@@ -864,6 +868,15 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
         elif action.kind == "cancel_session":
             await _handle_cancel_session(callback, user_id, chat_id,
                                          action.token)
+        elif action.kind == "content_confirm":
+            await _handle_content_confirm(callback, service, user_id, chat_id,
+                                          action.token)
+        elif action.kind == "content_edit":
+            await _handle_content_edit(callback, user_id, chat_id,
+                                       action.token)
+        elif action.kind == "content_cancel":
+            await _handle_cancel_session(callback, user_id, chat_id,
+                                         action.token)
         elif action.kind == "tier_wait":
             await _handle_tier_wait(callback, service, user_id, chat_id,
                                     action.token, action.duration_seconds,
@@ -1028,42 +1041,56 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
                       alert=True)
         return
     offers = list(view.offers)
+    personality_no_term = (
+        key is ProductKey.PERSONALITY and not duration_seconds)
     chosen_by_id = None
-    if tier_id:
-        chosen_by_id = next(
-            (offer for offer in offers
-             if getattr(getattr(offer, "tier", None), "tier_id", None)
-             == tier_id), None)
-        if chosen_by_id is None or not chosen_by_id.can_purchase:
+    if personality_no_term:
+        # Content first: no tariff/offer is resolved until the description is
+        # confirmed.  Keep an already-given term only when the caller supplied
+        # one (legacy/natural request path).
+        duration_seconds = 0
+    else:
+        if tier_id:
+            chosen_by_id = next(
+                (offer for offer in offers
+                 if getattr(getattr(offer, "tier", None), "tier_id", None)
+                 == tier_id), None)
+            if chosen_by_id is None or not chosen_by_id.can_purchase:
+                await _answer(callback, "Этот тариф больше недоступен. "
+                                        "Откройте карточку заново.",
+                              alert=True)
+                return
+            duration_seconds = chosen_by_id.duration_seconds
+        elif duration_seconds is None:
+            chosen = next((offer for offer in offers if offer.can_purchase),
+                          offers[0] if offers else None)
+            duration_seconds = chosen.duration_seconds if chosen else None
+        if (duration_seconds is None
+                and (chosen_by_id is None
+                     or not getattr(chosen_by_id, "indefinite", False))
+                ):
             await _answer(callback, "Этот тариф больше недоступен. "
                                     "Откройте карточку заново.", alert=True)
             return
-        duration_seconds = chosen_by_id.duration_seconds
-    elif duration_seconds is None:
-        chosen = next((offer for offer in offers if offer.can_purchase),
-                      offers[0] if offers else None)
-        duration_seconds = chosen.duration_seconds if chosen else None
-    if (duration_seconds is None
-            and (chosen_by_id is None
-                 or not getattr(chosen_by_id, "indefinite", False))
-            ):
-        await _answer(callback, "Этот тариф больше недоступен. "
-                                "Откройте карточку заново.", alert=True)
-        return
-    if not any((tier_id is not None and offer.tier is not None
-                and offer.tier.tier_id == tier_id)
-               or (tier_id is None
-                   and offer.duration_seconds == duration_seconds)
-               for offer in offers):
-        await _answer(callback, "Этот тариф больше недоступен. "
-                                "Откройте карточку заново.", alert=True)
-        return
+        if not any((tier_id is not None and offer.tier is not None
+                    and offer.tier.tier_id == tier_id)
+                   or (tier_id is None
+                       and offer.duration_seconds == duration_seconds)
+                   for offer in offers):
+            await _answer(callback, "Этот тариф больше недоступен. "
+                                    "Откройте карточку заново.", alert=True)
+            return
     existing = _sessions.get(chat_id, user_id)
     if existing is not None:
         if existing.stage == "submitting":
             await _answer(callback, "Уже оформляю заказ.")
             return
-        if (existing.product_key is key
+        same_personality_way = (
+            personality_no_term and existing.product_key is key
+            and existing.stage != "done")
+        if same_personality_way or (
+                not personality_no_term
+                and existing.product_key is key
                 and existing.duration_seconds == int(duration_seconds or 0)
                 and (not tier_id or existing.tier_id == tier_id)
                 and existing.stage != "done"):
@@ -1078,7 +1105,7 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
                                     "в сообщении выше.")
             return
     replaced_draft = bool(existing is not None)
-    if key in panel.SEMANTIC_PRODUCTS:
+    if personality_no_term or key in panel.SEMANTIC_PRODUCTS:
         stage = "awaiting_description"
     elif panel.needs_image(key):
         stage = "awaiting_image"
@@ -1092,6 +1119,10 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
             panel_message_id=getattr(callback.message, "message_id", None),
             panel_message_from_bot=True, tier_id=tier_id,
             thread_id=thread_id)
+        if personality_no_term:
+            session.content_required = True
+            session.content_confirmed = False
+            await _sessions.run_async("save", session)
         if existing is not None:
             # Any non-terminal draft is replaced, including early
             # awaiting_description/image/duration/clarification stages with no
@@ -1199,6 +1230,18 @@ async def _shop_panel_pending_input(message: types.Message) -> bool:
         if session.product_key in INTAKE_PRODUCTS:
             return bool(await _handle_intake_describe(message, session, text))
         session.description = text
+        if session.content_required:
+            session.stage = "awaiting_content_confirm"
+            session.content_confirmed = False
+            session.duration_seconds = 0
+            session.tier_id = None
+            session.tariff_deadline_epoch = None
+            if await _sessions.run_async("save", session) is None:
+                logger.info("[shop-panel] stale content save ignored | "
+                            "token=%s", session.token)
+                return False
+            return bool(await _edit_session_message(
+                message, session, panel.content_confirm_view(session)))
         session.stage = "preview"
         if await _sessions.run_async("save", session) is None:
             logger.info("[shop-panel] stale description save ignored | "
@@ -1842,6 +1885,17 @@ async def _consume_pending_session(message, session: panel.PanelSession,
             # message instead of leaving it silent.
             return bool(delivered)
         session.description = body
+        if session.content_required:
+            session.stage = "awaiting_content_confirm"
+            session.content_confirmed = False
+            session.duration_seconds = 0
+            session.tier_id = None
+            session.tariff_deadline_epoch = None
+            if await _sessions.run_async("save", session) is None:
+                session.stage = "awaiting_description"
+                return False
+            return bool(await _edit_session_message(
+                message, session, panel.content_confirm_view(session)))
         session.stage = "preview"
         if not await _render_session_preview(message, session, mention=False):
             session.stage = "awaiting_description"
@@ -2821,6 +2875,75 @@ async def _handle_balance(callback, service, user_id: int,
 # ---------------------------------------------------------------------------
 # session actions
 # ---------------------------------------------------------------------------
+async def _handle_content_confirm(callback, service, user_id: int,
+                                  chat_id: int,
+                                  token: str | None) -> None:
+    """«Да» confirms the exact description, not a purchase (owner §8)."""
+    session = _sessions.by_token(token or "", chat_id, user_id)
+    if session is None:
+        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
+                      alert=True)
+        return
+    if not session.content_required:
+        await _answer(callback, "Это оформление уже не требует подтверждения.",
+                      alert=True)
+        return
+    if session.stage != "awaiting_content_confirm":
+        await _answer(callback, "Описание уже изменилось. Проверьте заново.",
+                      alert=True)
+        return
+    if not str(session.description or "").strip():
+        await _answer(callback, "Сначала опишите личность обычным сообщением.",
+                      alert=True)
+        return
+    session.content_confirmed = True
+    if int(session.duration_seconds or 0) > 0:
+        # An already-given term is kept; show its matching commercial card.
+        session.stage = "preview"
+        session.tariff_deadline_epoch = None
+        if await _sessions.run_async("save", session) is None:
+            logger.info("[shop-panel] stale content confirm ignored | token=%s",
+                        session.token)
+            return
+        await _render_session_preview(callback, session, mention=False)
+        await _answer(callback)
+        return
+    session.stage = "awaiting_duration"
+    session.duration_seconds = 0
+    session.tier_id = None
+    wait_seconds = resolve_panel_tier_wait_seconds(chat_id)
+    session.tariff_deadline_epoch = (
+        int(_store_now().timestamp()) + int(wait_seconds))
+    if await _sessions.run_async("save", session) is None:
+        logger.info("[shop-panel] stale content confirm ignored | token=%s",
+                    session.token)
+        return
+    await _send_duration_choice(callback, session)
+    await _answer(callback)
+
+
+async def _handle_content_edit(callback, user_id: int, chat_id: int,
+                               token: str | None) -> None:
+    """Editing the description invalidates the old content confirmation."""
+    session = _sessions.by_token(token or "", chat_id, user_id)
+    if session is None or session.stage not in ("awaiting_content_confirm",
+                                                "awaiting_duration",
+                                                "preview"):
+        await _answer(callback, "Это оформление уже изменилось.", alert=True)
+        return
+    session.content_confirmed = False
+    session.stage = "awaiting_description"
+    session.duration_seconds = 0
+    session.tier_id = None
+    session.tariff_deadline_epoch = None
+    if await _sessions.run_async("save", session) is None:
+        await _answer(callback, "Оформление уже изменилось.", alert=True)
+        return
+    await _edit_session_message(callback, session,
+                                panel.prompt_view(session))
+    await _answer(callback)
+
+
 async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                           token: str | None,
                           price_xtr: int | None = None,
@@ -2872,8 +2995,20 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
         await _answer(callback, "Сначала выберите срок.")
         return
     if session.stage != "preview":
+        if session.stage == "awaiting_content_confirm":
+            await _edit_session_message(
+                callback.bot, session, panel.content_confirm_view(session))
+            await _answer(callback, "Сначала подтвердите описание.",
+                          alert=True)
+            return
         await _answer(callback, "Оформление устарело. Откройте /shop заново.",
                       alert=True)
+        return
+    if session.content_required and not session.content_confirmed:
+        # An old/manual confirm cannot skip the content step.
+        await _edit_session_message(
+            callback.bot, session, panel.content_confirm_view(session))
+        await _answer(callback, "Сначала подтвердите описание.", alert=True)
         return
     if session.product_key in panel.SEMANTIC_PRODUCTS and not session.description:
         await _answer(callback, "Сначала опишите действие обычным сообщением.")
@@ -3203,6 +3338,14 @@ async def _handle_edit(callback, service, user_id: int, chat_id: int,
         # current attempt (or its truthful recovery) instead.
         await _answer(callback, "Уже оформляю заказ.")
         return
+    if session.product_key is ProductKey.PERSONALITY \
+            and session.content_required:
+        # Editing the agreed content invalidates the old confirmation and any
+        # commercial selection.
+        session.content_confirmed = False
+        session.duration_seconds = 0
+        session.tier_id = None
+        session.tariff_deadline_epoch = None
     session.stage = ("awaiting_image"
                      if session.product_key is ProductKey.AVATAR
                      else "awaiting_description")
@@ -3257,6 +3400,7 @@ async def _handle_duration(callback, service, user_id: int, chat_id: int,
     # durations and indefinite), so preview/quote/checkout cannot fall back to
     # the first tariff with the same duration.
     session.tier_id = str(getattr(tier, "tier_id", "") or "") or None
+    session.tariff_deadline_epoch = None
     session.stage = "preview"
     await _render_session_preview(callback, session, mention=False)
     await _answer(callback)
@@ -3517,6 +3661,29 @@ async def _handle_recover(callback, service, user_id: int, chat_id: int,
             await _answer(callback, "Оформление устарело. Откройте /shop "
                                     "заново.", alert=True)
             return
+    if session.stage == "awaiting_content_confirm":
+        await _edit_session_message(callback.bot, session,
+                                    panel.content_confirm_view(session))
+        await _answer(callback)
+        return
+    if session.stage == "awaiting_duration":
+        expire = getattr(_sessions, "expire_tariff_selection", None)
+        deadline = getattr(session, "tariff_deadline_epoch", None)
+        if deadline and callable(expire) \
+                and int(deadline) <= int(_store_now().timestamp()):
+            expired = expire(session.token, _store_now())
+            if expired is not None:
+                session = expired
+        if session.stage == "awaiting_content_confirm":
+            await _edit_session_message(callback.bot, session,
+                                        panel.content_confirm_view(session))
+            await _answer(callback, "Время выбора тарифа истекло. "
+                                    "Подтвердите личность заново.",
+                          alert=True)
+            return
+        await _send_duration_choice(callback, session)
+        await _answer(callback)
+        return
     if session.stage == PANEL_TIER_WAIT_STAGE:
         wait = dict(session.tier_wait or {})
         try:
@@ -5082,7 +5249,7 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
     moment = now if now is not None else _now()
     result = {"windows": 0, "drafts": 0, "stale": 0, "panels": 0,
               "done": 0, "tiers": 0, "retired": 0, "deferred": 0,
-              "retried": 0}
+              "retried": 0, "expired": 0}
     service = get_shop_panel_service()
     bot = getattr(service, "bot", None)
     if bot is None or not _supports_windows(_sessions):
@@ -5119,6 +5286,26 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
     # still present for the "not the current main" comparison.  Only a panel
     # that is no longer the registered main window qualifies; missing registry
     # data is treated as unknown and left untouched.
+    # SHOP-UX-FINAL-OVERHAUL-01: the tariff selection carries a displayed
+    # deadline.  On expiry the incomplete draft returns to content confirm and
+    # the old interface window is retired; no automatic tariff/order/effect.
+    tariff_reader = getattr(_sessions, "tariff_selections_due", None)
+    expire_tariff = getattr(_sessions, "expire_tariff_selection", None)
+    if callable(tariff_reader) and callable(expire_tariff):
+        try:
+            tariff_due = tuple(tariff_reader(moment))
+        except Exception:      # noqa: BLE001 — maintenance stays alive
+            logger.info("[shop-panel] tariff deadline read failed",
+                        exc_info=True)
+            tariff_due = ()
+        for session in tariff_due:
+            old_id = session.session_message_id
+            expired = expire_tariff(session.token, moment)
+            if expired is None:
+                continue
+            if old_id is not None:
+                await _retire_message(bot, expired.chat_id, old_id)
+            result["expired"] += 1
     panel_reader = getattr(_sessions, "stale_main_panels_due", None)
     claim_panel = getattr(_sessions, "claim_stale_main_panel", None)
     if callable(panel_reader) and callable(claim_panel):
