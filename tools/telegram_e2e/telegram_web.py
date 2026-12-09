@@ -1332,13 +1332,7 @@ class TelegramWebPage:
         The result is verified from the rendered poll state (chosen option
         marks, and the signed-in account's avatar for a visible-voters poll).
         """
-        node = self._page.locator(self._message_selector(message_id)).first
-        try:
-            await node.wait_for(state="visible", timeout=self._timeout_ms)
-        except Exception as exc:
-            raise BrowserUiError(
-                f"message {message_id} is not visible for poll voting"
-            ) from exc
+        node = await self._poll_message_node(message_id, "poll voting")
         own_id = await self._own_user_id()
         # A poll the account already voted in shows its avatar before this
         # call; that pre-existing mark cannot prove the new vote registered.
@@ -1366,16 +1360,7 @@ class TelegramWebPage:
         for index in indexes:
             option = await self._poll_option(node, message_id, int(index))
             before[int(index)] = await self._element_text(option)
-            target = option.locator("[class*='clickableArea']")
-            try:
-                clickable = (
-                    target.first if await target.count() > 0 else option
-                )
-                await clickable.click(timeout=UI_CONTROL_TIMEOUT_MS)
-            except Exception as exc:
-                raise BrowserUiError(
-                    f"poll option {index} could not be clicked"
-                ) from exc
+            await self._click_poll_option(node, message_id, int(index))
             selected.append(int(index))
         submit = await self._poll_submit(node)
         submitted = False
@@ -1412,13 +1397,7 @@ class TelegramWebPage:
         :class:`PollRevoteNotAllowed` instead of pretending the vote was
         removed; the removal itself is verified against the rendered poll.
         """
-        node = self._page.locator(self._message_selector(message_id)).first
-        try:
-            await node.wait_for(state="visible", timeout=self._timeout_ms)
-        except Exception as exc:
-            raise BrowserUiError(
-                f"message {message_id} is not visible for poll retraction"
-            ) from exc
+        node = await self._poll_message_node(message_id, "poll retraction")
         options = node.locator("[data-poll-option-idx]")
         try:
             has_options = await options.count() > 0
@@ -1660,6 +1639,37 @@ class TelegramWebPage:
                 return False
             await asyncio.sleep(min(UI_POLL_INTERVAL_S, remaining))
 
+    async def _poll_message_node(self, message_id: int, what: str) -> Any:
+        """Locate the real poll bubble, never its pinned-message preview.
+
+        Web K renders a pinned-message preview at the top of the chat that
+        carries the *same* ``data-mid`` as the original bubble.  A bare
+        ``[data-mid="…"]`` locator (``_message_selector``) matches that preview
+        first because it precedes the bubble in document order; the preview has
+        no poll options, so voting wrongly reported "no poll option at index".
+        Scope the lookup to the message bubble/article and scroll it into view.
+        """
+        variants = message_mid_variants(message_id) or (int(message_id),)
+        selectors: list[str] = []
+        for value in variants:
+            selectors.append(f'.bubble[data-mid="{value}"]')
+            selectors.append(f'[role="article"][data-mid="{value}"]')
+            selectors.append(f'[data-message-id="{value}"]')
+        node = self._page.locator(", ".join(selectors)).first
+        try:
+            await node.wait_for(state="visible", timeout=self._timeout_ms)
+        except Exception as exc:
+            raise BrowserUiError(
+                f"message {message_id} is not visible for {what}"
+            ) from exc
+        scroll = getattr(node, "scroll_into_view_if_needed", None)
+        if scroll is not None:
+            try:
+                await scroll(timeout=self._timeout_ms)
+            except Exception:
+                pass
+        return node
+
     async def _poll_option(
         self, node: Any, message_id: int, index: int
     ) -> Any:
@@ -1684,10 +1694,71 @@ class TelegramWebPage:
                         continue
                 except Exception:
                     continue
+                scroll = getattr(
+                    candidate, "scroll_into_view_if_needed", None
+                )
+                if scroll is not None:
+                    try:
+                        await scroll(timeout=UI_CONTROL_TIMEOUT_MS)
+                    except Exception:
+                        pass
                 return candidate
         raise BrowserUiError(
             f"message {message_id} has no poll option at index {index}"
         )
+
+    async def _click_poll_option(
+        self, node: Any, message_id: int, index: int
+    ) -> None:
+        """Click one option, retrying a transiently intercepted click.
+
+        The message list is still settling right after the chat opens; a click
+        issued during that scroll can be intercepted even though the option is
+        present.  Re-resolve the option and retry a bounded number of times: a
+        repeated click on the same option of a single-choice poll is
+        idempotent, and registration is verified from the rendered poll after
+        the click.  A clickable area that is already ``_pointerDisabled_`` is a
+        genuinely closed poll and is never clicked.
+        """
+        last: Exception | None = None
+        clicked_once = False
+        for attempt in range(3):
+            option = await self._poll_option(node, message_id, index)
+            target = option.locator("[class*='clickableArea']")
+            try:
+                clickable = (
+                    target.first if await target.count() > 0 else option
+                )
+                classes = await clickable.get_attribute("class")
+            except Exception:
+                clickable = option
+                classes = None
+            if classes and "pointerDisabled" in classes:
+                if clicked_once:
+                    # A previous click may have registered and switched the
+                    # poll to results; leave the verdict to verification.
+                    return
+                raise BrowserUiError(
+                    f"poll option {index} is not accepting votes (the poll is "
+                    "closed or already showing final results)"
+                )
+            scroll = getattr(clickable, "scroll_into_view_if_needed", None)
+            if scroll is not None:
+                try:
+                    await scroll(timeout=UI_CONTROL_TIMEOUT_MS)
+                except Exception:
+                    pass
+            try:
+                await clickable.click(timeout=UI_CONTROL_TIMEOUT_MS)
+                return
+            except Exception as exc:  # noqa: BLE001 - retried, then reported
+                last = exc
+                clicked_once = True
+                if attempt < 2:
+                    await asyncio.sleep(UI_POLL_INTERVAL_S)
+        raise BrowserUiError(
+            f"poll option {index} could not be clicked"
+        ) from last
 
     async def _poll_submit(self, node: Any, *, timeout_ms: int | None = None) -> Any:
         """Wait (bounded) for the poll's Vote control, else return ``None``.

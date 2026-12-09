@@ -1190,7 +1190,18 @@ class _PollClickable:
         self.page = page
         self.index = index
 
+    async def get_attribute(self, name: str):
+        # The live open-poll clickable area has no modifier class; a closed poll
+        # adds ``_pointerDisabled_``.  The fake models the open (enabled) state
+        # unless ``pointer_disabled`` is set on the page.
+        if name == "class" and getattr(self.page, "pointer_disabled", False):
+            return "_clickableArea_us6s0_174 _pointerDisabled_us6s0_559"
+        return None
+
     async def click(self, **kwargs) -> None:
+        if getattr(self.page, "click_failures", 0) > 0:
+            self.page.click_failures -= 1
+            raise TimeoutError("transient click interception")
         if self.page.multiple:
             self.page.selected.add(self.index)
         else:
@@ -1363,15 +1374,40 @@ class FakeVoteNode:
         self.page.menu_opened += 1
 
 
+class _PinnedPreviewNode:
+    """Fake of the pinned-message preview that shares the bubble's data-mid.
+
+    The live Web K chat renders this preview above the history and gives it the
+    same ``data-mid`` as the original bubble, but it contains no poll options.
+    Selecting it (the old ``_message_selector`` behaviour) reproduces the
+    "no poll option at index" defect.
+    """
+
+    async def wait_for(self, **kwargs) -> None:
+        return None
+
+    async def scroll_into_view_if_needed(self, **kwargs) -> None:
+        return None
+
+    def locator(self, selector: str):
+        return _EmptyCollection()
+
+
 class VotePageLocator:
     def __init__(self, page: "VotePage", selector: str):
         self.page = page
         self.selector = selector
 
+    def _is_message_selector(self) -> bool:
+        return "data-mid=" in self.selector or "data-message-id=" in self.selector
+
+    def _is_bubble_selector(self) -> bool:
+        return self.selector.startswith(
+            (".bubble", '[role="article"]')
+        )
+
     async def count(self) -> int:
-        if self.selector.startswith("[data-mid") or self.selector.startswith(
-            '[data-message-id'
-        ):
+        if self._is_message_selector():
             return 1
         if self.selector in MENU_ITEM_SELECTORS:
             return 1 if self.page.menu_open else 0
@@ -1381,11 +1417,15 @@ class VotePageLocator:
     def first(self):
         if self.selector in MENU_ITEM_SELECTORS:
             return _FakePollMenuItem(self.page)
+        if self._is_message_selector() and not self._is_bubble_selector():
+            return _PinnedPreviewNode()
         return FakeVoteNode(self.page)
 
     def nth(self, index: int):
         if self.selector in MENU_ITEM_SELECTORS:
             return _FakePollMenuItem(self.page)
+        if self._is_message_selector() and not self._is_bubble_selector():
+            return _PinnedPreviewNode()
         return FakeVoteNode(self.page)
 
 
@@ -1419,6 +1459,8 @@ class VotePage:
         self.menu_open = False
         self.menu_opened = 0
         self.retract_clicks = 0
+        self.pointer_disabled = False
+        self.click_failures = 0
         self.keyboard = _FakeKeyboard(self)
         self.url = "https://web.telegram.org/k/#-5778012842"
 
@@ -1707,6 +1749,57 @@ async def test_telegram_web_vote_clicks_options_without_guessing():
     with pytest.raises(BrowserUiError):
         await adapter.vote_poll(10, [2])
     assert page.vote_clicks == 0
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_vote_uses_the_poll_bubble_not_the_pinned_preview():
+    # A moderation poll is pinned: Web K renders a pinned-message preview above
+    # the history that carries the same ``data-mid`` as the bubble but has no
+    # poll options.  Option resolution must scope to the bubble; the fake
+    # returns an optionless node for a bare ``[data-mid]`` selector.
+    page = VotePage()
+    adapter = TelegramWebPage(page, timeout_ms=400)
+    outcome = await adapter.vote_poll(10, [1])
+    assert outcome.verified is True
+    assert outcome.selected == [1]
+    assert page.option_clicks == [1]
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_vote_refuses_a_closed_poll():
+    # A closed poll keeps its options in the DOM but marks the clickable area
+    # ``_pointerDisabled_``; clicking would silently do nothing.  The adapter
+    # must refuse instead of pretending a vote registered.
+    page = VotePage()
+    page.pointer_disabled = True
+    adapter = TelegramWebPage(page, timeout_ms=200)
+    with pytest.raises(BrowserUiError) as excinfo:
+        await adapter.vote_poll(10, [0])
+    assert "closed" in str(excinfo.value)
+    assert page.option_clicks == []
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_vote_retries_a_transiently_intercepted_click():
+    # Right after the chat opens the message list can still be scrolling; the
+    # first click is intercepted.  A bounded retry must recover and register.
+    page = VotePage()
+    page.click_failures = 2
+    adapter = TelegramWebPage(page, timeout_ms=300)
+    outcome = await adapter.vote_poll(10, [0])
+    assert outcome.verified is True
+    assert page.option_clicks == [0]
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_vote_reports_when_the_click_never_lands():
+    page = VotePage()
+    page.click_failures = 99
+    adapter = TelegramWebPage(page, timeout_ms=200)
+    with pytest.raises(BrowserUiError) as excinfo:
+        await adapter.vote_poll(10, [0])
+    assert "could not be clicked" in str(excinfo.value)
+    assert page.option_clicks == []
 
 
 @pytest.mark.asyncio

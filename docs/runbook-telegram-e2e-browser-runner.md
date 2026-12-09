@@ -271,10 +271,14 @@ Service artifacts (uploads/screenshots/logs) use `artifacts-cleanup`; shop
 window auto-cleanup is a separate product operation and is never reused for
 test history.
 
-`vote` selects the real poll option (`[data-poll-option-idx]`), presses the
-poll's `Vote` control and verifies the rendered poll state (the chosen option
-mark, or the signed-in account's avatar for a visible-voters poll). An
-unconfirmed registration is a typed `ui_automation_error`, not a success.
+`vote` resolves the poll from the message bubble (Web K also renders a
+pinned-message preview that carries the *same* `data-mid`; the preview has no
+options and is skipped), selects the real option (`[data-poll-option-idx]`),
+presses the poll's `Vote` control when one is present and verifies the rendered
+poll state (the chosen option mark, or the signed-in account's avatar for a
+visible-voters poll). An unconfirmed registration is a typed
+`ui_automation_error`, not a success. A closed poll (options marked
+`_pointerDisabled_`) is refused instead of clicked.
 
 Once a vote exists Web K replaces the clickable option area with result bars, so
 another option cannot simply be clicked. For a poll that allows revoting the
