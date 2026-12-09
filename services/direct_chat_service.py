@@ -5141,6 +5141,13 @@ _CORRECTION_MAX_ROWS = 8
 #: cancelled order fits well inside this preview). Same purpose/precedent as
 #: the history-supplement snippet, not a token budget for the answer.
 _CORRECTION_OWN_HISTORY_SNIPPET_MAX = 400
+#: How many of the MOST RECENT delivered own outputs are always injected on a
+#: recheck, independently of the readable window's range. The window below can
+#: lag behind the trigger (the chat table need not contain the bot's poll/result
+#: deliveries), and a dispute must still see the just-closed failed vote or
+#: cancelled order. This is a bounded read, not a product limit: the full
+#: range read remains the primary source and the ledger keeps every row.
+_CORRECTION_RECENT_OWN_OUTPUTS = 8
 #: Контрактный разбор СВОЕГО маркера (не текста участников): атрибуты кодов —
 #: единственный машинный слой рамки, из него собирается диагностика/манифест.
 _CORRECTION_FRAME_ATTR_RE = re.compile(
@@ -5289,6 +5296,49 @@ async def _correction_own_output_history(db, chat_id: int, *, since_ts: int,
     return result, coverage
 
 
+def _merge_correction_own_rows(primary, extra, *, since_ts: int,
+                               until_ts: int, exclude) -> list[dict]:
+    """Схлопнуть range-историю и НЕДАВНИЙ хвост в один честный список.
+
+    D2 (live 2.58.340): the full-range read is the primary source, but the
+    readable window and the ledger segment can disagree (the bot's poll/result
+    messages are not ordinary chat rows, and the readable window can start
+    AFTER the just-closed result). The most recent delivered own outputs before
+    the trigger are therefore merged in unconditionally — they are NOT bounded
+    by the readable window's start, only by the trigger and already-shown refs.
+    The range read keeps its own bounds. Duplicate rows collapse by canonical
+    ref. No second store, no guessed dates."""
+    merged: dict[str, dict] = {}
+    excluded = {str(ref) for ref in (exclude or ()) if ref}
+    sources = ([(row, True) for row in (primary or ())]
+               + [(row, False) for row in (extra or ())])
+    for row, enforce_since in sources:
+        if not isinstance(row, dict):
+            continue
+        if str(row.get("delivery_status") or "") not in ("", "delivered"):
+            continue
+        body = str(row.get("content_text") or row.get("text") or "").strip()
+        if not body:
+            continue
+        try:
+            sent = int(row.get("sent_at") or 0)
+        except (TypeError, ValueError):
+            sent = 0
+        if enforce_since and since_ts and sent and sent < int(since_ts):
+            continue
+        if until_ts and sent and sent > int(until_ts):
+            continue
+        ref = _correction_own_ref(row)
+        if ref and ref in excluded:
+            continue
+        key = ref or f"{sent}:{body}"
+        merged[key] = row
+    result = list(merged.values())
+    result.sort(key=lambda row: (int(row.get("sent_at") or 0),
+                                 int(row.get("output_id") or 0)))
+    return result
+
+
 def _correction_reference_kind(row, *, by_tg_id: dict,
                                bot_id=None) -> tuple[str, str]:
     """Вид видимой реплики человека по СТРУКТУРЕ и её ссылка.
@@ -5414,9 +5464,13 @@ def _render_correction_frame(*, link: str, subject: str, trigger_label: str,
                              other_claims: tuple = (),
                              counting: dict | None = None,
                              window_size: int = 0,
+                             window_first_ts: int = 0,
+                             window_last_ts: int = 0,
                              own_history: tuple = (),
                              own_coverage: str = "",
-                             own_history_total: int = 0) -> str:
+                             own_history_total: int = 0,
+                             own_history_first: int = 0,
+                             own_history_last: int = 0) -> str:
     """Рендер рамки (роли — отдельными строками, не нарративная каша).
 
     Текст собственной реплики НЕ дублируется, если она уже есть в цепочке
@@ -5505,6 +5559,13 @@ def _render_correction_frame(*, link: str, subject: str, trigger_label: str,
                                         if claim_source_present
                                         else "в видимом окне отсутствует")
                    + f"; реплик человека в окне: {int(window_size)}")
+    if window_first_ts and window_last_ts:
+        # Honest readable-window bounds: the segment actually available to the
+        # Writer, not "the whole day". If it ends before the challenge, the
+        # answer must not present it as complete coverage.
+        source_line += ("; видимое окно реплик людей: "
+                        f"{_ha_fmt_ts(window_first_ts)}–"
+                        f"{_ha_fmt_ts(window_last_ts)}")
     lines.append(source_line)
 
     if own_coverage:
@@ -5516,15 +5577,20 @@ def _render_correction_frame(*, link: str, subject: str, trigger_label: str,
                 prefix = f"- {when}: " if when else "- "
                 lines.append(prefix + escape_xml_text(_ha_snippet(
                     body, _CORRECTION_OWN_HISTORY_SNIPPET_MAX)))
+        own_range = ""
+        if own_history_first and own_history_last:
+            own_range = (f" за {_ha_fmt_ts(own_history_first)}–"
+                         f"{_ha_fmt_ts(own_history_last)}")
         if own_coverage == "full":
             lines.append(
-                "история твоих доставленных ответов за тот же отрезок "
-                "прочитана полностью; в кадре показано "
+                "история твоих доставленных ответов" + own_range +
+                " прочитана полностью; в кадре показано "
                 f"{int(own_history_total)} (кроме уже показанного предмета/"
                 "цепочки).")
         elif own_coverage in ("partial", "error"):
             lines.append(
-                "история твоих доставленных ответов прочитана НЕ полностью "
+                "история твоих доставленных ответов" + own_range +
+                " прочитана НЕ полностью "
                 f"(в кадре {int(own_history_total)}): не заявляй отсутствие "
                 "событий за пределами прочитанного.")
         else:
@@ -8162,6 +8228,29 @@ class DirectChatService:
                 user_blocks = [
                     block for block in (user_blocks or ())
                     if not str(block).lstrip().startswith("<Correction_Frame")]
+            # D2 (live 2.58.340, SEM-D-FEEDBACK): a correction frame CONSTRUCTED
+            # for this turn is the structural dispute/recheck signal (Reply to
+            # the bot or an addressed continuation of its own delivery). It is
+            # captured BEFORE the plan-content filter can remove the frame text:
+            # a model relevance miss must not hide the current-state read. The
+            # frame stays hidden when the plan says the turn is not an objection
+            # (2.58.317 behaviour); only the read-only evidence is added.
+            _correction_built = any(
+                str(block).lstrip().startswith("<Correction_Frame")
+                for block in (user_blocks or ()))
+            # SEM-P0 live 2.58.317 / owner 2026-12-07 (reply anchor ≠ objection):
+            # the correction frame is built from transport structure (a Reply to
+            # the bot). A Reply is only a thread anchor; the frame must appear
+            # only when the semantic plan confirms the current turn actually
+            # engages the bot's own prior answer. Otherwise remove it from the
+            # Writer payload so a neutral/multi-subject question is not dragged
+            # into the bot's own prior correction (FEEDBACK-D1 dominance).
+            if l1_plan is not None and not _l1.own_claim_relevant(l1_plan):
+                user_blocks = [
+                    block for block in (user_blocks or ())
+                    if not str(block).lstrip().startswith("<Correction_Frame")]
+            _recheck_turn = bool(
+                _correction_built or getattr(l1_plan, "recheck", False))
             # SEM-P0 live 2.58.317 / owner 2026-12-07 (P03 period/year): the
             # Writer must use the ABSOLUTE bounds computed from the request and
             # the message time/chat timezone, not a guessed year or a narrowed
@@ -8254,6 +8343,7 @@ class DirectChatService:
                                        l1_plan, response_plan))
             # MCA-07 (T-3852): тот же единственный bundle доступен инструментам
             # (REUSE: контракт, не второй сборщик; R17 — ссылки/refs).
+            tool_ctx.recheck_state = bool(_recheck_turn)
             tool_ctx.evidence_bundle = evidence_bundle
             # MCA-15 (T-4920, D6): intent хода доступен инструментам как
             # сигнал (глобальной блокировки инструментов НЕТ).
@@ -8457,7 +8547,8 @@ class DirectChatService:
                                 l1_plan, denied=_cap_denied,
                                 decision=_evidence_decision,
                                 announced=(l1_meta or {}).get(
-                                    "turn_announced_tools"))
+                                    "turn_announced_tools"),
+                                recheck=bool(_recheck_turn))
                     # MODEL-ROUTING-UX-01 §0.2: the answer-forming stages below
                     # (L1 tool phase → L2 Writer; legacy single/tool call) use
                     # the individual Writer assignment when one is configured.
@@ -8489,7 +8580,10 @@ class DirectChatService:
                             # not_applicable.
                             explicit_request=bool(getattr(
                                 _evidence_decision, "explicit_request",
-                                False)))
+                                False)),
+                            # D2 (live 2.58.340): dispute/recheck of own
+                            # output → current-state read with history.
+                            recheck=bool(_recheck_turn))
                     elif self.tool_router is not None:
                         # ASAP-3.2 (ADR-1028-5 D10, §44/§45): fallback
                         # recompose на tool-пути — tool schemas ВХОДЯТ в
@@ -11059,7 +11153,8 @@ class DirectChatService:
 
     async def _l1_tool_subset(self, chat_id: int, correlation_id, lore: bool,
                               image: bool, l1_plan, denied=(),
-                              *, decision=None, announced=None) -> tuple:
+                              *, decision=None, announced=None,
+                              recheck: bool = False) -> tuple:
         """§1.4: resolved-подсет схем tools (единственный анонс для цикла).
         Возврат ``(schemas, rejected)``; ``[]`` → тулов нет; hallucinated/
         неактивные → drop + L1_CAPABILITY_REJECTED (D15); low_confidence →
@@ -11120,6 +11215,20 @@ class DirectChatService:
             required_set |= {str(c).lower() for c in _diagnostic_caps}
             requested = (tuple(plan.capabilities_needed or ())
                          + _diagnostic_caps + required)
+            # D2 (live 2.58.340, SEM-D-FEEDBACK): a dispute/recheck must see
+            # the current state with its terminal history (failed votes /
+            # cancelled orders). Add the EXISTING read-only capability to the
+            # resolved subset so the same router can run it; low-confidence
+            # skip does not apply (this is a trusted turn signal, not a guess).
+            if bool(recheck) and "get_current_state" in authoritative \
+                    and "current_state" not in {
+                        str(c or "").strip().lower() for c in requested}:
+                requested = tuple(requested) + ("current_state",)
+            if bool(recheck):
+                # The recheck read is a trusted structural requirement, not a
+                # low-confidence guess: confidence-skip must not remove it.
+                skip = tuple(c for c in skip
+                             if str(c or "").strip().lower() != "current_state")
             resolved, rejected = _caps.resolve_capabilities(
                 requested, authoritative, skip_capabilities=skip)
             denied_caps = {str(c or "").strip().lower()
@@ -11244,6 +11353,7 @@ class DirectChatService:
                              fallback_meta: dict, time_line: str,
                              tool_schemas,
                              required_caps=(), explicit_request: bool = False,
+                             recheck: bool = False,
                              route: str = "direct"):
         """ЕДИНЫЙ живой tool-этап Direct и Initiative (UR-03/UR-06, BGS-01).
 
@@ -11282,6 +11392,24 @@ class DirectChatService:
         # без решения модели не вызывается.
         _diag_caps = _l1.diagnostic_source_capabilities(plan)
         _required_caps = tuple(required_caps or ())
+        # D2 (live 2.58.340, SEM-D-FEEDBACK): a structural dispute/recheck of
+        # the bot's own delivered output must read the CURRENT state with its
+        # terminal history (a just-closed failed vote / rejected order). This
+        # is the existing read-only capability executed through the same
+        # router/authorization path — not a second planner and not a phrase
+        # table. The flag comes from trusted code (correction frame / semantic
+        # plan), never from model arguments. Absent tool → no fake read.
+        if bool(recheck):
+            tool_ctx.recheck_state = True
+            _schema_names = {
+                str(((schema or {}).get("function") or {}).get("name") or "")
+                for schema in (tool_schemas or ())}
+            if "get_current_state" in _schema_names \
+                    and "current_state" not in _required_caps:
+                _required_caps = _required_caps + ("current_state",)
+                logger.info(
+                    "[direct] recheck_current_state_forced=1 | chat=%s",
+                    chat_id)
         if _diag_caps:
             try:
                 from dataclasses import replace as _dc_replace
@@ -20920,15 +21048,23 @@ class DirectChatService:
                         continue
                 other_claims = tuple(item for item in labels if item)
 
-        # D2 (live 2.58.338, SEM-D-FEEDBACK): on a challenge/recheck the
-        # Writer must see the bot's own delivered replies from the same
-        # segment, not only the single disputed claim. A failed vote or a
-        # cancelled order is a delivered bot message; denying it contradicts
-        # visible history. The range comes from the SAME visible window the
-        # composer already uses; no new store and no guessed year.
+        # D2 (live 2.58.338/2.58.340, SEM-D-FEEDBACK): on a challenge/recheck
+        # the Writer must see the bot's own delivered replies, not only the
+        # single disputed claim. A failed vote or a cancelled order is a
+        # delivered bot message; denying it contradicts visible history.
+        # The full-range read starts from the readable window, but that window
+        # can lag behind the trigger (the bot's poll/result deliveries are not
+        # ordinary chat rows). The MOST RECENT own outputs before the trigger
+        # are therefore always merged in — see `_CORRECTION_RECENT_OWN_OUTPUTS`
+        # — so an immediately preceding failed vote / cancelled order is
+        # present in the first recheck. No new store, no guessed dates.
         own_history: tuple = ()
         own_coverage = ""
         own_history_total = 0
+        own_history_first = 0
+        own_history_last = 0
+        window_first_ts = 0
+        window_last_ts = 0
         try:
             trig_date = getattr(message, "date", None)
             trig_unix = None
@@ -20946,7 +21082,10 @@ class DirectChatService:
                 if ts > 0 and (trig_unix is None or ts <= trig_unix):
                     visible_ts.append(ts)
             since_ts = min(visible_ts) if visible_ts else 0
-            if since_ts > 0 and subject == CORRECTION_SUBJECT_OWN:
+            if visible_ts:
+                window_first_ts = min(visible_ts)
+                window_last_ts = max(visible_ts)
+            if subject == CORRECTION_SUBJECT_OWN:
                 exclude = set(chain_ids)
                 if claim_ref:
                     exclude.add(claim_ref)
@@ -20961,10 +21100,37 @@ class DirectChatService:
                         if win_tg is not None:
                             exclude.add(resolve_item_id(
                                 tg_message_id=win_tg))
-                own_rows, own_coverage = await _correction_own_output_history(
-                    self.db, int(chat_id), since_ts=since_ts,
-                    until_ts=(trig_unix or 0), exclude_refs=exclude,
-                    fallback_limit=max(8, len(rows) * 2 + 8))
+                own_rows, own_coverage = [], ""
+                # Read the most recent delivered own outputs BEFORE choosing
+                # the ledger range: if the readable window starts after them
+                # (live 2.58.340 shape), the range is extended back to include
+                # them, so the "read fully" claim is true for the stated range.
+                recent_rows = await _correction_last_own_outputs(
+                    self.db, int(chat_id), message,
+                    limit=_CORRECTION_RECENT_OWN_OUTPUTS)
+                recent_stamps = []
+                for row in recent_rows:
+                    try:
+                        _sent = int(row.get("sent_at") or 0)
+                    except (TypeError, ValueError):
+                        _sent = 0
+                    if _sent > 0:
+                        recent_stamps.append(_sent)
+                range_since = since_ts
+                if recent_stamps:
+                    range_since = (min([range_since] + recent_stamps)
+                                   if range_since else min(recent_stamps))
+                if range_since > 0:
+                    own_rows, own_coverage = \
+                        await _correction_own_output_history(
+                            self.db, int(chat_id), since_ts=range_since,
+                            until_ts=(trig_unix or 0), exclude_refs=exclude,
+                            fallback_limit=max(8, len(rows) * 2 + 8))
+                own_rows = _merge_correction_own_rows(
+                    own_rows, recent_rows, since_ts=range_since,
+                    until_ts=(trig_unix or 0), exclude=exclude)
+                if not own_coverage:
+                    own_coverage = "limited" if own_rows else "unavailable"
                 own_history = tuple(
                     (_ha_fmt_ts(row.get("sent_at")),
                      str(row.get("content_text") or row.get("text") or "")
@@ -20973,12 +21139,22 @@ class DirectChatService:
                     if str(row.get("content_text") or row.get("text") or "")
                     .strip())
                 own_history_total = len(own_history)
-            elif subject == CORRECTION_SUBJECT_OWN:
-                own_coverage = "unavailable"
+                if range_since > 0:
+                    own_history_first = range_since
+                own_stamps = [
+                    int(row.get("sent_at") or 0) for row in own_rows
+                    if int(row.get("sent_at") or 0) > 0]
+                if own_stamps and not own_history_first:
+                    own_history_first = min(own_stamps)
+                if trig_unix:
+                    own_history_last = trig_unix
+                elif own_stamps:
+                    own_history_last = max(own_stamps)
         except Exception:                              # pragma: no cover
             logger.debug("direct: own output history read failed | chat=%s",
                          chat_id, exc_info=True)
             own_history, own_coverage, own_history_total = (), "", 0
+            own_history_first = own_history_last = 0
 
         # SXR-I6-02: содержательное утверждение человека не обрезается
         # искусственно — полный текст источника передаётся в рамку (потеря
@@ -20996,8 +21172,11 @@ class DirectChatService:
             participant_label=participant_label,
             intervening=intervening, other_claims=other_claims,
             counting=counting, window_size=window_size,
+            window_first_ts=window_first_ts, window_last_ts=window_last_ts,
             own_history=own_history, own_coverage=own_coverage,
-            own_history_total=own_history_total)
+            own_history_total=own_history_total,
+            own_history_first=own_history_first,
+            own_history_last=own_history_last)
         facts = _correction_frame_facts([block])
         # §12.4: воспроизводимое основание ответа — в СУЩЕСТВУЮЩУЮ диагностику
         # (mca_events), только ID/коды/счётчики; полной переписки нет. Статус

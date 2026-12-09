@@ -2355,6 +2355,13 @@ class ToolContext:
         # действует серверный `auto`). Аддитивное поле, читается профилем и
         # обзором памяти; второй meanings-канал не создаётся.
         self.memory_scope = ""
+        # D2 (live 2.58.340): this turn is a structural dispute/recheck of the
+        # bot's own delivered output (the correction frame is present) or the
+        # L1 plan asked to re-verify. Set by DirectChat's trusted code, never by
+        # model arguments. On such a turn the current-state read must include
+        # the terminal history (rejected votes / cancelled or failed orders) so
+        # an immediately preceding failed vote is in the first recheck answer.
+        self.recheck_state = False
         # SELF-DIAG-01 D3: решение политики D2 для текущего диагностического
         # вызова (без секретов). Заполняется `_diagnostic_guard` ДО исполнения;
         # `inspect_runtime` кладёт его в bundle.access.permission_decision.
