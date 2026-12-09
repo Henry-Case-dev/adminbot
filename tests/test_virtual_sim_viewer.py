@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import re
 import subprocess
 import sys
 import threading
@@ -178,6 +179,14 @@ def _get(base: str, path: str) -> tuple[int, str]:
         connection.close()
 
 
+def _element_text(body: str, element_id: str) -> str:
+    """Visible text of one element (the embedded JS is not page content)."""
+    match = re.search(
+        r'<[^>]*\bid="' + re.escape(element_id) + r'"[^>]*>(.*?)</',
+        body, re.S)
+    return match.group(1).strip() if match else ""
+
+
 def _request(base: str, method: str, path: str) -> int:
     connection = http.client.HTTPConnection(
         base.split("//", 1)[1], timeout=10)
@@ -240,7 +249,7 @@ def test_open_specific_run_renders_real_fields(tmp_path):
     assert "Режим прогона" in body
     assert "Детерминированный (без вызовов моделей)" in body
     # incoming participant messages are not fabricated; the section says so
-    assert "Входящие сообщения участников" in body
+    assert "Входящие сообщения участников" in _element_text(body, "chat-note")
 
 
 def test_opening_old_run_does_not_show_newer_run(tmp_path):
@@ -516,8 +525,9 @@ def test_completed_run_without_messages_is_not_waiting(tmp_path):
                events=events)
     with _server(tmp_path) as (_server_obj, base):
         _status, body = _get(base, "/runs/vtsim-empty/")
-    assert "В этом прогоне нет сообщений" in body
-    assert "События ещё не поступили" not in body
+    transcript_note = _element_text(body, "transcript-placeholder")
+    assert "В этом прогоне нет сообщений" in transcript_note
+    assert "События ещё не поступили" not in transcript_note
 
 
 def test_shop_order_has_no_ids_or_false_awaiting_payment():
@@ -805,8 +815,9 @@ def test_real_user_message_event_is_rendered(tmp_path):
     assert "👤 Покупатель" in body
     assert "Бот, замуть Лёху на час" in body
     # With real ingress logged, the "not recorded" disclaimer is gone.
-    assert "Ответы бота и сообщения участников." in body
-    assert "пока не записываются в журнал" not in body
+    note = _element_text(body, "chat-note")
+    assert "Ответы бота и сообщения участников." in note
+    assert "пока не записываются в журнал" not in note
 
 
 def test_no_incoming_keeps_honest_note(tmp_path):
@@ -814,8 +825,9 @@ def test_no_incoming_keeps_honest_note(tmp_path):
                events=_representative_events())
     with _server(tmp_path) as (_server_obj, base):
         _status, body = _get(base, "/runs/vtsim-no-in/")
-    assert "пока не записываются в журнал" in body
-    assert "Ответы бота и сообщения участников." not in body
+    note = _element_text(body, "chat-note")
+    assert "пока не записываются в журнал" in note
+    assert "Ответы бота и сообщения участников." not in note
 
 
 def test_semantic_scenario_has_russian_title(tmp_path):
@@ -844,8 +856,9 @@ def test_completed_run_without_checks_says_none(tmp_path):
                events=events, mode="semantic")
     with _server(tmp_path) as (_server_obj, base):
         _status, body = _get(base, "/runs/vtsim-nocheck/")
-    assert "Проверок нет" in body
-    assert "Проверки появятся по ходу прогона" not in body
+    placeholder = _element_text(body, "checks-placeholder")
+    assert "Проверок нет" in placeholder
+    assert "Проверки появятся по ходу прогона" not in placeholder
 
 
 def test_running_run_without_checks_shows_pending_text(tmp_path):
@@ -855,8 +868,9 @@ def test_running_run_without_checks_shows_pending_text(tmp_path):
                completed=False, mode="semantic")
     with _server(tmp_path) as (_server_obj, base):
         _status, body = _get(base, "/runs/vtsim-running-nocheck/")
-    assert "Проверки появятся по ходу прогона" in body
-    assert "Проверок нет" not in body
+    placeholder = _element_text(body, "checks-placeholder")
+    assert "Проверки появятся по ходу прогона" in placeholder
+    assert "Проверок нет" not in placeholder
 
 
 def test_bot_text_user_ids_are_redacted_from_main_feed():
@@ -924,6 +938,151 @@ def test_poll_question_user_ids_are_redacted():
     html = render_item(poll, {})
     assert "У5005" not in html.split('class="poll-q">', 1)[1].split("</div>", 1)[0]
     assert "msg-raw" in html and "У5005" in html
+
+
+def test_non_participant_references_are_not_redacted():
+    """A bare #1234 / У1234 is not necessarily a person: leave it alone.
+
+    Only ids that belong to this run's roster (or the explicit participant
+    forms) are rewritten, so message/poll references are never corrupted.
+    """
+    metadata = {
+        "run_id": "vtsim-refs", "scenario": "single-rule-size-3-1for-0against",
+        "config": {"participants": [
+            {"user_id": 7001, "role": "member", "first_name": "Покупатель",
+             "last_name": "", "username": "buyer", "nickname": "",
+             "permissions": {}, "until_date": 0, "is_bot": False},
+        ]},
+        "version": {}, "started_at": "2026-12-09T10:00:00.000+00:00",
+    }
+    text = ("Смотри сообщение #1234. Голосование #1001. У1234 сделал. "
+            "Но участник #7001 и У7001 здесь.")
+    events = [_ev(1, "message_sent", message_id=1003, text=text)]
+    summary = {"verdict": "PASS", "checks": 0, "failed_checks": [],
+               "errors": [], "finished_at": "", "notes": ""}
+    model = build_model(metadata, events, {}, summary, True)
+    item = next(entry for entry in model["items"]
+                if entry["type"] == "message_sent")
+    # Unrelated message/poll/user references stay exactly as written.
+    assert "#1234" in item["text"]
+    assert "#1001" in item["text"]
+    assert "У1234" in item["text"]
+    assert "участник" not in item["text"]
+    # The real participant id is still replaced with the human name.
+    assert "#7001" not in item["text"]
+    assert "У7001" not in item["text"]
+    assert "Покупатель" in item["text"]
+    assert item["ids_redacted"] is True
+    # The untouched source survives for the technical details block.
+    assert "#1234" in item["text_raw"]
+    assert "участник #7001" in item["text_raw"]
+
+
+# -- live DOM (no reload) ---------------------------------------------------
+def _playwright_installed() -> bool:
+    try:
+        import playwright.sync_api  # noqa: F401
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _append_event(directory: Path, event: dict) -> None:
+    with (directory / "events.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(event, ensure_ascii=False) + "\n")
+
+
+def _finish_run(directory: Path, run_id: str, scenario: str,
+                verdict: str = "FAIL") -> None:
+    (directory / "summary.json").write_text(json.dumps({
+        "run_id": run_id, "scenario": scenario, "verdict": verdict,
+        "checks": 0, "failed_checks": [], "errors": [],
+        "finished_at": "2026-12-09T10:00:09.000+00:00", "notes": "",
+    }, ensure_ascii=False), encoding="utf-8")
+
+
+@pytest.mark.skipif(not _playwright_installed(), reason="playwright недоступен")
+def test_live_dom_updates_placeholders_and_notes_without_reload(tmp_path):
+    """A running page must leave its start state when real events arrive.
+
+    Chromium stays on the same document: a page-scoped marker survives every
+    update, so the assertions cover the live JS path, not a fresh request.
+    """
+    from playwright.sync_api import sync_playwright
+
+    directory = _write_run(
+        tmp_path, "vtsim-live-dom", scenario="semantic-control-moderation",
+        events=[], completed=False, mode="semantic")
+    with _server(tmp_path) as (_server_obj, base):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            page = browser.new_page()
+            try:
+                page.goto(f"{base}/runs/vtsim-live-dom/")
+                assert "События ещё не поступили." in page.locator(
+                    "#transcript-placeholder").inner_text()
+                assert "пока не записываются" in page.locator(
+                    "#chat-note").inner_text()
+                page.evaluate("window.__vtsim_no_reload = 'kept'")
+
+                _append_event(directory, _ev(
+                    1, "user_message", source="virtual_participant",
+                    name="Покупатель", user_id=7001,
+                    text="Бот, замуть Лёху на час, задолбал уже"))
+                page.wait_for_selector("#transcript .item.msg.incoming",
+                                       timeout=15000)
+                assert page.locator("#transcript-placeholder").count() == 0
+                note = page.locator("#chat-note").inner_text()
+                assert "Ответы бота и сообщения участников." in note
+                assert "пока не записываются" not in note
+                assert page.evaluate("window.__vtsim_no_reload") == "kept"
+
+                _append_event(directory, _ev(
+                    2, "verdict", verdict="FAIL", checks=0,
+                    failed_checks=[], errors=[], notes=""))
+                _finish_run(directory, "vtsim-live-dom",
+                            "semantic-control-moderation", "FAIL")
+                page.wait_for_selector("#verdict-badge.fail", timeout=15000)
+                assert "Не пройдено" in page.locator(
+                    "#verdict-badge").inner_text()
+                placeholder = page.locator("#checks-placeholder")
+                assert placeholder.is_visible()
+                assert "Проверок нет" in placeholder.inner_text()
+                assert "Проверки появятся по ходу прогона" not in \
+                    placeholder.inner_text()
+                assert page.evaluate("window.__vtsim_no_reload") == "kept"
+            finally:
+                browser.close()
+
+
+@pytest.mark.skipif(not _playwright_installed(), reason="playwright недоступен")
+def test_live_dom_completed_empty_transcript_updates_placeholder(tmp_path):
+    from playwright.sync_api import sync_playwright
+
+    directory = _write_run(
+        tmp_path, "vtsim-live-empty", scenario="live-run",
+        events=[], completed=False)
+    with _server(tmp_path) as (_server_obj, base):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            page = browser.new_page()
+            try:
+                page.goto(f"{base}/runs/vtsim-live-empty/")
+                assert "События ещё не поступили." in page.locator(
+                    "#transcript-placeholder").inner_text()
+                page.evaluate("window.__vtsim_no_reload = 'kept'")
+
+                _append_event(directory, _ev(
+                    1, "verdict", verdict="FAIL", checks=0,
+                    failed_checks=[], errors=[], notes=""))
+                _finish_run(directory, "vtsim-live-empty", "live-run", "FAIL")
+                page.wait_for_selector("#verdict-badge.fail", timeout=15000)
+                text = page.locator("#transcript-placeholder").inner_text()
+                assert "В этом прогоне нет сообщений." in text
+                assert "События ещё не поступили." not in text
+                assert page.evaluate("window.__vtsim_no_reload") == "kept"
+            finally:
+                browser.close()
 
 
 # -- real semantic log probe -----------------------------------------------

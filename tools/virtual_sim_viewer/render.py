@@ -836,17 +836,30 @@ _RUN_JS = r"""
     holder.innerHTML = markup;
     return holder.firstElementChild;
   }
+  function updateChatNote(hasIncoming){
+    const note = document.getElementById('chat-note');
+    if(!note){ return; }
+    note.textContent = hasIncoming
+      ? 'Ответы бота и сообщения участников.'
+      : 'Ответы бота. Входящие сообщения участников пока не записываются '
+        + 'в журнал.';
+  }
   function appendLive(payload){
     if(!payload || !payload.items){ return; }
     const wasAtEnd = cursor >= (data.last_seq || 0);
+    let hasIncoming = (data.items || []).some(function(it){
+      return it.category === 'incoming';
+    });
+    let transcriptGrew = false;
     for(const item of payload.items){
       const node = item.html ? fragFromHtml(item.html) : null;
       data.items.push({seq:item.seq, category:item.category, type:item.type});
+      if(item.category === 'incoming'){ hasIncoming = true; }
       if(!node){ continue; }
       if(item.category === 'check'){
         if(checksBody){ checksBody.appendChild(node); }
       } else if(item.category === 'error'){
-        if(transcript){ transcript.appendChild(node); }
+        if(transcript){ transcript.appendChild(node); transcriptGrew = true; }
         if(errorsBody){
           const li = document.createElement('li');
           li.setAttribute('data-seq', String(item.seq));
@@ -857,9 +870,17 @@ _RUN_JS = r"""
           errorsBody.appendChild(li);
         }
       } else if(data.transcript_types.indexOf(item.category) >= 0){
-        if(transcript){ transcript.appendChild(node); }
+        if(transcript){ transcript.appendChild(node); transcriptGrew = true; }
       }
     }
+    if(transcriptGrew && transcript){
+      // The first real event makes the "nothing yet" placeholder obsolete.
+      const placeholder = document.getElementById('transcript-placeholder');
+      if(placeholder && transcript.querySelector('.item')){
+        placeholder.remove();
+      }
+    }
+    updateChatNote(hasIncoming);
     // A deletion that just arrived must mark the already-rendered message.
     for(const item of payload.items){
       if(item.type === 'message_deleted'
@@ -898,6 +919,27 @@ _RUN_JS = r"""
       }
       const live = document.getElementById('live-note');
       if(live){ live.textContent = 'Прогон завершён.'; }
+      // A completed run with no checks must say so, not keep the pending text.
+      const totalChecks = checksBody
+        ? checksBody.querySelectorAll('.check').length : 0;
+      const checksPlaceholder = document.getElementById('checks-placeholder');
+      if(checksPlaceholder && totalChecks === 0){
+        checksPlaceholder.textContent =
+          'Проверок нет: в этом прогоне проверки не выполнялись.';
+        checksPlaceholder.classList.remove('is-hidden');
+      }
+      // A completed run with an empty transcript must not keep waiting text.
+      const transcriptEmpty = !transcript
+        || !transcript.querySelector('.item');
+      if(transcriptEmpty && transcript){
+        let placeholder = document.getElementById('transcript-placeholder');
+        if(!placeholder){
+          placeholder = el('p','empty','');
+          placeholder.id = 'transcript-placeholder';
+          transcript.appendChild(placeholder);
+        }
+        placeholder.textContent = 'В этом прогоне нет сообщений.';
+      }
     }
   }
   function poll(){
@@ -977,9 +1019,11 @@ def render_run(model: Mapping[str, Any], viewer_base: str) -> str:
         if item.get("category") in TRANSCRIPT_CATEGORIES)
     if not transcript:
         if model.get("completed"):
-            transcript = ('<p class="empty">В этом прогоне нет сообщений.</p>')
+            transcript = ('<p class="empty" id="transcript-placeholder">'
+                          'В этом прогоне нет сообщений.</p>')
         else:
-            transcript = ('<p class="empty">События ещё не поступили.</p>')
+            transcript = ('<p class="empty" id="transcript-placeholder">'
+                          'События ещё не поступили.</p>')
     checks = [item for item in items if item.get("category") == "check"]
     errors = [item for item in items if item.get("category") == "error"]
     checks_rows = "".join(render_check_row(item) for item in checks)
@@ -1085,7 +1129,7 @@ def render_run(model: Mapping[str, Any], viewer_base: str) -> str:
         'отдельно от реального и показано разными метками.</div>'
         '<main class="layout"><section class="card chat-card">'
         '<h2>Переписка</h2>'
-        f'<p class="chat-note">{_esc(chat_note)}</p>'
+        f'<p class="chat-note" id="chat-note">{_esc(chat_note)}</p>'
         f'<div class="transcript" id="transcript">{transcript}</div></section>'
         '<aside class="side">'
         f'{telemetry_section}'

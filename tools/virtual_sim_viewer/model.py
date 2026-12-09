@@ -715,38 +715,68 @@ def _person_label(user_id: Any, people: Mapping[int, Mapping[str, Any]],
 # Bot-authored text sometimes names participants by raw Telegram id
 # ("участник #7001", "У5005 (#5005)").  The main feed shows human names; the
 # untouched raw text stays available in the message's technical details.
-_ID_REDACTION_PATTERNS = (
-    re.compile(r"участник\s*#(\d{3,})", re.I),
-    re.compile(r"У(\d{3,})\s*\(#\d{3,}\)"),
-    re.compile(r"У(\d{3,})"),
-    re.compile(r"#(\d{3,})"),
-)
+#
+# Redaction must never corrupt unrelated numbers.  A bare "#1234" may be a
+# message or poll reference, and "У1234" is only a participant when 1234 is
+# actually in this run's roster.  Therefore:
+#   * the two explicit participant forms below are always treated as a person
+#     reference (known id -> name, unknown id -> neutral word);
+#   * a bare "#<id>" / "У<id>" is rewritten only when the id belongs to a real
+#     participant; every other reference stays exactly as written.
+_EXPLICIT_PARTICIPANT_ID = re.compile(r"участник\s*#(\d{3,})", re.I)
+_EXPLICIT_UID_PAIR = re.compile(r"У(\d{3,})\s*\(#\d{3,}\)")
+_BARE_UID = re.compile(r"(?<![A-Za-zА-Яа-я0-9])У(\d{3,})")
+_BARE_HASH_ID = re.compile(r"#(\d{3,})")
+
+
+def _known_person_label(user_id: Any,
+                        people: Mapping[int, Mapping[str, Any]]) -> str:
+    """Human label for a known participant, or "" when the id is not one."""
+    try:
+        key = int(user_id)
+    except (TypeError, ValueError):
+        return ""
+    person = people.get(key)
+    if person and person.get("display_name"):
+        return str(person["display_name"])
+    if person and person.get("username"):
+        return f"@{person['username']}"
+    return ""
 
 
 def redact_user_ids(text: Any,
                     people: Mapping[int, Mapping[str, Any]]) -> tuple[str, bool]:
-    """Replace raw participant ids in bot text with human names.
+    """Replace real participant ids in bot text with human names.
 
-    Returns the cleaned text and whether anything was replaced.  Unknown ids
-    become the neutral word «участник»; the raw string is kept separately so
-    it can live only inside the technical details.
+    Returns the cleaned text and whether anything was replaced.  An explicit
+    "участник #<id>" with an unknown id becomes the neutral word «участник»;
+    an unrelated "#1234"/"У1234" that is not a participant stays untouched, so
+    message and poll references are not corrupted.  The raw string is kept
+    separately so it can live only inside the technical details.
     """
     if not text:
         return "", False
     changed = False
 
-    def _replacement(match: "re.Match[str]") -> str:
+    def _explicit(match: "re.Match[str]") -> str:
         nonlocal changed
+        label = _known_person_label(match.group(1), people)
         changed = True
-        try:
-            uid = int(match.group(1))
-        except (TypeError, ValueError):
-            uid = None
-        return _person_label(uid, people, fallback="участник")
+        return label or "участник"
+
+    def _bare(match: "re.Match[str]") -> str:
+        nonlocal changed
+        label = _known_person_label(match.group(1), people)
+        if not label:
+            return match.group(0)      # not this run's participant: keep it
+        changed = True
+        return label
 
     result = str(text)
-    for pattern in _ID_REDACTION_PATTERNS:
-        result = pattern.sub(_replacement, result)
+    result = _EXPLICIT_PARTICIPANT_ID.sub(_explicit, result)
+    result = _EXPLICIT_UID_PAIR.sub(_explicit, result)
+    result = _BARE_UID.sub(_bare, result)
+    result = _BARE_HASH_ID.sub(_bare, result)
     return result, changed
 
 
