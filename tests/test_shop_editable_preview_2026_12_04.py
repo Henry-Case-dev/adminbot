@@ -45,6 +45,12 @@ def _effects(products=(ProductKey.MODERATION,)) -> ShopEffectRegistry:
 def _stack(values=None, products=(ProductKey.MODERATION,)):
     values = values or settings_values()
     values["shop.products.moderation.tiers"] = list(MODERATION_TIERS)
+    # A duration grid cannot price a one-shot action (owner 2026-12-10 §6);
+    # this fixture exercises the editable card, so give the one-shot actions
+    # their own explicit fixed price.
+    for action in ("kick", "delete_message"):
+        values[f"shop.moderation.actions.{action}.pricing_mode"] = "fixed"
+        values[f"shop.moderation.actions.{action}.price_xtr"] = 10
     stack = make_stack(effects=_effects(products), values=values)
     panel_handler.setup_shop_panel(stack.service)
     panel_handler.reset_shop_panel_state()

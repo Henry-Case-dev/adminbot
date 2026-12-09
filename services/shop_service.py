@@ -27,7 +27,7 @@ from collections.abc import Callable
 from collections.abc import Mapping as MappingABC
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
-from typing import Any, Mapping, Protocol
+from typing import Any, Mapping, Protocol, Sequence
 
 from config.settings import settings
 from services import shop_catalog
@@ -707,8 +707,19 @@ class ShopPaymentService:
 
     @staticmethod
     def _assert_expected_bid(product_key, offer, expected_conflict,
-                             expected_price_xtr: int | None) -> None:
-        """Refuse when the confirmed holder/bid/price is no longer live."""
+                             expected_price_xtr: int | None,
+                             expected_authorization:
+                             Sequence[str] | None = None) -> None:
+        """Refuse when the confirmed holder/bid/price/basis is no longer live."""
+        if expected_authorization is not None:
+            current = sorted(
+                str(getattr(item, "value", item))
+                for item in (offer.authorization_options or ()))
+            if list(expected_authorization) != current:
+                raise shop_catalog.OfferChanged(
+                    product_key.value
+                    if hasattr(product_key, "value") else str(product_key),
+                    "authorization_changed")
         if expected_conflict is not None:
             fresh = offer.conflict
             if fresh is None:
@@ -808,6 +819,7 @@ class ShopPaymentService:
                              target=None,
                              expected_conflict=None,
                              expected_price_xtr: int | None = None,
+                             expected_authorization: Sequence[str] | None = None,
                              task_plan=None,
                              vote_policy: Mapping[str, Any] | None = None,
                              claim_guard: Callable[[], bool] | None = None,
@@ -858,7 +870,7 @@ class ShopPaymentService:
             spec.key, context, duration_seconds=duration_seconds,
             tier_id=tier_id)
         self._assert_expected_bid(spec.key, offer, expected_conflict,
-                                  expected_price_xtr)
+                                  expected_price_xtr, expected_authorization)
         if not offer.can_purchase:
             raise shop_catalog.OfferUnavailable(spec.key.value, offer.reasons)
         # The checkout claim is the one winner for this generation.  The fence
@@ -953,6 +965,36 @@ class ShopPaymentService:
                                   invoice=invoice)
         admin_mode = (
             quote.authorization_source is AuthorizationSource.ADMIN_BYPASS)
+        # The frozen free/paid basis must still be live at the moment the free
+        # execution is authorized. A revoked owner-free privilege or a changed
+        # free-upto/current restriction is a new commercial condition, not a
+        # silent free run.
+        fresh = catalog.quote_freshness(quote, context=context)
+        if not fresh.is_current:
+            try:
+                self.orders.cancel(
+                    checkout.order_id, expected_version=checkout.version,
+                    idempotency_key=f"shop-free-stale:{checkout.order_id}",
+                    reason="checkout_commercial_changed", now=moment)
+            except Exception:      # noqa: BLE001 — report stale anyway
+                logger.warning("[shop] stale free quote cancel failed | "
+                               "order=%s", checkout.order_id, exc_info=True)
+            if fresh.price_matches and fresh.authorization_matches:
+                raise QuoteStaleError(
+                    checkout.order_id,
+                    ",".join(r.value for r in fresh.reasons)
+                    or "configuration_changed")
+            current = catalog.evaluate(
+                spec.key, context,
+                duration_seconds=(0 if quote.indefinite
+                                  else quote.duration_seconds),
+                tier_id=quote.terms.get("tier_id")
+                if isinstance(quote.terms, Mapping) else None,
+                directives=quote.directives,
+                indefinite=bool(quote.indefinite))
+            raise PriceChangedError(
+                checkout.order_id, quote.list_price_xtr,
+                current.effective_price_xtr)
         result = await self.authorize_free(
             checkout.order_id, user_id=int(user_id),
             expected_version=checkout.version,
@@ -1000,7 +1042,7 @@ class ShopPaymentService:
         # occupied slot, missing vote or target, unavailable executor block
         # the Stars invoice before money can move.
         self._validate_offer_context(order, context, catalog)
-        fresh = catalog.quote_freshness(quote)
+        fresh = catalog.quote_freshness(quote, context=context)
         if not fresh.is_current:
             if fresh.reasons:
                 raise QuoteStaleError(

@@ -52,7 +52,7 @@ NEW_DM = 9191771888
 NEW_GROUP = -1007777000999
 
 
-def _moderation_catalog(*, fixed_price=3):
+def _moderation_values(*, fixed_price=3):
     values = {
         "shop.products.moderation.pricing_mode": "tiers",
         "shop.products.moderation.tiers": [
@@ -64,30 +64,44 @@ def _moderation_catalog(*, fixed_price=3):
     }
     if fixed_price is not None:
         values["shop.products.moderation.price_xtr"] = fixed_price
-    return ShopCatalog(settings=MappingSettings(values))
+    return values
 
 
-def test_fixed_only_moderation_actions_survive_product_tier_grid():
+def _moderation_catalog(*, fixed_price=3):
+    return ShopCatalog(settings=MappingSettings(
+        _moderation_values(fixed_price=fixed_price)))
+
+
+def test_fixed_only_moderation_actions_need_their_own_price():
     catalog = _moderation_catalog()
     spec = PRODUCT_SPECS[ProductKey.MODERATION]
+    # A product grid/price is not a one-shot price; every action must have its
+    # own explicit value (or stay unconfigured, not free).
     for action in FIXED_ONLY_ACTIONS:
         effective = catalog.effective(ProductKey.MODERATION, action_key=action)
+        assert effective.price_state.value == "invalid", action
+        assert effective.pricing_issue == "action_price_missing", action
+
+    priced = ShopCatalog(settings=MappingSettings({
+        **_moderation_values(),
+        **{f"shop.moderation.actions.{action}.price_xtr": 3
+           for action in FIXED_ONLY_ACTIONS},
+    }))
+    for action in FIXED_ONLY_ACTIONS:
+        effective = priced.effective(ProductKey.MODERATION, action_key=action)
         assert effective.pricing_mode.value == "fixed", action
         assert effective.price_state.value == "configured", action
-        assert effective.pricing_issue is None, action
         assert effective.price_xtr == 3, action
         availability = _product_availability(effective, spec, -100123)
         assert availability["state"] == "available", (action, availability)
 
-    # Without a compatible fixed/free value a fixed-only action stays invalid;
-    # the save guard below rejects that state instead of inventing a price.
     bare = _moderation_catalog(fixed_price=None)
     for action in FIXED_ONLY_ACTIONS:
         effective = bare.effective(ProductKey.MODERATION, action_key=action)
         assert effective.price_state.value == "invalid", action
 
 
-def test_moderation_tier_plan_keeps_fixed_price_and_rejects_indefinite_only():
+def test_moderation_tier_plan_writes_shared_grid_and_rejects_indefinite_only():
     spec = PRODUCT_SPECS[ProductKey.MODERATION]
     mixed = CatalogUpdateRequest(
         mode="set", pricing={"mode": "tiers"}, tiers=[
@@ -98,10 +112,11 @@ def test_moderation_tier_plan_keeps_fixed_price_and_rejects_indefinite_only():
         ])
     items, _removed = _pricing_write_plan(spec, mixed, chat_id=None)
     keys = [key for key, _value, _cat in items]
-    assert "shop.products.moderation.pricing_mode" in keys
     assert "shop.products.moderation.tiers" in keys
-    assert "shop.products.moderation.price_xtr" not in keys, (
-        "the compatible fixed price must survive a product tier save")
+    # The old product pricing mode/price are removed, not written as a second
+    # source; long actions own their modes and one-shots own their prices.
+    assert "shop.products.moderation.pricing_mode" not in keys
+    assert "shop.products.moderation.price_xtr" not in keys
 
     only_indefinite = CatalogUpdateRequest(
         mode="set", pricing={"mode": "tiers"}, tiers=[
@@ -111,17 +126,7 @@ def test_moderation_tier_plan_keeps_fixed_price_and_rejects_indefinite_only():
     with pytest.raises(HTTPException) as exc:
         _pricing_write_plan(spec, only_indefinite, chat_id=None)
     assert exc.value.status_code == 422
-    message = str(exc.value.detail)
-    assert "delete_new_messages" in message
-    assert "media_restrict" in message
-
-    # A fixed-only action without a compatible fixed/free value blocks the
-    # product-level tier switch instead of silently becoming unexecutable.
-    bare = _moderation_catalog(fixed_price=None)
-    with pytest.raises(HTTPException) as exc:
-        _pricing_write_plan(spec, mixed, chat_id=None, catalog=bare)
-    assert exc.value.status_code == 422
-    assert "permanent_ban" in str(exc.value.detail)
+    assert "конечным сроком" in str(exc.value.detail)
 
 
 def test_personality_empty_or_indefinite_term_is_rejected_by_backend():
@@ -361,14 +366,14 @@ def test_member_without_fixed_action_price_stays_unavailable():
 
 def test_fixed_only_actions_accept_their_own_admin_price_in_one_save():
     """All one-shot actions can be configured explicitly in the same product
-    save, without inventing a compatible fixed product price."""
+    save; no product fixed price is invented or inherited."""
     bare = _tier_only_moderation_catalog(chat_id=None)
     body = CatalogUpdateRequest(
         mode="set", pricing={"mode": "tiers"},
         tiers=[{"id": "h1", "name": "1 час", "duration_seconds": 3600,
                 "price_xtr": 12, "order": 0}],
         action_pricing={
-            action: {"mode": "fixed", "price_xtr": 7}
+            action: {"price_xtr": 7, "enabled": True}
             for action in FIXED_ONLY_ACTIONS
         })
     items, _removed = _pricing_write_plan(
@@ -376,9 +381,8 @@ def test_fixed_only_actions_accept_their_own_admin_price_in_one_save():
         catalog=bare)
     written = {key: value for key, value, _cat in items}
     for action in FIXED_ONLY_ACTIONS:
-        assert written[f"shop.moderation.actions.{action}.pricing_mode"] == \
-            "fixed", action
         assert written[f"shop.moderation.actions.{action}.price_xtr"] == 7
+        assert f"shop.moderation.actions.{action}.pricing_mode" not in written
     preview = bare.preview_with(items, _removed)
     for action in FIXED_ONLY_ACTIONS:
         effective = preview.effective(ProductKey.MODERATION, action_key=action)
@@ -404,7 +408,7 @@ def test_admin_route_saves_all_one_shot_prices_in_one_unit(monkeypatch):
              "price_xtr": 12, "order": 0},
         ]},
         "action_pricing": {
-            action: {"mode": "fixed", "price_xtr": 4}
+            action: {"price_xtr": 4, "enabled": True}
             for action in FIXED_ONLY_ACTIONS
         },
     }
@@ -416,11 +420,11 @@ def test_admin_route_saves_all_one_shot_prices_in_one_unit(monkeypatch):
         written = {key: value for key, value, _cat in cache.written}
         for action in FIXED_ONLY_ACTIONS:
             assert written[
-                f"shop.moderation.actions.{action}.pricing_mode"] == "fixed"
-            assert written[
                 f"shop.moderation.actions.{action}.price_xtr"] == 4
+            assert f"shop.moderation.actions.{action}.pricing_mode" \
+                not in written
 
-    # Per-action settings alone are also a valid unit (no product-price write).
+    # Per-action settings alone are also a valid unit (no grid write).
     cache_actions = _Cache()
     cache_actions.pg_available = True
     h_actions = _Harness(catalog=bare)
@@ -429,16 +433,16 @@ def test_admin_route_saves_all_one_shot_prices_in_one_unit(monkeypatch):
             "/api/shop/admin/catalog/moderation",
             headers=headers(ADMIN_ID, chat_id=None),
             json={"mode": "set", "action_pricing": {
-                action: {"mode": "free"}
+                action: {"price_xtr": 0}
                 for action in FIXED_ONLY_ACTIONS}})
         assert resp.status_code == 200, resp.text
         written = {key: value for key, value, _cat in cache_actions.written}
         for action in FIXED_ONLY_ACTIONS:
             assert written[
-                f"shop.moderation.actions.{action}.pricing_mode"] == "free"
+                f"shop.moderation.actions.{action}.price_xtr"] == 0
 
-    # An old client without action_pricing cannot save a grid that leaves
-    # one-shot actions unexecutable; the error names each exact parameter.
+    # A grid-only save is valid; unconfigured one-shot actions stay
+    # unavailable rather than blocking every unrelated admin save.
     fresh = ShopCatalog(settings=MappingSettings({
         "shop.products.moderation.pricing_mode": "tiers",
         "shop.products.moderation.tiers": [
@@ -456,18 +460,12 @@ def test_admin_route_saves_all_one_shot_prices_in_one_unit(monkeypatch):
             json={"pricing": {"mode": "tiers", "tiers": [
                 {"id": "h1", "name": "1 час", "duration_seconds": 3600,
                  "price_xtr": 12, "order": 0}]}})
-        assert resp.status_code == 422, resp.text
-        detail = resp.json()["detail"]
-        assert detail["code"] == "action_price_invalid"
-        keys = {item["key"] for item in detail["actions"]}
-        assert keys == set(FIXED_ONLY_ACTIONS)
-        assert all(item["parameter"].startswith(
-            f"shop.moderation.actions.{item['key']}.") for item in detail["actions"])
+        assert resp.status_code == 200, resp.text
 
 
-def test_action_endpoint_inherit_requires_a_compatible_product_price(
-        monkeypatch):
-    """Per-action inherit works only when the inherited product value fits."""
+def test_action_endpoint_saves_own_fixed_price_without_inheritance(monkeypatch):
+    """A one-shot action endpoint writes its own price; product values never
+    become a hidden inherited one-shot price."""
     priced = ShopCatalog(settings=MappingSettings({
         "shop.products.moderation.pricing_mode": "fixed",
         "shop.products.moderation.price_xtr": 3,
@@ -479,27 +477,23 @@ def test_action_endpoint_inherit_requires_a_compatible_product_price(
         resp = client.post(
             "/api/shop/admin/moderation/kick",
             headers=headers(ADMIN_ID, chat_id=None),
-            json={"mode": "inherit"})
+            json={"price_xtr": 9, "enabled": True})
         assert resp.status_code == 200, resp.text
         written = {key: value for key, value, _cat in cache.written}
-        assert written["shop.moderation.actions.kick.pricing_mode"] == \
-            "inherit"
-        assert written["shop.moderation.actions.kick.price_xtr"] is None
+        assert written["shop.moderation.actions.kick.price_xtr"] == 9
+        assert "shop.moderation.actions.kick.pricing_mode" not in written
 
-    # A product duration grid is not a compatible inherited price.
-    bare = _tier_only_moderation_catalog(chat_id=None)
+    # Sending no price is not an implicit free/inherit action; the route
+    # rejects an empty request instead of inventing a value.
     cache2 = _Cache()
     cache2.pg_available = True
-    h2 = _Harness(catalog=bare)
+    h2 = _Harness(catalog=priced)
     with _admin_client(monkeypatch, h2, cache2) as client:
         resp = client.post(
             "/api/shop/admin/moderation/kick",
             headers=headers(ADMIN_ID, chat_id=None),
-            json={"mode": "inherit"})
+            json={"pricing": {}})
         assert resp.status_code == 422, resp.text
-        detail = resp.json()["detail"]
-        assert detail["code"] == "action_price_invalid"
-        assert detail["actions"][0]["key"] == "kick"
 
 
 def test_one_chat_action_price_does_not_change_another_chat():
@@ -513,7 +507,7 @@ def test_one_chat_action_price_does_not_change_another_chat():
     chat_a = make_scoped_catalog(global_values, chat_id=-100111)
     chat_b = make_scoped_catalog(global_values, chat_id=-100222)
     body = CatalogUpdateRequest(
-        action_pricing={action: {"mode": "free"}
+        action_pricing={action: {"price_xtr": 0}
                         for action in FIXED_ONLY_ACTIONS})
     items, removed = _pricing_write_plan(
         PRODUCT_SPECS[ProductKey.MODERATION], body, chat_id=-100111,

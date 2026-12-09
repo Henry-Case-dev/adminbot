@@ -189,27 +189,28 @@ def test_action_level_price_precedence_and_fixed_only_compatibility():
     assert catalog.price_for_duration(
         ProductKey.MODERATION, 3600, action_key="mute") == 300
 
-    # A fixed-only action never inherits the chat duration grid. It uses the
-    # compatible global fixed price instead of becoming unavailable merely
-    # because the chat switched its duration tariffs.
+    # Permanent ban is the indefinite variant of ban: it uses the same ban
+    # rule and the shared grid, never a separate fixed price source.
     permanent = catalog.effective(ProductKey.MODERATION,
                                   action_key="permanent_ban")
     assert permanent.price_state is PriceState.CONFIGURED
-    assert permanent.price_xtr == 1000
-    assert permanent.pricing_issue is None
+    assert permanent.action_key == "temp_ban"
+    assert permanent.indefinite_tier is None
     assert catalog.price_for_duration(
-        ProductKey.MODERATION, 3600, action_key="permanent_ban") == 1000
+        ProductKey.MODERATION, 3600, action_key="permanent_ban") == 300
 
-    # Without any compatible fixed/free value (global is a pure duration grid
-    # too) the one-shot action is explicitly unconfigured, not priced by a tier.
+    # A grid without an indefinite tariff keeps permanent ban unavailable as
+    # a term; it is not an independently priced one-shot action.
     no_fixed = make_catalog(
         {"shop.products.moderation.pricing_mode": "tiers",
          "shop.products.moderation.tiers": [
              {"duration_seconds": 3600, "price_xtr": 250}]},
         chat_id=-100)
-    bare = no_fixed.effective(ProductKey.MODERATION, action_key="permanent_ban")
-    assert bare.price_state is PriceState.INVALID
-    assert bare.pricing_issue == "action_price_missing"
+    bare = no_fixed.effective(ProductKey.MODERATION,
+                              action_key="permanent_ban")
+    assert bare.price_state is PriceState.CONFIGURED
+    assert bare.indefinite_tier is None
+    assert bare.pricing_issue is None
 
 
 def test_revision_is_isolated_between_chats():
@@ -303,14 +304,17 @@ def test_migration_plan_moves_main_chat_and_blocks_unattributed_paid():
         migrated_tiers)
     # Exact inactive saved base price is preserved, not used as add-on.
     assert patch["shop.products.moderation.price_xtr"] == 1000
-    # Only previously existing fixed-only actions get a migration price.
-    assert patch["shop.moderation.actions.kick.pricing_mode"] == "fixed"
-    assert patch["shop.moderation.actions.kick.price_xtr"] == 250
-    assert patch["shop.moderation.actions.delete_message.price_xtr"] == 250
-    assert "shop.moderation.actions.permanent_ban.pricing_mode" not in patch
+    # COMMERCIAL-PATH-PARITY-01 (owner 2026-12-10 §5/§6): a duration grid is
+    # not a one-shot price. The old migration snapshotted the default mute tier
+    # (zero in production) into an explicit free kick; that created the
+    # 2026-12-09 free paid-kick incident. A fixed-only action now requires an
+    # explicit action price and is never derived from a grid.
+    assert "shop.moderation.actions.kick.pricing_mode" not in patch
+    assert "shop.moderation.actions.kick.price_xtr" not in patch
+    assert "shop.moderation.actions.delete_message.pricing_mode" not in patch
     assert set(plan.report["products"]["moderation"]
                ["requires_configuration"]) >= {
-        "permanent_ban", "unmute", "unban", "media_allow"}
+        "kick", "delete_message", "unmute", "unban", "media_allow"}
 
     # Global moderation becomes explicitly free; old code must not charge
     # В«РўРµСЃС‚РѕРІР°СЏВ» after a rollback.

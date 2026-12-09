@@ -59,9 +59,9 @@ def _values() -> dict:
             {"duration_seconds": 86400, "price_xtr": 50, "label": "1 день"},
             {"duration_seconds": 604800, "price_xtr": 100, "label": "7 дней"},
         ],
-        # A fixed-only action (kick) keeps its own compatible price instead of
-        # inheriting the unrelated duration grid.
-        "shop.products.moderation.price_xtr": 75,
+        # A one-shot action has its own explicit fixed price; a product grid
+        # or product-level fixed value is never its price.
+        "shop.moderation.actions.kick.price_xtr": 75,
     }
 
 

@@ -287,7 +287,7 @@ def validate_pre_checkout(request: PreCheckoutRequest, *, order: Order | None,
         if moment >= order.reservation_until:
             raise OrderNotPayableError(order.order_id, "reservation_expired")
 
-    fresh = catalog.quote_freshness(quote)
+    fresh = catalog.quote_freshness(quote, context=context)
     if not fresh.is_current:
         if fresh.reasons:
             raise QuoteStaleError(

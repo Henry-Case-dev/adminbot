@@ -1207,6 +1207,7 @@ async def on_startup():
             ShopContextProvider as _ShopContext,
             StoreSlotPort as _ShopSlots,
             TelegramMembershipPort as _ShopMembership,
+            TelegramModerationStatePort as _ShopModerationState,
         )
         from services.shop_execution import (
             ShopOrderExecuteWorker as _ShopExecuteWorker,
@@ -1385,6 +1386,7 @@ async def on_startup():
             vote_port=_ShopVotes(bot),
             effects=_shop_effects,
             module_gate=_ShopModuleGate(_shop_grant_port),
+            moderation_state_port=_ShopModerationState(bot, db),
         )
         _shop_service = _ShopPaymentService(
             order_service=_shop_orders,
@@ -2212,6 +2214,23 @@ async def main():
     except Exception:
         logger.warning("[shop-migration] startup migration failed — shop "
                        "pricing stays fail-closed for unmarked legacy",
+                       exc_info=True)
+
+    # MODERATION-PRICING-ARCH-01 §17: migrate the 2026-12-05 commercial rows
+    # to the final per-action schema (one shared grid, four long-action modes,
+    # explicit one-shot prices, no separate permanent-ban price source).
+    try:
+        from services.shop_config_migrations import (
+            run_moderation_pricing_migration
+            as _run_moderation_pricing_migration,
+        )
+        _moderation_pricing_report = await \
+            _run_moderation_pricing_migration(cache)
+        logger.info("[moderation-pricing-migration] startup report | state=%s",
+                    _moderation_pricing_report.get("state"))
+    except Exception:
+        logger.warning("[moderation-pricing-migration] startup migration "
+                       "failed — moderation pricing stays fail-closed",
                        exc_info=True)
 
     # MEM-08-S2: on_startup() отдаёт ЕДИНСТВЕННЫЙ MemoryManager процесса —

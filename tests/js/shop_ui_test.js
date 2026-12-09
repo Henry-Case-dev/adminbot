@@ -411,7 +411,8 @@ assert.strictEqual(methods.shopUsesIntake.call({}, { key: 'personality_vote' }),
 assert.strictEqual(methods.shopUsesIntake.call({}, { key: 'personality' }), false);
 const intakePreviewCtx = {
   shopIntake: { status: 'preview', session_id: 'sess-1',
-                preview: { conditions: 'Предложение новой личности' } },
+                preview: { conditions: 'Предложение новой личности',
+                           free: false } },
   shopCheckoutProduct: { key: 'personality_vote', price_state: 'configured', price_xtr: 4 },
   shopIntakeBusy: false,
   shopIsFree: methods.shopIsFree,
@@ -427,6 +428,9 @@ assert.strictEqual(methods.shopIntakePreviewText.call(intakePreviewCtx),
   'Предложение новой личности', 'preview текст условий');
 const intakeFreeCtx = Object.assign({}, intakePreviewCtx, {
   shopCheckoutProduct: { key: 'personality_vote', price_state: 'missing', price_xtr: null },
+  shopIntake: { status: 'preview', session_id: 'sess-1',
+                preview: { conditions: 'Предложение новой личности',
+                           free: true } },
 });
 assert.strictEqual(methods.shopIntakeCtaLabel.call(intakeFreeCtx),
   'Подтвердить бесплатно', 'бесплатный intake CTA');

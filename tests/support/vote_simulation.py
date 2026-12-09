@@ -579,6 +579,7 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
                       bot_can_delete: bool = True,
                       persona: TestPersonaPort | None = None,
                       policy_resolver=None,
+                      catalog: ShopCatalog | None = None,
                       now: datetime | None = None,
                       outcome_notifier=None,
                       existing: VoteSimStack | None = None) -> VoteSimStack:
@@ -608,7 +609,7 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
     await action_grants.init_schema(db)
     _install_grant_clock(clock)
     shop_store = SQLiteShopStore(path)
-    catalog = ShopCatalog(settings=MappingSettings({
+    catalog = catalog or ShopCatalog(settings=MappingSettings({
         "shop.products.moderation.price_xtr": int(price),
         "shop.products.personality_vote.price_xtr": int(price),
     }))

@@ -179,8 +179,8 @@ function tieredProduct() {
   methods.shopAdminOpenEditor.call(ctx, tieredProduct());
   const draft = ctx.shopAdminDraft;
   assert.strictEqual(draft.pricingMode, 'tiers');
-  assert.strictEqual(draft.modeChoice, true,
-    'one meaningful single-price / tiers choice is available');
+  assert.strictEqual(draft.modeChoice, false,
+    'moderation uses the four-mode long-action rows, not the generic picker');
   assert.strictEqual(draft.chatId, -100, 'draft is bound to the selected chat');
   assert.strictEqual(draft.tiers.length, 2);
   assert.notStrictEqual(draft.tiers[0].id, draft.tiers[1].id);
@@ -204,22 +204,13 @@ function tieredProduct() {
   assert.ok(/Добавьте хотя бы один тариф/.test(
     draft.fieldErrors.general || ''));
 
+  // Moderation uses the four-mode long-action editor; the generic
+  // fixed/tiers picker is not a moderation pricing source.
   methods.shopAdminSetMode.call(ctx, 'fixed');
-  draft.priceXtr = '';
-  assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '');
+  assert.strictEqual(draft.pricingMode, 'tiers');
   let body = methods.shopAdminBuildSaveBody.call(ctx, draft);
   assert.strictEqual(body.mode, 'set');
-  assert.strictEqual(body.pricing.mode, 'fixed');
-  assert.strictEqual(body.pricing.price_xtr, 0,
-    'explicit empty price serializes as free 0');
-  assert.strictEqual(body.price_xtr, undefined,
-    'no second legacy price field');
-  assert.strictEqual(body.tiers, undefined,
-    'no legacy tier field in fixed mode');
-  draft.priceXtr = 300;
-  assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '');
-  body = methods.shopAdminBuildSaveBody.call(ctx, draft);
-  assert.strictEqual(body.pricing.price_xtr, 300);
+  assert.strictEqual(body.pricing.mode, 'tiers');
 
   methods.shopAdminSetMode.call(ctx, 'tiers');
   methods.shopAdminAddTier.call(ctx, draft);
@@ -1764,93 +1755,87 @@ const pFixedActionScope = (async function fixedActionScope() {
     pricing_source: 'global_action', pricing_mode: 'fixed',
     price_state: 'configured', price_xtr: 7,
   }));
-  let row = methods.shopAdminFixedAction.call(chat, 'kick');
-  assert.strictEqual(row.mode, 'inherit',
-    'chat + global_action must render inheritance');
+  let row = methods.shopAdminOneShot.call(chat, 'kick');
+  assert.strictEqual(row.inherited, true,
+    'chat + global_action must render an inherited global one-shot');
   let body = methods.shopAdminBuildSaveBody.call(chat, chat.shopAdminDraft);
-  assert.strictEqual(body.action_pricing.kick.mode, 'inherit',
-    'chat + global_action must save inherit');
-  assert.strictEqual(body.action_pricing.kick.price_xtr, undefined,
-    'inherited global price must not be frozen as a local fixed value');
+  assert.strictEqual(body.action_pricing.kick, undefined,
+    'an unchanged inherited global one-shot must not be frozen locally');
 
-  // Reopening the saved/inherited payload keeps inheritance.
+  // Reopening the saved/inherited payload keeps the inherited source.
   methods.shopAdminOpenEditor.call(chat, moderationActionProduct({
     pricing_source: 'global_action', pricing_mode: 'fixed',
     price_state: 'configured', price_xtr: 7,
   }));
-  row = methods.shopAdminFixedAction.call(chat, 'kick');
-  assert.strictEqual(row.mode, 'inherit');
+  row = methods.shopAdminOneShot.call(chat, 'kick');
+  assert.strictEqual(row.inherited, true);
   body = methods.shopAdminBuildSaveBody.call(chat, chat.shopAdminDraft);
-  assert.strictEqual(body.action_pricing.kick.mode, 'inherit');
+  assert.strictEqual(body.action_pricing.kick, undefined);
 
-  // A later global price change propagates: the chat draft shows inheritance
-  // and does not retain the old value as its own.
+  // A later global price change propagates: the chat draft shows the new
+  // inherited value and does not retain the old value as its own.
   methods.shopAdminOpenEditor.call(chat, moderationActionProduct({
     pricing_source: 'global_action', pricing_mode: 'fixed',
     price_state: 'configured', price_xtr: 9,
   }));
-  row = methods.shopAdminFixedAction.call(chat, 'kick');
-  assert.strictEqual(row.mode, 'inherit');
+  row = methods.shopAdminOneShot.call(chat, 'kick');
+  assert.strictEqual(row.inherited, true);
   assert.notStrictEqual(row.price_xtr, 7);
   body = methods.shopAdminBuildSaveBody.call(chat, chat.shopAdminDraft);
-  assert.strictEqual(body.action_pricing.kick.mode, 'inherit');
+  assert.strictEqual(body.action_pricing.kick, undefined);
 
   // Chat + global_action free0 is inheritance, not a local free override.
   methods.shopAdminOpenEditor.call(chat, moderationActionProduct({
     pricing_source: 'global_action', pricing_mode: 'free',
     price_state: 'configured', price_xtr: 0,
   }));
-  row = methods.shopAdminFixedAction.call(chat, 'kick');
-  assert.strictEqual(row.mode, 'inherit');
+  row = methods.shopAdminOneShot.call(chat, 'kick');
+  assert.strictEqual(row.inherited, true);
   body = methods.shopAdminBuildSaveBody.call(chat, chat.shopAdminDraft);
-  assert.strictEqual(body.action_pricing.kick.mode, 'inherit');
+  assert.strictEqual(body.action_pricing.kick, undefined);
 
   // Chat + chat_action is the real local override and stays fixed.
   methods.shopAdminOpenEditor.call(chat, moderationActionProduct({
     pricing_source: 'chat_action', pricing_mode: 'fixed',
     price_state: 'configured', price_xtr: 5,
   }));
-  row = methods.shopAdminFixedAction.call(chat, 'kick');
-  assert.strictEqual(row.mode, 'fixed');
+  row = methods.shopAdminOneShot.call(chat, 'kick');
+  assert.strictEqual(row.inherited, false);
   assert.strictEqual(row.price_xtr, 5);
   body = methods.shopAdminBuildSaveBody.call(chat, chat.shopAdminDraft);
-  assert.strictEqual(body.action_pricing.kick.mode, 'fixed');
   assert.strictEqual(body.action_pricing.kick.price_xtr, 5);
 
-  // Global scope: global_action is an own setting and stays fixed/free.
+  // Global scope: global_action is an own setting and is written explicitly.
   const globalCtx = baseCtx({ activeChatId: null });
   methods.shopAdminOpenEditor.call(globalCtx, moderationActionProduct({
     pricing_source: 'global_action', pricing_mode: 'fixed',
     price_state: 'configured', price_xtr: 7,
   }));
-  row = methods.shopAdminFixedAction.call(globalCtx, 'kick');
-  assert.strictEqual(row.mode, 'fixed');
+  row = methods.shopAdminOneShot.call(globalCtx, 'kick');
+  assert.strictEqual(row.inherited, false);
   body = methods.shopAdminBuildSaveBody.call(
     globalCtx, globalCtx.shopAdminDraft);
-  assert.strictEqual(body.action_pricing.kick.mode, 'fixed');
   assert.strictEqual(body.action_pricing.kick.price_xtr, 7);
 
   methods.shopAdminOpenEditor.call(globalCtx, moderationActionProduct({
     pricing_source: 'global_action', pricing_mode: 'free',
     price_state: 'configured', price_xtr: 0,
   }));
-  row = methods.shopAdminFixedAction.call(globalCtx, 'kick');
-  assert.strictEqual(row.mode, 'free');
+  row = methods.shopAdminOneShot.call(globalCtx, 'kick');
+  assert.strictEqual(row.price_xtr, 0);
   body = methods.shopAdminBuildSaveBody.call(
     globalCtx, globalCtx.shopAdminDraft);
-  assert.strictEqual(body.action_pricing.kick.mode, 'free');
+  assert.strictEqual(body.action_pricing.kick.price_xtr, 0);
 
-  // Global scope product-level free is inheritance from the product, not a
-  // new global-action free row.
+  // A product-level free0 is not a live one-shot source: the action row keeps
+  // the effective value in the editor, but its own price state remains the
+  // owner-configured value (no hidden mode).
   methods.shopAdminOpenEditor.call(globalCtx, moderationActionProduct({
     pricing_source: 'global_product', pricing_mode: 'free',
     price_state: 'configured', price_xtr: 0,
   }));
-  row = methods.shopAdminFixedAction.call(globalCtx, 'kick');
-  assert.strictEqual(row.mode, 'inherit');
-  body = methods.shopAdminBuildSaveBody.call(
-    globalCtx, globalCtx.shopAdminDraft);
-  assert.strictEqual(body.action_pricing.kick.mode, 'inherit');
+  row = methods.shopAdminOneShot.call(globalCtx, 'kick');
+  assert.strictEqual(row.price_xtr, 0);
 
   // Chat isolation: the same server shape in another chat does not leak the
   // local override intent into the inherited chat body.
@@ -1868,8 +1853,8 @@ const pFixedActionScope = (async function fixedActionScope() {
     chatA, chatA.shopAdminDraft);
   const bodyB = methods.shopAdminBuildSaveBody.call(
     chatB, chatB.shopAdminDraft);
-  assert.strictEqual(bodyA.action_pricing.kick.mode, 'inherit');
-  assert.strictEqual(bodyB.action_pricing.kick.mode, 'fixed');
+  assert.strictEqual(bodyA.action_pricing.kick, undefined,
+    'unchanged inherited global one-shot is not frozen');
   assert.strictEqual(bodyB.action_pricing.kick.price_xtr, 11);
 })();
 
@@ -1895,28 +1880,31 @@ const pFixedActionPricing = (async function fixedActionPricing() {
     ],
   });
   const draft = ctx.shopAdminDraft;
-  assert.strictEqual(draft.fixedActions.length, 2,
-    'only duration-less actions get their own price row');
-  assert.strictEqual(draft.fixedActions[0].mode, 'inherit',
-    'a product-priced one-shot action is an inheritance, not a local copy');
-  assert.strictEqual(draft.fixedActions[1].needs_action_price, true);
+  assert.strictEqual(draft.oneShotActions.length, 2,
+    'duration-less actions get their own price row');
+  assert.strictEqual(draft.longActions.length, 1,
+    'duration actions use the shared grid');
+  assert.strictEqual(draft.oneShotActions[0].price_xtr, 3,
+    'a configured one-shot price is shown as its own value');
+  assert.strictEqual(draft.oneShotActions[1].needs_action_price, true);
 
-  methods.shopAdminSetActionMode.call(ctx, 'unban', 'fixed');
-  const unban = methods.shopAdminFixedAction.call(ctx, 'unban');
-  assert.strictEqual(unban.mode, 'fixed');
+  const unban = methods.shopAdminOneShot.call(ctx, 'unban');
   unban.price_xtr = '';
-  assert.ok(/цену/i.test(methods.shopAdminValidateDraft.call(ctx, draft)),
-    'an explicit fixed action requires a price');
-  assert.ok(methods.shopAdminDraftDirty.call(ctx),
-    'changing an action setting marks the draft dirty');
+  assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '',
+    'empty one-shot price is an explicit free value, not a validation error');
+  let body = methods.shopAdminBuildSaveBody.call(ctx, draft);
+  assert.strictEqual(body.action_pricing.unban.price_xtr, 0);
 
   unban.price_xtr = 5;
+  assert.ok(methods.shopAdminDraftDirty.call(ctx),
+    'changing an action setting marks the draft dirty');
   assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '');
-  const body = methods.shopAdminBuildSaveBody.call(ctx, draft);
-  assert.strictEqual(body.action_pricing.unban.mode, 'fixed');
+  body = methods.shopAdminBuildSaveBody.call(ctx, draft);
   assert.strictEqual(body.action_pricing.unban.price_xtr, 5);
-  assert.strictEqual(body.action_pricing.kick.mode, 'inherit');
-  assert.ok(!body.action_pricing.mute, 'duration actions keep tier pricing');
+  assert.strictEqual(body.action_pricing.unban.mode, undefined);
+  assert.strictEqual(body.action_pricing.kick.price_xtr, 3);
+  assert.strictEqual(body.action_pricing.mute.mode, 'tiers',
+    'duration actions save their four-mode rule, never a one-shot price');
 
   // Server names the exact action; the editor renders it on that row.
   const errCtx = baseCtx();

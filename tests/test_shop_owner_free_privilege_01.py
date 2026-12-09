@@ -257,7 +257,10 @@ def test_owner_bypass_preserves_required_voting():
                      vote_available=True, executor_available=True))
     assert good.can_purchase is True
     assert AuthorizationSource.ADMIN_BYPASS in good.authorization_options
-    assert good.price_xtr == 75
+    # Public/effective price stays truthful; the privilege makes only the
+    # payable amount zero.
+    assert good.effective_price_xtr == 75
+    assert good.price_xtr == 0
 
 
 def test_owner_bypass_does_not_disable_product_or_executor():
@@ -504,7 +507,8 @@ async def test_owner_natural_language_intake_is_free_with_public_price(
         assert outcome.status == "preview"
         preview = outcome.preview
         assert preview["owner_privilege"] is True
-        assert preview["price_xtr"] == 75
+        assert preview["effective_price_xtr"] == 75
+        assert preview["price_xtr"] == 0
         assert preview["free"] is True
         assert [b["label"] for b in preview["buttons"]][0] == \
             "Подтвердить бесплатно"

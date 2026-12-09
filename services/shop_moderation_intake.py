@@ -41,6 +41,7 @@ from services.shop_catalog import (
     MODERATION_ACTION_POLICIES,
     MODERATION_ACTION_TITLES,
     MODERATION_CAPABILITY_ACTION,
+    OfferChanged,
     PriceState,
     ProductKey,
     UnavailableReason,
@@ -51,6 +52,7 @@ from services.shop_catalog import (
 from services.shop_panel_store import resolve_panel_tier_wait_seconds
 from services.shop_orders import OrderStatus, invoice_sent
 from services.shop_service import PurchaseClaimLost, StaleCheckoutMaterial
+from services.stars_payments import PriceChangedError, QuoteStaleError
 from services.shop_bot_rights import (
     bot_member_rights,
     member_status as _member_status,
@@ -655,6 +657,9 @@ def preview_fingerprint(*, product: ProductKey, proposal_text: str,
     replaying the old card cannot confirm the new proposal unseen.
     """
     conflict = getattr(offer, "conflict", None)
+    options = sorted(
+        str(getattr(item, "value", item))
+        for item in (getattr(offer, "authorization_options", ()) or ()))
     payload = {
         "product": product.value,
         "proposal": str(proposal_text or ""),
@@ -665,6 +670,11 @@ def preview_fingerprint(*, product: ProductKey, proposal_text: str,
         "price_xtr": (int(offer.price_xtr)
                       if getattr(offer, "price_xtr", None) is not None
                       else None),
+        "effective_price_xtr": getattr(offer, "effective_price_xtr", None),
+        "base_price_xtr": getattr(offer, "base_price_xtr", None),
+        "free_reason": str(getattr(offer, "free_reason", "") or ""),
+        "price_kind": str(getattr(offer, "price_kind", "") or ""),
+        "authorization": options,
         "pricing_revision": str(
             getattr(getattr(offer, "effective", None), "revision", "") or ""),
         "conflict": {
@@ -2016,8 +2026,11 @@ class ShopModerationIntake:
             text = "\n".join(lines)
         # The card already names exactly one actual price for this buyer
         # ("Стоимость: Бесплатно" for a verified owner bypass).  Do not add a
-        # second public-price line or owner-privilege wording here.
-        confirm_label = ("Подтвердить бесплатно" if owner_free
+        # second public-price line or owner-privilege wording here.  The
+        # button must state the same fact as the price line: a zero-price
+        # offer is confirmed for free, not "paid" (the 2026-12-09 card showed
+        # "Бесплатно" and "Подтвердить и оплатить" at once).
+        confirm_label = ("Подтвердить бесплатно" if free
                          else "Подтвердить и оплатить")
         edit_label = "Изменить действие"
         fields = [{"id": field_id, "label": label}
@@ -2042,6 +2055,12 @@ class ShopModerationIntake:
             "price_xtr": int(offer.price_xtr or 0),
             "price_text": price_text,
             "free": bool(free),
+            "effective_price_xtr": offer.effective_price_xtr,
+            "base_price_xtr": offer.base_price_xtr,
+            "free_reason": offer.free_reason,
+            "authorization": sorted(
+                str(getattr(item, "value", item))
+                for item in (offer.authorization_options or ())),
             "owner_privilege": bool(owner_free),
             "conditions": text,
             "buttons": [
@@ -3039,6 +3058,20 @@ class ShopModerationIntake:
                 text="Цена изменилась. Обновите предпросмотр и подтвердите "
                      "заново — звёзды не списаны.",
                 reason="price_changed")
+        preview_authorization = preview_source.get("authorization")
+        current_authorization = sorted(
+            str(getattr(item, "value", item))
+            for item in (offer.authorization_options or ()))
+        if (isinstance(preview_authorization, (list, tuple))
+                and list(preview_authorization) != current_authorization):
+            # A revoked/added owner-free privilege or a different zero-price
+            # basis changes *why* the action is free. It is part of the
+            # confirmed commercial conditions, not just the amount.
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text="Условия оплаты изменились. Проверьте обновлённую "
+                     "карточку и подтвердите ещё раз — звёзды не списаны.",
+                reason="price_changed")
         if expected_fingerprint:
             # The clicked card is only valid for the exact material state it
             # showed (addressee/action/term/price/conflict holder). An edit
@@ -3169,10 +3202,19 @@ class ShopModerationIntake:
 
         try:
             frozen_policy = stored.get("vote_policy")
+            # COMMERCIAL-PATH-PARITY-01 (owner 2026-12-10 §7): the price and
+            # live holder the buyer confirmed are a hard condition of this
+            # checkout. ``start_purchase`` resolves the offer again at the
+            # final server boundary; passing the confirmed price makes any
+            # material change between the card and the order a typed refusal,
+            # not a silent charge of another amount (or a silent free run).
             result = await self._service.start_purchase(
                 product, user_id=int(user_id), chat_id=int(chat_id),
                 duration_seconds=duration, tier_id=stored_tier_id,
                 target=params,
+                expected_conflict=offer.conflict,
+                expected_price_xtr=int(offer.price_xtr or 0),
+                expected_authorization=current_authorization,
                 vote_policy=(dict(frozen_policy)
                              if isinstance(frozen_policy, Mapping)
                              and frozen_policy else None),
@@ -3192,6 +3234,44 @@ class ShopModerationIntake:
             return IntakeOutcome(
                 STATUS_ERROR, session_id=session_id,
                 text="Подтверждение уже обрабатывается.")
+        except (OfferChanged, PriceChangedError, QuoteStaleError):
+            # The confirmed price or live holder no longer matches the server
+            # state. Never create/invoice a different commercial condition:
+            # release the claim, recompute the actual offer and require a
+            # fresh confirmation (owner 2026-12-10 §7).
+            released = await self._store.run_async(
+                "update_session", session_id,
+                state=votes.SESSION_PREVIEW,
+                expected_state=votes.SESSION_PURCHASING,
+                expected_revision=claim_revision)
+            fresh = self._store.session(session_id)
+            if not released:
+                if (fresh is not None
+                        and fresh.state == votes.SESSION_PURCHASED):
+                    return IntakeOutcome(
+                        STATUS_PURCHASED, session_id=session_id,
+                        order_id=fresh.order_id, text="Заказ уже создан.")
+                if (fresh is not None
+                        and fresh.state == votes.SESSION_CANCELLED):
+                    return IntakeOutcome(
+                        STATUS_CANCELLED, session_id=session_id,
+                        text="Отменено. Звёзды не списаны.")
+                return IntakeOutcome(
+                    STATUS_ERROR, session_id=session_id,
+                    text="Подтверждение уже обрабатывается.")
+            refreshed = await self.refresh_preview(
+                user_id=int(user_id), chat_id=int(chat_id),
+                session_id=session_id)
+            if refreshed.status != STATUS_PREVIEW:
+                return refreshed
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text=("Цена или условия изменились. Проверьте обновлённое "
+                      "предложение и подтвердите ещё раз — звёзды не "
+                      "списаны."),
+                reason="price_changed",
+                preview=dict(refreshed.preview or {}),
+                revision=int(refreshed.revision or 0))
         except StaleCheckoutMaterial:
             # The frozen quote belongs to different material; it was
             # cancelled by the service and must never be invoiced.

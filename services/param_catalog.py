@@ -4295,7 +4295,7 @@ _RANDOM_IBM_LIMITS: list[ParamSpec] = [
 _SHOP_PRODUCTS: tuple[tuple[str, str], ...] = (
     ("personality", "Личность: изменение сразу"),
     ("task", "Дать поручение"),
-    ("moderation", "Управление чатом"),
+    ("moderation", "Модерация"),
     ("personality_vote", "Личность: изменение через голосование"),
     ("avatar", "Сменить аватар"),
     # F2 (release 2.58.294 review): без этой записи ключи товара существовали
@@ -4342,8 +4342,7 @@ for _shop_key, _shop_title in _SHOP_PRODUCTS:
 # умолчанию не создаются: inherit означает переход к product-уровню.
 _MODERATION_PRICING_ACTIONS: tuple[tuple[str, str], ...] = (
     ("mute", "мут"),
-    ("temp_ban", "временный бан"),
-    ("permanent_ban", "бессрочный бан"),
+    ("temp_ban", "бан"),
     ("unmute", "снятие мута"),
     ("unban", "разбан"),
     ("kick", "кик"),
@@ -4359,24 +4358,36 @@ for _action_key, _action_title in _MODERATION_PRICING_ACTIONS:
                   secret=False,
                   pg_id=f"shop.moderation.actions.{_action_key}.pricing_mode",
                   group="limits_service", hidden=True,
-                  description="inherit|free|fixed|tiers для действия модерации."),
+                  description="tiers|free_upto|free|disabled для длительного "
+                              "действия; длительный режим и его параметры — "
+                              "одна согласованная настройка."),
+        ParamSpec(None, None, CATEGORY_LIMITS,
+                  f"Бесплатный срок действия «{_action_title}», сек", "int",
+                  secret=False,
+                  pg_id=f"shop.moderation.actions.{_action_key}.free_upto_seconds",
+                  group="limits_service", hidden=True,
+                  description="Граница «Бесплатно до…» включительная; "
+                              "бессрочный срок в неё не входит."),
         ParamSpec(None, None, CATEGORY_LIMITS,
                   f"Цена действия «{_action_title}», XTR", "int", secret=False,
                   pg_id=f"shop.moderation.actions.{_action_key}.price_xtr",
                   group="limits_service", hidden=True,
-                  description="Цена fixed-режима действия; 0 только в free."),
+                  description="Собственная цена разового действия; 0/пусто — "
+                              "бесплатно. Для длительного действия не "
+                              "применяется."),
         ParamSpec(None, None, CATEGORY_LIMITS,
-                  f"Тарифы действия «{_action_title}»", "json", secret=False,
+                  f"Тарифы действия «{_action_title}» (legacy)", "json",
+                  secret=False,
                   pg_id=f"shop.moderation.actions.{_action_key}.tiers",
                   group="limits_service", hidden=True,
-                  description="Тарифы duration-действия; для fixed-only "
-                              "действий не применяются."),
+                  description="Устаревшее поле совместимости; новая "
+                              "архитектура использует только общую сетку."),
         ParamSpec(None, None, CATEGORY_LIMITS,
                   f"Действие «{_action_title}» включено", "bool", secret=False,
                   pg_id=f"shop.moderation.actions.{_action_key}.enabled",
                   group="limits_service", hidden=True,
-                  description="Явное false выключает действие на этом уровне; "
-                              "отсутствие ключа — наследование."),
+                  description="Для разового действия — доступность; для "
+                              "длительного используется режим disabled."),
     ])
 
 # SHOP-AUCTION-01: declared auction keys (default ON, owner/admin editable).

@@ -159,7 +159,7 @@ def test_one_time_exclusion_does_not_use_vote_time_as_effect_duration():
     assert "duration_label" not in payload
     assert payload["target_label"] == "Участник"
     # The specific action must not collapse into the generic product title.
-    assert payload["product"]["title"] == "Управление чатом"
+    assert payload["product"]["title"] == "Модерация"
     assert payload["action"]["name"] != payload["product"]["title"]
 
 
