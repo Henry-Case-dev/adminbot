@@ -16,6 +16,7 @@
 import asyncio
 import json
 import re
+import time
 from unittest.mock import MagicMock
 
 import pytest
@@ -567,6 +568,38 @@ class TestSegmentFailure:
         with pytest.raises(asyncio.CancelledError):
             await service.collect_history_segments(
                 ctx, raw, slot_chars=4000, chat_id=CHAT_ID)
+
+    @pytest.mark.asyncio
+    async def test_unset_chain_fuse_bounded_by_llm_budget(self, monkeypatch):
+        """LIVE 2.58.340 (msg1315/1318): operator fuse unset (0) must not
+        leave the segment loop unbounded. It falls back to the existing LLM
+        total budget, so a slow provider with many segments stops with honest
+        incomplete coverage (reason=timeout) instead of blocking the Writer
+        for 40+ minutes — the direct answer is delivered, not silent."""
+        monkeypatch.setattr(type(settings), "MCA_TOOL_CHAIN_TIMEOUT_SECONDS",
+                            0.0)
+        # ``settings`` is a frozen dataclass: patch the field value directly
+        # and restore it (a class-level setattr would not shadow the instance).
+        old_budget = settings.LLM_TOTAL_BUDGET
+        object.__setattr__(settings, "LLM_TOTAL_BUDGET", 0.4)
+        try:
+            db = await _make_db(200)
+            llm = SegmentLLM(delay=0.3)
+            service = _service(db, llm)
+            ctx, raw = await _make_turn(db, 200)
+            started = time.monotonic()
+            block = await service.collect_history_segments(
+                ctx, raw, slot_chars=4000, chat_id=CHAT_ID)
+            elapsed = time.monotonic() - started
+        finally:
+            object.__setattr__(settings, "LLM_TOTAL_BUDGET", old_budget)
+        # 160 remaining rows * 0.3s would be ~48s if the loop were unbounded.
+        assert elapsed < 5.0
+        assert block is not None
+        fields, _, _ = _coverage(block)
+        assert fields["complete"] == "0", (fields, len(llm.calls), round(elapsed, 3))
+        assert fields["reason"] == "timeout"
+        assert len(llm.calls) < 200        # did not summarise the whole sample
 
 
 # ── однократность чтений (H20) ──────────────────────────────────────────────

@@ -11829,8 +11829,27 @@ class DirectChatService:
             return None              # хвост недочитываем → паритет волны 2
 
         _fuse_seconds = float(_chain_timeout_seconds())
-        deadline = (time.monotonic() + _fuse_seconds
-                    if _fuse_seconds > 0 else None)
+        if _fuse_seconds <= 0:
+            # LIVE 2.58.340 (msg1315/1318): with the operator fuse unset
+            # (0 = "no fuse") this loop ran unbounded. A large history sample
+            # (hundreds of rows) is summarised one LLM call per segment, and
+            # each call can take 2-6 minutes on a slow/free provider. The
+            # Writer then never ran, so a direct addressed state/history
+            # question stayed unanswered for 40+ minutes (effectively silent)
+            # even though the recent verbatim context already held the answer.
+            # The docstring promises a fallback deadline ("иначе
+            # TOOL_CHAIN_TIMEOUT_SECONDS"); restore it using the EXISTING
+            # per-call LLM total budget — a technical hang guard, not a new
+            # product limit. On expiry the loop stops with honest incomplete
+            # coverage and the Writer answers from the delivered page + recent
+            # verbatim context. An explicit operator fuse still overrides it.
+            try:
+                _fuse_seconds = float(getattr(
+                    settings, "LLM_TOTAL_BUDGET", 360.0) or 360.0)
+            except (TypeError, ValueError):
+                _fuse_seconds = 360.0
+            _fuse_seconds = max(1.0, _fuse_seconds)
+        deadline = time.monotonic() + _fuse_seconds
         segments: list = []          # готовые состояния сегментов
         owner_of: dict = {}          # item_id -> (seg_no, event_index)
         llm_calls = 0
