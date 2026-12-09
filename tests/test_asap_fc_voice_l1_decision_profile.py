@@ -773,10 +773,18 @@ def test_canon_revision_keeps_deployed_bytes_as_rollback_target():
     # разбора (SC15) и две семантические секции. Снимается ровно это.
     assert cp._DIRECT_L1_RECAP_TIME_SC15 in CANON
     assert cp._DIRECT_L1_SUBJECT_SC15 in CANON
-    # rev168 (08.12.2026): поверх SC19 — self-mention/ordinary-relation.
-    assert cp._DIRECT_L1_SELF_MENTION_RELATION in CANON
+    # rev168 (08.12.2026): поверх SC19 — ordinary-relation addendum.
+    # R1 (2.58.340): the 2.58.339 self-mention rule (bot as addressee only /
+    # "ask who") is removed from the active canon (it contradicts the own-bot
+    # target contract); the ordinary-turn relation rule stays.  The previous
+    # bytes remain the migration/rollback snapshot.
+    assert cp.PREV_DIRECT_L1_SELF_MENTION_RELATION not in CANON
+    assert cp._DIRECT_L1_ORDINARY_RELATION in CANON
+    assert "спроси, кого именно" not in CANON
+    assert cp.PREV_DIRECT_L1_SELF_MENTION_RELATION in \
+        cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01
     sc19 = cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01.replace(
-        cp._DIRECT_L1_SELF_MENTION_RELATION, "")
+        cp.PREV_DIRECT_L1_SELF_MENTION_RELATION, "")
     assert cp.PREV_DIRECT_L1_PLANNER_SC19 == sc19
     # MODERATION-INTERACTION-CORE-01 live (08.12.2026): поверх SC18 — relation.
     assert cp._DIRECT_L1_SERVICE_RELATION in sc19

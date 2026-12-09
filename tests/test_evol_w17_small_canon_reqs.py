@@ -189,9 +189,11 @@ def test_scenario25_canon_has_two_phase_contract():
                          cp._DIRECT_L1_RELATION_SCHEMA_NEW, 1)
             + cp._DIRECT_L1_SERVICE_RELATION)
     assert cp.PREV_DIRECT_L1_PLANNER_SC19 == sc19
-    old_active = sc19 + cp._DIRECT_L1_SELF_MENTION_RELATION
+    old_active = sc19 + cp.PREV_DIRECT_L1_SELF_MENTION_RELATION
     assert cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01 == old_active
     assert canon == old_active.replace(
+        cp.PREV_DIRECT_L1_SELF_MENTION_RELATION,
+        cp._DIRECT_L1_ORDINARY_RELATION, 1).replace(
         cp._DIRECT_L1_INTENT_UPDATE_PA5,
         cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1)
     # Обе фазы названы, и у каждой свой маркер из СУЩЕСТВУЮЩИХ полей плана.

@@ -1028,7 +1028,7 @@ class TestMca23Migration:
         # 09.12.2026: L1 active canon gets the judgment/no-repetition edition;
         # the L2 Writer bytes are unchanged.
         assert (sha12(cache.values[l1_key]), sha12(cache.values[l2_key])) == \
-            ("175a936e6951", "0de153f1c652")
+            ("36cac3d82b6c", "0de153f1c652")
 
         # лестница снята: любые вызовы — отказ без записи
         assert await rollback_prompt_canons(cache) == {}

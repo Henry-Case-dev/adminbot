@@ -90,7 +90,7 @@ def test_rule7_distinguishes_product_from_material():
     # DIRECT-CHAT-SPEECH-01: SC15 (пересказ/время/предмет) -> новый active.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC17) == "cf262e9d6386"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "175a936e6951"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "36cac3d82b6c"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01) == "c94bc771c346"
     assert cp.PREV_DIRECT_L1_PLANNER_EVR6 != canon
 

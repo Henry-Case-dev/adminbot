@@ -351,9 +351,11 @@ def test_l1_canon_persona_and_rules_bytes_preserved():
                          cp._DIRECT_L1_RELATION_SCHEMA_NEW, 1)
             + cp._DIRECT_L1_SERVICE_RELATION)
     assert cp.PREV_DIRECT_L1_PLANNER_SC19 == sc19
-    old_active = sc19 + cp._DIRECT_L1_SELF_MENTION_RELATION
+    old_active = sc19 + cp.PREV_DIRECT_L1_SELF_MENTION_RELATION
     assert cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01 == old_active
     assert canon == old_active.replace(
+        cp.PREV_DIRECT_L1_SELF_MENTION_RELATION,
+        cp._DIRECT_L1_ORDINARY_RELATION, 1).replace(
         cp._DIRECT_L1_INTENT_UPDATE_PA5,
         cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1)
     assert cp.PREV_DIRECT_L1_PLANNER_SC13.count(
@@ -433,7 +435,7 @@ def test_pa5w1_snapshot_is_exact_previous_active_bytes():
     # 09.12.2026: прежний активный снимок сохранён байт-в-байт, активный
     # канон получил новую редакцию секции (новый sha12).
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01) == "c94bc771c346"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "175a936e6951"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "36cac3d82b6c"
     assert "ИЗМЕНЕНИЕ ЗАДАЧИ И ВОЗРАЖЕНИЯ" not in prev
 
 

@@ -230,7 +230,7 @@ def test_l1_prev_p0cs2_is_previous_active_bytes():
     # пересказа/хронологии/предмета; прежние байты SC14 сохранены слепком.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC17) == "cf262e9d6386"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "175a936e6951"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "36cac3d82b6c"
     # усиление не отменило прежние ветки
     assert "response_act=research" in prev2
     # ступень вперёд и цель отката указывают на новый слепок

@@ -142,7 +142,9 @@ def test_sc12_keeps_five_anchors_once_and_rest_byte_identical():
         + cp._DIRECT_L1_DELIVERY_SHAPE)
     assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
         cp.PREV_DIRECT_L1_PLANNER_SC19
-        + cp._DIRECT_L1_SELF_MENTION_RELATION).replace(
+        + cp.PREV_DIRECT_L1_SELF_MENTION_RELATION).replace(
+        cp.PREV_DIRECT_L1_SELF_MENTION_RELATION,
+        cp._DIRECT_L1_ORDINARY_RELATION, 1).replace(
         cp._DIRECT_L1_INTENT_UPDATE_PA5,
         cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1)
     assert cp.PREV_DIRECT_L1_PLANNER_SC0.count(

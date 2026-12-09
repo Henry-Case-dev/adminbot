@@ -170,8 +170,13 @@ def test_l1_rules_positive_criteria_present():
                          cp._DIRECT_L1_RELATION_SCHEMA_NEW, 1)
             + cp._DIRECT_L1_SERVICE_RELATION)
     assert cp.PREV_DIRECT_L1_PLANNER_SC19 == sc19
-    assert DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
-        sc19 + cp._DIRECT_L1_SELF_MENTION_RELATION)
+    old_active = sc19 + cp.PREV_DIRECT_L1_SELF_MENTION_RELATION
+    assert cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01 == old_active
+    assert DIRECT_L1_PLANNER_SYSTEM_PROMPT == old_active.replace(
+        cp.PREV_DIRECT_L1_SELF_MENTION_RELATION,
+        cp._DIRECT_L1_ORDINARY_RELATION, 1).replace(
+        cp._DIRECT_L1_INTENT_UPDATE_PA5,
+        cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1)
     assert '"action": "reply|react|silent"' in new_canon
 
 

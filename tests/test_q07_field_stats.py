@@ -75,7 +75,7 @@ def _rows(cells, counts, *, chat_id=1, source="quantum",
                 "policy_version": "mca10a-v1",
                 "selected_id": str(position),
                 "fallback_reason": None,
-                "config_version": "2.58.339",
+                "config_version": "2.58.340",
             })
     return out
 
@@ -96,7 +96,7 @@ def _raw_row(**over) -> dict:
         "policy_version": "mca10a-v1",
         "selected_id": "0",
         "fallback_reason": None,
-        "config_version": "2.58.339",
+        "config_version": "2.58.340",
     }
     row.update(over)
     return row

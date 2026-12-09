@@ -247,16 +247,25 @@ def test_l1_owner_contract_byte_intact():
                          cp._DIRECT_L1_RELATION_SCHEMA_NEW, 1)
             + cp._DIRECT_L1_SERVICE_RELATION)
     assert cp.PREV_DIRECT_L1_PLANNER_SC19 == sc19
-    old_active = sc19 + cp._DIRECT_L1_SELF_MENTION_RELATION
+    old_active = sc19 + cp.PREV_DIRECT_L1_SELF_MENTION_RELATION
     assert cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01 == old_active
+    # R1 (2.58.340): the active canon no longer contains the 2.58.339
+    # self-mention rule (bot as addressee only / "ask who"), which contradicts
+    # the own-bot target contract; the ordinary-turn relation rule stays.
     assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == old_active.replace(
+        cp.PREV_DIRECT_L1_SELF_MENTION_RELATION,
+        cp._DIRECT_L1_ORDINARY_RELATION, 1).replace(
         cp._DIRECT_L1_INTENT_UPDATE_PA5,
         cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1)
-    # rev168: the addendum really carries both semantic rules, not only a
-    # seal: the bot is an addressee (never the target) and an unrelated
-    # ordinary turn is "new", not a continuation of an open checkout.
-    assert "адресат" in cp._DIRECT_L1_SELF_MENTION_RELATION
-    assert 'relation="new"' in cp._DIRECT_L1_SELF_MENTION_RELATION
+    assert cp.PREV_DIRECT_L1_SELF_MENTION_RELATION not in \
+        cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT
+    assert "спроси, кого именно" not in cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT
+    # rev168's ordinary-turn rule is really in the active addendum (not only
+    # a seal): an unrelated ordinary turn is "new", not a continuation of an
+    # open checkout.  The previous self-mention bytes stay in the snapshot.
+    assert 'relation="new"' in cp._DIRECT_L1_ORDINARY_RELATION
+    assert cp._DIRECT_L1_ORDINARY_RELATION in cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT
+    assert "адресат" in cp.PREV_DIRECT_L1_SELF_MENTION_RELATION
     # MODERATION-STRUCTURED-PARAMS-01: the additive service params are really
     # in the canon, not only in a side addendum.
     for field in ("target_username", "target_label", "target_ref",

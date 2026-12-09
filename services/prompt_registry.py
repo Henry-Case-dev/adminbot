@@ -495,8 +495,11 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # DIRECT-CHAT-SEMANTIC/UNIFIED-REPLY (09.12.2026): new edition of the
     # intent-update section (own judgment/continuation, not recap/repeat);
     # previous active bytes stay as PREV_DIRECT_L1_PLANNER_JUDGMENT_01.
+    # R1 (2.58.340): the effective canon also drops the contradicting
+    # self-mention rule (bot as addressee only / "ask who"); the seal covers
+    # the combined speech + R1 bytes (ordinary-turn rule kept).
     "direct.base.l1_planner": ("l1-planner-judgment-01",
-                               "175a936e6951"),
+                               "36cac3d82b6c"),
     "verbilizer.mode.casual": ("mode-r1023", "60feacddfea8"),
     "verbilizer.mode.serious": ("mode-r1023", "0ffb292caf70"),
     "verbilizer.mode.deep_research": ("mode-no-meta-lexical", "81721f7406a9"),
@@ -3370,12 +3373,12 @@ def factory_set_fingerprint() -> str:
 #: LP-VOTING-ENGINE-01 (08.12.2026): the inactive ``shop.vote_policy`` planner
 #: block/seal/label was removed (no active quorum/threshold instruction remains
 #: in the factory set) -> ``d4410e69287b``.
-#: DIRECT-CHAT-SEMANTIC/UNIFIED-REPLY (09.12.2026): the L1 intent-update
-#: section now separates recap/explanation/own opinion/continuation and
-#: forbids assigning a repeat without a request -> interim value; the combined
-#: prompt set (speech + shop identity seals) is re-fingerprinted in the release
-#: candidate commit.
-FACTORY_SET_SHA256_12 = "037d86554be0"
+#: DIRECT-CHAT-SEMANTIC/UNIFIED-REPLY (09.12.2026) + R1 (2.58.340): the L1
+#: intent-update section separates recap/explanation/own opinion/continuation
+#: and forbids assigning a repeat without a request; the contradicting
+#: self-mention rule is removed while the ordinary-turn relation stays ->
+#: ``03514272a87c``.
+FACTORY_SET_SHA256_12 = "03514272a87c"
 
 
 

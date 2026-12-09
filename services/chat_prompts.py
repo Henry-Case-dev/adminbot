@@ -2188,15 +2188,29 @@ DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
 # ── rev168 (08.12.2026): self/bot mention is an addressee, not a target;
 # an ordinary remark does not resume an unrelated open checkout.  Appended
 # after the preserved SC19 (2.58.326) bytes.
+# ── R1 (2.58.340): the self-mention instruction below contradicted the
+# own-bot target contract (the bot must remain a possible target and is
+# refused by the server as target_own_bot, not "ask who").  The 2.58.339
+# bytes stay as a previous snapshot for the migration ladder/rollback; the
+# active canon keeps only the ordinary-turn relation rule.
 PREV_DIRECT_L1_PLANNER_SC19 = DIRECT_L1_PLANNER_SYSTEM_PROMPT
 
-_DIRECT_L1_SELF_MENTION_RELATION = """
+#: Previous (2.58.339) addendum — history/migration only, NOT in the active
+#: canon: it tells the model the bot is never a target and to ask who instead.
+PREV_DIRECT_L1_SELF_MENTION_RELATION = """
 
 КТО АДРЕСАТ И КТО ЦЕЛЬ
 Обращение к самому боту (его @username, имя или «бот») — это адресат просьбы, а не цель модерации. Если человек пишет боту «@бот, сделай X с Y», цель — Y; если кроме бота никого не назвали, не подставляй бота в target и спроси, кого именно. Несколько упоминаний различай по смыслу действия: целью может быть только участник, к которому оно относится.
 Если открыто оформление, но текущее сообщение — обычная реплика, новая тема или вопрос, который не отвечает на заданный вопрос оформления и не меняет его параметры, это relation="new": не продолжай открытое оформление и не предлагай его действия в ответе."""
+
+#: Active ordinary-turn relation rule (R1): kept from rev168 without the
+#: contradicting self-mention paragraph.
+_DIRECT_L1_ORDINARY_RELATION = """
+Если открыто оформление, но текущее сообщение — обычная реплика, новая тема или вопрос, который не отвечает на заданный вопрос оформления и не меняет его параметры, это relation="new": не продолжай открытое оформление и не предлагай его действия в ответе."""
+# 2.58.339 active bytes (self-mention addendum + PA5); the JUDGMENT_01/R1
+# transformation at the end of this module derives the current active canon.
 DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
-    PREV_DIRECT_L1_PLANNER_SC19 + _DIRECT_L1_SELF_MENTION_RELATION)
+    PREV_DIRECT_L1_PLANNER_SC19 + PREV_DIRECT_L1_SELF_MENTION_RELATION)
 
 
 
@@ -2527,7 +2541,13 @@ IMAGE_FAILURE_BY_STATUS: dict[str, str] = {
 # канон получает новую редакцию одним заменяющим шагом, без второго носителя
 # и без изменения порядка секций. Для лестницы миграций/отката сохраняется
 # точный прежний активный снимок.
+# R1 (2.58.340): the same step drops the contradicting self-mention addendum
+# (bot as addressee only / "ask who") and keeps the ordinary-turn relation
+# rule; the own-bot target itself is refused server-side as target_own_bot.
 PREV_DIRECT_L1_PLANNER_JUDGMENT_01 = DIRECT_L1_PLANNER_SYSTEM_PROMPT
-DIRECT_L1_PLANNER_SYSTEM_PROMPT = DIRECT_L1_PLANNER_SYSTEM_PROMPT.replace(
-    _DIRECT_L1_INTENT_UPDATE_PA5,
-    _DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1)
+DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
+    PREV_DIRECT_L1_PLANNER_JUDGMENT_01
+    .replace(PREV_DIRECT_L1_SELF_MENTION_RELATION,
+             _DIRECT_L1_ORDINARY_RELATION, 1)
+    .replace(_DIRECT_L1_INTENT_UPDATE_PA5,
+             _DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1))
