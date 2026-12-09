@@ -52,6 +52,23 @@ MIGRATION_MARKER_KEY = "shop.pricing.migration_2026_12_05"
 MIGRATION_SOURCE_KEY = "shop.pricing.migration_2026_12_05.source"
 MIGRATION_VERSION = 1
 
+#: Per-chat permission to moderate administrators (owner 2026-12-10 §19).
+#: It is a chat_local value only: there is no global fallback, and an
+#: unavailable configuration is treated as OFF (the existing admin
+#: protection).  The key is written through the canonical chat_params path.
+MODERATION_ADMIN_ALLOWED_SETTING_KEY = "shop.moderation.allow_admin_moderation"
+
+
+def _setting_bool(value: Any) -> bool:
+    """Strict boolean for a stored toggle (never ``bool("false")``)."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return int(value) != 0
+    if isinstance(value, str):
+        return value.strip().lower() in ("1", "true", "yes", "on")
+    return False
+
 #: PostgreSQL advisory-lock key for global shop config writes and the one-time
 #: pricing migration. It serializes the migration marker/apply and the global
 #: ``bot_settings`` commercial write path across workers, so a startup
@@ -387,6 +404,32 @@ def get_shop_config_resolver() -> ShopConfigResolver | None:
     return _resolver
 
 
+async def admin_moderation_allowed(chat_id: int) -> bool:
+    """Effective per-chat «Разрешить модерацию администраторов» flag.
+
+    The value is a chat-local override only (owner §19: per chat, default
+    OFF).  A missing/unavailable configuration is OFF — the existing admin
+    protection — never a global fallback.  Reading uses the same ChatParams
+    scope/resolver as checkout and the admin editor, so a saved toggle is
+    visible to the next server check without a second config source.
+    """
+    resolver = _resolver
+    if resolver is None:
+        return False
+    try:
+        scope = resolver.cached_scope(int(chat_id))
+        if scope is None or not bool(getattr(scope, "available", False)):
+            scope = await resolver.scope(int(chat_id))
+    except Exception:      # noqa: BLE001 — no readable config = protected
+        logger.warning("[shop-config] admin moderation flag unavailable | "
+                       "chat=%s", chat_id, exc_info=True)
+        return False
+    if scope is None or not bool(getattr(scope, "available", False)):
+        return False
+    overrides = getattr(scope, "overrides", {}) or {}
+    return _setting_bool(overrides.get(MODERATION_ADMIN_ALLOWED_SETTING_KEY))
+
+
 __all__ = [
     "ConfigSource",
     "ImageCreditSettings",
@@ -394,11 +437,13 @@ __all__ = [
     "MIGRATION_MARKER_KEY",
     "MIGRATION_SOURCE_KEY",
     "MIGRATION_VERSION",
+    "MODERATION_ADMIN_ALLOWED_SETTING_KEY",
     "PricingMode",
     "ShopConfigError",
     "ShopConfigResolver",
     "ShopScope",
     "ShopScopeUnavailable",
+    "admin_moderation_allowed",
     "get_shop_config_resolver",
     "global_scope",
     "migration_applied",

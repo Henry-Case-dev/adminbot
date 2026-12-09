@@ -43,6 +43,7 @@ from services import hot_config as hot
 from services import shop_claims
 from services.shop_config import (
     ConfigSource,
+    MODERATION_ADMIN_ALLOWED_SETTING_KEY,
     PricingMode,
     ShopConfigError,
     ShopScope,
@@ -498,6 +499,10 @@ def moderation_pricing_resource_key(chat_id: int, target_user_id: int) -> str:
     """Durable per-target accumulation reservation key."""
     return (f"moderation.pricing:chat:{int(chat_id)}:"
             f"target:{int(target_user_id)}")
+
+
+#: Admin-editor/HTTP alias for the chat-local admin-moderation permission.
+MODERATION_ADMIN_ALLOWED_KEY = MODERATION_ADMIN_ALLOWED_SETTING_KEY
 
 #: Human labels for the formal action ids above. Commercial/admin UI metadata
 #: only; pricing and availability are always resolved from the catalog.

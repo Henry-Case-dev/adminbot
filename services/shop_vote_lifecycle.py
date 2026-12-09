@@ -1728,7 +1728,8 @@ class ShopVoteLifecycle:
             needs_delete=needs_delete, buyer_user_id=int(vote.buyer_user_id),
             reverse=intent.capability in (moderation.CAP_UNMUTE,
                                           moderation.CAP_UNBAN),
-            allow_banned=intent.capability == moderation.CAP_BAN)
+            allow_banned=intent.capability == moderation.CAP_BAN,
+            capability=intent.capability)
         if not facts.ok:
             # Цель/права изменились после голосования: санкция не исполняется,
             # модерация возвращает оплату (§7.6/§7.4).
@@ -1893,6 +1894,12 @@ class ShopVoteLifecycle:
         if not outcome.ok:
             await self._fail_execution(vote, outcome.reason, result)
             return False
+        if outcome.ok and outcome.admin_rights_snapshot:
+            # The post-action announcement must know a temporary demotion
+            # happened; the durable snapshot itself is in the restore
+            # obligation and the main effect journal.
+            exec_intent["admin_rights_snapshot"] = dict(
+                outcome.admin_rights_snapshot)
         rule_id = ""
         if intent.capability == moderation.CAP_DELETE_NEW:
             rule = ModerationRule(
@@ -1947,6 +1954,9 @@ class ShopVoteLifecycle:
             "effect_periodic": bool(periodic),
             "effect_ref": str(effect_ref or ""),
         })
+        if exec_intent.get("admin_rights_snapshot"):
+            payload["admin_rights_snapshot"] = dict(
+                exec_intent.get("admin_rights_snapshot") or {})
         if failure_reason:
             payload["failure_reason"] = str(failure_reason)
         return payload
@@ -2088,12 +2098,32 @@ class ShopVoteLifecycle:
             vote, exec_intent, until_ts, send_now)
         if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
             await self._announce(
-                vote, "Действие подтверждено владельцем группы и выполнено.")
+                vote, "Действие подтверждено владельцем группы и выполнено."
+                      + self._admin_rights_result_note(exec_intent))
         else:
             await self._announce(
-                vote, "Голосование прошло. Действие выполнено.")
+                vote, "Голосование прошло. Действие выполнено."
+                      + self._admin_rights_result_note(exec_intent))
         await self._cleanup_poll(vote)
         return True
+
+    @staticmethod
+    def _admin_rights_result_note(execution_intent: Mapping[str, Any]) -> str:
+        """One compact follow-up when a paid action temporarily demoted."""
+        snapshot = execution_intent.get("admin_rights_snapshot")
+        if not isinstance(snapshot, Mapping) or not snapshot:
+            return ""
+        capability = str(execution_intent.get("capability") or "")
+        if capability == moderation.CAP_MUTE:
+            return (" Административные права сняты на время мута; после "
+                    "окончания бот восстановит их.")
+        if capability == moderation.CAP_BAN:
+            return (" Административные права сняты на время бана; после "
+                    "окончания и возвращения участника бот восстановит их.")
+        if capability == moderation.CAP_KICK:
+            return (" Административные права сняты; после возвращения "
+                    "участника бот восстановит их.")
+        return ""
 
     async def _hold_unknown_moderation(self, vote: VoteRecord) -> None:
         self._store.record_event(vote.vote_id, "execution_attention",

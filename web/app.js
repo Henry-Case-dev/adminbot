@@ -36100,6 +36100,7 @@
           longActions: longActions,
           oneShotActions: oneShotActions,
           resolveIndefiniteConflict: !!draft.resolveIndefiniteConflict,
+          allowAdminModeration: draft.allowAdminModeration === true,
           enabled: draft.enabled !== false,
           pack_size: draft.pack_size === '' || draft.pack_size == null
             ? '' : Number(draft.pack_size),
@@ -36154,6 +36155,12 @@
         var fixedActions = shopFixedActionsOf(product, chatId);
         var longActions = shopLongActionsOf(product, chatId);
         var oneShotActions = shopOneShotActionsOf(product, chatId);
+        var moderationMeta = (product.key === 'moderation'
+          && product.moderation) ? product.moderation : {};
+        var allowAdminModeration = moderationMeta.allow_admin_moderation === true;
+        var canEditAdminModeration = moderationMeta.can_edit_admin_moderation === true;
+        var adminModerationScopeSupported =
+          moderationMeta.admin_moderation_scope_supported !== false;
         var priceDraft = '';
         if (storedMode !== 'tiers') {
           if (storedMode === 'free') {
@@ -36226,6 +36233,9 @@
           fixedActions: fixedActions,
           longActions: longActions,
           oneShotActions: oneShotActions,
+          allowAdminModeration: allowAdminModeration,
+          canEditAdminModeration: canEditAdminModeration,
+          adminModerationScopeSupported: adminModerationScopeSupported,
           previewActionKey: (longActions[0] && longActions[0].key)
             || (oneShotActions[0] && oneShotActions[0].key) || '',
           previewOpen: false,
@@ -36895,6 +36905,10 @@
           body.action_pricing = actionPricing;
           if (d.resolveIndefiniteConflict) {
             body.resolve_indefinite_conflict = true;
+          }
+          if (d.chatId != null && d.canEditAdminModeration
+              && d.allowAdminModeration !== undefined) {
+            body.allow_admin_moderation = d.allowAdminModeration === true;
           }
           if (d.chatId != null && d.expectedUpdatedAt) {
             body.expected_updated_at = d.expectedUpdatedAt;
