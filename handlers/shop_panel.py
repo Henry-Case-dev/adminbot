@@ -2679,10 +2679,17 @@ async def _apply_intake_edit(target, session: panel.PanelSession,
     elif status == INTAKE_CLARIFICATION:
         missing = set(getattr(outcome, "missing", ()) or ())
         reason = str(getattr(outcome, "reason", "") or "")
-        if ("target" in missing
-                or reason in ("target_required", "reply_required",
-                              "target_mismatch", "target_not_member",
-                              "target_protected", "target_self")):
+        # Any target-scoped clarification keeps the *target* editor open.  The
+        # typed codes (target_ambiguous / target_source_unavailable /
+        # target_unavailable / target_not_member ...) all mean the next answer
+        # is the participant, exactly like the generic "target" category.  A
+        # limited list here used to route them to the action editor, so the
+        # user's natural answer was parsed as an action change and the
+        # clarification could only be escaped by cancelling the draft.
+        target_scope = ("target" in missing or any(
+            str(item).startswith("target") for item in missing)
+            or reason.startswith("target"))
+        if target_scope or reason == "reply_required":
             session.stage = "awaiting_edit_target"
         elif ("duration" in missing
                 or reason.startswith("duration_")):
