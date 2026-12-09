@@ -167,6 +167,13 @@ def render_item(item: Mapping[str, Any],
     base = (f'data-seq="{seq}" data-cat="{_attr(category)}" '
             f'data-type="{_attr(kind)}"')
 
+    if category == "incoming":
+        who = _esc(item.get("author") or "Участник")
+        return (
+            f'<div class="item msg incoming" {base}>'
+            f'<div class="msg-head"><span class="who">👤 {who}</span>{head}</div>'
+            f'<div class="msg-body">{_chat_text(item.get("text"))}</div></div>')
+
     if kind == "message_sent":
         message_id = item.get("message_id")
         deleted_seq = int(item.get("deleted_seq") or 0)
@@ -178,6 +185,12 @@ def render_item(item: Mapping[str, Any],
         if item.get("reply_to"):
             reply = (f'<a class="reply" href="#msg-{_safe_id(item["reply_to"])}">'
                      f'↪ ответ на сообщение</a>')
+        raw_details = ""
+        if item.get("ids_redacted") and item.get("text_raw"):
+            raw_details = (
+                '<details class="tech msg-raw"><summary>Исходный текст '
+                'сообщения</summary>'
+                f'<code>{_esc(item.get("text_raw"))}</code></details>')
         return (
             f'<div class="item msg bot" {base} '
             f'id="msg-{_safe_id(message_id)}" '
@@ -185,7 +198,8 @@ def render_item(item: Mapping[str, Any],
             f'data-deleted-seq="{deleted_seq}">'
             f'<div class="msg-head"><span class="who">🤖 Бот</span>{head}'
             f'{deleted}</div>{reply}'
-            f'<div class="msg-body">{_chat_text(item.get("text"))}</div></div>')
+            f'<div class="msg-body">{_chat_text(item.get("text"))}</div>'
+            f'{raw_details}</div>')
 
     if kind == "poll_created":
         pid = item.get("poll_id")
@@ -205,6 +219,12 @@ def render_item(item: Mapping[str, Any],
             f'<li><span class="opt-text">{_esc(row.get("text"))}</span>'
             f'<span class="opt-count" data-opt="{index}">{counts[index] if index < len(counts) else 0}</span></li>'
             for index, row in enumerate(rows))
+        question_raw = ""
+        if item.get("question_ids_redacted") and item.get("question_raw"):
+            question_raw = (
+                '<details class="tech msg-raw"><summary>Исходный вопрос '
+                'голосования</summary>'
+                f'<code>{_esc(item.get("question_raw"))}</code></details>')
         return (
             f'<div class="item poll" {base} data-poll-id="{_attr(pid)}" '
             f'id="poll-{_safe_id(pid)}">'
@@ -212,7 +232,7 @@ def render_item(item: Mapping[str, Any],
             f'<div class="poll-q">{_esc(item.get("question"))}</div>'
             f'<ul class="poll-opts">{options_html}</ul>'
             f'<div class="poll-foot" data-role="poll-status">{status} · '
-            f'{_votes(total)}</div></div>')
+            f'{_votes(total)}</div>{question_raw}</div>')
 
     if kind in ("poll_closed_by_timer", "poll_stopped"):
         total = int(item.get("total") or 0)
@@ -491,6 +511,8 @@ h2{font-size:15px;margin:0 0 10px;color:var(--muted);
 .item.msg .who{font-weight:600;color:#2b3a55}
 .msg-body{background:#f6f8fc;border:1px solid var(--line);border-radius:12px;
   padding:9px 12px;white-space:normal}
+.item.msg.incoming .msg-body{background:#fff7ec;border-color:#f5dcc0}
+.msg-raw{margin-top:4px}
 .reply{display:inline-block;font-size:12px;color:var(--accent);
   margin:0 0 4px 4px}
 .vt{font-size:11.5px;color:#8a94a6;background:#f2f5fa;border-radius:6px;
@@ -946,6 +968,7 @@ def render_index(rows: Iterable[Mapping[str, Any]], viewer_base: str) -> str:
 
 def render_run(model: Mapping[str, Any], viewer_base: str) -> str:
     items = list(model.get("items") or [])
+    has_incoming = any(item.get("category") == "incoming" for item in items)
     polls_by_id = {str(poll.get("poll_id")): poll
                    for poll in (model.get("polls") or [])}
     transcript = "".join(
@@ -960,10 +983,14 @@ def render_run(model: Mapping[str, Any], viewer_base: str) -> str:
     checks = [item for item in items if item.get("category") == "check"]
     errors = [item for item in items if item.get("category") == "error"]
     checks_rows = "".join(render_check_row(item) for item in checks)
+    if model.get("completed") and not checks:
+        checks_placeholder_text = "Проверок нет: в этом прогоне проверки не выполнялись."
+    else:
+        checks_placeholder_text = "Проверки появятся по ходу прогона."
     checks_placeholder = (
         '<li class="muted checks-placeholder'
         + (' is-hidden' if checks else '')
-        + '" id="checks-placeholder">Проверки появятся по ходу прогона.</li>')
+        + f'" id="checks-placeholder">{checks_placeholder_text}</li>')
     checks_html = checks_rows + checks_placeholder
     errors_rows = "".join(
         f'<li data-seq="{int(item.get("seq") or 0)}">'
@@ -1004,6 +1031,11 @@ def render_run(model: Mapping[str, Any], viewer_base: str) -> str:
     verdict_text = _esc(model.get("verdict_label") or "Завершено")
     running_note = ("Прогон выполняется; события появляются автоматически."
                     if model.get("running") else "Прогон завершён.")
+    if has_incoming:
+        chat_note = "Ответы бота и сообщения участников."
+    else:
+        chat_note = ("Ответы бота. Входящие сообщения участников пока не "
+                     "записываются в журнал.")
     expected = model.get("expected")
     expected_human = model.get("expected_label") or ""
     expected_html = (f'<p class="sub">Ожидаемый результат: '
@@ -1021,12 +1053,12 @@ def render_run(model: Mapping[str, Any], viewer_base: str) -> str:
     telemetry = list(model.get("telemetry") or [])
     telemetry_section = ""
     if mode_key in ("semantic", "combined") or telemetry:
-        opened = " open" if telemetry else ""
+        # Collapsed by default: model output can contain private content, so
+        # it is not shown until the reader explicitly opens the block.
         summary = ("Реальные модельные вызовы"
                    + (f" · {len(telemetry)}" if telemetry else ""))
         telemetry_section = (
-            '<section class="card"><details class="telemetry-details"'
-            + opened + '>'
+            '<section class="card"><details class="telemetry-details">'
             f'<summary class="telemetry-summary">{_esc(summary)}</summary>'
             f'{render_telemetry_entries(telemetry)}</details></section>')
     version = model.get("version") or {}
@@ -1053,8 +1085,7 @@ def render_run(model: Mapping[str, Any], viewer_base: str) -> str:
         'отдельно от реального и показано разными метками.</div>'
         '<main class="layout"><section class="card chat-card">'
         '<h2>Переписка</h2>'
-        '<p class="chat-note">Ответы бота. Входящие сообщения участников '
-        'пока не записываются в журнал.</p>'
+        f'<p class="chat-note">{_esc(chat_note)}</p>'
         f'<div class="transcript" id="transcript">{transcript}</div></section>'
         '<aside class="side">'
         f'{telemetry_section}'

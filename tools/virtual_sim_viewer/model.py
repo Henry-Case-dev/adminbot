@@ -244,10 +244,55 @@ _TELEMETRY_EVENT_MARKERS = (
     "action_router", "telemetry",
 )
 _SECRET_KEY = re.compile(
-    r"(api[_-]?key|secret|token|password|authorization|cookie|session|"
-    r"bearer|private[_-]?key)", re.I)
+    r"(api[_-]?key|secret|passwd|password|authorization|cookie|session|"
+    r"bearer|private[_-]?key|(?<![A-Za-z])token(?![A-Za-z]))", re.I)
 _PRIVATE_KEY = re.compile(
-    r"(prompt|instructions|messages|system|content|input|request|raw)", re.I)
+    r"(prompt|instructions|messages|system|content|input|request|raw|"
+    r"completion|result|output|answer|response|"
+    r"(?<![A-Za-z])text(?![A-Za-z])|(?<![A-Za-z])message(?![A-Za-z]))", re.I)
+_REDACTED = "«скрыто»"
+# Credential-shaped values are redacted wherever they appear, not only under an
+# obviously secret key: real secrets have recognisable formats.
+_SECRET_VALUE_PATTERNS = (
+    re.compile(r"sk-[A-Za-z0-9_\-]{6,}"),                    # OpenAI-style
+    re.compile(r"\bghp_[A-Za-z0-9]{10,}"),                   # GitHub
+    re.compile(r"\bAKIA[0-9A-Z]{12,}"),                      # AWS
+    re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}"),           # Slack
+    re.compile(r"\b\d{6,12}:[A-Za-z0-9_\-]{25,}"),           # Bot token
+    re.compile(r"\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}"
+               r"\.[A-Za-z0-9_\-]{8,}"),                     # JWT
+    re.compile(r"(?i)\b(api[_-]?key|secret|token|password|passwd|bearer|"
+               r"authorization|cookie|session[_-]?id|private[_-]?key)\b"
+               r"\s*[:=]\s*\S+"),
+)
+# A bare token that itself names a credential (e.g. "MY_SECRET_TOKEN") is also
+# treated as sensitive even without a recognised value shape.
+_SECRET_WORD = re.compile(
+    r"(?i)(secret|passwd|password|apikey|api[_-]?key|(?<![A-Za-z])token"
+    r"(?![A-Za-z])|bearer|private[_-]?key)")
+
+
+def _scrub_secret(text: Any) -> str:
+    """Replace credential-looking substrings in a free-text value."""
+    result = str(text if text is not None else "")
+    for pattern in _SECRET_VALUE_PATTERNS:
+        result = pattern.sub(_REDACTED, result)
+    if _SECRET_WORD.search(result):
+        tokens = result.split(" ")
+        result = " ".join(
+            _REDACTED if _SECRET_WORD.search(token) else token
+            for token in tokens)
+    return result
+
+
+def _safe_text(value: Any, limit: int = 160) -> str:
+    """Whitespace-collapsed, secret-scrubbed, length-capped text."""
+    if value is None:
+        return ""
+    text = _scrub_secret(" ".join(str(value).split()))
+    if len(text) > limit:
+        text = text[: limit - 1] + "…"
+    return text
 
 
 def normalize_mode(raw: Any) -> str:
@@ -263,11 +308,6 @@ def normalize_mode(raw: Any) -> str:
     if key in ("combined", "mixed", "semantic+deterministic", "hybrid"):
         return "combined"
     return "unknown"
-
-
-def _text(value: Any, limit: int = 320) -> str:
-    text = " ".join(str(value or "").split())
-    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 def _pick(data: Mapping[str, Any], *keys: str) -> Any:
@@ -312,55 +352,71 @@ def _status_key(value: Any) -> str:
 
 
 def _sanitize_meta(data: Mapping[str, Any]) -> dict[str, Any]:
-    """Only short scalar metadata; never prompts or secret fields."""
+    """Only short scalar metadata; never prompts, content or secret values.
+
+    Every scalar string is scrubbed for credential shapes as well, so a secret
+    hidden under an innocuous key (``note``, ``value`` …) does not leak.
+    """
     result: dict[str, Any] = {}
     for key, value in data.items():
         name = str(key)
         if _SECRET_KEY.search(name):
-            result[name] = "<скрыто>"
+            result[name] = _REDACTED
             continue
         if _PRIVATE_KEY.search(name):
             continue
-        if isinstance(value, (str, int, float, bool)) or value is None:
-            if isinstance(value, str) and len(value) > 160:
-                value = value[:159] + "…"
+        if isinstance(value, bool) or value is None:
             result[name] = value
+        elif isinstance(value, (int, float)):
+            result[name] = value
+        elif isinstance(value, str):
+            result[name] = _safe_text(value, 160)
     return result
 
 
 def _normalize_telemetry(entry: Any, origin: str,
                          at: Any = None) -> dict[str, Any]:
     if not isinstance(entry, Mapping):
+        # A bare scalar/list carries no field name we can vouch for, so it is
+        # shown as an unattributed stage without echoing its value.
         return {
             "label": "Этап семантического прогона",
             "model": "", "tool": "", "status": "", "status_key": "",
-            "summary": _text(entry), "origin": origin,
+            "summary": "", "usage": "", "origin": origin,
             "virtual_time": at, "detail": {},
         }
     data = dict(entry)
     stage = _pick(data, "stage", "kind", "type", "role", "phase")
-    model = _pick(data, "model", "model_id", "model_name", "provider",
-                  "model_provider")
-    tool = _pick(data, "tool", "tool_name", "tool_id", "function")
-    status = _pick(data, "status", "ok", "state")
-    summary = _pick(data, "summary", "result", "output", "answer", "text",
-                    "message", "content", "response")
-    if summary is None:
-        result = data.get("result")
-        if isinstance(result, Mapping):
-            summary = _pick(result, "summary", "text", "message", "output",
-                            "answer")
-        elif result is not None:
-            summary = result
-    usage = _pick(data, "usage", "tokens")
+    model = _safe_text(_pick(data, "model", "model_id", "model_name",
+                             "provider", "model_provider"), 120)
+    tool = _safe_text(_pick(data, "tool", "tool_name", "tool_id", "function"),
+                      120)
+    status_raw = _pick(data, "status", "ok", "state")
+    if status_raw is True:
+        status = "успешно"
+    elif status_raw is False:
+        status = "ошибка"
+    else:
+        status = _safe_text(status_raw, 40)
+    # Only an explicitly named "summary" is shown as free text.  Content
+    # fields (text/message/result/output/…) are never echoed: they may hold
+    # prompts, model output or secrets.
+    summary = _safe_text(_pick(data, "summary"), 160)
+    usage_raw = _pick(data, "usage", "tokens")
+    if isinstance(usage_raw, bool) or usage_raw is None:
+        usage: Any = ""
+    elif isinstance(usage_raw, (int, float)):
+        usage = usage_raw
+    else:
+        usage = _safe_text(usage_raw, 40)
     return {
         "label": _stage_label(stage, tool, model),
-        "model": _text(model, 120),
-        "tool": _text(tool, 120),
-        "status": _text(status, 40),
-        "status_key": _status_key(status),
-        "summary": _text(summary),
-        "usage": usage if isinstance(usage, (int, float, str)) else "",
+        "model": model,
+        "tool": tool,
+        "status": status,
+        "status_key": _status_key(status_raw),
+        "summary": summary,
+        "usage": usage,
         "origin": origin,
         "virtual_time": at,
         "detail": _sanitize_meta(data),
@@ -394,6 +450,7 @@ def extract_telemetry(metadata: Mapping[str, Any],
     return entries
 
 CATEGORY_BY_TYPE = {
+    "user_message": "incoming",
     "message_sent": "message",
     "poll_created": "poll",
     "poll_closed_by_timer": "poll",
@@ -417,6 +474,7 @@ CATEGORY_BY_TYPE = {
 }
 
 TRANSCRIPT_CATEGORIES = (
+    "incoming",
     "message",
     "poll",
     "ballot",
@@ -572,6 +630,11 @@ def scenario_title(scenario: Any) -> str:
         "restart-mid-vote": "Перезапуск посреди голосования",
         "restart-persists-applied-effect": "Перезапуск сохраняет эффект",
         "vote-change-retract": "Изменение и отзыв голоса",
+        "semantic-control-moderation": "Семантический прогон: модерация",
+        "semantic-moderation": "Семантический прогон: модерация",
+        "semantic-direct-chat": "Семантический прогон: личный чат",
+        "semantic-shop": "Семантический прогон: магазин",
+        "semantic-voting": "Семантический прогон: голосование",
     }
     if raw in known:
         return known[raw]
@@ -647,6 +710,44 @@ def _person_label(user_id: Any, people: Mapping[int, Mapping[str, Any]],
     if person and person.get("username"):
         return f"@{person['username']}"
     return fallback
+
+
+# Bot-authored text sometimes names participants by raw Telegram id
+# ("участник #7001", "У5005 (#5005)").  The main feed shows human names; the
+# untouched raw text stays available in the message's technical details.
+_ID_REDACTION_PATTERNS = (
+    re.compile(r"участник\s*#(\d{3,})", re.I),
+    re.compile(r"У(\d{3,})\s*\(#\d{3,}\)"),
+    re.compile(r"У(\d{3,})"),
+    re.compile(r"#(\d{3,})"),
+)
+
+
+def redact_user_ids(text: Any,
+                    people: Mapping[int, Mapping[str, Any]]) -> tuple[str, bool]:
+    """Replace raw participant ids in bot text with human names.
+
+    Returns the cleaned text and whether anything was replaced.  Unknown ids
+    become the neutral word «участник»; the raw string is kept separately so
+    it can live only inside the technical details.
+    """
+    if not text:
+        return "", False
+    changed = False
+
+    def _replacement(match: "re.Match[str]") -> str:
+        nonlocal changed
+        changed = True
+        try:
+            uid = int(match.group(1))
+        except (TypeError, ValueError):
+            uid = None
+        return _person_label(uid, people, fallback="участник")
+
+    result = str(text)
+    for pattern in _ID_REDACTION_PATTERNS:
+        result = pattern.sub(_replacement, result)
+    return result, changed
 
 
 def _base_status(role: str) -> str:
@@ -810,20 +911,39 @@ def _event_item(event: Mapping[str, Any],
         "source": event.get("source"),
         "data": data,
     }
-    if kind == "message_sent":
+    if kind == "user_message":
+        # Real semantic ingress: a named virtual participant spoke.  The raw
+        # text is shown as-is (it is the participant's own words, not bot
+        # output that might embed internal ids).
+        item.update({
+            "author": str(data.get("name") or data.get("author") or "Участник"),
+            "author_role": "member",
+            "user_id": data.get("user_id"),
+            "text": str(data.get("text") or ""),
+        })
+    elif kind == "message_sent":
         reply = data.get("reply_to_message_id")
+        raw_text = str(data.get("text") or "")
+        clean_text, ids_redacted = redact_user_ids(raw_text, people)
         item.update({
             "author": "Бот",
             "author_role": "bot",
-            "text": str(data.get("text") or ""),
+            "text": clean_text,
+            "text_raw": raw_text if ids_redacted else "",
+            "ids_redacted": ids_redacted,
             "message_id": data.get("message_id"),
             "reply_to": reply,
             "deleted": False,
         })
     elif kind == "poll_created":
+        raw_question = str(data.get("question") or "")
+        clean_question, question_redacted = redact_user_ids(
+            raw_question, people)
         item.update({
             "poll_id": str(data.get("poll_id") or ""),
-            "question": str(data.get("question") or ""),
+            "question": clean_question,
+            "question_raw": raw_question if question_redacted else "",
+            "question_ids_redacted": question_redacted,
             "options": [str(o) for o in (data.get("options") or [])],
             "closes_at": int(data.get("closes_at") or 0),
             "message_id": data.get("message_id"),
@@ -1316,6 +1436,7 @@ __all__ = [
     "normalize_mode",
     "order_status_label",
     "product_label",
+    "redact_user_ids",
     "role_label",
     "scenario_title",
     "status_label",

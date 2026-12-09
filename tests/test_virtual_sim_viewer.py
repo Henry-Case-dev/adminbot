@@ -388,7 +388,7 @@ def test_history_path_does_not_import_bot_or_llm():
     )
     completed = subprocess.run(
         [sys.executable, "-c", code], cwd=str(REPO_ROOT),
-        capture_output=True, text=True, timeout=60)
+        stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
     assert completed.returncode == 0, completed.stderr
     assert "NO_BOT_IMPORTS" in completed.stdout
 
@@ -748,3 +748,247 @@ def test_announce_finish_keeps_link_and_falls_back_to_followup(tmp_path):
 def test_run_url_handles_trailing_slash():
     assert run_url("http://127.0.0.1:8760/", "abc") == (
         "http://127.0.0.1:8760/runs/abc/")
+
+
+# -- rev19 re-review fixes --------------------------------------------------
+# A realistic credential-shaped value and a plain secret-named token placed in
+# every telemetry field the viewer might echo.  Neither may reach the page.
+_LEAK = "sk-live-4f9a2b7c8d9e0SECRET"
+_PLAIN_LEAK = "MY_SECRET_TOKEN"
+
+
+def test_telemetry_secrets_in_every_field_never_render(tmp_path):
+    telemetry = [
+        {"stage": "l1", "model": _LEAK, "tool": _LEAK, "summary": _LEAK,
+         "usage": _LEAK, "status": _LEAK, "text": _LEAK, "result": _LEAK,
+         "note": _LEAK},
+        {"stage": "tool", "model": _PLAIN_LEAK, "tool": _PLAIN_LEAK,
+         "summary": _PLAIN_LEAK, "text": _PLAIN_LEAK, "result": _PLAIN_LEAK,
+         "note": _PLAIN_LEAK},
+        {"stage": "writer", "model": "deepseek/deepseek-v4.1-flash",
+         "summary": "Готово: Цель ограничена", "status": "ok"},
+    ]
+    _write_run(tmp_path, "vtsim-leak", scenario="semantic-control-moderation",
+               events=_representative_events(), mode="semantic",
+               telemetry=telemetry)
+    with _server(tmp_path) as (_server_obj, base):
+        status, body = _get(base, "/runs/vtsim-leak/")
+    assert status == 200
+    # The secrets appear nowhere, whichever field carried them.
+    assert _LEAK not in body
+    assert "4f9a2b7c8d9e0SECRET" not in body
+    assert _PLAIN_LEAK not in body
+    # A genuine model name still renders (sanitising is not a blanket hide).
+    assert "deepseek/deepseek-v4.1-flash" in body
+    assert "Готово: Цель ограничена" in body
+    # Sensitive detail is collapsed by default so nothing is visible at rest.
+    assert 'class="telemetry-details" open' not in body
+
+
+def test_real_user_message_event_is_rendered(tmp_path):
+    events = [
+        _ev(1, "user_message", source="virtual_participant",
+            name="Покупатель", user_id=7001,
+            text="Бот, замуть Лёху на час, задолбал уже"),
+        _ev(2, "message_sent", message_id=1002, text="Принято",
+            reply_to_message_id=1001),
+        _ev(3, "check", name="message_created", expected=True, actual=True,
+            ok=True),
+        _ev(4, "verdict", verdict="PASS", checks=1, failed_checks=[],
+            errors=[], notes=""),
+    ]
+    _write_run(tmp_path, "vtsim-incoming", scenario="semantic-control-moderation",
+               events=events, mode="semantic")
+    with _server(tmp_path) as (_server_obj, base):
+        _status, body = _get(base, "/runs/vtsim-incoming/")
+    assert 'class="item msg incoming"' in body
+    assert "👤 Покупатель" in body
+    assert "Бот, замуть Лёху на час" in body
+    # With real ingress logged, the "not recorded" disclaimer is gone.
+    assert "Ответы бота и сообщения участников." in body
+    assert "пока не записываются в журнал" not in body
+
+
+def test_no_incoming_keeps_honest_note(tmp_path):
+    _write_run(tmp_path, "vtsim-no-in", scenario="virtual-state-members",
+               events=_representative_events())
+    with _server(tmp_path) as (_server_obj, base):
+        _status, body = _get(base, "/runs/vtsim-no-in/")
+    assert "пока не записываются в журнал" in body
+    assert "Ответы бота и сообщения участников." not in body
+
+
+def test_semantic_scenario_has_russian_title(tmp_path):
+    assert scenario_title("semantic-control-moderation") == (
+        "Семантический прогон: модерация")
+    _write_run(tmp_path, "vtsim-title",
+               scenario="semantic-control-moderation",
+               events=_representative_events(), mode="semantic")
+    with _server(tmp_path) as (_server_obj, base):
+        _status, index_body = _get(base, "/")
+        _status2, body = _get(base, "/runs/vtsim-title/")
+    assert "Семантический прогон: модерация" in index_body
+    assert "Семантический прогон: модерация" in body
+    # The raw id is a technical detail, not the heading.
+    assert "<h1>semantic-control-moderation</h1>" not in body
+    assert "semantic-control-moderation" in body  # still in technical details
+
+
+def test_completed_run_without_checks_says_none(tmp_path):
+    events = [
+        _ev(1, "message_sent", message_id=1001, text="ответ"),
+        _ev(2, "verdict", verdict="FAIL", checks=0, failed_checks=[],
+            errors=[{"message": "нет кнопки подтверждения"}], notes=""),
+    ]
+    _write_run(tmp_path, "vtsim-nocheck", scenario="semantic-control-moderation",
+               events=events, mode="semantic")
+    with _server(tmp_path) as (_server_obj, base):
+        _status, body = _get(base, "/runs/vtsim-nocheck/")
+    assert "Проверок нет" in body
+    assert "Проверки появятся по ходу прогона" not in body
+
+
+def test_running_run_without_checks_shows_pending_text(tmp_path):
+    events = [_ev(1, "message_sent", message_id=1001, text="ответ")]
+    _write_run(tmp_path, "vtsim-running-nocheck",
+               scenario="semantic-control-moderation", events=events,
+               completed=False, mode="semantic")
+    with _server(tmp_path) as (_server_obj, base):
+        _status, body = _get(base, "/runs/vtsim-running-nocheck/")
+    assert "Проверки появятся по ходу прогона" in body
+    assert "Проверок нет" not in body
+
+
+def test_bot_text_user_ids_are_redacted_from_main_feed():
+    metadata = {
+        "run_id": "vtsim-ids", "scenario": "single-rule-size-3-1for-0against",
+        "config": {"participants": [
+            {"user_id": 7001, "role": "member", "first_name": "Покупатель",
+             "last_name": "", "username": "buyer", "nickname": "",
+             "permissions": {}, "until_date": 0, "is_bot": False},
+            {"user_id": 5005, "role": "member", "first_name": "Лёха",
+             "last_name": "Петров", "username": "leha_petrov",
+             "nickname": "", "permissions": {}, "until_date": 0,
+             "is_bot": False},
+        ]},
+        "version": {}, "started_at": "2026-12-09T10:00:00.000+00:00",
+    }
+    text = ("Голосование прошло: 1 за, 0 против. <b>Инициатор:</b> участник "
+            "#7001. <b>Покупатель:</b> участник #7001. <b>Цель:</b> У5005 "
+            "(#5005). <b>Срок:</b> 10 мин.")
+    events = [_ev(1, "message_sent", message_id=1003, text=text)]
+    summary = {"verdict": "PASS", "checks": 0, "failed_checks": [],
+               "errors": [], "finished_at": "", "notes": ""}
+    model = build_model(metadata, events, {}, summary, True)
+    message = next(item for item in model["items"]
+                   if item["type"] == "message_sent")
+    # Main-feed text carries names, not raw ids.
+    assert "#7001" not in message["text"]
+    assert "5005" not in message["text"]
+    assert "Покупатель" in message["text"]
+    assert "Лёха Петров" in message["text"]
+    assert message["ids_redacted"] is True
+    # The untouched raw text is preserved for the technical details.
+    assert "#7001" in message["text_raw"]
+    assert "У5005 (#5005)" in message["text_raw"]
+    html = render_item(message, {})
+    body_only = html.split('class="msg-body">', 1)[1].split("</div>", 1)[0]
+    assert "#7001" not in body_only and "5005" not in body_only
+    assert 'msg-raw' in html
+    assert "#7001" in html  # only inside the collapsible raw-text block
+
+
+def test_poll_question_user_ids_are_redacted():
+    metadata = {
+        "run_id": "vtsim-poll-ids", "scenario": "single-rule-size-3-1for-0against",
+        "config": {"participants": [
+            {"user_id": 5005, "role": "member", "first_name": "Лёха",
+             "last_name": "Петров", "username": "leha_petrov",
+             "nickname": "", "permissions": {}, "until_date": 0,
+             "is_bot": False},
+        ]},
+        "version": {}, "started_at": "2026-12-09T10:00:00.000+00:00",
+    }
+    events = [_ev(1, "poll_created", poll_id="poll-1", message_id=1001,
+                  question="Замутить У5005 на 10 мин?", options=["За", "Против"],
+                  closes_at=1_800_000_600)]
+    summary = {"verdict": "PASS", "checks": 0, "failed_checks": [],
+               "errors": [], "finished_at": "", "notes": ""}
+    model = build_model(metadata, events, {}, summary, True)
+    poll = next(item for item in model["items"]
+                if item["type"] == "poll_created")
+    assert "У5005" not in poll["question"]
+    assert "5005" not in poll["question"]
+    assert "Лёха Петров" in poll["question"]
+    assert "У5005" in poll["question_raw"]
+    html = render_item(poll, {})
+    assert "У5005" not in html.split('class="poll-q">', 1)[1].split("</div>", 1)[0]
+    assert "msg-raw" in html and "У5005" in html
+
+
+# -- real semantic log probe -----------------------------------------------
+def _find_real_semantic_run():
+    """A real semantic run that actually recorded virtual-participant ingress.
+
+    Prefer a completed run (stable on disk); fall back to a running one.  The
+    probe is skipped only when no such evidence exists on this machine.
+    """
+    from tests.support.virtual_telegram_log import evidence_root, list_runs
+
+    try:
+        root = evidence_root()
+    except Exception:  # noqa: BLE001 - probe must never fail the suite
+        return None
+    if not root.exists():
+        return None
+    found = []
+    for run_id in list_runs(root):
+        if "semantic-control-moderation" not in run_id:
+            continue
+        directory = root / run_id
+        try:
+            events = [
+                json.loads(line) for line in
+                (directory / "events.jsonl").read_text(
+                    encoding="utf-8").splitlines() if line.strip()]
+        except (OSError, json.JSONDecodeError):
+            continue
+        ingress = next(
+            (event for event in events
+             if event.get("type") == "user_message"
+             and str((event.get("data") or {}).get("text") or "").strip()),
+            None)
+        if ingress is None:
+            continue
+        completed = (directory / "summary.json").exists()
+        found.append((completed, root, run_id, ingress))
+    if not found:
+        return None
+    found.sort(key=lambda row: row[0], reverse=True)
+    return found[0][1], found[0][2], found[0][3]
+
+
+def test_real_semantic_log_renders_ingress_and_title():
+    found = _find_real_semantic_run()
+    if not found:
+        pytest.skip("real semantic run evidence is not available")
+    root, run_id, ingress = found
+    data = ingress.get("data") or {}
+    name = str(data.get("name") or "")
+    text = str(data.get("text") or "")
+    model = load_view(run_id, root=root)
+    page = render_run(model, "http://127.0.0.1:8760")
+    # Russian human title; raw id only in the technical details.
+    assert model["title"] == "Семантический прогон: модерация"
+    assert "<h1>Семантический прогон: модерация</h1>" in page
+    # Real ingress is rendered with the participant's own name and words.
+    assert 'class="item msg incoming"' in page
+    if name:
+        assert name in page
+    first_word = text.strip().split()[0] if text.strip() else ""
+    if first_word:
+        assert first_word in page
+    # Ingress exists, so the "not recorded" disclaimer must not be shown.
+    assert "пока не записываются в журнал" not in page
+
+

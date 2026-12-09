@@ -114,6 +114,7 @@ async def test_viewer_renders_a_real_sim_run(tmp_path):
     )
     completed = subprocess.run(
         [sys.executable, "-c", code, str(run.directory)],
-        cwd=str(REPO_ROOT), capture_output=True, text=True, timeout=60)
+        cwd=str(REPO_ROOT), stdin=subprocess.DEVNULL,
+        capture_output=True, text=True, timeout=60)
     assert completed.returncode == 0, completed.stderr
     assert "REAL_RUN_NO_BOT_IMPORTS" in completed.stdout
