@@ -356,7 +356,9 @@ async def test_managed_personality_missing_description_asks_one_question():
 
     follow = FakeMessage(
         "как старый пират", bot=stack.bot, message_id=780,
-        reply_to_message=SimpleNamespace(message_id=session.panel_message_id))
+        reply_to_message=SimpleNamespace(
+            message_id=(session.session_message_id
+                        or session.panel_message_id)))
     assert await panel_handler.try_pending_session(
         stack.bot, follow, follow.text) is True
     assert session.stage == "preview"
@@ -379,7 +381,9 @@ async def test_edit_and_cancel_do_not_create_order():
 
     follow = FakeMessage(
         "второе поручение", bot=stack.bot, message_id=782,
-        reply_to_message=SimpleNamespace(message_id=session.panel_message_id))
+        reply_to_message=SimpleNamespace(
+            message_id=(session.session_message_id
+                        or session.panel_message_id)))
     assert await panel_handler.try_pending_session(
         stack.bot, follow, follow.text) is True
     assert session.stage == "preview"

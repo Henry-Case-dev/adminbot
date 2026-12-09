@@ -1075,12 +1075,25 @@ def _extract_image_file_id(message: types.Message) -> str | None:
 # post-L1 `managed_service` executor. No semantic classification lives here.
 # ---------------------------------------------------------------------------
 def _is_reply_to_session(message, session: panel.PanelSession) -> bool:
+    """True only when the message replies to the *live* checkout surface.
+
+    The anchor (``panel_message_id``) may be the user's original message that
+    started the checkout; replying to it is not an answer to the shop's current
+    question.  The live window (``session_message_id``) is the checkout card
+    that actually asked the question.
+    """
     reply = getattr(message, "reply_to_message", None)
     reply_id = int(getattr(reply, "message_id", 0) or 0) if reply else 0
     if not reply_id:
         return False
-    ids = {session.panel_message_id, session.session_message_id}
-    return reply_id in {int(value) for value in ids if value is not None}
+    ids: set[int] = set()
+    if session.session_message_id is not None:
+        ids.add(int(session.session_message_id))
+    elif session.panel_message_from_bot and session.panel_message_id is not None:
+        # Before the first render, only a bot-owned panel anchor can be the
+        # current question; a user anchor is the initiating message.
+        ids.add(int(session.panel_message_id))
+    return reply_id in ids
 
 
 def _continuable_session(previous, product: ProductKey):
@@ -1115,32 +1128,55 @@ def _session_expects_target(session: panel.PanelSession) -> bool:
         return False
     if view is None:
         return False
+    # Every typed identity-waiting reason means the next correct reply is the
+    # participant.  This is the same public reason contract the intake returns;
+    # there is no second parallel list.  A final protected/own-bot refusal is
+    # not a waiting state and is not included.
     return bool(set(view.missing or ()) & {
-        "target", "target_required", "target_unresolved", "target_ambiguous"})
+        "target", "target_required", "target_unresolved",
+        "target_unresolved_reply", "target_ambiguous",
+        "target_source_unavailable", "target_unavailable",
+        "target_not_member", "target_identity_changed"})
+
+
+def _reply_to_participant(message) -> bool:
+    """True when the message replies to a real non-bot participant."""
+    reply = getattr(message, "reply_to_message", None)
+    if reply is None:
+        return False
+    author = getattr(reply, "from_user", None)
+    if author is None or bool(getattr(author, "is_bot", False)):
+        return False
+    return getattr(author, "id", None) is not None
 
 
 def _pending_session_accepts_text(message, session: panel.PanelSession) -> bool:
     """Only an explicit answer/edit continues the open checkout.
 
-    A checkout session is not a global text mode. A reply to its own prompt, an
-    explicit edit stage, a photo for an image request, or a reply to the
-    intended person's message (when the bot asked whom) is a continuation.
-    Any other message belongs to normal conversation/L1 and must not be
-    swallowed just because a draft exists.
+    A checkout session is not a global text mode.  A reply to its own live
+    question, an explicit edit stage's *plain* answer, a photo for an image
+    request, or a reply to the intended person's message (when the bot asked
+    whom) is a continuation.  A reply to another participant during a
+    non-target step and any unrelated message belong to normal conversation/L1
+    and must not be swallowed just because a draft exists.
     """
-    if session.stage in _EDIT_STAGES:
-        return True
-    if session.stage == "awaiting_image":
-        return True
     if _is_reply_to_session(message, session):
         return True
-    reply = getattr(message, "reply_to_message", None)
-    if reply is not None:
-        author = getattr(reply, "from_user", None)
-        if not bool(getattr(author, "is_bot", False)):
-            # The bot asked whom to act on: replying to the person's message
-            # is the explicit answer (§1/§5 owner input).
+    if session.stage in _EDIT_STAGES:
+        # An explicit target edit accepts a reply to the intended participant
+        # as well as typed text.  Other field edits take a plain correction;
+        # a reply to a participant there is a different conversation.
+        if _EDIT_STAGES.get(session.stage) == "target":
+            return True
+        if _reply_to_participant(message):
             return _session_expects_target(session)
+        return True
+    if session.stage == "awaiting_image":
+        return bool(_extract_image_file_id(message))
+    if _reply_to_participant(message):
+        # The bot asked whom to act on: replying to the person's message is the
+        # explicit answer (§1/§5 owner input).
+        return _session_expects_target(session)
     return False
 
 
@@ -1933,6 +1969,21 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
         raise
     if outcome.session_id:
         session.intake_session_id = outcome.session_id
+    if getattr(outcome, "reason", "") == "target_own_bot":
+        # The target is the bot itself: a real server prohibition, not an
+        # unknown/ambiguous participant.  Finish the checkout cleanly, remove
+        # the open window and send exactly one truthful reply; no order,
+        # invoice, vote or other obligation is created.
+        session.stage = "cancelled"
+        session.tier_wait = None
+        await _sessions.run_async("save", session)
+        await _retire_message(_bot_of(message), session.chat_id,
+                              session.session_message_id)
+        session.session_message_id = None
+        await _reply(message, outcome.text or
+                     "Это действие относится к самому боту: так нельзя. "
+                     "Ничего не исполнено и не списано.")
+        return SendOutcome(True, "own_bot_refused")
     after = None
     if outcome.session_id:
         try:
@@ -2272,10 +2323,12 @@ async def _handle_intake_edit_duration(callback, user_id: int, chat_id: int,
         await _answer(callback, "Сервис предложений недоступен.", alert=True)
         return
     try:
+        indefinite = duration_seconds is not None and int(duration_seconds) == 0
         outcome = await intake.edit_field(
             user_id=user_id, chat_id=chat_id,
             session_id=session.intake_session_id, field="duration",
-            duration_seconds=duration_seconds, tier_id=tier_id)
+            duration_seconds=(None if indefinite else duration_seconds),
+            tier_id=tier_id, indefinite=indefinite)
     except Exception:      # noqa: BLE001 — no stack trace to chat
         logger.warning("[shop-panel] intake duration edit failed",
                        exc_info=True)

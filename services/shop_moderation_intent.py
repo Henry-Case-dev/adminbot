@@ -300,17 +300,28 @@ _SYSTEM_PROMPT = (
     "(один короткий вопрос, если не хватает обязательного параметра, иначе "
     "null). Если indefinite=true, duration_seconds должен быть null; "
     "бессрочность — отдельный срок, а не большое число секунд. "
-    "Кто именно имеется в виду, определяй по всему контексту и списку "
-    "кандидатов: ответ на сообщение, @username, имя, имя в чате, алиас или "
-    "упомянутый ранее участник. Если пользователь ответил на сообщение "
-    "участника и имеет в виду его — target_ref=\"reply\". Если он явно "
-    "назвал другого — выбери ref этого кандидата: явное имя важнее reply. "
-    "Если подходящих кандидатов несколько или нужного нет в списке — "
-    "needs_clarification=true и один короткий вопрос; не выдумывай ref. "
-    "Упоминание самого бота (его @username, имя или обращение к нему) — это "
-    "адресат просьбы, а не цель модерации: если человек пишет «@бот, сделай X "
-    "с Y», цель — Y; если кроме бота никого не назвали, не выдумывай цель, "
-    "needs_clarification=true и спроси, кого именно. "
+    "Определяй цель действия по смыслу обращения, контексту разговора и "
+    "реальным кандидатам. Имя, фамилия, склонение, сокращение, ник, "
+    "прозвище, прежнее имя и @username могут относиться к одной личности. "
+    "Выбирай только подтверждённую ссылку на кандидата; не выдумывай "
+    "идентификаторы. Если не удалось выбрать кандидата, сохрани названное "
+    "пользователем имя или username для серверного поиска. "
+    "Различай адресата просьбы, инициатора и цель действия. Упоминание "
+    "самого бота может обозначать как обращение к нему, так и намерение "
+    "применить действие к нему самому. Если бот является целью, сохраняй "
+    "это намерение; допустимость действия проверяет сервер. "
+    "Если пользователь указывает цель ответом на сообщение участника, "
+    "используй соответствующую reply-связь. Ответ на собственный вопрос "
+    "бота сам по себе не означает, что целью является бот. При явном "
+    "исправлении цели используй новые сведения вместо прежних. Если "
+    "пользователь явно назвал другого участника, не подменяй его автором "
+    "сообщения, на которое он отвечает. "
+    "Различай одного участника, несколько участников, весь чат и действия "
+    "над самим чатом. Не превращай описание группы людей или всего чата в "
+    "имя одного человека. Не подменяй составное поручение произвольной "
+    "частью исходной задачи. "
+    "При неоднозначности сохрани имеющиеся сведения и уточни только то, "
+    "чего действительно не хватает. "
     "Не придумывай capability, не придумывай идентификаторы, не добавляй "
     "полей. Если просьба не про модерацию — needs_clarification=true и "
     "question с просьбой уточнить. Срок понимай буквально: «день»=86400, "
@@ -582,9 +593,11 @@ def _bot_identity_line(bot) -> str:
         bits.append(bot_name)
     if not bits:
         return ""
-    return ("Этот бот: " + ", ".join(bits) + ". Упоминание самого бота — "
-            "адресат обращения, а не цель модерации; целью может быть только "
-            "другой названный участник.")
+    # Only the dynamic own identity plus the brief addressee-vs-target rule.
+    # The full distinction (address vs action target, server admissibility) is
+    # owned by ``_SYSTEM_PROMPT``; duplicating it here would contradict it.
+    return ("Этот бот: " + ", ".join(bits) + ". Различай адресата обращения и "
+            "цель действия по смыслу сообщения.")
 
 
 
@@ -594,58 +607,131 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                               mtproto=None,
                               known_unresolved: Mapping | None = None
                               ) -> ParsedIntent:
-    """Resolve an explicit @username through the canonical identity source.
+    """Resolve an explicit identity through the canonical full roster.
 
-    The model may name a username that is not in the prompt roster.  The
-    server resolves it against the canonical directory / contacts.resolveUsername
-    and stores a verified ``target_user_id`` plus a typed status.  A failed
-    lookup is never silently retried against the same bounded roster.
+    The model may name a person by @username, display name, nickname or alias
+    that is not in the compact prompt sample.  The server resolves it against
+    the canonical identity/membership directory and stores a verified
+    ``target_user_id`` plus a typed status.  A failed lookup is never silently
+    retried against the same bounded roster.
+
+    If the model established that the action target *is the bot itself*, the
+    authoritative Telegram identity of the bot is kept (never a model-supplied
+    numeric id) so the server can return the real "own bot" refusal instead of
+    pretending the participant is unknown.
     """
-    username = str(parsed.target_username or "").strip().lstrip("@")
     if is_bot_target(bot=bot, username=parsed.target_username,
                      user_id=parsed.target_user_id,
                      name=parsed.target_mention):
-        # A mention of the bot itself is the addressee, not a moderation
-        # target.  Drop only the identity fields that really are the bot; a
-        # human mention/name in the same plan and a formal roster handle
-        # (``reply``/``pN``) are preserved.
-        updates: dict[str, Any] = {}
-        if is_bot_target(bot=bot, username=parsed.target_username):
-            updates["target_username"] = ""
-        if is_bot_target(bot=bot, user_id=parsed.target_user_id):
-            updates["target_user_id"] = None
-        if is_bot_target(bot=bot, name=parsed.target_mention):
-            updates["target_mention"] = ""
-        return replace(parsed, **updates)
-    if not username:
-        # ``target_ref`` is strictly a roster handle ("reply"/"pN"/"mN").
-        # Anything else is handled as an invented ref by resolve_target.
+        bot_username, bot_id, bot_name = _bot_identity(bot)
+        return replace(
+            parsed,
+            target_ref="",
+            target_username=(bot_username or
+                             str(parsed.target_username or "")),
+            target_user_id=(int(bot_id) if bot_id is not None else None),
+            target_mention=(parsed.target_mention or bot_name),
+            target_resolution="own_bot",
+        )
+
+    username = str(parsed.target_username or "").strip().lstrip("@")
+    mention = " ".join(str(parsed.target_mention or "").split())
+    ref = str(parsed.target_ref or "").strip()
+
+    # 2) Full-roster exact lookup for an explicit display name/alias when the
+    # model did not pick a structured ref.  ``build_roster`` already aggregates
+    # the canonical identity directory and chat aliases for the whole chat (not
+    # only recently active participants), so this is a full-identity search,
+    # not a match against the compact prompt sample.
+    if not username and not ref and mention and roster is not None:
+        unique: list = []
+        seen_ids: set[int] = set()
+        for item in roster.find_exact(mention):
+            if item.user_id is None or item.user_id in seen_ids:
+                continue
+            seen_ids.add(item.user_id)
+            unique.append(item)
+        if len(unique) == 1:
+            candidate = unique[0]
+            return replace(
+                parsed,
+                target_ref=(candidate.ref or f"u{int(candidate.user_id)}"),
+                target_user_id=int(candidate.user_id),
+                target_username=str(candidate.username or "").lstrip("@"),
+                target_mention=mention,
+                target_resolution="resolved")
+        if len(unique) > 1:
+            return replace(parsed, target_ref="", target_user_id=None,
+                           target_mention=mention,
+                           target_resolution="ambiguous")
+
+    # 3) Canonical directory lookup for an explicit username, or for an
+    # explicit name/alias that the full roster did not resolve exactly.
+    lookup_value = username or (mention if (not ref and mention) else "")
+    lookup_kind = ("username" if username
+                   else ("name" if lookup_value else ""))
+    if lookup_kind == "name" and db is None:
+        # Without the canonical identity store a display-name search cannot
+        # distinguish "absent person" from "source unavailable".  Do not turn a
+        # missing DB into "not found"; a carried typed status is restored by
+        # the caller's established-parameter merge.
         return parsed
-    if isinstance(known_unresolved, Mapping):
-        known_token = str(known_unresolved.get("target_username") or ""
-                          ).strip().lstrip("@")
-        known_status = str(known_unresolved.get("target_resolution") or "")
+    if lookup_value and chat_id is not None and (
+            db is not None or bot is not None or mtproto is not None):
+        known_status = ""
+        known_token = ""
+        known_mention = ""
+        if isinstance(known_unresolved, Mapping):
+            known_token = str(known_unresolved.get("target_username") or ""
+                              ).strip().lstrip("@")
+            known_mention = " ".join(
+                str(known_unresolved.get("target_mention") or "").split()
+            ).casefold()
+            known_status = str(known_unresolved.get("target_resolution") or "")
+        same_known_identity = bool(
+            known_status == "source_unavailable" and (
+                (lookup_kind == "username" and known_token
+                 and known_token.casefold() == lookup_value.casefold())
+                or (lookup_kind == "name" and known_mention
+                    and known_mention == mention.casefold())))
         if (known_status == "source_unavailable" and known_token
-                and known_token.casefold() == username.casefold()):
-            # The same @username is already known to have failed because the
-            # identity source is unavailable. Re-running the same query in a
+                and lookup_kind == "username"
+                and known_token.casefold() == lookup_value.casefold()):
+            # The same username is already known to have failed because the
+            # source is unavailable. Re-running the same query in a
             # clarification turn cannot change that answer; keep the typed
             # status so the user sees an honest reason, not "not found".
             return replace(parsed, target_ref="", target_user_id=None,
-                           target_username=username,
+                           target_username=(username or ""),
+                           target_mention=(mention or ""),
                            target_resolution="source_unavailable")
-    if chat_id is not None and (db is not None or bot is not None
-                                or mtproto is not None):
         candidate, status = await addressees.resolve_explicit_identity(
-            username, "username", chat_id=int(chat_id), db=db, bot=bot,
+            lookup_value, lookup_kind, chat_id=int(chat_id), db=db, bot=bot,
             mtproto=mtproto)
         if candidate is not None and candidate.user_id is not None:
             return replace(
                 parsed, target_ref="", target_user_id=int(candidate.user_id),
-                target_username=(candidate.username or username),
+                target_username=(str(candidate.username or "").lstrip("@")
+                                 or username),
+                target_mention=(mention if lookup_kind == "name"
+                                else parsed.target_mention),
                 target_resolution="resolved")
+        if same_known_identity and status in (
+                "unknown_user", "ambiguous", "name_changed",
+                "source_unavailable"):
+            # The prior turn could not prove identity because the source was
+            # unavailable; a repeated name that still cannot be proved must
+            # keep that honest reason instead of degrading to "not found".
+            status = "source_unavailable"
         return replace(parsed, target_ref="", target_user_id=None,
-                       target_username=username, target_resolution=status)
+                       target_username=(username or ""),
+                       target_mention=(mention if lookup_kind == "name"
+                                       else parsed.target_mention),
+                       target_resolution=status)
+    if not username:
+        # ``target_ref`` is strictly a roster handle ("reply"/"pN"/"mN").
+        # Anything else is handled as an invented ref by resolve_target.
+        return parsed
     # Legacy direct callers without chat context: exact roster match only.
     if roster is None:
         return parsed
@@ -712,7 +798,9 @@ _EDIT_SYSTEM_PROMPT = (
     "если пользователь действительно просит это изменить. Не придумывай "
     "capability, не придумывай идентификаторы, не добавляй полей. Срок понимай "
     "буквально: «день»=86400, «час»=3600, «два часа»=7200, «неделя»=604800. "
-    "Упоминание самого бота — адресат обращения, не цель исправления."
+    "Различай обращение к боту и новую цель действия. Если пользователь явно "
+    "меняет цель, сохрани указанную им личность, даже если это сам бот. Не "
+    "восстанавливай прежнюю цель вместо явно указанной новой."
 )
 
 
@@ -861,6 +949,7 @@ def _dedupe_targets(items: Sequence[ReplyTarget], *, needs_user: bool,
 
 _RESOLUTION_REASONS = {
     "invalid_username": "target_unresolved",
+    "unknown_user": "target_unresolved",
     "not_a_user": "target_unresolved",
     "not_member": "target_not_member",
     "ambiguous": "target_ambiguous",
@@ -868,6 +957,7 @@ _RESOLUTION_REASONS = {
     "source_unavailable": "target_source_unavailable",
     "username_changed": "target_identity_changed",
     "name_changed": "target_identity_changed",
+    "own_bot": "target_own_bot",
 }
 
 
@@ -1021,7 +1111,8 @@ def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
 
 def resolve_target(parsed: ParsedIntent, *, reply: ReplyTarget | None,
                    buyer_user_id: int, roster=None,
-                   established: ReplyTarget | None = None
+                   established: ReplyTarget | None = None,
+                   bot=None
                    ) -> tuple[ReplyTarget, str]:
     """Resolve the real target from roster/reply/established, or ask.
 
@@ -1034,6 +1125,10 @@ def resolve_target(parsed: ParsedIntent, *, reply: ReplyTarget | None,
     needs_user = bool(capability is not None and capability.needs_target_user)
     needs_message = bool(capability is not None
                          and capability.needs_reply_message)
+    if bot is not None and is_bot_target(
+            bot=bot, username=parsed.target_username,
+            user_id=parsed.target_user_id, name=parsed.target_mention):
+        return ReplyTarget(), "target_own_bot"
     explicit, reason = _explicit_target(
         parsed, roster=roster, reply=reply,
         needs_user=needs_user, needs_message=needs_message)
@@ -1041,26 +1136,38 @@ def resolve_target(parsed: ParsedIntent, *, reply: ReplyTarget | None,
         return ReplyTarget(), reason
     if explicit is not None:
         target = explicit
-    elif reply is not None and not (reply.is_bot and established is not None):
+    elif reply is not None and not reply.is_bot:
         target = _target_from_reply(reply)
     elif established is not None:
         target = established
-    elif reply is not None:
-        target = _target_from_reply(reply)
     else:
+        # A reply to the bot's own clarifying question is not itself a target;
+        # a model that really wants the bot sets its identity explicitly and
+        # is caught as ``target_own_bot`` above.
         target = ReplyTarget()
 
     if capability is not None and capability.needs_target_user:
         if target.user_id is None:
             return ReplyTarget(), "target_required"
         if target.is_bot:
+            # Distinguish "this is the bot itself" (a meaningful server
+            # refusal) from another protected bot/administrator target.
+            if bot is not None and is_bot_target(
+                    bot=bot, user_id=target.user_id,
+                    username=target.username, name=target.name):
+                return ReplyTarget(), "target_own_bot"
             return ReplyTarget(), "target_protected"
+        if bot is not None and is_bot_target(bot=bot, user_id=target.user_id):
+            return ReplyTarget(), "target_own_bot"
         if int(target.user_id) == int(buyer_user_id):
             return ReplyTarget(), "target_self"
     if capability is not None and capability.needs_reply_message:
         if target.message_id is None:
             return ReplyTarget(), "message_required"
         if target.is_bot:
+            if bot is not None and is_bot_target(
+                    bot=bot, user_id=target.user_id):
+                return ReplyTarget(), "target_own_bot"
             return ReplyTarget(), "target_protected"
     return target, ""
 
@@ -1096,7 +1203,7 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
                  max_seconds: int, proposal_text: str, roster=None,
                  established: ReplyTarget | None = None,
                  target: ReplyTarget | None = None,
-                 indefinite: bool = False) -> tuple[
+                 indefinite: bool = False, bot=None) -> tuple[
                      IntentDraft | None, str, tuple[str, ...]]:
     """Серверная сборка намерения: (intent, reason, missing)."""
     if not parsed.capability:
@@ -1133,9 +1240,12 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
     if target is None:
         target, target_reason = resolve_target(
             parsed, reply=reply, buyer_user_id=buyer_user_id, roster=roster,
-            established=established)
+            established=established, bot=bot)
     else:
         target_reason = ""
+        if (bot is not None and target.user_id is not None
+                and is_bot_target(bot=bot, user_id=target.user_id)):
+            target_reason = "target_own_bot"
     if target_reason in ("target_required", "message_required"):
         missing.append("target")
     elif target_reason:
@@ -1362,23 +1472,30 @@ def build_question(intent: IntentDraft) -> str:
     return "Применить предложенное действие?"
 
 
+def capability_action_text(capability: str) -> str:
+    """Human action label for one capability (single source, no duplicates)."""
+    if capability == CAP_MUTE:
+        return "ограничить отправку сообщений"
+    if capability == CAP_KICK:
+        return "исключить из чата с возможностью вернуться"
+    if capability == CAP_BAN:
+        return "запретить вход в чат"
+    if capability == CAP_DELETE_MESSAGE:
+        return "удалить сообщение"
+    if capability == CAP_DELETE_NEW:
+        return "удалять новые сообщения"
+    if capability == CAP_UNMUTE:
+        return "снять мут"
+    if capability == CAP_UNBAN:
+        return "снять бан"
+    if capability == CAP_WARN:
+        return "предупредить"
+    return "модерационное действие"
+
+
 def action_text(intent: IntentDraft) -> str:
     """Человекочитаемое действие без срока и цены (единый источник)."""
-    if intent.capability == CAP_MUTE:
-        return "ограничить отправку сообщений"
-    if intent.capability == CAP_KICK:
-        return "исключить из чата с возможностью вернуться"
-    if intent.capability == CAP_BAN:
-        return "запретить вход в чат"
-    if intent.capability == CAP_DELETE_MESSAGE:
-        return "удалить сообщение"
-    if intent.capability == CAP_DELETE_NEW:
-        return "удалять новые сообщения"
-    if intent.capability == CAP_UNMUTE:
-        return "снять мут"
-    if intent.capability == CAP_UNBAN:
-        return "снять бан"
-    return "модерационное действие"
+    return capability_action_text(intent.capability)
 
 
 def _action_details_lines(intent: IntentDraft) -> list[str]:
@@ -1558,6 +1675,10 @@ async def verify_target(bot, *, chat_id: int, user_id: int | None,
             bot_id = getattr(me, "id", None)
         except Exception:      # noqa: BLE001 — неизвестный бот = отказ
             return TargetFacts(False, "bot_unavailable", chat_type=chat_type)
+    if user_id is not None and int(user_id) == int(bot_id):
+        # The canonical Telegram id proves the target is this bot itself.
+        # This is a real server prohibition, not "participant not found".
+        return TargetFacts(False, "target_own_bot", chat_type=chat_type)
     try:
         rights = await bot.get_chat_member(chat_id=int(chat_id),
                                            user_id=int(bot_id))

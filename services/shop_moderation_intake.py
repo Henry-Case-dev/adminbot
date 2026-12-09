@@ -76,29 +76,28 @@ STATUS_CANCELLED = "cancelled"
 
 _REASON_TEXT: dict[str, str] = {
     "target_required": (
-        "Кого именно? Назовите @username участника или ответьте на его "
-        "сообщение."),
+        "Какой у него ник в чате? Или ответь на его сообщение."),
     "message_required": (
         "Какое сообщение удалить? Ответьте на него или пришлите ссылку t.me "
         "на сообщение этого чата."),
-    "target_unresolved": (
-        "Не нашёл такого участника в этом чате. Назовите его @username или "
-        "ответьте на его сообщение."),
+    "target_unresolved": "По этому нику не нашёл. Укажи его @username.",
     "target_ambiguous": (
-        "Под это имя подходят несколько участников. Уточните @username или "
-        "ответьте на сообщение нужного участника."),
+        "Под это имя подходят несколько участников. Кого именно ты имеешь в "
+        "виду?"),
     "target_protected": (
         "Владельца чата, администраторов и бота нельзя выбирать целью."),
+    "target_own_bot": (
+        "Это действие относится к самому боту: так нельзя. Ничего не "
+        "исполнено и не списано."),
     "target_self": "Нельзя применить действие к самому себе.",
     "target_not_member": "Этот участник сейчас не в чате.",
     "target_identity_changed": (
-        "Пользователь сменил имя или @username. Уточните его текущий "
-        "@username или ответьте на сообщение."),
+        "Пользователь сменил имя или @username. Уточни его текущий "
+        "@username или ответь на его сообщение."),
     "target_unresolved_reply": (
-        "Не удалось подтвердить участника. Ответьте на его сообщение."),
+        "Не удалось найти по @username. Укажи Telegram ID участника."),
     "target_source_unavailable": (
-        "Не удалось проверить участника: источник идентичности сейчас "
-        "недоступен. Ответьте на сообщение нужного человека."),
+        "Сейчас не удалось проверить участника. Попробуй позже."),
     "duration_required": (
         "На какой срок? Например: «на день» или «на 2 часа»."),
     # Duration bounds are rendered from the live ProductSpec (below), never
@@ -275,17 +274,6 @@ _VOTE_REASON_TRANSIENT = frozenset({
     "reminder_not_allowed", "pin_not_permitted",
 })
 
-_ACTION_TEXT: dict[str, str] = {
-    moderation.CAP_MUTE: "ограничить отправку сообщений",
-    moderation.CAP_KICK: "исключить из чата с возможностью вернуться",
-    moderation.CAP_BAN: "запретить вход в чат",
-    moderation.CAP_DELETE_MESSAGE: "удалить сообщение",
-    moderation.CAP_DELETE_NEW: "удалять новые сообщения",
-}
-
-#: Параметры уже установленного поручения. Хранятся в intent сеанса и
-#: восстанавливаются при каждом уточнении, чтобы ответ на один вопрос не
-#: заставлял заново угадывать действие/срок/условия (§3/§5 владельца).
 _ESTABLISHED_KEYS = (
     "action",
     "duration_seconds",
@@ -368,13 +356,16 @@ def _reply_matches_carried(reply, carried: Mapping | None) -> bool:
 
 
 def _has_new_target_evidence(parsed, *, reply, roster,
-                             carried: Mapping | None) -> bool:
+                             carried: Mapping | None,
+                             identity_expected: bool = False) -> bool:
     """Does this turn carry resolver-verified identity evidence?
 
-    Only canonical resolution, a real roster ref or an exact matching live
-    reply counts.  A model-supplied display-name mention and a reply to the
-    bot's own question do not: they must not erase a typed ``source_unavailable``
-    status, otherwise the same user is re-resolved and rendered as not found.
+    Only canonical resolution, a real roster ref or an explicit live reply
+    counts.  A model-supplied display-name mention and a reply to the bot's own
+    question do not.  While the checkout is explicitly asking for the target,
+    replying to a real participant is itself the explicit answer and must not
+    be rejected because it does not string-match the previously unresolved
+    name.
     """
     if getattr(parsed, "target_user_id", None) is not None:
         return True
@@ -386,14 +377,16 @@ def _has_new_target_evidence(parsed, *, reply, roster,
         if roster is not None and callable(getattr(roster, "get", None)) \
                 and roster.get(ref) is not None:
             return True
-    if reply is not None and not bool(getattr(reply, "is_bot", False)) \
-            and _reply_matches_carried(reply, carried):
-        return True
+    if reply is not None and not bool(getattr(reply, "is_bot", False)):
+        if identity_expected and getattr(reply, "user_id", None) is not None:
+            return True
+        if _reply_matches_carried(reply, carried):
+            return True
     return False
 
 
 def _apply_established(parsed, params: Mapping | None, *, reply=None,
-                       roster=None):
+                       roster=None, identity_expected: bool = False):
     """Fill *only* fields the current message left empty from established ones.
 
     Newly parsed values always win: a clarification answer may change a
@@ -437,7 +430,8 @@ def _apply_established(parsed, params: Mapping | None, *, reply=None,
         str(params.get("target_resolution") or "") == "source_unavailable"
         and not str(getattr(parsed, "target_username", "") or "").strip()
         and not _has_new_target_evidence(
-            parsed, reply=reply, roster=roster, carried=params))
+            parsed, reply=reply, roster=roster, carried=params,
+            identity_expected=identity_expected))
     if restore_target:
         updates.update({
             "target_username": str(params.get("target_username") or ""),
@@ -530,31 +524,47 @@ def duration_bounds_text(spec, code: str) -> str:
     return _REASON_TEXT.get(code, "Опишите действие иначе.")
 
 
-def _unresolved_target_text(parsed, reason: str = "") -> str:
-    """Mention the failed identity without asking to retype it.
+def _unresolved_target_text(parsed, reason: str = "",
+                            carried: Mapping | None = None) -> str:
+    """Identity clarification in increasing specificity.
 
-    The username/mention is evidence the user already supplied; the next
-    useful action is a reply to the real participant (or a corrected current
-    @username).  The prefix comes from the typed reason so an unavailable
-    identity source is never reported as "participant not found".
+    The server resolves autonomously first; this text only asks for what is
+    genuinely still missing, in the fixed order nickname → @username →
+    Telegram id, accepting a correct reply at any step.  A typed unavailable
+    source is never reported as "participant not found".
     """
-    token = str(getattr(parsed, "target_username", "") or "").strip().lstrip("@")
-    mention = " ".join(
-        str(getattr(parsed, "target_mention", "") or "").split())
-    status = str(getattr(parsed, "target_resolution", "") or "")
+    carried = carried if isinstance(carried, Mapping) else {}
+    # Use only this turn's explicit identity words for the label; a carried
+    # old target must not be presented as the identity the user just named
+    # (for example after a hallucinated ref).
+    username = str(getattr(parsed, "target_username", "") or "").strip()
+    mention = " ".join(str(getattr(parsed, "target_mention", "") or "").split())
+    status = (str(getattr(parsed, "target_resolution", "") or "")
+              or str(carried.get("target_resolution") or ""))
     unavailable = (reason in ("target_source_unavailable", "target_unavailable")
                    or status in ("source_unavailable", "target_unavailable"))
-    prefix = ("Не удалось проверить участника"
-              if unavailable else "Не нашёл участника")
-    label = f"@{token}" if token else (f"«{mention}»" if mention else "")
+    if reason == "target_ambiguous":
+        text = _REASON_TEXT["target_ambiguous"]
+    elif unavailable:
+        text = _REASON_TEXT["target_source_unavailable"]
+    elif reason == "target_not_member":
+        text = _REASON_TEXT["target_not_member"]
+    elif reason == "target_identity_changed":
+        text = _REASON_TEXT["target_identity_changed"]
+    elif username:
+        text = ("Не удалось найти по @%s. Укажи Telegram ID участника."
+                % username.lstrip("@"))
+    elif mention:
+        text = "По этому нику не нашёл. Укажи его @username."
+    else:
+        text = "Какой у него ник в чате?"
+    label = mention or (f"@{username.lstrip('@')}" if username else "")
     if label:
-        return (f"{prefix} {label}. Ответьте на сообщение именно этого "
-                "участника.")
-    if unavailable:
-        return _REASON_TEXT["target_source_unavailable"]
-    if reason == "target_unresolved":
-        return _REASON_TEXT["target_unresolved"]
-    return _REASON_TEXT["target_unresolved_reply"]
+        # Keep the base wording; add the concrete name only as extra context.
+        text += " Ты назвал: «%s»." % label
+    # A correct reply to the participant's message is accepted at every step.
+    text += " Или ответь на его сообщение."
+    return text
 
 
 def _alias_records(raw) -> dict[str, str]:
@@ -870,6 +880,14 @@ class ShopModerationIntake:
         return moderation.ReplyTarget.from_mapping(intent.get("addressee"))
 
     @staticmethod
+    def _identity_expected(session) -> bool:
+        """True when the open checkout is waiting for the participant identity."""
+        if session is None:
+            return False
+        missing = tuple(getattr(session, "missing", ()) or ())
+        return any(_missing_category(value) == "target" for value in missing)
+
+    @staticmethod
     def _stored_params(session) -> dict[str, Any]:
         """Established parameters from a durable session (flat + nested).
 
@@ -962,6 +980,7 @@ class ShopModerationIntake:
             user_id=user_id, chat_id=chat_id, session_id=session_id,
             proposal_text=proposal_text, product=product, reply=reply,
             existing=session, established_params=established,
+            body=body,
             expected_state=expected_state,
             expected_revision=expected_revision)
 
@@ -971,25 +990,14 @@ class ShopModerationIntake:
                                    reply: moderation.ReplyTarget | None,
                                    existing,
                                    established_params: Mapping | None = None,
+                                   body: str = "",
                                    expected_state: str | None = None,
                                    expected_revision: int | None = None
                                    ) -> IntakeOutcome:
         spec = self._catalog.get_spec(product)
         bot = getattr(self._service, "bot", None)
         established = self._stored_addressee(existing)
-        if established is not None and moderation.is_bot_target(
-                bot=bot, username=established.username,
-                user_id=established.user_id, name=established.name):
-            established = None
         carried: dict[str, Any] = self._stored_params(existing)
-        # A previously stored bot identity (e.g. from an older parser) is not a
-        # moderation target either; do not carry it into this turn.
-        stored_bot_username = str(carried.get("target_username") or "")
-        stored_bot_mention = str(carried.get("target_mention") or "")
-        if moderation.is_bot_target(bot=bot, username=stored_bot_username):
-            carried.pop("target_username", None)
-        if moderation.is_bot_target(bot=bot, name=stored_bot_mention):
-            carried.pop("target_mention", None)
         if isinstance(established_params, Mapping):
             for key in _ESTABLISHED_KEYS:
                 value = established_params.get(key)
@@ -997,22 +1005,13 @@ class ShopModerationIntake:
                     carried[key] = value
             # The plan may name a target, never grant an identity by numeric
             # id: the server-side resolver is the only source of user_id.
+            # An own-bot identity is kept as the explicit target (a real,
+            # server-refused goal), not silently rewritten into "no target".
             plan_username = str(
                 established_params.get("target_username") or "")
             plan_label = str(established_params.get("target_label") or "")
             plan_mention = str(
                 established_params.get("target_mention") or "")
-            if moderation.is_bot_target(bot=bot, username=plan_username):
-                # A self/bot mention is the addressee, not the target.  Drop
-                # only the identity fields that really are the bot; a human
-                # display-name/mention in the same plan is preserved.
-                carried.pop("target_username", None)
-                plan_username = ""
-            if moderation.is_bot_target(bot=bot, name=plan_label):
-                plan_label = ""
-            if moderation.is_bot_target(bot=bot, name=plan_mention):
-                carried.pop("target_mention", None)
-                plan_mention = ""
             l1_target = moderation.ReplyTarget(
                 username=plan_username,
                 name=plan_label or plan_mention,
@@ -1023,31 +1022,70 @@ class ShopModerationIntake:
                 established = l1_target
         roster = await self._roster(
             chat_id=chat_id, reply=reply, text=proposal_text)
-        try:
-            parsed = await moderation.parse_intent(
-                self._llm, proposal_text,
-                reply_author=({"name": reply.name,
-                               "username": reply.username}
-                              if reply is not None else None),
-                buyer_is_reply_author=bool(
-                    reply is not None and reply.user_id == int(user_id)),
-                roster=roster,
-                lookup_member=lambda uid: self._lookup_member(chat_id, uid),
-                chat_id=int(chat_id), db=self._db,
-                bot=bot,
+        parsed = None
+        # An explicit numeric Telegram id is a formal identifier, but only in
+        # the context where the checkout is asking for the participant.  The
+        # raw user input is used (not a model-supplied number), and the id is
+        # still verified against the chat by the server.  A bare number in any
+        # other context (duration/price/quantity) is never reinterpreted.
+        raw_body = " ".join(str(body or "").split())
+        if self._identity_expected(existing) and raw_body.isdigit():
+            candidate, id_status = await addressees.resolve_explicit_identity(
+                raw_body, "user_id", chat_id=int(chat_id), db=self._db, bot=bot,
                 mtproto=getattr(participant_directory.get_runtime(),
-                                "mtproto", None),
-                known_unresolved=carried)
-        except moderation.IntentError as exc:
-            text = duration_bounds_text(spec, exc.reason_code)
-            return await self._clarify(
-                session_id=session_id, user_id=user_id, chat_id=chat_id,
-                product=product, proposal_text=proposal_text,
-                question=text, missing=(exc.reason_code,),
-                established=established, params=carried,
-                expected_state=expected_state,
-                expected_revision=expected_revision)
-        parsed = _apply_established(parsed, carried, reply=reply, roster=roster)
+                                "mtproto", None))
+            carried_action = str(carried.get("capability")
+                                 or carried.get("action") or "").strip().lower()
+            resolution = "resolved" if candidate is not None else id_status
+            if (candidate is None and id_status == "not_a_user"
+                    and bot is not None
+                    and int(raw_body) == int(getattr(bot, "id", 0) or 0)):
+                resolution = "own_bot"
+            parsed = moderation.ParsedIntent(
+                capability=carried_action,
+                duration_seconds=conditions.int_or_none(
+                    carried.get("duration_seconds")),
+                indefinite=bool(carried.get("indefinite")),
+                match_media=str(carried.get("match_media") or ""),
+                cadence=conditions.int_or_none(carried.get("cadence")),
+                schedule=(dict(carried["schedule"])
+                          if isinstance(carried.get("schedule"), Mapping)
+                          else None),
+                effect_duration_seconds=conditions.int_or_none(
+                    carried.get("effect_duration_seconds")),
+                target_user_id=(int(candidate.user_id)
+                                if candidate is not None else None),
+                target_username=(str(candidate.username or "").lstrip("@")
+                                 if candidate is not None else ""),
+                target_resolution=resolution)
+        if parsed is None:
+            try:
+                parsed = await moderation.parse_intent(
+                    self._llm, proposal_text,
+                    reply_author=({"name": reply.name,
+                                   "username": reply.username}
+                                  if reply is not None else None),
+                    buyer_is_reply_author=bool(
+                        reply is not None and reply.user_id == int(user_id)),
+                    roster=roster,
+                    lookup_member=lambda uid: self._lookup_member(chat_id, uid),
+                    chat_id=int(chat_id), db=self._db,
+                    bot=bot,
+                    mtproto=getattr(participant_directory.get_runtime(),
+                                    "mtproto", None),
+                    known_unresolved=carried)
+            except moderation.IntentError as exc:
+                text = duration_bounds_text(spec, exc.reason_code)
+                return await self._clarify(
+                    session_id=session_id, user_id=user_id, chat_id=chat_id,
+                    product=product, proposal_text=proposal_text,
+                    question=text, missing=(exc.reason_code,),
+                    established=established, params=carried,
+                    expected_state=expected_state,
+                    expected_revision=expected_revision)
+        parsed = _apply_established(
+            parsed, carried, reply=reply, roster=roster,
+            identity_expected=self._identity_expected(existing))
         keep_params = _params_from_parsed(parsed)
         if parsed.needs_clarification and not parsed.capability:
             return await self._clarify(
@@ -1062,7 +1100,7 @@ class ShopModerationIntake:
         # (no re-asking), while every new message can still change it.
         resolved, target_reason = moderation.resolve_target(
             parsed, reply=reply, buyer_user_id=int(user_id), roster=roster,
-            established=established)
+            established=established, bot=bot)
         # Keep a target across a clarification only when it is still valid or
         # when just the message reference is missing.  A failed new name must
         # not silently fall back to the previously established participant.
@@ -1073,45 +1111,76 @@ class ShopModerationIntake:
             fallback_seconds=None,
             max_seconds=int(spec.max_duration_seconds or 0),
             proposal_text=proposal_text, roster=roster,
-            established=established)
+            established=established, bot=bot)
+        if intent is None and reason == "target_own_bot":
+            # A confirmed intent to moderate the bot itself is not an unknown
+            # or ambiguous identity.  It is a real server prohibition: close
+            # the checkout (no order/invoice/vote) and return one honest
+            # reason.  The panel layer finishes the draft and removes the
+            # window; independent orders are untouched.
+            text = ("Это действие относится к самому боту: так нельзя. "
+                    "Ничего не исполнено и не списано.")
+            return await self._refuse_own_bot(
+                session_id=session_id, user_id=user_id, chat_id=chat_id,
+                product=product, proposal_text=proposal_text,
+                question=text, params=keep_params,
+                expected_state=expected_state,
+                expected_revision=expected_revision)
         if intent is None:
             question = parsed.question if parsed.needs_clarification else ""
-            target_codes = {"target", "target_required", "target_unresolved",
-                            "target_ambiguous", "target_source_unavailable",
-                            "target_unavailable"}
-            source_unavailable = (
-                reason in ("target_source_unavailable", "target_unavailable")
-                or str(getattr(parsed, "target_resolution", "") or "")
-                == "source_unavailable")
-            if reason in ("target_unresolved_reply", "target_unresolved",
-                          "target_source_unavailable", "target_unavailable"):
+            target_reasons = {
+                "target", "target_required", "target_unresolved",
+                "target_unresolved_reply", "target_ambiguous",
+                "target_source_unavailable", "target_unavailable",
+                "target_not_member", "target_identity_changed"}
+            missing_set = set(missing or ())
+            if "target" in missing_set or reason in target_reasons:
                 # Use the typed reason, not just the parsed status: a later
                 # clarification step must not turn "source unavailable" into
                 # "participant not found".
-                question = _unresolved_target_text(parsed, reason=reason)
-            elif parsed.target_username and (
-                    target_codes & set(missing or ()) or reason in target_codes):
-                if source_unavailable:
-                    question = (
-                        "Не удалось проверить @%s: источник идентичности "
-                        "сейчас недоступен. Ответьте на сообщение нужного "
-                        "человека." % parsed.target_username)
-                else:
-                    # Retrying the same username cannot produce a different
-                    # result when the resolver has no authoritative match.
-                    # Ask for a reply to the intended person instead.
-                    question = ("Не удалось однозначно сопоставить @%s с "
-                                "участником. Ответьте на сообщение нужного "
-                                "человека." % parsed.target_username)
-            if reason in ("missing_parameters", "duration_required"):
-                question = question or self._missing_question(missing)
+                question = _unresolved_target_text(
+                    parsed, reason=reason, carried=carried)
+            if ("duration" in missing_set
+                    or reason in ("missing_parameters", "duration_required")):
+                duration_text = _REASON_TEXT["duration_required"]
+                if question and duration_text not in question:
+                    question = f"{question} {duration_text}"
+                elif not question:
+                    question = duration_text
             if not question:
                 question = duration_bounds_text(spec, reason)
+            clarify_preview = None
+            if ("duration" in missing_set and parsed.capability in (
+                    moderation.CAP_MUTE, moderation.CAP_BAN,
+                    moderation.CAP_DELETE_NEW)):
+                # Action and target are already established; ask only for the
+                # term and show the real, server-priced tariffs as buttons.
+                provisional: dict[str, Any] = {
+                    "capability": parsed.capability,
+                    "chat_id": int(chat_id),
+                    "proposal_ref": session_id,
+                }
+                if resolved is not None and resolved.user_id is not None:
+                    provisional["target_user_id"] = int(resolved.user_id)
+                if resolved is not None and resolved.username:
+                    provisional["target_username"] = str(
+                        resolved.username).lstrip("@")
+                try:
+                    duration_options = await self._duration_options(
+                        product=product, user_id=int(user_id),
+                        chat_id=int(chat_id), target=provisional, current=None)
+                except Exception:      # noqa: BLE001 — no options = text ask
+                    logger.warning("[shop-intake] duration options failed | "
+                                   "chat=%s", chat_id, exc_info=True)
+                    duration_options = []
+                if duration_options:
+                    clarify_preview = {"duration_options": duration_options}
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=proposal_text,
                 question=question, missing=missing or (reason,),
                 established=keep, params=keep_params,
+                preview=clarify_preview,
                 expected_state=expected_state,
                 expected_revision=expected_revision)
         if intent.schedule:
@@ -1315,6 +1384,38 @@ class ShopModerationIntake:
                              text="Предложение изменилось. Обновите карточку.",
                              reason="state_changed")
 
+    async def _refuse_own_bot(self, *, session_id: str, user_id: int,
+                              chat_id: int, product: ProductKey,
+                              proposal_text: str, question: str,
+                              params: Mapping[str, Any] | None = None,
+                              expected_state: str | None = None,
+                              expected_revision: int | None = None
+                              ) -> IntakeOutcome:
+        """Finish an own-bot moderation attempt without any financial effect.
+
+        The checkout draft (if any) is cancelled cleanly: no order, invoice,
+        vote or obligation is created, and independent sessions are untouched.
+        The caller (panel/dialog layer) removes the open window and delivers the
+        truthful reason instead of asking for a participant.
+        """
+        current = self._store.session(session_id) if session_id else None
+        if (current is not None
+                and int(getattr(current, "user_id", 0)) == int(user_id)
+                and int(getattr(current, "chat_id", 0)) == int(chat_id)
+                and str(getattr(current, "state", "")) != votes.SESSION_PURCHASED):
+            expected = (expected_state if expected_state is not None
+                        else current.state)
+            expected_rev = (int(expected_revision)
+                            if expected_revision is not None
+                            else int(current.revision))
+            await self._store.run_async(
+                "update_session", session_id,
+                state=votes.SESSION_CANCELLED, question="", missing=(),
+                preview={}, revision=expected_rev + 1,
+                expected_state=expected, expected_revision=expected_rev)
+        return IntakeOutcome(STATUS_UNAVAILABLE, session_id=session_id or "",
+                             text=question, reason="target_own_bot")
+
     async def _clarify(self, *, session_id: str, user_id: int, chat_id: int,
                        product: ProductKey, proposal_text: str,
                        question: str, missing: tuple[str, ...],
@@ -1414,7 +1515,7 @@ class ShopModerationIntake:
             stored_intent.pop("vote_policy", None)
         if merged_params:
             stored_intent["params"] = merged_params
-        clear_preview = (current is not None
+        clear_preview = (current is not None and preview is None
                          and (address_supplied
                               or "vote_conditions" in missing))
         session = votes.CheckoutSession(
@@ -1423,7 +1524,8 @@ class ShopModerationIntake:
             state=votes.SESSION_COLLECTING,
             proposal_text=proposal_text, intent=stored_intent,
             missing=tuple(str(item) for item in missing),
-            question=question, expires_at=now + (await self._policy(int(chat_id))).session_ttl_seconds,
+            question=question, preview=dict(preview or {}),
+            expires_at=now + (await self._policy(int(chat_id))).session_ttl_seconds,
             created_at=now, updated_at=now)
         if current is None:
             if not await self._store.run_async("create_session", session):
@@ -1436,11 +1538,14 @@ class ShopModerationIntake:
             expected_rev = (int(expected_revision)
                             if expected_revision is not None
                             else int(current.revision))
+            preview_payload = (
+                None if preview is None and not clear_preview
+                else ({} if clear_preview else dict(preview or {})))
             updated = await self._store.run_async("update_session",
                 session_id, state=votes.SESSION_COLLECTING,
                 proposal_text=proposal_text, intent=stored_intent,
                 question=question, missing=missing,
-                preview=({} if clear_preview else None),
+                preview=preview_payload,
                 expires_at=now + (await self._policy(int(chat_id))).session_ttl_seconds,
                 revision=expected_rev + 1,
                 expected_state=expected,
@@ -1856,8 +1961,7 @@ class ShopModerationIntake:
         owner_mode = False
         if intent is not None:
             who = moderation.target_label(intent)
-            action = _ACTION_TEXT.get(intent.capability,
-                                     "модерационное действие")
+            action = moderation.capability_action_text(intent.capability)
             lines = [
                 "Предложение на голосование",
                 f"Действие: {action}.",
@@ -1929,7 +2033,7 @@ class ShopModerationIntake:
             duration_seconds=duration_seconds, offer=offer,
             policy_id=str((policy_document or {}).get("policy_id") or ""))
         preview = {
-            "action": (_ACTION_TEXT.get(intent.capability, "")
+            "action": (moderation.capability_action_text(intent.capability)
                        if intent is not None else "новая личность"),
             "target": (moderation.target_label(intent)
                        if intent is not None else "этот чат"),
@@ -2302,7 +2406,8 @@ class ShopModerationIntake:
                          reply: moderation.ReplyTarget | None = None,
                          duration_seconds: int | None = None,
                          tier_id: str | None = None,
-                         capability: str | None = None) -> IntakeOutcome:
+                         capability: str | None = None,
+                         indefinite: bool = False) -> IntakeOutcome:
         """Edit one field of the shown preview, keeping valid parameters.
 
         Meaning of a natural-language correction is produced by the same
@@ -2430,10 +2535,23 @@ class ShopModerationIntake:
             "cadence": cadence,
             "target": moderation.sanitize_target_label(
                 stored.get("target_label")),
-            "action": _ACTION_TEXT.get(current_cap, ""),
+            "action": moderation.capability_action_text(current_cap),
         }
 
         if field == EDIT_FIELD_TARGET:
+            bot = getattr(self._service, "bot", None)
+            if reply is not None and moderation.is_bot_target(
+                    bot=bot, username=reply.username,
+                    user_id=reply.user_id, name=reply.name):
+                # The user explicitly switched the target to the bot itself.
+                # This is a server prohibition, not a missing/unknown target.
+                return await self._refuse_own_bot(
+                    session_id=session_id, user_id=user_id,
+                    chat_id=chat_id, product=product,
+                    proposal_text=session.proposal_text,
+                    question=_REASON_TEXT["target_own_bot"],
+                    expected_state=session.state,
+                    expected_revision=session.revision)
             if not self._reply_satisfies(meta, reply):
                 return await self._clarify(
                     session_id=session_id, user_id=user_id, chat_id=chat_id,
@@ -2471,8 +2589,15 @@ class ShopModerationIntake:
                     target_mention = ""
             current_reply = reply
         elif field == EDIT_FIELD_DURATION:
-            if duration_seconds is not None:
+            if indefinite:
+                # The existing indefinite selection route: an explicit
+                # permanent term is a duration-less offer, never zero/max.
+                new_indefinite = True
+                new_duration = None
+                new_tier_id = tier_id
+            elif duration_seconds is not None:
                 new_duration = int(duration_seconds)
+                new_indefinite = False
                 new_tier_id = tier_id
             else:
                 new_tier_id = None
@@ -2490,7 +2615,20 @@ class ShopModerationIntake:
                         missing=(exc.reason_code,),
                         expected_state=session.state,
                         expected_revision=session.revision)
-                if not parsed_edit.duration_seconds:
+                if parsed_edit.indefinite:
+                    if not bool(getattr(meta, "allows_indefinite", False)):
+                        return await self._clarify(
+                            session_id=session_id, user_id=user_id,
+                            chat_id=chat_id, product=product,
+                            proposal_text=session.proposal_text,
+                            question=_REASON_TEXT[
+                                "indefinite_not_available"],
+                            missing=("indefinite",),
+                            expected_state=session.state,
+                            expected_revision=session.revision)
+                    new_indefinite = True
+                    new_duration = None
+                elif not parsed_edit.duration_seconds:
                     return await self._clarify(
                         session_id=session_id, user_id=user_id,
                         chat_id=chat_id, product=product,
@@ -2499,7 +2637,9 @@ class ShopModerationIntake:
                         missing=("duration",),
                         expected_state=session.state,
                         expected_revision=session.revision)
-                new_duration = int(parsed_edit.duration_seconds)
+                else:
+                    new_duration = int(parsed_edit.duration_seconds)
+                    new_indefinite = False
         elif field == EDIT_FIELD_ACTION:
             if capability is not None:
                 if capability not in moderation.MODERATION_CAPABILITIES:
@@ -2584,6 +2724,7 @@ class ShopModerationIntake:
             capability=new_cap,
             duration_seconds=(int(new_duration)
                               if new_duration is not None else None),
+            indefinite=bool(new_indefinite),
             cadence=cadence,
             match_media=match_media,
             target_ref=mentioned_ref,

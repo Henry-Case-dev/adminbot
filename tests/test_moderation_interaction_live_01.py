@@ -722,8 +722,8 @@ async def test_bot_mention_with_reply_target_uses_named_participant():
 
 
 @pytest.mark.asyncio
-async def test_bot_mention_without_other_target_asks_whom_not_bot():
-    """With only the bot mentioned, ask for the target; never target the bot."""
+async def test_bot_mention_without_other_target_refuses_own_bot():
+    """An explicit bot target is refused; a bare bot question reply is not."""
     stack = _make_tiered_stack()
     stack.bot.username = "PERMsoc_bot"
     make_intake(stack, payload=[json.dumps({
@@ -736,7 +736,8 @@ async def test_bot_mention_without_other_target_asks_whom_not_bot():
               label="PERMsoc_bot", relation="new"), message) is True
     sent = (message.answers[-1][0] if message.answers else
             (stack.bot.sent[-1]["text"] if stack.bot.sent else ""))
-    assert "Кого именно" in sent
+    assert "боту" in sent.lower()
+    assert "Кого именно" not in sent
     assert "Не нашёл участника @PERMsoc_bot" not in sent
 
 
@@ -916,8 +917,12 @@ def test_is_bot_target_matches_real_bot_identity_only():
 
 
 @pytest.mark.asyncio
-async def test_materialize_drops_bot_identity_and_keeps_roster_ref():
-    """A bot mention is dropped as an identity; a real reply ref survives."""
+async def test_materialize_keeps_own_bot_identity_as_refused_target():
+    """Explicit own-bot identity is preserved and marked as a real target.
+
+    The server (not "participant not found") refuses it later; the
+    authoritative Telegram id is used, never a model-supplied number.
+    """
     from types import SimpleNamespace
 
     from services import shop_moderation_intent as mi
@@ -929,8 +934,12 @@ async def test_materialize_drops_bot_identity_and_keeps_roster_ref():
         "target_username": "PERMsoc_bot", "target_mention": "PERMsoc_bot",
         "target_ref": "reply", "needs_clarification": False}))
     materialized = await mi._materialize_target(parsed, roster=None, bot=bot)
-    assert materialized.target_username == ""
-    assert materialized.target_mention == ""
-    assert materialized.target_user_id is None
-    # The formal roster handle is a real reply/reference, not model text.
-    assert materialized.target_ref == "reply"
+    assert materialized.target_resolution == "own_bot"
+    assert materialized.target_user_id == 4242
+    assert materialized.target_username == "permsoc_bot"
+    assert materialized.target_mention == "PERMsoc_bot"
+    # The formal roster handle is not an alternative human target.
+    assert materialized.target_ref == ""
+    target, reason = mi.resolve_target(
+        materialized, reply=None, buyer_user_id=1, bot=bot)
+    assert target.user_id is None and reason == "target_own_bot"

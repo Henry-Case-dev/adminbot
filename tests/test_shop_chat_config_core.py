@@ -118,8 +118,6 @@ def test_free_is_explicit_and_inherit_is_not_free():
 
 @pytest.mark.parametrize("overrides", [
     {"shop.products.moderation.pricing_mode": "fixed"},
-    {"shop.products.moderation.pricing_mode": "fixed",
-     "shop.products.moderation.price_xtr": 0},
     {"shop.products.moderation.pricing_mode": "tiers"},
     {"shop.products.moderation.pricing_mode": "tiers",
      "shop.products.moderation.tiers": []},
@@ -132,6 +130,25 @@ def test_invalid_is_never_free(overrides):
     assert effective.price_xtr is None
     assert effective.pricing_issue
     assert catalog.price_for_duration(ProductKey.MODERATION, 3600) is None
+
+
+def test_explicit_zero_fixed_price_is_free_not_unavailable():
+    # Owner 2026-12-09: an explicitly saved 0 is a free product, not a corrupt
+    # paid price. A truly missing price or a negative one stays invalid.
+    catalog = make_catalog(
+        GLOBAL_PAID, chat_id=-100,
+        overrides={"shop.products.moderation.pricing_mode": "fixed",
+                   "shop.products.moderation.price_xtr": 0})
+    effective = catalog.effective(ProductKey.MODERATION)
+    assert effective.price_state is PriceState.CONFIGURED
+    assert effective.price_xtr == 0
+
+    negative = make_catalog(
+        GLOBAL_PAID, chat_id=-100,
+        overrides={"shop.products.moderation.pricing_mode": "fixed",
+                   "shop.products.moderation.price_xtr": -5})
+    assert negative.effective(ProductKey.MODERATION).price_state \
+        is PriceState.INVALID
 
 
 def test_enabled_is_an_independent_axis_with_local_precedence():

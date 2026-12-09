@@ -258,6 +258,37 @@ def _reply(user_id=TARGET, message_id=77, username="u5005", name="Лёха"):
 
 
 @pytest.mark.asyncio
+async def test_reverse_action_preview_names_the_specific_action(
+        tmp_path, monkeypatch):
+    # Live 2.58.339: unmute/unban previews rendered the generic
+    # "модерационное действие" because the intake-local label map lacked the
+    # reverse capabilities.  The single shared mapping must name them.  The
+    # vote/reverse-origin gate is unrelated to the label under test, so the
+    # plan is stubbed to render the preview card itself.
+    import uuid as _uuid
+    for capability, expected in (("unmute", "снять мут"),
+                                 ("unban", "снять бан")):
+        stack = _stack(tmp_path / capability)
+        try:
+            async def _no_plan(**_kwargs):
+                return None, None, ""
+            monkeypatch.setattr(stack.intake, "_plan_vote", _no_plan)
+            intent = mi.IntentDraft(
+                capability=capability, target_user_id=TARGET,
+                target_label="Лёха")
+            outcome = await stack.intake._finalize_moderation(
+                session_id=_uuid.uuid4().hex, user_id=BUYER, chat_id=CHAT,
+                product=ProductKey.MODERATION, proposal_text="reverse",
+                intent=intent)
+            assert outcome.status == STATUS_PREVIEW, outcome
+            assert f"Действие: {expected}." in outcome.text
+            assert "модерационное действие" not in outcome.text
+            assert outcome.preview["action"] == expected
+        finally:
+            _close(stack)
+
+
+@pytest.mark.asyncio
 async def test_describe_shows_preview_without_creating_payment(tmp_path):
     stack = _stack(tmp_path)
     try:
@@ -291,7 +322,7 @@ async def test_missing_target_or_mismatch_asks_only_for_reply(tmp_path):
         assert no_reply.status == STATUS_CLARIFICATION
         # An unresolved explicit name asks for the reply to that person; it
         # does not repeat the same username/name instruction.
-        assert "ответьте на сообщение" in no_reply.question.lower()
+        assert "ответь на" in no_reply.question.lower()
         assert "назовите @username" not in no_reply.question.lower()
         assert stack.orders.store.list_by_user(BUYER) == []
     finally:
@@ -655,7 +686,7 @@ async def test_explicit_username_outage_reports_reason_not_reask(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Заткнуть @leha на день", reply=None)
         assert outcome.status == STATUS_CLARIFICATION
-        assert "Не удалось проверить участника" in outcome.question
+        assert "не удалось проверить участника" in outcome.question
         # The same stale username is not requested again as if it were valid.
         assert "Назовите @username" not in outcome.question
     finally:
@@ -666,7 +697,7 @@ async def test_explicit_username_outage_reports_reason_not_reask(tmp_path):
 @pytest.mark.asyncio
 async def test_source_unavailable_status_survives_clarification_without_requery(
         tmp_path):
-    # Live 2.58.321: the first answer said "Не удалось проверить участника",
+    # Live 2.58.321: the first answer said "не удалось проверить участника",
     # then a clarification turn replaced it with "Не нашёл участника" when the
     # identity source stayed unavailable.  The typed status must survive and
     # the same @username must not be queried twice.
@@ -706,14 +737,14 @@ async def test_source_unavailable_status_survives_clarification_without_requery(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="замьютить @leha на час", reply=None)
         assert first.status == STATUS_CLARIFICATION
-        assert "Не удалось проверить" in first.question
+        assert "не удалось проверить" in first.question
         # A clarification answer that does not change the target keeps the
         # same typed reason instead of turning it into "not found".
         second = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="ну да, @leha", reply=None, session_id=first.session_id)
         assert second.status == STATUS_CLARIFICATION
-        assert "Не удалось проверить" in second.question
+        assert "не удалось проверить" in second.question
         assert "Не нашёл" not in second.question
         assert telegram_calls["n"] == 1   # the same username is not re-queried
     finally:
@@ -756,12 +787,12 @@ async def test_source_unavailable_survives_mention_only_clarification(tmp_path):
         first = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="замьютить @leha на час", reply=None)
-        assert "Не удалось проверить" in first.question
+        assert "не удалось проверить" in first.question
         second = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="ну да, Леха", reply=None, session_id=first.session_id)
         assert second.status == STATUS_CLARIFICATION
-        assert "Не удалось проверить" in second.question
+        assert "не удалось проверить" in second.question
         assert "Не нашёл" not in second.question
         assert "Владельца чата" not in second.question
         assert telegram_calls["n"] == 1
@@ -813,7 +844,7 @@ async def test_source_unavailable_survives_reply_to_bot_question(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="на час", reply=bot_reply, session_id=first.session_id)
         assert second.status == STATUS_CLARIFICATION
-        assert "Не удалось проверить" in second.question
+        assert "не удалось проверить" in second.question
         assert "Не нашёл" not in second.question
         assert "Владельца чата" not in second.question
         assert telegram_calls["n"] == 1
@@ -949,7 +980,7 @@ async def test_source_unavailable_username_never_substitutes_mismatched_reply(
                 user_id=TARGET, username="bob", name="Боб"))
         assert outcome.status == STATUS_CLARIFICATION
         assert "alice" in outcome.question
-        assert "ответьте на сообщение" in outcome.question.lower()
+        assert "ответь на" in outcome.question.lower()
         assert outcome.preview == {}
         # Bob must not become the target as a reply fallback.
         assert "боб" not in outcome.question.lower()
@@ -982,7 +1013,7 @@ async def test_unknown_username_never_substitutes_mismatched_reply(tmp_path):
                 user_id=TARGET, username="bob", name="Боб"))
         assert outcome.status == STATUS_CLARIFICATION
         assert "alice" in outcome.question
-        assert "ответьте на сообщение" in outcome.question.lower()
+        assert "ответь на" in outcome.question.lower()
         assert outcome.preview == {}
     finally:
         pdir.set_runtime(None)
@@ -1073,7 +1104,7 @@ async def test_mention_without_ref_does_not_use_unselected_reply(tmp_path):
             reply=_reply(user_id=TARGET, username="bob", name="Боб"))
         assert outcome.status == STATUS_CLARIFICATION
         assert outcome.preview == {}
-        assert "ответьте на сообщение" in outcome.question.lower()
+        assert "ответь на" in outcome.question.lower()
     finally:
         _close(stack)
 
@@ -1119,7 +1150,7 @@ async def test_unknown_username_asks_reply_without_repeating_instruction(tmp_pat
             text="замьютить @nobody_here на час", reply=None)
         assert outcome.status == STATUS_CLARIFICATION
         assert "nobody_here" in outcome.question
-        assert "ответьте на сообщение" in outcome.question.lower()
+        assert "ответь на" in outcome.question.lower()
         assert "назовите @username" not in outcome.question.lower()
     finally:
         pdir.set_runtime(None)
@@ -1152,7 +1183,10 @@ async def test_short_unknown_ref_does_not_fall_back_through_intake(tmp_path):
             text="нет, семёрка, на день", reply=None,
             session_id=first.session_id)
         assert poisoned.status == STATUS_CLARIFICATION
-        assert "не нашёл" in poisoned.question.lower()
+        # The invented ref is not a person; ask for the real identity instead
+        # of reusing the previous target.
+        assert "ник" in poisoned.question.lower() or "нашёл" in \
+            poisoned.question.lower()
         assert stack.orders.store.list_by_user(BUYER) == []
     finally:
         _close(stack)
@@ -1351,7 +1385,7 @@ def test_web_describe_confirm_cancel_and_isolation(web):
     assert described.status_code == 200, described.text
     body = described.json()
     assert body["status"] == STATUS_CLARIFICATION
-    assert "ответьте на сообщение" in body["message"].lower()
+    assert "ответь на" in body["message"].lower()
     assert "назовите @username" not in body["message"].lower()
 
     # Чужой пользователь не видит и не подтверждает чужой сеанс.
@@ -1590,7 +1624,7 @@ async def test_edit_action_revalidates_incompatible_target_and_asks_only_it(
         # The switch also left the term unset; both genuinely missing fields
         # are asked, identity is never invented.
         asked = need_target.question.lower()
-        assert "ответьте на его сообщение" in asked
+        assert "ответь на" in asked
         assert "на какой срок" in asked
         assert "какое действие" not in asked
         assert stack.orders.store.list_by_user(BUYER) == []
@@ -2218,7 +2252,7 @@ async def test_unresolved_username_asks_for_reply_not_same_username_again(
             text="замьютить @nobody_here на час", reply=None)
         assert outcome.status == STATUS_CLARIFICATION
         question = outcome.question.lower()
-        assert "ответьте на сообщение" in question
+        assert "ответь на" in question
         assert "nobody_here" in outcome.question
         # The action and term are already established and must not be asked.
         assert "какое действие" not in question

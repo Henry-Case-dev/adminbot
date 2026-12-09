@@ -431,9 +431,9 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # разрешение адресата вместо reply-only.
     # MODERATION-INDEFINITE-01 (2026-12-06): the model now emits an explicit
     # ``indefinite`` flag instead of encoding permanence as a huge duration.
-    "shop.moderation.intent": "shop-moderation-intent-05",
+    "shop.moderation.intent": "shop-moderation-intent-06",
     # Editable pre-confirmation: one-field correction of the shown proposal.
-    "shop.moderation.edit_intent": "shop-moderation-edit-intent-03",
+    "shop.moderation.edit_intent": "shop-moderation-edit-intent-04",
     # LP-REQUEST-KIND-01 (05.12.2026): ``shop.natural_purchase.intent``
     # removed with the legacy pre-L1 classifier (contract P6d).
     # LP-SHOP-REACTION-01: separate channel-contract task for the personality
@@ -659,9 +659,9 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     "shop.task_plan": ("shop-task-plan-06", "3602b697b418"),
     # ``shop.vote_policy`` seal was removed with the inactive planner prompt
     # (owner contract 2026-12-08).
-    "shop.moderation.intent": ("shop-moderation-intent-05", "1072c7ff323d"),
-    "shop.moderation.edit_intent": ("shop-moderation-edit-intent-03",
-                                    "e052392db016"),
+    "shop.moderation.intent": ("shop-moderation-intent-06", "1151bd955163"),
+    "shop.moderation.edit_intent": ("shop-moderation-edit-intent-04",
+                                    "9befbd1c2e00"),
     # LP-REQUEST-KIND-01 (05.12.2026): legacy ``shop.natural_purchase.intent``
     # seal removed with its prompt block (contract P6d).
     # LP-SHOP-REACTION-01: dedicated outcome-reaction task (facts-only JSON
@@ -3364,7 +3364,7 @@ def factory_set_fingerprint() -> str:
 #: LP-VOTING-ENGINE-01 (08.12.2026): the inactive ``shop.vote_policy`` planner
 #: block/seal/label was removed (no active quorum/threshold instruction remains
 #: in the factory set) -> ``d4410e69287b``.
-FACTORY_SET_SHA256_12 = "d4410e69287b"
+FACTORY_SET_SHA256_12 = "54c4c6e23779"
 
 
 

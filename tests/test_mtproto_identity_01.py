@@ -223,7 +223,11 @@ async def test_live_username_change_invalidates_stale_registry_row(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_live_display_name_change_is_not_resolved(tmp_path):
+async def test_live_display_name_change_resolves_confirmed_historical_name(
+        tmp_path):
+    # Owner 2026-12-09 identity directive: a confirmed historical name/alias
+    # tied to a real user_id is resolved by that id; the current display name
+    # is not required to still match.
     db = await _db(tmp_path, "live-rename-name.db")
     try:
         await db.upsert_tg_identity(BOB, first_name="Старое", source="test")
@@ -232,7 +236,10 @@ async def test_live_display_name_change_is_not_resolved(tmp_path):
         bot = FakeBot({BOB: _member(BOB, "", "Новое")})
         candidate, status = await addr.resolve_explicit_identity(
             "Старое", "name", chat_id=CHAT, db=db, bot=bot, mtproto=None)
-        assert candidate is None and status == pd.NAME_CHANGED
+        assert status == pd.RESOLVED
+        assert candidate is not None and candidate.user_id == BOB
+        # The authoritative id is what matters; the live current name is used.
+        assert candidate.name == "Новое"
     finally:
         await db.close()
 

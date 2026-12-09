@@ -275,7 +275,7 @@ async def test_edit_action_button_keeps_choice_and_asks_only_missing_fields():
     # participant) and the term; the card asks both genuinely missing fields
     # instead of inventing identity or silently dropping the change.
     asked = stack.bot.edited[-1]["text"].lower()
-    assert "ответьте на его сообщение" in asked
+    assert "ответь на его сообщение" in asked
     assert "на какой срок" in asked
     assert "какое действие" not in asked
 
