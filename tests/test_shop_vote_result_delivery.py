@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 
 import pytest
 
+from services import shop_moderation_intent as mi
 from services import shop_vote_conditions as conditions
 from services import shop_vote_policy as vote_policy
 from services import shop_votes as votes
@@ -28,7 +29,7 @@ from tests.test_shop_vote_lifecycle import (
 )
 
 
-def _v60_document() -> dict:
+def _v60_document(*, duration: int = 86400) -> dict:
     plan = vote_policy.VotePlan(
         urgency="normal", impact="moderate", reversibility="high",
         poll_duration_seconds=600, quorum=0,
@@ -40,7 +41,7 @@ def _v60_document() -> dict:
         rationale="")
     return conditions.build_policy_document(
         plan=plan, class_key=vote_policy.CLASS_MODERATE,
-        intent={"capability": "mute", "duration_seconds": 86400,
+        intent={"capability": "mute", "duration_seconds": int(duration),
                 "cadence": 1, "target_user_id": TARGET,
                 "target_username": "u5005", "target_label": "",
                 "target_scope": "member"},
@@ -51,8 +52,18 @@ def _v60_document() -> dict:
         initiator_user_id=BUYER, revision=1, decision_mode="poll")
 
 
-async def _publish_v60(stack, **kwargs):
-    return await _publish(stack, policy_document=_v60_document(), **kwargs)
+def _request_intent(*, request_text: str, duration: int) -> mi.IntentDraft:
+    return mi.IntentDraft(
+        capability=mi.CAP_MUTE, target_user_id=TARGET,
+        target_username="u5005", duration_seconds=int(duration),
+        cadence=1, proposal_text=request_text, revision="sha256:test")
+
+
+async def _publish_v60(stack, *, duration: int = 86400,
+                       intent=None, **kwargs):
+    return await _publish(
+        stack, policy_document=_v60_document(duration=duration),
+        intent=intent, **kwargs)
 
 
 class FakeWriter:
@@ -210,6 +221,72 @@ async def test_success_fallback_names_target_action_term_end_and_votes(
         assert "Окончание:" in text and "UTC" in text
         assert "3 за, 0 против" in text
         assert "Действие выполнено." in text
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("request_text", [
+    "замутить u5005 на 2 часа",
+    "замутить u5005 на 3 часа",
+])
+async def test_result_writer_uses_confirmed_term_not_original_request(
+        tmp_path, request_text):
+    """request 2h/3h + confirmed 1h => the result fact block says 1h only."""
+    writer = FakeWriter("Итог.")
+    stack = _stack(tmp_path, writer=writer)
+    try:
+        intent = _request_intent(request_text=request_text, duration=3600)
+        _, result = await _publish_v60(
+            stack, duration=3600, intent=intent)
+        _cast(stack, "poll1", [])
+        CLOCK["now"] += 601
+        await stack.lifecycle.finalize_due()
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_REJECTED
+        facts = await stack.lifecycle._result_facts(row)
+        assert facts["duration"] == 3600
+        assert facts["final_term"] == 3600
+        assert facts["original_request"] == request_text
+        assert "1 ч" in facts["goal"]
+        block = writer.calls[0]["intent"]["goal"]
+        assert "1 ч" in block
+        assert request_text not in block
+        assert "2 часа" not in block and "3 часа" not in block
+        fallback = stack.lifecycle._render_factual_fallback(facts)
+        assert "1 ч" in fallback
+        assert "2 часа" not in fallback and "3 часа" not in fallback
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_applied_manual_six_hours_uses_execution_facts_not_request(
+        tmp_path):
+    """manual 6h applied + original request 2h => result fact says 6h."""
+    writer = FakeWriter("Итог.")
+    stack = _stack(tmp_path, writer=writer)
+    try:
+        intent = _request_intent(
+            request_text="замутить u5005 на 2 часа", duration=21600)
+        _, result = await _publish_v60(
+            stack, duration=21600, intent=intent)
+        await _finalize_with(stack, [(11, votes.OPTION_YES),
+                                     (12, votes.OPTION_YES),
+                                     (13, votes.OPTION_YES)])
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_EXECUTED
+        facts = await stack.lifecycle._result_facts(row)
+        assert facts["duration"] == 21600
+        assert facts["final_term"] == 21600
+        assert facts["effect_until"] == CLOCK["now"] + 21600
+        assert facts["original_request"] == "замутить u5005 на 2 часа"
+        block = writer.calls[0]["intent"]["goal"]
+        assert "6 ч" in block
+        assert "2 часа" not in block and "на 2 ч" not in block
+        fallback = stack.lifecycle._render_factual_fallback(facts)
+        assert "6 ч" in fallback
+        assert "2 часа" not in fallback and "на 2 ч" not in fallback
     finally:
         _close(stack)
 
