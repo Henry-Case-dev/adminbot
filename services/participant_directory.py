@@ -1071,18 +1071,20 @@ async def resolve_explicit(value: str, kind: str, *, chat_id: int,
         named = await runtime.resolve_display_name(value, int(chat_id))
         if named.status in (RESOLVED, AMBIGUOUS):
             return named
-        if named.status == SOURCE_UNAVAILABLE:
-            # An unreadable chat directory cannot prove absence of a
-            # participant named by the token; keep an honest unavailable
-            # state instead of "not in chat".  A more specific "not found"
-            # is also not warranted while the source is unreadable.
-            return named if result.status in (
-                UNKNOWN_USER, INVALID_USERNAME) else result
-        if named.status == NOT_MEMBER and result.status in (
-                UNKNOWN_USER, INVALID_USERNAME):
-            # The token matches a known chat identity by name/alias, and that
-            # identity's absence is live-verified: report the real absence.
+        if named.status in (SOURCE_UNAVAILABLE, NO_RIGHTS):
+            # The chat-scoped identity check could not be completed (unread
+            # catalog, membership could not be proven, or Forbidden).  A
+            # formal username hit outside this chat must not be turned into
+            # "this participant is not in chat" while the chat directory
+            # cannot be read: report the typed unavailable state instead.
             return named
+        if named.status == NOT_MEMBER:
+            # The token matches a known chat identity and that identity's
+            # absence is live-verified.
+            return named
+        # named.status == UNKNOWN_USER: the full chat-scoped lookup completed
+        # and found no identity by that name/alias.  The formal username
+        # answer (including a verified non-member) then stands.
         return result
     if kind_norm in ("user_id", "id"):
         return await runtime.resolve_user_id(value, int(chat_id))

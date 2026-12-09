@@ -21,11 +21,13 @@ from types import SimpleNamespace
 import pytest
 
 from services import shop_moderation_intent as mi
+from services import participant_directory as pd
 from tests.test_shop_moderation_intake import (
     BOT_ID,
     BUYER,
     CHAT,
     FakeBot,
+    TARGET,
     _close,
     _reply,
     _stack,
@@ -34,6 +36,7 @@ from tests.test_shop_moderation_intake import (
 MEMBER_ID = 9051401257
 MEMBER_NAME = "LightWorker"
 GLOBAL_ID = 700700
+UNKNOWN_USERNAME = "ZzzUnknownUser"
 
 
 class LightWorkerDb:
@@ -44,10 +47,12 @@ class LightWorkerDb:
     directory, like the real canonical read.
     """
 
-    def __init__(self, rows, *, global_users=None, sample_limit=None):
+    def __init__(self, rows, *, global_users=None, sample_limit=None,
+                 name_lookup_error=None):
         self.rows = [dict(row) for row in rows]
         self.global_users = [dict(row) for row in (global_users or [])]
         self.sample_limit = sample_limit
+        self.name_lookup_error = name_lookup_error
 
     async def get_active_participants(self, chat_id, since_ts, cap):
         return []
@@ -62,6 +67,8 @@ class LightWorkerDb:
         return []
 
     async def find_tg_chat_identities_by_name(self, chat_id, name):
+        if self.name_lookup_error is not None:
+            raise self.name_lookup_error
         norm = " ".join(str(name or "").split()).casefold()
         out = []
         for row in self.rows:
@@ -169,6 +176,60 @@ def _bot_for_member(*, member_status="member"):
         member_status=member_status)
 
 
+class TelegramForbiddenError(Exception):
+    """Same class name the directory classifies as a permission failure."""
+
+
+class _NoneMemberBot(_MemberBot):
+    """getChatMember returns None for the named member: not a proof of absence."""
+
+    async def get_chat_member(self, chat_id, user_id):
+        if int(user_id) == MEMBER_ID:
+            return None
+        return await super().get_chat_member(chat_id, user_id)
+
+
+class _ForbiddenMemberBot(_MemberBot):
+    """getChatMember is Forbidden: the directory cannot verify membership."""
+
+    async def get_chat_member(self, chat_id, user_id):
+        if int(user_id) == MEMBER_ID:
+            raise TelegramForbiddenError("Forbidden: bot is not a member")
+        return await super().get_chat_member(chat_id, user_id)
+
+
+class _FreeUsernameMtproto:
+    """Telegram says the requested username is currently free (kind=none)."""
+
+    available = True
+
+    def __init__(self):
+        self.calls = []
+
+    async def resolve_username(self, token):
+        self.calls.append(token)
+        return {"kind": "none"}
+
+    async def membership_fact(self, chat_id, user_id):
+        return None
+
+
+def _edit_payload(mention, *, initial_mention="Лёха",
+                  initial_ref="reply", duration=3600):
+    """One LLM stand-in for the initial description and the target edit."""
+
+    def factory(messages):
+        text = str(messages[-1].get("content") or "")
+        if "Изменяемое поле: target" in text:
+            return _payload("mute", duration_seconds=duration,
+                            target_mention=mention)
+        return _payload("mute", duration_seconds=duration,
+                        target_ref=initial_ref,
+                        target_mention=initial_mention)
+
+    return factory
+
+
 @pytest.mark.asyncio
 async def test_natural_display_name_resolves_outside_compact_sample(tmp_path):
     # The member exists in the full directory but is cut from the 150-row
@@ -240,20 +301,27 @@ async def test_stale_directory_membership_uses_live_get_chat_member(tmp_path):
 
 @pytest.mark.asyncio
 async def test_genuinely_unknown_name_is_unresolved_not_absent(tmp_path):
+    # A syntactically valid Telegram username that exists nowhere: the honest
+    # answer is an unresolved clarification, not "not in chat".
     db = LightWorkerDb([_member_row()])
+    bot = _bot_for_member()
+    previous = pd.get_runtime()
+    pd.set_runtime(pd.ParticipantDirectory(
+        db, bot=bot, mtproto=_FreeUsernameMtproto()))
     stack = _stack(
-        tmp_path, db=db, bot=_bot_for_member(),
-        llm_payload=_payload("kick", target_username="ПризракИзНиоткуда"))
+        tmp_path, db=db, bot=bot,
+        llm_payload=_payload("kick", target_username=UNKNOWN_USERNAME))
     try:
         outcome = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
-            text="Бот, кикни ПризракаИзНиоткуда", reply=None)
+            text=f"Бот, кикни @{UNKNOWN_USERNAME}", reply=None)
         assert outcome.status == "clarification", outcome
         text = (outcome.question or outcome.text)
         assert "не в чате" not in text
-        assert "не удалось найти" in text.lower()
+        assert "не удалось найти по @" in text.lower()
     finally:
         _close(stack)
+        pd.set_runtime(previous)
 
 
 @pytest.mark.asyncio
@@ -293,5 +361,186 @@ async def test_reply_target_still_resolves_after_fix(tmp_path):
             reply=_reply(user_id=MEMBER_ID, username="", name=MEMBER_NAME))
         assert outcome.status == "preview", outcome
         assert outcome.preview["intent"]["target_user_id"] == MEMBER_ID
+    finally:
+        _close(stack)
+
+
+# ── blocking 1: identity check unavailable is not confirmed absence ────────
+@pytest.mark.asyncio
+async def test_unread_directory_is_unavailable_not_absent(tmp_path):
+    # The formal username owner is a verified non-member, but the chat-scoped
+    # name lookup cannot complete.  The bot must not claim absence.
+    db = LightWorkerDb(
+        _filler_rows() + [_member_row()],
+        global_users=[_global_lightworker_row()],
+        name_lookup_error=RuntimeError("catalog unread"))
+    stack = _stack(
+        tmp_path, db=db, bot=_bot_for_member(),
+        llm_payload=_payload("mute", duration_seconds=120,
+                             target_username=MEMBER_NAME))
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Бот, замуть LightWorker на 2 минуты", reply=None)
+        assert outcome.status == "clarification", outcome
+        text = (outcome.question or outcome.text)
+        assert "не в чате" not in text
+        assert "попробуй позже" in text.lower()
+        assert "target_source_unavailable" in (outcome.missing or ())
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_unproven_membership_is_unavailable_not_absent(tmp_path):
+    # getChatMember returns None (not an absence proof) and the stored row is
+    # not live-verified: the result must be an honest "unavailable".
+    bot = _NoneMemberBot(
+        statuses={GLOBAL_ID: "left"},
+        usernames={GLOBAL_ID: MEMBER_NAME, MEMBER_ID: ""},
+        names={GLOBAL_ID: "Other", MEMBER_ID: MEMBER_NAME},
+        member_status="member")
+    db = LightWorkerDb(
+        _filler_rows() + [_member_row()],
+        global_users=[_global_lightworker_row()])
+    stack = _stack(
+        tmp_path, db=db, bot=bot,
+        llm_payload=_payload("mute", duration_seconds=120,
+                             target_username=MEMBER_NAME))
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Бот, замуть LightWorker на 2 минуты", reply=None)
+        assert outcome.status == "clarification", outcome
+        text = (outcome.question or outcome.text)
+        assert "не в чате" not in text
+        assert "попробуй позже" in text.lower()
+        assert "target_source_unavailable" in (outcome.missing or ())
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_forbidden_membership_check_is_unavailable_not_absent(tmp_path):
+    # Forbidden from getChatMember is NO_RIGHTS, never "not in chat".
+    bot = _ForbiddenMemberBot(
+        statuses={GLOBAL_ID: "left"},
+        usernames={GLOBAL_ID: MEMBER_NAME, MEMBER_ID: ""},
+        names={GLOBAL_ID: "Other", MEMBER_ID: MEMBER_NAME},
+        member_status="member")
+    db = LightWorkerDb(
+        _filler_rows() + [_member_row()],
+        global_users=[_global_lightworker_row()])
+    stack = _stack(
+        tmp_path, db=db, bot=bot,
+        llm_payload=_payload("mute", duration_seconds=120,
+                             target_username=MEMBER_NAME))
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Бот, замуть LightWorker на 2 минуты", reply=None)
+        assert outcome.status == "clarification", outcome
+        text = (outcome.question or outcome.text)
+        assert "не в чате" not in text
+        assert "попробуй позже" in text.lower()
+        assert "target_unavailable" in (outcome.missing or ())
+    finally:
+        _close(stack)
+
+
+# ── blocking 2: the target edit resolves the explicit new name ─────────────
+@pytest.mark.asyncio
+async def test_edit_target_present_name_beats_reply_target(tmp_path):
+    # Preview on 5005 (the saved reply target); the correction names a present
+    # participant who is outside the compact sample.  The named member must
+    # win, not be silently replaced by 5005.
+    db = LightWorkerDb(
+        _filler_rows() + [_member_row()],
+        global_users=[_global_lightworker_row()])
+    stack = _stack(
+        tmp_path, db=db, bot=_bot_for_member(),
+        llm_payload=_edit_payload(MEMBER_NAME))
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть Лёху на час", reply=_reply())
+        assert preview.status == "preview", preview
+        assert preview.preview["intent"]["target_user_id"] == TARGET
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="target", text="нет, LightWorker", reply=_reply())
+        assert edited.status == "preview", edited
+        assert edited.preview["intent"]["target_user_id"] == MEMBER_ID
+        assert "LightWorker" in edited.text
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_edit_target_absent_name_keeps_reply_target(tmp_path):
+    db = LightWorkerDb([_member_row()])
+    stack = _stack(
+        tmp_path, db=db, bot=_bot_for_member(),
+        llm_payload=_edit_payload(UNKNOWN_USERNAME))
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть Лёху на час", reply=_reply())
+        assert preview.status == "preview", preview
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="target", text=f"нет, {UNKNOWN_USERNAME}", reply=_reply())
+        assert edited.status == "preview", edited
+        assert edited.preview["intent"]["target_user_id"] == TARGET
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_edit_target_ambiguous_name_asks_not_substitutes(tmp_path):
+    rows = [
+        {"user_id": 5101, "first_name": "Тёзка", "last_name": "",
+         "membership_status": "member"},
+        {"user_id": 5102, "first_name": "Тёзка", "last_name": "",
+         "membership_status": "member"},
+    ]
+    stack = _stack(
+        tmp_path, db=LightWorkerDb(rows), bot=_bot_for_member(),
+        llm_payload=_edit_payload("Тёзка"))
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть Лёху на час", reply=_reply())
+        assert preview.status == "preview", preview
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="target", text="нет, Тёзка", reply=_reply())
+        assert edited.status == "clarification", edited
+        assert "несколько участников" in (edited.question or "").lower()
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_edit_target_unread_directory_is_not_silent_reply(tmp_path):
+    db = LightWorkerDb(
+        _filler_rows() + [_member_row()],
+        global_users=[_global_lightworker_row()],
+        name_lookup_error=RuntimeError("catalog unread"))
+    stack = _stack(
+        tmp_path, db=db, bot=_bot_for_member(),
+        llm_payload=_edit_payload(MEMBER_NAME))
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть Лёху на час", reply=_reply())
+        assert preview.status == "preview", preview
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="target", text="нет, LightWorker", reply=_reply())
+        assert edited.status == "clarification", edited
+        text = (edited.question or edited.text)
+        assert "не в чате" not in text
+        assert "попробуй позже" in text.lower()
     finally:
         _close(stack)
