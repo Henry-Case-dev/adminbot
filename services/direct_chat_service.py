@@ -10628,6 +10628,20 @@ class DirectChatService:
         if str(_l1_time_context or "").strip():
             _ttrace.note_clock_stage(correlation_id, "l1")
         _l1_status: dict = {}
+        # SHOP-CANCEL-ORDER-TRUTH-01: give the model the structured live
+        # obligations it may be asked to cancel. Data only; the executor
+        # re-validates owner/chat/state. Empty (no extra bytes) when the
+        # free-task seam is not wired or nothing is live.
+        _active_obligations = ""
+        try:
+            if getattr(self, "free_task", None) is not None:
+                from services import free_tasks as _free_tasks
+                _active_obligations = (
+                    await _free_tasks.render_active_obligations(
+                        db=self.db, chat_id=chat_id,
+                        owner_user_id=user_id))
+        except Exception:
+            _active_obligations = ""
         context_text = _l1.build_l1_context(
             query=query,
             # SXR-C2-01: L1 получает ПОЛНЫЙ текст вопроса — тот же, что
@@ -10664,6 +10678,7 @@ class DirectChatService:
             service_actions=(DIRECT_L1_SERVICE_ACTION_ADDENDUM
                              if getattr(self, "service_request", None)
                              is not None else ""),
+            active_obligations=_active_obligations,
             current_state=str(state_block or ""),
             history_partial=history_partial,
             history_range_note=history_range_note,

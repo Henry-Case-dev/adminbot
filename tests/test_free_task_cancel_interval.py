@@ -156,13 +156,19 @@ async def test_cancel_without_active_task_is_honest_not_false_success(db):
     sender = Sender()
     _setup(db, sender)
     try:
+        plan = _cancel_plan()
         message = Message("отмени напоминание", message_id=80)
         result = await free_tasks.submit_plan(
-            _cancel_plan(), message, chat_id=CHAT, now=NOW)
+            plan, message, chat_id=CHAT, now=NOW)
         assert result[free_tasks.HANDLED]
-        assert result[free_tasks.SUPPRESS_WRITER] is True
+        # The model receives the structured state and answers honestly; code
+        # does not freeze a "no active"/"already cancelled" phrase.
+        assert result[free_tasks.SUPPRESS_WRITER] is False
         assert result[free_tasks.REASON] == "no_active_task"
-        assert message.answers == [free_tasks.CANCEL_NONE_TEXT]
+        assert message.answers == []
+        assert result["cancel_state"]["active"] == 0
+        assert result["cancel_state"]["latest_state"] == ""
+        assert "активных" in l1.build_l2_plan_block(plan)
         assert free_tasks.CANCEL_DONE_TEXT not in message.answers
     finally:
         free_tasks.reset()
@@ -205,8 +211,12 @@ async def test_cancel_is_idempotent_and_scoped_to_user_and_chat(db):
         second = Message("ещё раз отмени", message_id=82)
         again = await free_tasks.submit_plan(
             _cancel_plan(), second, chat_id=CHAT, now=NOW + 2)
-        assert again[free_tasks.REASON] == "already_cancelled"
-        assert second.answers == [free_tasks.CANCEL_ALREADY_TEXT]
+        assert again[free_tasks.REASON] == "no_active_task"
+        # No active row; the last state is factual context for the model, not a
+        # frozen reply. No second cancellation is claimed.
+        assert again[free_tasks.SUPPRESS_WRITER] is False
+        assert second.answers == []
+        assert again["cancel_state"]["latest_state"] == md.STATE_CANCELLED
         assert (await md.get_directive(
             db, foreign.directive.directive_id)).state == md.STATE_ACTIVE
     finally:
@@ -231,7 +241,9 @@ async def test_cancel_after_delivery_does_not_claim_a_stop(db):
             _cancel_plan(), message, chat_id=CHAT, now=due + 5)
         assert result[free_tasks.HANDLED]
         assert free_tasks.CANCEL_DONE_TEXT not in message.answers
-        assert message.answers == [free_tasks.CANCEL_NONE_TEXT]
+        assert message.answers == []
+        assert result[free_tasks.SUPPRESS_WRITER] is False
+        assert result["cancel_state"]["latest_state"] == md.STATE_COMPLETED
         final = await md.get_directive(db, created[free_tasks.DIRECTIVE_ID])
         assert final is not None and final.state == md.STATE_COMPLETED
         await scheduler.run_due(now=due + 10)

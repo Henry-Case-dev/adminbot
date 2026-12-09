@@ -607,29 +607,14 @@ def _step_schema_detail(steps: Any) -> str:
 def _identical_delivery_steps(steps: Any) -> tuple[int, int] | None:
     """Indices of the first two structurally identical ``deliver`` steps.
 
-    This is a structural check, not text understanding: two separate deliver
-    steps with the same cleaned payload describe the same message twice in one
-    run.  A repeated action belongs to the trigger (interval/calendar/event +
-    ``limits.max_runs``), and several parts of one answer belong to a single
-    deliver step's ``text`` list.  Either way the duplicate step objects are
-    ambiguous and the planner gets the existing bounded repair.
+    The structural rule lives on the shared step contract
+    (:func:`managed_directives.identical_delivery_step_pair`) so the free-task
+    path and the shop planner cannot drift apart. A repeated action belongs to
+    the trigger (interval/calendar/event + ``limits.max_runs``); several parts
+    of one answer belong to several distinct deliver steps. Either way the
+    duplicate step objects are ambiguous and get the existing bounded repair.
     """
-    seen: dict[str, int] = {}
-    for index, step in enumerate(steps or ()):
-        if not isinstance(step, Mapping):
-            continue
-        if str(step.get("action") or "tool").strip() != "deliver":
-            continue
-        try:
-            signature = json.dumps(
-                step, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-        except (TypeError, ValueError):      # pragma: no cover - cleaned data
-            continue
-        first = seen.get(signature)
-        if first is not None:
-            return first, index
-        seen[signature] = index
-    return None
+    return managed_directives.identical_delivery_step_pair(steps)
 
 
 def _duplicate_delivery_detail(pair: tuple[int, int]) -> str:

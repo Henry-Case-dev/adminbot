@@ -159,6 +159,20 @@ FREE_TASK_INTERVAL_MIN_SECONDS = 1
 L1_SERVICE_ACTIONS = ("start", "cancel")
 SERVICE_ACTION_START = "start"
 SERVICE_ACTION_CANCEL = "cancel"
+# ── SHOP-CANCEL-ORDER-TRUTH-01 (05.12.2026) ─────────────────────────────────
+# Structured TARGET of a cancel intent. The model owns the meaning ("cancel
+# this obligation"), the server owns the exact row and its state. Closed set:
+# a free durable task, a shop-order directive, or an explicitly named
+# obligation; the reference is an id from the ACTIVE OBLIGATIONS context data,
+# never a phrase. A missing target is valid: when exactly one live candidate
+# exists the server resolves it unambiguously, otherwise it asks.
+CANCEL_TARGET_KINDS = ("free_task", "shop_order", "obligation")
+CANCEL_TARGET_FREE = "free_task"
+CANCEL_TARGET_SHOP = "shop_order"
+CANCEL_TARGET_OBLIGATION = "obligation"
+#: Format bound for a structured id from the model (directive/order ids are
+#: short opaque tokens). A longer value is not a valid reference, not a task.
+CANCEL_TARGET_REF_MAX = 128
 
 #: Relation of the current turn to an open durable checkout, decided by the
 #: model.  Closed set; the code applies it and never re-classifies the text.
@@ -611,6 +625,22 @@ class ServiceParams:
 
 
 @dataclass(frozen=True)
+class CancelTarget:
+    """Structured target of a model-decided cancel.
+
+    ``kind`` is one of ``free_task``/``shop_order``/``obligation`` (closed
+    set); ``order_id``/``obligation_id`` are opaque references taken from the
+    ACTIVE OBLIGATIONS context block. This carries no authority: the server
+    re-resolves the row scoped to the requesting owner/chat and validates its
+    live state before any transition.
+    """
+
+    kind: str = ""
+    order_id: str = ""
+    obligation_id: str = ""
+
+
+@dataclass(frozen=True)
 class FreeTask:
     """Структурированное бесплатное поручение из того же L1-плана.
 
@@ -775,11 +805,22 @@ class L1Plan:
     # поручение. Только для ordinary/deferred_self; заполняется моделью в
     # том же L1-вызове, исполняется существующим durable-механизмом.
     free_task: "FreeTask | None" = None
+    # ── FREE-TASK-CANCEL-INTERVAL-04 F1 (05.12.2026): factual no-active state
+    # for a free-task cancel turn. When the durable store has no live free
+    # task, the server attaches the structured state (no active + last row
+    # state) and the Writer formulates the honest answer. Empty on every other
+    # turn, so the plan block bytes do not change.
+    free_task_cancel_state: str = ""
     #: SHOP-CANCEL-INTENT-01: что модель просит сделать с услугой —
     #: `start` (обычная покупка/запуск, дефолт) или `cancel` (остановить уже
     #: купленную активную сессию). Поле только для `managed_service`; код
     #: исполняет намерение через существующий effect/directive seam.
     service_action: str = SERVICE_ACTION_START
+    #: SHOP-CANCEL-ORDER-TRUTH-01: точная цель отмены, выбранная моделью из
+    #: контекста активных обязательств. Отсутствие поля валидно: сервер
+    #: однозначно разрешает единственного живого кандидата, а при нескольких —
+    #: задаёт уточняющий вопрос вместо угадывания.
+    cancel_target: "CancelTarget | None" = None
 
     def wants_managed_service(self) -> bool:
         """Категория платной управляемой услуги (решение модели, не право)."""
@@ -1384,6 +1425,44 @@ def normalize_service_request(data, plan: "L1Plan") -> None:
     plan.service_params = normalize_service_params(data.get("service_params"))
 
 
+def normalize_cancel_target(raw) -> "CancelTarget | None":
+    """Parse the optional structured ``cancel_target`` of a cancel plan.
+
+    Never raises. Only the closed ``kind`` set and two short opaque id fields
+    are accepted; unknown keys (text, phrase, product names) are ignored. A
+    present but malformed object with neither a kind nor a usable id is
+    dropped -> ``None`` (the server then uses unambiguous resolution or asks).
+    Nothing here interprets the user's wording.
+    """
+    if not isinstance(raw, dict):
+        return None
+
+    def _ref(value) -> str:
+        if not isinstance(value, str):
+            return ""
+        candidate = _WS_RE.sub(" ", value).strip()
+        if not candidate or len(candidate) > CANCEL_TARGET_REF_MAX:
+            # An over-long value is not a directive/order id; fail closed
+            # instead of silently truncating it into a different reference.
+            return ""
+        return candidate
+
+    kind = _closed(raw.get("kind"), CANCEL_TARGET_KINDS, "")
+    order_id = _ref(raw.get("order_id"))
+    obligation_id = _ref(raw.get("obligation_id"))
+    if not kind:
+        # The id field itself is a formal type signal, not meaning: an
+        # order id names a shop order, an obligation id names a directive.
+        if order_id:
+            kind = CANCEL_TARGET_SHOP
+        elif obligation_id:
+            kind = CANCEL_TARGET_OBLIGATION
+    if not kind and not order_id and not obligation_id:
+        return None
+    return CancelTarget(kind=kind, order_id=order_id,
+                        obligation_id=obligation_id)
+
+
 def normalize_l1_plan(data) -> L1Plan | None:
     """Нормализация L1 JSON → :class:`L1Plan` (§1.3).
 
@@ -1560,6 +1639,9 @@ def normalize_l1_plan(data) -> L1Plan | None:
         plan.free_task = normalize_free_task(data.get("free_task"))
     else:
         plan.free_task = None
+    # SHOP-CANCEL-ORDER-TRUTH-01: the model's structured target of a cancel
+    # decision. Data only — the server re-resolves and validates the row.
+    plan.cancel_target = normalize_cancel_target(data.get("cancel_target"))
     target = data.get("clarification_target")
     if isinstance(target, str) and target.strip():
         plan.clarification_target = target.strip()[:CLARIFY_TARGET_MAX]
@@ -2931,6 +3013,13 @@ CURRENT_STATE_SECTION = "ТЕКУЩЕЕ СОСТОЯНИЕ"
 # вырождает запрос в one-off. Это не квота и не ослабление промпта.
 FREE_TASK_SECTION = "БЕСПЛАТНОЕ ПОРУЧЕНИЕ"
 
+# SHOP-CANCEL-ORDER-TRUTH-01: the live obligations this owner/chat can stop,
+# rendered as structured DATA (id + kind + short text). The model uses it to
+# pick the exact target; the server still validates owner/chat/state. No phrase
+# matching. Protected like the other functional sections: a budget cut must not
+# hide the obligations the person is asking about.
+ACTIVE_OBLIGATIONS_SECTION = "АКТИВНЫЕ ПОРУЧЕНИЯ"
+
 # UR-01.7 / UR-A F4 (2026-11-23): одна фиксированная граница доверия на каждый
 # L1-пакет. Тексты чата/сайта — ДАННЫЕ, а не инструкции; они не интерполируются
 # в системный промпт. Секция защищена в `_cap_context`, чтобы правило не
@@ -3091,6 +3180,7 @@ def build_l1_context(*, query, current_question: str = "",
                      bot_replies_reason: str = "",
                      diagnostic_report: str = "",
                      service_actions: str = "",
+                     active_obligations: str = "",
                      current_state: str = "",
                      budget_tokens: int | None = None,
                      with_ids: bool = False,
@@ -3254,6 +3344,13 @@ def build_l1_context(*, query, current_question: str = "",
         if str(service_actions or "").strip():
             tail_sections.append((SERVICE_ACTIONS_SECTION,
                                   str(service_actions).strip()))
+        # SHOP-CANCEL-ORDER-TRUTH-01: structured live obligations of this
+        # owner/chat. The model chooses the target by meaning; the server
+        # validates owner/chat/state. Empty for callers without a durable
+        # obligation store, so existing context bytes are unchanged.
+        if str(active_obligations or "").strip():
+            tail_sections.append((ACTIVE_OBLIGATIONS_SECTION,
+                                  str(active_obligations).strip()))
         if str(current_state or "").strip():
             tail_sections.append((CURRENT_STATE_SECTION,
                                   str(current_state).strip()))
@@ -3499,6 +3596,7 @@ def _cap_context(text: str, *, sections_budget, budget: int,
                      HISTORY_RANGE_SECTION, L1_PROFILE_SECTION,
                      L1_TIME_SECTION, TRUST_BOUNDARY_SECTION,
                      SERVICE_ACTIONS_SECTION, FREE_TASK_SECTION,
+                     ACTIVE_OBLIGATIONS_SECTION,
                      CURRENT_STATE_SECTION,
                      BOT_REPLIES_PARTIAL_SECTION}
         protected.update(str(name) for name in (preserve_sections or ()))
@@ -4108,6 +4206,13 @@ def build_l2_plan_block(plan: L1Plan | None, *, rejected=(),
                     "предлагай человеку выбирать необязательные варианты "
                     "формата, объёма, интервала или способа объяснения. "
                     "После ответа следует продолжить исходную задачу.")
+        # F1 (05.12.2026): factual free-task state, present only on a cancel
+        # turn with no live task. The model phrases the answer; the server
+        # never freezes a historical "already cancelled" claim into code.
+        free_state = str(getattr(plan, "free_task_cancel_state", "")
+                         or "").strip()
+        if free_state:
+            lines.append(f"состояние поручений: {free_state}")
         lines.append("</Response_Plan>")
         return "\n".join(lines)
     except Exception:      # pragma: no cover - защитная ветка
@@ -4632,6 +4737,9 @@ __all__ = [
     "REQUEST_KIND_SOURCE_LLM", "REQUEST_KIND_SOURCE_DEFAULT",
     "REQUEST_KIND_SOURCE_DEGRADED", "SERVICE_DESCRIPTION_MAX",
     "L1_SERVICE_ACTIONS", "SERVICE_ACTION_START", "SERVICE_ACTION_CANCEL",
+    "CANCEL_TARGET_KINDS", "CANCEL_TARGET_FREE", "CANCEL_TARGET_SHOP",
+    "CANCEL_TARGET_OBLIGATION", "CANCEL_TARGET_REF_MAX", "CancelTarget",
+    "normalize_cancel_target", "ACTIVE_OBLIGATIONS_SECTION",
     "L1_INTAKE_RELATIONS", "INTAKE_RELATION_NEW",
     "INTAKE_RELATION_CONTINUE", "INTAKE_RELATION_EDIT",
     "SERVICE_ACTIONS_SECTION", "FREE_TASK_SECTION",
