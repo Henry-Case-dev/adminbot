@@ -762,6 +762,11 @@ def _is_number_start(text: str, match: re.Match) -> bool:
     prefix = text[:match.start()]
     if prefix and (prefix[-1].isdigit() or prefix[-1] in ".,"):
         return False
+    # A digit run glued to the preceding word is part of a name/identifier
+    # (``У5005``, ``User123``), not a standalone numeric claim.  A spaced or
+    # symbol-marked amount (``200 ★``, ``Списано 200``) is still parsed.
+    if prefix and prefix[-1].isalpha():
+        return False
     # Digits inside "200 целых 5 десятых" belong to the same expression.
     if re.search(r"(?<![а-яё])(?:целых|с)\s+$", prefix, re.IGNORECASE):
         return False

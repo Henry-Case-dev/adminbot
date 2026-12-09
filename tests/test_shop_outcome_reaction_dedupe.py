@@ -65,13 +65,14 @@ def _moderation_order(*, capability: str, action_duration: int | None,
                       vote_seconds: int, status=OrderStatus.EXECUTING,
                       price: int = 0,
                       payment: PaymentRecord | None = None,
-                      indefinite: bool = False) -> Order:
+                      indefinite: bool = False,
+                      target_label: str = "Участник") -> Order:
     from services import shop_vote_conditions as conditions
 
     params: dict = {
         "capability": capability,
         "target_user_id": 5005,
-        "target_label": "Участник",
+        "target_label": target_label,
         "target_username": "target",
     }
     if indefinite:
@@ -84,7 +85,7 @@ def _moderation_order(*, capability: str, action_duration: int | None,
         target_scope="member",
         target_user_id=5005,
         target_username="target",
-        target_label="Участник",
+        target_label=target_label,
         initiator_user_id=7001,
         revision=1,
         decision_mode=votes.DECISION_POLL,
@@ -158,6 +159,17 @@ def test_indefinite_ban_is_not_labelled_temporary():
     assert facts.action_duration_label == "бессрочно"
     assert facts.one_time is False
     assert facts.vote_time_label == "6 ч"
+
+
+def test_target_label_with_digits_is_not_a_numeric_claim():
+    order = _moderation_order(capability="kick", action_duration=None,
+                              vote_seconds=600, target_label="У5005")
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_STARTED)
+    assert reaction.validate_reply(
+        "Голосование за кик У5005 запущено.", facts) == ""
+    # A standalone invented amount is still rejected.
+    assert reaction.validate_reply("Списали 999 ★.", facts) == \
+        "untrusted_amount"
 
 
 def test_vote_time_numbers_are_trusted_but_not_a_money_claim():
