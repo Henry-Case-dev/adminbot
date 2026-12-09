@@ -1039,7 +1039,7 @@ class SessionStore:
             return tuple(
                 session for session in self._items.values()
                 if not session.superseded
-                and session.stage == "awaiting_duration"
+                and session.stage in ("awaiting_duration", "intake_preview")
                 and session.tariff_deadline_epoch
                 and int(session.tariff_deadline_epoch) <= moment.timestamp())
 
@@ -1057,7 +1057,7 @@ class SessionStore:
             session = self._items.get(str(token))
             if session is None or session.superseded:
                 return None
-            if session.stage != "awaiting_duration":
+            if session.stage not in ("awaiting_duration", "intake_preview"):
                 return None
             deadline = session.tariff_deadline_epoch
             try:
@@ -1065,7 +1065,11 @@ class SessionStore:
                     return None
             except (TypeError, ValueError):
                 return None
-            session.stage = "awaiting_content_confirm"
+            if session.stage == "intake_preview":
+                session.stage = "cancelled"
+                session.superseded = True
+            else:
+                session.stage = "awaiting_content_confirm"
             session.content_confirmed = False
             session.duration_seconds = 0
             session.tier_id = None
@@ -2177,8 +2181,8 @@ class SQLitePanelDraftStore(SessionStore):
         with self._lock:
             rows = self._conn.execute(
                 f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
-                "WHERE stage='awaiting_duration' AND superseded=0 "
-                "ORDER BY updated_at ASC").fetchall()
+                "WHERE stage IN ('awaiting_duration', 'intake_preview') "
+                "AND superseded=0 ORDER BY updated_at ASC").fetchall()
             due = []
             for row in rows:
                 session = self._row_to_session(row)
@@ -2198,7 +2202,8 @@ class SQLitePanelDraftStore(SessionStore):
         with self.atomic():
             session = self._fetch(str(token))
             if session is None or session.superseded \
-                    or session.stage != "awaiting_duration":
+                    or session.stage not in ("awaiting_duration",
+                                             "intake_preview"):
                 return None
             deadline = session.tariff_deadline_epoch
             try:
@@ -2206,8 +2211,10 @@ class SQLitePanelDraftStore(SessionStore):
                     return None
             except (TypeError, ValueError):
                 return None
+            terminal = session.stage == "intake_preview"
             revision = int(session.revision or 0)
-            session.stage = "awaiting_content_confirm"
+            session.stage = "cancelled" if terminal else "awaiting_content_confirm"
+            session.superseded = bool(terminal)
             session.content_confirmed = False
             session.duration_seconds = 0
             session.tier_id = None
@@ -2218,12 +2225,13 @@ class SQLitePanelDraftStore(SessionStore):
             session.revision = revision + 1
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
-                "SET stage='awaiting_content_confirm', duration_seconds=0, "
+                "SET stage=?, superseded=?, duration_seconds=0, "
                 "session_message_id=NULL, reply_target_json=?, "
                 "updated_at=?, revision=revision+1 "
-                "WHERE token=? AND stage='awaiting_duration' AND revision=? "
-                "AND superseded=0",
-                (json.dumps(_session_reply_blob(session),
+                "WHERE token=? AND stage IN ('awaiting_duration', "
+                "'intake_preview') AND revision=? AND superseded=0",
+                (session.stage, 1 if terminal else 0,
+                 json.dumps(_session_reply_blob(session),
                             ensure_ascii=False),
                  _epoch(moment), str(token), revision))
             self._conn.commit()

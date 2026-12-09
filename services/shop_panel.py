@@ -953,6 +953,26 @@ def unavailable_reason(view: ShopProductOffer) -> str | None:
     return None
 
 
+def _tariff_selectable(session: "PanelSession", offer: Offer) -> bool:
+    """A vote tariff is selectable once its description is confirmed.
+
+    Before the intake parses the description, vote offers carry
+    ``TARGET_UNAVAILABLE``; that reason is resolved by the content confirmation,
+    so it must not hide the real tariff buttons.  All other blockers still do.
+    """
+    price_ok = (owner_bypass(offer)
+                or (not owner_price_error(offer)
+                    and offer.price_state is not PriceState.INVALID))
+    if offer.can_purchase:
+        return price_ok
+    if (session.product_key is ProductKey.PERSONALITY_VOTE
+            and getattr(session, "content_confirmed", False)):
+        blocking = {reason for reason in offer.reasons
+                    if reason is not UnavailableReason.TARGET_UNAVAILABLE}
+        return not blocking and price_ok
+    return False
+
+
 def action_possible(view: ShopProductOffer) -> bool:
     if unavailable_reason(view) is not None:
         return False
@@ -2012,10 +2032,8 @@ def duration_choice_view(session: PanelSession,
     """
     emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
                                         ("🛒", "Товар", "", ""))
-    usable = [offer for offer in offers if offer.can_purchase
-              and (owner_bypass(offer)
-                   or (not owner_price_error(offer)
-                       and offer.price_state is not PriceState.INVALID))]
+    usable = [offer for offer in offers
+              if _tariff_selectable(session, offer)]
     if not usable:
         reasons = tuple(dict.fromkeys(
             reason for offer in offers for reason in offer.reasons))
@@ -2183,6 +2201,12 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
             PanelButton("Отмена",
                         f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
         ))
+        deadline_epoch = getattr(session, "tariff_deadline_epoch", None)
+        if deadline_epoch:
+            formatted = _format_moment(datetime.fromtimestamp(
+                int(deadline_epoch), tz=timezone.utc))
+            if formatted:
+                text += f"\n\nВыбери тариф до {formatted}"
         return PanelView(text, tuple(rows))
     if status == INTAKE_CLARIFICATION:
         preview = outcome.preview or {}

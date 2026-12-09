@@ -17373,13 +17373,17 @@
                           <span>Товар</span><span>Цена</span><span>Область</span>
                           <span>Состояние</span><span>Действия</span>
                         </div>
-                        <div v-for="p in shopAdminOverview.products" :key="'shop-ap-' + p.key"
-                             class="shop-table__row" :data-shop-admin-product="p.key">
+                        <template v-for="p in shopAdminProductRows()" :key="'shop-ap-' + p.key">
+                        <div v-if="p.group_title" class="shop-section-head"
+                             :data-shop-admin-group="p.group_key">
+                          <div class="shop-section-head__title">{{ p.group_title }}</div>
+                        </div>
+                        <div class="shop-table__row" :data-shop-admin-product="p.key">
                           <div class="shop-table__main">
                             <span class="msr" aria-hidden="true">{{ iconGlyph(shopProductIcon(p)) }}</span>
                             <span class="min-w-0">
-                              <span class="shop-table__title">{{ p.title }}</span>
-                              <span class="shop-table__sub">{{ shopProductDescription(p) }}</span>
+                              <span class="shop-table__title">{{ p.section_title || p.title }}</span>
+                              <span class="shop-table__sub">{{ p.section_title ? p.title : shopProductDescription(p) }}</span>
                             </span>
                           </div>
                           <div class="shop-table__price">{{ shopAdminPriceLabel(p) }}</div>
@@ -17418,6 +17422,7 @@
                             </span>
                           </div>
                         </div>
+                        </template>
                       </div>
                     </div>
 

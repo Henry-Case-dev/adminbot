@@ -2267,6 +2267,19 @@ async def _handle_intake_confirm(callback, service, user_id: int,
             callback.bot, session, panel.content_confirm_view(session))
         await _answer(callback, "Сначала подтвердите описание.", alert=True)
         return
+    if session.stage == "cancelled":
+        await _show_cancelled(callback)
+        return
+    deadline = getattr(session, "tariff_deadline_epoch", None)
+    if deadline and int(deadline) <= int(_store_now().timestamp()):
+        expire = getattr(_sessions, "expire_tariff_selection", None)
+        if callable(expire):
+            expire(session.token, _store_now())
+        await _deactivate_message(callback.bot, session.chat_id,
+                                  session.session_message_id)
+        await _answer(callback, "Время выбора тарифа истекло. Оформите заново.",
+                      alert=True)
+        return
     panel_claim_key = checkout_claim.key_panel(session.token)
     if session.stage == "submitting":
         # A live same-process executor owns the claim; age alone must never
@@ -2908,16 +2921,19 @@ async def _handle_content_confirm(callback, service, user_id: int,
         return
     session.content_confirmed = True
     if session.product_key in INTAKE_PRODUCTS:
-        # The vote way confirms the description here, then the existing intake
-        # creates its preview/vote commercial step.  The vote starts only after
-        # the full sequence and a confirmed purchase.
-        session.stage = "awaiting_description"
+        # Content confirmed first; the tariff is chosen next, and only then the
+        # existing intake creates its commercial preview/vote step.
+        session.stage = "awaiting_duration"
+        session.duration_seconds = 0
+        session.tier_id = None
+        wait_seconds = resolve_panel_tier_wait_seconds(chat_id)
+        session.tariff_deadline_epoch = (
+            int(_store_now().timestamp()) + int(wait_seconds))
         if await _sessions.run_async("save", session) is None:
             logger.info("[shop-panel] stale content confirm ignored | token=%s",
                         session.token)
             return
-        await _handle_intake_describe(
-            callback, session, str(session.description or ""))
+        await _send_duration_choice(callback, session)
         await _answer(callback)
         return
     if int(session.duration_seconds or 0) > 0:
@@ -3403,16 +3419,25 @@ async def _handle_duration(callback, service, user_id: int, chat_id: int,
                  if item.product.key is session.product_key), None)
     offers = list(view.offers) if view is not None else []
     chosen = None
+    def _selectable(offer):
+        if offer.can_purchase:
+            return True
+        if session.product_key in INTAKE_PRODUCTS \
+                and getattr(session, "content_confirmed", False):
+            return all(
+                reason is panel.UnavailableReason.TARGET_UNAVAILABLE
+                for reason in offer.reasons)
+        return False
     if tier_id:
         chosen = next(
             (offer for offer in offers
              if getattr(getattr(offer, "tier", None), "tier_id", None)
-             == tier_id and offer.can_purchase), None)
+             == tier_id and _selectable(offer)), None)
     elif duration_seconds is not None:
         chosen = next(
             (offer for offer in offers
              if offer.duration_seconds == int(duration_seconds)
-             and offer.can_purchase), None)
+             and _selectable(offer)), None)
     if chosen is None:
         await _answer(callback, "Этот тариф больше недоступен. "
                                 "Откройте карточку заново.", alert=True)
@@ -3423,6 +3448,18 @@ async def _handle_duration(callback, service, user_id: int, chat_id: int,
     # durations and indefinite), so preview/quote/checkout cannot fall back to
     # the first tariff with the same duration.
     session.tier_id = str(getattr(tier, "tier_id", "") or "") or None
+    if session.product_key in INTAKE_PRODUCTS:
+        # Vote way: the chosen tariff is the acquired-service term; the intake
+        # now builds the vote preview/commercial step.  The deadline stays.
+        session.stage = "awaiting_description"
+        if await _sessions.run_async("save", session) is None:
+            await _answer(callback, "Оформление устарело. Откройте /shop "
+                                    "заново.", alert=True)
+            return
+        await _handle_intake_describe(
+            callback, session, str(session.description or ""))
+        await _answer(callback)
+        return
     session.tariff_deadline_epoch = None
     session.stage = "preview"
     await _render_session_preview(callback, session, mention=False)
@@ -5341,6 +5378,17 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             expired = expire_tariff(session.token, moment)
             if expired is None:
                 continue
+            if expired.intake_session_id:
+                intake = _get_intake()
+                if intake is not None:
+                    try:
+                        await intake.cancel(
+                            user_id=expired.user_id,
+                            chat_id=expired.chat_id,
+                            session_id=expired.intake_session_id)
+                    except Exception:      # noqa: BLE001 — expiry stays honest
+                        logger.info("[shop-panel] intake cancel on tariff "
+                                    "expiry failed", exc_info=True)
             if old_id is not None:
                 await _retire_message(bot, expired.chat_id, old_id)
             result["expired"] += 1

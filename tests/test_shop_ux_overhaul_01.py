@@ -25,6 +25,7 @@ from tests.test_shop_panel import (
     add_effect,
     flat_data,
     flat_labels,
+    make_intake,
     make_stack,
     pending_answer,
     settings_values,
@@ -497,6 +498,58 @@ async def test_vote_way_starts_content_first():
     assert stack.bot.invoices == []
     assert panel_handler._sessions.get(
         CHAT, 7001).stage == "awaiting_content_confirm"
+
+
+@pytest.mark.asyncio
+async def test_vote_tariff_deadline_cancels_incomplete_vote(
+        tmp_path, monkeypatch):
+    clock = [NOW]
+    effects = ShopEffectRegistry()
+    add_effect(effects)
+    add_effect(effects, ProductKey.PERSONALITY_VOTE)
+    stack = _stack(effects=effects)
+    store = SQLitePanelDraftStore(str(tmp_path / "panel.db"),
+                                  now_fn=lambda: clock[0])
+    panel_handler.setup_shop_panel(stack.service, store=store)
+    panel_handler.reset_shop_panel_state()
+    make_intake(stack)
+    monkeypatch.setattr(panel_handler, "_store_now", lambda: clock[0])
+    start = FakeCallback("sp:start:personality_vote:0", bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    await _describe(stack, "язвительный")
+    session = panel_handler._sessions.get(CHAT, 7001)
+    yes = FakeCallback(f"sp:cc:{session.token}", bot=stack.bot,
+                       message=FakeMessage(
+                           message_id=session.session_message_id,
+                           bot=stack.bot))
+    await panel_handler.shop_panel_callback(yes)
+    session = store.by_token_any(session.token)
+    assert session.stage == "awaiting_duration"
+    assert session.tariff_deadline_epoch
+    assert "Выбери тариф до" in stack.bot.edited[-1]["text"]
+    choose = FakeCallback(f"sp:nd:{session.token}:86400", bot=stack.bot,
+                          message=FakeMessage(
+                              message_id=session.session_message_id,
+                              bot=stack.bot))
+    await panel_handler.shop_panel_callback(choose)
+    session = store.by_token_any(session.token)
+    assert session.stage == "intake_preview"
+    assert session.tariff_deadline_epoch
+    preview = stack.bot.edited[-1]["text"]
+    assert "Выбери тариф до" in preview
+    clock[0] = NOW + timedelta(seconds=31)
+    result = await panel_handler.sweep_shop_windows(now=clock[0])
+    assert result["expired"] >= 1
+    session = store.by_token_any(session.token)
+    assert session.stage == "cancelled"
+    assert session.session_message_id is None
+    confirm = FakeCallback(f"sp:ic:{session.token}", bot=stack.bot,
+                           message=FakeMessage(message_id=99003,
+                                               bot=stack.bot))
+    await panel_handler.shop_panel_callback(confirm)
+    assert stack.store.list_by_user(7001) == []
+    assert stack.bot.invoices == []
+    store.close()
 
 
 @pytest.mark.asyncio
