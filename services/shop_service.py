@@ -707,7 +707,7 @@ class ShopPaymentService:
 
     def _reserve_moderation_restriction(
             self, *, spec, context, offer, order_id: str | None,
-            now: datetime) -> None:
+            now: datetime) -> bool:
         """Atomically reserve the resulting per-target end before purchase.
 
         This is commerce serialization, not a second moderation executor: the
@@ -716,24 +716,24 @@ class ShopPaymentService:
         term instead of each buying a free extension from the same stale value.
         """
         if spec.key is not ProductKey.MODERATION:
-            return
+            return False
         if not order_id:
             # Normal checkout always has a stable order id; a direct no-id
             # call has no idempotency key to own the reservation row.
-            return
+            return False
         action = shop_catalog.moderation_pricing_action(
             shop_catalog.moderation_action_key(context.target))
         if action not in ("mute", "temp_ban"):
-            return
+            return False
         if offer.indefinite or offer.duration_seconds <= 0:
-            return
+            return False
         remaining = context.moderation_remaining_seconds
         if remaining is None:
-            return
+            return False
         store = self.orders.store
         reserve = getattr(store, "reserve_moderation_restriction", None)
         if not callable(reserve):
-            return
+            return False
         existing = store.get(order_id)
         if existing is not None and existing.status in (
                 OrderStatus.CANCELLED, OrderStatus.FAILED,
@@ -746,9 +746,9 @@ class ShopPaymentService:
             user_id = int(target.get("target_user_id") or 0)
             chat_id = int(context.chat_id or 0)
         except (TypeError, ValueError):
-            return
+            return False
         if not user_id or not chat_id:
-            return
+            return False
         end = (int(now.timestamp()) + max(0, int(remaining))
                + int(offer.duration_seconds))
         key = shop_catalog.moderation_pricing_resource_key(chat_id, user_id)
@@ -758,6 +758,7 @@ class ShopPaymentService:
         if not ok:
             raise shop_catalog.OfferChanged(
                 spec.key.value, f"restriction_reserved:{int(existing)}")
+        return True
 
     @staticmethod
     def _assert_expected_bid(product_key, offer, expected_conflict,
@@ -944,7 +945,7 @@ class ShopPaymentService:
         # restriction is applied asynchronously, so a second confirmed purchase
         # must observe the first purchase's reserved interval end before it is
         # priced. The reservation is created before any order/invoice exists.
-        self._reserve_moderation_restriction(
+        reserved = self._reserve_moderation_restriction(
             spec=spec, context=context, offer=offer, order_id=order_id,
             now=moment)
         # The checkout claim is the one winner for this generation.  The fence
@@ -952,6 +953,11 @@ class ShopPaymentService:
         # write/read, so a stale executor cannot create or resurrect an order
         # after cancel/recovery.
         if claim_guard is not None and not claim_guard():
+            if reserved:
+                release = getattr(self.orders.store,
+                                  "release_moderation_reservation", None)
+                if callable(release):
+                    release(str(order_id))
             raise PurchaseClaimLost()
         # The stable checkout id makes order creation+recovery idempotent: an
         # interrupted attempt that already inserted DRAFT/QUOTED is resumed,
@@ -1050,9 +1056,14 @@ class ShopPaymentService:
                     checkout.order_id, expected_version=checkout.version,
                     idempotency_key=f"shop-free-stale:{checkout.order_id}",
                     reason="checkout_commercial_changed", now=moment)
-            except Exception:      # noqa: BLE001 — report stale anyway
+            except Exception:      # noqa: BLE001 - report stale anyway
                 logger.warning("[shop] stale free quote cancel failed | "
                                "order=%s", checkout.order_id, exc_info=True)
+            if reserved:
+                release = getattr(self.orders.store,
+                                  "release_moderation_reservation", None)
+                if callable(release):
+                    release(checkout.order_id)
             if fresh.price_matches and fresh.authorization_matches:
                 raise QuoteStaleError(
                     checkout.order_id,

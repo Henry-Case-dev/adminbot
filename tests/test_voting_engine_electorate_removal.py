@@ -85,15 +85,11 @@ def _scoped_resolver(*, global_enabled: bool, chat_enabled: bool,
     }
     if price > 0:
         values["shop.products.moderation.pricing_mode"] = "tiers"
-        values["shop.moderation.actions.mute.pricing_mode"] = "tiers"
-        values["shop.products.moderation.tiers"] = [{
-            "duration_seconds": 600, "price_xtr": int(price),
-            "label": "10 минут",
-        }]
-        values["shop.moderation.actions.mute.tiers"] = [{
-            "duration_seconds": 600, "price_xtr": int(price),
-            "label": "10 минут",
-        }]
+    values["shop.moderation.actions.mute.pricing_mode"] = "tiers"
+    values["shop.products.moderation.tiers"] = [{
+        "duration_seconds": 600, "price_xtr": int(price),
+        "label": "10 минут",
+    }]
     settings = MappingSettings(values)
 
     async def reader(chat_id):

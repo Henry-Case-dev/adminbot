@@ -386,6 +386,40 @@ def test_missing_one_shot_price_is_not_saved_as_free():
     assert written["shop.moderation.actions.kick.price_xtr"] == 0
 
 
+def test_legacy_disabled_is_removed_by_inherit_and_tiers():
+    from web.api.shop import _moderation_action_write_items
+
+    values = _settings({
+        "shop.products.moderation.pricing_mode": "tiers",
+        "shop.moderation.actions.mute.pricing_mode": "tiers",
+    })
+    catalog = _catalog(values=values, overrides={
+        "shop.moderation.actions.mute.pricing_mode": "tiers",
+        "shop.moderation.actions.mute.enabled": False,
+    })
+    assert _offer(catalog, "mute", seconds=HOUR).can_purchase is False
+
+    items, removed = _moderation_action_write_items("mute",
+                                                    {"mode": "inherit"})
+    assert "shop.moderation.actions.mute.enabled" in removed
+    preview = catalog.preview_with(items, frozenset(removed))
+    inherited = preview.effective(ProductKey.MODERATION, action_key="mute")
+    assert inherited.enabled is True
+    assert _offer(preview, "mute", seconds=HOUR).can_purchase is True
+
+    items, removed = _moderation_action_write_items("mute",
+                                                    {"mode": "tiers"})
+    assert "shop.moderation.actions.mute.enabled" in removed
+    preview = catalog.preview_with(items, frozenset(removed))
+    assert _offer(preview, "mute", seconds=HOUR).can_purchase is True
+
+    # A genuine owner-selected disabled mode still blocks.
+    items, removed = _moderation_action_write_items("mute",
+                                                    {"mode": "disabled"})
+    preview = catalog.preview_with(items, frozenset(removed))
+    assert _offer(preview, "mute", seconds=HOUR).can_purchase is False
+
+
 def test_chat_can_return_long_action_to_global_rule():
     from web.api.shop import CatalogUpdateRequest, _moderation_action_write_items
 
@@ -564,6 +598,36 @@ def test_migration_runner_idempotent_on_pg_path(tmp_path):
     assert MODERATION_PRICING_MARKER_KEY in conn.settings
     second = asyncio.run(run_moderation_pricing_migration(cache))
     assert second.get("reason") == "already_migrated"
+
+
+def test_claim_guard_refusal_releases_reservation(tmp_path):
+    import asyncio
+    from tests.test_shop_moderation_intake import (
+        BUYER, CHAT, NOW, _stack)
+    from services.shop_service import PurchaseClaimLost
+
+    stack = _stack(tmp_path, price=0, secret=None)
+    try:
+        class Port:
+            async def remaining(self, **_kwargs):
+                from services.shop_context import RestrictionState
+                return RestrictionState(
+                    indefinite=False, remaining_seconds=0, revision=0)
+
+        stack.service.context_provider._moderation_state_port = Port()
+        target = {"action_key": "temp_ban", "target_user_id": 5005,
+                  "chat_id": CHAT, "duration_seconds": 3600}
+        with pytest.raises(PurchaseClaimLost):
+            asyncio.run(stack.service.start_purchase(
+                ProductKey.MODERATION, user_id=BUYER, chat_id=CHAT,
+                duration_seconds=3600, target=target, order_id="probe-order",
+                claim_guard=lambda: False))
+        key = moderation_pricing_resource_key(CHAT, 5005)
+        assert stack.shop_store.moderation_reserved_until(
+            key, now=int(NOW.timestamp())) is None
+    finally:
+        stack.vote_store.close()
+        stack.shop_store.close()
 
 
 def test_indefinite_conflict_blocks_only_indefinite_ban_sales():

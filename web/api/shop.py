@@ -4711,6 +4711,7 @@ def _moderation_action_write_items(
             moderation_free_upto_key(action_key),
             moderation_price_key(action_key),
             f"shop.moderation.actions.{action_key}.tiers",
+            moderation_enabled_key(action_key),
         ])
         return items, removed
     if raw_mode not in ("tiers", "free_upto", "free", "disabled"):
@@ -4741,7 +4742,8 @@ def _moderation_action_write_items(
     else:
         removed.append(moderation_free_upto_key(action_key))
     removed.extend([moderation_price_key(action_key),
-                    f"shop.moderation.actions.{action_key}.tiers"])
+                    f"shop.moderation.actions.{action_key}.tiers",
+                    moderation_enabled_key(action_key)])
     return items, removed
 
 

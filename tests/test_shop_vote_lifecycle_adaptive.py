@@ -24,7 +24,10 @@ from services import shop_vote_policy as policy
 from services import shop_votes as votes
 from services.shop_moderation_intake import ShopModerationIntake
 from services.shop_orders import FinancialState, OrderStatus
-from services.shop_catalog import ProductKey
+from services.shop_catalog import (
+    ProductKey,
+    moderation_pricing_resource_key,
+)
 from tests.support import vote_simulation as sim
 
 
@@ -557,6 +560,13 @@ async def test_v60_expired_validity_fails_before_any_effect(tmp_path):
                                  min_open=2, validity=10, quorum=2)
         order, vote = await _publish_v60(
             stack, document, duration=60, price=75)
+        reservation_key = moderation_pricing_resource_key(
+            sim.DEFAULT_CHAT, sim.DEFAULT_TARGET)
+        stack.shop_store.reserve_moderation_restriction(
+            reservation_key, int(stack.clock["now"]) + 3600,
+            order_id=order.order_id, now=int(stack.clock["now"]))
+        assert stack.shop_store.moderation_reserved_until(
+            reservation_key, now=int(stack.clock["now"])) is not None
         await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
         await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
         stack.advance(11)       # validity elapsed before finalization
@@ -564,6 +574,8 @@ async def test_v60_expired_validity_fails_before_any_effect(tmp_path):
         fresh = stack.vote_store.get(vote.vote_id)
         assert fresh.state == votes.VOTE_FAILED
         assert fresh.failure_reason == "proposal_expired"
+        assert stack.shop_store.moderation_reserved_until(
+            reservation_key, now=int(stack.clock["now"])) is None
         assert stack.session.restricted == []
         outbox = stack.shop_store.outbox_entries()
         assert outbox and outbox[0].requires_refund is True
@@ -1388,6 +1400,13 @@ async def test_v60_approved_restart_within_validity_executes(tmp_path):
                                  min_open=2, validity=300, quorum=2)
         order, vote = await _publish_v60(
             stack, document, duration=60, price=75)
+        reservation_key = moderation_pricing_resource_key(
+            sim.DEFAULT_CHAT, sim.DEFAULT_TARGET)
+        stack.shop_store.reserve_moderation_restriction(
+            reservation_key, int(stack.clock["now"]) + 3600,
+            order_id=order.order_id, now=int(stack.clock["now"]))
+        assert stack.shop_store.moderation_reserved_until(
+            reservation_key, now=int(stack.clock["now"])) is not None
         assert vote.valid_until == vote.opens_at + 300
         assert stack.vote_store.transition(
             vote.vote_id, expected=(votes.VOTE_OPEN,),
@@ -1420,6 +1439,13 @@ async def test_v60_approved_restart_after_validity_refunds_honestly(tmp_path):
                                  min_open=2, validity=300, quorum=2)
         order, vote = await _publish_v60(
             stack, document, duration=60, price=75)
+        reservation_key = moderation_pricing_resource_key(
+            sim.DEFAULT_CHAT, sim.DEFAULT_TARGET)
+        stack.shop_store.reserve_moderation_restriction(
+            reservation_key, int(stack.clock["now"]) + 3600,
+            order_id=order.order_id, now=int(stack.clock["now"]))
+        assert stack.shop_store.moderation_reserved_until(
+            reservation_key, now=int(stack.clock["now"])) is not None
         assert vote.valid_until == vote.opens_at + 300
         assert stack.vote_store.transition(
             vote.vote_id, expected=(votes.VOTE_OPEN,),
@@ -1431,6 +1457,8 @@ async def test_v60_approved_restart_after_validity_refunds_honestly(tmp_path):
         fresh = stack.vote_store.get(vote.vote_id)
         assert fresh.state == votes.VOTE_FAILED
         assert fresh.failure_reason == "proposal_expired"
+        assert stack.shop_store.moderation_reserved_until(
+            reservation_key, now=int(stack.clock["now"])) is None
         assert stack.session.restricted == []
         outbox = stack.shop_store.outbox_entries()
         assert outbox and any(entry.requires_refund for entry in outbox)

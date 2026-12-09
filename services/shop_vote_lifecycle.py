@@ -1290,6 +1290,10 @@ class ShopVoteLifecycle:
         await self._cleanup_poll(vote)
         order = _order_of(self._orders, vote.order_id)
         if order is not None:
+            release = getattr(self._orders.store,
+                              "release_moderation_reservation", None)
+            if vote.kind == KIND_MODERATION and callable(release):
+                release(order.order_id)
             # T14.13/§4.3: an undecidable outcome is a system failure, not a
             # lost vote.  It goes to the refund-attention lane (no automatic
             # double refund); the admin/reconciliation path owns the money.
@@ -2278,6 +2282,10 @@ class ShopVoteLifecycle:
         await self._cleanup_poll(vote)
         order = _order_of(self._orders, vote.order_id)
         if order is not None:
+            release = getattr(self._orders.store,
+                              "release_moderation_reservation", None)
+            if vote.kind == KIND_MODERATION and callable(release):
+                release(order.order_id)
             self._refund(
                 order, scenario=RefundScenario.PROPOSAL_EXPIRED,
                 reason="proposal_expired",
@@ -4303,6 +4311,9 @@ class ShopVoteLifecycle:
                     expected_state=c.state.value, new_state="released",
                     release_reason="authorized_reverse", now=moment)
                 displaced = store.get(c.holder_order_id)
+                release = getattr(store, "release_moderation_reservation", None)
+                if callable(release):
+                    release(c.holder_order_id)
                 if (displaced is not None and displaced.payment is not None
                         and displaced.financial_state is FinancialState.STARS_PAID):
                     self._record_pending(displaced, "superseded_by_bid",

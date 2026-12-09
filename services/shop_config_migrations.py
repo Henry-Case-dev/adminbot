@@ -889,6 +889,7 @@ def plan_moderation_pricing_migration(
             removals.extend([
                 f"shop.moderation.actions.{action}.tiers",
                 moderation_price_key(action),
+                moderation_enabled_key(action),
             ])
         # The legacy product-level duration rule/fixed price is not a second
         # live source once every long action has its own mode.
