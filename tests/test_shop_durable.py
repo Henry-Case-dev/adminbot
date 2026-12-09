@@ -205,13 +205,15 @@ async def test_migration_v53_additive_and_idempotent(tmp_path):
         head = max(step.version for step in DatabaseService.migration_steps())
         cursor = await db.db.execute("PRAGMA user_version")
         assert (await cursor.fetchone())[0] == head
-        assert SHOP_SCHEMA_VERSION == 53
+        assert SHOP_SCHEMA_VERSION == 54
         cursor = await db.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
             "('shop_orders','shop_order_events','shop_ledger',"
-            "'shop_idempotency','shop_refund_tx_bindings') ORDER BY name")
+            "'shop_idempotency','shop_refund_tx_bindings',"
+            "'shop_moderation_pricing_reservations') ORDER BY name")
         assert [row["name"] for row in await cursor.fetchall()] == [
-            "shop_idempotency", "shop_ledger", "shop_order_events",
+            "shop_idempotency", "shop_ledger",
+            "shop_moderation_pricing_reservations", "shop_order_events",
             "shop_orders", "shop_refund_tx_bindings"]
         cursor = await db.db.execute(
             "SELECT name FROM sqlite_master WHERE type='index' AND name LIKE "
@@ -324,6 +326,69 @@ async def test_v53_existing_head_gains_refund_binding_table_additively(tmp_path)
                 (SHOP_REFUND_TX_TABLE,)).fetchone()
             assert table is not None
             assert conn.execute("PRAGMA user_version").fetchone()[0] == 53
+        finally:
+            conn.close()
+
+
+@pytest.mark.asyncio
+async def test_shop_schema_v54_reservation_additive_and_idempotent(tmp_path):
+    """Shop schema revision 54 adds the reservation table additively.
+
+    Simulates the actual 2.58.341 production state: global migrations are
+    complete (``PRAGMA user_version`` is the runner head, 63 in this release)
+    and the reservation table does not exist. Opening the store must create it
+    through the same additive reconcile path as every prior shop addition,
+    without inventing a migration step or moving the global ``user_version``.
+    """
+    from services.shop_store import (
+        SHOP_MODERATION_RESERVATION_DDL,
+        SHOP_SCHEMA_VERSION as shop_schema_version,
+        SQLiteShopStore,
+    )
+
+    table_name = "shop_moderation_pricing_reservations"
+    assert "CREATE TABLE IF NOT EXISTS " + table_name in \
+        SHOP_MODERATION_RESERVATION_DDL
+    assert shop_schema_version == 54
+
+    db_path = str(tmp_path / "v54-shop.db")
+    db = DatabaseService(db_path)
+    await db.initialize()
+    head = max(step.version for step in DatabaseService.migration_steps())
+    try:
+        # A 2.58.341 head has all global steps applied and no reservation table.
+        await db.db.execute(f"DROP TABLE IF EXISTS {table_name}")
+        await db.db.execute(f"PRAGMA user_version = {head}")
+        await db.db.commit()
+    finally:
+        await db.close()
+
+    for attempt in range(2):      # every open reconciles, never bumps the head
+        key = f"moderation.pricing:chat:10:target:{20 + attempt}"
+        base = 1_800_000_000
+        until = base + 3_600
+        store = SQLiteShopStore(db_path)
+        try:
+            assert store.moderation_reserved_until(key, now=base) is None
+            store.reserve_moderation_restriction(
+                key, until, order_id=f"order-v54-{attempt}", now=base)
+            assert store.moderation_reserved_until(
+                key, now=base) == until
+            assert store.release_moderation_reservation(
+                f"order-v54-{attempt}", resource_key=key) == 1
+        finally:
+            store.close()
+        conn = sqlite3.connect(db_path)
+        try:
+            table = conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+                (table_name,)).fetchone()
+            assert table is not None
+            assert conn.execute("PRAGMA user_version").fetchone()[0] == head
+            # Additive reconcile creates no fake migration-book row.
+            assert conn.execute(
+                "SELECT COUNT(*) FROM schema_migrations WHERE version=?",
+                (head,)).fetchone()[0] == 1
         finally:
             conn.close()
 

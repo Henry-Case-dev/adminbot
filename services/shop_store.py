@@ -77,10 +77,16 @@ from services.stars_payments import (
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# Schema (migration v53)
+# Schema (shop durable schema revision 54; global migration step v53)
 # ---------------------------------------------------------------------------
 
-SHOP_SCHEMA_VERSION = 53
+#: The shop store's own additive schema revision. It is deliberately separate
+#: from the global ``PRAGMA user_version`` (the migration-runner head, 63 in
+#: 2.58.342): the shop durable step is v53 and every later shop addition is an
+#: idempotent ``CREATE ... IF NOT EXISTS`` reconcile through ``SHOP_DDL`` /
+#: :func:`ensure_schema`, never a new global step. Bumping this revision marks
+#: the new table in release metadata while the runner version stays put.
+SHOP_SCHEMA_VERSION = 54
 
 SHOP_ORDERS_TABLE = "shop_orders"
 SHOP_ORDER_EVENTS_TABLE = "shop_order_events"
@@ -173,6 +179,13 @@ CREATE TABLE IF NOT EXISTS shop_refund_tx_bindings (
 #: purchase must nevertheless see the first purchase's already-owned future
 #: term. The row is the durable per-target serialization point: one interval
 #: end per (chat,target), extended only by a later successful purchase.
+#:
+#: Additive since shop schema revision 54 (2.58.342). A fresh database gets it
+#: from the versioned v53 shop step (``SHOP_DDL``); an existing 2.58.341 head
+#: gets it from :func:`ensure_schema` on store open, exactly like every prior
+#: shop additive table. No global migration step / ``user_version`` bump:
+#: old code never reads it, so a rollback to 2.58.341 leaves the table (empty)
+#: and safely ignores it.
 SHOP_MODERATION_RESERVATION_DDL = """
 CREATE TABLE IF NOT EXISTS shop_moderation_pricing_reservations (
     resource_key TEXT PRIMARY KEY,
