@@ -18782,6 +18782,37 @@
 
                     <div class="shop-editor-grid"
                          v-if="shopAdminDraft.key === 'moderation'"
+                         data-shop-admin-permissions>
+                      <div class="shop-editor-help">Полномочия</div>
+                      <div class="shop-field"
+                           v-if="shopAdminDraft.adminModerationScopeSupported">
+                        <label class="shop-check">
+                          <input type="checkbox"
+                                 v-model="shopAdminDraft.allowAdminModeration"
+                                 :disabled="!shopAdminDraft.canEditAdminModeration"
+                                 data-shop-admin-allow-admin-moderation>
+                          <span>Разрешить модерацию администраторов</span>
+                        </label>
+                        <div class="shop-hint">
+                          Если включено, администраторов этого чата можно
+                          модерировать по тем же правилам и цене, что и
+                          обычных участников. Владелец чата и сам бот защищены;
+                          права, которые Telegram не позволяет изменить,
+                          остаются защищены. По умолчанию выключено.
+                        </div>
+                        <div v-if="!shopAdminDraft.canEditAdminModeration"
+                             class="shop-hint">
+                          Изменять может только владелец проекта или явно
+                          уполномоченный администратор.
+                        </div>
+                      </div>
+                      <div v-else class="shop-hint">
+                        Настройка задаётся отдельно для каждого чата.
+                      </div>
+                    </div>
+
+                    <div class="shop-editor-grid"
+                         v-if="shopAdminDraft.key === 'moderation'"
                          data-shop-admin-effective-preview>
                       <div class="shop-editor-help">
                         Предпросмотр эффективных цен выполняет сервер по

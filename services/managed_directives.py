@@ -4402,7 +4402,7 @@ def _delivery_result(parts, parts_state, message_ids, sent_count,
     }
 
 
-async def _execute_moderation_step(step, ctx, *, db, bot,
+async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
                                    now_fn=None) -> dict:
     """Execute one renewable moderation sub-interval through the executor.
 
@@ -4417,6 +4417,11 @@ async def _execute_moderation_step(step, ctx, *, db, bot,
     from services import moderation_interaction as interaction
     from services import shop_moderation_intent as moderation
     targets = dict(ctx.targets or {})
+    if str(targets.get("kind") or "") == "moderation_admin_restore":
+        # One durable restoration obligation on the same runner.  It never
+        # re-applies the paid restriction and it never re-adds the member.
+        return await moderation.execute_admin_restore_step(
+            step, ctx=ctx, db=db, bot=bot, sender=sender, now_fn=now_fn)
     capability = str(targets.get("capability") or "")
     user_id = _int_or_none(targets.get("target_user_id"))
     logical_start = _int_or_none(targets.get("logical_start"))
@@ -4677,7 +4682,7 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                 step, ctx, overrides=overrides, now_fn=now_fn)
         if action == "moderation":
             return await _execute_moderation_step(
-                step, ctx, db=db, bot=bot, now_fn=now_fn)
+                step, ctx, db=db, bot=bot, sender=sender, now_fn=now_fn)
         if action == "loop":
             return await _execute_loop(
                 step, ctx, tool_router=tool_router, bot=bot, llm=llm,
