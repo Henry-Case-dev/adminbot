@@ -15,6 +15,7 @@ internal event/enum names; raw names stay available in the technical details.
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping
@@ -59,32 +60,128 @@ PRODUCT_LABELS = {
 }
 
 CHECK_LABELS = {
+    # vote / poll
     "chat_size": "Размер чата",
     "tally_yes": "Голосов «За»",
     "tally_no": "Голосов «Против»",
-    "approved": "Решение по голосованию",
-    "virtual_target_status": "Состояние участника",
-    "order_status": "Статус заказа",
+    "approved": "Решение: одобрено",
+    "not_approved": "Решение: отклонено",
+    "bot_result_approved": "Бот сообщил: одобрено",
     "bot_result_consistent": "Ответ бота совпадает с итогом",
+    "virtual_target_status": "Состояние участника в чате",
+    "order_status": "Статус заказа",
+    "vote_executed": "Голосование исполнено",
+    "closed_source": "Источник закрытия голосования",
+    "tally_after_restart": "Подсчёт после перезапуска",
+    # ballots / change / retract
+    "ballot_before_restart": "Голос до перезапуска",
+    "ballot_persists_after_restart": "Голос сохраняется после перезапуска",
+    "changed_yes": "Изменённый голос «За»",
+    "changed_no": "Изменённый голос «Против»",
+    "changed_approved": "После изменения голоса — одобрено",
+    "changed_order_delivered": "Заказ доставлен после изменения голоса",
+    "retracted_yes": "Отозванный голос «За»",
+    "retracted_no": "Отозванный голос «Против»",
+    "retracted_order_cancelled": "Заказ отменён после отзыва голоса",
+    "retracted_rejected_reason": "Причина отклонения при отзыве",
+    "late_excluded_reported": "Поздние голоса исключены и отражены",
+    "late_yes_not_counted": "Поздний голос «За» не учтён",
+    "real_no_counted": "Реальный голос «Против» учтён",
+    # participants / roles
+    "owner_is_creator": "Владелец — создатель чата",
+    "admin_preserved": "Полномочия администратора сохранены",
+    "admin_role": "Роль администратора",
+    "member_count": "Число участников",
+    "missing_username_stays_missing": "Отсутствующий username не выдуман",
+    "same_name_is_not_identity": "Одинаковое имя — не идентичность",
+    "same_name_different_id": "Одинаковое имя, разные участники",
+    "username_change_visible": "Смена username видна",
+    "leave_visible": "Выход из чата виден",
+    "return_visible": "Возврат в чат виден",
+    "seeded_composition_repeatable": "Состав по seed воспроизводим",
+    "seeded_composition_count": "Число участников по seed",
+    "configured_restricted_role": "Настроенная роль — ограничен",
+    "configured_banned_role": "Настроенная роль — заблокирован",
+    "configured_left_role": "Настроенная роль — вышел",
+    "target_untouched": "Цель не затронута",
+    # restriction / ban
     "restricted_status": "Статус ограничения",
     "restricted_is_member": "Участник остаётся в чате",
     "restricted_until": "Срок ограничения",
     "restricted_send_denied": "Отправка сообщений запрещена",
+    "still_restricted_before_expiry": "До срока ещё ограничен",
     "expired_to_member": "Ограничение снято по сроку",
     "expired_until_cleared": "Срок очищен после истечения",
+    "applied_status": "Применённый статус",
+    "applied_is_member": "Ограниченный остаётся в чате",
+    "applied_send_denied": "Отправка запрещена после применения",
+    "applied_until_is_clock_plus_term": "Срок = время + длительность",
+    "applied_until_matches_state": "Срок совпадает с состоянием",
+    "applied_before_restart": "Ограничение применено до перезапуска",
     "banned_status": "Статус блокировки",
     "banned_not_member": "Заблокированный вне чата",
+    "ban_status": "Статус бана",
+    "ban_not_member": "После бана участник вне чата",
+    "ban_vote_executed": "Бан исполнен голосованием",
     "unbanned_status": "Статус после разблокировки",
     "unbanned_is_member": "Участник вернулся в чат",
+    "unban_status": "Статус после снятия бана",
+    "unban_is_member": "Участник в чате после снятия бана",
+    "unban_vote_executed": "Снятие бана исполнено голосованием",
+    "unban_order_delivered": "Заказ доставлен после снятия бана",
+    "second_mute_restricted": "Повторный мут применён",
+    "unmute_restored": "Мут снят",
+    "unmute_send_allowed": "Отправка разрешена после снятия мута",
+    "unmute_order_delivered": "Заказ доставлен после снятия мута",
+    "unmute_vote_executed": "Снятие мута исполнено голосованием",
+    # persistence / restart
+    "effect_after_restart": "Эффект после перезапуска",
+    "effect_applied": "Эффект применён",
+    "effect_logged_once_before": "Эффект записан один раз до перезапуска",
+    "no_duplicate_effect_after_restart":
+        "Нет повторного эффекта после перезапуска",
+    "single_effect_after_restart": "Один эффект после перезапуска",
+    "mid_vote_restart_executed": "Голосование исполнено после перезапуска",
+    "executed_from_durable_ballots": "Исполнено из сохранённых голосов",
+    "vote_stays_executed_after_restart": "Голосование остаётся исполненным",
+    "state_persists_after_restart": "Состояние сохраняется после перезапуска",
+    "poll_state_persists_after_restart":
+        "Состояние голосования сохраняется",
+    "poll_still_open_after_restart": "Голосование остаётся открытым",
+    "until_persists_after_restart": "Срок сохраняется после перезапуска",
+    "order_stays_delivered_after_restart": "Заказ остаётся доставленным",
+    "clock_expiry_order_delivered":
+        "Заказ доставлен после истечения по часам",
+    "clock_expiry_restored": "Ограничение снято по часам",
+    "clock_expiry_until_cleared": "Срок очищен по часам",
+    "clock_expiry_vote_stays_executed":
+        "Голосование остаётся исполненным после истечения",
+    "scheduler_clock_aligned": "Часы планировщика согласованы",
+    # timers
+    "poll_open_before_deadline": "Голосование открыто до срока",
+    "poll_closed_by_timer": "Голосование закрыто по таймеру",
+    "poll_total_is_real": "Число голосов реально",
+    "virtual_poll_self_closed": "Голосование закрылось само",
+    "virtual_closed_at_matches_timer": "Время закрытия совпадает с таймером",
+    "poll_closed_before_late_update":
+        "Голосование закрыто до позднего голоса",
+    "stop_poll_returns_closed": "Ручное закрытие сработало",
+    "stopped_is_false": "Опрос не остановлен",
+    # messages / pins
     "message_created": "Сообщение создано",
     "message_deleted_from_state": "Сообщение удалено из чата",
     "pin_present": "Закрепление установлено",
     "pin_removed": "Закрепление снято",
-    "poll_open_before_deadline": "Голосование открыто до срока",
-    "poll_closed_by_timer": "Голосование закрыто по таймеру",
-    "poll_total_is_real": "Число голосов реально",
-    "stop_poll_returns_closed": "Ручное закрытие сработало",
+    # orders
+    "order_delivered": "Заказ доставлен",
+    "order_cancelled": "Заказ отменён",
+    # mode / loader
+    "lenient_acknowledges": "Нестрогий режим подтверждает операцию",
+    "strict_raises": "Строгий режим отклоняет неизвестную операцию",
+    "example": "Пример проверки",
 }
+
+CHECK_LABEL_FALLBACK = "Проверка сценария"
 
 VERDICT_LABELS = {
     "PASS": "Пройдено",
@@ -121,6 +218,180 @@ def expected_label(expected: Any) -> str:
     # Keep a genuinely human (Cyrillic) expectation; hide a raw technical one.
     return text if any("а" <= ch.lower() <= "я" or ch.lower() == "ё"
                        for ch in text) else ""
+
+
+MODE_LABELS = {
+    "deterministic": "Детерминированный (без вызовов моделей)",
+    "semantic": "Семантический (реальные модели)",
+    "combined": "Комбинированный",
+    "unknown": "Режим не указан однозначно",
+}
+MODE_SHORT = {
+    "deterministic": "детерминированный",
+    "semantic": "семантический",
+    "combined": "комбинированный",
+    "unknown": "режим неизвестен",
+}
+# Telemetry keys a semantic run may add to run.json / summary.json.
+_TELEMETRY_META_KEYS = (
+    "telemetry", "semantic_telemetry", "model_calls", "llm_calls",
+    "tool_calls", "agent_stages", "semantic_stages",
+)
+# Event types/sources that carry real semantic-stage telemetry.
+_TELEMETRY_EVENT_MARKERS = (
+    "llm_call", "model_call", "l1_", "planner", "writer", "tool_call",
+    "tool_result", "semantic_stage", "agent_stage", "observer",
+    "action_router", "telemetry",
+)
+_SECRET_KEY = re.compile(
+    r"(api[_-]?key|secret|token|password|authorization|cookie|session|"
+    r"bearer|private[_-]?key)", re.I)
+_PRIVATE_KEY = re.compile(
+    r"(prompt|instructions|messages|system|content|input|request|raw)", re.I)
+
+
+def normalize_mode(raw: Any) -> str:
+    key = str(raw or "").strip().lower()
+    if not key:
+        return "deterministic"       # explicit owner default when absent
+    if key in ("deterministic", "det", "deterministic_test",
+               "deterministic-only", "deterministic_only"):
+        return "deterministic"
+    if key in ("semantic", "semantic_real", "semantic-real", "llm", "live",
+               "live-llm", "live_llm"):
+        return "semantic"
+    if key in ("combined", "mixed", "semantic+deterministic", "hybrid"):
+        return "combined"
+    return "unknown"
+
+
+def _text(value: Any, limit: int = 320) -> str:
+    text = " ".join(str(value or "").split())
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def _pick(data: Mapping[str, Any], *keys: str) -> Any:
+    for key in keys:
+        if key in data and data[key] not in (None, "", [], {}):
+            return data[key]
+    return None
+
+
+def _stage_label(stage: Any, tool: Any, model: Any) -> str:
+    text = str(stage or "").lower()
+    if "l1" in text or "planner" in text:
+        return "Планировщик L1"
+    if "writer" in text:
+        return "Писатель (Writer)"
+    if "observ" in text:
+        return "Наблюдатель"
+    if "tool" in text:
+        return f"Инструмент {tool}" if tool else "Вызов инструмента"
+    if "model" in text or "llm" in text:
+        return "Вызов модели"
+    if "action" in text or "router" in text:
+        return "Маршрутизация действия"
+    if tool:
+        return f"Инструмент {tool}"
+    if model:
+        return "Вызов модели"
+    return "Этап семантического прогона"
+
+
+def _status_key(value: Any) -> str:
+    if value is True:
+        return "ok"
+    if value is False:
+        return "bad"
+    text = str(value or "").lower()
+    if text in ("ok", "success", "done", "completed", "executed"):
+        return "ok"
+    if text in ("error", "failed", "fail", "exception"):
+        return "bad"
+    return ""
+
+
+def _sanitize_meta(data: Mapping[str, Any]) -> dict[str, Any]:
+    """Only short scalar metadata; never prompts or secret fields."""
+    result: dict[str, Any] = {}
+    for key, value in data.items():
+        name = str(key)
+        if _SECRET_KEY.search(name):
+            result[name] = "<скрыто>"
+            continue
+        if _PRIVATE_KEY.search(name):
+            continue
+        if isinstance(value, (str, int, float, bool)) or value is None:
+            if isinstance(value, str) and len(value) > 160:
+                value = value[:159] + "…"
+            result[name] = value
+    return result
+
+
+def _normalize_telemetry(entry: Any, origin: str,
+                         at: Any = None) -> dict[str, Any]:
+    if not isinstance(entry, Mapping):
+        return {
+            "label": "Этап семантического прогона",
+            "model": "", "tool": "", "status": "", "status_key": "",
+            "summary": _text(entry), "origin": origin,
+            "virtual_time": at, "detail": {},
+        }
+    data = dict(entry)
+    stage = _pick(data, "stage", "kind", "type", "role", "phase")
+    model = _pick(data, "model", "model_id", "model_name", "provider",
+                  "model_provider")
+    tool = _pick(data, "tool", "tool_name", "tool_id", "function")
+    status = _pick(data, "status", "ok", "state")
+    summary = _pick(data, "summary", "result", "output", "answer", "text",
+                    "message", "content", "response")
+    if summary is None:
+        result = data.get("result")
+        if isinstance(result, Mapping):
+            summary = _pick(result, "summary", "text", "message", "output",
+                            "answer")
+        elif result is not None:
+            summary = result
+    usage = _pick(data, "usage", "tokens")
+    return {
+        "label": _stage_label(stage, tool, model),
+        "model": _text(model, 120),
+        "tool": _text(tool, 120),
+        "status": _text(status, 40),
+        "status_key": _status_key(status),
+        "summary": _text(summary),
+        "usage": usage if isinstance(usage, (int, float, str)) else "",
+        "origin": origin,
+        "virtual_time": at,
+        "detail": _sanitize_meta(data),
+    }
+
+
+def extract_telemetry(metadata: Mapping[str, Any],
+                      events: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Actual semantic telemetry recorded in the run, if any.
+
+    Nothing is synthesised: only recognised metadata/event fields are shown,
+    and a run without them yields an empty list.
+    """
+    entries: list[dict[str, Any]] = []
+    for key in _TELEMETRY_META_KEYS:
+        value = metadata.get(key)
+        if isinstance(value, Mapping):
+            nested = _pick(value, "entries", "steps", "stages")
+            value = nested if isinstance(nested, list) else [value]
+        if isinstance(value, list):
+            for entry in value:
+                entries.append(_normalize_telemetry(entry, key))
+    for event in events:
+        kind = str(event.get("type") or "").lower()
+        source = str(event.get("source") or "").lower()
+        if any(marker in kind or marker in source
+               for marker in _TELEMETRY_EVENT_MARKERS):
+            entries.append(_normalize_telemetry(
+                event.get("data") or {}, kind or source,
+                at=event.get("virtual_time")))
+    return entries
 
 CATEGORY_BY_TYPE = {
     "message_sent": "message",
@@ -160,13 +431,6 @@ TRANSCRIPT_CATEGORIES = (
 
 
 # -- formatting helpers -----------------------------------------------------
-def _short(text: Any, limit: int = 120) -> str:
-    value = " ".join(str(text or "").split())
-    if len(value) <= limit:
-        return value
-    return value[: limit - 1].rstrip() + "…"
-
-
 def _fmt_utc_epoch(value: Any) -> str:
     try:
         number = int(value)
@@ -244,7 +508,11 @@ def product_label(product: Any) -> str:
 
 def check_label(name: Any) -> str:
     key = str(name or "")
-    return CHECK_LABELS.get(key, _pretty_identifier(key) or "Проверка")
+    return CHECK_LABELS.get(key, CHECK_LABEL_FALLBACK)
+
+
+def check_label_known(name: Any) -> bool:
+    return str(name or "") in CHECK_LABELS
 
 
 def verdict_label(verdict: Any) -> str:
@@ -366,17 +634,19 @@ def _people_map(metadata: Mapping[str, Any],
     return people
 
 
-def _person_label(user_id: Any, people: Mapping[int, Mapping[str, Any]]) -> str:
+def _person_label(user_id: Any, people: Mapping[int, Mapping[str, Any]],
+                  fallback: str = "участник") -> str:
+    """Human name for a participant; never leak a raw numeric id."""
     try:
         key = int(user_id)
     except (TypeError, ValueError):
-        return f"Участник {user_id}"
+        return fallback
     person = people.get(key)
     if person and person.get("display_name"):
         return str(person["display_name"])
     if person and person.get("username"):
         return f"@{person['username']}"
-    return f"Участник #{key}"
+    return fallback
 
 
 def _base_status(role: str) -> str:
@@ -462,6 +732,11 @@ def load_run_summary(run_ref: Any, root: Any = None) -> dict[str, Any]:
         participant_count = len(final_state.get("users") or [])
     verdict = str(summary.get("verdict") or "").upper()
     completed = bool(summary)
+    raw_mode = metadata.get("mode")
+    mode_key = normalize_mode(raw_mode)
+    if not str(raw_mode or "").strip() and any(
+            key in metadata for key in _TELEMETRY_META_KEYS):
+        mode_key = "unknown"
     return {
         "run_id": str(metadata.get("run_id") or directory.name),
         "scenario": str(metadata.get("scenario") or ""),
@@ -471,6 +746,9 @@ def load_run_summary(run_ref: Any, root: Any = None) -> dict[str, Any]:
         "verdict": verdict,
         "verdict_label": verdict_label(verdict) if verdict else "Идёт сейчас",
         "verdict_key": verdict.lower() if verdict else "running",
+        "mode": mode_key,
+        "mode_short": MODE_SHORT.get(mode_key, MODE_SHORT["unknown"]),
+        "mode_label": MODE_LABELS.get(mode_key, MODE_LABELS["unknown"]),
         "started_at": _fmt_iso(metadata.get("started_at")),
         "started_at_raw": str(metadata.get("started_at") or ""),
         "finished_at": _fmt_iso(summary.get("finished_at")),
@@ -486,20 +764,6 @@ def load_run_summary(run_ref: Any, root: Any = None) -> dict[str, Any]:
 
 
 # -- projection -------------------------------------------------------------
-def _new_poll(data: Mapping[str, Any]) -> dict[str, Any]:
-    options = [str(item) for item in (data.get("options") or [])]
-    return {
-        "poll_id": str(data.get("poll_id") or ""),
-        "question": str(data.get("question") or ""),
-        "options": options,
-        "ballots": {},          # user_id -> tuple(indices)
-        "closed": False,
-        "closes_at": int(data.get("closes_at") or 0),
-        "closed_at": 0,
-        "message_id": data.get("message_id"),
-    }
-
-
 def _poll_counts(poll: Mapping[str, Any]) -> list[int]:
     counts = [0] * len(poll.get("options") or [])
     for indices in (poll.get("ballots") or {}).values():
@@ -627,7 +891,8 @@ def _event_item(event: Mapping[str, Any],
             "product": str(data.get("product") or ""),
             "product_label": product_label(data.get("product")),
             "buyer_id": data.get("buyer"),
-            "buyer_label": _person_label(data.get("buyer"), people),
+            "buyer_label": _person_label(data.get("buyer"), people,
+                                         fallback=""),
             "price": data.get("price"),
             "status": str(data.get("status") or ""),
             "duration_seconds": data.get("duration_seconds"),
@@ -663,6 +928,7 @@ def _event_item(event: Mapping[str, Any],
         item.update({
             "name_raw": str(data.get("name") or ""),
             "name": check_label(data.get("name")),
+            "name_known": check_label_known(data.get("name")),
             "expected": data.get("expected"),
             "actual": data.get("actual"),
             "ok": bool(data.get("ok")),
@@ -744,43 +1010,74 @@ def _apply_event(state: dict[str, Any], item: Mapping[str, Any]) -> None:
             pass
 
 
-def _snapshot(state: Mapping[str, Any], item: Mapping[str, Any],
-              people: Mapping[int, Mapping[str, Any]]) -> dict[str, Any]:
-    participants = []
+def _participant_view(user_id: int, state: Mapping[str, Any],
+                      people: Mapping[int, Mapping[str, Any]]) -> dict[str, Any]:
+    person = people.get(user_id, {})
+    status = state["status"][user_id]
+    until = int(state["until"].get(user_id) or 0)
+    return {
+        "user_id": user_id,
+        "label": _person_label(user_id, people),
+        "role": person.get("role", "member"),
+        "role_label": role_label(person.get("role", "member")),
+        "is_bot": bool(person.get("is_bot")),
+        "status": status,
+        "status_label": status_label(status),
+        "until_date": until,
+        "until_label": _fmt_utc_epoch(until),
+    }
+
+
+def _prev_state(state: Mapping[str, Any]) -> tuple[
+        dict[int, str], dict[int, int], dict[str, dict[str, Any]]]:
+    return (
+        dict(state["status"]),
+        dict(state["until"]),
+        {pid: _poll_view(poll) for pid, poll in state["polls"].items()},
+    )
+
+
+def _stage_delta(state: Mapping[str, Any], item: Mapping[str, Any],
+                 people: Mapping[int, Mapping[str, Any]],
+                 prev_status: Mapping[int, str],
+                 prev_until: Mapping[int, int],
+                 prev_polls: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+    """One replay step as a delta.
+
+    Only participants/polls that actually changed at this step are embedded;
+    the full roster is sent once as ``base_participants``.  This keeps a
+    populated run (100 participants, many events) from multiplying the roster
+    by every event.
+    """
+    changed_participants = []
     for user_id in sorted(state["status"]):
-        person = people.get(user_id, {})
-        status = state["status"][user_id]
-        until = int(state["until"].get(user_id) or 0)
-        participants.append({
-            "user_id": user_id,
-            "label": _person_label(user_id, people),
-            "role": person.get("role", "member"),
-            "role_label": role_label(person.get("role", "member")),
-            "is_bot": bool(person.get("is_bot")),
-            "status": status,
-            "status_label": status_label(status),
-            "until_date": until,
-            "until_label": _fmt_utc_epoch(until),
-        })
-    polls = [_poll_view(poll) for poll in state["polls"].values()]
+        if (prev_status.get(user_id) != state["status"][user_id]
+                or prev_until.get(user_id) != state["until"].get(user_id)):
+            changed_participants.append(
+                _participant_view(user_id, state, people))
+    changed_polls = []
+    for poll_id, poll in state["polls"].items():
+        view = _poll_view(poll)
+        if prev_polls.get(poll_id) != view:
+            changed_polls.append(view)
     return {
         "seq": item.get("seq"),
         "virtual_time": item.get("virtual_time"),
         "virtual_time_label": _fmt_utc_epoch(item.get("virtual_time")),
         "recorded_at": item.get("recorded_at"),
         "recorded_at_label": _fmt_iso(item.get("recorded_at")),
-        "participants": participants,
-        "polls": polls,
+        "participants_changed": changed_participants,
+        "polls_changed": changed_polls,
         "checks_ok": state["checks_ok"],
         "checks_fail": state["checks_fail"],
         "messages": state["messages"],
-        "deleted": sorted(state["deleted"]),
     }
 
 
 def _project(metadata: Mapping[str, Any], events: Iterable[Mapping[str, Any]],
              final_state: Mapping[str, Any], summary: Mapping[str, Any],
              completed: bool) -> dict[str, Any]:
+    events = list(events)
     people = _people_map(metadata, final_state)
     items: list[dict[str, Any]] = []
     stages: list[dict[str, Any]] = []
@@ -799,6 +1096,13 @@ def _project(metadata: Mapping[str, Any], events: Iterable[Mapping[str, Any]],
         state["status"][user_id] = _base_status(person.get("role", "member"))
         state["until"][user_id] = int(person.get("until_date") or 0)
 
+    # The full roster is sent once; each replay step only carries changes.
+    base_participants = [
+        _participant_view(user_id, state, people)
+        for user_id in sorted(state["status"])]
+    base_polls: list[dict[str, Any]] = []
+    prev_status, prev_until, prev_polls = _prev_state(state)
+
     first_virtual: int | None = None
     last_virtual: int | None = None
     last_recorded: str = ""
@@ -807,7 +1111,9 @@ def _project(metadata: Mapping[str, Any], events: Iterable[Mapping[str, Any]],
         item = _event_item(event, people)
         _apply_event(state, item)
         items.append(item)
-        stages.append(_snapshot(state, item, people))
+        stages.append(_stage_delta(
+            state, item, people, prev_status, prev_until, prev_polls))
+        prev_status, prev_until, prev_polls = _prev_state(state)
         if item.get("virtual_time") is not None:
             value = int(item["virtual_time"])
             if first_virtual is None:
@@ -816,23 +1122,40 @@ def _project(metadata: Mapping[str, Any], events: Iterable[Mapping[str, Any]],
         if item.get("recorded_at"):
             last_recorded = str(item["recorded_at"])
 
-    # Cross-references that need the whole run: deleted messages and the
-    # option text behind a ballot's index.
-    deleted_message_ids: set[int] = set()
+    # Cross-references that need the whole run: when a message was deleted
+    # (so the UI can reveal the marker at that step) and the option text
+    # behind a ballot's index.
+    deleted_seq_by_message: dict[int, int] = {}
     for item in items:
         if item.get("type") == "message_deleted":
             try:
-                deleted_message_ids.add(int(item.get("message_id")))
+                message_id = int(item.get("message_id"))
             except (TypeError, ValueError):
-                pass
+                continue
+            deleted_seq_by_message.setdefault(
+                message_id, int(item.get("seq") or 0))
     poll_options = {
         poll["poll_id"]: list(poll.get("options") or [])
         for poll in state["polls"].values()
     }
+    free_orders: set[str] = set()
     for item in items:
-        if item.get("type") == "message_sent" and \
-                item.get("message_id") in deleted_message_ids:
-            item["deleted"] = True
+        if item.get("type") == "shop_order_created":
+            try:
+                if int(item.get("price")) == 0:
+                    free_orders.add(str(item.get("order_id") or ""))
+            except (TypeError, ValueError):
+                pass
+    for item in items:
+        if item.get("type") == "message_sent":
+            try:
+                message_id = int(item.get("message_id"))
+            except (TypeError, ValueError):
+                message_id = None
+            deleted_seq = deleted_seq_by_message.get(message_id, 0) \
+                if message_id is not None else 0
+            item["deleted"] = bool(deleted_seq)
+            item["deleted_seq"] = deleted_seq
         if item.get("type") == "ballot":
             options = poll_options.get(item.get("poll_id"), [])
             texts = []
@@ -842,10 +1165,15 @@ def _project(metadata: Mapping[str, Any], events: Iterable[Mapping[str, Any]],
                 else:
                     texts.append(f"Вариант {int(index) + 1}")
             item["option_texts"] = texts
+        if item.get("type") == "order_state" and \
+                str(item.get("order_id") or "") in free_orders:
+            item["free_order"] = True
 
-    # Scenario-side membership changes that emit no Telegram event: apply the
-    # recorded final state to the last snapshot only, so replay stays truthful.
+    # Scenario-side membership changes that emit no Telegram event: fold the
+    # recorded final state into the last replay step only, so earlier steps
+    # never show a state that had not happened yet.
     if completed and stages:
+        changed: dict[int, dict[str, Any]] = {}
         for user_id, person in people.items():
             final_status = person.get("final_status")
             if not final_status or user_id in state["touched"]:
@@ -853,7 +1181,13 @@ def _project(metadata: Mapping[str, Any], events: Iterable[Mapping[str, Any]],
             if user_id in state["status"] and \
                     state["status"][user_id] != str(final_status):
                 state["status"][user_id] = str(final_status)
-        stages[-1] = _snapshot(state, items[-1], people)
+                state["until"][user_id] = int(person.get("final_until") or 0)
+                changed[user_id] = _participant_view(user_id, state, people)
+        if changed:
+            merged = {view["user_id"]: view
+                      for view in stages[-1].get("participants_changed", [])}
+            merged.update(changed)
+            stages[-1]["participants_changed"] = list(merged.values())
 
     checks = [item for item in items if item.get("category") == "check"]
     errors = [item for item in items if item.get("category") == "error"]
@@ -870,22 +1204,31 @@ def _project(metadata: Mapping[str, Any], events: Iterable[Mapping[str, Any]],
         virtual_end - virtual_start
         if virtual_start is not None and virtual_end is not None else 0)
 
-    recipients = [
-        {"user_id": uid, "label": _person_label(uid, people),
-         "role": person.get("role", "member"),
-         "is_bot": bool(person.get("is_bot")),
-         "status": state["status"].get(uid, _base_status(person.get("role", ""))),
-         "until_date": int(state["until"].get(uid) or 0)}
-        for uid, person in sorted(people.items())
-    ]
+    recipients = [_participant_view(uid, state, people)
+                  for uid in sorted(state["status"])]
+    final_polls = [_poll_view(poll) for poll in state["polls"].values()]
 
     version = metadata.get("version") or {}
+    raw_mode = metadata.get("mode")
+    mode_declared = bool(str(raw_mode or "").strip())
+    mode_key = normalize_mode(raw_mode)
+    telemetry = extract_telemetry(metadata, events)
+    if not mode_declared and telemetry:
+        # Actual model telemetry exists but no mode was declared: do not claim
+        # a deterministic run without model calls.
+        mode_key = "unknown"
     return {
         "run_id": str(metadata.get("run_id") or (items and items[0].get("run_id")) or ""),
         "scenario": str(metadata.get("scenario") or ""),
         "title": scenario_title(metadata.get("scenario")),
         "expected": str(metadata.get("expected") or ""),
         "expected_label": expected_label(metadata.get("expected")),
+        "mode": mode_key,
+        "mode_label": MODE_LABELS.get(mode_key, MODE_LABELS["unknown"]),
+        "mode_short": MODE_SHORT.get(mode_key, MODE_SHORT["unknown"]),
+        "mode_declared": bool(str(raw_mode or "").strip()),
+        "mode_raw": str(raw_mode or ""),
+        "telemetry": telemetry,
         "seed": metadata.get("seed"),
         "config": metadata.get("config") or {},
         "version": {
@@ -908,9 +1251,11 @@ def _project(metadata: Mapping[str, Any], events: Iterable[Mapping[str, Any]],
         "notes": str(summary.get("notes") or ""),
         "items": items,
         "stages": stages,
+        "base_participants": base_participants,
+        "base_polls": base_polls,
         "transcript_types": list(TRANSCRIPT_CATEGORIES),
         "participants": recipients,
-        "polls": [_poll_view(poll) for poll in state["polls"].values()],
+        "polls": final_polls,
         "virtual_start": virtual_start,
         "virtual_end": virtual_end,
         "virtual_start_label": _fmt_utc_epoch(virtual_start),
@@ -957,13 +1302,18 @@ def load_view(run_ref: Any, root: Any = None) -> dict[str, Any]:
 
 
 __all__ = [
+    "MODE_LABELS",
+    "MODE_SHORT",
     "available_run_ids",
     "build_model",
     "check_label",
+    "check_label_known",
     "effect_state_label",
     "expected_label",
+    "extract_telemetry",
     "load_run_summary",
     "load_view",
+    "normalize_mode",
     "order_status_label",
     "product_label",
     "role_label",

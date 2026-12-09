@@ -52,10 +52,19 @@ CHECK_VALUE_LABELS = {
     "left": "вышел",
     "approved": "одобрено",
     "rejected": "отклонено",
+    "tie": "ничья",
     "delivered": "доставлено",
     "executed": "исполнено",
     "completed": "подготовлено",
     "authorized_unpaid": "ожидает оплату",
+    "cancelled": "отменено",
+    "failed": "ошибка",
+    "pending": "в ожидании",
+    "self_closed": "закрыто автоматически",
+    "changed_name": "имя изменено",
+    "None": "—",
+    "True": "да",
+    "False": "нет",
 }
 
 
@@ -66,8 +75,43 @@ def _value_label(value: Any) -> str:
         return "нет"
     if value is None:
         return "—"
+    if isinstance(value, (list, tuple)):
+        parts = []
+        for entry in value:
+            try:
+                parts.append(f"вариант {int(entry) + 1}")
+            except (TypeError, ValueError):
+                parts.append(str(entry))
+        if not parts:
+            return "—"
+        if len(parts) == 1:
+            return parts[0]
+        return "варианты " + ", ".join(parts)
+    if isinstance(value, int):
+        if value >= 1_000_000_000:
+            return _fmt_utc_epoch(value)
+        return str(value)
     text = str(value)
-    return CHECK_VALUE_LABELS.get(text, text)
+    if text in CHECK_VALUE_LABELS:
+        return CHECK_VALUE_LABELS[text]
+    if text.isdigit() and int(text) >= 1_000_000_000:
+        return _fmt_utc_epoch(int(text))
+    return text
+
+
+EXECUTION_STATUS_LABELS = {
+    "completed": "завершено",
+    "executed": "исполнено",
+    "failed": "ошибка",
+    "skipped": "пропущено",
+    "pending": "в ожидании",
+    "cancelled": "отменено",
+}
+
+
+def execution_status_label(status: Any) -> str:
+    key = str(status or "").lower()
+    return EXECUTION_STATUS_LABELS.get(key, "состояние шага не указано")
 
 
 def _price_label(price: Any) -> str:
@@ -111,11 +155,6 @@ def _person_chips(person: Mapping[str, Any]) -> list[tuple[str, str]]:
     return chips
 
 
-def _short(text: Any, limit: int = 18) -> str:
-    value = str(text or "")
-    return value if len(value) <= limit else value[: limit - 1] + "…"
-
-
 # -- transcript -------------------------------------------------------------
 def render_item(item: Mapping[str, Any],
                 polls_by_id: Mapping[str, Mapping[str, Any]]) -> str:
@@ -130,14 +169,20 @@ def render_item(item: Mapping[str, Any],
 
     if kind == "message_sent":
         message_id = item.get("message_id")
-        deleted = ('<span class="tag danger">удалено</span>'
-                   if item.get("deleted") else "")
+        deleted_seq = int(item.get("deleted_seq") or 0)
+        deleted = (
+            f'<span class="tag danger" data-role="deleted" '
+            f'data-deleted-seq="{deleted_seq}">удалено</span>'
+            if deleted_seq else "")
         reply = ""
         if item.get("reply_to"):
             reply = (f'<a class="reply" href="#msg-{_safe_id(item["reply_to"])}">'
-                     f'↪ ответ на сообщение #{_esc(item["reply_to"])}</a>')
+                     f'↪ ответ на сообщение</a>')
         return (
-            f'<div class="item msg bot" {base} id="msg-{_safe_id(message_id)}">'
+            f'<div class="item msg bot" {base} '
+            f'id="msg-{_safe_id(message_id)}" '
+            f'data-message-id="{_attr(message_id)}" '
+            f'data-deleted-seq="{deleted_seq}">'
             f'<div class="msg-head"><span class="who">🤖 Бот</span>{head}'
             f'{deleted}</div>{reply}'
             f'<div class="msg-body">{_chat_text(item.get("text"))}</div></div>')
@@ -170,12 +215,11 @@ def render_item(item: Mapping[str, Any],
             f'{_votes(total)}</div></div>')
 
     if kind in ("poll_closed_by_timer", "poll_stopped"):
+        total = int(item.get("total") or 0)
         if kind == "poll_closed_by_timer":
-            text = (f'Голосование закрыто по таймеру · '
-                    f'{int(item.get("total") or 0)} голосов')
+            text = f"Голосование закрыто по таймеру · {_votes(total)}"
         else:
-            text = (f'Голосование закрыто вручную · '
-                    f'{int(item.get("total") or 0)} голосов')
+            text = f"Голосование закрыто вручную · {_votes(total)}"
         return (f'<div class="item system" {base}><span class="sys-text">'
                 f'{text}</span></div>')
 
@@ -210,28 +254,45 @@ def render_item(item: Mapping[str, Any],
 
     if category == "chat":
         chat_kind = item.get("chat_kind")
-        message_id = _esc(item.get("message_id"))
-        labels = {"pin": f"Закреплено сообщение #{message_id}",
-                  "unpin": f"Снято закрепление · сообщение #{message_id}",
-                  "delete": f"Удалено сообщение #{message_id}"}
+        labels = {"pin": "Закреплено сообщение",
+                  "unpin": "Снято закрепление",
+                  "delete": "Удалено сообщение"}
         return (f'<div class="item system" {base}><span class="sys-text">'
                 f'{labels.get(chat_kind, "Изменение в чате")}</span></div>')
 
     if category == "shop":
         if item.get("shop_kind") == "order":
+            buyer = item.get("buyer_label") or ""
+            buyer_phrase = f"покупатель: {_esc(buyer)}" if buyer else "покупатель"
+            free = False
+            try:
+                free = int(item.get("price")) == 0
+            except (TypeError, ValueError):
+                free = False
+            status_value = str(item.get("status") or "").lower()
+            if free and status_value in ("authorized_unpaid", "pending", ""):
+                status_text = "создан"
+            else:
+                status_text = order_status_label(item.get("status"))
             text = (f'Магазин: {_esc(item.get("product_label"))} · '
-                    f'покупатель {_esc(item.get("buyer_label"))} · '
+                    f'{buyer_phrase} · '
                     f'{_price_label(item.get("price"))} · '
-                    f'{_esc(order_status_label(item.get("status")))}')
+                    f'{_esc(status_text)}')
         else:
-            text = (f'Заказ исполнен: {_esc(_short(item.get("order_id")))} · '
-                    f'{_esc(order_status_label(item.get("status")))}')
+            text = ("Магазин: шаг исполнения заказа · "
+                    f'{_esc(execution_status_label(item.get("status")))}')
         return (f'<div class="item system shop" {base}>'
                 f'<span class="sys-text">{text}</span></div>')
 
     if category == "order":
+        status_value = str(item.get("status") or "").lower()
+        if item.get("free_order") and status_value in (
+                "authorized_unpaid", "pending", ""):
+            status_text = "создан"
+        else:
+            status_text = order_status_label(item.get("status"))
         return (f'<div class="item system" {base}><span class="sys-text">'
-                f'Статус заказа: {_esc(order_status_label(item.get("status")))}'
+                f'Статус заказа: {_esc(status_text)}'
                 f'</span></div>')
 
     if category == "vote":
@@ -265,10 +326,16 @@ def render_check_row(item: Mapping[str, Any]) -> str:
     ok = bool(item.get("ok"))
     css = "ok" if ok else "bad"
     mark = "✓" if ok else "✗"
+    raw = ""
+    if item.get("name_raw") and not item.get("name_known", True):
+        raw = ('<details class="tech check-tech"><summary>Технические '
+               'подробности</summary>'
+               f'<code>{_esc(item.get("name_raw"))}</code></details>')
     return (
         f'<li class="check {css}" data-seq="{seq}">'
         f'<div class="check-name"><span class="mark">{mark}</span> '
         f'{_esc(item.get("name"))}</div>'
+        f'{raw}'
         f'<div class="check-detail">Ожидалось: '
         f'<code>{_esc(_value_label(item.get("expected")))}</code> · '
         f'Получено: <code>{_esc(_value_label(item.get("actual")))}</code></div>'
@@ -329,6 +396,44 @@ def render_time(stage: Mapping[str, Any] | None) -> str:
         f'<span class="clock-value muted">{_esc(real)}</span></div></div>')
 
 
+def render_telemetry_entries(entries: Iterable[Mapping[str, Any]]) -> str:
+    rows = list(entries or [])
+    if not rows:
+        return ('<p class="muted">Телеметрия модельных вызовов в журнале '
+                'отсутствует.</p>')
+    items = []
+    for entry in rows:
+        head = entry.get("label") or "Этап семантического прогона"
+        status_key = str(entry.get("status_key") or "")
+        status = entry.get("status") or ""
+        status_html = (f'<span class="tele-status {status_key}">'
+                       f'{_esc(status)}</span>' if status and status_key else "")
+        meta = []
+        if entry.get("model"):
+            meta.append(f'модель: {entry["model"]}')
+        if entry.get("tool"):
+            meta.append(f'инструмент: {entry["tool"]}')
+        if entry.get("usage"):
+            meta.append(f'использование: {entry["usage"]}')
+        summary = entry.get("summary") or ""
+        detail = json.dumps(entry.get("detail") or {}, ensure_ascii=False,
+                            sort_keys=True, default=str)
+        markup = (f'<li class="tele-row"><div class="tele-head">{_esc(head)}'
+                  f'{status_html}</div>')
+        if meta:
+            markup += (f'<div class="tele-meta">'
+                       f'{_esc(" · ".join(meta))}</div>')
+        if summary:
+            markup += f'<div class="tele-meta">{_esc(summary)}</div>'
+        if entry.get("detail"):
+            markup += ('<details class="tech"><summary>Технические '
+                       f'подробности</summary><code>{_esc(detail)}</code>'
+                       '</details>')
+        markup += '</li>'
+        items.append(markup)
+    return f'<ul class="telemetry">{"".join(items)}</ul>'
+
+
 # -- pages ------------------------------------------------------------------
 _STYLE = """
 :root{
@@ -350,6 +455,18 @@ h1{font-size:22px;margin:6px 0 4px;overflow-wrap:anywhere}
 h2{font-size:15px;margin:0 0 10px;color:var(--muted);
   text-transform:uppercase;letter-spacing:.04em}
 .sub{color:var(--muted);margin:0 0 10px;overflow-wrap:anywhere}
+.chat-note{color:var(--muted);font-size:12.5px;margin:-2px 0 10px}
+.check-tech{margin:4px 0;font-size:12px}
+.telemetry{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.tele-row{border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:#fafbfe}
+.tele-head{font-weight:600;font-size:13.5px}
+.tele-meta{font-size:12.5px;color:#465267;margin-top:2px;overflow-wrap:anywhere}
+.tele-status{font-size:11.5px;border-radius:999px;padding:1px 7px;margin-left:6px}
+.tele-status.ok{background:var(--ok-bg);color:var(--ok)}
+.tele-status.bad{background:var(--bad-bg);color:var(--bad)}
+.mode-badge{margin:6px 0 10px;font-size:13px;color:#39465c}
+.mode-badge strong{color:var(--ink)}
+.mode-badge .warn{color:var(--warn)}
 .badges{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;
   border-radius:999px;font-size:12.5px;font-weight:600;border:1px solid transparent}
@@ -496,23 +613,59 @@ _RUN_JS = r"""
     for(const stage of data.stages){
       if(stage.seq <= seq){ found = stage; } else { break; }
     }
-    return found || (data.stages.length ? data.stages[0] : null);
+    return found;
   }
-  function renderState(stage){
+  function stateAt(seq){
+    const participants = new Map();
+    for(const p of (data.base_participants || [])){
+      participants.set(p.user_id, Object.assign({}, p));
+    }
+    const polls = new Map();
+    for(const p of (data.base_polls || [])){ polls.set(p.poll_id, p); }
+    let last = null;
+    for(const stage of data.stages){
+      if(stage.seq > seq){ break; }
+      last = stage;
+      for(const ch of (stage.participants_changed || [])){
+        const prev = participants.get(ch.user_id) || {};
+        participants.set(ch.user_id, Object.assign({}, prev, ch));
+      }
+      for(const ch of (stage.polls_changed || [])){
+        polls.set(ch.poll_id, ch);
+      }
+    }
+    return {
+      participants: Array.from(participants.values()).sort(function(a,b){
+        return (a.user_id || 0) - (b.user_id || 0);
+      }),
+      polls: Array.from(polls.values()),
+      stage: last
+    };
+  }
+  function renderState(state){
+    const participants = state.participants || [];
     participantsBody.textContent = '';
     timeBody.textContent = '';
     pollsBody.textContent = '';
-    if(!stage){
-      participantsBody.appendChild(el('p','muted','Нет данных об участниках.'));
+    if(!state.stage){
       timeBody.appendChild(el('p','muted','Время ещё не зафиксировано.'));
-      pollsBody.appendChild(el('p','muted','Голосований пока нет.'));
-      return;
+    } else {
+      const clock = el('div','clock');
+      const vr = el('div','clock-row');
+      vr.appendChild(el('span','clock-tag sim','виртуальное'));
+      vr.appendChild(el('span','clock-value',state.stage.virtual_time_label || '—'));
+      clock.appendChild(vr);
+      const rr = el('div','clock-row');
+      rr.appendChild(el('span','clock-tag real','реальное'));
+      rr.appendChild(el('span','clock-value muted',state.stage.recorded_at_label || '—'));
+      clock.appendChild(rr);
+      timeBody.appendChild(clock);
     }
-    if(!stage.participants.length){
+    if(!participants.length){
       participantsBody.appendChild(el('p','muted','Нет данных об участниках.'));
     } else {
       const ul = el('ul','people');
-      for(const p of stage.participants){
+      for(const p of participants){
         const li = el('li','person');
         li.dataset.status = p.status || '';
         li.appendChild(el('span','pname',p.label));
@@ -533,21 +686,10 @@ _RUN_JS = r"""
       }
       participantsBody.appendChild(ul);
     }
-    const clock = el('div','clock');
-    const vr = el('div','clock-row');
-    vr.appendChild(el('span','clock-tag sim','виртуальное'));
-    vr.appendChild(el('span','clock-value',stage.virtual_time_label || '—'));
-    clock.appendChild(vr);
-    const rr = el('div','clock-row');
-    rr.appendChild(el('span','clock-tag real','реальное'));
-    rr.appendChild(el('span','clock-value muted',stage.recorded_at_label || '—'));
-    clock.appendChild(rr);
-    timeBody.appendChild(clock);
-
-    if(!stage.polls.length){
+    if(!state.polls.length){
       pollsBody.appendChild(el('p','muted','Голосований пока нет.'));
     } else {
-      for(const poll of stage.polls){
+      for(const poll of state.polls){
         const card = el('div','poll-card');
         card.appendChild(el('div','poll-q',poll.question));
         const ul = el('ul','poll-opts');
@@ -558,16 +700,15 @@ _RUN_JS = r"""
           ul.appendChild(li);
         }
         card.appendChild(ul);
-        const status = (poll.status_label || '') + ' · ' + votes(poll.total);
-        card.appendChild(el('div','poll-foot',status));
+        card.appendChild(el('div','poll-foot',
+          (poll.status_label || '') + ' · ' + votes(poll.total)));
         pollsBody.appendChild(card);
       }
     }
   }
-  function updatePollBubbles(stage){
-    if(!stage){return;}
+  function updatePollBubbles(polls){
     const byId = {};
-    for(const poll of stage.polls){ byId[poll.poll_id] = poll; }
+    for(const poll of (polls || [])){ byId[poll.poll_id] = poll; }
     document.querySelectorAll('.item.poll[data-poll-id]').forEach(function(node){
       const poll = byId[node.dataset.pollId];
       if(!poll){return;}
@@ -589,9 +730,49 @@ _RUN_JS = r"""
         node.classList.toggle('is-hidden', own > seq);
       }
     });
-    const stage = stageAt(seq);
-    renderState(stage);
-    updatePollBubbles(stage);
+    document.querySelectorAll('#transcript .item.msg[data-deleted-seq]').forEach(function(node){
+      const deleted = parseInt(node.getAttribute('data-deleted-seq'),10) || 0;
+      const badge = node.querySelector('[data-role="deleted"]');
+      if(badge){
+        badge.classList.toggle('is-hidden', !(deleted > 0 && deleted <= seq));
+      }
+    });
+    let visibleChecks = 0;
+    let failedChecks = 0;
+    document.querySelectorAll('#checks-body .check[data-seq]').forEach(function(node){
+      const own = parseInt(node.getAttribute('data-seq'),10) || 0;
+      const show = own <= seq;
+      node.classList.toggle('is-hidden', !show);
+      if(show){
+        visibleChecks += 1;
+        if(node.classList.contains('bad')){ failedChecks += 1; }
+      }
+    });
+    const checksPlaceholder = document.getElementById('checks-placeholder');
+    if(checksPlaceholder){
+      checksPlaceholder.classList.toggle('is-hidden', visibleChecks > 0);
+    }
+    const checksCount = document.getElementById('checks-count');
+    if(checksCount){
+      checksCount.textContent = visibleChecks
+        ? ('Проверок: ' + visibleChecks
+           + (failedChecks ? ' · расхождений: ' + failedChecks : ''))
+        : '';
+    }
+    let visibleErrors = 0;
+    document.querySelectorAll('#errors-body li[data-seq]').forEach(function(node){
+      const own = parseInt(node.getAttribute('data-seq'),10) || 0;
+      const show = own <= seq;
+      node.classList.toggle('is-hidden', !show);
+      if(show){ visibleErrors += 1; }
+    });
+    const errorsPlaceholder = document.getElementById('errors-placeholder');
+    if(errorsPlaceholder){
+      errorsPlaceholder.classList.toggle('is-hidden', visibleErrors > 0);
+    }
+    const state = stateAt(seq);
+    renderState(state);
+    updatePollBubbles(state.polls);
     if(range){ range.value = String(seq); }
     if(label){
       label.textContent = 'Шаг ' + seq + ' из ' + (data.last_seq || seq);
@@ -641,17 +822,12 @@ _RUN_JS = r"""
       data.items.push({seq:item.seq, category:item.category, type:item.type});
       if(!node){ continue; }
       if(item.category === 'check'){
-        if(checksBody){
-          const placeholder = checksBody.querySelector('.muted');
-          if(placeholder){ placeholder.remove(); }
-          checksBody.appendChild(node);
-        }
+        if(checksBody){ checksBody.appendChild(node); }
       } else if(item.category === 'error'){
         if(transcript){ transcript.appendChild(node); }
         if(errorsBody){
-          const placeholder = errorsBody.querySelector('.muted');
-          if(placeholder){ placeholder.remove(); }
           const li = document.createElement('li');
+          li.setAttribute('data-seq', String(item.seq));
           const link = document.createElement('a');
           link.href = '#err-' + item.seq;
           link.textContent = 'Ошибка на шаге ' + item.seq;
@@ -660,6 +836,29 @@ _RUN_JS = r"""
         }
       } else if(data.transcript_types.indexOf(item.category) >= 0){
         if(transcript){ transcript.appendChild(node); }
+      }
+    }
+    // A deletion that just arrived must mark the already-rendered message.
+    for(const item of payload.items){
+      if(item.type === 'message_deleted'
+         && item.message_id !== undefined && item.message_id !== null){
+        const msg = transcript
+          ? transcript.querySelector('[data-message-id="' + item.message_id + '"]')
+          : null;
+        if(msg){
+          msg.setAttribute('data-deleted-seq', String(item.seq));
+          let badge = msg.querySelector('[data-role="deleted"]');
+          if(!badge){
+            badge = document.createElement('span');
+            badge.className = 'tag danger';
+            badge.setAttribute('data-role','deleted');
+            badge.setAttribute('data-deleted-seq', String(item.seq));
+            badge.textContent = 'удалено';
+            const head = msg.querySelector('.msg-head');
+            if(head){ head.appendChild(badge); }
+          }
+          badge.classList.remove('is-hidden');
+        }
       }
     }
     if(payload.stages && payload.stages.length){
@@ -717,7 +916,8 @@ def render_index(rows: Iterable[Mapping[str, Any]], viewer_base: str) -> str:
             sub = (f'{started} · участников: {int(row.get("participants") or 0)}'
                    f' · проверки {int(row.get("checks_ok") or 0)}/'
                    f'{int(row.get("checks_total") or 0)}'
-                   f' · виртуально {_esc(row.get("virtual_elapsed_label"))}')
+                   f' · виртуально {_esc(row.get("virtual_elapsed_label"))}'
+                   f' · режим: {_esc(row.get("mode_short") or "неизвестен")}')
             cards.append(
                 f'<li class="run-row"><div class="run-main">'
                 f'<a class="run-title" href="/runs/{_attr(row.get("run_id"))}/">'
@@ -728,6 +928,7 @@ def render_index(rows: Iterable[Mapping[str, Any]], viewer_base: str) -> str:
     return (
         '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<link rel="icon" href="data:,">'
         '<title>Прогоны — виртуальный чат</title>'
         f'<style>{_STYLE}</style></head><body><div class="wrap">'
         '<header class="top"><h1>Виртуальный чат: прогоны</h1>'
@@ -752,18 +953,28 @@ def render_run(model: Mapping[str, Any], viewer_base: str) -> str:
         for item in items
         if item.get("category") in TRANSCRIPT_CATEGORIES)
     if not transcript:
-        transcript = '<p class="empty">События ещё не поступили.</p>'
+        if model.get("completed"):
+            transcript = ('<p class="empty">В этом прогоне нет сообщений.</p>')
+        else:
+            transcript = ('<p class="empty">События ещё не поступили.</p>')
     checks = [item for item in items if item.get("category") == "check"]
     errors = [item for item in items if item.get("category") == "error"]
-    checks_html = ("".join(render_check_row(item) for item in checks)
-                   or '<li class="muted">Проверок пока нет.</li>')
-    if errors:
-        errors_html = "".join(
-            f'<li><a href="#err-{int(item.get("seq") or 0)}">Ошибка на шаге '
-            f'{int(item.get("seq") or 0)}: {_esc(item.get("message"))}</a></li>'
-            for item in errors)
-    else:
-        errors_html = '<li class="muted">Ошибок нет.</li>'
+    checks_rows = "".join(render_check_row(item) for item in checks)
+    checks_placeholder = (
+        '<li class="muted checks-placeholder'
+        + (' is-hidden' if checks else '')
+        + '" id="checks-placeholder">Проверки появятся по ходу прогона.</li>')
+    checks_html = checks_rows + checks_placeholder
+    errors_rows = "".join(
+        f'<li data-seq="{int(item.get("seq") or 0)}">'
+        f'<a href="#err-{int(item.get("seq") or 0)}">Ошибка на шаге '
+        f'{int(item.get("seq") or 0)}: {_esc(item.get("message"))}</a></li>'
+        for item in errors)
+    errors_placeholder = (
+        '<li class="muted errors-placeholder'
+        + (' is-hidden' if errors else '')
+        + '" id="errors-placeholder">Ошибок нет.</li>')
+    errors_html = errors_rows + errors_placeholder
 
     stages = list(model.get("stages") or [])
     last_stage = stages[-1] if stages else None
@@ -783,6 +994,8 @@ def render_run(model: Mapping[str, Any], viewer_base: str) -> str:
         "transcript_types": trans_types,
         "items": [{"seq": item.get("seq"), "category": item.get("category"),
                    "type": item.get("type")} for item in items],
+        "base_participants": model.get("base_participants") or [],
+        "base_polls": model.get("base_polls") or [],
         "stages": stages,
     }
     embedded_json = json.dumps(embedded, ensure_ascii=False).replace(
@@ -799,6 +1012,23 @@ def render_run(model: Mapping[str, Any], viewer_base: str) -> str:
     if expected and str(expected) != expected_human:
         raw_expected_html = (f'<div>Ожидание сценария: '
                              f'<code>{_esc(expected)}</code></div>')
+    mode_key = str(model.get("mode") or "deterministic")
+    mode_label = model.get("mode_label") or ""
+    mode_note = ("" if model.get("mode_declared")
+                 else " · поле режима в журнале отсутствует")
+    mode_html = (f'<p class="mode-badge">Режим прогона: '
+                 f'<strong>{_esc(mode_label)}</strong>{_esc(mode_note)}</p>')
+    telemetry = list(model.get("telemetry") or [])
+    telemetry_section = ""
+    if mode_key in ("semantic", "combined") or telemetry:
+        opened = " open" if telemetry else ""
+        summary = ("Реальные модельные вызовы"
+                   + (f" · {len(telemetry)}" if telemetry else ""))
+        telemetry_section = (
+            '<section class="card"><details class="telemetry-details"'
+            + opened + '>'
+            f'<summary class="telemetry-summary">{_esc(summary)}</summary>'
+            f'{render_telemetry_entries(telemetry)}</details></section>')
     version = model.get("version") or {}
     commit = str(version.get("commit") or "")
     dirty = version.get("dirty")
@@ -808,10 +1038,11 @@ def render_run(model: Mapping[str, Any], viewer_base: str) -> str:
     return (
         '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<link rel="icon" href="data:,">'
         f'<title>{_esc(model.get("title"))} — виртуальный чат</title>'
         f'<style>{_STYLE}</style></head><body><div class="wrap">'
         '<header class="top"><a href="/">← Все прогоны</a>'
-        f'<h1>{_esc(model.get("title"))}</h1>{expected_html}'
+        f'<h1>{_esc(model.get("title"))}</h1>{expected_html}{mode_html}'
         '<div class="badges">'
         '<span class="badge sim">СИМУЛЯЦИЯ · не реальный Telegram</span>'
         f'<span class="badge {verdict_key}" id="verdict-badge">{verdict_text}</span>'
@@ -822,20 +1053,24 @@ def render_run(model: Mapping[str, Any], viewer_base: str) -> str:
         'отдельно от реального и показано разными метками.</div>'
         '<main class="layout"><section class="card chat-card">'
         '<h2>Переписка</h2>'
+        '<p class="chat-note">Ответы бота. Входящие сообщения участников '
+        'пока не записываются в журнал.</p>'
         f'<div class="transcript" id="transcript">{transcript}</div></section>'
         '<aside class="side">'
+        f'{telemetry_section}'
         '<section class="card"><h2>Виртуальное время</h2>'
         f'<div id="time-body">{render_time(last_stage)}</div>'
         f'<p class="muted" style="margin:6px 0 0;font-size:12.5px">'
         f'Длительность прогона: {_esc(model.get("virtual_elapsed_label"))}</p>'
         '</section>'
         '<section class="card"><h2>Участники</h2>'
-        f'<div id="participants-body">{render_participants(last_stage.get("participants") if last_stage else [])}</div>'
+        f'<div id="participants-body">{render_participants(model.get("participants") or [])}</div>'
         '</section>'
         '<section class="card"><h2>Голосования</h2>'
-        f'<div id="polls-body">{render_polls(last_stage.get("polls") if last_stage else [])}</div>'
+        f'<div id="polls-body">{render_polls(model.get("polls") or [])}</div>'
         '</section>'
         '<section class="card"><h2>Проверки</h2>'
+        '<p class="muted" id="checks-count"></p>'
         f'<ul class="checks" id="checks-body">{checks_html}</ul></section>'
         '<section class="card"><h2>Ошибки</h2>'
         f'<ul class="errors-list" id="errors-body">{errors_html}</ul></section>'
@@ -844,6 +1079,8 @@ def render_run(model: Mapping[str, Any], viewer_base: str) -> str:
         f'<div>Идентификатор: <code>{_esc(model.get("run_id"))}</code></div>'
         f'<div>Сценарий: <code>{_esc(model.get("scenario"))}</code></div>'
         f'<div>Сид: <code>{_esc(model.get("seed"))}</code></div>'
+        f'<div>Режим (raw): <code>{_esc(model.get("mode_raw") or model.get("mode"))}</code></div>'
+        f'<div>Записей телеметрии: <code>{len(telemetry)}</code></div>'
         f'<div>Версия кода: <code>{_esc(commit_label)}</code></div>'
         f'<div>Начало (реальное): <code>{_esc(model.get("started_at"))}</code></div>'
         f'<div>Конец (реальное): <code>{_esc(model.get("finished_at"))}</code></div>'
@@ -883,6 +1120,7 @@ def render_events_payload(items: Iterable[Mapping[str, Any]],
             "seq": item.get("seq"),
             "category": item.get("category"),
             "type": item.get("type"),
+            "message_id": item.get("message_id"),
             "html": markup,
         })
     return {

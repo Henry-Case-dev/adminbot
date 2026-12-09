@@ -132,6 +132,10 @@ class ViewerHandler(BaseHTTPRequestHandler):
                         "scope": "local-only"})
             return
 
+        if path == "/favicon.ico":
+            self._send(204, b"", "image/x-icon")
+            return
+
         if path.startswith("/runs/"):
             rest = path[len("/runs/"):]
             if rest.endswith("/events.json"):

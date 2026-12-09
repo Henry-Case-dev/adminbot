@@ -23,9 +23,11 @@ from tools.virtual_sim_viewer.announce import (
     run_url,
 )
 from tools.virtual_sim_viewer.model import (
+    build_model,
     load_view,
     scenario_title,
 )
+from tools.virtual_sim_viewer.render import render_item, render_run
 from tools.virtual_sim_viewer.server import build_server, is_loopback
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -89,7 +91,9 @@ def _representative_events(question: str = "Замутить Цель?") -> list
 
 def _write_run(root: Path, run_id: str, *, scenario: str,
                events: list[dict], question: str = "Замутить Цель?",
-               completed: bool = True) -> Path:
+               completed: bool = True, mode: str | None = None,
+               telemetry: list | None = None,
+               participants: list | None = None) -> Path:
     directory = root / run_id
     directory.mkdir(parents=True, exist_ok=True)
     metadata = {
@@ -97,11 +101,16 @@ def _write_run(root: Path, run_id: str, *, scenario: str,
         "scenario": scenario,
         "expected": "approved" if completed else "",
         "seed": 7,
-        "config": {"participants": _participants(), "chat_size": 3},
+        "config": {"participants": participants or _participants(),
+                   "chat_size": 3},
         "version": {"commit": "abc123def456", "dirty": False,
                     "repo": "C:/virtual/repo"},
         "started_at": "2026-12-09T10:00:00.000+00:00",
     }
+    if mode is not None:
+        metadata["mode"] = mode
+    if telemetry is not None:
+        metadata["telemetry"] = telemetry
     (directory / "run.json").write_text(
         json.dumps(metadata, ensure_ascii=False), encoding="utf-8")
     with (directory / "events.jsonl").open("w", encoding="utf-8") as handle:
@@ -191,6 +200,7 @@ def test_index_lists_runs_with_verdict(tmp_path):
     assert "/runs/vtsim-1/" in body
     assert "Ограничения и состояние участников" in body
     assert "Не пройдено" in body
+    assert "режим:" in body
 
 
 def test_open_specific_run_renders_real_fields(tmp_path):
@@ -206,19 +216,31 @@ def test_open_specific_run_renders_real_fields(tmp_path):
     # poll question, ballot and result
     assert "Замутить Цель на 10 мин?" in body
     assert "Голос: Владелец" in body
-    # bot reply to the poll message
-    assert "ответ на сообщение #1001" in body
+    # bot reply to the poll message (no raw message id in the main feed)
+    assert "ответ на сообщение" in body
+    assert "ответ на сообщение #1001" not in body
     # applied restriction with expiry
     assert "Ограничение: Цель" in body and "мут" in body
-    # shop actions
+    # shop actions: execution step is not confused with order status
     assert "Магазин: Модерация" in body and "бесплатно" in body
-    assert "Заказ исполнен" in body
+    assert "шаг исполнения заказа" in body
+    assert "Заказ исполнен" not in body
+    # checks use human labels; raw ids stay out of the main panel
+    assert "Голосов «За»" in body
+    assert "Состояние участника в чате" in body
+    assert "tally_yes" not in body
+    assert "virtual_target_status" not in body
     # expected-vs-actual checks and verdict
     assert "Ожидалось" in body and "Получено" in body
     assert "Не пройдено" in body
     assert "Ошибка: Telegram недоступен" in body
     # virtual and real clock are distinct
     assert "виртуальное" in body and "реальное" in body
+    # deterministic mode is stated prominently
+    assert "Режим прогона" in body
+    assert "Детерминированный (без вызовов моделей)" in body
+    # incoming participant messages are not fabricated; the section says so
+    assert "Входящие сообщения участников" in body
 
 
 def test_opening_old_run_does_not_show_newer_run(tmp_path):
@@ -398,6 +420,253 @@ def test_elapsed_time_uses_russian_plurals():
     assert _elapsed_label(60) == "1 минута"
     assert _elapsed_label(120) == "2 минуты"
     assert _elapsed_label(300) == "5 минут"
+
+
+# -- review fixes -----------------------------------------------------------
+def test_real_check_vocabulary_uses_human_labels(tmp_path):
+    checks = [
+        ("applied_status", "restricted", "restricted"),
+        ("vote_executed", "executed", "executed"),
+        ("closed_source", "self_closed", "self_closed"),
+        ("username_change_visible", "changed_name", "changed_name"),
+        ("ban_status", "kicked", "kicked"),
+        ("unmute_restored", "member", "member"),
+        ("mystery_check", "x", "y"),
+    ]
+    events = []
+    seq = 1
+    for name, expected, actual in checks:
+        events.append(_ev(seq, "check", name=name, expected=expected,
+                          actual=actual, ok=(expected == actual)))
+        seq += 1
+    events.append(_ev(seq, "verdict", verdict="PASS", checks=len(checks),
+                      failed_checks=[], errors=[], notes=""))
+    _write_run(tmp_path, "vtsim-checks", scenario="virtual-state-members",
+               events=events)
+    with _server(tmp_path) as (_server_obj, base):
+        status, body = _get(base, "/runs/vtsim-checks/")
+    assert status == 200
+    for label in ("Применённый статус", "Голосование исполнено",
+                  "Источник закрытия голосования", "Смена username видна",
+                  "Статус бана", "Мут снят"):
+        assert label in body, label
+    for value in ("ограничен", "закрыто автоматически", "имя изменено",
+                  "заблокирован", "в чате"):
+        assert value in body, value
+    for raw in ("applied_status", "vote_executed", "closed_source",
+                "username_change_visible", "ban_status", "unmute_restored"):
+        assert raw not in body, raw
+    # Unknown checks get a neutral label and only a collapsible raw detail.
+    assert "Проверка сценария" in body
+    assert "mystery_check" in body
+    assert "check-tech" in body
+
+
+def test_step_state_does_not_leak_future_restriction(tmp_path):
+    events = [
+        _ev(1, "message_sent", message_id=1001, text="привет"),
+        _ev(2, "check", name="target_untouched", expected="member",
+            actual="member", ok=True),
+        _ev(3, "restriction_applied", user_id=5005, status="restricted",
+            until_date=1_800_000_900, muted=True, is_member=True),
+        _ev(4, "verdict", verdict="PASS", checks=1, failed_checks=[],
+            errors=[], notes=""),
+    ]
+    _write_run(tmp_path, "vtsim-step", scenario="virtual-state-members",
+               events=events)
+    model = load_view("vtsim-step", root=tmp_path)
+    base = {person["user_id"]: person for person in model["base_participants"]}
+    assert base[5005]["status"] == "member"
+    stage1 = next(stage for stage in model["stages"] if stage["seq"] == 1)
+    stage3 = next(stage for stage in model["stages"] if stage["seq"] == 3)
+    assert not any(person["user_id"] == 5005
+                   for person in stage1["participants_changed"])
+    assert any(person["user_id"] == 5005 and person["status"] == "restricted"
+               for person in stage3["participants_changed"])
+
+
+def test_message_deletion_is_revealed_at_its_step(tmp_path):
+    events = [
+        _ev(1, "message_sent", message_id=1001, text="удалить меня"),
+        _ev(2, "message_deleted", chat_id=-100500, message_id=1001),
+        _ev(3, "check", name="message_deleted_from_state", expected=False,
+            actual=False, ok=True),
+        _ev(4, "verdict", verdict="PASS", checks=1, failed_checks=[],
+            errors=[], notes=""),
+    ]
+    _write_run(tmp_path, "vtsim-del", scenario="virtual-state-members",
+               events=events)
+    model = load_view("vtsim-del", root=tmp_path)
+    message = next(item for item in model["items"]
+                   if item["type"] == "message_sent")
+    assert message["deleted"] is True
+    assert message["deleted_seq"] == 2
+    page = render_run(model, "http://127.0.0.1:8760")
+    assert 'data-deleted-seq="2"' in page
+    assert 'class="check ok" data-seq="3"' in page
+
+
+def test_completed_run_without_messages_is_not_waiting(tmp_path):
+    events = [
+        _ev(1, "check", name="tally_yes", expected=1, actual=1, ok=True),
+        _ev(2, "verdict", verdict="PASS", checks=1, failed_checks=[],
+            errors=[], notes=""),
+    ]
+    _write_run(tmp_path, "vtsim-empty", scenario="virtual-state-members",
+               events=events)
+    with _server(tmp_path) as (_server_obj, base):
+        _status, body = _get(base, "/runs/vtsim-empty/")
+    assert "В этом прогоне нет сообщений" in body
+    assert "События ещё не поступили" not in body
+
+
+def test_shop_order_has_no_ids_or_false_awaiting_payment():
+    metadata = {
+        "run_id": "vtsim-shop", "scenario": "virtual-state-members",
+        "config": {"participants": _participants()},
+        "version": {}, "started_at": "2026-12-09T10:00:00.000+00:00",
+    }
+    events = [
+        _ev(1, "shop_order_created", order_id="fab8a4295f9e4d1c8a0b",
+            product="moderation", buyer=7001, price=0,
+            status="authorized_unpaid", duration_seconds=600),
+        _ev(2, "shop_execution", order_id="fab8a4295f9e4d1c8a0b",
+            status="completed", ref=""),
+        _ev(3, "order_state", order_id="fab8a4295f9e4d1c8a0b",
+            status="authorized_unpaid"),
+    ]
+    summary = {"verdict": "PASS", "checks": 0, "failed_checks": [],
+               "errors": [], "finished_at": "", "notes": ""}
+    model = build_model(metadata, events, {}, summary, True)
+    order = next(item for item in model["items"]
+                 if item["type"] == "shop_order_created")
+    html = render_item(order, {})
+    assert "fab8a4295f9e4d1c8a0b" not in html
+    assert "7001" not in html
+    assert "покупатель" in html
+    assert "Ожидает оплату" not in html
+    assert "бесплатно" in html and "создан" in html
+    # A paid order genuinely awaiting payment keeps that state.
+    paid = dict(order)
+    paid["price"] = 100
+    paid_html = render_item(paid, {})
+    assert "Ожидает оплату" in paid_html
+    execution = next(item for item in model["items"]
+                     if item["type"] == "shop_execution")
+    execution_html = render_item(execution, {})
+    assert "Заказ исполнен" not in execution_html
+    assert "fab8a4295f9e4d1c8a0b" not in execution_html
+    assert "шаг исполнения заказа" in execution_html
+    # A later intermediate order state for the same free order is not shown
+    # as awaiting payment either.
+    state = next(item for item in model["items"]
+                 if item["type"] == "order_state")
+    state_html = render_item(state, {})
+    assert "Ожидает оплату" not in state_html
+    assert "создан" in state_html
+
+
+def test_stage_snapshots_are_thin_for_a_large_room():
+    participants = [{
+        "user_id": 1000 + index, "role": "member",
+        "first_name": f"Участник{index}", "last_name": "",
+        "username": f"user{index}", "nickname": "", "permissions": {},
+        "until_date": 0, "is_bot": False,
+    } for index in range(100)]
+    metadata = {
+        "run_id": "vtsim-big", "scenario": "virtual-state-participants",
+        "config": {"participants": participants}, "version": {},
+        "started_at": "2026-12-09T10:00:00.000+00:00",
+    }
+    events = [_ev(1, "poll_created", poll_id="poll-1", message_id=1001,
+                  question="Вопрос?", options=["За", "Против"],
+                  closes_at=1_800_000_600)]
+    for offset in range(20):
+        events.append(_ev(2 + offset, "ballot", poll_id="poll-1",
+                          user_id=1000 + offset, options=[0],
+                          retracted=False))
+    events.append(_ev(22, "check", name="tally_yes", expected=20,
+                      actual=20, ok=True))
+    events.append(_ev(23, "verdict", verdict="PASS", checks=1,
+                      failed_checks=[], errors=[], notes=""))
+    summary = {"verdict": "PASS", "checks": 1, "failed_checks": [],
+               "errors": [], "finished_at": "", "notes": ""}
+    model = build_model(metadata, events, {"users": participants},
+                        summary, True)
+    assert len(model["base_participants"]) == 100
+    assert all(len(stage.get("participants_changed") or []) <= 1
+               for stage in model["stages"])
+    page = render_run(model, "http://127.0.0.1:8760")
+    assert len(page) < 160_000, len(page)
+
+
+def test_semantic_mode_shows_actual_telemetry_and_hides_secrets(tmp_path):
+    telemetry = [
+        {"stage": "l1", "model": "openai/gpt-test",
+         "summary": "план: ограничить Цель", "status": "ok",
+         "api_key": "sk-secret-value", "prompt": "private prompt"},
+        {"stage": "writer", "model": "openai/gpt-test",
+         "summary": "Готово: Цель ограничена", "status": "ok"},
+        {"stage": "tool", "tool": "restrict_chat_member", "status": "ok",
+         "summary": "применено"},
+    ]
+    _write_run(tmp_path, "vtsim-sem", scenario="virtual-state-members",
+               events=_representative_events(), mode="semantic",
+               telemetry=telemetry)
+    with _server(tmp_path) as (_server_obj, base):
+        _status, body = _get(base, "/runs/vtsim-sem/")
+    assert "Семантический (реальные модели)" in body
+    assert "Реальные модельные вызовы · 3" in body
+    assert "Планировщик L1" in body
+    assert "Писатель (Writer)" in body
+    assert "Инструмент restrict_chat_member" in body
+    assert "Готово: Цель ограничена" in body
+    assert "sk-secret-value" not in body
+    assert "private prompt" not in body
+
+
+def test_semantic_mode_without_telemetry_is_honest(tmp_path):
+    _write_run(tmp_path, "vtsim-sem-empty", scenario="virtual-state-members",
+               events=_representative_events(), mode="semantic",
+               telemetry=[])
+    with _server(tmp_path) as (_server_obj, base):
+        _status, body = _get(base, "/runs/vtsim-sem-empty/")
+    assert "Семантический (реальные модели)" in body
+    assert "Телеметрия модельных вызовов в журнале отсутствует" in body
+    assert "gpt-test" not in body
+
+
+def test_telemetry_without_mode_is_not_claimed_deterministic(tmp_path):
+    _write_run(tmp_path, "vtsim-sem-nomode",
+               scenario="virtual-state-members",
+               events=_representative_events(),
+               telemetry=[{"stage": "writer", "model": "some-model",
+                           "summary": "ответ", "status": "ok"}])
+    with _server(tmp_path) as (_server_obj, base):
+        _status, body = _get(base, "/runs/vtsim-sem-nomode/")
+    assert "Режим не указан однозначно" in body
+    assert "без вызовов моделей" not in body
+    assert "Реальные модельные вызовы" in body
+
+
+def test_deterministic_mode_does_not_claim_semantic(tmp_path):
+    _write_run(tmp_path, "vtsim-det", scenario="virtual-state-members",
+               events=_representative_events(), mode="deterministic")
+    with _server(tmp_path) as (_server_obj, base):
+        _status, body = _get(base, "/runs/vtsim-det/")
+    assert "Детерминированный (без вызовов моделей)" in body
+    assert "Семантический (реальные модели)" not in body
+    assert "Реальные модельные вызовы" not in body
+
+
+def test_favicon_is_204_and_linked(tmp_path):
+    _write_run(tmp_path, "vtsim-icon", scenario="virtual-state-members",
+               events=_representative_events())
+    with _server(tmp_path) as (_server_obj, base):
+        status = _request(base, "GET", "/favicon.ico")
+        _page_status, body = _get(base, "/runs/vtsim-icon/")
+    assert status == 204
+    assert 'rel="icon"' in body
 
 
 # -- announcement hook ------------------------------------------------------
