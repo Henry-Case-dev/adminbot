@@ -313,7 +313,10 @@ async def test_forum_topics_keep_independent_live_windows(tmp_path):
         third = FakeMessage("/shop", bot=stack.bot, message_id=503)
         third.message_thread_id = 11
         await panel_handler.open_shop_panel(third)
-        assert durable.window(CHAT, BUYER, thread_id=11).message_id == 501
+        # Re-opening topic 11 floats a new window there and retires the old
+        # one; topic 22 is untouched.
+        assert durable.window(CHAT, BUYER, thread_id=11).message_id == 503
+        assert (CHAT, 501) in stack.bot.deleted
         assert durable.window(CHAT, BUYER, thread_id=22).message_id == 502
     finally:
         durable.close()

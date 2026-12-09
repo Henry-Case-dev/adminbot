@@ -470,3 +470,20 @@ def make_admin_message():
         msg.bot = AsyncMock()
         return msg
     return _make
+
+
+@pytest.fixture(autouse=True)
+def _reset_shop_window_cursor():
+    """Keep the shop floating-window cursor and owner locks per-test.
+
+    These are process-lifetime runtime state in production; tests that reuse
+    the same chat id must not inherit a previous scenario's high-water mark.
+    """
+    from handlers import shop_panel as _shop_panel
+    _shop_panel._CHAT_LAST_MESSAGE.clear()
+    _shop_panel._OWNER_GATE.clear()
+    try:
+        yield
+    finally:
+        _shop_panel._CHAT_LAST_MESSAGE.clear()
+        _shop_panel._OWNER_GATE.clear()

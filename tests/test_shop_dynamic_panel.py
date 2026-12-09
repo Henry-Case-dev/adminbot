@@ -302,7 +302,7 @@ async def test_buyer_stop_releases_claim_and_card_returns_to_free(
         assert store.live_claims([key], now=int(NOW.timestamp()))
         before = FakeCallback("sp:p:personality", bot=stack.bot)
         await panel_handler.shop_panel_callback(before)
-        assert "Сейчас действует: ты" in before.message.edited[-1][0]
+        assert "Сейчас действует" in before.message.edited[-1][0]
 
         stop = FakeCallback(f"sp:oc:{order.order_id}", bot=stack.bot)
         await panel_handler.shop_panel_callback(stop)

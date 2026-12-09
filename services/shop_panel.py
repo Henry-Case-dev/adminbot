@@ -98,9 +98,8 @@ PRODUCT_UI: dict[ProductKey, tuple[str, str, str, str]] = {
     ProductKey.PERSONALITY: (
         "🧠",
         "Личность",
-        "Временно изменю характер в этой беседе. Когда срок закончится, "
-        "вернусь к обычной личности.",
-        "После выбора срока опишите желаемую личность обычным сообщением.",
+        "Измени мой характер на выбранное время. Без голосования.",
+        "Опишите желаемую личность обычным сообщением.",
     ),
     ProductKey.TASK: (
         "📋",
@@ -119,7 +118,7 @@ PRODUCT_UI: dict[ProductKey, tuple[str, str, str, str]] = {
     ),
     ProductKey.PERSONALITY_VOTE: (
         "🗳",
-        "Решение конфы",
+        "Личность через голосование",
         "Предложи новую личность. Участники беседы решат, принимать ли её.",
         "Опишите предлагаемую личность обычным сообщением.",
     ),
@@ -145,8 +144,8 @@ HOME_LINES: dict[ProductKey, str] = {
     ProductKey.TASK: "📋 <b>Поручение</b> — дать боту задание.",
     ProductKey.MODERATION: "⚖️ <b>Модерация</b> — предложить действие "
                            "в отношении участника.",
-    ProductKey.PERSONALITY_VOTE: "🗳 <b>Решение конфы</b> — коллективно "
-                                 "изменить личность.",
+    ProductKey.PERSONALITY_VOTE: "🗳 <b>Личность через голосование</b> — "
+                                 "коллективно изменить личность.",
     ProductKey.AVATAR: "👤 <b>Аватар</b> — изменить изображение профиля.",
     ProductKey.IMAGE_GENERATION: "🎨 <b>Генерации</b> — купить "
                                  "дополнительные генерации изображений.",
@@ -154,8 +153,7 @@ HOME_LINES: dict[ProductKey, str] = {
 
 PROMPT_UI: dict[ProductKey, str] = {
     ProductKey.PERSONALITY: (
-        "Опишите, каким я должен стать. Одно сообщение — и я покажу условия "
-        "покупки."
+        "Напиши обычным сообщением, каким я должен стать."
     ),
     ProductKey.TASK: (
         "Опишите поручение: что сделать, когда и до какого момента."
@@ -1420,6 +1418,14 @@ def home_view(views: Sequence[ShopProductOffer], *,
               now: datetime | None = None,
               bot_name: str | None = None) -> PanelView:
     by_key = {view.product.key: view for view in views}
+
+    def enabled(key: ProductKey) -> bool:
+        view = by_key.get(key)
+        if view is None:
+            return False
+        effective = getattr(view, "effective", None)
+        return bool(getattr(effective, "enabled", True))
+
     moment = _as_utc(now) or datetime.now(timezone.utc)
     state = live or PanelLive()
     lines = [
@@ -1453,31 +1459,68 @@ def home_view(views: Sequence[ShopProductOffer], *,
             lines.append(f"…и ещё {state.total_recent - len(state.recent)}")
         lines.append("")
 
+    # One «Личность» section with two ways; only enabled ways appear.
+    personality = [key for key in (ProductKey.PERSONALITY,
+                                   ProductKey.PERSONALITY_VOTE)
+                   if enabled(key)]
+    sections: list[tuple[str, str]] = []
+    if len(personality) == 2:
+        sections.append(("🧠 Личность",
+                         f"{PANEL_CALLBACK_PREFIX}:per"))
+    elif len(personality) == 1:
+        key = personality[0]
+        label = ("🧠 Личность" if key is ProductKey.PERSONALITY
+                 else "🗳 Личность через голосование")
+        sections.append((label, f"{PANEL_CALLBACK_PREFIX}:p:{key.value}"))
+    for key, label in (
+            (ProductKey.TASK, "📋 Поручения"),
+            (ProductKey.MODERATION, "⚖️ Модерация"),
+            (ProductKey.AVATAR, "👤 Аватар"),
+            (ProductKey.IMAGE_GENERATION, "🎨 Генерации")):
+        if enabled(key):
+            sections.append((label, f"{PANEL_CALLBACK_PREFIX}:p:{key.value}"))
+
     rows: list[tuple[PanelButton, ...]] = []
-    product_row: list[PanelButton] = []
-    for key in PRODUCT_ORDER:
-        if key not in by_key:
-            continue
-        label = PRODUCT_UI[key][1]
-        product_row.append(PanelButton(
-            f"{PRODUCT_UI[key][0]} {label}",
-            f"{PANEL_CALLBACK_PREFIX}:p:{key.value}"))
-        if len(product_row) == 2:
-            rows.append(tuple(product_row))
-            product_row = []
-    if product_row:
-        rows.append(tuple(product_row))
+    pair: list[PanelButton] = []
+    for label, data in sections:
+        pair.append(PanelButton(label, data))
+        if len(pair) == 2:
+            rows.append(tuple(pair))
+            pair = []
+    if pair:
+        rows.append(tuple(pair))
     rows.append((
         PanelButton("Мои покупки", f"{PANEL_CALLBACK_PREFIX}:mine"),
-        PanelButton("История", f"{PANEL_CALLBACK_PREFIX}:hist"),
+        PanelButton("История услуг", f"{PANEL_CALLBACK_PREFIX}:hist"),
     ))
     rows.append((
-        PanelButton("Активные действия", f"{PANEL_CALLBACK_PREFIX}:active"),
-        PanelButton("Обновить", f"{PANEL_CALLBACK_PREFIX}:home"),
+        PanelButton("Мои активные услуги",
+                    f"{PANEL_CALLBACK_PREFIX}:active"),
+        PanelButton("Закрыть", f"{PANEL_CALLBACK_PREFIX}:close"),
     ))
     if showcase_url:
         rows.append((PanelButton("Открыть витрину ↗", url=showcase_url),))
-    rows.append((PanelButton("Закрыть", f"{PANEL_CALLBACK_PREFIX}:close"),))
+    return PanelView("\n".join(lines), tuple(rows))
+
+
+def personality_choice_view(*, immediate: bool, vote: bool) -> PanelView:
+    """One «Личность» section: two independent ways, no third product."""
+    lines = [
+        "🧠 <b>Личность</b>",
+        "Измени мой характер на выбранное время.",
+    ]
+    rows: list[tuple[PanelButton, ...]] = []
+    if immediate:
+        rows.append((PanelButton(
+            "Изменить сразу",
+            f"{PANEL_CALLBACK_PREFIX}:p:{ProductKey.PERSONALITY.value}"),))
+    if vote:
+        rows.append((PanelButton(
+            "Через голосование",
+            f"{PANEL_CALLBACK_PREFIX}:p:"
+            f"{ProductKey.PERSONALITY_VOTE.value}"),))
+    rows.append((PanelButton("← Назад",
+                             f"{PANEL_CALLBACK_PREFIX}:home"),))
     return PanelView("\n".join(lines), tuple(rows))
 
 
@@ -2754,6 +2797,8 @@ def parse_callback(data: str | None) -> PanelAction | None:
     if len(parts) < 2:
         return None
     kind = parts[1]
+    if kind == "per":
+        return PanelAction("personality") if len(parts) == 2 else None
     if kind in ("home", "close", "mine", "active", "bal"):
         return (PanelAction("balance" if kind == "bal" else kind)
                 if len(parts) == 2 else None)

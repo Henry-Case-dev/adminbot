@@ -349,7 +349,7 @@ class FakeMessage:
 
 class FakeCallback:
     def __init__(self, data, *, user_id=BUYER, chat_id=CHAT, bot=None,
-                 message=None):
+                 message=None, register=True):
         self.data = data
         self.from_user = SimpleNamespace(
             id=int(user_id), username=f"user{user_id}", first_name="User")
@@ -357,6 +357,20 @@ class FakeCallback:
         self.message = message or FakeMessage(
             chat_id=chat_id, bot=bot, message_id=500)
         self.answers = []
+        if register:
+            # Model a real callback: a main-menu button is always clicked on
+            # the participant's current main window.  Session/token buttons
+            # address the checkout card and must not re-register it as main.
+            try:
+                action = panel_handler.panel.parse_callback(data)
+                if action is not None \
+                        and action.kind in panel_handler._MAIN_WINDOW_ACTIONS:
+                    thread_id = panel_handler._thread_id_of(self)
+                    panel_handler._register_main_window(
+                        int(chat_id), int(user_id),
+                        getattr(self.message, "message_id", None), thread_id)
+            except Exception:
+                pass
 
     async def answer(self, text=None, show_alert=False):
         self.answers.append({"text": text, "show_alert": show_alert})
@@ -417,10 +431,12 @@ async def test_home_panel_exact_grid_and_no_showcase_without_mini_app():
     assert "🛒" in text and "Магазин" in text
     assert kwargs.get("parse_mode") == "HTML"
     assert flat_labels(message) == [
-        "🧠 Личность", "📋 Поручение", "⚖️ Модерация", "🗳 Решение конфы",
-        "👤 Аватар", "🎨 Генерации", "Мои покупки", "История",
-        "Активные действия", "Обновить", "Закрыть",
+        "🧠 Личность", "📋 Поручения", "⚖️ Модерация", "👤 Аватар",
+        "🎨 Генерации", "Мои покупки", "История услуг",
+        "Мои активные услуги", "Закрыть",
     ]
+    assert "Обновить" not in flat_labels(message)
+    assert "Решение конфы" not in flat_labels(message)
     assert "Открыть витрину" not in flat_labels(message)
 
 
@@ -442,7 +458,7 @@ async def test_home_panel_output_replaces_legacy_technical_list():
                    "цена не настроена", "исполнитель недоступен",
                    "Купить: /shop buy", "user_id="):
         assert legacy not in text
-    assert "sp:p:personality" in flat_data(message)
+    assert "sp:per" in flat_data(message)
     assert "sp:p:task" in flat_data(message)
     assert "sp:hist" in flat_data(message)
 
@@ -583,7 +599,7 @@ async def test_personality_checkout_collects_description_and_creates_invoice():
     await panel_handler.shop_panel_callback(start)
     assert len(stack.bot.sent) == 1
     prompt = stack.bot.sent[0]
-    assert "Опишите" in prompt["text"]
+    assert "каким я должен стать" in prompt["text"]
     assert prompt["chat_id"] == CHAT
     assert prompt.get("reply_to_message_id") == start.message.message_id
     session = panel_handler._sessions.get(CHAT, BUYER)
@@ -984,13 +1000,16 @@ async def test_session_edit_cancel_and_back_navigation():
     assert session.stage == "awaiting_description"
     assert "Текущее описание" in stack.bot.edited[-1]["text"]
 
-    back = FakeCallback(f"sp:bk:{session.token}", bot=stack.bot)
+    checkout_id = session.session_message_id
+    back = FakeCallback(f"sp:bk:{session.token}", bot=stack.bot,
+                        message=FakeMessage(
+                            message_id=checkout_id, bot=stack.bot))
     await panel_handler.shop_panel_callback(back)
     assert panel_handler._sessions.get(CHAT, BUYER) is None
-    assert stack.bot.deleted
-    panel_edit = stack.bot.edited[-1]
-    assert panel_edit["message_id"] == session.panel_message_id
-    assert "Переписать личность" in panel_edit["text"]
+    # The checkout message is reused as the product card surface (no spam);
+    # the cancelled draft is detached from it.
+    assert back.message.edited
+    assert "Переписать личность" in back.message.edited[-1][0]
 
 
 @pytest.mark.asyncio
@@ -1520,7 +1539,7 @@ async def test_back_and_close_edit_or_delete_without_message_spam():
     assert back.message.answers == []
     close = FakeCallback("sp:close", bot=stack.bot)
     await panel_handler.shop_panel_callback(close)
-    assert close.message.deleted is True
+    assert (CHAT, 500) in stack.bot.deleted
 
 
 @pytest.mark.asyncio
