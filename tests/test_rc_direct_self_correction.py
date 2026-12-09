@@ -619,6 +619,57 @@ class TestWiringAndObservability:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
+# SEM-D-FEEDBACK (live 2.58.338): recheck must see the bot's own deliveries
+# ═══════════════════════════════════════════════════════════════════════════
+
+class TestOwnDeliveredHistoryCoverage:
+    @pytest.mark.asyncio
+    async def test_recheck_sees_own_failed_vote_and_cancelled_order(
+            self, speech_on):
+        """D2: a dispute/recheck must not deny its own visible deliveries.
+
+        The person's window is the only history the readable message table
+        exposes; the bot's own failed-vote and cancelled-order replies live in
+        the durable ledger. The correction frame re-reads that same segment
+        and distinguishes "no active effects" from "no failed votes / no
+        cancelled orders" instead of asserting absence from incomplete data.
+        """
+        db = OwnDB({}, outputs=[
+            {"tg_message_id": 5101,
+             "content_text": "Сейчас всё спокойно: активных эффектов нет",
+             "sent_at": TS + 40, "delivery_status": "delivered"},
+            {"tg_message_id": 5100,
+             "content_text": "Оформление отменено. Звёзды не списаны",
+             "sent_at": TS + 30, "delivery_status": "delivered"},
+            {"tg_message_id": 5099,
+             "content_text": ("Голосование по заявке провалилось: за 0, "
+                              "против 0; эффект не применён"),
+             "sent_at": TS + 20, "delivery_status": "delivered"},
+        ])
+        payload, _ = await _payload(
+            window=[_row(5000, text="ну и как там с эффектами?", ts=TS)],
+            db=db,
+            message=_trigger(
+                "Бот, перепроверь: правда, что провалов и отмен не было?"))
+
+        frame = _frame(payload)
+        assert frame, payload
+        # Both own deliveries are visible to the Writer, not denied.
+        assert "Голосование по заявке провалилось" in frame
+        assert "Оформление отменено. Звёзды не списаны" in frame
+        # The recheck names the own-history source and its coverage.
+        assert "история твоих доставленных ответов" in frame
+        assert "ограниченно" in frame or "полностью" in frame
+        # Active effects and failed/cancelled states are explicitly distinct.
+        assert "Отсутствие активных эффектов не означает отсутствия" in frame
+        attrs = _attrs(frame)
+        assert int(attrs["own_outputs"]) >= 2
+        assert attrs["own_coverage"] in ("limited", "full")
+        # The disputed claim is not duplicated as its own history item.
+        assert frame.count("Сейчас всё спокойно: активных эффектов нет") == 1
+
+
+# ═══════════════════════════════════════════════════════════════════════════
 # §13.30/95: фактический LLM payload полного Direct-хода
 # ═══════════════════════════════════════════════════════════════════════════
 

@@ -624,6 +624,68 @@ async def test_explicit_report_long_blockquote_table_plain_fallback(
     assert all(call.get("parse_mode") is None for call in bot.calls)
 
 
+# ── D1 (live 2.58.338, SEM-FORMATTING-EDGES): long lore plain fallback ─────
+
+def test_thematic_break_is_not_leaked_in_plain_or_html():
+    text = "Итог\n\n---\n\nДальше"
+    for rendered in (tm.render_plain(text),
+                     tm.render_tables_as_plain(text),
+                     tm.render_tables_for_safe_html(text),
+                     tm.render_telegram_html(text)):
+        assert "---" not in rendered
+        assert "Итог" in rendered and "Дальше" in rendered
+
+
+@pytest.mark.asyncio
+async def test_long_lore_answer_renders_without_raw_markdown(monkeypatch):
+    """D1: a >4096-char lore answer with headings/bold/hr/code must not leak
+    literal Markdown. The long fallback is plain (the same block-aware
+    representation as the report branch), so chunking cannot split a tag or
+    entity and the user never sees ``**``/``###``/``---``/backticks."""
+    monkeypatch.setattr(
+        "services.smartmodule_utils.hot.get",
+        lambda key, default=None: (0.0 if key == "limits.summary_chunk_delay"
+                                   else default))
+    head = ("**Итог за неделю**\n\n---\n\n### Раздел\n\n"
+            "Строка с `код` и **акцентом**.\n\n")
+    filler = "\n\n".join(
+        f"Пункт {i}: обычное наблюдение без разметки." for i in range(220))
+    answer = head + filler
+    assert len(answer) > 4096
+
+    bot = _ReportFakeBot()
+    await DirectChatService._send_direct_answer(
+        bot, -100, answer, 42, lore=True)
+
+    assert bot.calls
+    assert all(call.get("parse_mode") is None for call in bot.calls)
+    joined = "".join(call["text"] for call in bot.calls)
+    for marker in ("**", "###", "---", "`"):
+        assert marker not in joined
+    assert "Итог за неделю" in joined and "Раздел" in joined
+    # Plain delivery: no HTML tags/entities and no half-broken entity at a
+    # chunk boundary.
+    for call in bot.calls:
+        payload = call["text"]
+        assert "<b>" not in payload and "</b>" not in payload
+        assert "&lt;" not in payload and "&gt;" not in payload
+        assert "&amp;" not in payload
+
+
+@pytest.mark.asyncio
+async def test_non_lore_markdown_still_uses_html_channel():
+    """The D1 fix is scoped to the long lore fallback: an ordinary non-lore
+    answer keeps the existing structured HTML delivery."""
+    bot = _ReportFakeBot()
+    await DirectChatService._send_direct_answer(
+        bot, -100, "**жирный** и `код`", 42, lore=False)
+
+    assert len(bot.calls) == 1
+    assert bot.calls[0]["parse_mode"] == "HTML"
+    assert "<b>жирный</b>" in bot.calls[0]["text"]
+    assert "<code>код</code>" in bot.calls[0]["text"]
+
+
 # ── §14: метаданные покрытия — материал, не обязательный текст ─────────────
 
 def test_coverage_metadata_is_reference_not_required_report():
