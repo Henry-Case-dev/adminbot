@@ -27,6 +27,7 @@ from tests.test_shop_panel import (
     pending_answer,
     settings_values,
 )
+from tests.test_shop_natural_purchase import make_service_plan
 
 MODERATION_TIERS = [
     {"duration_seconds": 3600, "price_xtr": 50, "label": "1 час"},
@@ -130,6 +131,40 @@ def _mute_json(duration=3600):
                        "duration_seconds": int(duration),
                        "target_ref": "reply",
                        "needs_clarification": False})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stage", [
+    "awaiting_edit_target", "awaiting_edit_duration", "awaiting_edit_action"])
+async def test_ordinary_chat_in_edit_stage_is_not_pre_l1_intercepted(stage):
+    """Owner §40 / acceptance N: an open edit prompt is not a text mode.
+
+    Ordinary chat in a one-field edit stage must reach L1/Writer, not be
+    consumed as an edit and repeat the order question.
+    """
+    stack = _stack()
+    make_intake(stack, payload=_mute_json())
+    from tests.test_shop_panel import FakeMessage
+
+    session = panel_handler._sessions.create(
+        chat_id=CHAT, user_id=BUYER, product_key=ProductKey.MODERATION,
+        duration_seconds=3600, stage=stage, panel_message_id=700)
+    session.session_message_id = 701
+    session.intake_session_id = "intake-regression"
+    edited_before = list(stack.bot.edited)
+
+    ordinary = FakeMessage("расскажи анекдот", bot=stack.bot, message_id=702)
+    assert panel_handler._pending_session_accepts_text(ordinary, session) is False
+    assert await panel_handler._shop_panel_pending_input(ordinary) is False
+    assert session.stage == stage
+    assert list(stack.bot.edited) == edited_before, (
+        "ordinary chat repeated the order question")
+
+    # An explicit reply to the live checkout question is still an answer.
+    answer = FakeMessage("на час", bot=stack.bot, message_id=703,
+                         reply_to_message=__import__("types").SimpleNamespace(
+                             message_id=701))
+    assert panel_handler._pending_session_accepts_text(answer, session) is True
 
 
 @pytest.mark.asyncio
@@ -275,7 +310,7 @@ async def test_edit_action_button_keeps_choice_and_asks_only_missing_fields():
     # participant) and the term; the card asks both genuinely missing fields
     # instead of inventing identity or silently dropping the change.
     asked = stack.bot.edited[-1]["text"].lower()
-    assert "ответьте на его сообщение" in asked
+    assert "ответь на его сообщение" in asked
     assert "на какой срок" in asked
     assert "какое действие" not in asked
 
@@ -287,7 +322,12 @@ async def test_edit_action_button_keeps_choice_and_asks_only_missing_fields():
     assert "На какой срок" in stack.bot.edited[-1]["text"]
 
     edit_duration = FakeMessage("на час", bot=stack.bot)
-    await panel_handler.shop_panel_pending_input(edit_duration)
+    # A non-reply edit text is ambiguous pre-L1: it now reaches the shop only
+    # through the L1 `relation=edit` route, which calls the same editor.
+    assert await panel_handler.execute_service_request(
+        make_service_plan("moderation", description="на час",
+                          duration_seconds=3600, relation="edit"),
+        edit_duration) is True
     assert session.stage == "intake_preview"
     latest = stack.bot.edited[-1]
     assert "ограничить отправку сообщений" in latest["text"]

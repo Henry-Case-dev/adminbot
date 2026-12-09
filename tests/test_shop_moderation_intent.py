@@ -243,11 +243,21 @@ def test_build_intent_never_targets_self_or_bot():
         fallback_seconds=None, max_seconds=7 * 86400,
         proposal_text="кикни меня")
     assert intent is None and reason == "target_self"
-    intent, reason, _ = mi.build_intent(
+    # A reply to a bot's own question is not a target; ask whom instead of
+    # silently moderating the bot.
+    intent, reason, missing = mi.build_intent(
         parsed, reply=mi.ReplyTarget(user_id=42, message_id=1, is_bot=True),
         buyer_user_id=BUYER, fallback_seconds=None, max_seconds=7 * 86400,
         proposal_text="кикни бота")
-    assert intent is None and reason == "target_protected"
+    assert intent is None and "target" in missing
+    # An explicit bot target is a meaningful server prohibition.
+    explicit = mi.ParsedIntent(capability=mi.CAP_KICK,
+                               target_username="permsoc_bot")
+    bot = type("Bot", (), {"id": 42, "username": "PERMsoc_bot"})()
+    intent, reason, _ = mi.build_intent(
+        explicit, reply=None, buyer_user_id=BUYER, fallback_seconds=None,
+        max_seconds=7 * 86400, proposal_text="кикни @PERMsoc_bot", bot=bot)
+    assert intent is None and reason == "target_own_bot"
 
 
 def test_delete_message_uses_reply_message_id():

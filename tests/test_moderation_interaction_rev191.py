@@ -38,6 +38,7 @@ from tests.test_shop_panel import (
     _INTAKE_STORES,
     make_intake,
 )
+from tests.test_shop_natural_purchase import make_service_plan
 
 
 @pytest.fixture(autouse=True)
@@ -189,8 +190,12 @@ async def test_undelivered_edit_propagates_skip_not_silent():
     stack.bot.send_message = unavailable
     message = FakeMessage("на час", bot=stack.bot, message_id=869)
 
-    with pytest.raises(SkipHandler):
-        await panel_handler.shop_panel_pending_input(message)
+    # A non-reply correction reaches the editor through the L1 relation route;
+    # the pre-L1 router no longer consumes arbitrary text.
+    handled = await panel_handler.execute_service_request(
+        make_service_plan("moderation", description="на час",
+                          duration_seconds=3600, relation="edit"), message)
+    assert handled is False
     # The edit parser really ran; the failure is the undelivered panel update.
     assert len(intake._llm.calls) >= 2
     assert panel_handler._sessions.get(CHAT, BUYER) is not None
@@ -280,7 +285,10 @@ async def test_successful_edit_router_path_stays_handled():
                         intake_session_id=created.session_id)
     message = FakeMessage("на час", bot=stack.bot, message_id=869)
 
-    await panel_handler.shop_panel_pending_input(message)
+    assert await panel_handler.execute_service_request(
+        make_service_plan("moderation", description="на час",
+                          duration_seconds=3600, relation="edit"),
+        message) is True
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "intake_preview"
     assert stack.bot.edited, "successful edit must render the same card"

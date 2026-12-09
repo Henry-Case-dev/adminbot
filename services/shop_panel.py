@@ -2211,7 +2211,8 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
     if status == INTAKE_CLARIFICATION:
         preview = outcome.preview or {}
         options = [item for item in (preview.get("duration_options") or ())
-                   if isinstance(item, Mapping) and item.get("seconds")]
+                   if isinstance(item, Mapping)
+                   and (item.get("seconds") or item.get("indefinite"))]
         if options:
             # A "no exact tariff" question must offer the same real, server
             # priced terms as the editable preview, not text-only alternatives.
@@ -2223,15 +2224,17 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
             row: list[PanelButton] = []
             for item in options:
                 seconds = int(item.get("seconds") or 0)
-                if seconds <= 0:
+                is_indefinite = bool(item.get("indefinite"))
+                if seconds <= 0 and not is_indefinite:
                     continue
                 price = str(item.get("price_text") or "")
                 data = f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}"
                 tier_id = str(item.get("tier_id") or "")
                 if tier_id:
                     data += f":{tier_id}"
-                row.append(PanelButton(
-                    f"{duration_label(seconds)} — {price}", data))
+                label = ("бессрочно" if is_indefinite
+                         else duration_label(seconds))
+                row.append(PanelButton(f"{label} — {price}", data))
                 if len(row) == 2:
                     rows.append(tuple(row))
                     row = []
@@ -2304,7 +2307,8 @@ def intake_duration_view(session: PanelSession,
     """Real catalog terms only; each button re-prices on the server."""
     preview = outcome.preview or {}
     options = [item for item in (preview.get("duration_options") or ())
-               if isinstance(item, Mapping) and item.get("seconds")]
+               if isinstance(item, Mapping)
+               and (item.get("seconds") or item.get("indefinite"))]
     text = (outcome.text or "Выберите срок.")
     if options:
         text += "\n\nВыберите новый срок:"
@@ -2312,15 +2316,16 @@ def intake_duration_view(session: PanelSession,
     row: list[PanelButton] = []
     for item in options:
         seconds = int(item.get("seconds") or 0)
-        if seconds <= 0:
+        is_indefinite = bool(item.get("indefinite"))
+        if seconds <= 0 and not is_indefinite:
             continue
         price = str(item.get("price_text") or "")
         data = f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}"
         tier_id = str(item.get("tier_id") or "")
         if tier_id:
             data += f":{tier_id}"
-        row.append(PanelButton(
-            f"{duration_label(seconds)} - {price}", data))
+        label = "бессрочно" if is_indefinite else duration_label(seconds)
+        row.append(PanelButton(f"{label} - {price}", data))
         if len(row) == 2:
             rows.append(tuple(row))
             row = []
@@ -2993,8 +2998,12 @@ def parse_callback(data: str | None) -> PanelAction | None:
             return None
         # No duplicated 90-day product cap: the handler re-validates the real
         # term against the scoped catalog/platform contract. Only the shape is
-        # checked here (positive integer / explicit indefinite via tier id).
-        if seconds <= 0:
+        # checked here.  Zero seconds is a real indefinite term only when a
+        # stable tier id is present (the existing indefinite selection route);
+        # a bare zero is still rejected.
+        if seconds < 0:
+            return None
+        if seconds == 0 and len(parts) != 5:
             return None
         tier_id = None
         if len(parts) == 5:

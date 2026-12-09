@@ -742,27 +742,69 @@ class ParticipantDirectory:
                                  (0.99 if membership.get("verified") else 0.7))),
             actual_username=username_current)
 
+    async def _alias_user_ids(self, chat_id: int, name: str) -> list[int]:
+        """User ids whose confirmed chat alias matches ``name`` (existing map).
+
+        Reuses the per-chat ``AliasResolver`` (global + chat override); it is
+        not a second registry and it never invents an identity.  A name shared
+        by several user ids stays ambiguous and is not resolved here.
+        """
+        try:
+            from services.summary_aliases import build_alias_resolver
+            resolver = await build_alias_resolver(int(chat_id))
+            aliases = dict(resolver.aliases or {})
+        except Exception:      # noqa: BLE001 — no alias layer is not an error
+            logger.info("[identity] alias layer unavailable | chat=%s",
+                        chat_id, exc_info=True)
+            return []
+        target = " ".join(str(name or "").split()).casefold()
+        if not target:
+            return []
+        found: list[int] = []
+        for uid_raw, alias in aliases.items():
+            try:
+                uid = int(uid_raw)
+            except (TypeError, ValueError):
+                continue
+            if " ".join(str(alias or "").split()).casefold() == target:
+                found.append(uid)
+        return sorted(set(found))
+
     async def resolve_display_name(self, value: str, chat_id: int
                                    ) -> ResolutionResult:
         name = _clean(value)
-        if not name or self.db is None:
+        if not name:
             return ResolutionResult(UNKNOWN_USER)
-        finder = getattr(self.db, "find_tg_chat_identities_by_name", None)
-        if not callable(finder):
-            finder = getattr(self.db, "find_tg_chat_members_by_name", None)
-        try:
-            rows = await finder(int(chat_id), name)
-        except Exception:      # noqa: BLE001
-            logger.info("[identity] display-name lookup unavailable | chat=%s",
-                        chat_id, exc_info=True)
-            return ResolutionResult(SOURCE_UNAVAILABLE)
-        if not rows:
-            return ResolutionResult(UNKNOWN_USER)
+        rows: list = []
+        if self.db is not None:
+            finder = getattr(self.db, "find_tg_chat_identities_by_name", None)
+            if not callable(finder):
+                finder = getattr(self.db, "find_tg_chat_members_by_name", None)
+            if callable(finder):
+                try:
+                    rows = await finder(int(chat_id), name)
+                except Exception:      # noqa: BLE001
+                    logger.info("[identity] display-name lookup unavailable | "
+                                "chat=%s", chat_id, exc_info=True)
+                    return ResolutionResult(SOURCE_UNAVAILABLE)
         if len(rows) > 1:
+            # The same surface name belongs to several identities: do not merge
+            # them by text; ask which participant is meant.
             return ResolutionResult(AMBIGUOUS)
-        row = rows[0]
-        uid = int(row.get("user_id") or 0)
-        if uid <= 0:
+        row = rows[0] if rows else None
+        uid = int((row or {}).get("user_id") or 0) or None
+        if uid is None:
+            # A confirmed historical alias/old name tied to exactly one real
+            # user_id is a valid identity key; verify the current identity and
+            # membership by that id instead of requiring the current display
+            # name to still match.  Ambiguous/unconfirmed aliases are refused
+            # above.
+            alias_ids = await self._alias_user_ids(int(chat_id), name)
+            if len(alias_ids) > 1:
+                return ResolutionResult(AMBIGUOUS)
+            if len(alias_ids) == 1:
+                uid = alias_ids[0]
+        if uid is None or uid <= 0:
             return ResolutionResult(UNKNOWN_USER)
         membership = await self._membership_for(int(chat_id), uid)
         if membership is None:
@@ -781,21 +823,85 @@ class ParticipantDirectory:
         live_name = _display_name(
             getattr(live_user, "first_name", ""),
             getattr(live_user, "last_name", ""))
-        if live_name and " ".join(live_name.split()).casefold() != \
-                " ".join(name.split()).casefold():
-            return ResolutionResult(NAME_CHANGED)
+        live_username = _clean(getattr(live_user, "username", ""))
+        # The authoritative id is resolved; a changed current display name is
+        # a historical alias, not a reason to reject the confirmed identity.
+        stored_row = row or {}
         return ResolutionResult(
             RESOLVED,
             match=IdentityMatch(
                 user_id=uid,
-                username=_clean(row.get("username")).lstrip("@"),
-                name=_display_name(row.get("first_name"),
-                                   row.get("last_name")),
-                is_bot=bool(row.get("is_bot")),
-                source="registry", membership_status=status,
-                confidence=float(row.get("confidence") or 0.7)))
+                username=(live_username or
+                          _clean(stored_row.get("username")).lstrip("@")),
+                name=(live_name or
+                      _display_name(stored_row.get("first_name"),
+                                    stored_row.get("last_name")) or name),
+                is_bot=bool(stored_row.get("is_bot")
+                            or getattr(live_user, "is_bot", False)),
+                source=("registry" if row is not None else "alias"),
+                membership_status=status,
+                confidence=float(stored_row.get("confidence") or 0.7)))
 
     # ── diagnostics / manual resync ────────────────────────────────────────
+    async def resolve_user_id(self, value: str, chat_id: int
+                              ) -> ResolutionResult:
+        """Resolve an explicit formal Telegram user id.
+
+        The id must come from the actual user input or authoritative Telegram
+        data, never from a model-invented number, and it is accepted only when
+        the server can prove the user exists and belongs to the chat.  A bare
+        number is not interpreted as an id by this method unless the caller
+        already knows (from the clarification state) that the user supplied a
+        Telegram id; the value is still verified here.
+        """
+        token = str(value or "").strip().lstrip("@")
+        if not token.isdigit():
+            return ResolutionResult(UNKNOWN_USER)
+        uid = int(token)
+        if uid <= 0:
+            return ResolutionResult(UNKNOWN_USER)
+        membership = await self._membership_for(int(chat_id), uid)
+        if membership is None:
+            return ResolutionResult(SOURCE_UNAVAILABLE)
+        if membership.get("error") == NO_RIGHTS:
+            return ResolutionResult(NO_RIGHTS)
+        status = str(membership.get("status") or STATUS_UNKNOWN)
+        is_member = membership.get("is_member")
+        if not membership.get("verified"):
+            # Without a live/verified membership fact the id cannot be proven
+            # applicable to this chat; do not report absence.
+            return ResolutionResult(SOURCE_UNAVAILABLE)
+        if is_member is False or status in (STATUS_LEFT, STATUS_KICKED):
+            return ResolutionResult(NOT_MEMBER)
+        live_user = membership.get("user")
+        if live_user is None:
+            return ResolutionResult(SOURCE_UNAVAILABLE)
+        if bool(getattr(live_user, "is_bot", False)):
+            return ResolutionResult(NOT_A_USER)
+        identity = None
+        if self.db is not None:
+            getter = getattr(self.db, "get_tg_identity", None)
+            if callable(getter):
+                try:
+                    identity = await getter(uid)
+                except Exception:      # noqa: BLE001
+                    identity = None
+        stored = identity or {}
+        return ResolutionResult(
+            RESOLVED,
+            match=IdentityMatch(
+                user_id=uid,
+                username=_clean(
+                    stored.get("username")
+                    or getattr(live_user, "username", "")).lstrip("@"),
+                name=_display_name(
+                    stored.get("first_name")
+                    or getattr(live_user, "first_name", ""),
+                    stored.get("last_name")
+                    or getattr(live_user, "last_name", "")),
+                is_bot=False, source="telegram_id",
+                membership_status=status, confidence=0.99))
+
     async def chat_snapshot(self, chat_id: int) -> dict:
         state = None
         known_count = 0
@@ -950,6 +1056,8 @@ async def resolve_explicit(value: str, kind: str, *, chat_id: int,
         return ResolutionResult(UNKNOWN_USER)
     if str(kind or "").strip().casefold() == "username":
         return await runtime.resolve_username(value, int(chat_id))
+    if str(kind or "").strip().casefold() in ("user_id", "id"):
+        return await runtime.resolve_user_id(value, int(chat_id))
     return await runtime.resolve_display_name(value, int(chat_id))
 
 

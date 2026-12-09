@@ -1865,9 +1865,16 @@ class ShopCatalog:
                 return None, (), PriceState.INVALID, "fixed_price_missing", mode, source
             if price_state is PriceState.INVALID:
                 return None, (), PriceState.INVALID, "invalid_price", mode, source
-            if int(price or 0) <= 0:
-                return None, (), PriceState.INVALID, "zero_fixed_price", mode, source
-            return int(price or 0), (), PriceState.CONFIGURED, None, mode, source
+            value = int(price or 0)
+            if value < 0:
+                # A negative configured price is corrupt, not "free".
+                return None, (), PriceState.INVALID, "invalid_price", mode, source
+            if value == 0:
+                # An explicit saved 0 is a free product, matching the
+                # established 0/NULL commercial rule. Only a truly absent
+                # price in a paid mode stays unavailable.
+                return 0, (), PriceState.CONFIGURED, None, PricingMode.FREE, source
+            return value, (), PriceState.CONFIGURED, None, mode, source
         if (mode is PricingMode.TIERS and action_key
                 and spec.key is ProductKey.MODERATION
                 and _action_duration_policy(action_key) != "tiers"
