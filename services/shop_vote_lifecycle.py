@@ -1311,6 +1311,11 @@ class ShopVoteLifecycle:
             return
         self._store.record_event(vote.vote_id, "rejected", actor="system",
                                  detail=reason)
+        order = _order_of(self._orders, vote.order_id)
+        release = getattr(self._orders.store,
+                          "release_moderation_reservation", None)
+        if order is not None and callable(release):
+            release(order.order_id)
         await self._cleanup_poll(vote)
         owner_mode = (self._decision_mode(vote)
                       == DECISION_OWNER_CONFIRMATION)
@@ -2308,6 +2313,10 @@ class ShopVoteLifecycle:
             if vote.kind == KIND_MODERATION
             else RefundScenario.ACTIVATION_FAILED)
         if vote.kind == KIND_MODERATION:
+            release = getattr(self._orders.store,
+                              "release_moderation_reservation", None)
+            if callable(release):
+                release(order.order_id)
             self._refund(order, scenario=scenario,
                          reason=f"execution_{reason}", attention=attention,
                          reason_override=refund_reason_override)
@@ -2368,6 +2377,11 @@ class ShopVoteLifecycle:
         order = _order_of(self._orders, vote.order_id)
         if order is None:
             return CancelResult(True)
+        if vote.kind == KIND_MODERATION:
+            release = getattr(self._orders.store,
+                              "release_moderation_reservation", None)
+            if callable(release):
+                release(order.order_id)
         if admin:
             # Emergency stop: неизвестный исход → ручная сверка, не
             # автоматический refund за возможно оказанную услугу.

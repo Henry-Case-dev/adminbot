@@ -106,6 +106,8 @@ Candidate: branch tip `feat/moderation-pricing-arch-01` (rebased onto
   (`shop_moderation_pricing_reservations`) created before order/invoice. The
   quote freezes `restriction_revision`; start_purchase refuses a stale
   revision/reservation and the provider reads the reserved future end.
+  Rejection, execution failure and cancellation release the reservation; a
+  successful effect keeps it until the reserved end.
   The existing vote lifecycle now calls `_settle_moderation_commerce` after the
   proven effect (failures are audited, not turned into a second executor).
 - `free_upto` is offered only for mute/ban, where a real remaining restriction
