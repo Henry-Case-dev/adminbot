@@ -247,8 +247,11 @@ def test_l1_owner_contract_byte_intact():
                          cp._DIRECT_L1_RELATION_SCHEMA_NEW, 1)
             + cp._DIRECT_L1_SERVICE_RELATION)
     assert cp.PREV_DIRECT_L1_PLANNER_SC19 == sc19
-    assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
-        sc19 + cp._DIRECT_L1_SELF_MENTION_RELATION)
+    old_active = sc19 + cp._DIRECT_L1_SELF_MENTION_RELATION
+    assert cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01 == old_active
+    assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == old_active.replace(
+        cp._DIRECT_L1_INTENT_UPDATE_PA5,
+        cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1)
     # rev168: the addendum really carries both semantic rules, not only a
     # seal: the bot is an addressee (never the target) and an unrelated
     # ordinary turn is "new", not a continuation of an open checkout.
@@ -383,7 +386,7 @@ def test_labels_and_fingerprint_consistent():
     # LP-12-B (01.12.2026): метка L1 — ревизия SC12 (правило 4 §12.1).
     # LP-REQUEST-KIND-01 (05.12.2026): метка L1 — ревизия категории запроса.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка L1 — пересказ/время/предмет.
-    assert "l1-planner-self-mention-relation" in pr.factory_revision(
+    assert "l1-planner-judgment-01" in pr.factory_revision(
         "direct.base.l1_planner")
     # EVOL v5 §12.2 (04.11.2026): метка L2 — ревизия с секцией возражения.
     assert "l2-writer-service-context-boundary" in pr.factory_revision(

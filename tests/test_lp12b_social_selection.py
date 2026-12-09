@@ -142,11 +142,13 @@ def test_sc12_keeps_five_anchors_once_and_rest_byte_identical():
         + cp._DIRECT_L1_DELIVERY_SHAPE)
     assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
         cp.PREV_DIRECT_L1_PLANNER_SC19
-        + cp._DIRECT_L1_SELF_MENTION_RELATION)
+        + cp._DIRECT_L1_SELF_MENTION_RELATION).replace(
+        cp._DIRECT_L1_INTENT_UPDATE_PA5,
+        cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1)
     assert cp.PREV_DIRECT_L1_PLANNER_SC0.count(
         cp._DIRECT_L1_PLANNER_RULES_P0GM) == 1
     # прочие секции — ровно один раз
-    for section in (cp._DIRECT_L1_INTENT_UPDATE_PA5,
+    for section in (cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01,
                     cp._DIRECT_L1_EXTERNAL_CLAIMS_EVR1,
                     cp._DIRECT_L1_TWO_PHASE_EVR2,
                     cp._DIRECT_L1_DECISION_PROFILE_EVR3,
@@ -174,6 +176,8 @@ def test_prompt_migration_first_step_and_rollback():
         cp.PREV_DIRECT_L1_PLANNER_SC16, cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
     assert pm.PROMPT_MIGRATIONS[key][4] == (
         cp.PREV_DIRECT_L1_PLANNER_SC15, cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
+    assert (cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01,
+            cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) in pm.PROMPT_MIGRATIONS[key]
     assert pm.ROLLBACK_MIGRATIONS[key][0] == (
         cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
         cp.PREV_DIRECT_L1_PLANNER_SC19)

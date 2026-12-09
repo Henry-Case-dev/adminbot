@@ -220,7 +220,7 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # SEM-P0 corrective (07.12.2026): L1/L2 seals changed (SC17 + exact-count
     # Writer) -> set pin recomputed on the merged registry.
     # LP-VOTING-ENGINE-01: inactive shop.vote_policy planner block removed.
-    assert pr.FACTORY_SET_SHA256_12 == "d4410e69287b"
+    assert pr.FACTORY_SET_SHA256_12 == "037d86554be0"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()
