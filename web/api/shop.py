@@ -2580,6 +2580,17 @@ def _row_value(row: Any, key: str, default: Any = None) -> Any:
     return default if value is None else value
 
 
+def _is_internal_admin_restore_grant(row: Any) -> bool:
+    """The restoration duty's dedicated grant is not a user-facing action."""
+    raw = _row_value(row, "scope_json", "{}")
+    try:
+        scope = json.loads(raw) if isinstance(raw, str) else raw
+    except (TypeError, ValueError):
+        return False
+    params = (scope.get("params") if isinstance(scope, Mapping) else None)
+    return isinstance(params, Mapping) and bool(params.get("admin_restore"))
+
+
 async def _directive_actions(chat_id: int | None, db: Any
                              ) -> tuple[list[dict[str, Any]], str]:
     """Long-running logical directives (temporary personality, tasks)."""
@@ -2710,15 +2721,15 @@ async def _admin_actions(chat_id: int | None, *,
         if chat_id is None:
             cur = await conn.execute(
                 "SELECT grant_id, kind, owner_user_id, chat_id, scope_key, "
-                "capabilities, source_kind, order_id, expires_at, issued_at, "
-                "state FROM action_grants WHERE state='active' "
+                "scope_json, capabilities, source_kind, order_id, expires_at, "
+                "issued_at, state FROM action_grants WHERE state='active' "
                 "AND (expires_at IS NULL OR expires_at > ?) "
                 "ORDER BY issued_at DESC LIMIT 50", (effective_now,))
         elif include_global:
             cur = await conn.execute(
                 "SELECT grant_id, kind, owner_user_id, chat_id, scope_key, "
-                "capabilities, source_kind, order_id, expires_at, issued_at, "
-                "state FROM action_grants WHERE state='active' "
+                "scope_json, capabilities, source_kind, order_id, expires_at, "
+                "issued_at, state FROM action_grants WHERE state='active' "
                 "AND (scope_key=? OR scope_key='global') "
                 "AND (expires_at IS NULL OR expires_at > ?) "
                 "ORDER BY issued_at DESC LIMIT 50",
@@ -2726,13 +2737,17 @@ async def _admin_actions(chat_id: int | None, *,
         else:
             cur = await conn.execute(
                 "SELECT grant_id, kind, owner_user_id, chat_id, scope_key, "
-                "capabilities, source_kind, order_id, expires_at, issued_at, "
-                "state FROM action_grants WHERE state='active' "
+                "scope_json, capabilities, source_kind, order_id, expires_at, "
+                "issued_at, state FROM action_grants WHERE state='active' "
                 "AND scope_key=? "
                 "AND (expires_at IS NULL OR expires_at > ?) "
                 "ORDER BY issued_at DESC LIMIT 50",
                 (_scope_key(chat_id), effective_now))
         for row in await cur.fetchall():
+            if _is_internal_admin_restore_grant(row):
+                # The visible restoration duty is the directive below; this
+                # internal authority has no independent owner-facing action.
+                continue
             caps = _row_value(row, "capabilities", "[]")
             try:
                 caps_list = json.loads(caps) if isinstance(caps, str) else list(caps)
@@ -4270,6 +4285,15 @@ async def shop_admin_cancel_directive(
             else 409
         raise HTTPException(status_code=status,
                             detail="Поручение не найдено или уже завершено.")
+    cancelled = getattr(result, "directive", None)
+    targets = (getattr(cancelled, "targets", {})
+               if isinstance(getattr(cancelled, "targets", {}), Mapping) else {})
+    if str(targets.get("kind") or "") == "moderation_admin_restore":
+        # The restoration's dedicated grant is an internal authority, not a
+        # user-facing action.  Cancelling the duty must also retire it.
+        from services import shop_moderation_intent as moderation
+        await moderation.revoke_admin_restore_grant(
+            db, targets, reason="admin_cancel", actor_user_id=int(user.id))
     return {"ok": True, "directive_id": directive_id, "state": "cancelled"}
 
 

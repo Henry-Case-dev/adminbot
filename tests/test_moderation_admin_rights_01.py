@@ -673,6 +673,71 @@ async def test_compat_execution_cannot_demote_without_durable_obligation(stack):
     assert stack.bot.status(TARGET) == "administrator"
 
 
+@pytest.mark.asyncio
+async def test_restoration_survives_paid_grant_revocation(stack):
+    """Refund/cancel/revoke of the purchase must not strand the demoted admin."""
+    stack.bot.seed_admin()
+    paid_grant = await _grant(stack.db, "mute")
+    outcome = await moderation.execute_capability(
+        stack.bot, chat_id=CHAT,
+        intent={"capability": "mute", "target_user_id": TARGET,
+                "duration_seconds": HOUR},
+        until_ts=NOW + HOUR,
+        authority=_authority(paid_grant, capability="mute",
+                             operation="mute-revoked-grant"),
+        db=stack.db, now=NOW)
+    assert outcome.ok, outcome.reason
+    restores = await _restore_directives(stack.db)
+    assert len(restores) == 1
+    restore_grant_id = str(
+        restores[0].targets.get("restore_grant_id") or "")
+    assert restore_grant_id
+    assert restore_grant_id != paid_grant.grant_id
+
+    # The purchase is refunded/cancelled and its shared paid grant is revoked.
+    assert await grants.revoke_grant(
+        stack.db, paid_grant.grant_id, reason="refund") is True
+    stack.bot.set_time(NOW + HOUR + 1)
+    await stack.runner.run_due(now=NOW + HOUR + 2)
+    assert stack.bot.status(TARGET) == "administrator"
+    assert any("Права администратора восстановлены" in text
+               for _chat, text in stack.sender_calls)
+    settled = await grants.get_grant(stack.db, restore_grant_id)
+    assert settled is not None and settled.state == "revoked"
+
+
+@pytest.mark.asyncio
+async def test_owner_cancel_retires_the_dedicated_restore_grant(stack):
+    stack.bot.seed_admin()
+    grant = await _grant(stack.db, "mute")
+    await moderation.execute_capability(
+        stack.bot, chat_id=CHAT,
+        intent={"capability": "mute", "target_user_id": TARGET,
+                "duration_seconds": HOUR},
+        until_ts=NOW + HOUR,
+        authority=_authority(grant, capability="mute",
+                             operation="mute-owner-cancel-grant"),
+        db=stack.db, now=NOW)
+    restores = await _restore_directives(stack.db)
+    assert len(restores) == 1
+    restore_grant_id = str(
+        restores[0].targets.get("restore_grant_id") or "")
+    cancelled = await md.cancel_directive(
+        stack.db, restores[0].directive_id,
+        expected_generation=restores[0].generation,
+        actor_source="admin", reason="admin_cancel")
+    assert cancelled.ok
+    assert await moderation.revoke_admin_restore_grant(
+        stack.db, restores[0].targets, reason="admin_cancel")
+    settled = await grants.get_grant(stack.db, restore_grant_id)
+    assert settled is not None and settled.state == "revoked"
+    promote_count = len([c for c in stack.bot.calls if c[0] == "promote"])
+    stack.bot.set_time(NOW + HOUR + 1)
+    await stack.runner.run_due(now=NOW + HOUR + 2)
+    assert len([c for c in stack.bot.calls if c[0] == "promote"]) \
+        == promote_count
+
+
 # ── per-chat setting / ACL ─────────────────────────────────────────────────
 @pytest.mark.asyncio
 async def test_setting_is_per_chat_and_fails_closed(monkeypatch):

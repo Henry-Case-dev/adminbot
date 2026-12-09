@@ -1885,7 +1885,15 @@ class AdminRemovalPlan:
     required: bool = False
     reason: str = ""
     snapshot: Mapping[str, bool] | None = None
-    restore_directive_id: str = ""
+
+
+@dataclass(frozen=True)
+class AdminRestoreObligation:
+    """Durable restoration duty backed by its own dedicated grant."""
+
+    directive_id: str = ""
+    grant_id: str = ""
+    reason: str = ""
 
 
 async def _read_member(bot, *, chat_id: int, user_id: int):
@@ -1946,32 +1954,32 @@ async def inspect_admin_removal(
         # unaccounted indefinite loss of rights.
         return AdminRemovalPlan(
             required=True, reason="admin_rights_obligation_unavailable")
-    directive_id, reason = await ensure_admin_restore_obligation(
-        db, authority=authority, chat_id=int(chat_id),
-        user_id=int(user_id), capability=capability, snapshot=snapshot,
-        now=int(now))
-    if not directive_id:
-        return AdminRemovalPlan(
-            required=True,
-            reason=reason or "admin_rights_obligation_unavailable")
-    return AdminRemovalPlan(required=True, snapshot=snapshot,
-                            restore_directive_id=directive_id)
+    return AdminRemovalPlan(required=True, snapshot=snapshot)
 
 
 async def ensure_admin_restore_obligation(
     db, *, authority, chat_id: int, user_id: int, capability: str,
     snapshot: Mapping[str, bool], now: int,
-) -> tuple[str, str]:
+) -> AdminRestoreObligation:
     """Create the durable restore obligation in the existing directive store.
 
-    It is a separate obligation (its own ``obligation_id``) so cancelling the
-    restoration can never mark the paid mute/ban effect as reverted.  The
-    existing directive runner is the only executor/scheduler.
+    The restoration duty has its own dedicated, indefinite ``action_grants``
+    authority.  It must not be coupled to the paid order grant: a refund,
+    cancellation, expiry or supersede of the purchase may revoke that paid
+    grant, but it must never leave the demoted administrator without the
+    restoration attempt.  The dedicated grant is revoked only when the
+    restoration duty itself is settled or explicitly cancelled.
+
+    It is also a separate ``obligation_id`` so cancelling the restoration can
+    never mark the paid mute/ban effect as reverted.  The existing directive
+    runner is the only executor/scheduler.
     """
+    from services import action_grants
     from services import managed_directives as directives
 
     if db is None or authority is None:
-        return "", "admin_rights_obligation_unavailable"
+        return AdminRestoreObligation(
+            reason="admin_rights_obligation_unavailable")
     targets = dict(getattr(authority, "target", {}) or {})
     order_id = str(targets.get("order_id") or "") or None
     owner = _positive_int(getattr(authority, "actor_user_id", None))
@@ -1981,7 +1989,37 @@ async def ensure_admin_restore_obligation(
         owner = _positive_int(targets.get("owner_user_id"))
     operation_key = str(getattr(authority, "operation_key", "") or "")
     if owner is None or not operation_key:
-        return "", "admin_rights_obligation_scope_missing"
+        return AdminRestoreObligation(
+            reason="admin_rights_obligation_scope_missing")
+    grant_key = "moderation-admin-restore-grant:%s:%s:%s" % (
+        operation_key, int(user_id), str(capability))
+    try:
+        issued = await action_grants.issue_grant(
+            db, kind=action_grants.KIND_MODERATION,
+            owner_user_id=int(owner), chat_id=int(chat_id),
+            capabilities=("shop_moderation_action",),
+            scope={"params": {
+                "capability": str(capability),
+                "target_user_id": int(user_id),
+                "chat_id": int(chat_id),
+                "admin_restore": True,
+            }},
+            source_kind=action_grants.SOURCE_SYSTEM,
+            idempotency_key=grant_key,
+            ttl_seconds=None,
+            reason="admin_rights_restore",
+            now=int(now))
+    except Exception:      # noqa: BLE001 — no independent authority = no demotion
+        logger.warning("[shop-moderation] admin restore grant issue failed | "
+                       "chat=%s | target=%s", chat_id, user_id,
+                       exc_info=True)
+        return AdminRestoreObligation(
+            reason="admin_rights_obligation_unavailable")
+    if not issued.issued or issued.grant is None:
+        return AdminRestoreObligation(
+            reason=str(issued.reason_code
+                       or "admin_rights_obligation_unavailable"))
+    restore_grant = issued.grant
     idem = "moderation-admin-restore:%s:%s:%s" % (
         operation_key, int(user_id), str(capability))
     restore_targets = {
@@ -1996,7 +2034,10 @@ async def ensure_admin_restore_obligation(
         "order_id": order_id,
         "buyer_user_id": int(owner),
         "basis": str(getattr(authority, "basis", "") or ""),
-        "grant_capability": str(getattr(authority, "capability", "") or ""),
+        "grant_capability": "shop_moderation_action",
+        # This internal grant is the restoration's own non-paid authority.
+        # The paid order grant is never referenced here.
+        "restore_grant_id": str(restore_grant.grant_id),
     }
     try:
         result = await directives.create_directive(
@@ -2007,9 +2048,8 @@ async def ensure_admin_restore_obligation(
             # remains until it is settled or the owner cancels it.
             trigger={"kind": "interval",
                      "every": int(ADMIN_RESTORE_POLL_SECONDS)},
-            grant_id=str(getattr(authority, "grant_id", "") or ""),
-            grant_generation=int(
-                getattr(authority, "grant_generation", 0) or 0),
+            grant_id=str(restore_grant.grant_id),
+            grant_generation=int(restore_grant.generation),
             source_kind=directives.SOURCE_SHOP_ORDER,
             order_id=order_id,
             source_text=("Восстановление прав администратора после "
@@ -2020,20 +2060,51 @@ async def ensure_admin_restore_obligation(
             obligation_id="adminrestore:" + uuid.uuid4().hex,
             indefinite=True,
             now=int(now))
-    except Exception:      # noqa: BLE001 — no durable duty = no demotion
+    except Exception:      # noqa: BLE001 - no durable duty = no demotion
         logger.warning("[shop-moderation] admin restore obligation create "
                        "failed | chat=%s | target=%s", chat_id, user_id,
                        exc_info=True)
-        return "", "admin_rights_obligation_unavailable"
-    if result.ok and result.directive is not None:
-        return str(result.directive.directive_id), ""
-    if str(result.reason_code or "") \
+        result = None
+    if result is not None and result.ok and result.directive is not None:
+        return AdminRestoreObligation(
+            directive_id=str(result.directive.directive_id),
+            grant_id=str(getattr(result.directive, "grant_id", "")
+                         or restore_grant.grant_id))
+    if (result is not None
+            and str(result.reason_code or "")
             == getattr(directives, "REASON_DIRECTIVE_IDEMPOTENCY_CONFLICT",
-                       ""):
-        if result.directive is not None:
-            return str(result.directive.directive_id), ""
-    return "", str(result.reason_code
-                   or "admin_rights_obligation_unavailable")
+                       "")
+            and result.directive is not None):
+        existing_grant = str(getattr(result.directive, "grant_id", "") or "")
+        if existing_grant and existing_grant != restore_grant.grant_id:
+            # The duty already exists under another internal grant; do not
+            # leave this second authority standing.
+            try:
+                await action_grants.revoke_grant(
+                    db, str(restore_grant.grant_id),
+                    reason="admin_restore_duplicate_grant", now=int(now))
+            except Exception:      # noqa: BLE001 — best effort
+                logger.warning(
+                    "[shop-moderation] duplicate restore grant cleanup "
+                    "failed | grant=%s", restore_grant.grant_id,
+                    exc_info=True)
+        return AdminRestoreObligation(
+            directive_id=str(result.directive.directive_id),
+            grant_id=(existing_grant or str(restore_grant.grant_id)))
+    # The dedicated grant never authorized an effect; revoke it so a failed
+    # obligation creation cannot leave a standing internal authority.
+    try:
+        await action_grants.revoke_grant(
+            db, str(restore_grant.grant_id),
+            reason="admin_restore_obligation_not_created", now=int(now))
+    except Exception:      # noqa: BLE001 — best effort cleanup
+        logger.warning("[shop-moderation] admin restore grant cleanup failed "
+                       "| grant=%s", restore_grant.grant_id, exc_info=True)
+    reason = (str(getattr(result, "reason_code", "") or "")
+              if result is not None
+              else "admin_rights_obligation_unavailable")
+    return AdminRestoreObligation(
+        reason=reason or "admin_rights_obligation_unavailable")
 
 
 async def demote_admin_once(bot, *, chat_id: int, user_id: int,
@@ -2147,13 +2218,40 @@ def _restore_message(capability: str, outcome: str) -> str:
             "не удалось.")
 
 
+async def revoke_admin_restore_grant(
+    db, targets: Mapping[str, Any], *, reason: str,
+    actor_user_id: int | None = None, now: int | None = None,
+) -> bool:
+    """Revoke only the restoration duty's own dedicated grant.
+
+    The paid order grant is deliberately never touched: a refund/cancel of the
+    purchase may revoke that grant and must not affect the restoration.
+    """
+    from services import action_grants
+    grant_id = str((targets or {}).get("restore_grant_id") or "")
+    if not grant_id:
+        return False
+    try:
+        return bool(await action_grants.revoke_grant(
+            db, grant_id, reason=reason, actor_user_id=actor_user_id,
+            now=now))
+    except Exception:      # noqa: BLE001 — the duty still remains durable
+        logger.warning("[shop-moderation] admin restore grant revoke failed | "
+                       "grant=%s", grant_id, exc_info=True)
+        return False
+
+
 async def _settle_restore_directive(db, ctx, *, reason: str) -> None:
     from services import managed_directives as directives
     try:
-        await directives.cancel_directive(
+        result = await directives.cancel_directive(
             db, str(getattr(ctx, "directive_id", "") or ""),
             expected_generation=int(getattr(ctx, "directive_generation", 0) or 0),
             actor_source="system", reason=reason)
+        if result.ok:
+            await revoke_admin_restore_grant(
+                db, dict(getattr(ctx, "targets", {}) or {}),
+                reason=reason, now=int(getattr(ctx, "now", 0) or 0) or None)
     except Exception:      # noqa: BLE001 — the run result remains recorded
         logger.warning("[shop-moderation] admin restore directive settle "
                        "failed | directive=%s",
@@ -4084,6 +4182,13 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
             return await _pre_send_failure("moderation_resource_fenced")
 
     if admin_plan.required:
+        obligation = await ensure_admin_restore_obligation(
+            db, authority=ctx, chat_id=int(chat_id), user_id=int(user_id),
+            capability=capability, snapshot=admin_plan.snapshot or {},
+            now=moment)
+        if not obligation.directive_id:
+            return await _pre_send_failure(
+                obligation.reason or "admin_rights_obligation_unavailable")
         removed, remove_reason = await demote_admin_once(
             bot, chat_id=int(chat_id), user_id=int(user_id),
             snapshot=admin_plan.snapshot or {})
@@ -4620,6 +4725,7 @@ def validate_frozen_intent(intent: Mapping[str, Any]) -> IntentDraft:
 __all__ = [
     "ADMIN_DEMOTION_CAPABILITIES", "ADMIN_RESTORE_POLL_SECONDS",
     "AdminRemovalPlan",
+    "AdminRestoreObligation",
     "CAP_BAN", "CAP_DELETE_MESSAGE", "CAP_DELETE_NEW", "CAP_KICK", "CAP_MUTE",
     "CAP_UNMUTE", "CAP_UNBAN", "CAP_WARN",
     "ChatDecisionFacts", "ExecutionOutcome", "IntentDraft", "IntentError",
@@ -4633,6 +4739,7 @@ __all__ = [
     "capability_duration", "count_eligible_voters", "execute_capability",
     "execute_admin_restore_step", "inspect_admin_removal",
     "ensure_admin_restore_obligation", "demote_admin_once",
+    "revoke_admin_restore_grant",
     "schedule_renewal_directive",
     "fetch_chat_owner", "inspect_chat_decision", "parse_edit_intent",
     "parse_intent", "parse_llm_intent", "resolve_target",
