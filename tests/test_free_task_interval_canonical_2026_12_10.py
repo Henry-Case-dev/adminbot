@@ -364,6 +364,79 @@ async def test_explicit_terminal_target_reports_already_cancelled(db):
 
 
 @pytest.mark.asyncio
+async def test_one_live_clarification_uses_terminal_record_not_live_row(db):
+    """The only live obligation is never described as historical/not active.
+
+    Live review of 31530175a: the "last record" fact used the newest free row
+    of ANY state, i.e. the sole live obligation, and the plan block said
+    «активно (историческая запись, не активное поручение)». The fact must come
+    from the newest TERMINAL row (or be absent).
+    """
+    sender = Sender()
+    _setup_free(db, sender)
+    try:
+        old = await free_tasks.submit_plan(
+            _one_off_plan("бэкап"), Message("напомни про бэкап"),
+            chat_id=CHAT, snapshot=_snapshot(), now=NOW)
+        old_id = old[free_tasks.DIRECTIVE_ID]
+        await free_tasks.submit_plan(
+            _cancel_plan(old_id), Message("отмени бэкап", message_id=68),
+            chat_id=CHAT, now=NOW + 1)
+
+        live = await free_tasks.submit_plan(
+            _one_off_plan("цветы"), Message("напомни про цветы",
+                                            message_id=69),
+            chat_id=CHAT, snapshot=_snapshot(), now=NOW + 2)
+        live_id = live[free_tasks.DIRECTIVE_ID]
+
+        plan = _cancel_plan()
+        message = Message("отмени напоминание", message_id=70)
+        result = await free_tasks.submit_plan(
+            plan, message, chat_id=CHAT, now=NOW + 3)
+
+        assert result[free_tasks.REASON] == "needs_clarification"
+        state = result["cancel_state"]
+        assert state["active"] == 1
+        # The last-record fact is the terminal row, never the live obligation.
+        assert state["latest_state"] == md.STATE_CANCELLED
+
+        block = l1.build_l2_plan_block(plan)
+        assert "отменено (историческая запись" in block
+        assert "активно (историческая запись" not in block
+        assert (await md.get_directive(db, live_id)).state == md.STATE_ACTIVE
+    finally:
+        free_tasks.reset()
+
+
+@pytest.mark.asyncio
+async def test_one_live_clarification_without_terminal_history_has_no_claim(
+        db):
+    """With no terminal record the block makes no history claim at all."""
+    sender = Sender()
+    _setup_free(db, sender)
+    try:
+        live = await free_tasks.submit_plan(
+            _one_off_plan("единственное"), Message("напомни"),
+            chat_id=CHAT, snapshot=_snapshot(), now=NOW)
+        live_id = live[free_tasks.DIRECTIVE_ID]
+
+        plan = _cancel_plan()
+        message = Message("отмени", message_id=71)
+        result = await free_tasks.submit_plan(
+            plan, message, chat_id=CHAT, now=NOW + 1)
+
+        state = result["cancel_state"]
+        assert state["active"] == 1
+        assert state["latest_state"] == ""
+        block = l1.build_l2_plan_block(plan)
+        assert "историческая запись" not in block
+        assert "отмена НЕ выполнена" in block
+        assert (await md.get_directive(db, live_id)).state == md.STATE_ACTIVE
+    finally:
+        free_tasks.reset()
+
+
+@pytest.mark.asyncio
 async def test_generic_cancel_never_stops_a_live_paid_order(tmp_path):
     """A bare cancel must not cancel a live paid shop obligation either.
 

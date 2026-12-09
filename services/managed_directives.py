@@ -6496,21 +6496,33 @@ async def _settle_step_effect(
 
 
 async def latest_directive_for_source(db, *, scope_key, owner_user_id,
-                                      source_kind) -> ManagedDirective | None:
+                                      source_kind, states=None
+                                      ) -> ManagedDirective | None:
     """Newest directive of one source for a chat/user, without a page window.
 
     Used for factual state reporting (e.g. the last free task after the live
     queue is empty). A bounded oldest-first list would silently miss the
     newest row in a long-lived chat.
+
+    ``states`` restricts the read to those directive states in the query. It
+    lets a caller ask for the newest *terminal* record without ever returning a
+    row that is still live (the same row would otherwise be reported both as
+    an active obligation and as "the last record").
     """
     conn = _conn_of(db)
     if conn is None:
         return None
-    cursor = await conn.execute(
-        "SELECT * FROM %s WHERE scope_key=? AND owner_user_id=? "
-        "AND source_kind=? ORDER BY created_at DESC, directive_id DESC "
-        "LIMIT 1" % ACTION_DIRECTIVES_TABLE,
-        (str(scope_key), int(owner_user_id), str(source_kind)))
+    sql = ("SELECT * FROM %s WHERE scope_key=? AND owner_user_id=? "
+           "AND source_kind=?" % ACTION_DIRECTIVES_TABLE)
+    params: list[Any] = [str(scope_key), int(owner_user_id), str(source_kind)]
+    if states is not None:
+        values = tuple(str(state) for state in states)
+        if not values:
+            return None
+        sql += " AND state IN (%s)" % ",".join("?" * len(values))
+        params.extend(values)
+    sql += " ORDER BY created_at DESC, directive_id DESC LIMIT 1"
+    cursor = await conn.execute(sql, tuple(params))
     row = await cursor.fetchone()
     return _directive_from_row(row) if row is not None else None
 

@@ -476,7 +476,8 @@ async def _cancel_free_plan(message, plan=None, *, chat_id: int, now: int
             try:
                 latest = await _md.latest_directive_for_source(
                     db, scope_key=scope, owner_user_id=owner,
-                    source_kind=_md.SOURCE_FREE)
+                    source_kind=_md.SOURCE_FREE,
+                    states=tuple(_md.TERMINAL_STATES))
             except Exception:
                 latest = None
             state = {
@@ -520,11 +521,17 @@ async def _cancel_free_plan(message, plan=None, *, chat_id: int, now: int
         # live row destroys an unrelated task. Nothing is cancelled here; the
         # factual state lets the model ask which obligation is meant (or say
         # honestly that the referenced one is already terminal/absent).
+        # The "last record" fact must be the newest TERMINAL free row: the
+        # sole live obligation is not history and must never be described as
+        # "already not active" to the model (it is the very row the user may
+        # mean). ``latest_directive_for_source`` is asked for terminal states
+        # only, so an unrelated live row cannot leak into this fact.
         latest = None
         try:
             latest = await _md.latest_directive_for_source(
                 db, scope_key=scope, owner_user_id=owner,
-                source_kind=_md.SOURCE_FREE)
+                source_kind=_md.SOURCE_FREE,
+                states=tuple(_md.TERMINAL_STATES))
         except Exception:
             latest = None
         state = {
@@ -637,7 +644,9 @@ def _cancel_state_line(state: dict) -> str:
                 "спроси, какое именно отменить, либо честно скажи, что "
                 "подходящего активного поручения нет; не утверждай, что отмена "
                 "выполнена")
-        if latest_state:
+        if latest_state and latest_state not in _md.LIVE_STATES:
+            # Only a terminal row may be called a historical record; a live
+            # state here would contradict the active count above.
             label = _CANCEL_STATE_LABELS.get(latest_state, latest_state)
             head += ("; последнее бесплатное поручение — "
                      f"{label} (историческая запись, не активное поручение)")
