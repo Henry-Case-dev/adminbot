@@ -109,7 +109,7 @@ REASON_EVIDENCE_REQUIRED = "evidence_required_overrides_plan"
 #: requires one runs it as a deterministic first step before the adaptive chain
 #: (other adaptive tools stay available). Scoped to capabilities the L1
 #: plan/runtime explicitly required. No phrase matching, no hardcoded ids.
-DETERMINISTIC_EVIDENCE_CAPS = frozenset({"source_code"})
+DETERMINISTIC_EVIDENCE_CAPS = frozenset({"source_code", "current_state"})
 
 # ── Границы adaptive-цепочки (§18C.7) ───────────────────────────────────────
 # SMART-EXECUTION-RELIABILITY-01 (owner 2026-11-14 §B1/B3): 4 шага / 6000
@@ -825,9 +825,17 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                 # The semantic target uid (when L1 established it) scopes the
                 # actual Telegram check; otherwise the tool returns the
                 # chat-wide active state.
+                #
+                # D2 (live 2.58.340): on a dispute/recheck the read also covers
+                # the terminal history, so a just-closed failed vote / rejected
+                # order is in the first answer, not only in a later turn. The
+                # flag is a trusted per-turn signal (ToolContext), not a model
+                # argument.
                 tool = "get_current_state"
                 if tool in active:
                     state_args: dict = {"scope": "all"}
+                    if bool(getattr(ctx, "recheck_state", False)):
+                        state_args["include_history"] = True
                     target_uid = getattr(plan, "target_user_id", None)
                     if target_uid is not None:
                         try:
@@ -3005,6 +3013,13 @@ async def run_tool_phase(*, plan, router, ctx, query: str, chat_id,
                 consumed = {"read_source_code"}
                 if search_needed:
                     consumed.add("execute_web_search")
+                if any(str(c or "").strip().lower() == "current_state"
+                       for c in pre_caps):
+                    # D2 (live 2.58.340): the recheck's current-state read
+                    # already ran in the deterministic pre-step with its
+                    # terminal history; do not ask the adaptive orchestrator to
+                    # repeat it (same single read, no duplicate call).
+                    consumed.add("get_current_state")
                 remaining = [
                     schema for schema in (tool_schemas or ())
                     if str(((schema or {}).get("function") or {}).get("name")
