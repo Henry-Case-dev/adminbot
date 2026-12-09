@@ -1134,6 +1134,15 @@ def resolve_target(parsed: ParsedIntent, *, reply: ReplyTarget | None,
         needs_user=needs_user, needs_message=needs_message)
     if reason:
         return ReplyTarget(), reason
+    if (explicit is not None and explicit.is_bot and bot is not None
+            and is_bot_target(bot=bot, user_id=explicit.user_id)
+            and not (str(parsed.target_username or "").strip()
+                     or str(parsed.target_mention or "").strip()
+                     or parsed.target_user_id is not None)):
+        # A bare `target_ref="reply"` to the bot's own message is the answer
+        # being replied to, not an explicit request to moderate the bot.  Only
+        # a model-named own identity is the meaningful ``target_own_bot``.
+        explicit, reason = None, ""
     if explicit is not None:
         target = explicit
     elif reply is not None and not reply.is_bot:

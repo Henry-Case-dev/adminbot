@@ -1163,14 +1163,15 @@ def _pending_session_accepts_text(message, session: panel.PanelSession) -> bool:
     if _is_reply_to_session(message, session):
         return True
     if session.stage in _EDIT_STAGES:
-        # An explicit target edit accepts a reply to the intended participant
-        # as well as typed text.  Other field edits take a plain correction;
-        # a reply to a participant there is a different conversation.
-        if _EDIT_STAGES.get(session.stage) == "target":
+        # A reply to the intended participant while editing the target is an
+        # unambiguous identity answer.  Any other non-reply text is ambiguous
+        # (it may be an ordinary chat turn or a new request), so it must go
+        # through L1: the structured `relation=edit` plan routes it back to the
+        # existing edit handler, while ordinary chat reaches the Writer.
+        if (_EDIT_STAGES.get(session.stage) == "target"
+                and _reply_to_participant(message)):
             return True
-        if _reply_to_participant(message):
-            return _session_expects_target(session)
-        return True
+        return False
     if session.stage == "awaiting_image":
         return bool(_extract_image_file_id(message))
     if _reply_to_participant(message):
@@ -1270,6 +1271,20 @@ async def execute_service_request(plan, message) -> bool:
         await _reply(message, "Такой срок слишком велик. Назовите реальный срок.")
         return True
     previous = _sessions.get(chat_id, user_id)
+    if (relation == INTAKE_RELATION_EDIT and previous is not None
+            and previous.product_key is product
+            and previous.stage in _EDIT_STAGES
+            and previous.intake_session_id):
+        # L1 explicitly classified this turn as a correction of the open
+        # checkout's chosen field.  Route it to the existing one-field editor;
+        # ordinary chat (no `relation=edit`) never reaches this branch and is
+        # answered by the Writer without touching the draft.
+        # The L1 plan signals the relation; the edit parser must see the user's
+        # actual wording, not a model paraphrase of it.
+        text = body or description.strip()
+        if not text:
+            return True
+        return bool(await _handle_intake_edit_text(message, previous, text))
     relation_continues = relation in (INTAKE_RELATION_CONTINUE,
                                       INTAKE_RELATION_EDIT)
     continued = (_continuable_session(previous, product)
