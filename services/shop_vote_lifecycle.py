@@ -3408,7 +3408,11 @@ class ShopVoteLifecycle:
         if existing is None:
             existing = intent.get("existing_remaining_seconds")
         schedule = effect.get("schedule") or intent.get("schedule")
-        final_term = projected if projected is not None else duration
+        # Execution facts are authoritative for an applied effect; the frozen
+        # quote/intent confirms the term for a vote that never applied.  The
+        # original request is historical material and never overrides this.
+        final_term = duration if duration is not None else projected
+        original_request = str(fresh.proposal_text or "").strip()
         target_name = moderation.sanitize_target_label(
             intent.get("target_username") or target.get("username"))
         target_label = moderation.sanitize_target_label(
@@ -3452,6 +3456,19 @@ class ShopVoteLifecycle:
         if capability == "ban" and indefinite:
             action_key = "permanent_ban"
         action_label = MODERATION_ACTION_TITLES.get(action_key or "", "")
+        if fresh.kind == KIND_MODERATION:
+            term_phrase = ""
+            if term_kind == "indefinite":
+                term_phrase = "бессрочно"
+            elif final_term or duration:
+                term_phrase = _human_seconds(final_term or duration)
+            confirmed_goal = (
+                f"{action_label or capability or 'модерационное действие'}: "
+                f"{target_identity or 'цель не указана'}")
+            if term_phrase:
+                confirmed_goal += f", срок: {term_phrase}"
+        else:
+            confirmed_goal = original_request
         price = 0
         if order is not None and order.quote is not None:
             try:
@@ -3463,7 +3480,8 @@ class ShopVoteLifecycle:
             "kind": fresh.kind,
             "vote_state": fresh.state,
             "decision_mode": decision_mode,
-            "goal": str(fresh.proposal_text or "").strip(),
+            "goal": confirmed_goal,
+            "original_request": original_request,
             "action": str(fresh.question or "").strip(),
             "action_label": action_label,
             "target": target_label or target_name,
@@ -3709,7 +3727,9 @@ class ShopVoteLifecycle:
             "явно назови цель, действие, срок и окончание (или бессрочность), "
             "итог голосования и состояние эффекта. Ключевые факты выдели "
             "жирным Markdown-разметкой (**...**), без HTML-тегов, чтобы они "
-            "были заметны. Не меняй числа голосов, "
+            "были заметны. Исходная просьба в истории может содержать другой "
+            "срок или формулировку: подтверждённые действие, цель и срок — "
+            "только в этом блоке фактов. Не меняй числа голосов, "
             "срок, факт применения эффекта и состояние оплаты. Инициатор, "
             "покупатель и цель действия — разные роли: не переставляй их и не "
             "благодари цель за чужую инициативу. Причину предложения не "
