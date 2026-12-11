@@ -1199,6 +1199,7 @@ function p0Ctx(extra) {
     shopCheckoutBusy: '',
     shopCatalog: { checkout: { state: 'open', paid: true, free: true } },
     shopTierOptions: methods.shopTierOptions,
+    shopCheckoutTierOptions: methods.shopCheckoutTierOptions,
     shopTiers: methods.shopTiers,
     shopSelectedTier: methods.shopSelectedTier,
     shopTierIsSelected: methods.shopTierIsSelected,
@@ -2029,11 +2030,111 @@ const pConflictAndInherit = (async function conflictAndInherit() {
     'explicit owner resolution clears the conflict');
 })();
 
+// ── 16. MODERATION-UI-POLISH-01: no doubled «Бессрочно», no price on a
+//        disabled tariff in checkout (storefront parity). ────────────────
+const pModerationUiPolish = (async function moderationUiPolish() {
+  // An indefinite tier already named "Бессрочно" shows the term once.
+  const rows = methods.shopTiers.call({}, {
+    key: 'moderation', pricing_mode: 'tiers', has_tiers: true,
+    tiers: [
+      { id: 'forever', name: 'Бессрочно', indefinite: true,
+        duration_seconds: null, price_xtr: 5000 },
+      { id: 'ci', name: 'БЕССРОЧНО', indefinite: true,
+        duration_seconds: null, price_xtr: 1 },
+      { id: 'finite', name: 'Бессрочно', duration_seconds: 3600,
+        price_xtr: 10 },
+      { id: 'other', name: 'Навсегда', indefinite: true,
+        duration_seconds: null, price_xtr: 20 },
+    ],
+  });
+  const byId = {};
+  rows.forEach(function (row) { byId[row.id] = row; });
+  assert.strictEqual(byId.forever.durationLabel, '',
+    'имя «Бессрочно» не дублирует бессрочный срок');
+  assert.strictEqual(byId.forever.priceLabel, '5000 ★');
+  assert.strictEqual(byId.ci.durationLabel, '',
+    'дубль убирается без учёта регистра');
+  assert.strictEqual(byId.finite.durationLabel, '1 ч.',
+    'явный конечный срок по-прежнему показывается');
+  assert.strictEqual(byId.other.durationLabel, 'Бессрочно',
+    'другое имя сохраняет подпись срока');
+  assert.strictEqual(methods.shopTierRowLabel.call(
+    { shopTierPriceLabel: methods.shopTierPriceLabel }, byId.forever),
+    'Бессрочно · 5000 ★', 'строка тарифа не дублирует срок');
+
+  // Checkout offers only selectable tiers, exactly like the storefront.
+  const product = {
+    key: 'moderation', pricing_mode: 'tiers', has_tiers: true,
+    default_duration_seconds: 2592000,
+    tiers: [
+      { id: 'on', name: '30 дней', duration_seconds: 2592000, price_xtr: 100 },
+      { id: 'off', name: 'Бессрочно', indefinite: true,
+        duration_seconds: null, price_xtr: 700, enabled: false },
+    ],
+  };
+  assert.deepStrictEqual(
+    methods.shopCheckoutTierOptions.call({}, product).map(function (t) {
+      return t.id;
+    }),
+    ['on'], 'выключенный тариф не предлагается в checkout');
+  assert.deepStrictEqual(
+    methods.shopStorefrontTiers.call({}, product).map(function (t) {
+      return t.id;
+    }),
+    ['on'], 'витрина и checkout используют один критерий');
+
+  const ctx = p0Ctx({ shopCheckoutProduct: product });
+  ctx.shopCheckoutTier = methods.shopSelectedTier.call(ctx, product);
+  assert.strictEqual(ctx.shopCheckoutTier.id, 'on',
+    'автовыбор пропускает выключенный тариф');
+
+  // Even a stale saved id/default pointing at the disabled row is ignored.
+  const stale = p0Ctx({ shopCheckoutProduct: product,
+                        shopSelected: { moderation: 'off' } });
+  stale.shopCheckoutTier = methods.shopSelectedTier.call(stale, product);
+  assert.strictEqual(stale.shopCheckoutTier.id, 'on',
+    'сохранённый выключенный тариф не восстанавливается');
+  const staleDefault = p0Ctx({
+    shopCheckoutProduct: Object.assign({}, product,
+      { default_duration_seconds: null }),
+    shopSelected: { moderation: null },
+  });
+  staleDefault.shopCheckoutTier = methods.shopSelectedTier.call(
+    staleDefault, staleDefault.shopCheckoutProduct);
+  assert.strictEqual(staleDefault.shopCheckoutTier.id, 'on',
+    'fallback не выбирает disabled-тариф');
+
+  // A product whose only tier is disabled has no offered tier at all.
+  const allOff = {
+    key: 'moderation', pricing_mode: 'tiers', has_tiers: true,
+    tiers: [{ id: 'off', name: 'Бессрочно', indefinite: true,
+      duration_seconds: null, price_xtr: 700, selectable: false }],
+  };
+  assert.strictEqual(
+    methods.shopCheckoutTierOptions.call({}, allOff).length, 0);
+  const offCtx = p0Ctx({ shopCheckoutProduct: allOff });
+  offCtx.shopCheckoutTier = methods.shopSelectedTier.call(offCtx, allOff);
+  assert.strictEqual(offCtx.shopCheckoutTier, null,
+    'без доступных тарифов ничего не выбрано и не показана цена');
+
+  // The template must not reintroduce the disabled row or an empty
+  // "Срок" line for the already-named indefinite tariff.
+  const shopHtml = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
+    'index.html'), 'utf8');
+  assert.ok(shopHtml.indexOf('shopCheckoutTierOptions(shopCheckoutProduct)') >= 0,
+    'checkout рендерит только доступные тарифы');
+  assert.ok(shopHtml.indexOf('v-if="t.durationLabel"') >= 0,
+    'пустая подпись срока не рендерится');
+  assert.ok(shopHtml.indexOf(
+    'v-if="shopCheckoutTier && shopCheckoutTier.durationLabel"') >= 0,
+    'пустая строка «Срок» в сводке не рендерится');
+})();
+
 Promise.all([
   pEpochRace, pSaveRecovery, p422SaveKeepsDraft, pSaveOnSwitch, pApiTimeout,
   pTimers, pB3LeaveErrors, pR1LeaveRace, pP0CheckoutCas,
   pLiveFiniteGate, pFixedActionPricing, pFixedActionScope,
-  pConflictAndInherit,
+  pConflictAndInherit, pModerationUiPolish,
 ]).then(function () {
   console.log('SHOP-CHAT-CONFIG-WEB-OK');
 }).catch(function (err) {

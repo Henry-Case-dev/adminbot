@@ -17199,7 +17199,7 @@
                                 class="shop-card__tier"
                                 :data-shop-card-tier="t.id">
                             <span class="shop-card__tier-name">{{ t.name }}</span>
-                            <span class="shop-card__tier-duration">{{ t.durationLabel }}</span>
+                            <span v-if="t.durationLabel" class="shop-card__tier-duration">{{ t.durationLabel }}</span>
                             <span class="shop-card__tier-price">{{ t.priceLabel }}</span>
                           </span>
                         </span>
@@ -18328,21 +18328,19 @@
                       {{ shopCheckoutBlockedReason() }}
                     </div>
 
-                    <div v-if="shopTierOptions(shopCheckoutProduct).length"
+                    <div v-if="shopCheckoutTierOptions(shopCheckoutProduct).length"
                          class="shop-field">
                       <div class="shop-field__label">Тариф</div>
                       <div class="shop-tier-grid" data-shop-tiers>
-                        <button v-for="t in shopTierOptions(shopCheckoutProduct)"
+                        <button v-for="t in shopCheckoutTierOptions(shopCheckoutProduct)"
                                 :key="'shop-ct-' + t.id"
                                 type="button" class="shop-tier"
-                                :class="{ 'is-active': shopTierIsSelected(shopCheckoutProduct, t),
-                                          'is-disabled': !t.selectable }"
+                                :class="{ 'is-active': shopTierIsSelected(shopCheckoutProduct, t) }"
                                 :aria-pressed="shopTierIsSelected(shopCheckoutProduct, t)"
-                                :disabled="!t.selectable"
                                 :data-shop-tier="t.id"
                                 @click="shopSelectTier(shopCheckoutProduct, t)">
                           <span class="shop-tier__name">{{ t.name }}</span>
-                          <span class="shop-tier__duration">{{ t.durationLabel }}</span>
+                          <span v-if="t.durationLabel" class="shop-tier__duration">{{ t.durationLabel }}</span>
                           <strong class="shop-tier__price">{{ t.priceLabel }}</strong>
                         </button>
                       </div>
@@ -18450,7 +18448,8 @@
                       <div v-if="shopCheckoutTier" data-shop-summary-tier-name>
                         <span>Тариф</span><strong>{{ shopCheckoutTier.name }}</strong>
                       </div>
-                      <div v-if="shopCheckoutTier" data-shop-summary-tier-duration>
+                      <div v-if="shopCheckoutTier && shopCheckoutTier.durationLabel"
+                           data-shop-summary-tier-duration>
                         <span>Срок</span><strong>{{ shopCheckoutTier.durationLabel }}</strong>
                       </div>
                       <div v-if="shopCheckoutTier" data-shop-summary-tier-price>

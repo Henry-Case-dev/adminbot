@@ -6946,6 +6946,21 @@
     return name || 'Без названия';
   }
 
+  // Same rule as the admin preview: a tariff already named "Бессрочно" shows
+  // its term once. The duration column is empty when the term is absent or
+  // indefinite; an explicit finite term still wins over a misleading name.
+  function shopTierDisplayDurationText(tier) {
+    var label = shopTierDurationText(tier);
+    if (!label) return label;
+    var name = shopTierNameText(tier).trim().toLowerCase();
+    if (name !== 'бессрочно') return label;
+    var raw = tier && tier.duration_seconds;
+    var noTerm = !tier || tier.indefinite === true
+      || raw === '' || raw == null
+      || !isFinite(Number(raw)) || Number(raw) <= 0;
+    return noTerm ? '' : label;
+  }
+
   function shopTierPriceText(tier, free, inherit) {
     if (inherit) return 'Наследует';
     if (free) return 'Бесплатно';
@@ -6989,7 +7004,7 @@
       nameLabel: shopTierNameText(raw),
       description: raw.description != null ? String(raw.description) : '',
       duration_seconds: raw.duration_seconds,
-      durationLabel: shopTierDurationText(raw),
+      durationLabel: shopTierDisplayDurationText(raw),
       indefinite: raw.indefinite === true,
       price_xtr: raw.price_xtr,
       effective_price_xtr: raw.effective_price_xtr,
@@ -7002,7 +7017,10 @@
       order: raw.order,
       label: raw.label,
       priceLabel: shopTierPriceText(raw, free, false),
-      selectable: enabled && available,
+      // One availability criterion for the storefront, checkout and admin
+      // preview: a locally disabled or server-unselectable tier is never
+      // offered, even if it still carries a price.
+      selectable: enabled && available && raw.selectable !== false,
       _index: index,
     };
   }
@@ -7172,6 +7190,14 @@
       return a._index - b._index;
     });
     return views;
+  }
+
+  // One availability criterion shared by the storefront card and checkout: a
+  // locally disabled or server-unselectable tier is not offered anywhere.
+  function shopSelectableTierViews(product) {
+    return shopTiersOf(product).filter(function (tier) {
+      return tier.selectable === true;
+    });
   }
 
   // Product-level availability: one state for the whole product, never a
@@ -37567,18 +37593,22 @@
       shopStorefrontTiers: function (product) {
         // A disabled tariff is visible in the admin editor but not offered on
         // the public storefront card.
-        return shopTiersOf(product).filter(function (tier) {
-          return tier.selectable === true;
-        });
+        return shopSelectableTierViews(product);
       },
       shopTierOptions: function (product) {
         return shopTiersOf(product);
+      },
+      // Checkout offers exactly the tariffs a buyer can select, matching the
+      // storefront. A disabled/unselectable row never appears with a live
+      // price, so "enabled/selectable" stays one shared criterion.
+      shopCheckoutTierOptions: function (product) {
+        return shopSelectableTierViews(product);
       },
       shopTierNameLabel: function (tier) {
         return shopTierNameText(tier);
       },
       shopTierDurationLabel: function (tier) {
-        return shopTierDurationText(tier);
+        return shopTierDisplayDurationText(tier);
       },
       shopTierPriceLabel: function (tier) {
         if (!tier) return 'Цена не указана';
@@ -37587,9 +37617,9 @@
       },
       shopTierRowLabel: function (tier) {
         if (!tier) return '';
-        return shopTierNameText(tier) + ' · '
-          + shopTierDurationText(tier) + ' · '
-          + this.shopTierPriceLabel(tier);
+        var duration = shopTierDisplayDurationText(tier);
+        return shopTierNameText(tier) + (duration ? ' · ' + duration : '')
+          + ' · ' + this.shopTierPriceLabel(tier);
       },
       shopTierIsSelected: function (product, tier) {
         var selected = this.shopSelectedTier(product);
@@ -37601,28 +37631,37 @@
       shopSelectedTier: function (product) {
         var tiers = this.shopTierOptions(product);
         if (!tiers.length) return null;
+        // Disabled/unselectable tiers are not offered for purchase, so they
+        // are never auto-selected or restored into checkout. If every tier is
+        // disabled, no tier is chosen and the server-side availability still
+        // decides whether the product can be bought.
+        function pickable(tier) { return tier.selectable === true; }
         var selected = this.shopSelected ? this.shopSelected[product.key] : null;
         var i;
         if (selected != null) {
           for (i = 0; i < tiers.length; i++) {
-            if (String(tiers[i].id) === String(selected)) return tiers[i];
+            if (pickable(tiers[i]) && String(tiers[i].id) === String(selected)) {
+              return tiers[i];
+            }
           }
           for (i = 0; i < tiers.length; i++) {
-            if (Number(tiers[i].duration_seconds) === Number(selected)) {
+            if (pickable(tiers[i])
+                && Number(tiers[i].duration_seconds) === Number(selected)) {
               return tiers[i];
             }
           }
         }
         var wanted = product.default_tier_duration;
         for (i = 0; i < tiers.length; i++) {
-          if (Number(tiers[i].duration_seconds) === Number(wanted)) {
+          if (pickable(tiers[i])
+              && Number(tiers[i].duration_seconds) === Number(wanted)) {
             return tiers[i];
           }
         }
         for (i = 0; i < tiers.length; i++) {
-          if (tiers[i].selectable) return tiers[i];
+          if (pickable(tiers[i])) return tiers[i];
         }
-        return tiers[0];
+        return null;
       },
       shopProductAvailability: function (product) {
         return shopProductAvailabilityOf(product, this);
