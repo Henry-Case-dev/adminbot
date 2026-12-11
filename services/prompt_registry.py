@@ -434,9 +434,9 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # разрешение адресата вместо reply-only.
     # MODERATION-INDEFINITE-01 (2026-12-06): the model now emits an explicit
     # ``indefinite`` flag instead of encoding permanence as a huge duration.
-    "shop.moderation.intent": "shop-moderation-intent-06",
+    "shop.moderation.intent": "shop-moderation-intent-07",
     # Editable pre-confirmation: one-field correction of the shown proposal.
-    "shop.moderation.edit_intent": "shop-moderation-edit-intent-04",
+    "shop.moderation.edit_intent": "shop-moderation-edit-intent-05",
     # LP-REQUEST-KIND-01 (05.12.2026): ``shop.natural_purchase.intent``
     # removed with the legacy pre-L1 classifier (contract P6d).
     # LP-SHOP-REACTION-01: separate channel-contract task for the personality
@@ -668,9 +668,9 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     "shop.task_plan": ("shop-task-plan-06", "3602b697b418"),
     # ``shop.vote_policy`` seal was removed with the inactive planner prompt
     # (owner contract 2026-12-08).
-    "shop.moderation.intent": ("shop-moderation-intent-06", "1151bd955163"),
-    "shop.moderation.edit_intent": ("shop-moderation-edit-intent-04",
-                                    "9befbd1c2e00"),
+    "shop.moderation.intent": ("shop-moderation-intent-07", "8d95a866e6b7"),
+    "shop.moderation.edit_intent": ("shop-moderation-edit-intent-05",
+                                    "4da48dcb6413"),
     # LP-REQUEST-KIND-01 (05.12.2026): legacy ``shop.natural_purchase.intent``
     # seal removed with its prompt block (contract P6d).
     # LP-SHOP-REACTION-01: dedicated outcome-reaction task (facts-only JSON
@@ -3378,7 +3378,10 @@ def factory_set_fingerprint() -> str:
 #: and forbids assigning a repeat without a request; the contradicting
 #: self-mention rule is removed while the ordinary-turn relation stays ->
 #: ``03514272a87c``.
-FACTORY_SET_SHA256_12 = "03514272a87c"
+#: MODERATION-MEDIA-01 (11.12.2026): the moderation capability catalogue gains
+#: the media restriction/allow rows, so both factory moderation prompts change
+#: (intent-07 / edit-intent-05) -> ``a2142f7b565c``.
+FACTORY_SET_SHA256_12 = "a2142f7b565c"
 
 
 

@@ -70,6 +70,12 @@ def test_owner_one_off_timers():
         policy, "delete_message", effect_seconds=None) == 300
     assert votes.resolve_vote_timer(policy, "unmute", effect_seconds=None) == 900
     assert votes.resolve_vote_timer(policy, "unban", effect_seconds=None) == 1800
+    # The reverse media capability uses the canonical ``media_unrestrict``
+    # one-off timer row; the admin key does not need a parallel row.
+    assert votes.timer_action_of("media_allow") == "media_unrestrict"
+    assert votes.resolve_vote_timer(
+        policy, "media_allow", effect_seconds=None) == 600
+    assert votes.timer_action_kind("media_allow") == "reverse"
 
 
 def test_timer_is_deterministic_for_same_inputs():

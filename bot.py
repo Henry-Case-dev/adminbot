@@ -1228,6 +1228,11 @@ async def on_startup():
 
         _shop_store = _ShopStore(settings.DB_PATH)
         _shop_store_ref = _shop_store
+        # The same durable vote/rule store is passed to the moderation state
+        # port so delete-new free_upto reads the real active standing rule.
+        from services.shop_votes import ShopVoteStore as _ShopVoteStore
+        _shop_vote_store = _ShopVoteStore(settings.DB_PATH)
+        _shop_vote_store_ref = _shop_vote_store
         # Durable panel checkout drafts: a visible preview survives /shop
         # reopen and bot restart; callbacks resolve by draft token (v58).
         from services.shop_panel_store import (
@@ -1386,7 +1391,8 @@ async def on_startup():
             vote_port=_ShopVotes(bot),
             effects=_shop_effects,
             module_gate=_ShopModuleGate(_shop_grant_port),
-            moderation_state_port=_ShopModerationState(bot, db, _shop_store),
+            moderation_state_port=_ShopModerationState(
+                bot, db, _shop_store, rule_store=_shop_vote_store),
         )
         _shop_service = _ShopPaymentService(
             order_service=_shop_orders,
@@ -1532,7 +1538,6 @@ async def on_startup():
         # Нативные голосования модерации и коллективной личности. Тот же
         # реестр эффектов и та же очередь shop_order_execute; единственный
         # дополнительный цикл только финализирует durable-строки v55.
-        from services.shop_votes import ShopVoteStore as _ShopVoteStore
         from services.shop_vote_lifecycle import (
             ActionGrantsVotePort as _ShopVoteGrants,
             ShopVoteLifecycle as _ShopVoteLifecycle,
@@ -1547,8 +1552,6 @@ async def on_startup():
         )
         from handlers.shop_votes import setup_shop_votes as _setup_shop_votes
 
-        _shop_vote_store = _ShopVoteStore(settings.DB_PATH)
-        _shop_vote_store_ref = _shop_vote_store
         _shop_vote_lifecycle = _ShopVoteLifecycle(
             store=_shop_vote_store, orders=_shop_orders, bot=bot,
             grants=_ShopVoteGrants(db), db=db,

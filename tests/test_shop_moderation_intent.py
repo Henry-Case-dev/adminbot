@@ -421,6 +421,25 @@ def test_question_states_action_target_and_term():
     assert "При отклонении — возврат" in paid
 
 
+def test_media_question_states_action_target_and_term():
+    restrict = mi.IntentDraft(
+        capability=mi.CAP_MEDIA_RESTRICT, target_user_id=TARGET,
+        target_username="target", duration_seconds=86400)
+    question = mi.build_question(restrict)
+    assert "Запретить target отправлять медиа" in question
+    assert "дн." in question or "24" in question or "ч" in question
+    assert "@target" not in question
+    indefinite = mi.IntentDraft(
+        capability=mi.CAP_MEDIA_RESTRICT, target_user_id=TARGET,
+        target_username="target", indefinite=True)
+    assert mi.build_question(indefinite) == (
+        "Запретить target отправлять медиа бессрочно?")
+    allow = mi.IntentDraft(
+        capability=mi.CAP_MEDIA_ALLOW, target_user_id=TARGET,
+        target_username="target")
+    assert mi.build_question(allow) == "Снять запрет медиа с target?"
+
+
 def test_typed_username_status_is_reported_without_reasking():
     parsed = mi.ParsedIntent(
         capability=mi.CAP_MUTE, target_username="old_name",

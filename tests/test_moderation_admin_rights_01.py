@@ -38,6 +38,7 @@ from services.shop_config import ShopConfigResolver
 
 NOW = 1_700_000_000
 HOUR = 3600
+DAY = 86400
 CHAT = -1001234567890
 CHAT_B = -1001234567891
 BUYER = 501
@@ -101,6 +102,8 @@ class VirtualTelegram:
         self.deleted: set[tuple[int, int]] = set()
         self.bot_rights = dict(_ADMIN_TRUE)
         self.restrict_error: BaseException | None = None
+        self.polls: list[dict] = []
+        self.native_total = 0
 
     # scenario helpers -----------------------------------------------------
     def seed_member(self, user_id: int = TARGET) -> None:
@@ -262,6 +265,26 @@ class VirtualTelegram:
     async def send_message(self, **kwargs):
         self.calls.append(("send", dict(kwargs)))
         return SimpleNamespace(message_id=1001)
+
+    async def send_poll(self, **kwargs):
+        poll_id = f"poll{len(self.polls) + 1}"
+        self.polls.append({"poll_id": poll_id, **kwargs})
+        self.calls.append(("poll", dict(kwargs)))
+        return SimpleNamespace(
+            message_id=2000 + len(self.polls),
+            poll=SimpleNamespace(id=poll_id))
+
+    async def stop_poll(self, chat_id, message_id):
+        self.calls.append(("stop_poll", {"chat_id": int(chat_id),
+                                        "message_id": int(message_id)}))
+        return SimpleNamespace(is_closed=True,
+                               total_voter_count=int(self.native_total))
+
+    async def pin_chat_message(self, chat_id, message_id,
+                               disable_notification=False):
+        self.calls.append(("pin", {"chat_id": int(chat_id),
+                                   "message_id": int(message_id)}))
+        return True
 
 
 class _Settings:
@@ -1050,3 +1073,248 @@ async def test_vote_lifecycle_executes_media_with_the_effect_authority(
     assert restrict["permissions"].can_send_messages is True
     assert restrict["permissions"].can_send_photos is False
     assert restrict["until_date"] == NOW + HOUR
+
+
+# ── media: full purchase path, renewal safety, admin demotion ──────────────
+@pytest.mark.asyncio
+async def test_media_allow_intake_timer_quote_poll_and_execution(stack):
+    """media_allow goes through the real timer, order, poll and executor.
+
+    The regression was ``timer_config_invalid`` in intake planning: the
+    capability id ``media_allow`` had no timer row even though
+    ``media_unrestrict`` existed.  This test walks the same production pieces
+    (timer resolver -> frozen order quote -> native poll -> approved effect)
+    instead of asserting a synthetic price or fake effect.
+    """
+    from datetime import datetime, timedelta, timezone
+
+    from services import shop_votes as votes_mod
+    from services.shop_catalog import (
+        MappingSettings,
+        OfferContext,
+        ProductKey,
+        ShopCatalog,
+        ViewerContext,
+    )
+    from services.shop_orders import OrderService
+    from services.shop_store import SQLiteShopStore
+    from services.shop_vote_lifecycle import (
+        ActionGrantsVotePort,
+        ShopVoteLifecycle,
+    )
+    from services.shop_votes import ShopVoteStore
+
+    clock = {"now": NOW}
+
+    def now_fn() -> int:
+        return int(clock["now"])
+
+    stack.bot.seed_member()
+    restrict_grant = await _grant(stack.db, "media_restrict")
+    origin = await moderation.execute_capability(
+        stack.bot, chat_id=CHAT,
+        intent={"capability": moderation.CAP_MEDIA_RESTRICT,
+                "target_user_id": TARGET,
+                "duration_seconds": DAY},
+        until_ts=NOW + DAY,
+        authority=_authority(restrict_grant, capability="media_restrict",
+                             operation="media-origin"),
+        db=stack.db, now=NOW)
+    assert origin.ok, origin.reason
+
+    # This is exactly the resolution used by ``ShopModerationIntake._plan_vote``
+    # for a media_allow intent.  Before the mapping it raised
+    # TimerConfigError -> timer_config_invalid before any payment.
+    policy = votes_mod.vote_policy(None)
+    assert votes_mod.resolve_vote_timer(
+        policy, moderation.CAP_MEDIA_ALLOW, effect_seconds=None) == 600
+    assert votes_mod.timer_action_kind(
+        moderation.CAP_MEDIA_ALLOW) == "reverse"
+
+    shop_store = SQLiteShopStore(stack.path)
+    vote_store = ShopVoteStore(stack.path, now_fn=now_fn)
+    catalog = ShopCatalog(settings=MappingSettings({
+        "shop.moderation.actions.media_allow.price_xtr": 0,
+    }))
+    orders = OrderService(shop_store, catalog,
+                          reservation_ttl=timedelta(minutes=15))
+    try:
+        intent = moderation.IntentDraft(
+            capability=moderation.CAP_MEDIA_ALLOW,
+            target_user_id=TARGET, target_username="u5005",
+            target_label="U555", proposal_text="снять запрет медиа")
+        # The real intake planner is the regression point: it used to return
+        # ``timer_config_invalid`` because media_allow had no timer row.
+        from services.shop_moderation_intake import ShopModerationIntake
+        intake = ShopModerationIntake(
+            store=vote_store,
+            service=SimpleNamespace(bot=stack.bot, catalog=catalog,
+                                    resolver=None),
+            llm=None, now_fn=now_fn, db=stack.db)
+        plan, document, plan_reason = await intake._plan_vote(
+            chat_id=CHAT, user_id=BUYER, intent=intent,
+            duration_seconds=None)
+        assert plan_reason == ""
+        assert plan is not None and plan.poll_duration_seconds == 600
+        assert document is not None
+
+        params = {"capability": moderation.CAP_MEDIA_ALLOW,
+                  "target_user_id": TARGET, "chat_id": CHAT}
+        draft = orders.create_draft(
+            buyer_user_id=BUYER, product_key=ProductKey.MODERATION,
+            chat_id=CHAT, now=datetime.fromtimestamp(NOW, tz=timezone.utc))
+        quoted = orders.freeze_quote(
+            draft.order_id,
+            context=OfferContext(
+                chat_id=CHAT, viewer=ViewerContext(user_id=BUYER),
+                target=params, executor_available=True,
+                vote_available=True, slot_available=True),
+            expected_version=draft.version, idempotency_key="q:media-allow",
+            duration_seconds=0,
+            now=datetime.fromtimestamp(NOW, tz=timezone.utc))
+        checkout = orders.begin_checkout(
+            quoted.order_id, expected_version=quoted.version,
+            idempotency_key="c:media-allow",
+            now=datetime.fromtimestamp(NOW, tz=timezone.utc))
+        authorized = orders.authorize_free(
+            checkout.order_id, expected_version=checkout.version,
+            idempotency_key="free:media-allow",
+            now=datetime.fromtimestamp(NOW, tz=timezone.utc))
+        executing = orders.start_execution(
+            authorized.order_id, expected_version=authorized.version,
+            idempotency_key="exec:media-allow",
+            now=datetime.fromtimestamp(NOW, tz=timezone.utc))
+        assert executing.quote is not None
+        assert executing.quote.terms["params"]["capability"] == "media_allow"
+
+        allow_grant = (await grants.issue_grant(
+            stack.db, kind=grants.KIND_MODERATION, owner_user_id=BUYER,
+            chat_id=CHAT, capabilities=("shop_moderation_action",),
+            scope={"params": dict(params)},
+            source_kind=grants.SOURCE_ZERO_PRICE,
+            order_id=executing.order_id,
+            revision=int(executing.quote.revision),
+            ttl_seconds=10 * 365 * DAY, now=NOW)).grant
+        assert allow_grant is not None
+        lifecycle = ShopVoteLifecycle(
+            store=vote_store, orders=orders, bot=stack.bot,
+            grants=ActionGrantsVotePort(stack.db), db=stack.db,
+            now_fn=now_fn)
+        published = await lifecycle.publish_moderation(
+            order=executing, grant_id=allow_grant.grant_id,
+            intent=intent, target_facts=SimpleNamespace(ok=True))
+        assert published.ok, published.reason
+        assert stack.bot.polls[-1]["question"] == \
+            "Снять запрет медиа с U555?"
+
+        for voter in (BUYER, 7002):
+            assert lifecycle.record_ballot(
+                "poll1", user_id=voter,
+                option_ids=[votes_mod.OPTION_YES],
+                update_order=int(clock["now"]))
+        stack.bot.native_total = 2
+        clock["now"] = NOW + 601
+        stack.bot.set_time(NOW + 601)
+        finalized = await lifecycle.finalize_due()
+        assert published.vote_id in finalized
+        fresh = shop_store.get(executing.order_id)
+        assert fresh is not None and fresh.status.value == "delivered"
+
+        restored = [call for call in stack.bot.calls
+                    if call[0] == "restrict"][-1][1]
+        assert restored["permissions"].can_send_photos is True
+        assert restored["permissions"].can_send_messages is True
+    finally:
+        vote_store.close()
+        shop_store.close()
+
+
+@pytest.mark.asyncio
+async def test_media_renewal_does_not_lift_a_newer_mute(stack):
+    """A renewal continuation must not overwrite a newer long mute/ban."""
+    stack.bot.seed_member()
+    grant = await _grant(stack.db, "media_restrict")
+    two_windows = 2 * 366 * DAY
+    first = await moderation.execute_capability(
+        stack.bot, chat_id=CHAT,
+        intent={"capability": moderation.CAP_MEDIA_RESTRICT,
+                "target_user_id": TARGET,
+                "duration_seconds": two_windows},
+        until_ts=NOW + two_windows,
+        authority=_authority(grant, capability="media_restrict",
+                             operation="media-renewal"),
+        db=stack.db, now=NOW, schedule_renewal=True)
+    assert first.ok, first.reason
+    first_until = NOW + 366 * DAY
+    renewals = [
+        directive for directive in await md.list_directives(
+            stack.db, scope_key=grants.scope_key_for(CHAT),
+            states=(md.STATE_ACTIVE,))
+        if str((directive.targets or {}).get("kind") or "")
+        == "moderation_renewal"]
+    assert len(renewals) == 1
+    restrict_calls = len([call for call in stack.bot.calls
+                          if call[0] == "restrict"])
+
+    # The first media window ends naturally; a newer long mute now owns the
+    # text permission.  The scheduled media continuation is due at the same
+    # boundary but must not replace the newer restriction.
+    stack.bot.set_time(first_until + 1)
+    stack.bot.seed_restricted(TARGET, until=first_until + 30 * DAY, permissions={
+        "can_send_messages": False,
+        "can_send_photos": False,
+        "can_send_videos": False,
+        "can_send_documents": False,
+        "can_send_audios": False,
+        "can_send_video_notes": False,
+        "can_send_voice_notes": False,
+        "can_send_other_messages": False,
+        "can_send_polls": True,
+    })
+    await stack.runner.run_due(now=first_until + 2)
+    assert len([call for call in stack.bot.calls
+                if call[0] == "restrict"]) == restrict_calls
+    member = await stack.bot.get_chat_member(CHAT, TARGET)
+    assert member.can_send_messages is False
+
+
+@pytest.mark.asyncio
+async def test_media_restrict_admin_is_demoted_and_restored(stack):
+    """media_restrict is in the same admin demotion/restore contour as mute."""
+    assert moderation.CAP_MEDIA_RESTRICT in \
+        moderation.ADMIN_DEMOTION_CAPABILITIES
+    stack.bot.seed_admin()
+    facts = await moderation.verify_target(
+        stack.bot, chat_id=CHAT, user_id=TARGET, needs_restrict=True,
+        needs_delete=False, buyer_user_id=BUYER,
+        capability=moderation.CAP_MEDIA_RESTRICT)
+    assert facts.ok and facts.admin and facts.admin_demotion_required
+
+    original = moderation._admin_rights_snapshot(
+        await stack.bot.get_chat_member(CHAT, TARGET))
+    grant = await _grant(stack.db, "media_restrict")
+    outcome = await moderation.execute_capability(
+        stack.bot, chat_id=CHAT,
+        intent={"capability": moderation.CAP_MEDIA_RESTRICT,
+                "target_user_id": TARGET,
+                "duration_seconds": HOUR},
+        until_ts=NOW + HOUR,
+        authority=_authority(grant, capability="media_restrict",
+                             operation="media-admin"),
+        db=stack.db, now=NOW)
+    assert outcome.ok, outcome.reason
+    assert outcome.admin_rights_snapshot == original
+    calls = [call[0] for call in stack.bot.calls]
+    assert calls.index("promote") < calls.index("restrict")
+    restrict = [call for call in stack.bot.calls
+                if call[0] == "restrict"][-1][1]
+    assert restrict["permissions"].can_send_messages is True
+    assert restrict["permissions"].can_send_photos is False
+    assert stack.bot.status(TARGET) == "restricted"
+    restores = await _restore_directives(stack.db)
+    assert len(restores) == 1
+    assert restores[0].targets["admin_rights"] == original
+
+    stack.bot.set_time(NOW + HOUR + 1)
+    await stack.runner.run_due(now=NOW + HOUR + 2)
+    assert stack.bot.status(TARGET) == "administrator"

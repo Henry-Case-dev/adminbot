@@ -348,6 +348,10 @@ _CAPABILITY_TO_TIMER = {
     "delete_new_messages": "delete_new",
     "restrict_media": "media_restrict",
     "media_ban": "media_restrict",
+    # The reverse media capability uses the existing ``media_unrestrict``
+    # one-off timer row.  The admin/UI key stays ``media_unrestrict``; this
+    # alias only maps the capability id used by the shop executor.
+    "media_allow": "media_unrestrict",
 }
 
 

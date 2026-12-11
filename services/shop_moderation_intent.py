@@ -96,17 +96,21 @@ CAP_DELETE_NEW = "delete_new_messages"
 #: the shop removed, never a blanket "send everything".
 CAP_MEDIA_RESTRICT = "media_restrict"
 CAP_MEDIA_ALLOW = "media_allow"
-#: Reverse actions are executed by the same executor, but they are not yet
-#: offered by the semantic capability catalogue/pricing (separate task). The
-#: interaction state machine already returns typed cancellation decisions.
+#: Reverse actions are executed by the same executor and offered by the
+#: semantic capability catalogue/pricing (own pricing modes, including
+#: ``media_allow``); the interaction state machine returns typed decisions.
 CAP_UNMUTE = "unmute"
 CAP_UNBAN = "unban"
 CAP_WARN = "warn"
 
 #: Capabilities whose Telegram execution needs the target to stop being an
 #: administrator first.  Deleting a message (or a standing delete rule) does
-#: NOT need demotion, and reverse actions do not either.
-ADMIN_DEMOTION_CAPABILITIES = frozenset({CAP_MUTE, CAP_BAN, CAP_KICK})
+#: NOT need demotion, and reverse actions do not either.  A media restriction
+#: is a native ``restrictChatMember`` call, so an administrator target must be
+#: demoted exactly like mute/ban (the durable restoration obligation restores
+#: the snapshot afterwards).
+ADMIN_DEMOTION_CAPABILITIES = frozenset(
+    {CAP_MUTE, CAP_BAN, CAP_KICK, CAP_MEDIA_RESTRICT})
 
 #: Telegram документирует превращение слишком коротких/длинных ``until_date``
 #: в бессрочное ограничение (менее 30 секунд или более 366 суток).
@@ -1707,6 +1711,15 @@ def build_question(intent: IntentDraft) -> str:
         only = f" ({media})" if media else ""
         return (f"Удалять {every} новое сообщение{only} {who} в течение "
                 f"{_human_duration(intent.duration_seconds)}?")
+    if capability == CAP_MEDIA_RESTRICT:
+        if recurring:
+            return (f"Запретить {who} отправлять медиа {recurring} на {effect} "
+                    f"в течение {term}?")
+        return (f"Запретить {who} отправлять медиа бессрочно?"
+                if intent.indefinite
+                else f"Запретить {who} отправлять медиа на срок {term}?")
+    if capability == CAP_MEDIA_ALLOW:
+        return f"Снять запрет медиа с {who}?"
     if capability == CAP_UNMUTE:
         return f"Размутить {who}?"
     if capability == CAP_UNBAN:
@@ -2876,9 +2889,12 @@ async def read_moderation_state(bot, *, chat_id: int, user_id: int | None,
         return None
     status = _status_value(member)
     permissions = send_permissions_of(member)
-    if status == "member" and not permissions:
-        # Ordinary ChatMemberMember has no permission fields; default chat
-        # permissions are the actual baseline, not an invented all-true set.
+    if status in ("member", "administrator") and not permissions:
+        # Ordinary ChatMemberMember has no permission fields; an administrator
+        # member object has no per-member send flags either.  After the
+        # temporary demotion (or for an ordinary participant) the chat's
+        # default ChatPermissions are the actual baseline, not an invented
+        # all-true set.
         try:
             chat = await bot.get_chat(chat_id=int(chat_id))
             permissions = send_permissions_of(chat)
@@ -3455,13 +3471,17 @@ def _unmute_permissions(preserved: Mapping[str, Any] | None = None,
 
 def _media_restrict_permissions(preserved: Mapping[str, Any] | None = None,
                                 current: Mapping[str, Any] | None = None):
-    """Block only media send fields; ordinary text stays allowed.
+    """Block only media send fields; preserve the observed text permission.
 
     Telegram stores one permission set per restricted member, so the current
     non-media values are preserved (an independent ``can_send_polls=False`` is
-    not lifted) and ``can_send_messages`` is explicitly kept true.  The
-    ``preserved`` snapshot is the pre-restriction state used later by
-    ``media_allow``; it is not the source of the restriction itself.
+    not lifted).  ``can_send_messages`` comes from the observed state, never a
+    blanket ``True``: applying this during a renewal must not lift a newer
+    mute/ban.  The caller still fails closed when the target is muted/banned or
+    the text permission is unverified; this helper only fills one permission
+    set from real observations.  The ``preserved`` snapshot is the
+    pre-restriction state used later by ``media_allow``; it is not the source
+    of the restriction itself.
     """
     from aiogram import types
     from services import moderation_interaction as interaction
@@ -3470,7 +3490,14 @@ def _media_restrict_permissions(preserved: Mapping[str, Any] | None = None,
     values: dict[str, bool] = {}
     for name in SEND_PERMISSION_FIELDS:
         if name == "can_send_messages":
-            values[name] = True
+            if name in observed:
+                values[name] = bool(observed[name])
+            elif name in snapshot:
+                values[name] = bool(snapshot[name])
+            else:
+                # The executor refuses an unverified text permission before
+                # reaching this helper; this default never broadens a mute.
+                values[name] = False
         elif name in interaction.MEDIA_SEND_PERMISSION_FIELDS:
             values[name] = False
         elif name in observed:
@@ -4227,27 +4254,32 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
             preserved = dict(observed_state.send_permissions)
         intent["preserved_permissions"] = preserved
     if capability in (CAP_MEDIA_RESTRICT, CAP_MEDIA_ALLOW) \
-            and isinstance(user_id, int) \
-            and "preserved_permissions" not in intent:
+            and isinstance(user_id, int):
+        # Always re-read the live state before deciding the exact permission
+        # set.  A renewal must not overwrite a newer mute/ban with a broad
+        # permission set, even though the original media snapshot is already
+        # frozen in the intent.
         observed_state = await read_moderation_state(
             bot, chat_id=int(chat_id), user_id=user_id, db=db, now=moment)
-        preserved = await preserved_permissions_for(
-            db, chat_id=int(chat_id), user_id=user_id,
-            state=observed_state, now=moment,
-            capability=CAP_MEDIA_RESTRICT) if db else {}
-        if not preserved and not journal and db is not None:
-            # A renewal directive continues an already purchased media term.
-            # The native window may have just expired, but the original
-            # pre-restriction snapshot is still the authoritative baseline.
-            origin = await latest_resource_effect(
-                db, resource_key=interaction.resource_key(
-                    int(chat_id), int(user_id), CAP_MEDIA_RESTRICT),
-                effect_kind=CAP_MEDIA_RESTRICT)
-            preserved = _effect_snapshot(origin)
-        if not preserved and capability == CAP_MEDIA_RESTRICT \
-                and observed_state is not None:
-            preserved = dict(observed_state.send_permissions)
-        intent["preserved_permissions"] = preserved
+        if "preserved_permissions" not in intent:
+            preserved = await preserved_permissions_for(
+                db, chat_id=int(chat_id), user_id=user_id,
+                state=observed_state, now=moment,
+                capability=CAP_MEDIA_RESTRICT) if db else {}
+            if not preserved and not journal and db is not None:
+                # A renewal directive continues an already purchased media
+                # term. The native window may have just expired, but the
+                # original pre-restriction snapshot is still the authoritative
+                # baseline.
+                origin = await latest_resource_effect(
+                    db, resource_key=interaction.resource_key(
+                        int(chat_id), int(user_id), CAP_MEDIA_RESTRICT),
+                    effect_kind=CAP_MEDIA_RESTRICT)
+                preserved = _effect_snapshot(origin)
+            if not preserved and capability == CAP_MEDIA_RESTRICT \
+                    and observed_state is not None:
+                preserved = dict(observed_state.send_permissions)
+            intent["preserved_permissions"] = preserved
     if not resource_key and isinstance(user_id, int) \
             and capability in interaction.FINITE_ACTIONS:
         # The conflict unit is target+capability, not the whole chat/product.
@@ -4585,10 +4617,31 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
                 return await _pre_send_failure("intent_invalid")
             if not indefinite and call_until is None:
                 return await _pre_send_failure("intent_invalid")
+            observed_permissions = dict(
+                getattr(observed_state, "send_permissions", {}) or {})
+            if observed_state is None or not observed_permissions:
+                # Without the live member/chat permission set, applying a
+                # full permission snapshot could silently lift an unrelated
+                # restriction.
+                return await _pre_send_failure("permissions_unverified")
+            text_allowed = observed_permissions.get("can_send_messages")
+            if text_allowed is None:
+                # The text permission must be observed, not inferred: setting
+                # it to False would go beyond a media-only restriction.
+                return await _pre_send_failure("permissions_unverified")
+            if (bool(getattr(observed_state, "muted", False))
+                    or bool(getattr(observed_state, "banned", False))
+                    or text_allowed is False):
+                # A renewal runs after the previous media window, but a newer
+                # long mute/ban may own the text permission. Never overwrite
+                # that newer restriction with the media action's set.
+                return await _pre_send_failure("target_other_restriction")
             current = await _read_member_send_permissions(
                 bot, int(chat_id), int(user_id))
+            if current.get("can_send_messages") is False:
+                return await _pre_send_failure("target_other_restriction")
             permissions = _media_restrict_permissions(
-                preserved=preserved, current=current)
+                preserved=preserved, current=observed_permissions)
             if indefinite:
                 await bot.restrict_chat_member(
                     chat_id=int(chat_id), user_id=int(user_id),

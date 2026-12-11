@@ -4346,6 +4346,14 @@ class ShopVoteLifecycle:
                 bid_xtr=int(order.payment.amount_xtr if order.payment else 0),
                 bid_source=source, revision=1, active_until=int(until or 0),
                 created_at=moment, updated_at=moment))
+        elif capability == "media_restrict":
+            # Media is deliberately outside the paid contribution/auction
+            # replacement contour.  It is a different permission action on
+            # the same target, a later mute/ban dominates it, and a media
+            # contribution would make the genuine ``media_allow`` reverse
+            # look like a protected-claim conflict.  The executor keeps its
+            # own native/effect provenance; no contribution row is fabricated.
+            return
         elif lifted:
             if store.replacements_for_new(order.order_id):
                 return

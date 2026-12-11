@@ -1228,7 +1228,6 @@ def test_moderation_state_port_is_capability_specific(tmp_path):
     import asyncio
 
     from services import moderation_interaction as interaction
-    from services import obligation_effects as effects
     from services import shop_moderation_intent as intent_mod
     from services.database import DatabaseService
     from services.shop_context import (
@@ -1237,6 +1236,11 @@ def test_moderation_state_port_is_capability_specific(tmp_path):
         ViewerContext as ContextViewer,  # noqa: F401 — namespace parity
     )
     from services.shop_store import SQLiteShopStore
+    from services.shop_votes import (
+        ModerationRule,
+        RULE_ACTIVE,
+        ShopVoteStore,
+    )
 
     now = 1_800_000_000
     chat, user = -1001, 42
@@ -1246,27 +1250,31 @@ def test_moderation_state_port_is_capability_specific(tmp_path):
         db = DatabaseService(path)
         await db.initialize()
         store = SQLiteShopStore(path)
+        vote_store = ShopVoteStore(path)
         try:
-            conn = db.db
-            await effects.record_pending(
-                conn, effect_key="eff-dn", obligation_id="ob",
-                logical_run_key="run", effect_kind="delete_new_messages",
-                resource_key=interaction.resource_key(
-                    chat, user, "delete_new_messages"),
-                desired={"capability": "delete_new_messages",
-                         "expected_until": now + 5 * HOUR},
-                expected_until=now + 5 * HOUR, now=now)
-            await effects.mark_applied(conn, "eff-dn", now=now)
-            if hasattr(conn, "commit"):
-                await conn.commit()
+            # The real production delete-new effect is a standing rule in
+            # ``shop_moderation_rules`` (created by the vote lifecycle), not a
+            # fabricated obligation effect.  Create it through the existing
+            # store so the port is checked against the real source.
+            assert vote_store.create_rule(ModerationRule(
+                rule_id="rule-dn", vote_id="vote-dn", order_id="order-dn",
+                grant_id="grant-dn", chat_id=chat, target_user_id=user,
+                cadence=1, state=RULE_ACTIVE, activated_at=now,
+                expires_at=now + 5 * HOUR, match_media=""))
 
-            port = TelegramModerationStatePort(None, db, store)
+            port = TelegramModerationStatePort(None, db, store,
+                                               rule_store=vote_store)
 
-            # delete_new reads its own durable effect term.
+            # delete_new reads its own active standing rule term.
             dn = await port.remaining(chat_id=chat, user_id=user,
                                       capability="delete_new_messages",
                                       now=now)
             assert dn == RestrictionState(False, 5 * HOUR, now + 5 * HOUR)
+            # A rule whose real expiry passed is not a free-upto term.
+            expired = await port.remaining(
+                chat_id=chat, user_id=user,
+                capability="delete_new_messages", now=now + 6 * HOUR)
+            assert expired == RestrictionState(False, 0, now + 5 * HOUR)
 
             # A mute reservation must not inflate delete-new or media.
             store.reserve_moderation_restriction(
@@ -1352,6 +1360,7 @@ def test_moderation_state_port_is_capability_specific(tmp_path):
                                         capability="teleport",
                                         now=now) is None
         finally:
+            vote_store.close()
             store.close()
             await db.close()
 

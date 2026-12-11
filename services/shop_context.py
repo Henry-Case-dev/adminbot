@@ -28,6 +28,7 @@ from typing import Any, Mapping, Protocol
 
 from services import shop_catalog
 from services import shop_claims
+from services import moderation_interaction
 from services.shop_catalog import (
     OfferContext,
     PAYLOAD_PASSTHROUGH_PRODUCTS,
@@ -113,17 +114,12 @@ class RestrictionState:
 
 
 #: Per-user send permissions that distinguish a media restriction from a full
-#: mute.  A mute also blocks these, but it is a different action and its term
-#: is never reused for ``media_restrict`` (owner 2026-12-10 §12/§13).
-MEDIA_SEND_PERMISSION_FIELDS: tuple[str, ...] = (
-    "can_send_audios",
-    "can_send_documents",
-    "can_send_photos",
-    "can_send_videos",
-    "can_send_video_notes",
-    "can_send_voice_notes",
-    "can_send_other_messages",
-)
+#: mute.  One source of truth: the executor/state-machine contract in
+#: ``moderation_interaction``.  A mute also blocks these, but it is a
+#: different action and its term is never reused for ``media_restrict``
+#: (owner 2026-12-10 §12/§13).
+MEDIA_SEND_PERMISSION_FIELDS = (
+    moderation_interaction.MEDIA_SEND_PERMISSION_FIELDS)
 
 
 class ModerationStatePort(Protocol):
@@ -714,10 +710,15 @@ class TelegramModerationStatePort:
     ``free_upto`` term is never made free on uncertainty.
     """
 
-    def __init__(self, bot, db, store=None) -> None:
+    def __init__(self, bot, db, store=None, rule_store=None) -> None:
         self._bot = bot
         self._db = db
         self._store = store
+        # Existing durable vote/rule store.  ``SQLiteShopStore`` only owns the
+        # order/ledger tables and has no ``active_rules`` reader; production
+        # therefore passes the same ``ShopVoteStore`` the lifecycle already
+        # uses.  Tests may omit it and use the read-only DB fallback below.
+        self._rule_store = rule_store
 
     async def remaining(self, *, chat_id: int, user_id: int,
                         capability: str, now: float,
@@ -858,11 +859,14 @@ class TelegramModerationStatePort:
     async def _durable_restriction_remaining(
             self, *, action: str, chat_id: int, user_id: int, now: float,
             exclude_order_id: str | None) -> RestrictionState | None:
-        """Active long directive / applied effect for one capability.
+        """Active long directive / standing rule / applied effect.
 
-        This is the existing durable fact for delete-new (standing rule) and a
-        future media executor: no second registry.  ``None`` = source could
-        not be read; no row = explicit absence (0).
+        The production ``delete_new`` effect is a durable
+        ``shop_moderation_rules`` row (created by the vote lifecycle), not an
+        obligation effect.  A rule is therefore read from the existing store
+        (``active_rules``) and the applied-effect/directive rows remain the
+        source for media and for legacy/finite extensions.  ``None`` = a
+        required source could not be read; no row = explicit absence (0).
         """
         import json
 
@@ -876,52 +880,63 @@ class TelegramModerationStatePort:
         if conn is None:
             return None
         try:
-            available = await effects.journal_available(conn)
+            journal_available = await effects.journal_available(conn)
         except Exception:      # noqa: BLE001 — unknown is not free
-            return None
-        if not available:
-            return None
-        try:
-            row = await effects.latest_effect(
-                conn,
-                resource_key=interaction.resource_key(
-                    int(chat_id), int(user_id), action),
-                effect_kind=action,
-                states=(obligations.EFFECT_APPLIED,
-                        obligations.EFFECT_UNKNOWN))
-        except Exception:      # noqa: BLE001 — unknown is not free
-            logger.warning("[shop] moderation journal read failed | "
-                           "chat=%s | action=%s", chat_id, action,
-                           exc_info=True)
+            journal_available = False
+        rule_end: int | None = None
+        rule_known = False
+        if action == "delete_new_messages":
+            rule_end, rule_known = await self._standing_rule_end(
+                conn, chat_id=int(chat_id), user_id=int(user_id))
+            if not rule_known:
+                return None
+        if not journal_available and action != "delete_new_messages":
+            # A standing delete-new rule is a complete durable fact even on a
+            # connection without the optional effect journal.  Any other
+            # capability has no other source here.
             return None
         indefinite = False
-        end = 0
-        if row is not None:
-            desired: Mapping[str, Any] = {}
-            raw_desired = row.get("desired_json")
-            if isinstance(raw_desired, str) and raw_desired.strip():
-                try:
-                    parsed = json.loads(raw_desired)
-                except (TypeError, ValueError):
-                    parsed = None
-                if isinstance(parsed, Mapping):
-                    desired = parsed
-            elif isinstance(raw_desired, Mapping):
-                desired = raw_desired
-            indefinite = bool(desired.get("indefinite"))
-            expected = row.get("expected_until")
-            if expected is None:
-                expected = desired.get("expected_until")
-            if expected is None:
-                expected = desired.get("logical_end")
-            if expected is not None:
-                try:
-                    end = int(expected)
-                except (TypeError, ValueError):
-                    return None
-            elif not indefinite:
-                # An applied effect without any end cannot prove absence.
+        end = int(rule_end or 0)
+        if journal_available:
+            try:
+                row = await effects.latest_effect(
+                    conn,
+                    resource_key=interaction.resource_key(
+                        int(chat_id), int(user_id), action),
+                    effect_kind=action,
+                    states=(obligations.EFFECT_APPLIED,
+                            obligations.EFFECT_UNKNOWN))
+            except Exception:      # noqa: BLE001 — unknown is not free
+                logger.warning("[shop] moderation journal read failed | "
+                               "chat=%s | action=%s", chat_id, action,
+                               exc_info=True)
                 return None
+            if row is not None:
+                desired: Mapping[str, Any] = {}
+                raw_desired = row.get("desired_json")
+                if isinstance(raw_desired, str) and raw_desired.strip():
+                    try:
+                        parsed = json.loads(raw_desired)
+                    except (TypeError, ValueError):
+                        parsed = None
+                    if isinstance(parsed, Mapping):
+                        desired = parsed
+                elif isinstance(raw_desired, Mapping):
+                    desired = raw_desired
+                indefinite = bool(desired.get("indefinite"))
+                expected = row.get("expected_until")
+                if expected is None:
+                    expected = desired.get("expected_until")
+                if expected is None:
+                    expected = desired.get("logical_end")
+                if expected is not None:
+                    try:
+                        end = max(end, int(expected))
+                    except (TypeError, ValueError):
+                        return None
+                elif not indefinite:
+                    # An applied effect without any end cannot prove absence.
+                    return None
         if self._db is not None:
             try:
                 rows = await directives.list_directives(
@@ -964,6 +979,56 @@ class TelegramModerationStatePort:
             indefinite=False,
             remaining_seconds=max(0, end - int(now)),
             revision=int(end))
+
+    async def _standing_rule_end(self, conn, *, chat_id: int,
+                                 user_id: int) -> tuple[int, bool]:
+        """(active rule end, source-known) for one standing delete-new rule.
+
+        Uses the existing ``ShopVoteStore.active_rules`` reader when wired;
+        the read-only fallback queries the same canonical table on the
+        already-open connection (no second store/registry).  ``False`` means
+        the source could not be read, never "no rule".
+        """
+        reader = getattr(self._rule_store, "active_rules", None)
+        rules = None
+        if callable(reader):
+            try:
+                rules = reader(int(chat_id), int(user_id))
+            except Exception:      # noqa: BLE001 — unknown is not free
+                logger.warning("[shop] moderation rule read failed | "
+                               "chat=%s | target=%s", chat_id, user_id,
+                               exc_info=True)
+                return 0, False
+        else:
+            try:
+                from services import shop_votes as shop_votes_mod
+                cursor = await conn.execute(
+                    "SELECT expires_at FROM shop_moderation_rules "
+                    "WHERE chat_id=? AND target_user_id=? AND state=?",
+                    (int(chat_id), int(user_id),
+                     shop_votes_mod.RULE_ACTIVE))
+                rows = await cursor.fetchall()
+            except Exception:      # noqa: BLE001 — unknown is not free
+                logger.warning("[shop] moderation rule read failed | "
+                               "chat=%s | target=%s", chat_id, user_id,
+                               exc_info=True)
+                return 0, False
+            ends: list[int] = []
+            for row in rows or ():
+                try:
+                    value = row["expires_at"] if hasattr(row, "keys") \
+                        else row[0]
+                    ends.append(int(value or 0))
+                except (TypeError, ValueError, KeyError, IndexError):
+                    return 0, False
+            return (max(ends) if ends else 0), True
+        ends = []
+        for rule in rules or ():
+            try:
+                ends.append(int(getattr(rule, "expires_at", 0) or 0))
+            except (TypeError, ValueError):
+                return 0, False
+        return (max(ends) if ends else 0), True
 
     def _journal_conn(self):
         db = self._db
