@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -906,8 +907,19 @@ async def test_foreign_live_process_with_fresh_heartbeat_is_not_stolen(
     order, job_id = await pay_order(stack)
     foreign = dict(stack.worker.lease)
     foreign["process"] = "another-process-token"   # same live PID, other boot
+    # Prove pid liveness, not ambient create_time cache drift: on this host
+    # psutil's reported process start can differ from the value captured at
+    # module import by more than the 2 s PID-reuse tolerance (virtualized
+    # clock), which made a live same-PID process look dead.
+    import os as _os
+    import psutil as _psutil
+    foreign["started"] = _psutil.Process(_os.getpid()).create_time()
     assert await stack.jobs.mark_running(job_id, lease=foreign) is True
-    other = build_worker(stack)
+    job = await stack.jobs.get(job_id)
+    assert int(time.time()) - int(job["heartbeat_at"]) <= 1
+    # A long stale window also keeps the check independent of full-suite load:
+    # the property is a live lease, not a one-second wall-clock race.
+    other = build_worker(stack, stale_seconds=3600)
     assert await other.recover() == []
     assert (await stack.jobs.get(job_id))["status"] == "running"
     assert stack.calls == []

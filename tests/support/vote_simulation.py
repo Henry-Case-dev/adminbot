@@ -140,6 +140,7 @@ class FakeTelegramSession(BaseSession):
         self.banned: list[dict[str, Any]] = []
         self.unbanned: list[dict[str, Any]] = []
         self.callback_answers: list[dict[str, Any]] = []
+        self.edited_messages: list[dict[str, Any]] = []
         self.edited_markups: list[dict[str, Any]] = []
         self.invoices: list[dict[str, Any]] = []
         self.fail_membership_for: set[int] = set()
@@ -201,7 +202,7 @@ class FakeTelegramSession(BaseSession):
         name = type(method).__name__
         if name == "GetMe":
             return User(id=int(bot.id), is_bot=True, first_name="Adminbot",
-                        username="adminbot")
+                        username="adminbot", active_usernames=[])
         if name == "SendPoll":
             if self.send_poll_raises:
                 raise RuntimeError("simulated send_poll failure")
@@ -351,6 +352,14 @@ class FakeTelegramSession(BaseSession):
         if name == "AnswerCallbackQuery":
             self.callback_answers.append({"text": str(
                 getattr(method, "text", "") or "")})
+            return True
+        if name == "EditMessageText":
+            self.edited_messages.append({
+                "chat_id": getattr(method, "chat_id", None),
+                "message_id": getattr(method, "message_id", None),
+                "text": str(getattr(method, "text", "") or ""),
+                "reply_markup": getattr(method, "reply_markup", None),
+            })
             return True
         if name == "EditMessageReplyMarkup":
             self.edited_markups.append(
