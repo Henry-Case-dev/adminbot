@@ -1,0 +1,51 @@
+{
+  "protocol": 1,
+  "ok": true,
+  "op": "status",
+  "request_id": "3e576dfad67c48cc819728b736b4d7e6",
+  "result": {
+    "runner": {
+      "pid": 8681,
+      "protocol": 1,
+      "transport": "browser",
+      "uptime_s": 41.8
+    },
+    "browser": {
+      "mode": "attach",
+      "cdp": "loopback-default",
+      "page_url": null,
+      "page_peer_id": null,
+      "state": "transport_unavailable",
+      "reason": "browser_not_running",
+      "profile_persistence": "unknown",
+      "profile_present": false,
+      "playwright_available": true,
+      "launch": null,
+      "identity": {
+        "verified": false,
+        "reason": "unverified",
+        "source": "none",
+        "expected_user_id": 9191771888,
+        "user_id_present": false,
+        "user_id_matches": null,
+        "username_present": false,
+        "username_matches": null
+      },
+      "last_failure": {
+        "reason": "browser_not_running",
+        "detail": "BrowserAttachError",
+        "state": "transport_unavailable",
+        "profile_persistence": "unknown",
+        "next_action": "start_the_prepared_adminbot_e2e_chrome_shortcut"
+      }
+    },
+    "canonical_chat": {
+      "id": -1005778012842,
+      "title": "Тестовая"
+    }
+  },
+  "error": null,
+  "duration_ms": 528,
+  "gateway_pid": 8681,
+  "produced_at": "2026-12-11T18:59:15.162923+00:00"
+}

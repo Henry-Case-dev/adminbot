@@ -1,0 +1,42 @@
+{
+  "protocol": 1,
+  "ok": true,
+  "op": "auth_status",
+  "request_id": "f41e55fe226646919d152ec3714e670e",
+  "result": {
+    "authorized": false,
+    "page_authenticated": false,
+    "state": "transport_unavailable",
+    "reason": "browser_not_running",
+    "transport": "browser",
+    "mode": "attach",
+    "cdp": "loopback-default",
+    "page_url": null,
+    "page_peer_id": null,
+    "launch": null,
+    "profile_persistence": "unknown",
+    "profile_present": false,
+    "identity": {
+      "verified": false,
+      "reason": "unverified",
+      "source": "none",
+      "expected_user_id": 9191771888,
+      "user_id_present": false,
+      "user_id_matches": null,
+      "username_present": false,
+      "username_matches": null
+    },
+    "failure": {
+      "reason": "browser_not_running",
+      "detail": "BrowserAttachError",
+      "state": "transport_unavailable",
+      "profile_persistence": "unknown",
+      "next_action": "start_the_prepared_adminbot_e2e_chrome_shortcut"
+    },
+    "next_action": "start_the_prepared_adminbot_e2e_chrome_shortcut"
+  },
+  "error": null,
+  "duration_ms": 545,
+  "gateway_pid": 8681,
+  "produced_at": "2026-12-11T18:59:15.977319+00:00"
+}

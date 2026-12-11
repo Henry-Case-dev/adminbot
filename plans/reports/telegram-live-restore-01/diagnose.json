@@ -1,0 +1,43 @@
+{
+  "protocol": 1,
+  "ok": true,
+  "op": "diagnose",
+  "request_id": "0e3b19bbbbb549aa9c0b941e53e645c6",
+  "result": {
+    "state": "transport_unavailable",
+    "reason": "browser_not_running",
+    "profile_persistence": "unknown",
+    "chat_title": null,
+    "page_url": null,
+    "page_peer_id": null,
+    "has_composer": false,
+    "identity": {
+      "verified": false,
+      "reason": "unverified",
+      "source": "none",
+      "expected_user_id": 9191771888,
+      "user_id_present": false,
+      "user_id_matches": null,
+      "username_present": false,
+      "username_matches": null
+    },
+    "failure": {
+      "reason": "browser_not_running",
+      "detail": "BrowserAttachError",
+      "state": "transport_unavailable",
+      "profile_persistence": "unknown",
+      "next_action": "start_the_prepared_adminbot_e2e_chrome_shortcut"
+    },
+    "transport": "browser",
+    "mode": "attach",
+    "cdp": "loopback-default",
+    "profile_present": false,
+    "playwright_available": true,
+    "launch": null,
+    "note": "The browser runner never resets, clears or deletes the durable profile; a login screen is not proof of server-side revocation, and a network error is never a logout. In attach mode the browser is started outside the gateway by the prepared shortcut; the runner only connects to a loopback CDP endpoint and never launches a fallback browser."
+  },
+  "error": null,
+  "duration_ms": 538,
+  "gateway_pid": 8681,
+  "produced_at": "2026-12-11T18:59:16.779957+00:00"
+}
