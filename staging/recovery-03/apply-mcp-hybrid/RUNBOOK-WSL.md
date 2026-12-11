@@ -99,4 +99,9 @@ SQLite, очередь, назначения и продукт не затраг
   это не новый слой. Если хотите один runtime — используйте существующий
   `staging/recovery-03/R3-03/ops-single-runtime.md`, но это отдельное решение.
 - OpenViking не входит в это изменение; его оставшиеся пункты проверяются после
-  перезапуска OpenCode (кэшированный `EAI_AGAIN`).
+  перезапуска OpenCode (кэшированный `EAI_AGAIN`):
+  ```bash
+  docker exec opencode-lean bash -lc 'getent hosts openviking; timeout 10 curl -fsS http://openviking:1933/health || true'
+  ```
+  В сессии `/workspace/adminbot` проверить `openviking_health`/MCP-подключение;
+  повторять уже пройденные auth/embedding/память-проверки не нужно.
