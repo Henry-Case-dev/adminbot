@@ -84,7 +84,11 @@ function previewCtx(api) {
     shopAdminPreviewToggled: methods.shopAdminPreviewToggled,
     shopAdminPreviewsChanged: methods.shopAdminPreviewsChanged,
     shopAdminPreviewIssue: methods.shopAdminPreviewIssue,
+    shopAdminPreviewIssueText: methods.shopAdminPreviewIssueText,
+    shopAdminPreviewErrorMessage: methods.shopAdminPreviewErrorMessage,
     shopAdminPreviewTierPrice: methods.shopAdminPreviewTierPrice,
+    shopAdminPreviewTierDuration: methods.shopAdminPreviewTierDuration,
+    shopAdminDurationText: methods.shopAdminDurationText,
     shopAdminSchedulePreviewRefresh: function () { this.scheduled = true; },
     shopAdminTierSeconds: methods.shopAdminTierSeconds,
     shopAdminTierUnitLabel: methods.shopAdminTierUnitLabel,
@@ -250,6 +254,8 @@ const htmlContract = (function markup() {
     'compact expandable participant-price block');
   assert.ok(html.includes('shopAdminPreviewToggled'));
   assert.ok(html.includes('shopAdminPreviewTierPrice'));
+  assert.ok(html.includes('shopAdminPreviewTierDuration'),
+    'the inline preview renders the deduplicated duration label');
   assert.ok(html.includes('data-shop-admin-one-shot-missing'));
   assert.ok(html.includes('В пределах полномочий бота в Telegram.'));
   assert.ok(html.includes('shop-os-row'),
@@ -298,7 +304,74 @@ const previewRace = (async function stalePreview() {
     'the preview belongs only to the free-upto action');
 })();
 
-Promise.all([previewApi, previewRace]).then(function () {
+const previewErrors = (async function humanErrors() {
+  const connectionText =
+    'Не удалось получить цены. Проверьте соединение и повторите.';
+  const tiersText =
+    'Проверьте тарифы: сохранённые значения некорректны.';
+  async function errorText(err) {
+    const ctx = previewCtx(async function () { throw err; });
+    const row = ctx.shopAdminDraft.longActions[0];
+    row.previewOpen = true;
+    await methods.shopAdminLoadActionPreview.call(ctx, row);
+    return row.previewError;
+  }
+  assert.strictEqual(await errorText({ status: 0, message: 'network' }),
+    connectionText, 'a network failure is not printed as "network"');
+  assert.strictEqual(await errorText({
+    status: 0, message: 'timeout', aborted: true, timeout: true,
+  }), connectionText, 'a timeout is not printed as "timeout"');
+  assert.strictEqual(await errorText({
+    status: 422,
+    message: { code: 'tier_invalid', field: 'tiers', message: 'raw' },
+  }), tiersText, 'a 422 object detail is not printed as [object Object]');
+  assert.strictEqual(await errorText({
+    status: 422, message: { code: 'invalid_tiers' },
+  }), tiersText, 'the invalid_tiers code maps to the same owner text');
+  assert.strictEqual(await errorText({
+    status: 422, message: { code: 'free_upto_missing' },
+  }), 'Укажите бесплатный срок больше нуля.');
+  assert.strictEqual(await errorText({ status: 500, message: 'HTTP 500' }),
+    'Не удалось рассчитать цены.', 'an unknown failure keeps generic text');
+})();
+
+const previewDisabledTier = (async function disabledTier() {
+  const ctx = previewCtx(async function () { throw new Error('no fetch'); });
+  const base = {
+    tier_id: 'w1', name: 'Неделя', duration_seconds: 604800,
+    price_xtr: 1000, effective_price_xtr: 0, effective_free: true,
+  };
+  assert.strictEqual(methods.shopAdminPreviewTierPrice.call(ctx,
+    Object.assign({}, base, { enabled: false, available: true })),
+  'недоступно',
+  'a disabled tier with a free effective price is not shown as free');
+  assert.strictEqual(methods.shopAdminPreviewTierPrice.call(ctx,
+    Object.assign({}, base, { enabled: true, available: true,
+      selectable: false })),
+  'недоступно', 'the storefront selectable=false criterion is honored');
+  assert.strictEqual(methods.shopAdminPreviewTierPrice.call(ctx,
+    Object.assign({}, base, { enabled: true, available: true,
+      selectable: true })),
+  'Бесплатно', 'an offered tier still shows the server free price');
+})();
+
+const previewIndefinite = (async function indefiniteOnce() {
+  const ctx = previewCtx(async function () { throw new Error('no fetch'); });
+  assert.strictEqual(methods.shopAdminPreviewTierDuration.call(ctx,
+    { name: 'Бессрочно' }), '',
+  'a tier named "Бессрочно" does not repeat the term');
+  assert.strictEqual(methods.shopAdminPreviewTierDuration.call(ctx,
+    { name: 'бессрочно' }), '', 'the duplicate check ignores case');
+  assert.strictEqual(methods.shopAdminPreviewTierDuration.call(ctx,
+    { name: 'Бессрочный доступ' }), 'бессрочно',
+  'a differently named indefinite tier keeps the term');
+  assert.strictEqual(methods.shopAdminPreviewTierDuration.call(ctx,
+    { name: 'Сутки', duration_seconds: 86400 }), '1 дн',
+  'a finite tier shows its duration');
+})();
+
+Promise.all([previewApi, previewRace, previewErrors, previewDisabledTier,
+  previewIndefinite]).then(function () {
   assert.ok(sharedGrid, 'shared-grid checks ran');
   assert.ok(oneShotState, 'one-shot state checks ran');
   assert.ok(htmlContract, 'HTML checks ran');

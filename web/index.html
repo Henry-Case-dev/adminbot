@@ -18754,7 +18754,8 @@
                                      class="shop-card__tier"
                                      :data-shop-admin-action-preview-tier="t.tier_id">
                                   <span class="shop-card__tier-name">{{ t.name || t.label || 'Тариф' }}</span>
-                                  <span class="shop-card__tier-duration">{{ t.duration_seconds ? shopAdminDurationText(t.duration_seconds) : 'бессрочно' }}</span>
+                                  <span class="shop-card__tier-duration"
+                                        v-if="shopAdminPreviewTierDuration(t)">{{ shopAdminPreviewTierDuration(t) }}</span>
                                   <span class="shop-card__tier-price">{{ shopAdminPreviewTierPrice(t) }}</span>
                                 </div>
                               </div>

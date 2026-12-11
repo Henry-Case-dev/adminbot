@@ -36769,24 +36769,47 @@
         } catch (e) {
           if (this.shopAdminDraft !== d || row._previewSeq !== seq) return;
           row.previewData = null;
-          row.previewError = (e && e.message) ? String(e.message)
-            : 'Не удалось рассчитать цены.';
+          row.previewError = this.shopAdminPreviewErrorMessage(e);
         } finally {
           if (row._previewSeq === seq) row.previewLoading = false;
         }
       },
-      shopAdminPreviewIssue: function (data) {
-        var action = data && data.action;
-        var issue = action && action.pricing_issue;
+      // One owner-facing text per known issue; the same map serves a 200
+      // payload (`pricing_issue`) and a 422 error detail, so the panel never
+      // shows raw codes, statuses or "[object Object]".
+      shopAdminPreviewIssueText: function (issue) {
         var map = {
           free_upto_unsupported:
             'Бесплатный срок недоступен для этого действия.',
           free_upto_missing: 'Укажите бесплатный срок больше нуля.',
           tiers_empty: 'В сетке пока нет тарифов.',
           invalid_tiers: 'Проверьте тарифы: сохранённые значения некорректны.',
+          tier_invalid: 'Проверьте тарифы: сохранённые значения некорректны.',
           invalid_mode: 'Не удалось определить правило цены.',
         };
-        if (issue) return map[issue] || 'Не удалось рассчитать цены.';
+        return map[String(issue || '')] || '';
+      },
+      shopAdminPreviewErrorMessage: function (e) {
+        if (e && (e.status === 0 || e.aborted || e.timeout)) {
+          return 'Не удалось получить цены. Проверьте соединение и повторите.';
+        }
+        var detail = e && e.message;
+        var code = '';
+        if (detail && typeof detail === 'object') {
+          code = detail.code || detail.reason || '';
+        } else if (typeof detail === 'string') {
+          code = detail;
+        }
+        return this.shopAdminPreviewIssueText(code)
+          || 'Не удалось рассчитать цены.';
+      },
+      shopAdminPreviewIssue: function (data) {
+        var action = data && data.action;
+        var issue = action && action.pricing_issue;
+        if (issue) {
+          return this.shopAdminPreviewIssueText(issue)
+            || 'Не удалось рассчитать цены.';
+        }
         if (action && action.price_state === 'invalid') {
           return 'Не удалось рассчитать цены.';
         }
@@ -36796,7 +36819,11 @@
       },
       shopAdminPreviewTierPrice: function (tier) {
         if (!tier) return '';
-        if (tier.available === false) return 'недоступно';
+        // Same availability criterion as the storefront: a tier the owner
+        // disabled (or the server marked unselectable) is not offered and
+        // must never look free just because its effective price is 0.
+        if (tier.enabled === false || tier.available === false
+            || tier.selectable === false) return 'недоступно';
         var effective = tier.effective_price_xtr;
         if (effective != null && effective !== '') {
           var value = Number(effective);
@@ -36812,6 +36839,17 @@
           }
         }
         return '—';
+      },
+      shopAdminPreviewTierDuration: function (tier) {
+        if (!tier) return '';
+        if (!tier.duration_seconds) {
+          var name = String(tier.name != null ? tier.name
+            : (tier.label || '')).trim().toLowerCase();
+          // An indefinite tier already named "Бессрочно" shows the term
+          // once; the duration column stays empty instead of repeating it.
+          return name === 'бессрочно' ? '' : 'бессрочно';
+        }
+        return this.shopAdminDurationText(tier.duration_seconds);
       },
       shopAdminOneShotMissingPrice: function (row) {
         // Server state and draft are separate: an invalid server price is a
