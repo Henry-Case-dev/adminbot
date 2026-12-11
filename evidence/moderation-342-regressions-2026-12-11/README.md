@@ -13,8 +13,16 @@ Owner sources:
 Base candidate: `758f221c5`
 («fix(moderation): resolve moderation targets by id, alias and L1 context»).
 
-Test commit: `f89ff011e9b1bfe6ae7a2c4afe3681e17ecff49e`
-(«test(moderation): 2.58.342 pricing, storefront and save regressions»).
+Test commits:
+
+- `f89ff011e9b1bfe6ae7a2c4afe3681e17ecff49e`
+  («test(moderation): 2.58.342 pricing, storefront and save regressions»);
+- `ae1db59db67e676d2c5600259e14c29a6612173d`
+  («test(moderation): assert free-upto adds no tier and admin toggle is
+  price-neutral»).
+
+The final evidence commit SHA is reported in the task report (HEAD of the
+worktree); this README cannot contain its own commit hash.
 
 Scope: **tests / simulator / evidence only**. Product code
 (`services/*`, `web/*`, `handlers/*`) is unchanged; this task records and
