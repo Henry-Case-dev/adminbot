@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import subprocess
+import sys
 import time
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -905,24 +907,53 @@ async def test_foreign_live_process_with_fresh_heartbeat_is_not_stolen(
         tmp_path):
     stack = await make_worker_stack(tmp_path)
     order, job_id = await pay_order(stack)
+    # Same live OS process, different boot token => the lease is resolved by
+    # the real PID identity, not by the in-process worker registry. No manual
+    # `started` substitution: the lease identity itself must be trustworthy.
     foreign = dict(stack.worker.lease)
-    foreign["process"] = "another-process-token"   # same live PID, other boot
-    # Prove pid liveness, not ambient create_time cache drift: on this host
-    # psutil's reported process start can differ from the value captured at
-    # module import by more than the 2 s PID-reuse tolerance (virtualized
-    # clock), which made a live same-PID process look dead.
-    import os as _os
-    import psutil as _psutil
-    foreign["started"] = _psutil.Process(_os.getpid()).create_time()
+    foreign["process"] = "another-process-token"
     assert await stack.jobs.mark_running(job_id, lease=foreign) is True
     job = await stack.jobs.get(job_id)
     assert int(time.time()) - int(job["heartbeat_at"]) <= 1
-    # A long stale window also keeps the check independent of full-suite load:
-    # the property is a live lease, not a one-second wall-clock race.
+    # A long stale window keeps the identity check independent of wall-clock
+    # load: a live lease is protected regardless of the heartbeat threshold.
     other = build_worker(stack, stale_seconds=3600)
     assert await other.recover() == []
     assert (await stack.jobs.get(job_id))["status"] == "running"
     assert stack.calls == []
+
+
+@pytest.mark.asyncio
+async def test_live_lease_identity_is_recognized_and_foreign_or_dead_is_not(
+        tmp_path):
+    """PID identity must never misclassify a live process as dead.
+
+    Regression for the old ``create_time`` ±2 s tolerance: a live same-PID
+    process could look dead under a virtualized clock, so its job was stolen.
+    """
+    stack = await make_worker_stack(tmp_path)
+    child = None
+    try:
+        lease = dict(stack.worker.lease)
+        # The current process is live under its own durable identity even when
+        # the boot token differs (PID-reuse path, not the worker registry).
+        other_boot = dict(lease, process="different-boot-token")
+        assert shop_execution_module._pid_alive(
+            other_boot["pid"], other_boot["started"]) is True
+        # A different live OS process does not match this process identity.
+        child = subprocess.Popen(
+            [sys.executable, "-c", "import time; time.sleep(30)"])
+        assert shop_execution_module._pid_alive(
+            child.pid, lease["started"]) is False
+        # Once it is gone, liveness is false.
+        child.terminate()
+        child.wait(timeout=10)
+        assert shop_execution_module._pid_alive(child.pid, None) is False
+        child = None
+    finally:
+        if child is not None:
+            child.terminate()
+            child.wait(timeout=10)
 
 
 @pytest.mark.asyncio

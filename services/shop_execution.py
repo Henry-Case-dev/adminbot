@@ -106,38 +106,94 @@ _ORPHANABLE_STATUSES = (
 )
 
 # F1: durable identity процесса. `_PROCESS_TOKEN` отличает рестарт даже при
-# переиспользованном PID; `_PROCESS_STARTED` (create_time) исключает ложное
-# «жив» для чужого процесса с тем же PID. WeakSet живых worker-объектов этого
-# процесса решает ту же задачу внутри process без ожидания heartbeat.
-_PROCESS_TOKEN = uuid.uuid4().hex
-_PROCESS_PID = os.getpid()
-_PROCESS_STARTED = time.time()
+# переиспользованном PID; `_PROCESS_STARTED` исключает ложное «жив» для чужого
+# процесса с тем же PID. WeakSet живых worker-объектов этого процесса решает ту
+# же задачу внутри process без ожидания heartbeat.
+#
+# Идентичность старта берётся из стабильного источника. На Linux это field 22
+# (`starttime`, тики с момента загрузки) из `/proc/<pid>/stat`: он не зависит от
+# изменений wall-clock и от того, насколько psutil/create_time «плывёт» на
+# виртуализированном хосте. Прежний допуск ±2 с по `create_time` мог скрыть
+# живой процесс и привести к краже его job'а. Только вне Linux используется
+# `create_time` psutil (с прежним допуском для legacy-строк).
 try:                                    # psutil — заявленная зависимость
     import psutil as _psutil
 except Exception:                       # pragma: no cover — defensive
     _psutil = None
-try:                                    # точное время старта процесса
-    _PROCESS_STARTED = float(_psutil.Process(_PROCESS_PID).create_time())
-except Exception:                       # pragma: no cover — defensive
-    pass
+
+
+def _proc_identity(pid: int) -> tuple[int, str] | None:
+    """`(starttime_ticks, state)` из `/proc/<pid>/stat`; None вне Linux."""
+    try:
+        with open(f"/proc/{int(pid)}/stat", "rb") as handle:
+            data = handle.read()
+    except OSError:
+        return None
+    # Поле 2 (comm) может содержать пробелы и скобки; поля снова идут после
+    # ПОСЛЕДНЕЙ ')'. Поле 3 — state (data[0]), поле 22 — starttime (data[19]).
+    end = data.rfind(b")")
+    if end < 0:
+        return None
+    try:
+        fields = data[end + 2:].split()
+        return int(fields[19]), fields[0].decode("ascii", "replace")
+    except (IndexError, ValueError):
+        return None
+
+
+def _process_start_identity(pid: int) -> int | float | None:
+    """Стабильная identity процесса: тики `/proc` либо `create_time` psutil."""
+    proc = _proc_identity(pid)
+    if proc is not None:
+        return proc[0]
+    if _psutil is not None:
+        try:
+            return float(_psutil.Process(int(pid)).create_time())
+        except Exception:               # pragma: no cover — defensive
+            return None
+    return None
+
+
+def _is_tick_identity(value) -> bool:
+    """Тики `/proc` сериализуются как int; legacy `started` — float."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+_PROCESS_TOKEN = uuid.uuid4().hex
+_PROCESS_PID = os.getpid()
+_PROCESS_STARTED = _process_start_identity(_PROCESS_PID)
+if _PROCESS_STARTED is None:            # pragma: no cover — defensive
+    _PROCESS_STARTED = time.time()
 _LIVE_WORKERS: "weakref.WeakSet[ShopOrderExecuteWorker]" = weakref.WeakSet()
 
 
 def _pid_alive(pid, started) -> bool:
-    """Жив ли *чужой* процесс с этой identity (без доверия к heartbeat)."""
+    """Жив ли чужой процесс с этой identity (без доверия к heartbeat).
+
+    Если `started` — тики `/proc`, совпадение starttime доказывает, что это
+    тот же самый процесс: никакой временной допуск не нужен и не может
+    ошибочно объявить живой процесс мёртвым. Legacy-значение `create_time`
+    (float) сверяется через psutil с прежним допуском.
+    """
     try:
         pid_int = int(pid)
     except (TypeError, ValueError):
         return False
     if pid_int <= 0:
         return False
+    proc = _proc_identity(pid_int)
+    if proc is not None and (started is None or _is_tick_identity(started)):
+        ticks, state = proc
+        if _is_tick_identity(started) and int(started) != ticks:
+            return False            # PID переиспользован другим процессом
+        return state != "Z"         # zombie считается мёртвым
     if _psutil is not None:
         try:
             proc = _psutil.Process(pid_int)
-            if started is not None:
+            if started is not None and not _is_tick_identity(started):
                 try:
                     if abs(float(proc.create_time()) - float(started)) > 2.0:
-                        return False        # PID переиспользован другим процессом
+                        return False    # legacy: PID переиспользован
                 except (TypeError, ValueError, OSError):
                     pass
             return (proc.is_running()

@@ -8003,6 +8003,15 @@ class DatabaseService:
 
     async def initialize(self) -> None:
         """Open connection, create tables, enable WAL mode."""
+        # Re-initialization (e.g. a test asserting idempotency) must release the
+        # previous connection first; otherwise each call leaked an aiosqlite
+        # connection + its background thread.
+        if self.db is not None:
+            try:
+                await self.db.close()
+            except Exception:      # noqa: BLE001 — already closed/broken
+                pass
+            self.db = None
         self.db = await aiosqlite.connect(str(self.db_path))
         self.db.row_factory = aiosqlite.Row
         await self.db.execute("PRAGMA journal_mode=WAL")

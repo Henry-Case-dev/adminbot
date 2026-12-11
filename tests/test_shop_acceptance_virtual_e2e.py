@@ -158,6 +158,9 @@ def register_real_effects(stack, tmp_path, overrides=None):
     stack.effects.register(
         ProductKey.IMAGE_GENERATION,
         build_image_generation_handler(bot=stack.bot, db=stack.db))
+    previous_store = getattr(stack, "avatar_store", None)
+    if previous_store is not None:
+        previous_store.close()
     avatar_store = SQLiteAvatarStore(stack.path)
     avatar_store.ensure_schema()
     assets = AvatarAssetStore(directory=tmp_path / "avatar-assets")
@@ -166,6 +169,9 @@ def register_real_effects(stack, tmp_path, overrides=None):
         build_avatar_effect_handler(
             store=avatar_store, assets=assets, profile=FakeProfile(),
             db=stack.db, bot=stack.bot))
+    # Owned by the stack so ``VoteSimStack.close``/``restart`` release the
+    # SQLite handle instead of leaking one connection per test.
+    stack.avatar_store = avatar_store
     return overrides
 
 
@@ -729,13 +735,33 @@ async def test_cancel_expire_and_refused_precheckout_never_execute(tmp_path):
         assert all(stack.orders.store.get(order.order_id).status
                    is OrderStatus.CANCELLED for order in orders)
 
+        # A fresh awaiting order proves the refusal is about the amount, not
+        # about an already cancelled/expired reservation.
+        fresh = await stack.service.start_purchase(
+            ProductKey.IMAGE_GENERATION, user_id=DEFAULT_BUYER,
+            chat_id=DEFAULT_CHAT, now=stack.now,
+            **PURCHASE_KWARGS[ProductKey.IMAGE_GENERATION])
+        assert fresh.order.status is OrderStatus.AWAITING_PAYMENT
+        fresh_payload = str(stack.session.invoices[-1]["payload"])
+
+        # Positive control: the correct total is approved (no charge yet).
+        accepted = await stack.service.handle_pre_checkout(
+            query_id="accept-precheckout-ok", payer_user_id=DEFAULT_BUYER,
+            currency="XTR",
+            total_amount=PRICES[ProductKey.IMAGE_GENERATION],
+            invoice_payload=fresh_payload, now=stack.now)
+        assert accepted.approved is True
+
+        # Inflated total must fail on the amount, with an explicit reason.
         refused = await stack.service.handle_pre_checkout(
             query_id="accept-precheckout", payer_user_id=DEFAULT_BUYER,
             currency="XTR",
             total_amount=PRICES[ProductKey.IMAGE_GENERATION] + 1,
-            invoice_payload=str(stack.session.invoices[-1]["payload"]),
-            now=stack.now)
+            invoice_payload=fresh_payload, now=stack.now)
         assert refused.approved is False
+        assert refused.reason == "AmountMismatchError", refused.reason
+        assert stack.shop_store.entries_for_order(
+            fresh.order.order_id) == []
 
         assert stack.shop_store.balance_xtr() == 0
         assert all(stack.shop_store.entries_for_order(order.order_id) == []
@@ -969,6 +995,18 @@ async def test_web_checkout_for_every_product_uses_the_same_quote(tmp_path):
             user, chat_header)
         assert manual["status"] == "semantic_intake_required"
         assert stack.orders.store.list_by_user(DEFAULT_BUYER) == []
+
+        # Vote is target-scoped for the same reason as moderation: the manual
+        # form is retired, typed/semantic intake is required and no order or
+        # Stars invoice is fabricated by the web adapter.
+        vote = await web_shop.shop_checkout(
+            request,
+            web_shop.CheckoutRequest(product_key="personality_vote"),
+            user, chat_header)
+        assert vote["status"] == "semantic_intake_required"
+        assert [order for order in
+                stack.orders.store.list_by_user(DEFAULT_BUYER)
+                if order.product_key is ProductKey.PERSONALITY_VOTE] == []
 
         web_targets = {
             "personality": ({"text": "будь строгим"}, 3600),

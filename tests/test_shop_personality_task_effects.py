@@ -15,6 +15,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
+import pytest_asyncio
 
 from services import managed_directives, prompt_composer, shop_panel
 from services.action_grants import (
@@ -71,6 +72,18 @@ def _frozen_grant_clock():
     """
     with grant_clock(NOW):
         yield
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def _close_stacks_after_test():
+    """Release every ``Stack`` DB/store even when a test has no ``finally``.
+
+    Without this, aiosqlite connections from untracked stacks leaked one per
+    test (``closed N leaked aiosqlite connection(s)`` at session end).
+    """
+    yield
+    while _OPEN_STACKS:
+        await _OPEN_STACKS.pop().aclose()
 
 
 def settings_values(*, personality=0, task=0) -> dict:
@@ -144,6 +157,9 @@ class MemoryOverrides:
         return True
 
 
+_OPEN_STACKS: list["Stack"] = []
+
+
 class Stack:
     def __init__(self, tmp_path, *, values=None):
         self.db = DatabaseService(str(tmp_path / "db.sqlite"))
@@ -161,10 +177,22 @@ class Stack:
             grant_port=self.grants, secret=SECRET,
             now_fn=lambda: NOW)
         self.overrides = MemoryOverrides()
+        _OPEN_STACKS.append(self)
 
     async def init(self):
         await self.db.initialize()
         return self
+
+    async def aclose(self):
+        """Idempotent teardown; tests often close manually in ``finally``."""
+        try:
+            await self.db.close()
+        except Exception:      # noqa: BLE001 — already closed
+            pass
+        try:
+            self.store.close()
+        except Exception:      # noqa: BLE001 — already closed
+            pass
 
     async def order(self, product=ProductKey.PERSONALITY, *, target,
                     buyer=BUYER, chat=CHAT, duration=3600, admin=False,

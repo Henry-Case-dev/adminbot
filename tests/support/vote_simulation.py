@@ -140,6 +140,7 @@ class FakeTelegramSession(BaseSession):
         self.banned: list[dict[str, Any]] = []
         self.unbanned: list[dict[str, Any]] = []
         self.callback_answers: list[dict[str, Any]] = []
+        self.precheckout_answers: list[dict[str, Any]] = []
         self.edited_messages: list[dict[str, Any]] = []
         self.edited_markups: list[dict[str, Any]] = []
         self.invoices: list[dict[str, Any]] = []
@@ -155,6 +156,9 @@ class FakeTelegramSession(BaseSession):
         self.refunds: list[dict[str, Any]] = []
         self.next_message_id = 1000
         self.next_poll = 0
+        #: Unknown Bot API methods are recorded and raised, never acknowledged
+        #: with an invented success (a fake ``True`` would hide a real call).
+        self.unsupported: list[str] = []
 
     # -- external truth helpers (used by the scenario, not by product code) --
     def apply_answer(self, poll_id: str, user_id: int,
@@ -376,9 +380,17 @@ class FakeTelegramSession(BaseSession):
         if name == "CreateInvoiceLink":
             return "https://t.me/invoice/vote-sim"
         if name == "AnswerPreCheckoutQuery":
+            self.precheckout_answers.append({
+                "pre_checkout_query_id": str(method.pre_checkout_query_id),
+                "ok": bool(method.ok),
+                "error_message": getattr(method, "error_message", None),
+            })
             return True
-        # Any other best-effort Telegram call is acknowledged, never invented.
-        return True
+        # Do not invent a silent success for an unknown Bot API method: a path
+        # that needs it must model the real response here explicitly.
+        self.unsupported.append(name)
+        raise AssertionError(
+            f"FakeTelegramSession does not implement Telegram method {name!r}")
 
     def _invoice_amount(self, method) -> int:
         prices = getattr(method, "prices", None) or ()
@@ -568,6 +580,7 @@ class VoteSimStack:
     async def close(self) -> None:
         setup_shop_votes(intake=None, lifecycle=None)
         _restore_grant_clock()
+        self._close_avatar_store()
         try:
             self.vote_store.close()
         except Exception:
@@ -578,6 +591,15 @@ class VoteSimStack:
             pass
         await self.db.close()
         await self.bot.session.close()
+
+    def _close_avatar_store(self) -> None:
+        store = getattr(self, "avatar_store", None)
+        if store is not None:
+            try:
+                store.close()
+            except Exception:      # noqa: BLE001 — teardown must not fail
+                pass
+            self.avatar_store = None
 
     def _now_dt(self) -> datetime:
         return self.now
@@ -776,6 +798,7 @@ async def restart(stack: VoteSimStack) -> VoteSimStack:
         stack.shop_store.close()
     except Exception:
         pass
+    stack._close_avatar_store()
     await stack.db.close()
     return await build_stack(None, existing=stack,
                              outcome_notifier=stack.outcome_notifier)
