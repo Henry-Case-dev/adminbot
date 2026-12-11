@@ -2673,7 +2673,11 @@ async def read_moderation_state(bot, *, chat_id: int, user_id: int | None,
         ban_until=(until if banned and until > 0 else None),
         ban_indefinite=bool(banned and until <= 0),
         deleted_message_ids=deleted,
-        send_permissions=permissions)
+        send_permissions=permissions,
+        restricted=bool(status == "restricted"),
+        restriction_until=(until if status == "restricted" and until > 0
+                           else None),
+        restriction_indefinite=bool(status == "restricted" and until <= 0))
 
 
 def intent_request(intent: Mapping[str, Any], *,

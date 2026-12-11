@@ -382,6 +382,16 @@ class ModerationState:
     #: permissions the shop removed, without lifting an independent admin
     #: media restriction.
     send_permissions: Mapping[str, bool] = field(default_factory=dict)
+    #: ``status == "restricted"`` (a per-user restriction exists).  Used to
+    #: distinguish a media-only restriction from the chat's default send
+    #: permissions for an ordinary member.
+    restricted: bool = False
+    #: Native ``until_date`` of a restricted member (finite term), and the
+    #: explicit no-``until_date`` indefinite form.  Kept separately from
+    #: mute/ban so a media-specific restriction never borrows another
+    #: action's term.
+    restriction_until: int | None = None
+    restriction_indefinite: bool = False
 
     def is_deleted(self, message_id: Any) -> bool:
         value = _int_or_none(message_id)

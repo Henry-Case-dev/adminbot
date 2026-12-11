@@ -112,6 +112,20 @@ class RestrictionState:
     revision: int = 0
 
 
+#: Per-user send permissions that distinguish a media restriction from a full
+#: mute.  A mute also blocks these, but it is a different action and its term
+#: is never reused for ``media_restrict`` (owner 2026-12-10 §12/§13).
+MEDIA_SEND_PERMISSION_FIELDS: tuple[str, ...] = (
+    "can_send_audios",
+    "can_send_documents",
+    "can_send_photos",
+    "can_send_videos",
+    "can_send_video_notes",
+    "can_send_voice_notes",
+    "can_send_other_messages",
+)
+
+
 class ModerationStatePort(Protocol):
     async def remaining(self, *, chat_id: int, user_id: int,
                         capability: str, now: float,
@@ -258,7 +272,7 @@ class ShopContextProvider:
         params = target if isinstance(target, Mapping) else {}
         action = shop_catalog.moderation_pricing_action(
             shop_catalog.moderation_action_key(params))
-        if action not in ("mute", "temp_ban"):
+        if shop_catalog.moderation_action_kind(action) != "duration":
             return None, False, None
         try:
             user_id = int(params.get("target_user_id") or 0)
@@ -266,7 +280,16 @@ class ShopContextProvider:
             return None, False, None
         if not user_id:
             return None, False, None
-        capability = "mute" if action == "mute" else "ban"
+        # Each duration action reads its OWN live state.  Media and standing
+        # delete-new must never be answered from the mute/ban fields.
+        capability = {
+            "mute": "mute",
+            "temp_ban": "ban",
+            "delete_new_messages": "delete_new_messages",
+            "media_restrict": "media_restrict",
+        }.get(action)
+        if capability is None:
+            return None, False, None
         try:
             state = await self._moderation_state_port.remaining(
                 chat_id=int(chat_id), user_id=user_id, capability=capability,
@@ -700,13 +723,42 @@ class TelegramModerationStatePort:
                         capability: str, now: float,
                         exclude_order_id: str | None = None
                         ) -> RestrictionState | None:
+        """Live remaining term for ONE concrete duration action.
+
+        The state is capability-specific: a standing delete-new or a media
+        restriction is never answered from the mute/ban fields (owner
+        2026-12-10 §12/§13).  ``None`` always means "not established" (never
+        free); an absent effect is an explicit finite ``0``.
+        """
+        action = str(capability or "").strip().lower()
+        if action == "ban":
+            action = "temp_ban"
+        if action in ("mute", "temp_ban"):
+            return await self._native_restriction_remaining(
+                action=action, chat_id=chat_id, user_id=user_id, now=now,
+                exclude_order_id=exclude_order_id)
+        if action == "delete_new_messages":
+            return await self._durable_restriction_remaining(
+                action=action, chat_id=chat_id, user_id=user_id, now=now,
+                exclude_order_id=exclude_order_id)
+        if action == "media_restrict":
+            return await self._media_restriction_remaining(
+                action=action, chat_id=chat_id, user_id=user_id, now=now,
+                exclude_order_id=exclude_order_id)
+        # An unknown capability is not a ban and not "no restriction".
+        return None
+
+    async def _native_restriction_remaining(
+            self, *, action: str, chat_id: int, user_id: int, now: float,
+            exclude_order_id: str | None) -> RestrictionState | None:
         from services import shop_catalog as catalog
         from services import shop_moderation_intent as moderation
 
+        native_capability = "mute" if action == "mute" else "ban"
         try:
             _decision, state, _reason = await moderation.assess_intent(
                 self._bot, self._db, chat_id=int(chat_id),
-                intent={"capability": str(capability),
+                intent={"capability": native_capability,
                         "target_user_id": int(user_id)},
                 now=int(now))
         except Exception:      # noqa: BLE001 — unknown is not free
@@ -715,7 +767,7 @@ class TelegramModerationStatePort:
             return None
         if state is None:
             return None
-        if str(capability) == "mute":
+        if action == "mute":
             indefinite = bool(getattr(state, "mute_indefinite", False))
             until = getattr(state, "mute_until", None)
             evidenced = bool(getattr(state, "muted", False))
@@ -729,22 +781,215 @@ class TelegramModerationStatePort:
         native_end = int(until) if until is not None else 0
         if not evidenced:
             native_end = 0
-        reserved_end = 0
-        if self._store is not None:
-            try:
-                reserved_end = int(self._store.moderation_reserved_until(
-                    catalog.moderation_pricing_resource_key(chat_id, user_id),
-                    now=int(now),
-                    exclude_order_id=exclude_order_id) or 0)
-            except Exception:      # noqa: BLE001 — unknown is not free
-                logger.warning("[shop] moderation reservation read failed | "
-                               "chat=%s", chat_id, exc_info=True)
-                return None
+        reserved_end = self._reserved_end(
+            action=action, chat_id=chat_id, user_id=user_id, now=now,
+            exclude_order_id=exclude_order_id)
+        if reserved_end is None:
+            return None
         end = max(native_end, reserved_end)
         return RestrictionState(
             indefinite=False,
             remaining_seconds=max(0, end - int(now)),
             revision=int(end))
+
+    async def _media_restriction_remaining(
+            self, *, action: str, chat_id: int, user_id: int, now: float,
+            exclude_order_id: str | None) -> RestrictionState | None:
+        """Actual media restriction: Telegram permissions + own durable term.
+
+        A full mute/ban already blocks media but is a *different* action; its
+        term is never borrowed here.  An ordinary member's chat-default media
+        permissions are not a per-user restriction.
+        """
+        from services import shop_moderation_intent as moderation
+
+        try:
+            state = await moderation.read_moderation_state(
+                self._bot, chat_id=int(chat_id), user_id=int(user_id),
+                db=self._db, now=now)
+        except Exception:      # noqa: BLE001 — unknown is not free
+            logger.warning("[shop] media moderation state read failed | "
+                           "chat=%s", chat_id, exc_info=True)
+            return None
+        if state is None:
+            return None
+        if bool(getattr(state, "muted", False)) \
+                or bool(getattr(state, "banned", False)):
+            # The target is under another action's restriction; the media
+            # action has no independently observable term of its own.
+            return None
+        permissions = dict(getattr(state, "send_permissions", {}) or {})
+        if not permissions:
+            return None
+        native_end = 0
+        native_indefinite = False
+        if bool(getattr(state, "restricted", False)) and any(
+                permissions.get(name) is False
+                for name in MEDIA_SEND_PERMISSION_FIELDS
+                if name in permissions):
+            if bool(getattr(state, "restriction_indefinite", False)):
+                native_indefinite = True
+            else:
+                native_end = int(getattr(state, "restriction_until", 0) or 0)
+                if native_end <= 0:
+                    # A restricted member with no provable media term is not
+                    # the same as an absent restriction.
+                    return None
+        durable = await self._durable_restriction_remaining(
+            action=action, chat_id=chat_id, user_id=user_id, now=now,
+            exclude_order_id=exclude_order_id)
+        if durable is None:
+            # Do not invent an absence when the durable source is unknown; a
+            # proven native term may still answer.
+            if native_indefinite:
+                return RestrictionState(True, 0, -1)
+            if native_end > 0:
+                return RestrictionState(
+                    False, max(0, native_end - int(now)), native_end)
+            return None
+        if native_indefinite or durable.indefinite:
+            return RestrictionState(True, 0, -1)
+        end = max(native_end, int(durable.revision or 0))
+        return RestrictionState(
+            indefinite=False,
+            remaining_seconds=max(0, end - int(now)),
+            revision=int(end))
+
+    async def _durable_restriction_remaining(
+            self, *, action: str, chat_id: int, user_id: int, now: float,
+            exclude_order_id: str | None) -> RestrictionState | None:
+        """Active long directive / applied effect for one capability.
+
+        This is the existing durable fact for delete-new (standing rule) and a
+        future media executor: no second registry.  ``None`` = source could
+        not be read; no row = explicit absence (0).
+        """
+        import json
+
+        from services import action_grants as grants
+        from services import managed_directives as directives
+        from services import moderation_interaction as interaction
+        from services import obligation_effects as effects
+        from services import obligation_model as obligations
+
+        conn = self._journal_conn()
+        if conn is None:
+            return None
+        try:
+            available = await effects.journal_available(conn)
+        except Exception:      # noqa: BLE001 — unknown is not free
+            return None
+        if not available:
+            return None
+        try:
+            row = await effects.latest_effect(
+                conn,
+                resource_key=interaction.resource_key(
+                    int(chat_id), int(user_id), action),
+                effect_kind=action,
+                states=(obligations.EFFECT_APPLIED,
+                        obligations.EFFECT_UNKNOWN))
+        except Exception:      # noqa: BLE001 — unknown is not free
+            logger.warning("[shop] moderation journal read failed | "
+                           "chat=%s | action=%s", chat_id, action,
+                           exc_info=True)
+            return None
+        indefinite = False
+        end = 0
+        if row is not None:
+            desired: Mapping[str, Any] = {}
+            raw_desired = row.get("desired_json")
+            if isinstance(raw_desired, str) and raw_desired.strip():
+                try:
+                    parsed = json.loads(raw_desired)
+                except (TypeError, ValueError):
+                    parsed = None
+                if isinstance(parsed, Mapping):
+                    desired = parsed
+            elif isinstance(raw_desired, Mapping):
+                desired = raw_desired
+            indefinite = bool(desired.get("indefinite"))
+            expected = row.get("expected_until")
+            if expected is None:
+                expected = desired.get("expected_until")
+            if expected is None:
+                expected = desired.get("logical_end")
+            if expected is not None:
+                try:
+                    end = int(expected)
+                except (TypeError, ValueError):
+                    return None
+            elif not indefinite:
+                # An applied effect without any end cannot prove absence.
+                return None
+        if self._db is not None:
+            try:
+                rows = await directives.list_directives(
+                    self._db,
+                    scope_key=grants.scope_key_for(int(chat_id)),
+                    states=(directives.STATE_ACTIVE,))
+            except Exception:      # noqa: BLE001 — no proof = keep effect
+                rows = ()
+            for directive in rows or ():
+                targets = (directive.targets
+                           if isinstance(directive.targets, Mapping) else {})
+                if str(targets.get("capability") or "") != action:
+                    continue
+                try:
+                    target_user = int(targets.get("target_user_id") or 0)
+                except (TypeError, ValueError):
+                    continue
+                if target_user != int(user_id):
+                    continue
+                if bool(getattr(directive, "indefinite", False)):
+                    indefinite = True
+                directive_end = getattr(directive, "expires_at", None)
+                if directive_end is None:
+                    directive_end = targets.get("logical_end")
+                if directive_end is not None:
+                    try:
+                        end = max(end, int(directive_end))
+                    except (TypeError, ValueError):
+                        return None
+        if indefinite:
+            return RestrictionState(indefinite=True, remaining_seconds=0,
+                                    revision=-1)
+        reserved_end = self._reserved_end(
+            action=action, chat_id=chat_id, user_id=user_id, now=now,
+            exclude_order_id=exclude_order_id)
+        if reserved_end is None:
+            return None
+        end = max(end, reserved_end)
+        return RestrictionState(
+            indefinite=False,
+            remaining_seconds=max(0, end - int(now)),
+            revision=int(end))
+
+    def _journal_conn(self):
+        db = self._db
+        if db is None:
+            return None
+        conn = getattr(db, "db", None)
+        if conn is None and hasattr(db, "execute"):
+            conn = db
+        return conn if hasattr(conn, "execute") else None
+
+    def _reserved_end(self, *, action: str, chat_id: int, user_id: int,
+                      now: float, exclude_order_id: str | None) -> int | None:
+        if self._store is None:
+            return 0
+        from services import shop_catalog as catalog
+
+        try:
+            return int(self._store.moderation_reserved_until(
+                catalog.moderation_pricing_resource_key(
+                    int(chat_id), int(user_id), action),
+                now=int(now),
+                exclude_order_id=exclude_order_id) or 0)
+        except Exception:      # noqa: BLE001 — unknown is not free
+            logger.warning("[shop] moderation reservation read failed | "
+                           "chat=%s", chat_id, exc_info=True)
+            return None
 
 
 class BotVotePort:

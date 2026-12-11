@@ -719,6 +719,11 @@ def _product_availability(effective, spec, chat_id: int | None, *,
             UnavailableReason.ACTION_PRICE_MISSING.value
             if effective.pricing_issue == "action_price_missing"
             else UnavailableReason.INVALID_PRICE.value)
+    elif (effective.price_state is PriceState.MISSING
+          and getattr(effective, "pricing_issue", None) == "tiers_empty"):
+        # A moderation reference row without a shared grid is a missing
+        # commercial configuration, not an intentionally free product.
+        reasons.append(UnavailableReason.INVALID_PRICE.value)
     if spec.scope is ProductScope.CHAT and chat_id is None:
         reasons.append(UnavailableReason.INVALID_SCOPE.value)
     if effective.has_tiers and not effective.purchasable_tiers:
@@ -844,6 +849,53 @@ def _product_payload(effective, chat_id: int | None, *,
         "default_tier_duration": effective.default_tier_duration,
         "availability": _product_availability(
             effective, spec, chat_id, vote_ready=vote_ready),
+    }
+
+
+def _catalog_product_effective(catalog: Any, spec: Any) -> Any:
+    """Resolve the product row without conflating it with a concrete action.
+
+    Moderation is a single product with one shared duration grid; the catalog
+    returns the shared-grid reference when this scope already uses canonical
+    action rules (never the legacy product-level mode ``free`` with empty
+    tiers).  Legacy scopes keep their historical resolution.  A concrete action
+    is resolved separately and keeps its own four-mode rule / one-shot price.
+    """
+    return catalog.effective(spec.key)
+
+
+def _moderation_storefront_block(catalog: Any, spec: Any,
+                                 chat_id: int | None, *,
+                                 reference: Any = None,
+                                 vote_ready: bool | None = None,
+                                 updated_at: str | None = None
+                                 ) -> dict[str, Any] | None:
+    """Server-resolved shared grid + per-action rows for the storefront.
+
+    The UI displays the effective tier names/prices/modes from this payload;
+    it never computes a price.  The final price of a concrete action is the
+    same value the semantic intake/checkout resolves with ``action_key``.
+    """
+    if getattr(spec, "key", None) is not ProductKey.MODERATION:
+        return None
+    if reference is None:
+        getter = getattr(catalog, "moderation_reference", None)
+        reference = getter() if callable(getter) else None
+    actions: list[dict[str, Any]] = []
+    for action_key in (*MODERATION_DURATION_ACTIONS,
+                       *MODERATION_ONESHOT_ACTIONS):
+        effective = catalog.effective(ProductKey.MODERATION,
+                                      action_key=action_key)
+        actions.append(_action_payload(
+            effective, action_key, chat_id, vote_ready=vote_ready,
+            updated_at=updated_at))
+    return {
+        "shared_tiers": (_tier_payloads(reference)
+                         if reference is not None else []),
+        "long_actions": [row for row in actions
+                         if row.get("kind") == "duration"],
+        "one_shot_actions": [row for row in actions
+                             if row.get("kind") == "one_shot"],
     }
 
 
@@ -1075,11 +1127,20 @@ async def _catalog_payload(request: Request, user,
     products = []
     scope_updated = getattr(catalog.scope, "updated_at", None)
     for spec in catalog.products:
-        payload = _product_payload(catalog.effective(spec.key), chat_id,
-                                   vote_ready=vote_ready,
-                                   updated_at=scope_updated)
+        effective = _catalog_product_effective(catalog, spec)
+        payload = _product_payload(
+            effective, chat_id,
+            vote_ready=vote_ready, updated_at=scope_updated)
         payload["conflict"] = await _catalog_conflict(
             service, user, spec.key, chat_id)
+        moderation = _moderation_storefront_block(
+            catalog, spec, chat_id, reference=effective,
+            vote_ready=vote_ready, updated_at=scope_updated)
+        if moderation is not None:
+            payload["moderation"] = moderation
+            # The product row is a reference grid; a concrete action (and its
+            # final price) is selected before checkout.
+            payload["requires_action"] = True
         products.append(_enrich_product(
             payload,
             executor_available=_executor_available(service, spec.key.value)))
@@ -2976,7 +3037,7 @@ async def _admin_overview(request: Request, user,
     scope_updated = getattr(catalog.scope, "updated_at", None)
     products = []
     for spec in catalog.products:
-        effective = catalog.effective(spec.key)
+        effective = _catalog_product_effective(catalog, spec)
         payload = _product_payload(effective, chat_id, vote_ready=vote_ready,
                                    updated_at=scope_updated)
         payload.update(_raw_price_view(request, spec, chat_id=chat_id))
@@ -4774,12 +4835,9 @@ def _moderation_action_write_items(
     items.append((moderation_mode_key(action_key), raw_mode,
                   CATEGORY_LIMITS))
     if raw_mode == "free_upto":
-        if action_key not in ("mute", "temp_ban"):
-            raise HTTPException(
-                status_code=422,
-                detail={"code": "free_upto_unsupported", "action": action_key,
-                        "message": "Режим «Бесплатно до…» доступен только для "
-                                   "мута и бана."})
+        # The free-upto threshold is a price condition of the shared grid and
+        # is valid for every real duration action (mute, ban, media
+        # restriction, standing delete-new).  It is not a muted/ban-only mode.
         seconds = entry.get("free_upto_seconds")
         if isinstance(seconds, bool) or not isinstance(seconds, int) \
                 or seconds <= 0:

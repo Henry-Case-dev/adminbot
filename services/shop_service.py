@@ -741,9 +741,13 @@ class ShopPaymentService:
             return None
         action = shop_catalog.moderation_pricing_action(
             shop_catalog.moderation_action_key(context.target))
-        if action not in ("mute", "temp_ban"):
+        if shop_catalog.moderation_action_kind(action) != "duration":
             return None
         if offer.indefinite or offer.duration_seconds <= 0:
+            return None
+        if bool(getattr(context, "moderation_restriction_indefinite", False)):
+            # A finite purchase cannot extend an already indefinite native
+            # restriction; there is no meaningful finite end to reserve.
             return None
         remaining = context.moderation_remaining_seconds
         if remaining is None:
@@ -769,7 +773,8 @@ class ShopPaymentService:
             return None
         end = (int(now.timestamp()) + max(0, int(remaining))
                + int(offer.duration_seconds))
-        key = shop_catalog.moderation_pricing_resource_key(chat_id, user_id)
+        key = shop_catalog.moderation_pricing_resource_key(
+            chat_id, user_id, action)
         ok, existing = reserve(
             key, end, order_id=str(order_id or ""),
             now=int(now.timestamp()))

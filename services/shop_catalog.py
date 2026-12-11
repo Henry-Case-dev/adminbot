@@ -495,10 +495,24 @@ def moderation_indefinite_conflict_key() -> str:
     return "shop.moderation.indefinite_price_conflict"
 
 
-def moderation_pricing_resource_key(chat_id: int, target_user_id: int) -> str:
-    """Durable per-target accumulation reservation key."""
-    return (f"moderation.pricing:chat:{int(chat_id)}:"
+def moderation_pricing_resource_key(chat_id: int, target_user_id: int,
+                                    action_key: str | None = None) -> str:
+    """Durable per-target accumulation reservation key.
+
+    ``action_key`` scopes the reservation to one action.  Mute, ban, media
+    restriction and standing delete-new are *separate* active restrictions on
+    the same participant: one action's reserved future term must never be
+    read as another action's live remaining term (owner 2026-12-10 §12/§13).
+    Without an explicit action the historical target-only key is preserved so
+    older durable rows/tests remain readable; production callers always pass
+    the concrete action.
+    """
+    base = (f"moderation.pricing:chat:{int(chat_id)}:"
             f"target:{int(target_user_id)}")
+    if not action_key:
+        return base
+    canonical = moderation_pricing_action(action_key) or str(action_key)
+    return f"{base}:action:{canonical}"
 
 
 #: Admin-editor/HTTP alias for the chat-local admin-moderation permission.
@@ -2136,10 +2150,12 @@ class ShopCatalog:
         mode_value = PricingMode(mode.value)
 
         if mode is ModerationPricingMode.FREE_UPTO:
-            if canonical not in ("mute", "temp_ban"):
-                return (None, (), PriceState.INVALID,
-                        "free_upto_unsupported", PricingMode.FREE_UPTO,
-                        source, None, kind, blocked)
+            # A free-upto threshold is a price condition of the one shared
+            # grid, not a property of a particular action: every real
+            # duration action (mute, ban, media restriction, standing
+            # delete-new) uses the same four modes.  The *live* remaining
+            # term is resolved per action by the moderation state port, so
+            # this branch only validates the configured threshold.
             present, raw = self._present(source, moderation_free_upto_key(
                 canonical))
             value = _coerce_int(raw) if present else None
@@ -2502,6 +2518,13 @@ class ShopCatalog:
         canonical_action = None
         if spec.key is ProductKey.MODERATION and action_key:
             canonical_action = moderation_action_key({"action_key": action_key})
+        if (spec.key is ProductKey.MODERATION and canonical_action is None
+                and self._moderation_canonical_rules_present()):
+            # A request without a concrete action is the shared-grid reference
+            # view, never a product-level FREE row with empty tiers.  The final
+            # price still depends on the selected action (four modes / one-shot
+            # fixed price).
+            return self.moderation_reference()
         # Unreadable chat_params means we cannot know whether this chat has a
         # local commercial override. Never substitute global/default values for
         # a paid decision: fail closed instead.
@@ -2588,6 +2611,78 @@ class ShopCatalog:
             free_upto_seconds=free_upto,
             action_kind=action_kind,
             indefinite_blocked=indefinite_blocked,
+        )
+
+    def _moderation_canonical_rules_present(self) -> bool:
+        """Whether this scope already uses the canonical action rules.
+
+        Only then is the product-without-action view the shared reference grid.
+        Pre-canonical/legacy scopes keep their historical product-level
+        resolution (migration compatibility), so existing saved data is not
+        reinterpreted until the canonical action modes exist.
+        """
+        for action in MODERATION_DURATION_ACTIONS:
+            for key, level in (
+                    (moderation_mode_key(action), ConfigSource.CHAT_ACTION),
+                    (moderation_mode_key(action), ConfigSource.GLOBAL_ACTION)):
+                present, raw = self._present(level, key)
+                if present and raw not in (None, ""):
+                    return True
+        return False
+
+    def moderation_reference(self) -> EffectiveProduct:
+        """Reference view of the ONE shared moderation grid (no action chosen).
+
+        The storefront and admin overview need the shared tariffs *before* an
+        action is selected.  Resolving the product row through the historical
+        product-level mode wrongly reported moderation as ``free`` with no
+        tiers (owner 2026-12-10 regression).  This view is display/reference
+        only: it never creates a price for a concrete action.  A concrete
+        action is still priced by :meth:`effective` with ``action_key`` (four
+        modes: tiers / free_upto / free / disabled), and one-shot actions keep
+        their own fixed price.  A missing grid stays missing (never free).
+        """
+        spec = self.get_spec(ProductKey.MODERATION)
+        scope_unavailable = (self._scope.chat_id is not None
+                             and not self._scope.available)
+        if scope_unavailable:
+            return self._unavailable_effective(
+                spec, None, "scope_unavailable")
+        blocked_state = self._scope.migration_state
+        product_blocked = spec.key.value in (self._scope.migration_blocked
+                                             or ())
+        hard_blocked = blocked_state in _HARD_MIGRATION_BLOCKED_STATES
+        if product_blocked or hard_blocked:
+            return self._unavailable_effective(
+                spec, None, "config_pending_migration")
+        enabled, enabled_source = self._resolve_enabled(spec, None)
+        local_present, _local_raw = self._local(spec.tiers_setting_key)
+        source = (ConfigSource.CHAT_PRODUCT if local_present
+                  else ConfigSource.GLOBAL_PRODUCT)
+        grid_state, tiers = self._shared_grid(spec)
+        if grid_state is PriceState.INVALID:
+            return self._unavailable_effective(spec, None, "invalid_tiers")
+        state = (PriceState.CONFIGURED if grid_state is PriceState.CONFIGURED
+                 else PriceState.MISSING)
+        return EffectiveProduct(
+            spec=spec,
+            enabled=enabled,
+            price_xtr=None,
+            price_state=state,
+            duration_seconds=spec.default_duration_seconds,
+            revision=_revision(
+                spec=spec, enabled=enabled, price=None, price_state=state,
+                tiers=tiers, pricing_mode=PricingMode.TIERS,
+                pricing_source=source, action_key=None),
+            tiers=tiers,
+            pricing_mode=PricingMode.TIERS,
+            pricing_source=source,
+            enabled_source=enabled_source,
+            pricing_issue=(None if state is PriceState.CONFIGURED
+                           else "tiers_empty"),
+            action_key=None,
+            action_kind=None,
+            indefinite_blocked=False,
         )
 
     def price_for_duration(self, product_key: ProductKey | str,

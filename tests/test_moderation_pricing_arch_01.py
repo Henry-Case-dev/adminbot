@@ -477,7 +477,7 @@ def test_concurrent_accumulation_uses_provider_reservation(monkeypatch,
         moderation_state_port=port, now_fn=lambda: __import__(
             "datetime").datetime.fromtimestamp(now, __import__(
                 "datetime").timezone.utc))
-    key = moderation_pricing_resource_key(-1001, 42)
+    key = moderation_pricing_resource_key(-1001, 42, "temp_ban")
     ok, _until = store.reserve_moderation_restriction(
         key, reserved_end, order_id="o1", now=now)
     assert ok
@@ -669,7 +669,7 @@ def test_claim_guard_refusal_releases_reservation(tmp_path):
                 ProductKey.MODERATION, user_id=BUYER, chat_id=CHAT,
                 duration_seconds=3600, target=target, order_id="probe-order",
                 claim_guard=lambda: False))
-        key = moderation_pricing_resource_key(CHAT, 5005)
+        key = moderation_pricing_resource_key(CHAT, 5005, "temp_ban")
         assert stack.shop_store.moderation_reserved_until(
             key, now=int(NOW.timestamp())) is None
     finally:
@@ -684,7 +684,7 @@ def test_checkout_failure_after_reservation_releases_it(tmp_path):
         BUYER, CHAT, NOW, _stack)
 
     stack = _stack(tmp_path, price=0, secret=None)
-    key = moderation_pricing_resource_key(CHAT, 5005)
+    key = moderation_pricing_resource_key(CHAT, 5005, "temp_ban")
     try:
         class Port:
             async def remaining(self, **_kwargs):
@@ -729,8 +729,8 @@ def test_incompatible_existing_order_does_not_reserve_new_target(tmp_path):
         BUYER, CHAT, NOW, _stack)
 
     stack = _stack(tmp_path, price=0, secret=None)
-    key_5005 = moderation_pricing_resource_key(CHAT, 5005)
-    key_6006 = moderation_pricing_resource_key(CHAT, 6006)
+    key_5005 = moderation_pricing_resource_key(CHAT, 5005, "temp_ban")
+    key_6006 = moderation_pricing_resource_key(CHAT, 6006, "temp_ban")
     now_ts = int(NOW.timestamp())
 
     class Port:
@@ -785,7 +785,7 @@ def test_order_cancel_and_expiry_release_reservation(tmp_path):
     from tests.test_shop_moderation_intake import BUYER, CHAT, NOW, _stack
 
     stack = _stack(tmp_path, price=0, secret=None)
-    key = moderation_pricing_resource_key(CHAT, 5005)
+    key = moderation_pricing_resource_key(CHAT, 5005, "temp_ban")
     now_ts = int(NOW.timestamp())
     try:
         draft = stack.orders.create_draft(
@@ -841,3 +841,590 @@ def test_indefinite_conflict_blocks_only_indefinite_ban_sales():
     finite = _offer(catalog, "temp_ban", seconds=WEEK)
     assert finite.can_purchase is True
     assert finite.price_xtr == 1000
+
+
+# ═══════════════════════════════════════════════════════════════════════
+# MODERATION-PRICING-01 follow-up: free_upto for every duration action,
+# capability-specific live state, storefront reference grid.
+# ═══════════════════════════════════════════════════════════════════════
+
+DURATION_ACTIONS = ("mute", "temp_ban", "media_restrict",
+                    "delete_new_messages")
+
+
+def _free_upto_settings(action: str, seconds: int = DAY):
+    return _settings({
+        f"shop.moderation.actions.{action}.pricing_mode": "free_upto",
+        f"shop.moderation.actions.{action}.free_upto_seconds": seconds,
+    })
+
+
+@pytest.mark.parametrize("action", DURATION_ACTIONS)
+def test_free_upto_all_duration_actions_is_inclusive(action):
+    catalog = _catalog(values=_free_upto_settings(action))
+    for seconds in (HOUR, 6 * HOUR, DAY):
+        offer = _offer(catalog, action, seconds=seconds)
+        assert offer.can_purchase is True
+        assert offer.price_kind == "free"
+        assert offer.price_xtr == 0
+        assert offer.free_reason == "free_upto"
+    # A real tariff beyond the inclusive boundary is charged in full.
+    assert _offer(catalog, action, seconds=WEEK).price_xtr == 1000
+
+
+@pytest.mark.parametrize("action", DURATION_ACTIONS)
+def test_free_upto_independent_threshold_no_synthetic_tier(action):
+    catalog = _catalog(values=_free_upto_settings(action, 12 * HOUR))
+    # 12h is only a price condition; no 12h tariff is invented.
+    assert _offer(catalog, action, seconds=HOUR).price_xtr == 0
+    assert _offer(catalog, action, seconds=6 * HOUR).price_xtr == 0
+    assert _offer(catalog, action, seconds=DAY).price_xtr == 500
+    assert catalog.effective(
+        ProductKey.MODERATION, action_key=action).tier_for(12 * HOUR) is None
+
+
+@pytest.mark.parametrize("action", DURATION_ACTIONS)
+def test_accumulation_prices_the_additional_term_for_all_actions(action):
+    catalog = _catalog(values=_free_upto_settings(action))
+    # 0 + 6h <= 24h -> free.
+    assert _offer(catalog, action, seconds=6 * HOUR, active=0).price_xtr == 0
+    # 20h + 6h = 26h > 24h -> the 6h grid tariff (250), not a 26h price.
+    beyond = _offer(catalog, action, seconds=6 * HOUR, active=20 * HOUR)
+    assert beyond.price_xtr == 250
+    assert beyond.projected_restriction_seconds == 26 * HOUR
+    # Exactly at the limit + another term is already beyond.
+    assert _offer(catalog, action, seconds=6 * HOUR,
+                  active=DAY).price_xtr == 250
+    # Unknown live state never becomes free.
+    assert _offer(catalog, action, seconds=6 * HOUR,
+                  active=None).price_xtr == 250
+
+
+def test_free_upto_never_frees_an_indefinite_term():
+    for action in ("mute", "temp_ban", "media_restrict"):
+        catalog = _catalog(values=_free_upto_settings(action))
+        offer = _offer(catalog, action, indefinite=True)
+        assert offer.indefinite is True
+        assert offer.price_xtr == 5000
+    # Standing delete-new has no indefinite term; it must not be sold.
+    delete_new = _catalog(values=_free_upto_settings("delete_new_messages"))
+    assert _offer(delete_new, "delete_new_messages",
+                  indefinite=True).can_purchase is False
+
+
+def test_free_upto_admin_write_accepts_media_and_delete_new():
+    from fastapi import HTTPException
+
+    from services.shop_catalog import (
+        moderation_free_upto_key,
+        moderation_mode_key,
+    )
+    from web.api.shop import _moderation_action_write_items
+
+    for action in ("media_restrict", "delete_new_messages"):
+        items, removed = _moderation_action_write_items(
+            action, {"mode": "free_upto", "free_upto_seconds": 12 * HOUR})
+        values = {key: value for key, value, _cat in items}
+        assert values[moderation_mode_key(action)] == "free_upto"
+        assert values[moderation_free_upto_key(action)] == 12 * HOUR
+        with pytest.raises(HTTPException):
+            _moderation_action_write_items(
+                action, {"mode": "free_upto", "free_upto_seconds": 0})
+        with pytest.raises(HTTPException):
+            _moderation_action_write_items(
+                action, {"mode": "free_upto"})
+
+
+def test_zero_shared_grid_is_free_for_every_duration_action():
+    zero_grid = [
+        {"tier_id": "z1", "name": "Час", "duration_seconds": HOUR,
+         "price_xtr": 0},
+        {"tier_id": "z2", "name": "Сутки", "duration_seconds": DAY,
+         "price_xtr": 0},
+    ]
+    # Explicit zero/empty shared tariffs are free for all duration actions,
+    # including media/delete-new; one-shot prices stay independent.
+    values = _settings({
+        "shop.products.moderation.tiers": zero_grid,
+        "shop.moderation.actions.mute.pricing_mode": "tiers",
+        "shop.moderation.actions.temp_ban.pricing_mode": "tiers",
+        "shop.moderation.actions.media_restrict.pricing_mode": "tiers",
+        "shop.moderation.actions.delete_new_messages.pricing_mode": "tiers",
+    })
+    catalog = _catalog(values=values)
+    for action in DURATION_ACTIONS:
+        assert _offer(catalog, action, seconds=HOUR).price_xtr == 0
+        assert _offer(catalog, action, seconds=DAY).price_xtr == 0
+    # A one-shot without its own configured price is not free.
+    assert _offer(catalog, "delete_message").can_purchase is False
+
+
+def test_missing_shared_grid_and_unknown_action_are_not_free():
+    values = _settings()
+    values.pop("shop.products.moderation.tiers")
+    missing = _catalog(values=values)
+    for action in ("mute", "temp_ban", "media_restrict"):
+        offer = _offer(missing, action, seconds=HOUR)
+        assert offer.can_purchase is False
+        assert offer.price_kind == "unavailable"
+        assert offer.effective.price_state is PriceState.INVALID
+        assert offer.effective.pricing_issue == "tiers_empty"
+    # A disabled action is unavailable for another (typed) reason, never free.
+    disabled = _offer(missing, "delete_new_messages", seconds=HOUR)
+    assert disabled.can_purchase is False
+    assert disabled.price_kind == "unavailable"
+    unknown = _offer(_catalog(), "teleport", seconds=HOUR)
+    assert unknown.can_purchase is False
+    assert unknown.price_xtr is None
+    assert unknown.effective.pricing_issue == "unknown_action"
+
+
+def test_disabled_media_and_delete_new_cannot_be_bypassed_by_old_button():
+    from services.shop_catalog import UnavailableReason
+
+    values = _settings({
+        "shop.moderation.actions.media_restrict.pricing_mode": "disabled",
+        "shop.moderation.actions.delete_new_messages.pricing_mode": "disabled",
+        # A stale action-level toggle must not resurrect a disabled mode.
+        "shop.moderation.actions.media_restrict.enabled": True,
+        "shop.moderation.actions.delete_new_messages.enabled": True,
+    })
+    catalog = _catalog(values=values)
+    for action in ("media_restrict", "delete_new_messages"):
+        offer = _offer(catalog, action, seconds=HOUR)
+        assert offer.can_purchase is False
+        assert UnavailableReason.PRODUCT_DISABLED in offer.reasons
+    # The product-level switch also still blocks every action.
+    off = _catalog(values=_settings({
+        "shop.products.moderation.enabled": False,
+        "shop.moderation.actions.media_restrict.pricing_mode": "free_upto",
+        "shop.moderation.actions.media_restrict.free_upto_seconds": DAY,
+    }))
+    assert _offer(off, "media_restrict", seconds=HOUR).can_purchase is False
+
+
+def test_media_and_delete_new_free_upto_chat_inheritance_and_override():
+    global_values = _free_upto_settings("media_restrict")
+    global_values.update(_free_upto_settings("delete_new_messages"))
+    global_catalog = _catalog(chat_id=None, values=global_values)
+    chat_a = _catalog(chat_id=-1001, values=global_values)
+    chat_b = _catalog(chat_id=-1002, values=global_values, overrides={
+        "shop.moderation.actions.media_restrict.pricing_mode": "disabled",
+    })
+    for action in ("media_restrict", "delete_new_messages"):
+        assert _offer(global_catalog, action, seconds=HOUR,
+                      chat_id=None).price_xtr == 0
+        assert _offer(chat_a, action, seconds=HOUR).price_xtr == 0
+    # Chat B overrides only media; chat A and delete-new are unaffected.
+    assert _offer(chat_b, "media_restrict", seconds=HOUR,
+                  chat_id=-1002).can_purchase is False
+    assert _offer(chat_a, "media_restrict", seconds=HOUR).price_xtr == 0
+    assert _offer(chat_b, "delete_new_messages", seconds=HOUR,
+                  chat_id=-1002).price_xtr == 0
+
+
+def test_storefront_moderation_reference_grid_and_action_price():
+    import asyncio
+    from types import SimpleNamespace
+
+    import web.api.shop as shop_api
+
+    catalog = _catalog()
+
+    class Service:
+        def __init__(self, cat):
+            self.catalog = cat
+
+        async def catalog_for(self, chat_id=None):
+            return self.catalog
+
+    def _storefront(cat):
+        previous = shop_api.get_shop_service
+        shop_api.get_shop_service = lambda: Service(cat)
+        try:
+            request = SimpleNamespace(
+                app=SimpleNamespace(state=SimpleNamespace(cache=None)))
+            return asyncio.run(shop_api._catalog_payload(
+                request, SimpleNamespace(id=7), -1001))
+        finally:
+            shop_api.get_shop_service = previous
+
+    payload = _storefront(catalog)
+    product = next(item for item in payload["products"]
+                   if item["key"] == "moderation")
+    # Without an action_key the row is the shared reference grid, not FREE.
+    assert product["pricing_mode"] != "free"
+    assert product["price_state"] == "configured"
+    assert product["price_xtr"] is None
+    assert product["requires_action"] is True
+    assert len(product["tiers"]) == len(_grid())
+    assert [row["duration_seconds"] for row in product["tiers"]] == [
+        3600, 21600, 86400, 604800, None]
+    assert len(product["moderation"]["shared_tiers"]) == len(_grid())
+    long_modes = {row["key"]: row["mode"]
+                  for row in product["moderation"]["long_actions"]}
+    assert long_modes == {
+        "mute": "tiers", "temp_ban": "free_upto",
+        "delete_new_messages": "disabled", "media_restrict": "free"}
+
+    # After the action is selected, the catalog resolves its final rule.
+    assert _offer(catalog, "mute", seconds=HOUR).price_xtr == 100
+    assert _offer(catalog, "temp_ban", seconds=DAY).price_xtr == 0
+    assert _offer(catalog, "media_restrict", seconds=WEEK).price_xtr == 0
+    assert _offer(catalog, "delete_new_messages",
+                  seconds=DAY).can_purchase is False
+
+    # No shared grid -> not free (missing, not an invented zero price).
+    values = _settings()
+    values.pop("shop.products.moderation.tiers")
+    missing = _storefront(_catalog(values=values))
+    missing_product = next(item for item in missing["products"]
+                           if item["key"] == "moderation")
+    assert missing_product["pricing_mode"] == "tiers"
+    assert missing_product["price_state"] != "configured"
+    assert missing_product["tiers"] == []
+    assert missing_product["availability"]["state"] == "not_configured"
+
+
+def test_moderation_state_port_is_capability_specific(tmp_path):
+    import asyncio
+
+    from services import moderation_interaction as interaction
+    from services import obligation_effects as effects
+    from services import shop_moderation_intent as intent_mod
+    from services.database import DatabaseService
+    from services.shop_context import (
+        RestrictionState,
+        TelegramModerationStatePort,
+        ViewerContext as ContextViewer,  # noqa: F401 — namespace parity
+    )
+    from services.shop_store import SQLiteShopStore
+
+    now = 1_800_000_000
+    chat, user = -1001, 42
+    path = str(tmp_path / "state.db")
+
+    async def main():
+        db = DatabaseService(path)
+        await db.initialize()
+        store = SQLiteShopStore(path)
+        try:
+            conn = db.db
+            await effects.record_pending(
+                conn, effect_key="eff-dn", obligation_id="ob",
+                logical_run_key="run", effect_kind="delete_new_messages",
+                resource_key=interaction.resource_key(
+                    chat, user, "delete_new_messages"),
+                desired={"capability": "delete_new_messages",
+                         "expected_until": now + 5 * HOUR},
+                expected_until=now + 5 * HOUR, now=now)
+            await effects.mark_applied(conn, "eff-dn", now=now)
+            if hasattr(conn, "commit"):
+                await conn.commit()
+
+            port = TelegramModerationStatePort(None, db, store)
+
+            # delete_new reads its own durable effect term.
+            dn = await port.remaining(chat_id=chat, user_id=user,
+                                      capability="delete_new_messages",
+                                      now=now)
+            assert dn == RestrictionState(False, 5 * HOUR, now + 5 * HOUR)
+
+            # A mute reservation must not inflate delete-new or media.
+            store.reserve_moderation_restriction(
+                moderation_pricing_resource_key(chat, user, "mute"),
+                now + 12 * HOUR, order_id="mute-order", now=now)
+            dn = await port.remaining(chat_id=chat, user_id=user,
+                                      capability="delete_new_messages",
+                                      now=now)
+            assert dn.remaining_seconds == 5 * HOUR
+            # The action-scoped reservation of the same action is folded in.
+            store.reserve_moderation_restriction(
+                moderation_pricing_resource_key(
+                    chat, user, "delete_new_messages"),
+                now + 8 * HOUR, order_id="dn-order", now=now)
+            dn = await port.remaining(chat_id=chat, user_id=user,
+                                      capability="delete_new_messages",
+                                      now=now)
+            assert dn.remaining_seconds == 8 * HOUR
+
+            def media_state(**overrides):
+                values = dict(
+                    member=True, muted=False, banned=False,
+                    send_permissions={
+                        "can_send_messages": True,
+                        "can_send_photos": False,
+                        "can_send_videos": False,
+                        "can_send_documents": False,
+                        "can_send_audios": False,
+                        "can_send_video_notes": False,
+                        "can_send_voice_notes": False,
+                        "can_send_other_messages": False,
+                    },
+                    restricted=True,
+                    restriction_until=now + 3 * HOUR,
+                )
+                values.update(overrides)
+                return interaction.ModerationState(**values)
+
+            original = intent_mod.read_moderation_state
+
+            async def fake_read(bot, **_kwargs):
+                return media_state()
+
+            intent_mod.read_moderation_state = fake_read
+            try:
+                media = await port.remaining(chat_id=chat, user_id=user,
+                                             capability="media_restrict",
+                                             now=now)
+                # Media uses its own finite term, never the delete-new 5h/8h.
+                assert media == RestrictionState(False, 3 * HOUR,
+                                                 now + 3 * HOUR)
+                # A full mute is another action: its term is never reused.
+                intent_mod.read_moderation_state = (
+                    lambda bot, **kw: _async_return(media_state(
+                        muted=True, mute_until=now + 20 * HOUR,
+                        send_permissions={"can_send_messages": False})))
+                muted = await port.remaining(chat_id=chat, user_id=user,
+                                             capability="media_restrict",
+                                             now=now)
+                assert muted is None
+                # An ordinary member has no media restriction of its own.
+                intent_mod.read_moderation_state = (
+                    lambda bot, **kw: _async_return(media_state(
+                        restricted=False, send_permissions={
+                            "can_send_messages": True,
+                            "can_send_photos": True})))
+                absent = await port.remaining(chat_id=chat, user_id=user,
+                                              capability="media_restrict",
+                                              now=now)
+                assert absent.remaining_seconds == 0
+                assert absent.indefinite is False
+                # An unreadable media state is unknown, never free.
+                intent_mod.read_moderation_state = _raise_async
+                unknown = await port.remaining(chat_id=chat, user_id=user,
+                                               capability="media_restrict",
+                                               now=now)
+                assert unknown is None
+            finally:
+                intent_mod.read_moderation_state = original
+
+            # An unknown capability is not treated as ban.
+            assert await port.remaining(chat_id=chat, user_id=user,
+                                        capability="teleport",
+                                        now=now) is None
+        finally:
+            store.close()
+            await db.close()
+
+    asyncio.run(main())
+
+
+async def _async_return(value):
+    return value
+
+
+async def _raise_async(*_args, **_kwargs):
+    raise RuntimeError("state unavailable")
+
+
+def test_provider_maps_each_duration_action_to_its_own_capability():
+    import asyncio
+    from datetime import datetime, timezone
+
+    from services.shop_context import (
+        AccessSnapshot,
+        RestrictionState,
+        ShopContextProvider,
+        SlotState,
+    )
+
+    calls: list[str] = []
+
+    class Port:
+        async def remaining(self, *, capability, **_kwargs):
+            calls.append(capability)
+            return RestrictionState(False, 3600, 123)
+
+    class Access:
+        async def snapshot(self, user_id, chat_id):
+            return AccessSnapshot(True, ViewerContext(user_id=user_id))
+
+    class Slots:
+        async def slot_state(self, **_kwargs):
+            return SlotState(True)
+
+    class Votes:
+        async def available(self, _chat_id):
+            return True
+
+    class Effects:
+        def available(self, _product):
+            return True
+
+    provider = ShopContextProvider(
+        catalog=_catalog(), access_port=Access(), slot_port=Slots(),
+        vote_port=Votes(), effects=Effects(), moderation_state_port=Port(),
+        now_fn=lambda: datetime(2026, 12, 10, tzinfo=timezone.utc))
+
+    async def main():
+        for action in DURATION_ACTIONS:
+            context = await provider.context_for_offer(
+                ProductKey.MODERATION, user_id=7, chat_id=-1001,
+                duration_seconds=HOUR,
+                target={"action_key": action, "target_user_id": 42})
+            assert context.moderation_remaining_seconds == 3600
+        # One-shot actions never read a duration state.
+        context = await provider.context_for_offer(
+            ProductKey.MODERATION, user_id=7, chat_id=-1001,
+            target={"action_key": "kick", "target_user_id": 42})
+        assert context.moderation_remaining_seconds is None
+
+    asyncio.run(main())
+    assert calls == ["mute", "ban", "media_restrict",
+                     "delete_new_messages"]
+
+
+def test_admin_moderation_toggle_does_not_change_price_or_grant_bypass():
+    from services.shop_catalog import AuthorizationSource
+
+    off = _catalog()
+    on = _catalog(values=_settings({
+        "shop.moderation.allow_admin_moderation": True,
+    }))
+    for action, seconds in (("mute", HOUR), ("temp_ban", DAY),
+                            ("media_restrict", WEEK)):
+        assert _offer(off, action, seconds=seconds).price_xtr == \
+            _offer(on, action, seconds=seconds).price_xtr
+
+    # A Telegram chat admin title is not the owner-free privilege.
+    local_admin = ViewerContext(user_id=7, is_chat_admin=True)
+    local = _offer(on, "mute", seconds=DAY, viewer=local_admin)
+    assert local.price_xtr == 500
+    assert local.authorization_options == (AuthorizationSource.STARS,)
+
+    owner = ViewerContext(user_id=7, is_global_admin=True,
+                          global_admin_acl=True)
+    owner_offer = _offer(on, "mute", seconds=DAY, viewer=owner)
+    assert owner_offer.price_xtr == 0
+    assert owner_offer.authorization_options == (
+        AuthorizationSource.ADMIN_BYPASS,)
+
+    # A title without the effective ACL never becomes a bypass.
+    titled = ViewerContext(user_id=7, is_global_admin=True,
+                           global_admin_acl=False)
+    assert _offer(on, "mute", seconds=DAY, viewer=titled).price_xtr == 500
+
+
+def test_impossible_admin_target_is_not_sold():
+    import asyncio
+
+    from services import shop_moderation_intent as moderation
+    from tests.test_moderation_admin_rights_01 import (
+        BOT_ID as ADMIN_BOT_ID,
+        BUYER as ADMIN_BUYER,
+        CHAT as ADMIN_CHAT,
+        OWNER as ADMIN_OWNER,
+        TARGET as ADMIN_TARGET,
+        VirtualTelegram,
+    )
+
+    async def main():
+        bot = VirtualTelegram()
+        bot.seed_admin(can_be_edited=False)
+        immutable = await moderation.verify_target(
+            bot, chat_id=ADMIN_CHAT, user_id=ADMIN_TARGET,
+            needs_restrict=True, needs_delete=False,
+            buyer_user_id=ADMIN_BUYER, capability="mute",
+            allow_admin_moderation=True)
+        assert immutable.ok is False
+        assert immutable.reason == "target_admin_immutable"
+        owner = await moderation.verify_target(
+            bot, chat_id=ADMIN_CHAT, user_id=ADMIN_OWNER,
+            needs_restrict=True, needs_delete=False,
+            buyer_user_id=ADMIN_BUYER, capability="mute",
+            allow_admin_moderation=True)
+        assert owner.ok is False and owner.reason == "target_protected"
+        own_bot = await moderation.verify_target(
+            bot, chat_id=ADMIN_CHAT, user_id=ADMIN_BOT_ID,
+            needs_restrict=True, needs_delete=False,
+            buyer_user_id=ADMIN_BUYER, capability="mute",
+            allow_admin_moderation=True)
+        assert own_bot.ok is False and own_bot.reason == "target_own_bot"
+
+    asyncio.run(main())
+
+
+def test_delete_new_reservation_is_action_scoped_and_serialized(tmp_path):
+    """The existing commerce reservation now runs for every duration action."""
+    from types import SimpleNamespace
+
+    from services.shop_catalog import (
+        PRODUCT_SPECS,
+        OfferChanged,
+    )
+    from tests.test_shop_moderation_intake import BUYER, CHAT, NOW, _stack
+
+    stack = _stack(tmp_path, price=0, secret=None)
+    service = stack.service
+    spec = PRODUCT_SPECS[ProductKey.MODERATION]
+    try:
+        offer = SimpleNamespace(indefinite=False, duration_seconds=HOUR)
+        context = SimpleNamespace(
+            chat_id=CHAT,
+            target={"action_key": "delete_new_messages",
+                    "target_user_id": 5005},
+            moderation_remaining_seconds=2 * HOUR,
+            moderation_restriction_indefinite=False,
+        )
+        key = service._reserve_moderation_restriction(
+            spec=spec, context=context, offer=offer,
+            order_id="dn-first", now=NOW)
+        assert key == moderation_pricing_resource_key(
+            CHAT, 5005, "delete_new_messages")
+        now_ts = int(NOW.timestamp())
+        assert stack.shop_store.moderation_reserved_until(
+            key, now=now_ts) == now_ts + 3 * HOUR
+        # Another action's reservation key is independent.
+        mute_key = moderation_pricing_resource_key(CHAT, 5005, "mute")
+        assert stack.shop_store.moderation_reserved_until(
+            mute_key, now=now_ts) is None
+        # A concurrent confirmation from the same stale remaining value is
+        # refused instead of buying a second free/extended term.
+        with pytest.raises(OfferChanged):
+            service._reserve_moderation_restriction(
+                spec=spec, context=context, offer=offer,
+                order_id="dn-second", now=NOW)
+        # Releasing the first checkout reservation frees the resource.
+        service._release_moderation_reservation(
+            "dn-first", resource_key=key)
+        assert stack.shop_store.moderation_reserved_until(
+            key, now=now_ts) is None
+    finally:
+        stack.vote_store.close()
+        stack.shop_store.close()
+
+
+@pytest.mark.parametrize("action", ("media_restrict", "delete_new_messages"))
+def test_four_modes_apply_to_media_and_delete_new(action):
+    """All four duration modes are available for every real long action."""
+    tiers = _catalog(values=_settings({
+        f"shop.moderation.actions.{action}.pricing_mode": "tiers",
+    }))
+    assert _offer(tiers, action, seconds=HOUR).price_xtr == 100
+    assert _offer(tiers, action, seconds=DAY).price_xtr == 500
+
+    free = _catalog(values=_settings({
+        f"shop.moderation.actions.{action}.pricing_mode": "free",
+    }))
+    assert _offer(free, action, seconds=HOUR).price_xtr == 0
+    assert _offer(free, action, seconds=WEEK).price_xtr == 0
+
+    free_upto = _catalog(values=_free_upto_settings(action, DAY))
+    assert _offer(free_upto, action, seconds=DAY).price_xtr == 0
+    assert _offer(free_upto, action, seconds=WEEK).price_xtr == 1000
+
+    disabled = _catalog(values=_settings({
+        f"shop.moderation.actions.{action}.pricing_mode": "disabled",
+    }))
+    assert _offer(disabled, action, seconds=HOUR).can_purchase is False
