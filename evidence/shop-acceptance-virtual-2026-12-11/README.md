@@ -1,8 +1,8 @@
 # SHOP-ACCEPTANCE-01 — виртуальная приёмка всех товаров магазина
 
-Задача: `SHOP-ACCEPTANCE-01`, P0. Интегрированный кандидат: `f6f508b78`
-(shop acceptance `dc5040961` внутри). Worktree:
-`/home/node/.local/share/opencode/worktree/76e8b5/shop-accept-fix`.
+Задача: `SHOP-ACCEPTANCE-01`, P0. Проверенный кандидат: `5f4dc044c`
+(код/тесты) + `98c84cc92` (evidence); базовый интегрированный `f6f508b78`.
+Worktree: `/home/node/.local/share/opencode/worktree/76e8b5/shop-accept-fix`.
 
 Этот прогон — итерация после независимого review (findings F1–F6). В отличие от
 предыдущей версии отчёта, продуктовый код изменён: lease identity в
@@ -222,6 +222,9 @@ lease текущего процесса признаётся живым, чуж�
   совместимость API — отдельная live-проверка.
 * Модерация в реальном чате с настоящим кворумом — GAP; здесь используется
   изолированный виртуальный Telegram и управляемое время.
+* Вне командованных наборов `tests/test_voting_engine_electorate_removal.py`
+  имеет 2 падения, воспроизводимые на исходном HEAD без этих изменений
+  (pre-existing baseline, не связаны с shop acceptance).
 
 ## Изменённые файлы
 
