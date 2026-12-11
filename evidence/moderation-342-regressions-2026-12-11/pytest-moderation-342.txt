@@ -32,4 +32,4 @@ tests/test_moderation_342_regressions.py::test_owner_grid_saved_via_server_api_a
     warnings.warn(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================== 11 passed, 1 warning in 3.15s =========================
+======================== 11 passed, 1 warning in 3.23s =========================

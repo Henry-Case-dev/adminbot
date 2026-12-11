@@ -229,8 +229,13 @@ def test_free_upto_boundary_is_inclusive_and_never_invents_a_tier():
     assert mute_day.price_kind == "free"
     assert mute_day.free_reason == "free_upto"
     assert _offer(catalog, "mute", seconds=WEEK).price_xtr == 1000
+    # The free-upto condition adds no row to the shared grid.
+    assert len(catalog.effective(ProductKey.MODERATION,
+                                 action_key="mute").tiers) == 5
     media_week = _offer(catalog, "media_restrict", seconds=WEEK)
     assert media_week.price_kind == "free"
+    assert len(catalog.effective(ProductKey.MODERATION,
+                                 action_key="media_restrict").tiers) == 5
     # A zero grid tariff stays free for every duration action; the paid
     # one-shot decision stays independent of the grid.
     zero_grid = [
@@ -288,6 +293,13 @@ def test_second_chat_override_and_disable_do_not_leak():
     # any price and does not enable a disabled action elsewhere.
     assert chat_a.setting("shop.moderation.allow_admin_moderation") is True
     assert chat_b.setting("shop.moderation.allow_admin_moderation") is not True
+    chat_a_off = _catalog(values, chat_id=CHAT_A, overrides={})
+    for action, seconds in (("mute", DAY), ("temp_ban", DAY),
+                            ("media_restrict", WEEK)):
+        assert (_offer(chat_a, action, seconds=seconds, chat_id=CHAT_A)
+                .price_xtr
+                == _offer(chat_a_off, action, seconds=seconds,
+                          chat_id=CHAT_A).price_xtr), action
     assert _offer(chat_a, "mute", seconds=DAY, chat_id=CHAT_A).price_xtr == 0
     assert _offer(chat_a, "temp_ban", seconds=DAY, chat_id=CHAT_A) \
         .price_xtr == 500
