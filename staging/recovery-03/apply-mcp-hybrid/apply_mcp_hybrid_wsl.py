@@ -78,7 +78,7 @@ def strip_jsonc(text: str) -> str:
 
 def load(path: str) -> dict:
     with open(path, "r", encoding="utf-8") as fh:
-        return json.loads(strip_jsonc(fh.read()))
+        return json.loads(strip_jsonc(fh.read().lstrip("\ufeff")))
 
 
 def original_command(server: dict) -> list[str]:
