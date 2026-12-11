@@ -26,6 +26,7 @@ Base/rollback: `c3605f163fa539f068f5149eb53e9f7bebea8457` (2.58.342)
 ## Remaining product-acceptance gaps (not DONE)
 
 - Live semantic L1 / real Telegram / TMA auth / real Stars were not run. Law 13 uses frozen typed intents; Telegram is `FakeTelegramSession`; Mini App is API/fixtures; Stars are virtual.
+  - A read-only production probe of `parse_intent` with the env LLM key returned 401 `invalid_api_key` (the runtime key lives in the DB/hot config, not the SSH env). No retry was made; this probe does not prove live semantics.
 - Final UI polish `6d25aa4e9` was verified by JS + Builder Playwright, not a second independent Browser Use pass.
 - Production one-shot prices for `media_allow`, `unban`, `unmute`, `kick`, `delete_message` remain fail-closed until configured/verified in the target chat.
 - Unknown Telegram outcome after payment intentionally goes to `REFUND_ATTENTION` / manual review, not automatic refund.
