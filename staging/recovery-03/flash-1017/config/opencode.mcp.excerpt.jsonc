@@ -1,0 +1,84 @@
+// R3-03 staged MCP topology — REVIEW EXCERPT (no secrets).
+// The authoritative patcher is ../apply_config.py, which merges these fields into
+// /etc/opencode/opencode.jsonc and preserves remote servers, headers, environment,
+// timeout, disabled and codemode. Comments are for review only; the applier writes JSON.
+{
+  "mcp": {
+    "servers": {
+      // ---- stateless: modern facade -> ONE legacy backend, pooled across directories ----
+      "duckduckgo": {
+        "type": "local",
+        "command": ["/usr/bin/python3", "<STAGING>/bin/mcp_modern_facade.py",
+                    "--name", "duckduckgo", "--capabilities", "{\"tools\":{}}", "--",
+                    "npx", "-y", "duckduckgo-mcp-server"],
+        "cwd": "/workspace",
+        "pool": true,
+        "protocol": "auto",
+        "codemode": true
+      },
+      "sequential-thinking": {
+        "type": "local",
+        "command": ["/usr/bin/python3", "<STAGING>/bin/mcp_modern_facade.py",
+                    "--name", "sequential-thinking",
+                    "--capabilities", "{\"tools\":{\"listChanged\":true}}", "--",
+                    "npx", "-y", "@modelcontextprotocol/server-sequential-thinking"],
+        "cwd": "/workspace",
+        "pool": true,
+        "protocol": "auto",
+        "codemode": true
+      },
+      "filesystem": {
+        "type": "local",
+        "command": ["/usr/bin/python3", "<STAGING>/bin/mcp_modern_facade.py",
+                    "--name", "filesystem",
+                    "--capabilities", "{\"tools\":{\"listChanged\":true}}", "--",
+                    "npx", "-y", "@modelcontextprotocol/server-filesystem", "/workspace"],
+        "cwd": "/workspace",
+        "pool": true,
+        "protocol": "auto",
+        "codemode": true
+      },
+      "memory": {
+        "type": "local",
+        "command": ["/usr/bin/python3", "<STAGING>/bin/mcp_modern_facade.py",
+                    "--name", "memory",
+                    "--capabilities", "{\"tools\":{\"listChanged\":true},\"resources\":{\"listChanged\":true,\"subscribe\":true}}", "--",
+                    "npx", "-y", "@modelcontextprotocol/server-memory"],
+        "cwd": "/workspace",
+        "pool": true,
+        "protocol": "auto",
+        "codemode": true
+        // environment.MEMORY_FILE_PATH is preserved by the applier
+      },
+
+      // ---- stateful: NO pool, per-directory isolation, guaranteed process-group teardown ----
+      "playwright": {
+        "type": "local",
+        "command": ["/usr/bin/python3", "<STAGING>/bin/mcp_lifecycle_wrapper.py",
+                    "--name", "playwright", "--",
+                    "npx", "-y", "@playwright/mcp", "--headless", "--browser", "chromium",
+                    "--executable-path", "/usr/bin/chromium", "--no-sandbox", "--isolated",
+                    "--file-paths=absolute"],
+        "pool": false,
+        "protocol": "legacy",
+        "codemode": true
+        // no cwd: keep one browser per workspace directory
+      },
+      "browseruse": {
+        "type": "local",
+        "command": ["/usr/bin/python3", "<STAGING>/bin/mcp_lifecycle_wrapper.py",
+                    "--name", "browseruse", "--",
+                    "uvx", "--from", "browser-use[cli]", "browser-use", "--cli-mcp"],
+        "pool": false,
+        "protocol": "legacy",
+        "timeout": {"startup": 120000, "catalog": 30000},
+        "codemode": true
+        // no cwd: keep one browser per workspace directory
+        // legacy is deliberate: auto's 5 s server/discover probe races on cold start
+        // (-32022). Use "2026-07-28" only if modern events/skills are required.
+      }
+
+      // ---- remote servers (context7 / exa / openviking) are NOT touched ----
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "note": "resolved config from opencode debug config; protocol/pool/cwd absent = defaults",
+  "servers": {
+    "playwright": {
+      "type": "local"
+    },
+    "browseruse": {
+      "type": "local"
+    },
+    "duckduckgo": {
+      "type": "local"
+    },
+    "sequential-thinking": {
+      "type": "local"
+    },
+    "context7": {
+      "type": "remote"
+    },
+    "exa": {
+      "type": "remote"
+    },
+    "openviking": {
+      "type": "remote"
+    },
+    "filesystem": {
+      "type": "local"
+    },
+    "memory": {
+      "type": "local"
+    }
+  }
+}

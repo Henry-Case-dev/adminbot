@@ -1,0 +1,5 @@
+# Owner clarification: no product-side limits in MODEL-ROUTING-UX-01
+
+Source: owner instruction in chat on 2026-11-30; applies to `MODEL-ROUTING-UX-01` and the immediate first release of `EPIC-LIVING-PERSONALITY` revision 0.5.
+
+High current token spend is solely the reason for priority; it does not authorize product restrictions. Do not add artificial token, money, time, iteration, budget, quota or hidden limits, or tighten existing limits. Do not forcefully reduce context, memory, analysis depth, prompts or model responses. Do not add unapproved savings mechanisms or trade functionality/quality for lower token use. Cost optimization in this task is limited to the agreed role-based model workload distribution and removal of demonstrably redundant operations without loss of functionality. “Minimally necessary planning and engineering acceptance” refers only to reducing process bureaucracy; it does not reduce product completeness or required engineering acceptance. All other requirements, execution order and immediate deployment direction remain unchanged.

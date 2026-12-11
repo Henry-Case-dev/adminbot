@@ -1,0 +1,167 @@
+{
+  "created": "2026-12-11",
+  "base": "release/2.58.342-combined",
+  "note": "Recovery pack only; not an original registry backup, not automatic task creation. Dates are labels. Source texts where available are marked; other bodies are reconstructed. No evidence of actual transmission for every assistant draft.",
+  "inputs": [
+    {
+      "file": "2026-12-06-direct-chat-corrective.md",
+      "title": "DIRECT-CHAT — восстановление прямого обращения и надёжности доставки",
+      "source": "извлечённых требований чатов Adminbot 16/17 от 06.12; исходный файл отсутствует",
+      "kind": "RECONSTRUCTED",
+      "sha256": "ba806d19390462466c06f5e642c0937737675920f0deb5611735a594017fc700",
+      "path_type": "known missing path (404 at restored ref)"
+    },
+    {
+      "file": "2026-12-06-per-chat-commercial-isolation.md",
+      "title": "Магазин — коммерческая изоляция чатов",
+      "source": "извлечённых требований Adminbot 16 от 06.12 и позднейших уточнений",
+      "kind": "RECONSTRUCTED",
+      "sha256": "7f2f8f7689ac2369ac32adcd5104ee1753b33e14acfbdcbf74945d2f35266fd5",
+      "path_type": "known missing path (404 at restored ref)"
+    },
+    {
+      "file": "2026-12-06-semantic-speech-memory-p0.md",
+      "title": "DIRECT-CHAT-SEMANTIC / UNIFIED-REPLY — речь, память и достоверность",
+      "source": "извлечённых требований Adminbot 16/17; начального пользовательского запроса в текущей переписке",
+      "kind": "RECONSTRUCTED",
+      "sha256": "a3e8f49896b22061000f205c2a00882353539354286fe8f390aef94f03bcc5a6",
+      "path_type": "known missing path (404 at restored ref)"
+    },
+    {
+      "file": "2026-12-07-moderation-complete.md",
+      "title": "EPIC-LIVING-PERSONALITY — завершение модерации",
+      "source": "извлечённых требований 06–08.12, позднейших решений и текущего диалога",
+      "kind": "RECONSTRUCTED",
+      "sha256": "6f1aebc166fe260fb39e0858cec7c6d69231df27e229ad0e793c3905b2bd6919",
+      "path_type": "known missing path (404 at restored ref)"
+    },
+    {
+      "file": "2026-12-08-voting-rich-notifications.md",
+      "title": "Голосования — уведомления и закрепление: окончательное решение",
+      "source": "извлечённых требований 07–08.12 и текущей переписки; последнее решение имеет приоритет",
+      "kind": "RECONSTRUCTED",
+      "sha256": "cfab9758fed1b0fcaa4e283241a317822179f625ed5761d70edba8645362d18a",
+      "path_type": "known missing path (404 at restored ref)"
+    },
+    {
+      "file": "2026-12-08-voting-simplification-ux-law.md",
+      "title": "Голосования — единое правило и постоянный Law 11",
+      "source": "извлечённых требований 07–08.12 и точного текста Law 11 из приложенного AGENTS.md",
+      "kind": "MIXED: reconstructed directive + verbatim law excerpt",
+      "sha256": "df27ad7a68bca38c1233803edf53dae5cd3f55790356acc949f907018331931b",
+      "path_type": "known missing path (404 at restored ref)"
+    },
+    {
+      "file": "2026-12-08-shop-ux-copy.md",
+      "title": "Магазин — человеческие названия, описания и сообщения",
+      "source": "сохранённого AGENTS.md (ссылка на потерянный файл) и явных позднейших ТЗ по UX",
+      "kind": "RECONSTRUCTED",
+      "sha256": "8da5ae0491e6f49dfd539caa87a3b73a7ae0e286d3f862a9fd59a811017e99f3",
+      "path_type": "known missing path (404 at restored ref)"
+    },
+    {
+      "file": "2026-12-09-shop-reaction-dedupe.md",
+      "title": "SHOP-OUTCOME-REACTION-DEDUPE-01 — убрать дубли комментариев",
+      "source": "текущей переписки и извлечённого требования; отчёт и коммит из предыдущего аудита",
+      "kind": "RECONSTRUCTED",
+      "sha256": "be102039eb291358b1fdc32903a513c341546a94c6190b10fe875a2e0377e78f",
+      "path_type": "known missing path (404 at restored ref)"
+    },
+    {
+      "file": "2026-12-08-direct-chat-social-context-history.md",
+      "title": "DIRECT-CHAT-SEMANTIC / UNIFIED-REPLY — социальный контекст, связность памяти, восстановление диалогов и достоверность ответов",
+      "source": "полного пользовательского текста количественного ТЗ в текущем чате и извлечённых уточнений о социальном контексте; объединённая реконструкция",
+      "kind": "RECONSTRUCTED",
+      "sha256": "2913c3dc7a18b16376c9e14371c6db7c3d4bde9bfcb880e06859d732584525a7",
+      "path_type": "proposed recovery filename; original path not established"
+    },
+    {
+      "file": "2026-12-08-bot-current-state-awareness.md",
+      "title": "BOT-CURRENT-STATE-AWARENESS — знание актуальных ограничений и поручений",
+      "source": "текущей переписки о статусе банов/мутов и позднейшего скриншота с state-answer newest",
+      "kind": "RECONSTRUCTED",
+      "sha256": "bde46c7484602092882e6e279c1888c077dd058a2f641ddf4dc88705d106a238",
+      "path_type": "proposed recovery filename; original path not established"
+    },
+    {
+      "file": "2026-12-09-telegram-virtual-simulation-law12.md",
+      "title": "TELEGRAM-VIRTUAL-SIM / VIEWER — населённая тестовая среда и Law 12",
+      "source": "дословных Law 12 и §5.2 из AGENTS.md + явного последующего запроса владельца",
+      "kind": "MIXED: verbatim law excerpts + reconstructed amendment",
+      "sha256": "089a7b2cec598fdcfacda5f8206e6dd71f73d4000ceb7f043d7135162ff4fadf",
+      "path_type": "proposed recovery filename; original path not established"
+    },
+    {
+      "file": "2026-12-09-telegram-stars-payment-simulation.md",
+      "title": "Telegram Stars — обязательная приёмка без реальных денежных операций",
+      "source": "ранее приложенный Вставленный текст(20261209-081556).txt, §§1–10 дословно; позднее решение об отказе от Test Server",
+      "kind": "MIXED: source text + superseding amendment",
+      "sha256": "d7fbe1f243deae6aa5446c31acd9723a9bf34b7f156751ad91ebe2ce227d735d",
+      "path_type": "proposed recovery filename; original path not established"
+    },
+    {
+      "file": "2026-12-09-shop-window-lifecycle-acceptance-amendment.md",
+      "title": "Floating Shop Window — уточнение изоляции и сквозной приёмки",
+      "source": "позднейшего вопроса владельца о Floating Shop Window и предыдущих аудитов; дополнение к сохранённому 05.12 оригиналу",
+      "kind": "RECONSTRUCTED",
+      "sha256": "dea998a2d61b3b825bb9454661321c29f2710e90651d65f3aa56d870aeb034cc",
+      "path_type": "proposed recovery filename; original path not established"
+    },
+    {
+      "file": "2026-12-09-own-bot-identity-natural-paid-offer.md",
+      "title": "OWN BOT IDENTITY / NATURAL OFFER — собственная идентичность и платные запросы",
+      "source": "явных запросов владельца и предыдущего аудита; точное имя старого owner_input не установлено",
+      "kind": "RECONSTRUCTED",
+      "sha256": "c8165b326c3472f24e4d43cb30400fda9ceca6dbbe65fa2cc3e4d6a750670e34",
+      "path_type": "proposed recovery filename; original path not established"
+    },
+    {
+      "file": "2026-12-09-moderation-target-resolution-intake.md",
+      "title": "Модерация — каноническая цель, алиасы и продолжение оформления",
+      "source": "явных запросов владельца в текущем чате и предыдущих аудитов",
+      "kind": "RECONSTRUCTED",
+      "sha256": "19716d38ee7240dc9accb99d1d66db2f0ccdc2247f7d2c63022738787dfd3776",
+      "path_type": "proposed recovery filename; original path not established"
+    },
+    {
+      "file": "2026-12-09-shop-interface-journey.md",
+      "title": "EPIC-LIVING-PERSONALITY — окончательная переработка пользовательского интерфейса, оформления услуг и согласованности настроек магазина",
+      "source": "полного финального WritingBlock 86521 в текущей переписке; восстановленная редакция с сохранением требований, не дословная",
+      "kind": "RECONSTRUCTED",
+      "sha256": "31cfe242994e0acd627c55cf531fac7338b56e2ca85e7991a842c5a977468038",
+      "path_type": "proposed recovery filename; original path not established"
+    },
+    {
+      "file": "2026-12-10-commercial-path-integrity-law13.md",
+      "title": "EPIC-LIVING-PERSONALITY — целостность коммерческого пути и обязательная сквозная пользовательская приёмка",
+      "source": "полного WritingBlock 86523 в текущей переписке; Law 13 сохранён дословно, остальное реконструировано",
+      "kind": "MIXED: reconstructed directive + verbatim Law 13",
+      "sha256": "ccba4087d06160a1be0cdc84a4d882504e465230285cef8924d3daa0d0f27767",
+      "path_type": "known missing path (404 at restored ref)"
+    },
+    {
+      "file": "2026-12-10-moderation-pricing-architecture.md",
+      "title": "EPIC-LIVING-PERSONALITY — единая сетка тарифов, правила бесплатности модерации и полномочия администраторов",
+      "source": "финального WritingBlock 86526 и уточнений владельца; не дословная реконструкция",
+      "kind": "RECONSTRUCTED",
+      "sha256": "bf7d9682b19a0b31dc5beb0aeab100d0d851d6c18b53e9cd103f273f194ed948",
+      "path_type": "known missing path (404 at restored ref)"
+    },
+    {
+      "file": "2026-12-10-moderation-342-regressions.md",
+      "title": "EPIC-LIVING-PERSONALITY — регрессии новой архитектуры модерации в 2.58.342",
+      "source": "полного WritingBlock 86532 и скриншотов в текущей переписке; сохранены конкретные точки и сценарий",
+      "kind": "RECONSTRUCTED",
+      "sha256": "379f483c71e41bd5ba2d19c587f44894c29e69e705076c44f13b1bfc751c8136",
+      "path_type": "proposed recovery filename; original path not established"
+    },
+    {
+      "file": "2026-12-10-moderation-effective-preview-selector.md",
+      "title": "Дополнительная корректировка интерфейса модерации",
+      "source": "WritingBlock 86534, доступного целиком в текущем чате",
+      "kind": "VERBATIM_BODY: wording preserved; title/metadata added",
+      "sha256": "808016e6b28af1a7237f8c17b63a2a2ec8ea0bcb9c98f097a4bd61d56462ae5a",
+      "path_type": "proposed recovery filename; original path not established"
+    }
+  ]
+}

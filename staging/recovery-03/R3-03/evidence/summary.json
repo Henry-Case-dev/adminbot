@@ -1,0 +1,76 @@
+{
+  "task": "RECOVERY-03 / R3-03 MCP & Chromium multiplication",
+  "snapshot_utc": "2026-12-11T06:40:00Z",
+  "opencode_version": "2.5.0",
+  "mcp_servers_configured": 9,
+  "mcp_server_status": {
+    "connected": ["browseruse","context7","duckduckgo","exa","filesystem","memory","playwright","sequential-thinking"],
+    "pending": ["openviking"]
+  },
+  "processes": {
+    "mcp_cluster_roots": 63,
+    "distinct_locations": 11,
+    "playwright_mcp": 24,
+    "browseruse_mcp": 23,
+    "duckduckgo_mcp": 37,
+    "sequential_thinking": 40,
+    "filesystem": 37,
+    "memory": 37,
+    "actual_chromium": 0,
+    "orphans_ppid1": 0,
+    "pids_current": 2492
+  },
+  "memory": {
+    "mcp_subtrees_pss_mb": 4925,
+    "mcp_subtrees_rss_mb": 10917,
+    "cgroup_memory_current_mb": 13718,
+    "cgroup_memory_max": "max"
+  },
+  "sessions": {
+    "total": 165,
+    "distinct_directories": 14,
+    "active_last_20min": 38,
+    "workspace_adminbot_sessions": 26,
+    "workspace_adminbot_mcp_fleets": 2,
+    "note": "per-location, not per-session; /workspace/adminbot had two fleets because pid 7 and pid 757 both own locations"
+  },
+  "runtimes": [
+    {"pid": 7, "cmd": "opencode serve --hostname 0.0.0.0 --port 4096", "cache": "/home/node/.cache + /home/node/.npm"},
+    {"pid": 757, "cmd": "opencode.exe serve --service", "cache": "/scratch/cache/uv + /scratch/cache/npm"}
+  ],
+  "protocol_facts": {
+    "client_modern_versions": ["2026-07-28"],
+    "client_legacy_versions": ["2025-11-25","2025-06-18","2025-03-26","2024-11-05","2024-10-07"],
+    "probe_timeout_default_ms": 5000,
+    "probe_id": "server-discover-probe-1",
+    "browseruse_modern_supported": true,
+    "browseruse_legacy_supported": true,
+    "browseruse_server": "browser-use 1.0.12 / mcp 2.3.0",
+    "local_servers_modern_probe": {
+      "playwright": "-32601 (legacy only)",
+      "duckduckgo": "-32601 (legacy only, negotiated 2024-11-05)",
+      "sequential-thinking": "-32601 (legacy only)",
+      "filesystem": "-32601 (legacy only)",
+      "memory": "-32601 (legacy only)"
+    },
+    "exa_protocol": "2025-11-25 (legacy only, pool ignored)",
+    "openviking_probe_error": "Header 'X-API-Key' has invalid value"
+  },
+  "root_cause": [
+    "MCP instances are scoped per location/directory, not per session (26 sessions -> 1 fleet in /workspace/adminbot).",
+    "Local pool needs pool=true + fixed cwd and only shares connections that negotiate 2026-07-28; playwright/duckduckgo/sequential-thinking/filesystem/memory negotiate legacy (-32601) so pool cannot dedupe them.",
+    "protocol=auto spawns a disposable sibling process per local server per location and caps probe at 5s; slow browseruse cold start causes timeout -> legacy initialize on a modern-locked connection -> -32022 / unknown-id race.",
+    "playwright/browseruse are stateful: one browser/daemon per location, lazily started and not auto-closed; 27 used playwright instances -> ~85 chromium processes at peak.",
+    "Two OpenCode runtimes (pid 7 and pid 757) both own locations; /workspace/adminbot had duplicate fleets.",
+    "Native cleanup is experimental.location_idle_timeout (default 60 min); long window + many parallel agent workdirs keeps many fleets alive."
+  ],
+  "patch": {
+    "file": "staging/recovery-03/R3-03/mcp-policy.patch.json",
+    "apply_tool": "staging/recovery-03/R3-03/apply_mcp_policy.py",
+    "applied": false,
+    "stateful_policy": {"playwright": {"protocol":"legacy","pool":false}, "browseruse": {"protocol":"legacy","pool":false}},
+    "stateless_policy": {"duckduckgo":"legacy+pool+cwd=/workspace","sequential-thinking":"legacy+pool+cwd=/workspace","filesystem":"legacy+pool+cwd=/workspace","memory":"legacy+pool+cwd=/workspace","context7":"pool=true"},
+    "legacy_remote": {"exa":"legacy+pool=false","openviking":"legacy+pool=false"},
+    "lifecycle": {"experimental.location_idle_timeout": "20 minutes"}
+  }
+}

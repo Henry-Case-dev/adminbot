@@ -1,0 +1,69 @@
+ srv    mcp dir                                        procs  PSS_MB  RSS_MB  cmd
+   7    108 /home/node/.config/opencode                    3   142.2   200.4  npm exec @playwright/mcp --headless --browser chromium --executable-pa
+   7    110 /home/node/.config/opencode                    3    44.8   101.4  npm exec duckduckgo-mcp-server
+   7    111 /home/node/.config/opencode                    3    46.5   102.3  npm exec @modelcontextprotocol/server-sequential-thinking
+   7    112 /home/node/.config/opencode                    3    48.3   104.2  npm exec @modelcontextprotocol/server-filesystem /workspace
+   7    113 /home/node/.config/opencode                    3    46.4   102.5  npm exec @modelcontextprotocol/server-memory
+   7    122 /workspace                                     3   142.6   200.6  npm exec @playwright/mcp --headless --browser chromium --executable-pa
+   7    124 /workspace                                     3    48.5   105.3  npm exec duckduckgo-mcp-server
+   7    125 /workspace                                     3    46.9   102.8  npm exec @modelcontextprotocol/server-sequential-thinking
+   7    126 /workspace                                     3    47.6   103.6  npm exec @modelcontextprotocol/server-filesystem /workspace
+   7    127 /workspace                                     3    46.4   102.3  npm exec @modelcontextprotocol/server-memory
+   7    118 /workspace/adminbot                            3    51.2   107.7  npm exec duckduckgo-mcp-server
+   7    119 /workspace/adminbot                            3    45.7   101.6  npm exec @modelcontextprotocol/server-sequential-thinking
+   7    120 /workspace/adminbot                            3    48.2   104.2  npm exec @modelcontextprotocol/server-filesystem /workspace
+   7    121 /workspace/adminbot                            3    46.7   102.4  npm exec @modelcontextprotocol/server-memory
+   7  57096 /workspace/adminbot                           13   269.0   727.1  /opt/uv/bin/uv tool uvx --from browser-use[cli] browser-use --cli-mcp
+ 757   3017 /home/node                                    12   254.0   734.0  npm exec @playwright/mcp --headless --browser chromium --executable-pa
+ 757   3018 /home/node                                     2    64.9    96.6  /opt/uv/bin/uv tool uvx --from browser-use[cli] browser-use --cli-mcp
+ 757   3019 /home/node                                     3    49.1   106.2  npm exec duckduckgo-mcp-server
+ 757   3020 /home/node                                     3    47.8   104.1  npm exec @modelcontextprotocol/server-sequential-thinking
+ 757   3021 /home/node                                     3    48.7   104.9  npm exec @modelcontextprotocol/server-filesystem /workspace
+ 757   3026 /home/node                                     3    48.6   104.6  npm exec @modelcontextprotocol/server-memory
+ 757  68792 /scratch/temp/recovery-lab/R3-02               3    83.4   147.1  npm exec @playwright/mcp --headless --browser chromium --executable-pa
+ 757  68793 /scratch/temp/recovery-lab/R3-02               2    64.8   100.3  /opt/uv/bin/uv tool uvx --from browser-use[cli] browser-use --cli-mcp
+ 757  68794 /scratch/temp/recovery-lab/R3-02               3    47.5   109.7  npm exec duckduckgo-mcp-server
+ 757  68795 /scratch/temp/recovery-lab/R3-02               3    47.7   108.9  npm exec @modelcontextprotocol/server-sequential-thinking
+ 757  68796 /scratch/temp/recovery-lab/R3-02               3    49.0   110.4  npm exec @modelcontextprotocol/server-filesystem /workspace
+ 757  68797 /scratch/temp/recovery-lab/R3-02               3    48.4   109.4  npm exec @modelcontextprotocol/server-memory
+ 757  30968 /scratch/temp/recovery-lab/R3-02/roles        12   248.2   727.8  npm exec @playwright/mcp --headless --browser chromium --executable-pa
+ 757  30969 /scratch/temp/recovery-lab/R3-02/roles        13   310.4   785.2  /opt/uv/bin/uv tool uvx --from browser-use[cli] browser-use --cli-mcp
+ 757  30970 /scratch/temp/recovery-lab/R3-02/roles         3    51.5   108.8  npm exec duckduckgo-mcp-server
+ 757  30971 /scratch/temp/recovery-lab/R3-02/roles         3    48.2   104.8  npm exec @modelcontextprotocol/server-sequential-thinking
+ 757  30972 /scratch/temp/recovery-lab/R3-02/roles         3    48.9   105.8  npm exec @modelcontextprotocol/server-filesystem /workspace
+ 757  30973 /scratch/temp/recovery-lab/R3-02/roles         3    48.2   104.9  npm exec @modelcontextprotocol/server-memory
+ 757   1679 /scratch/temp/recovery-lab/REC-02              3    83.6   141.8  npm exec @playwright/mcp --headless --browser chromium --executable-pa
+ 757   1680 /scratch/temp/recovery-lab/REC-02              2    65.0    96.5  /opt/uv/bin/uv tool uvx --from browser-use[cli] browser-use --cli-mcp
+ 757   1681 /scratch/temp/recovery-lab/REC-02              3    51.5   108.6  npm exec duckduckgo-mcp-server
+ 757   1682 /scratch/temp/recovery-lab/REC-02              3    47.9   103.8  npm exec @modelcontextprotocol/server-sequential-thinking
+ 757   1683 /scratch/temp/recovery-lab/REC-02              3    48.6   104.6  npm exec @modelcontextprotocol/server-filesystem /workspace
+ 757   1684 /scratch/temp/recovery-lab/REC-02              3    49.8   105.5  npm exec @modelcontextprotocol/server-memory
+ 757   5059 /scratch/temp/recovery3-evidence/R3-01/raw     3    82.9   141.9  npm exec @playwright/mcp --headless --browser chromium --executable-pa
+ 757   5060 /scratch/temp/recovery3-evidence/R3-01/raw     2    64.8    96.4  /opt/uv/bin/uv tool uvx --from browser-use[cli] browser-use --cli-mcp
+ 757   5061 /scratch/temp/recovery3-evidence/R3-01/raw     3    49.9   107.6  npm exec duckduckgo-mcp-server
+ 757   5062 /scratch/temp/recovery3-evidence/R3-01/raw     3    48.6   105.3  npm exec @modelcontextprotocol/server-sequential-thinking
+ 757   5063 /scratch/temp/recovery3-evidence/R3-01/raw     3    49.6   106.4  npm exec @modelcontextprotocol/server-filesystem /workspace
+ 757   5065 /scratch/temp/recovery3-evidence/R3-01/raw     3    48.7   105.5  npm exec @modelcontextprotocol/server-memory
+ 757  62672 /scratch/temp/recovery3-lab/R3-01/proj         3    83.0   144.0  npm exec @playwright/mcp --headless --browser chromium --executable-pa
+ 757  62673 /scratch/temp/recovery3-lab/R3-01/proj         2    64.8    97.7  /opt/uv/bin/uv tool uvx --from browser-use[cli] browser-use --cli-mcp
+ 757  62674 /scratch/temp/recovery3-lab/R3-01/proj         3    52.1   111.8  npm exec duckduckgo-mcp-server
+ 757  62675 /scratch/temp/recovery3-lab/R3-01/proj         3    47.8   106.7  npm exec @modelcontextprotocol/server-sequential-thinking
+ 757  62676 /scratch/temp/recovery3-lab/R3-01/proj         3    48.6   107.4  npm exec @modelcontextprotocol/server-filesystem /workspace
+ 757  62677 /scratch/temp/recovery3-lab/R3-01/proj         3    48.4   107.2  npm exec @modelcontextprotocol/server-memory
+ 757  57195 /scratch/temp/recovery3-lab/R3-02/roles       12   249.3   728.3  npm exec @playwright/mcp --headless --browser chromium --executable-pa
+ 757  57196 /scratch/temp/recovery3-lab/R3-02/roles       13   312.2   790.1  /opt/uv/bin/uv tool uvx --from browser-use[cli] browser-use --cli-mcp
+ 757  57197 /scratch/temp/recovery3-lab/R3-02/roles        3    50.4   107.7  npm exec duckduckgo-mcp-server
+ 757  57198 /scratch/temp/recovery3-lab/R3-02/roles        3    48.5   104.6  npm exec @modelcontextprotocol/server-sequential-thinking
+ 757  57199 /scratch/temp/recovery3-lab/R3-02/roles        3    49.2   106.0  npm exec @modelcontextprotocol/server-filesystem /workspace
+ 757  57200 /scratch/temp/recovery3-lab/R3-02/roles        3    48.9   105.2  npm exec @modelcontextprotocol/server-memory
+ 757    848 /workspace/adminbot                            3   135.7   194.1  npm exec @playwright/mcp --headless --browser chromium --executable-pa
+ 757    849 /workspace/adminbot                            2    64.7    96.8  /opt/uv/bin/uv tool uvx --from browser-use[cli] browser-use --cli-mcp
+ 757    850 /workspace/adminbot                            3    50.4   107.3  npm exec duckduckgo-mcp-server
+ 757    851 /workspace/adminbot                            3    48.0   104.1  npm exec @modelcontextprotocol/server-sequential-thinking
+ 757    852 /workspace/adminbot                            3    49.6   105.7  npm exec @modelcontextprotocol/server-filesystem /workspace
+ 757    856 /workspace/adminbot                            3    48.5   104.7  npm exec @modelcontextprotocol/server-memory
+
+COUNTS: cluster roots 63 distinct(server,dir) 11
+duplicates: [((7, '/home/node/.config/opencode'), 5), ((7, '/workspace'), 5), ((7, '/workspace/adminbot'), 5), ((757, '/home/node'), 6), ((757, '/scratch/temp/recovery-lab/R3-02'), 6), ((757, '/scratch/temp/recovery-lab/R3-02/roles'), 6), ((757, '/scratch/temp/recovery-lab/REC-02'), 6), ((757, '/scratch/temp/recovery3-evidence/R3-01/raw'), 6), ((757, '/scratch/temp/recovery3-lab/R3-01/proj'), 6), ((757, '/scratch/temp/recovery3-lab/R3-02/roles'), 6), ((757, '/workspace/adminbot'), 6)]
+actual chromium processes: 0 []
+orphan MCP-like ppid=1: []

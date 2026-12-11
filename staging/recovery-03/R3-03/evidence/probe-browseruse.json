@@ -1,0 +1,25 @@
+[
+  {
+    "mode": "modern",
+    "seconds": 1.09,
+    "id": "server-discover-probe-1",
+    "supportedVersions": [
+      "2026-07-28"
+    ],
+    "serverInfo": {
+      "name": "browser-use",
+      "version": "1.0.12"
+    },
+    "protocolVersion": null,
+    "error": null
+  },
+  {
+    "mode": "legacy",
+    "seconds": 1.07,
+    "id": 1,
+    "supportedVersions": null,
+    "serverInfo": null,
+    "protocolVersion": "2025-11-25",
+    "error": null
+  }
+]

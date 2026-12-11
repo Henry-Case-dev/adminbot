@@ -1,0 +1,126 @@
+// R3-03 staging: proposed mcp.servers block for OpenCode 2.5.0.
+// NOT APPLIED. Merge into /etc/opencode/opencode.jsonc in a controlled window.
+//
+// Design rules (see /scratch/temp/recovery3-evidence/R3-03/REPORT.md):
+// 1. Local MCP servers are per-Location (per directory). pool:true shares one
+//    process across Locations ONLY with protocol 2026-07-28 + fixed cwd.
+// 2. The four stateless servers shipped in this image speak only legacy MCP
+//    (2024-11-05 / 2025-11-25) and therefore CANNOT be pooled. Upgrade three of
+//    them (filesystem, memory, sequential-thinking) to the pinned modern
+//    releases installed by install-mcp.sh, then pool them.
+// 3. Playwright and browser-use are stateful (browser profiles). Do NOT pool;
+//    keep one isolated process per Location and let the 60-minute Location idle
+//    sweep release them. No periodic restarts.
+// 4. Protocol pins remove the 5s server/discover race and pointless probes.
+{
+  "mcp": {
+    "servers": {
+      "playwright": {
+        "type": "local",
+        "command": [
+          "/home/node/.local/share/opencode/mcp/node_modules/.bin/playwright-mcp",
+          "--headless",
+          "--browser",
+          "chromium",
+          "--executable-path",
+          "/usr/bin/chromium",
+          "--no-sandbox",
+          "--isolated",
+          "--file-paths=absolute"
+        ],
+        "protocol": "legacy",
+        "disabled": false,
+        "codemode": true
+      },
+      "browseruse": {
+        "type": "local",
+        "command": [
+          "uvx",
+          "--from",
+          "browser-use[cli]",
+          "browser-use",
+          "--cli-mcp"
+        ],
+        "protocol": "2026-07-28",
+        "disabled": false,
+        "codemode": true,
+        "timeout": {
+          "startup": 120000,
+          "catalog": 30000
+        }
+      },
+      "duckduckgo": {
+        "type": "local",
+        "command": [
+          "/home/node/.local/share/opencode/mcp/node_modules/.bin/duckduckgo-mcp-server"
+        ],
+        "protocol": "legacy",
+        "disabled": false,
+        "codemode": true
+      },
+      "sequential-thinking": {
+        "type": "local",
+        "command": [
+          "/home/node/.local/share/opencode/mcp/node_modules/.bin/mcp-server-sequential-thinking"
+        ],
+        "protocol": "2026-07-28",
+        "pool": true,
+        "cwd": "/workspace",
+        "disabled": false,
+        "codemode": true
+      },
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp",
+        "oauth": false,
+        "disabled": false,
+        "codemode": true
+      },
+      "exa": {
+        "type": "remote",
+        "url": "https://mcp.exa.ai/mcp",
+        "oauth": false,
+        "protocol": "legacy",
+        "disabled": false,
+        "codemode": true
+      },
+      "openviking": {
+        "type": "remote",
+        "url": "http://openviking:1933/mcp",
+        "disabled": false,
+        "codemode": true,
+        "oauth": false
+      },
+      "filesystem": {
+        "type": "local",
+        "command": [
+          "/home/node/.local/share/opencode/mcp/node_modules/.bin/mcp-server-filesystem",
+          "/workspace"
+        ],
+        "protocol": "2026-07-28",
+        "pool": true,
+        "cwd": "/workspace",
+        "disabled": false,
+        "codemode": true
+      },
+      "memory": {
+        "type": "local",
+        "command": [
+          "/home/node/.local/share/opencode/mcp/node_modules/.bin/mcp-server-memory"
+        ],
+        "protocol": "2026-07-28",
+        "pool": true,
+        "cwd": "/workspace",
+        "environment": {
+          "MEMORY_FILE_PATH": "/home/node/.local/share/opencode/memory.jsonl"
+        },
+        "disabled": false,
+        "codemode": true
+      }
+    },
+    "timeout": {
+      "startup": 120000,
+      "catalog": 30000
+    }
+  }
+}

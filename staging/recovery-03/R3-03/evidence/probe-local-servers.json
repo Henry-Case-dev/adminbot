@@ -1,0 +1,90 @@
+{
+  "note": "independent lab probe, same /scratch lab; modern request is server/discover with 2026-07-28 envelope, legacy is initialize 2025-11-25",
+  "results": [
+    {
+      "case": "duckduckgo.modern",
+      "id": "server-discover-probe-1",
+      "error": {
+        "code": -32601,
+        "message": "Method not found"
+      },
+      "supportedVersions": null,
+      "negotiatedProtocolVersion": null
+    },
+    {
+      "case": "duckduckgo.legacy",
+      "id": 1,
+      "error": null,
+      "supportedVersions": null,
+      "negotiatedProtocolVersion": "2024-11-05"
+    },
+    {
+      "case": "seqthink.modern",
+      "id": "server-discover-probe-1",
+      "error": {
+        "code": -32601,
+        "message": "Method not found"
+      },
+      "supportedVersions": null,
+      "negotiatedProtocolVersion": null
+    },
+    {
+      "case": "seqthink.legacy",
+      "id": 1,
+      "error": null,
+      "supportedVersions": null,
+      "negotiatedProtocolVersion": "2025-11-25"
+    },
+    {
+      "case": "filesystem.modern",
+      "id": "server-discover-probe-1",
+      "error": {
+        "code": -32601,
+        "message": "Method not found"
+      },
+      "supportedVersions": null,
+      "negotiatedProtocolVersion": null
+    },
+    {
+      "case": "filesystem.legacy",
+      "id": 1,
+      "error": null,
+      "supportedVersions": null,
+      "negotiatedProtocolVersion": "2025-11-25"
+    },
+    {
+      "case": "memory.modern",
+      "id": "server-discover-probe-1",
+      "error": {
+        "code": -32601,
+        "message": "Method not found"
+      },
+      "supportedVersions": null,
+      "negotiatedProtocolVersion": null
+    },
+    {
+      "case": "memory.legacy",
+      "id": 1,
+      "error": null,
+      "supportedVersions": null,
+      "negotiatedProtocolVersion": "2025-11-25"
+    },
+    {
+      "case": "playwright.modern",
+      "id": "server-discover-probe-1",
+      "error": {
+        "code": -32601,
+        "message": "Method not found"
+      },
+      "supportedVersions": null,
+      "negotiatedProtocolVersion": null
+    },
+    {
+      "case": "playwright.legacy",
+      "id": 1,
+      "error": null,
+      "supportedVersions": null,
+      "negotiatedProtocolVersion": "2025-11-25"
+    }
+  ]
+}

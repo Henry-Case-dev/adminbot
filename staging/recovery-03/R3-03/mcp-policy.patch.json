@@ -1,0 +1,48 @@
+{
+  "mcp": {
+    "servers": {
+      "playwright": {
+        "protocol": "legacy",
+        "pool": false
+      },
+      "browseruse": {
+        "protocol": "legacy",
+        "pool": false
+      },
+      "duckduckgo": {
+        "protocol": "legacy",
+        "pool": true,
+        "cwd": "/workspace"
+      },
+      "sequential-thinking": {
+        "protocol": "legacy",
+        "pool": true,
+        "cwd": "/workspace"
+      },
+      "filesystem": {
+        "protocol": "legacy",
+        "pool": true,
+        "cwd": "/workspace"
+      },
+      "memory": {
+        "protocol": "legacy",
+        "pool": true,
+        "cwd": "/workspace"
+      },
+      "context7": {
+        "pool": true
+      },
+      "exa": {
+        "protocol": "legacy",
+        "pool": false
+      },
+      "openviking": {
+        "protocol": "legacy",
+        "pool": false
+      }
+    }
+  },
+  "experimental": {
+    "location_idle_timeout": "20 minutes"
+  }
+}
