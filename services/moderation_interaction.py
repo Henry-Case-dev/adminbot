@@ -63,18 +63,39 @@ ACTION_KICK = "kick"
 ACTION_BAN = "ban"
 ACTION_DELETE_MESSAGE = "delete_message"
 ACTION_DELETE_NEW = "delete_new_messages"
+ACTION_MEDIA_RESTRICT = "media_restrict"
+ACTION_MEDIA_ALLOW = "media_allow"
 ACTION_UNMUTE = "unmute"
 ACTION_UNBAN = "unban"
 ACTION_WARN = "warn"
 
-FINITE_ACTIONS = frozenset({ACTION_MUTE, ACTION_BAN})
+#: Per-user send permissions that make a ``media_restrict`` a media-only
+#: restriction while ordinary text messages stay allowed.  This is the single
+#: formal contract shared by the executor, the live state port and the
+#: restoration logic: it is a capability permission set, not a phrase list.
+MEDIA_SEND_PERMISSION_FIELDS: tuple[str, ...] = (
+    "can_send_audios",
+    "can_send_documents",
+    "can_send_photos",
+    "can_send_videos",
+    "can_send_video_notes",
+    "can_send_voice_notes",
+    "can_send_other_messages",
+)
+
+#: Actions whose native Telegram ``until_date`` is a real finite term and that
+#: therefore participate in the ordered sub-interval plan/renewal chain.
+FINITE_ACTIONS = frozenset({ACTION_MUTE, ACTION_BAN, ACTION_MEDIA_RESTRICT})
 #: Capabilities that can be bought as an explicit indefinite term.  This is a
 #: capability fact, not a product list: a later product declares its own
-#: indefinite-capable actions through this primitive.
-INDEFINITE_ACTIONS = frozenset({ACTION_MUTE, ACTION_BAN})
+#: indefinite-capable actions through this primitive.  A media restriction is
+#: one permission set with no ``until_date`` in its permanent form.
+INDEFINITE_ACTIONS = frozenset(
+    {ACTION_MUTE, ACTION_BAN, ACTION_MEDIA_RESTRICT})
 REVERSE_ACTIONS = {
     ACTION_UNMUTE: ACTION_MUTE,
     ACTION_UNBAN: ACTION_BAN,
+    ACTION_MEDIA_ALLOW: ACTION_MEDIA_RESTRICT,
 }
 
 # ── interaction outcomes (typed; the user-facing layer owns the wording) ──
@@ -108,6 +129,10 @@ REQUEST_MODES = frozenset({MODE_ADD, MODE_SET, MODE_CANCEL})
 #: Reason codes (machine codes; never user prose).
 REASON_TARGET_BANNED = "target_banned"
 REASON_TARGET_NOT_MEMBER = "target_not_member"
+#: The target is already under a different native restriction (a full
+#: mute/ban).  Telegram stores one permission set per restricted member, so a
+#: media request must not overwrite it; the media action is not executable.
+REASON_TARGET_OTHER_RESTRICTION = "target_other_restriction"
 REASON_ALREADY_INDEFINITE = "already_indefinite"
 REASON_NOT_RESTRICTED = "not_restricted"
 REASON_MESSAGE_ALREADY_DELETED = "message_already_deleted"
@@ -527,6 +552,125 @@ def cancel_effect_states(
     return revert, supersede
 
 
+def media_permissions_blocked(state: ModerationState) -> bool:
+    """True when the target's observable send permissions block media."""
+    media = state.send_permissions or {}
+    return any(media.get(name) is False
+               for name in MEDIA_SEND_PERMISSION_FIELDS if name in media)
+
+
+def media_active(state: ModerationState, *,
+                 now: int) -> tuple[bool, bool, int | None]:
+    """``(active, indefinite, until)`` for the media action of this target.
+
+    A full mute/ban already blocks media, but it is a *different* action with
+    its own permission set.  Telegram keeps one restriction per member, so the
+    media term is never borrowed from (or applied over) a mute/ban.
+    """
+    if state.muted or state.banned:
+        return False, False, None
+    if not state.restricted or not media_permissions_blocked(state):
+        return False, False, None
+    if state.restriction_indefinite:
+        return True, True, None
+    until = state.restriction_until
+    if until is not None and int(until) > int(now):
+        return True, False, int(until)
+    return False, False, None
+
+
+def _classify_media_indefinite(state: ModerationState,
+                               request: ModerationRequest, *,
+                               chat_id: int | None, user_id: int | None,
+                               now: int) -> InteractionDecision:
+    action = ACTION_MEDIA_RESTRICT
+    if not state.member or state.banned:
+        return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
+                                   reason=REASON_TARGET_NOT_MEMBER,
+                                   reapply=False)
+    if state.muted:
+        return InteractionDecision(
+            OUTCOME_INVALID_REPEAT, action,
+            reason=REASON_TARGET_OTHER_RESTRICTION, reapply=False)
+    active, indefinite, _until = media_active(state, now=now)
+    if indefinite:
+        return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
+                                   reason=REASON_ALREADY_INDEFINITE,
+                                   reapply=False)
+    return InteractionDecision(
+        OUTCOME_OVERRIDDEN if active else OUTCOME_NEW, action,
+        indefinite=True, contribute=True, reapply=True)
+
+
+def _classify_media_finite(state: ModerationState,
+                           request: ModerationRequest, *,
+                           chat_id: int | None, user_id: int | None,
+                           now: int) -> InteractionDecision:
+    duration, reason = _validate_duration(request)
+    if reason:
+        return InteractionDecision(OUTCOME_CLARIFICATION,
+                                   ACTION_MEDIA_RESTRICT,
+                                   reason=reason, reapply=False)
+    assert duration is not None
+    action = ACTION_MEDIA_RESTRICT
+    if not state.member or state.banned:
+        return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
+                                   reason=REASON_TARGET_NOT_MEMBER,
+                                   reapply=False)
+    if state.muted:
+        # A media call would overwrite the full mute's permission set and
+        # silently unmute the target; never treat that as a media action.
+        return InteractionDecision(
+            OUTCOME_INVALID_REPEAT, action,
+            reason=REASON_TARGET_OTHER_RESTRICTION, reapply=False)
+    active, indefinite, current_until = media_active(state, now=now)
+    if indefinite:
+        return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
+                                   reason=REASON_ALREADY_INDEFINITE,
+                                   reapply=False)
+    if request.mode == MODE_SET:
+        target_end = now + int(duration)
+        if active and current_until is not None and current_until > target_end:
+            return InteractionDecision(
+                OUTCOME_CLARIFICATION, action,
+                reason=REASON_SHORTER_TERM, effective_until=target_end,
+                reapply=False)
+        plan = plan_between(now, target_end)
+        return InteractionDecision(
+            OUTCOME_NEW if not active else OUTCOME_OVERRIDDEN, action,
+            effective_until=target_end, plan=plan, reapply=True)
+    target_end = effective_until(
+        current_until=current_until if active else None, now=now,
+        duration_seconds=duration)
+    plan = plan_between(now, target_end)
+    return InteractionDecision(
+        OUTCOME_ACCUMULATED if active else OUTCOME_NEW, action,
+        effective_until=target_end, plan=plan, contribute=True, reapply=True)
+
+
+def _classify_media_allow(state: ModerationState,
+                          request: ModerationRequest, *,
+                          chat_id: int | None, user_id: int | None,
+                          now: int) -> InteractionDecision:
+    action = ACTION_MEDIA_ALLOW
+    if not state.member or state.banned:
+        return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
+                                   reason=REASON_TARGET_NOT_MEMBER,
+                                   reapply=False)
+    active, _indefinite, _until = media_active(state, now=now)
+    if not active:
+        # A full mute/ban is a different action; its permission set is not a
+        # shop media restriction and must not be lifted by a media purchase.
+        return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
+                                   reason=REASON_NOT_RESTRICTED,
+                                   reapply=False)
+    key = (resource_key(chat_id, user_id, ACTION_MEDIA_RESTRICT)
+           if chat_id is not None and user_id is not None else "")
+    return InteractionDecision(
+        OUTCOME_CANCELLED, action, effective_until=now,
+        reverts=(key,) if key else (), contribute=False, reapply=True)
+
+
 def _classify_indefinite(state: ModerationState, request: ModerationRequest,
                          *, chat_id: int | None, user_id: int | None,
                          now: int) -> InteractionDecision:
@@ -721,10 +865,27 @@ def classify(*, state: ModerationState, request: ModerationRequest,
     moment = _now(now)
     action = str(request.action or "")
     if request.mode == MODE_CANCEL and action in FINITE_ACTIONS:
-        reverse = (ACTION_UNMUTE if action == ACTION_MUTE else ACTION_UNBAN)
+        if action == ACTION_MUTE:
+            reverse = ACTION_UNMUTE
+        elif action == ACTION_BAN:
+            reverse = ACTION_UNBAN
+        else:
+            return _classify_media_allow(
+                state, ModerationRequest(action=ACTION_MEDIA_ALLOW,
+                                         mode=MODE_CANCEL),
+                chat_id=chat_id, user_id=user_id, now=moment)
         return _classify_reverse(
             state, ModerationRequest(action=reverse, mode=MODE_CANCEL),
             chat_id=chat_id, user_id=user_id, now=moment)
+    if action == ACTION_MEDIA_ALLOW:
+        return _classify_media_allow(
+            state, request, chat_id=chat_id, user_id=user_id, now=moment)
+    if action == ACTION_MEDIA_RESTRICT:
+        if request.indefinite:
+            return _classify_media_indefinite(
+                state, request, chat_id=chat_id, user_id=user_id, now=moment)
+        return _classify_media_finite(
+            state, request, chat_id=chat_id, user_id=user_id, now=moment)
     if action in REVERSE_ACTIONS:
         return _classify_reverse(state, request, chat_id=chat_id,
                                  user_id=user_id, now=moment)
@@ -825,8 +986,10 @@ __all__ = [
     "SUB_INTERVAL_SECONDS", "MIN_DURATION_SECONDS",
     "SEND_MIN_DURATION_SECONDS", "MAX_LOGICAL_TERM_SECONDS",
     "ACTION_MUTE", "ACTION_KICK", "ACTION_BAN", "ACTION_DELETE_MESSAGE",
-    "ACTION_DELETE_NEW", "ACTION_UNMUTE", "ACTION_UNBAN", "ACTION_WARN",
+    "ACTION_DELETE_NEW", "ACTION_MEDIA_RESTRICT", "ACTION_MEDIA_ALLOW",
+    "ACTION_UNMUTE", "ACTION_UNBAN", "ACTION_WARN",
     "FINITE_ACTIONS", "INDEFINITE_ACTIONS", "REVERSE_ACTIONS", "REQUEST_MODES",
+    "MEDIA_SEND_PERMISSION_FIELDS",
     "MODE_ADD", "MODE_SET", "MODE_CANCEL",
     "OUTCOME_NEW", "OUTCOME_INDEPENDENT", "OUTCOME_ACCUMULATED",
     "OUTCOME_EXTENDED", "OUTCOME_CANCELLED", "OUTCOME_OVERRIDDEN",
@@ -835,7 +998,8 @@ __all__ = [
     "RECONCILE_EXECUTE", "RECONCILE_ALREADY_APPLIED", "RECONCILE_UNKNOWN",
     "RECONCILE_FAILED", "RECONCILE_TERMINAL",
     "REASON_TARGET_BANNED", "REASON_TARGET_NOT_MEMBER",
-    "REASON_ALREADY_INDEFINITE", "REASON_NOT_RESTRICTED",
+    "REASON_TARGET_OTHER_RESTRICTION", "REASON_ALREADY_INDEFINITE",
+    "REASON_NOT_RESTRICTED",
     "REASON_MESSAGE_ALREADY_DELETED", "REASON_SHORTER_TERM",
     "REASON_PARTIAL_CANCEL", "REASON_DURATION_REQUIRED",
     "REASON_DURATION_INVALID", "REASON_UNSUPPORTED_ACTION",

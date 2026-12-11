@@ -653,11 +653,21 @@ def _tier_prices(effective, *, only_purchasable: bool = False) -> list[int]:
             if tier.price_xtr is not None]
 
 
+def _reference_grid_missing(effective) -> bool:
+    """A moderation reference row without its shared grid is not free."""
+    return (getattr(effective, "pricing_issue", None) == "tiers_empty"
+            and not effective.has_tiers)
+
+
 def _price_label(effective) -> str:
     """Admin-table label (§5.3): explicit range for a tier grid.
 
     Owner correction 2026-12-04: unset/NULL price is free, not "cannot buy".
+    A moderation reference row without a shared grid is a missing commercial
+    configuration, not a product-level free price.
     """
+    if _reference_grid_missing(effective):
+        return "Не настроено"
     if effective.price_state is PriceState.MISSING:
         return "Бесплатно"
     if effective.price_state is PriceState.INVALID:
@@ -686,6 +696,8 @@ def _storefront_price_label(effective) -> str:
     """Storefront label (§5.3): visible minimum, free tier is explicit."""
     if effective.price_state is PriceState.INVALID:
         return "Недоступно"
+    if _reference_grid_missing(effective):
+        return "Не настроено"
     prices = _tier_prices(effective, only_purchasable=True)
     if prices:
         low = min(prices)
@@ -3059,9 +3071,9 @@ async def _admin_overview(request: Request, user,
                     for key in _action_write_keys(action_key))
                 payload["actions"].append(action_row)
             product_eff = catalog.effective(ProductKey.MODERATION)
-            grid_eff = catalog.effective(
-                ProductKey.MODERATION,
-                action_key=MODERATION_DURATION_ACTIONS[0])
+            reference = getattr(catalog, "moderation_reference", None)
+            grid_eff = (reference() if callable(reference) else None) \
+                or product_eff
             payload["moderation"] = {
                 "shared_tiers": _tier_payloads(grid_eff),
                 "long_actions": [

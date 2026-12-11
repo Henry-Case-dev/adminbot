@@ -4574,11 +4574,10 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
                 origin, observed, capability=capability, now=moment)
         # Natural previous sub-interval expiry permits the already purchased
         # continuation, but a new restriction with a different end does not.
-        active_until = (observed.mute_until if capability == "mute"
-                        else observed.ban_until)
-        permanent = (observed.mute_indefinite if capability == "mute"
-                     else observed.ban_indefinite)
-        return not permanent and (active_until is None or int(active_until) <= moment)
+        active_until, permanent = moderation.native_term_state(
+            observed, capability, now=moment)
+        return not permanent and (active_until is None
+                                  or int(active_until) <= moment)
 
     outcome = await moderation.execute_capability(
         bot, chat_id=int(ctx.chat_id), intent=intent,

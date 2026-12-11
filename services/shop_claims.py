@@ -1388,7 +1388,8 @@ def assert_moderation_agreement(order, store, *, now: int) -> None:
     terms = quote.terms if quote and isinstance(quote.terms, Mapping) else {}
     params = terms.get("params") or {}
     capability = str(params.get("capability") or "")
-    lifted = {"unmute": "mute", "unban": "ban"}.get(capability)
+    lifted = {"unmute": "mute", "unban": "ban",
+              "media_allow": "media_restrict"}.get(capability)
     uid = _target_user_id(params)
     if uid is None:
         return

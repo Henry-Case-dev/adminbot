@@ -1718,16 +1718,14 @@ class ShopVoteLifecycle:
         """
         from services import moderation_interaction as interaction
         affected = intent.capability
-        reverse_cap = {moderation.CAP_UNMUTE: moderation.CAP_MUTE,
-                       moderation.CAP_UNBAN: moderation.CAP_BAN}.get(affected)
+        reverse_cap = interaction.REVERSE_ACTIONS.get(affected)
         if reverse_cap:
             affected = reverse_cap
         facts = await moderation.verify_target(
             self._bot, chat_id=int(vote.chat_id),
             user_id=intent.target_user_id, needs_restrict=needs_restrict,
             needs_delete=needs_delete, buyer_user_id=int(vote.buyer_user_id),
-            reverse=intent.capability in (moderation.CAP_UNMUTE,
-                                          moderation.CAP_UNBAN),
+            reverse=intent.capability in interaction.REVERSE_ACTIONS,
             allow_banned=intent.capability == moderation.CAP_BAN,
             capability=intent.capability)
         if not facts.ok:
@@ -1796,8 +1794,7 @@ class ShopVoteLifecycle:
                     vote, moderation.REASON_PROTECTED_RESTRICTION, result)
                 return False
         indefinite = bool(decision.indefinite)
-        finite = intent.capability in (moderation.CAP_MUTE,
-                                       moderation.CAP_BAN)
+        finite = intent.capability in interaction.FINITE_ACTIONS
         if intent.capability in interaction.REVERSE_ACTIONS or indefinite:
             until_ts = None
         else:
@@ -1817,7 +1814,8 @@ class ShopVoteLifecycle:
         external = intent.capability in (
             moderation.CAP_MUTE, moderation.CAP_BAN, moderation.CAP_KICK,
             moderation.CAP_UNMUTE, moderation.CAP_UNBAN,
-            moderation.CAP_DELETE_MESSAGE)
+            moderation.CAP_DELETE_MESSAGE,
+            moderation.CAP_MEDIA_RESTRICT, moderation.CAP_MEDIA_ALLOW)
         authority = None
         if indefinite or external:
             # Every external moderation effect — permanent, finite, reverse or
@@ -1847,6 +1845,16 @@ class ShopVoteLifecycle:
                 user_id=int(intent.target_user_id or 0), state=state,
                 now=send_now)
             if not preserved and intent.capability == moderation.CAP_MUTE:
+                preserved = dict(state.send_permissions)
+            exec_intent["preserved_permissions"] = dict(preserved)
+        if intent.capability in (moderation.CAP_MEDIA_RESTRICT,
+                                 moderation.CAP_MEDIA_ALLOW):
+            preserved = await moderation.preserved_permissions_for(
+                self._db, chat_id=int(vote.chat_id),
+                user_id=int(intent.target_user_id or 0), state=state,
+                now=send_now, capability=moderation.CAP_MEDIA_RESTRICT)
+            if not preserved \
+                    and intent.capability == moderation.CAP_MEDIA_RESTRICT:
                 preserved = dict(state.send_permissions)
             exec_intent["preserved_permissions"] = dict(preserved)
         if intent.capability == moderation.CAP_DELETE_MESSAGE \
@@ -4294,7 +4302,8 @@ class ShopVoteLifecycle:
         if not specs:
             return
         capability = str(vote.intent.get("capability") or "")
-        lifted = {"unmute": "mute", "unban": "ban"}.get(capability)
+        lifted = {"unmute": "mute", "unban": "ban",
+                  "media_allow": "media_restrict"}.get(capability)
         key = specs[0].resource_key
         store = self._orders.store
         moment = int(self._now())

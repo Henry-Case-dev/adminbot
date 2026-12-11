@@ -1526,6 +1526,8 @@ EFFECT_CAPABILITY_AUTH_CLASSES: dict[str, str] = {
     "unban": "moderation",
     "delete_message": "moderation",
     "delete_new_messages": "moderation",
+    "media_restrict": "moderation",
+    "media_allow": "moderation",
     "external_send": "external_send",
 }
 
@@ -1538,6 +1540,8 @@ CAPABILITY_GRANT_BINDINGS: dict[str, str] = {
     "unban": "shop_moderation_action",
     "delete_message": "shop_moderation_action",
     "delete_new_messages": "shop_moderation_action",
+    "media_restrict": "shop_moderation_action",
+    "media_allow": "shop_moderation_action",
 }
 
 

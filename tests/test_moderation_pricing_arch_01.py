@@ -340,6 +340,32 @@ def test_product_moderation_off_cannot_be_bypassed_by_action_setting():
     assert _offer(catalog, "mute", seconds=HOUR).can_purchase is False
 
 
+def test_migration_keeps_free_upto_for_every_duration_action():
+    """A real free-upto rule is not force-disabled outside mute/temp-ban."""
+    values = _settings({
+        "shop.moderation.actions.media_restrict.pricing_mode": "free_upto",
+        "shop.moderation.actions.media_restrict.free_upto_seconds": 12 * HOUR,
+        "shop.moderation.actions.delete_new_messages.pricing_mode": "free_upto",
+        "shop.moderation.actions.delete_new_messages.free_upto_seconds": DAY,
+    })
+    plan = plan_moderation_pricing_migration(
+        global_values=values, chat_roots={}, v1_report={"products": {}})
+    for action, seconds in (("media_restrict", 12 * HOUR),
+                            ("delete_new_messages", DAY)):
+        assert plan.global_updates[
+            f"shop.moderation.actions.{action}.pricing_mode"] == "free_upto"
+        assert plan.global_updates[
+            f"shop.moderation.actions.{action}.free_upto_seconds"] == seconds
+    # A missing/zero boundary remains an intentionally disabled rule.
+    missing = _settings({
+        "shop.moderation.actions.media_restrict.pricing_mode": "free_upto",
+    })
+    disabled = plan_moderation_pricing_migration(
+        global_values=missing, chat_roots={}, v1_report={"products": {}})
+    assert disabled.global_updates[
+        "shop.moderation.actions.media_restrict.pricing_mode"] == "disabled"
+
+
 def test_migration_preserves_action_level_disabled_with_product_mode():
     values = _settings({
         "shop.products.moderation.pricing_mode": "tiers",
@@ -715,6 +741,53 @@ def test_checkout_failure_after_reservation_releases_it(tmp_path):
         stack.shop_store.close()
 
 
+def test_accepted_order_keeps_its_reservation_when_repeat_is_refused(tmp_path):
+    """An accepted order's reservation must survive a later refused attempt.
+
+    The order key is action-scoped, so the accepted-order guard can match the
+    order's real reservation instead of releasing it as if it were foreign.
+    """
+    import asyncio
+    from services.shop_context import RestrictionState
+    from services.shop_orders import OrderStatus, PaymentStateError
+    from tests.test_shop_moderation_intake import (
+        BUYER, CHAT, NOW, _stack)
+
+    stack = _stack(tmp_path, price=0, secret=None)
+    key = moderation_pricing_resource_key(CHAT, 5005, "temp_ban")
+    now_ts = int(NOW.timestamp())
+
+    class Port:
+        async def remaining(self, **_kwargs):
+            return RestrictionState(
+                indefinite=False, remaining_seconds=0, revision=0)
+
+    stack.service.context_provider._moderation_state_port = Port()
+    target = {"action_key": "temp_ban", "target_user_id": 5005,
+              "chat_id": CHAT, "duration_seconds": 3600}
+    try:
+        accepted = asyncio.run(stack.service.start_purchase(
+            ProductKey.MODERATION, user_id=BUYER, chat_id=CHAT,
+            duration_seconds=3600, target=target,
+            order_id="accepted-order"))
+        assert accepted.order.status is OrderStatus.AUTHORIZED_UNPAID
+        assert stack.shop_store.moderation_reserved_until(
+            key, now=now_ts) is not None
+
+        # Repeating the same order id cannot resume an accepted purchase.  The
+        # refusal must not release the reservation that already belongs to it.
+        with pytest.raises(PaymentStateError):
+            asyncio.run(stack.service.start_purchase(
+                ProductKey.MODERATION, user_id=BUYER, chat_id=CHAT,
+                duration_seconds=3600, target=target,
+                order_id="accepted-order"))
+        assert stack.shop_store.moderation_reserved_until(
+            key, now=now_ts) is not None
+    finally:
+        stack.vote_store.close()
+        stack.shop_store.close()
+
+
 def test_incompatible_existing_order_does_not_reserve_new_target(tmp_path):
     """A refused checkout must not leave a phantom term for its own target.
 
@@ -1084,6 +1157,71 @@ def test_storefront_moderation_reference_grid_and_action_price():
     assert missing_product["price_state"] != "configured"
     assert missing_product["tiers"] == []
     assert missing_product["availability"]["state"] == "not_configured"
+
+
+def test_admin_overview_shared_tiers_come_from_the_reference_grid():
+    """The admin shared grid is the reference, not the first action's row."""
+    import asyncio
+    from types import SimpleNamespace
+
+    import web.api.shop as shop_api
+
+    values = _settings({
+        "shop.moderation.actions.mute.pricing_mode": "free",
+        "shop.moderation.actions.temp_ban.pricing_mode": "tiers",
+    })
+    catalog = _catalog(values=values)
+
+    class Service:
+        orders = None
+        context_provider = None
+        payload_secret = None
+        resolver = None
+
+        async def catalog_for(self, chat_id=None):
+            return catalog
+
+    async def _no_actions(*_args, **_kwargs):
+        return [], ""
+
+    previous_service = shop_api.get_shop_service
+    previous_actions = shop_api._admin_actions
+    shop_api.get_shop_service = lambda: Service()
+    shop_api._admin_actions = _no_actions
+    try:
+        request = SimpleNamespace(
+            app=SimpleNamespace(state=SimpleNamespace(cache=None)))
+        payload = asyncio.run(shop_api._admin_overview(
+            request, SimpleNamespace(id=7), -1001,
+            auth={"global": True, "cache": None, "ctx": None,
+                  "access": None, "chat_id": -1001}))
+    finally:
+        shop_api.get_shop_service = previous_service
+        shop_api._admin_actions = previous_actions
+    product = next(item for item in payload["products"]
+                   if item["key"] == "moderation")
+    # The first action (mute) is free with no tiers; the reference grid must
+    # still expose the real shared tariffs.
+    assert len(product["moderation"]["shared_tiers"]) == len(_grid())
+    assert [row["duration_seconds"]
+            for row in product["moderation"]["shared_tiers"]] == [
+        3600, 21600, 86400, 604800, None]
+
+
+def test_reference_row_without_a_grid_is_not_labelled_free():
+    from web.api.shop import _price_label, _storefront_price_label
+
+    values = _settings()
+    values.pop("shop.products.moderation.tiers")
+    catalog = _catalog(values=values)
+    reference = catalog.effective(ProductKey.MODERATION)
+    assert reference.pricing_issue == "tiers_empty"
+    assert _price_label(reference) != "Бесплатно"
+    assert _storefront_price_label(reference) != "Бесплатно"
+    # A concrete duration action without the shared grid is equally missing.
+    action = catalog.effective(ProductKey.MODERATION, action_key="mute")
+    assert _price_label(action) != "Бесплатно"
+    assert _storefront_price_label(action) != "Бесплатно"
 
 
 def test_moderation_state_port_is_capability_specific(tmp_path):

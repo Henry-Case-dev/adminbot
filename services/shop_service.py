@@ -847,7 +847,8 @@ class ShopPaymentService:
             return None
         try:
             return shop_catalog.moderation_pricing_resource_key(
-                int(chat_id), int(target_id))
+                int(chat_id), int(target_id),
+                shop_catalog.moderation_action_key(params))
         except (TypeError, ValueError):
             return None
 

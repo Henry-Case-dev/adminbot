@@ -780,25 +780,23 @@ def _long_action_modes(
             mode = ModerationPricingMode.TIERS
         free_upto = None
         if mode is ModerationPricingMode.FREE_UPTO:
-            free_upto = None
-            if action not in ("mute", "temp_ban"):
-                # These actions have no live restriction source that can
-                # prove the resulting continuous term; the mode is not offered.
-                mode = ModerationPricingMode.DISABLED
-            else:
-                seconds_raw = scope.get(moderation_free_upto_key(action))
-                if seconds_raw is None and not local:
-                    seconds_raw = global_values.get(
-                        moderation_free_upto_key(action))
-                try:
-                    free_upto = (int(seconds_raw)
-                                 if seconds_raw is not None else None)
-                except (TypeError, ValueError):
-                    free_upto = None
-                if free_upto is None or free_upto <= 0:
-                    # Rule+params are one coherent setting; a missing
-                    # parameter is not a free action.
-                    mode, free_upto = ModerationPricingMode.DISABLED, None
+            # Every duration action has a real live restriction source
+            # (mute/ban native state, standing delete-new rule, media
+            # permissions + durable effect), so the free-upto boundary is
+            # valid for all of them.
+            seconds_raw = scope.get(moderation_free_upto_key(action))
+            if seconds_raw is None and not local:
+                seconds_raw = global_values.get(
+                    moderation_free_upto_key(action))
+            try:
+                free_upto = (int(seconds_raw)
+                             if seconds_raw is not None else None)
+            except (TypeError, ValueError):
+                free_upto = None
+            if free_upto is None or free_upto <= 0:
+                # Rule+params are one coherent setting; a missing
+                # parameter is not a free action.
+                mode, free_upto = ModerationPricingMode.DISABLED, None
         if enabled_raw is not None \
                 and not _as_bool(enabled_raw, True):
             # Legacy action-level disable is a real product setting and must

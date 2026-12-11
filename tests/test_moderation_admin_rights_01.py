@@ -68,6 +68,27 @@ _ADMIN_TRUE = {
 _ADMIN_FALSE = {key: False for key in _ADMIN_TRUE}
 
 
+def _permission_dict(permissions) -> dict[str, bool]:
+    """Read the boolean ChatPermissions fields the fake stores/returns."""
+    if permissions is None:
+        return {}
+    if hasattr(permissions, "model_dump"):
+        data = permissions.model_dump(exclude_none=True)
+    elif isinstance(permissions, dict):
+        data = dict(permissions)
+    else:
+        data = {name: getattr(permissions, name, None)
+                for name in (
+                    "can_send_messages", "can_send_audios",
+                    "can_send_documents", "can_send_photos",
+                    "can_send_videos", "can_send_video_notes",
+                    "can_send_voice_notes", "can_send_polls",
+                    "can_send_other_messages", "can_add_web_page_previews",
+                    "can_change_info", "can_invite_users", "can_pin_messages")}
+    return {str(key): bool(value) for key, value in data.items()
+            if isinstance(value, bool)}
+
+
 class VirtualTelegram:
     """Stateful Telegram fake: membership, admin rights and restrictions."""
 
@@ -93,9 +114,11 @@ class VirtualTelegram:
             "can_be_edited": bool(can_be_edited),
         }
 
-    def seed_restricted(self, user_id: int = TARGET, *, until: int) -> None:
+    def seed_restricted(self, user_id: int = TARGET, *, until: int,
+                        permissions=None) -> None:
         self.members[int(user_id)] = {
-            "status": "restricted", "rights": {}, "until": int(until)}
+            "status": "restricted", "rights": {}, "until": int(until),
+            "permissions": _permission_dict(permissions)}
 
     def seed_banned(self, user_id: int = TARGET, *, until: int) -> None:
         self.members[int(user_id)] = {
@@ -163,8 +186,7 @@ class VirtualTelegram:
                 **{**_ADMIN_FALSE, **entry.get("rights", {})},
             })
         if status == "restricted":
-            return ChatMemberRestricted.model_validate({
-                "status": "restricted", "user": user, "is_member": True,
+            permissions = {
                 "can_send_messages": False, "can_send_audios": False,
                 "can_send_documents": False, "can_send_photos": False,
                 "can_send_videos": False, "can_send_video_notes": False,
@@ -174,6 +196,11 @@ class VirtualTelegram:
                 "can_react_to_messages": False, "can_edit_tag": False,
                 "can_change_info": False, "can_invite_users": False,
                 "can_pin_messages": False, "can_manage_topics": False,
+            }
+            permissions.update(entry.get("permissions") or {})
+            return ChatMemberRestricted.model_validate({
+                "status": "restricted", "user": user, "is_member": True,
+                **permissions,
                 "until_date": int(entry.get("until") or 0),
             })
         if status == "kicked":
@@ -208,7 +235,8 @@ class VirtualTelegram:
         self.calls.append(("restrict", dict(kwargs)))
         self.members[uid] = {
             "status": "restricted", "rights": {},
-            "until": int(kwargs.get("until_date", 0) or 0)}
+            "until": int(kwargs.get("until_date", 0) or 0),
+            "permissions": _permission_dict(kwargs.get("permissions"))}
         return True
 
     async def ban_chat_member(self, **kwargs):
@@ -804,3 +832,221 @@ def test_admin_toggle_save_is_chat_only():
         shop_api._pricing_write_plan(
             spec, body, chat_id=None, catalog=catalog)
     assert exc.value.status_code == 422
+
+
+# ── media restriction: one real permission set, exact restoration ──────────
+@pytest.mark.asyncio
+async def test_media_restrict_blocks_media_keeps_text_and_allow_restores(stack):
+    from services import moderation_interaction as interaction
+
+    stack.bot.seed_member()
+    grant = await _grant(stack.db, "media_restrict")
+    seven_days = 7 * 24 * HOUR
+    outcome = await moderation.execute_capability(
+        stack.bot, chat_id=CHAT,
+        intent={"capability": moderation.CAP_MEDIA_RESTRICT,
+                "target_user_id": TARGET,
+                "duration_seconds": seven_days},
+        until_ts=NOW + seven_days,
+        authority=_authority(grant, capability="media_restrict",
+                             operation="media-restrict-1"),
+        db=stack.db, now=NOW)
+    assert outcome.ok, outcome.reason
+    restrict = [call for call in stack.bot.calls
+                if call[0] == "restrict"][-1][1]
+    permissions = restrict["permissions"]
+    # Ordinary text stays allowed; every media send field is blocked.
+    assert permissions.can_send_messages is True
+    for name in interaction.MEDIA_SEND_PERMISSION_FIELDS:
+        assert getattr(permissions, name) is False, name
+    assert permissions.can_send_polls is True
+    assert restrict["until_date"] == NOW + seven_days
+    assert restrict["use_independent_chat_permissions"] is True
+
+    member = await stack.bot.get_chat_member(CHAT, TARGET)
+    assert member.status == "restricted"
+    assert member.can_send_messages is True
+    assert member.can_send_photos is False
+
+    # The durable effect is the real journal fact for this capability.
+    effect = await moderation._read_effect(
+        stack.db, model.effect_key("media-restrict-1", -1, -1))
+    assert effect is not None and effect["state"] == "applied"
+    assert effect["expected_until"] == NOW + seven_days
+
+    # A repeat of the exact operation is idempotent: no second native call.
+    before = len([call for call in stack.bot.calls if call[0] == "restrict"])
+    again = await moderation.execute_capability(
+        stack.bot, chat_id=CHAT,
+        intent={"capability": moderation.CAP_MEDIA_RESTRICT,
+                "target_user_id": TARGET,
+                "duration_seconds": seven_days},
+        until_ts=NOW + seven_days,
+        authority=_authority(grant, capability="media_restrict",
+                             operation="media-restrict-1"),
+        db=stack.db, now=NOW + 1)
+    assert again.ok and again.reason == "effect_already_applied"
+    assert len([call for call in stack.bot.calls
+                if call[0] == "restrict"]) == before
+
+    # The reverse restores exactly the journaled pre-restriction media rights.
+    allow_grant = await _grant(stack.db, "media_allow")
+    allowed = await moderation.execute_capability(
+        stack.bot, chat_id=CHAT,
+        intent={"capability": moderation.CAP_MEDIA_ALLOW,
+                "target_user_id": TARGET},
+        until_ts=None,
+        authority=_authority(allow_grant, capability="media_allow",
+                             operation="media-allow-1"),
+        db=stack.db, now=NOW + 2)
+    assert allowed.ok, allowed.reason
+    restored = [call for call in stack.bot.calls
+                if call[0] == "restrict"][-1][1]
+    values = restored["permissions"]
+    assert values.can_send_messages is True
+    for name in interaction.MEDIA_SEND_PERMISSION_FIELDS:
+        assert getattr(values, name) is True, name
+    assert values.can_send_polls is True
+    assert restored["use_independent_chat_permissions"] is True
+
+    after = await stack.bot.get_chat_member(CHAT, TARGET)
+    assert after.can_send_messages is True
+    for name in interaction.MEDIA_SEND_PERMISSION_FIELDS:
+        assert getattr(after, name) is True, name
+
+
+@pytest.mark.asyncio
+async def test_media_allow_keeps_an_independent_media_restriction(stack):
+    """Only the shop's own media contribution is lifted, never more."""
+    from services import moderation_interaction as interaction
+
+    # The target already has an independent admin restriction on photos only.
+    stack.bot.seed_restricted(TARGET, until=NOW + 30 * HOUR, permissions={
+        "can_send_messages": True,
+        "can_send_photos": False,
+        "can_send_audios": True,
+        "can_send_documents": True,
+        "can_send_videos": True,
+        "can_send_video_notes": True,
+        "can_send_voice_notes": True,
+        "can_send_other_messages": True,
+        "can_send_polls": True,
+        "can_add_web_page_previews": True,
+    })
+    grant = await _grant(stack.db, "media_allow")
+    allowed = await moderation.execute_capability(
+        stack.bot, chat_id=CHAT,
+        intent={"capability": moderation.CAP_MEDIA_ALLOW,
+                "target_user_id": TARGET},
+        until_ts=None,
+        authority=_authority(grant, capability="media_allow",
+                             operation="media-allow-foreign"),
+        db=stack.db, now=NOW)
+    # No shop media receipt exists, so the reverse is not paid into a foreign
+    # restriction; without preserved media permissions it fails closed.
+    assert not allowed.ok
+    assert not [call for call in stack.bot.calls if call[0] == "restrict"]
+
+
+def test_media_intent_is_typed_and_unsupported_is_rejected_before_payment():
+    from services import capability_registry
+    from services import moderation_interaction as interaction
+
+    assert moderation.capability_needs(moderation.CAP_MEDIA_RESTRICT) \
+        == (True, False)
+    assert moderation.capability_needs(moderation.CAP_MEDIA_ALLOW) \
+        == (True, False)
+    assert capability_registry.effect_auth_class("media_restrict") \
+        == "moderation"
+    assert capability_registry.grant_capability_for("media_restrict") \
+        == "shop_moderation_action"
+    assert capability_registry.effect_auth_class("media_allow") \
+        == "moderation"
+
+    with pytest.raises(moderation.IntentError) as unsupported:
+        moderation.validate_frozen_intent({"capability": "teleport"})
+    assert unsupported.value.reason_code == "unsupported_capability"
+    with pytest.raises(moderation.IntentError) as missing:
+        moderation.validate_frozen_intent(
+            {"capability": moderation.CAP_MEDIA_RESTRICT,
+             "target_user_id": TARGET})
+    assert missing.value.reason_code == "duration_required"
+    with pytest.raises(moderation.IntentError) as short:
+        moderation.validate_frozen_intent(
+            {"capability": moderation.CAP_MEDIA_RESTRICT,
+             "target_user_id": TARGET, "duration_seconds": 30})
+    assert short.value.reason_code == "duration_too_short"
+    # The reverse needs no duration and is a valid frozen intent.
+    draft = moderation.validate_frozen_intent(
+        {"capability": moderation.CAP_MEDIA_ALLOW, "target_user_id": TARGET})
+    assert draft.capability == moderation.CAP_MEDIA_ALLOW
+    # The catalog sells an explicit indefinite media term; the executor's
+    # permanent branch must accept the same frozen intent.
+    endless = moderation.validate_frozen_intent(
+        {"capability": moderation.CAP_MEDIA_RESTRICT,
+         "target_user_id": TARGET, "indefinite": True})
+    assert endless.indefinite and endless.duration_seconds is None
+
+    # An ordinary member has no media restriction of its own: a reverse is a
+    # typed no-effect, not a paid native call.
+    state = interaction.ModerationState(
+        member=True, restricted=False,
+        send_permissions={"can_send_messages": True,
+                          "can_send_photos": True})
+    decision = moderation.classify_intent(
+        state, {"capability": moderation.CAP_MEDIA_ALLOW,
+                "target_user_id": TARGET},
+        chat_id=CHAT, user_id=TARGET, now=NOW)
+    assert not decision.ok
+    assert decision.reason == interaction.REASON_NOT_RESTRICTED
+
+
+@pytest.mark.asyncio
+async def test_vote_lifecycle_executes_media_with_the_effect_authority(
+        stack, monkeypatch):
+    """The vote path treats media as an external, journaled effect."""
+    from services.shop_vote_lifecycle import ShopVoteLifecycle
+
+    stack.bot.seed_member()
+    grant = await _grant(stack.db, "media_restrict")
+    lifecycle = ShopVoteLifecycle(
+        store=None, orders=None, bot=stack.bot,
+        grants=SimpleNamespace(), db=stack.db, now_fn=lambda: NOW)
+
+    async def authority(*_args, **_kwargs):
+        return _authority(grant, capability="media_restrict",
+                          operation="vote:media-vote:moderation")
+
+    async def finish(vote, result, outcome, exec_intent, until_ts, now):
+        return True
+
+    lifecycle._moderation_authority = authority
+    lifecycle._finish_moderation = finish
+    captured = {}
+    original = moderation.execute_capability
+
+    async def spy(*args, **kwargs):
+        captured["authority"] = kwargs.get("authority")
+        captured["resource_key"] = kwargs.get("resource_key")
+        return await original(*args, **kwargs)
+
+    monkeypatch.setattr(moderation, "execute_capability", spy)
+    intent = moderation.IntentDraft(
+        capability=moderation.CAP_MEDIA_RESTRICT, target_user_id=TARGET,
+        duration_seconds=HOUR, revision="sha256:media")
+    vote = SimpleNamespace(chat_id=CHAT, buyer_user_id=BUYER, order_id="",
+                           vote_id="media-vote", grant_id=grant.grant_id,
+                           intent=intent.as_intent())
+    executed = await lifecycle._apply_moderation_locked(
+        vote, {"ok": True}, intent=intent,
+        execution_intent=intent.as_intent(), needs_restrict=True,
+        needs_delete=False)
+    assert executed is True
+    assert captured["authority"] is not None
+    assert captured["resource_key"] == \
+        f"moderation:{CHAT}:{TARGET}:media_restrict"
+    restrict = [call for call in stack.bot.calls
+                if call[0] == "restrict"][-1][1]
+    assert restrict["permissions"].can_send_messages is True
+    assert restrict["permissions"].can_send_photos is False
+    assert restrict["until_date"] == NOW + HOUR

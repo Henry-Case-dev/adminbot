@@ -1260,7 +1260,8 @@ class ShopModerationIntake:
             clarify_preview = None
             if ("duration" in missing_set and parsed.capability in (
                     moderation.CAP_MUTE, moderation.CAP_BAN,
-                    moderation.CAP_DELETE_NEW)):
+                    moderation.CAP_DELETE_NEW,
+                    moderation.CAP_MEDIA_RESTRICT)):
                 # Action and target are already established; ask only for the
                 # term and show the real, server-priced tariffs as buttons.
                 provisional: dict[str, Any] = {
