@@ -1,0 +1,5 @@
+SHOP-CHAT-CONFIG-WEB-OK
+SHOP-UI-OK
+MODERATION-PREVIEW-SELECTOR-OK
+METHODS-DUP-KEYS-OK blocks=10 keys=2208 duplicate-problems=0 behavioral=ok
+  WARN: мёртвый дубль (тела идентичны, известен в HEAD): `_prefersReducedMotion` ×2 @ 53516, 53535
