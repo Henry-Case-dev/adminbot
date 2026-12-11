@@ -99,6 +99,7 @@ function baseCtx(extra) {
     shopAdminMoveTier: methods.shopAdminMoveTier,
     shopAdminSetMode: methods.shopAdminSetMode,
     shopAdminSetActionMode: methods.shopAdminSetActionMode,
+    shopAdminFreeUptoSeconds: methods.shopAdminFreeUptoSeconds,
     shopAdminTouchActionPrice: methods.shopAdminTouchActionPrice,
     shopAdminActionError: methods.shopAdminActionError,
     shopAdminFixedAction: methods.shopAdminFixedAction,
@@ -519,6 +520,72 @@ const pSaveRecovery = (async function saveRecovery() {
   assert.strictEqual(second, true, 'повторное сохранение после ошибки');
   assert.strictEqual(ctx.shopAdminDraft, null);
   assert.ok(/сохранены/i.test(ctx.shopAdminNotice));
+})();
+
+// ── 5b. 422 rejection keeps the editor open and the user input ──────────
+const p422SaveKeepsDraft = (async function save422KeepsDraft() {
+  const ctx = baseCtx();
+  methods.shopAdminOpenEditor.call(ctx, {
+    key: 'moderation', title: 'Управление чатом', enabled: true,
+    pricing_mode: 'tiers', has_tiers: true, tiers_raw_present: true,
+    tiers: [{ id: 'h1', name: 'Час', duration_seconds: 3600,
+              price_xtr: 100, order: 0 }],
+    actions: [
+      { key: 'kick', title: 'Кик', duration_policy: 'fixed_only',
+        pricing_source: 'chat_product', pricing_mode: 'fixed',
+        price_state: 'configured', price_xtr: 0,
+        needs_action_price: false },
+      { key: 'unban', title: 'Разбан', duration_policy: 'fixed_only',
+        pricing_source: 'chat_product', pricing_mode: 'fixed',
+        price_state: 'configured', price_xtr: 300,
+        needs_action_price: false },
+      { key: 'mute', title: 'Мут', duration_policy: 'tiers',
+        pricing_source: 'chat_product', pricing_mode: 'free_upto',
+        free_upto_seconds: 86400, price_state: 'configured' },
+    ],
+  });
+  const draft = ctx.shopAdminDraft;
+  const unban = methods.shopAdminOneShot.call(ctx, 'unban');
+  unban.price_xtr = 250;
+  assert.strictEqual(methods.shopAdminDraftDirty.call(ctx), true,
+    'the edited one-shot price marks the draft dirty');
+  assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '',
+    'the edited price and the saved 0/300 values are valid input');
+
+  let attempts = 0;
+  ctx.api = async function () {
+    attempts += 1;
+    const err = new Error('rejected');
+    err.status = 422;
+    err.message = {
+      code: 'action_price_invalid', field: 'action_price',
+      action: 'unban',
+      actions: [{ key: 'unban', title: 'Разбан' }],
+      message: 'Разбан: укажите корректную цену.',
+    };
+    throw err;
+  };
+  const rejected = await methods.shopAdminSaveProduct.call(ctx);
+  assert.strictEqual(rejected, false, '422 returns a failed save');
+  assert.strictEqual(attempts, 1);
+  assert.strictEqual(ctx.shopAdminDraft, draft,
+    '422 does not close the editor');
+  assert.strictEqual(draft.saving, false, '422 releases the save lock');
+  assert.strictEqual(methods.shopAdminOneShot.call(ctx, 'unban').price_xtr,
+    250, 'the entered price is not lost on 422');
+  assert.strictEqual(methods.shopAdminOneShot.call(ctx, 'kick').price_xtr,
+    0, 'the other explicit free value is not lost');
+  assert.strictEqual(draft.error, '',
+    'the rejection is shown next to the field, not as a generic banner');
+  assert.ok(/Разбан/.test(methods.shopAdminActionError.call(ctx, 'unban')),
+    'the exact action field carries the server reason');
+
+  // The owner can correct/retry in the still-open editor.
+  ctx.api = async function () { return { ok: true }; };
+  const saved = await methods.shopAdminSaveProduct.call(ctx);
+  assert.strictEqual(saved, true, 'retry after 422 saves the same draft');
+  assert.strictEqual(ctx.shopAdminDraft, null,
+    'only a confirmed success closes the editor');
 })();
 
 // ── 6. Three-way leave prompt ───────────────────────────────────────────
@@ -1963,7 +2030,7 @@ const pConflictAndInherit = (async function conflictAndInherit() {
 })();
 
 Promise.all([
-  pEpochRace, pSaveRecovery, pSaveOnSwitch, pApiTimeout,
+  pEpochRace, pSaveRecovery, p422SaveKeepsDraft, pSaveOnSwitch, pApiTimeout,
   pTimers, pB3LeaveErrors, pR1LeaveRace, pP0CheckoutCas,
   pLiveFiniteGate, pFixedActionPricing, pFixedActionScope,
   pConflictAndInherit,
