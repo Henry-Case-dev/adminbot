@@ -26,11 +26,12 @@ from tests.test_shop_editable_preview_2026_12_04 import (
     _stack,
     _target_message,
 )
-from tests.test_shop_moderation_intake import _FakeProfileService
+from tests.test_shop_moderation_intake import BOT_ID, _FakeProfileService
 from tests.test_moderation_natural_target_resolution import (
     MEMBER_ID,
     LightWorkerDb,
     _filler_rows,
+    _member_named,
     _member_row,
 )
 from tests.test_shop_panel import (
@@ -104,6 +105,105 @@ def _wire(stack, *, edit_mention, db=None, aliases=None):
     shop_votes_handler.setup_shop_votes(intake=intake, lifecycle=None)
     stack.intake = intake
     return intake
+
+
+def _wire_name_started(stack, *, initial_mention, edit_mention, db):
+    """Real intake whose checkout is started by naming a participant."""
+
+    def payload(messages):
+        text = str(messages[-1].get("content") or "")
+        if "Изменяемое поле: target" in text:
+            body = {"capability": "mute", "duration_seconds": 3600,
+                    "needs_clarification": False}
+            if edit_mention:
+                body["target_mention"] = edit_mention
+            return json.dumps(body)
+        return json.dumps({"capability": "mute", "duration_seconds": 3600,
+                           "target_mention": initial_mention,
+                           "needs_clarification": False})
+
+    store = ShopVoteStore(":memory:")
+    _INTAKE_STORES.append(store)
+    intake = ShopModerationIntake(
+        store=store, service=stack.service, llm=FakeLLM(payload),
+        now_fn=lambda: int(NOW.timestamp()), db=db)
+    intake._profile_service = _FakeProfileService()
+    shop_votes_handler.setup_shop_votes(intake=intake, lifecycle=None)
+    stack.intake = intake
+    return intake
+
+
+def _bot_question_card(message_id):
+    from types import SimpleNamespace
+    return SimpleNamespace(
+        message_id=int(message_id),
+        from_user=SimpleNamespace(id=int(BOT_ID), username="adminbot",
+                                  first_name="Adminbot", last_name="",
+                                  is_bot=True))
+
+
+def _last_card(stack):
+    return stack.bot.edited[-1] if stack.bot.edited else stack.bot.sent[-1]
+
+
+async def _start_name_checkout(stack, *, text="замуть Петю на час"):
+    from tests.test_shop_natural_purchase import make_service_plan
+    message = FakeMessage(text, bot=stack.bot, message_id=730)
+    plan = make_service_plan("moderation", description=text,
+                             duration_seconds=3600)
+    assert await panel_handler.execute_service_request(plan, message) is True
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    assert session is not None and session.stage == "intake_preview", session
+    assert session.reply_target is None, session.reply_target
+    choose = FakeCallback(_field_data(_last_card(stack), "target"),
+                          bot=stack.bot)
+    await panel_handler.shop_panel_callback(choose)
+    assert session.stage == "awaiting_edit_target", session.stage
+    return session
+
+
+async def _answer_replying_to_bot_card(stack, session, text):
+    card = _bot_question_card(
+        session.session_message_id or session.panel_message_id)
+    message = FakeMessage(text, bot=stack.bot, message_id=740,
+                          reply_to_message=card)
+    await panel_handler.shop_panel_pending_input(message)
+
+
+@pytest.mark.asyncio
+async def test_name_started_target_edit_replying_to_bot_card_keeps_checkout():
+    petya = _member_named(user_id=5006, first="Петя")
+    db = LightWorkerDb(_filler_rows() + [_member_row(), petya])
+    stack = _stack()
+    _wire_name_started(stack, initial_mention="LightWorker",
+                       edit_mention="Петя", db=db)
+    session = await _start_name_checkout(stack)
+
+    await _answer_replying_to_bot_card(stack, session, "нет, Петя")
+
+    assert session.stage == "intake_preview", session.stage
+    card = _last_card(stack)["text"]
+    # The resolved participant (id 5006) is rendered on the preview, not the
+    # bot that asked the question.
+    assert "У5006" in card
+    assert "самому боту" not in card.lower()
+
+
+@pytest.mark.asyncio
+async def test_name_started_target_edit_replying_to_bot_card_without_name_asks():
+    petya = _member_named(user_id=5006, first="Петя")
+    db = LightWorkerDb(_filler_rows() + [_member_row(), petya])
+    stack = _stack()
+    _wire_name_started(stack, initial_mention="LightWorker",
+                       edit_mention="", db=db)
+    session = await _start_name_checkout(stack)
+
+    await _answer_replying_to_bot_card(stack, session, "не его")
+
+    assert session.stage == "awaiting_edit_target", session.stage
+    card = _last_card(stack)["text"].lower()
+    assert "ник" in card or "имя" in card or "username" in card
+    assert "самому боту" not in card
 
 
 async def _open_target_editor(stack):

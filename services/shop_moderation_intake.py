@@ -2696,34 +2696,29 @@ class ShopModerationIntake:
 
         if field == EDIT_FIELD_TARGET:
             bot = getattr(self._service, "bot", None)
-            if reply is not None and moderation.is_bot_target(
+            reply_is_bot = bool(
+                reply is not None
+                and moderation.is_bot_target(
                     bot=bot, username=reply.username,
-                    user_id=reply.user_id, name=reply.name):
-                # The user explicitly switched the target to the bot itself.
-                # This is a server prohibition, not a missing/unknown target.
-                return await self._refuse_own_bot(
-                    session_id=session_id, user_id=user_id,
-                    chat_id=chat_id, product=product,
-                    proposal_text=session.proposal_text,
-                    question=_REASON_TEXT["target_own_bot"],
-                    expected_state=session.state,
-                    expected_revision=session.revision)
-            # A reply is an alternative way to name the addressee, not a
-            # precondition: the buyer may type @username, a display name,
-            # nickname or Telegram id.  The text is read first so an explicit
-            # name is never lost just because this turn has no reply; the
-            # reply stays the fallback below.
+                    user_id=reply.user_id, name=reply.name))
+            # Read the correction text before judging the reply.  A named
+            # participant is a complete identity on its own, and a reply to
+            # the bot's own question card is only the message being answered,
+            # not the addressee.  Checking the reply first used to cancel a
+            # valid name-based correction of a checkout started without a
+            # reply target; the text must win here.
             if str(text or "").strip():
                 try:
                     parsed_edit = await moderation.parse_edit_intent(
                         self._llm, text, field=field, current=current_state,
                         reply_author=({"name": reply.name,
                                        "username": reply.username}
-                                      if reply is not None else None),
+                                      if reply is not None
+                                      and not reply_is_bot else None),
                         buyer_is_reply_author=bool(
-                            reply is not None
+                            reply is not None and not reply_is_bot
                             and reply.user_id == int(user_id)),
-                        bot=getattr(self._service, "bot", None))
+                        bot=bot)
                 except moderation.IntentError as exc:
                     return await self._clarify(
                         session_id=session_id, user_id=user_id,
@@ -2744,7 +2739,12 @@ class ShopModerationIntake:
                     # correction; keep the established or clarified addressee.
                     target_mention = ""
                     target_username = ""
-            current_reply = reply
+            # A reply to the bot's own question card is not an identity
+            # source: no named participant means "ask, don't cancel".  An
+            # explicit own identity (username/name/id) is still refused by the
+            # canonical resolution below, and a resolved participant wins over
+            # the replied message.
+            current_reply = None if reply_is_bot else reply
         elif field == EDIT_FIELD_DURATION:
             if indefinite:
                 # The existing indefinite selection route: an explicit
