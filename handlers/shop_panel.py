@@ -1352,7 +1352,8 @@ def _session_expects_target(session: panel.PanelSession) -> bool:
         "target", "target_required", "target_unresolved",
         "target_unresolved_reply", "target_ambiguous",
         "target_source_unavailable", "target_unavailable",
-        "target_not_member", "target_identity_changed"})
+        "target_not_member", "target_not_a_user",
+        "target_identity_changed"})
 
 
 def _reply_to_participant(message) -> bool:

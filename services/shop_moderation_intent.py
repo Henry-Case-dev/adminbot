@@ -352,7 +352,9 @@ _SYSTEM_PROMPT = (
     "прозвище, прежнее имя и @username могут относиться к одной личности. "
     "Выбирай только подтверждённую ссылку на кандидата; не выдумывай "
     "идентификаторы. Если не удалось выбрать кандидата, сохрани названное "
-    "пользователем имя или username для серверного поиска. "
+    "пользователем имя или username для серверного поиска. Если пользователь "
+    "назвал числовой Telegram ID участника, сохрани это число в target_username "
+    "без слов — сервер проверит его как идентификатор. "
     "Различай адресата просьбы, инициатора и цель действия. Упоминание "
     "самого бота может обозначать как обращение к нему, так и намерение "
     "применить действие к нему самому. Если бот является целью, сохраняй "
@@ -685,6 +687,127 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
     mention = " ".join(str(parsed.target_mention or "").split())
     ref = str(parsed.target_ref or "").strip()
 
+    # 1b) A numeric Telegram user id is a formal identifier from the user's
+    # own words; the model may keep it in either explicit identity slot.  The
+    # canonical directory verifies it against live membership exactly like an
+    # @username -- the number itself is never trusted.  A bare number in the
+    # message body is a different case and is only read as an id by the
+    # intake while it is explicitly waiting for the participant.
+    numeric_tokens: list[str] = []
+    _, known_bot_id, _ = _bot_identity(bot)
+    for slot_name, raw_value in (("username", username),
+                                 ("mention", mention)):
+        token_value = str(raw_value or "").strip().lstrip("@")
+        if not token_value.isdigit() or len(token_value) > 19:
+            continue
+        try:
+            token_number = int(token_value)
+        except ValueError:      # pragma: no cover - guarded by isdigit/length
+            continue
+        if token_number <= 0 or token_number > 2 ** 52:
+            # Telegram user ids live well below 2^52; a larger number is not
+            # a plausible participant id (formal platform bound, not a
+            # product limit).
+            continue
+        # The prompt routes an explicit numeric id to target_username, so any
+        # positive id is accepted there.  In free-form target_mention five
+        # digits is the practical lower bound: shorter numbers are usually
+        # durations/years/quantities.  The bot's own id is always meaningful
+        # (it is a refused target).  The canonical resolver still verifies
+        # every id against live membership.
+        if (slot_name == "username" or len(token_value) >= 5
+                or (known_bot_id is not None
+                    and token_number == int(known_bot_id))):
+            numeric_tokens.append(token_value)
+    numeric_unique = tuple(dict.fromkeys(numeric_tokens))
+    if len(numeric_unique) > 1:
+        # The model supplied two different ids for one target: never pick one.
+        return replace(parsed, target_ref="", target_user_id=None,
+                       target_resolution="ambiguous")
+    if numeric_unique and chat_id is not None and (
+            db is not None or bot is not None or mtproto is not None):
+        numeric_id = int(numeric_unique[0])
+        bot_username, bot_id, bot_name = _bot_identity(bot)
+        if bot_id is not None and numeric_id == int(bot_id):
+            # A numeric id of the bot itself is the same real server
+            # prohibition as naming the bot: report it, do not call it
+            # "not found".
+            return replace(
+                parsed, target_ref="",
+                target_username=(bot_username or numeric_unique[0]),
+                target_user_id=int(bot_id),
+                target_mention=(mention or bot_name),
+                target_resolution="own_bot")
+        candidate, status = await addressees.resolve_explicit_identity(
+            numeric_unique[0], "user_id", chat_id=int(chat_id), db=db,
+            bot=bot, mtproto=mtproto)
+        if candidate is None and status in ("not_member", "unknown_user"):
+            # An all-digit token can also be a Telegram username; a wrong
+            # numeric interpretation must not turn a real member into "not
+            # found", so the formal username lookup is the fallback.
+            named_candidate, named_status = (
+                await addressees.resolve_explicit_identity(
+                    numeric_unique[0], "username", chat_id=int(chat_id),
+                    db=db, bot=bot, mtproto=mtproto))
+            if named_candidate is not None:
+                candidate, status = named_candidate, named_status
+        if candidate is not None and candidate.user_id is not None:
+            if bool(getattr(candidate, "is_bot", False)):
+                return replace(parsed, target_ref="", target_user_id=None,
+                               target_username=(username or
+                                                numeric_unique[0]),
+                               target_mention=(mention or ""),
+                               target_resolution="not_a_user")
+            return replace(
+                parsed, target_ref="",
+                target_user_id=int(candidate.user_id),
+                target_username=str(candidate.username or "").lstrip("@"),
+                target_resolution="resolved")
+        return replace(parsed, target_ref="", target_user_id=None,
+                       target_username=(username or numeric_unique[0]),
+                       target_mention=(mention or ""),
+                       target_resolution=status)
+
+    # 1c) A model may return both a structured ref and the user's named
+    # identity.  The ref is a semantic choice, but it must not override a
+    # *different* real participant the user explicitly named.  The lookup is
+    # best-effort: only a proven different identity overrides the ref, while an
+    # unresolved name (an inflected form or a nickname unknown to the
+    # directory) keeps the model's reference.
+    ref_user_id = None
+    if ref and roster is not None:
+        ref_candidate = roster.get(ref)
+        if ref_candidate is not None:
+            ref_user_id = ref_candidate.user_id
+    if (ref and (username or mention) and chat_id is not None
+            and (db is not None or bot is not None or mtproto is not None)):
+        named_value = username or mention
+        named_kind = "username" if username else "name"
+        named_candidate, _named_status = (
+            await addressees.resolve_explicit_identity(
+                named_value, named_kind, chat_id=int(chat_id), db=db, bot=bot,
+                mtproto=mtproto))
+        if named_candidate is not None and named_candidate.user_id is not None:
+            same_as_ref = (ref_user_id is not None
+                           and int(named_candidate.user_id) == int(ref_user_id))
+            if bool(getattr(named_candidate, "is_bot", False)):
+                if not same_as_ref:
+                    return replace(
+                        parsed, target_ref="", target_user_id=None,
+                        target_username=(username or ""),
+                        target_mention=(mention if named_kind == "name"
+                                        else parsed.target_mention),
+                        target_resolution="not_a_user")
+            elif not same_as_ref:
+                return replace(
+                    parsed, target_ref="",
+                    target_user_id=int(named_candidate.user_id),
+                    target_username=str(
+                        named_candidate.username or "").lstrip("@"),
+                    target_mention=(mention if named_kind == "name"
+                                    else parsed.target_mention),
+                    target_resolution="resolved")
+
     # 2) Full-roster exact lookup for an explicit display name/alias when the
     # model did not pick a structured ref.  ``build_roster`` already aggregates
     # the canonical identity directory and chat aliases for the whole chat (not
@@ -756,6 +879,15 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
             lookup_value, lookup_kind, chat_id=int(chat_id), db=db, bot=bot,
             mtproto=mtproto)
         if candidate is not None and candidate.user_id is not None:
+            if bool(getattr(candidate, "is_bot", False)):
+                # A display name can match a bot/channel account; it is a real
+                # impossibility, not a resolved participant.
+                return replace(
+                    parsed, target_ref="", target_user_id=None,
+                    target_username=(username or ""),
+                    target_mention=(mention if lookup_kind == "name"
+                                    else parsed.target_mention),
+                    target_resolution="not_a_user")
             return replace(
                 parsed, target_ref="", target_user_id=int(candidate.user_id),
                 target_username=(str(candidate.username or "").lstrip("@")
@@ -864,7 +996,11 @@ _EDIT_SYSTEM_PROMPT = (
     "буквально: «день»=86400, «час»=3600, «два часа»=7200, «неделя»=604800. "
     "Различай обращение к боту и новую цель действия. Если пользователь явно "
     "меняет цель, сохрани указанную им личность, даже если это сам бот. Не "
-    "восстанавливай прежнюю цель вместо явно указанной новой."
+    "восстанавливай прежнюю цель вместо явно указанной новой. Если человек "
+    "ссылается на того, на кого отвечает («его», «её», «этого»), сохрани в "
+    "target_mention имя автора ответа из контекста; если он назвал другого "
+    "человека — верни именно это имя. Числовой Telegram ID сохрани числом в "
+    "target_mention."
 )
 
 
@@ -1014,7 +1150,10 @@ def _dedupe_targets(items: Sequence[ReplyTarget], *, needs_user: bool,
 _RESOLUTION_REASONS = {
     "invalid_username": "target_unresolved",
     "unknown_user": "target_unresolved",
-    "not_a_user": "target_unresolved",
+    # A token that resolves to a bot/channel rather than a private member is a
+    # real impossibility, not an unknown name: report it instead of asking for
+    # the same @username again.
+    "not_a_user": "target_not_a_user",
     "not_member": "target_not_member",
     "ambiguous": "target_ambiguous",
     "no_rights": "target_unavailable",
@@ -1023,6 +1162,15 @@ _RESOLUTION_REASONS = {
     "name_changed": "target_identity_changed",
     "own_bot": "target_own_bot",
 }
+
+
+def resolution_reason(status: str) -> str:
+    """Typed user-facing reason for a canonical resolution status.
+
+    One shared mapping so the intake, the target editor and the resolver seam
+    cannot disagree about what an unresolved identity means.
+    """
+    return _RESOLUTION_REASONS.get(str(status or ""), "target_unresolved")
 
 
 def _target_matches_explicit(target: ReplyTarget | None, *, username: str,

@@ -108,6 +108,9 @@ _REASON_TEXT: dict[str, str] = {
         "Это действие относится к самому боту: так нельзя. Ничего не "
         "исполнено и не списано."),
     "target_self": "Нельзя применить действие к самому себе.",
+    "target_not_a_user": (
+        "Это не участник-человек (бот или канал), поэтому действие к нему "
+        "невозможно. Назови другого участника."),
     "target_not_member": "Этот участник сейчас не в чате.",
     "target_identity_changed": (
         "Пользователь сменил имя или @username. Уточни его текущий "
@@ -357,6 +360,16 @@ def _normalized_name(value) -> str:
     return " ".join(str(value or "").split()).casefold()
 
 
+def _has_explicit_target(parsed) -> bool:
+    """True when the message parse itself carries target evidence."""
+    return bool(
+        getattr(parsed, "target_user_id", None) is not None
+        or str(getattr(parsed, "target_resolution", "") or "")
+        or str(getattr(parsed, "target_ref", "") or "").strip()
+        or str(getattr(parsed, "target_username", "") or "").strip()
+        or str(getattr(parsed, "target_mention", "") or "").strip())
+
+
 def _reply_matches_carried(reply, carried: Mapping | None) -> bool:
     """True only for an exact live reply to the carried identity.
 
@@ -568,13 +581,16 @@ def _unresolved_target_text(parsed, reason: str = "",
         text = _REASON_TEXT["target_source_unavailable"]
     elif reason == "target_not_member":
         text = _REASON_TEXT["target_not_member"]
+    elif reason == "target_not_a_user":
+        text = _REASON_TEXT["target_not_a_user"]
     elif reason == "target_identity_changed":
         text = _REASON_TEXT["target_identity_changed"]
     elif username:
         text = ("Не удалось найти по @%s. Укажи Telegram ID участника."
                 % username.lstrip("@"))
     elif mention:
-        text = "По этому нику не нашёл. Укажи его @username."
+        text = ("По этому нику не нашёл. Напиши точный ник, как он в чате, "
+                "или @username. Если и это не подойдёт, пришли Telegram ID.")
     else:
         text = "Какой у него ник в чате?"
     label = mention or (f"@{username.lstrip('@')}" if username else "")
@@ -1031,6 +1047,11 @@ class ShopModerationIntake:
         bot = getattr(self._service, "bot", None)
         established = self._stored_addressee(existing)
         carried: dict[str, Any] = self._stored_params(existing)
+        roster = await self._roster(
+            chat_id=chat_id, reply=reply, text=proposal_text)
+        l1_target = None
+        l1_ref_candidate = None
+        l1_names_target = False
         if isinstance(established_params, Mapping):
             for key in _ESTABLISHED_KEYS:
                 value = established_params.get(key)
@@ -1045,16 +1066,33 @@ class ShopModerationIntake:
             plan_label = str(established_params.get("target_label") or "")
             plan_mention = str(
                 established_params.get("target_mention") or "")
+            plan_ref = str(established_params.get("target_ref") or "").strip()
             l1_target = moderation.ReplyTarget(
                 username=plan_username,
                 name=plan_label or plan_mention,
                 message_id=conditions.int_or_none(
                     established_params.get("target_message_id")))
-            if (l1_target.username or l1_target.name
-                    or l1_target.message_id is not None):
+            l1_ref_candidate = roster.get(plan_ref) if plan_ref else None
+            l1_names_target = bool(
+                plan_username or plan_label or plan_mention)
+            if l1_names_target:
+                # The plan is the first semantic read of this turn.  Keep its
+                # named identity (textually) as the established target; it is
+                # resolved through the canonical directory only if the message
+                # parse below does not carry the target itself.
                 established = l1_target
-        roster = await self._roster(
-            chat_id=chat_id, reply=reply, text=proposal_text)
+            elif (l1_ref_candidate is not None
+                    and l1_ref_candidate.user_id is not None):
+                # A real roster handle from the plan is already a server
+                # identity (user_id never comes from the model).
+                established = moderation.ReplyTarget(
+                    user_id=int(l1_ref_candidate.user_id),
+                    username=str(l1_ref_candidate.username or ""),
+                    name=str(l1_ref_candidate.name or plan_label or ""),
+                    ref=str(l1_ref_candidate.ref or plan_ref),
+                    source="реестр")
+            elif l1_target.message_id is not None:
+                established = l1_target
         parsed = None
         # An explicit numeric Telegram id is a formal identifier, but only in
         # the context where the checkout is asking for the participant.  The
@@ -1116,6 +1154,41 @@ class ShopModerationIntake:
                     established=established, params=carried,
                     expected_state=expected_state,
                     expected_revision=expected_revision)
+        if l1_target is not None and not _has_explicit_target(parsed):
+            # The message parse omitted the participant.  Reuse the identity
+            # the first (L1) read of this turn already named, resolving it
+            # through the same canonical directory only now -- no duplicate
+            # lookup when the parse carries its own target.  A named identity
+            # wins over a roster handle, exactly as in the established target.
+            if l1_names_target:
+                l1_resolution = await moderation.resolve_explicit_target(
+                    moderation.ParsedIntent(
+                        target_username=str(
+                            getattr(l1_target, "username", "") or ""),
+                        target_mention=str(
+                            getattr(l1_target, "name", "") or "")),
+                    roster=roster,
+                    lookup_member=lambda uid: self._lookup_member(chat_id, uid),
+                    chat_id=int(chat_id), db=self._db, bot=bot,
+                    mtproto=getattr(participant_directory.get_runtime(),
+                                    "mtproto", None),
+                    known_unresolved=carried)
+                parsed = replace(
+                    parsed,
+                    target_ref=l1_resolution.target_ref,
+                    target_username=l1_resolution.target_username,
+                    target_mention=l1_resolution.target_mention,
+                    target_user_id=l1_resolution.target_user_id,
+                    target_resolution=l1_resolution.target_resolution)
+            elif (l1_ref_candidate is not None
+                    and l1_ref_candidate.user_id is not None):
+                parsed = replace(
+                    parsed,
+                    target_ref=str(l1_ref_candidate.ref or ""),
+                    target_user_id=int(l1_ref_candidate.user_id),
+                    target_username=str(
+                        l1_ref_candidate.username or "").lstrip("@"),
+                    target_resolution="resolved")
         parsed = _apply_established(
             parsed, carried, reply=reply, roster=roster,
             identity_expected=self._identity_expected(existing))
@@ -1165,7 +1238,8 @@ class ShopModerationIntake:
                 "target", "target_required", "target_unresolved",
                 "target_unresolved_reply", "target_ambiguous",
                 "target_source_unavailable", "target_unavailable",
-                "target_not_member", "target_identity_changed"}
+                "target_not_member", "target_not_a_user",
+                "target_identity_changed"}
             missing_set = set(missing or ())
             if "target" in missing_set or reason in target_reasons:
                 # Use the typed reason, not just the parsed status: a later
@@ -2778,20 +2852,63 @@ class ShopModerationIntake:
             # stable tier id from the previous preview.
             new_tier_id = None
 
+        # Keep the field the user just changed, whether the next step is a
+        # preview or another clarification.  This pending durable shape is the
+        # single source for every "ask again" branch below, so a changed
+        # action/term is not silently restored from the old card.
+        new_meta = moderation.MODERATION_CAPABILITIES.get(new_cap)
+        pending = dict(stored)
+        pending["capability"] = new_cap
+        pending["duration_seconds"] = new_duration
+        pending["indefinite"] = bool(new_indefinite)
+        pending["cadence"] = (cadence if new_meta is not None
+                              and new_meta.allows_cadence else 1)
+        pending["match_media"] = (match_media if new_meta is not None
+                                  and new_meta.allows_media_filter else "")
+        pending_params = dict(params)
+        pending_params["capability"] = new_cap
+        pending_params["action"] = new_cap
+        if new_meta is not None and new_meta.allows_cadence:
+            pending_params["cadence"] = pending["cadence"]
+        else:
+            pending_params.pop("cadence", None)
+        if pending["match_media"]:
+            pending_params["match_media"] = pending["match_media"]
+        else:
+            pending_params.pop("match_media", None)
+        if new_indefinite or new_duration is None:
+            pending_params.pop("duration_seconds", None)
+        else:
+            pending_params["duration_seconds"] = int(new_duration)
+        if new_indefinite:
+            pending_params["indefinite"] = True
+        else:
+            pending_params.pop("indefinite", None)
+        if current_reply is not None and new_meta is not None:
+            if (new_meta.needs_target_user
+                    and current_reply.user_id is not None):
+                pending_params["target_user_id"] = int(current_reply.user_id)
+                pending["target_label"] = (current_reply.name
+                                           or current_reply.username
+                                           or pending.get("target_label", ""))
+                pending["target_username"] = current_reply.username
+            if (new_meta.needs_reply_message
+                    and current_reply.message_id is not None):
+                pending_params["message_id"] = int(current_reply.message_id)
+        pending["params"] = pending_params
+
         # The edit prompt reports the user's own wording as ``target_mention``;
         # it is a cross-check, not an identity key (an inflected name is not an
         # exact Telegram identity). Identity comes from the real sources: the
         # explicit name resolved through the full canonical directory, the
         # replied message, or the addressee stored on the card.  An explicitly
-        # named *present* participant takes priority over the reply/established
-        # target; a name that is genuinely absent keeps the reply path, while
-        # an unreadable/forbidden directory is reported as unavailable rather
-        # than silently substituting another person.  ``build_intent`` then
-        # re-verifies the chosen target.
+        # named participant always wins; a name that cannot be resolved is
+        # asked about and is NEVER silently replaced by the reply/established
+        # participant (that would moderate the wrong person).  ``build_intent``
+        # then re-verifies the chosen target.
         roster = await self._roster(
             chat_id=chat_id, reply=current_reply,
             text=str(text or session.proposal_text))
-        new_meta = moderation.MODERATION_CAPABILITIES.get(new_cap)
         explicit_target: moderation.ReplyTarget | None = None
         if (new_meta is not None and new_meta.needs_target_user
                 and (target_mention or target_username)):
@@ -2818,26 +2935,31 @@ class ShopModerationIntake:
                     user_id=int(probed.target_user_id),
                     username=str(probed.target_username or "").lstrip("@"),
                     name=str(probed.target_mention or ""),
-                    ref=f"u{int(probed.target_user_id)}", source="╤А╨╡╨╡╤Б╤В╤А")
-            elif status == "ambiguous":
+                    ref=f"u{int(probed.target_user_id)}", source="реестр")
+            elif status:
+                reason_code = moderation.resolution_reason(status)
+                if status == "ambiguous":
+                    question = _REASON_TEXT["target_ambiguous"]
+                elif status in ("source_unavailable", "no_rights"):
+                    reason_code = ("target_source_unavailable"
+                                   if status == "source_unavailable"
+                                   else "target_unavailable")
+                    question = _REASON_TEXT[reason_code]
+                else:
+                    # A named target that is absent, unknown, a bot/channel or
+                    # renamed is a concrete state: report it and ask, never
+                    # fall back to another person.
+                    question = _unresolved_target_text(
+                        probed, reason=reason_code, carried=stored)
                 return await self._clarify(
                     session_id=session_id, user_id=user_id, chat_id=chat_id,
                     product=product, proposal_text=session.proposal_text,
-                    question=_REASON_TEXT["target_ambiguous"],
-                    missing=("target_ambiguous",), expected_state=session.state,
+                    question=question, missing=(reason_code,),
+                    intent=pending, expected_state=session.state,
                     expected_revision=session.revision)
-            elif status in ("source_unavailable", "no_rights"):
-                reason_code = ("target_source_unavailable"
-                               if status == "source_unavailable"
-                               else "target_unavailable")
-                return await self._clarify(
-                    session_id=session_id, user_id=user_id, chat_id=chat_id,
-                    product=product, proposal_text=session.proposal_text,
-                    question=_REASON_TEXT[reason_code],
-                    missing=(reason_code,), expected_state=session.state,
-                    expected_revision=session.revision)
-            # A genuine not-found/absent name is not a new identity: the
-            # replied participant remains the authoritative target.
+            # No typed canonical status (no directory evidence to compare
+            # against): the real replied message stays the server-verified
+            # identity, and the model's wording is a semantic cross-check.
         parsed_intent = moderation.ParsedIntent(
             capability=new_cap,
             duration_seconds=(int(new_duration)
@@ -2867,48 +2989,13 @@ class ShopModerationIntake:
                     product=product, proposal_text=session.proposal_text,
                     question="Не удалось определить часовой пояс чата для "
                              "расписания. Укажите расписание иначе.",
-                    missing=("schedule",), expected_state=session.state,
+                    missing=("schedule",), intent=pending,
+                    expected_state=session.state,
                     expected_revision=session.revision)
             intent = replace(intent, schedule=resolved_schedule)
         if intent is None:
             question = (self._missing_question(missing) if missing
                         else _REASON_TEXT.get(reason, "Уточните действие."))
-            # Keep the field the user just changed. Otherwise answering the
-            # follow-up would silently restore the old action/term.
-            new_meta = moderation.MODERATION_CAPABILITIES.get(new_cap)
-            pending = dict(stored)
-            pending["capability"] = new_cap
-            pending["duration_seconds"] = new_duration
-            pending["cadence"] = (cadence if new_meta is not None
-                                  and new_meta.allows_cadence else 1)
-            pending["match_media"] = (match_media if new_meta is not None
-                                      and new_meta.allows_media_filter else "")
-            pending_params = dict(params)
-            pending_params["capability"] = new_cap
-            if pending["match_media"]:
-                pending_params["match_media"] = pending["match_media"]
-            else:
-                pending_params.pop("match_media", None)
-            if new_indefinite:
-                pending_params["indefinite"] = True
-                pending_params.pop("duration_seconds", None)
-            else:
-                pending_params.pop("duration_seconds", None)
-            if current_reply is not None and new_meta is not None:
-                if (new_meta.needs_target_user
-                        and current_reply.user_id is not None):
-                    pending_params["target_user_id"] = int(
-                        current_reply.user_id)
-                    pending["target_label"] = (current_reply.name
-                                               or current_reply.username
-                                               or pending.get("target_label",
-                                                              ""))
-                    pending["target_username"] = current_reply.username
-                if (new_meta.needs_reply_message
-                        and current_reply.message_id is not None):
-                    pending_params["message_id"] = int(
-                        current_reply.message_id)
-            pending["params"] = pending_params
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=session.proposal_text,
