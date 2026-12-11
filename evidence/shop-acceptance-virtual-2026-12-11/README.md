@@ -1,8 +1,42 @@
 # SHOP-ACCEPTANCE-01 — виртуальная приёмка всех товаров магазина
 
-Задача: `SHOP-ACCEPTANCE-01`, P0. База: `2.58.343` (52f68ff4b) + docs
-commits. Worktree: `/home/node/.local/share/opencode/worktree/76e8b5/shop-accept`.
-Продуктовый код не изменялся: только тесты, тестовая инфраструктура и evidence.
+Задача: `SHOP-ACCEPTANCE-01`, P0. Интегрированный кандидат: `f6f508b78`
+(shop acceptance `dc5040961` внутри). Worktree:
+`/home/node/.local/share/opencode/worktree/76e8b5/shop-accept-fix`.
+
+Этот прогон — итерация после независимого review (findings F1–F6). В отличие от
+предыдущей версии отчёта, продуктовый код изменён: lease identity в
+`services/shop_execution.py` и повторная инициализация `DatabaseService`
+(устранение реальных утечек). Тесты не ослаблялись; добавлены регрессы.
+
+## Candidate binding (F1)
+
+Все результаты ниже сняты на чистом дереве тестируемого кандидата.
+
+```
+timestamp_utc : 2026-12-11T13:31:39Z
+git rev-parse HEAD : eadb8bdcb91e42184b17a387e695fdaa78d63e19
+git tree      : 633969fe487743b58e0ad67eea0fbe495b033336
+git status --porcelain : <empty>   (clean)
+python        : Python 3.12.16
+pytest        : pytest 9.2.0
+```
+
+sha256 тестовых/затронутых файлов кандидата (`git show eadb8bdcb:<path>`):
+
+```
+2856fa105b4762b6d4614c084729a616cd06b999f121e9d49e6b7a3d95f6a397  services/shop_execution.py
+ce1bf4728521c4c44b5a64bb815a407225125cbe9cebe8cb45086010cc228fa9  services/database.py
+31111734a35b95f2d470175695009dc55fc027caf0d5f43d4d6c66da15b0e2a7  tests/support/vote_simulation.py
+48f1f8ebc611e691518e9f0da26b5ea1128c613fd13336470a827ae6dc9daac4  tests/test_shop_acceptance_virtual_e2e.py
+9bce3642b5c7de83ac02d511dfb2ffaa206473f71fc2928dcf666434693829ed  tests/test_shop_personality_task_effects.py
+c4143d2838862693cb43be0ee4d5355968a884ea8ac31828ac4679edbc7bccab  tests/test_shop_ui_backend.py
+```
+
+Полный вывод `rev-parse/status/sha256/versions` сохранён в
+`candidate-binding.txt`. Коммит с evidence идёт поверх этого дерева и добавляет
+**только** файлы каталога `evidence/`; проверка эквивалентности продукта/тестов
+между протестированным `eadb8bdcb` и итоговым HEAD приведена в конце документа.
 
 ## Что именно проверено и чем
 
@@ -15,7 +49,8 @@ commits. Worktree: `/home/node/.local/share/opencode/worktree/76e8b5/shop-accept
 генератор изображений и профиль аватара; настоящие Stars/Telegram Test Server
 не использовались.
 
-Сводный прогон (16 ключевых файлов, включая новые тесты и глубокие эффекты):
+Сводный прогон (16 ключевых файлов, включая новые тесты и глубокие эффекты),
+теперь с именами тестов (`-v`):
 
 ```
 /scratch/temp/recovery-evidence/venv-adminbot/bin/python -m pytest \
@@ -34,18 +69,28 @@ commits. Worktree: `/home/node/.local/share/opencode/worktree/76e8b5/shop-accept
   tests/test_shop_moderation_intent.py \
   tests/test_shop_moderation_intake.py \
   tests/test_shop_web.py \
-  tests/test_shop_ui_backend.py -q
+  tests/test_shop_ui_backend.py -v
 ```
 
-Результат: **735 passed**, exit 0. Сырой лог:
-`pytest-acceptance-raw.txt`.
+Результат: **736 passed**, exit 0, без `leaked aiosqlite`. Сырой лог с именами
+тестов: `pytest-acceptance-raw.txt`.
 
-Весь набор `tests/test_shop_*.py` (1615 тестов; JS-меню отдельно):
+Командованные отдельные прогоны:
+
+```
+pytest tests/test_shop_acceptance_virtual_e2e.py -v  -> 56 passed
+pytest tests/test_shop_ui_backend.py                -> 33 passed
+```
+
+Их сырые логи: `pytest-acceptance-file-raw.txt`, `pytest-ui-backend-raw.txt`.
+Список node id acceptance-набора: `pytest-acceptance-nodeids.txt`.
+
+Весь набор `tests/test_shop_*.py` (**1616 тестов**; JS-меню отдельно):
 
 ```
 python -m pytest tests/test_shop_*.py -q \
   --ignore=tests/test_shop_menu_behavior_js.py
--> 1615 passed, exit 0
+-> 1616 passed, exit 0, без leaked aiosqlite
 ```
 
 Сырой лог: `pytest-all-shop-raw.txt`. JS-меню отдельно:
@@ -62,11 +107,11 @@ python -m pytest tests/test_shop_*.py -q \
 | 5 | Владелец/глобальный admin: к оплате 0 (`ADMIN_BYPASS`), публичная цена не переписывается; обычный chat-admin платит полную цену — для каждого товара | `test_owner_is_free_but_chat_admin_pays_every_product` (6 параметров) | PASS |
 | 6 | Платный checkout каждого товара: сумма счёта = серверная цена, до оплаты нет ledger/эффекта; после оплаты ровно один `PAYMENT_CREDIT`, заказ в очереди | `test_paid_checkout_matrix_uses_server_price_and_single_ledger_fact` (6 параметров) | PASS |
 | 7 | Бесплатный и owner-checkout каждого товара: без счёта и ledger, `ZERO_PRICE`/`ADMIN_BYPASS`, запуск в очереди; обычный chat-admin получает счёт | `test_free_owner_and_chat_admin_checkout_are_distinct_for_each_product` (6 параметров) | PASS |
-| 8 | Отмена, expiry и отказ pre-checkout для всех товаров: нет опроса/бана/ledger/эффекта, worker ничего не исполняет | `test_cancel_expire_and_refused_precheckout_never_execute` | PASS |
+| 8 | Отмена, expiry и отказ pre-checkout: нет опроса/бана/ledger/эффекта, worker ничего не исполняет. Отказ проверен на **свежем awaiting-заказе** с завышенной суммой и явной причиной `AmountMismatchError`; корректная сумма тем же путём одобряется (положительный контроль) | `test_cancel_expire_and_refused_precheckout_never_execute` | PASS |
 | 9 | Параллельные покупатели и изоляция: отдельные заказы; одновременный повтор того же charge даёт один ledger-факт; второй покупатель не получает чужой пакет и позже получает свой; outbox пуст | `test_two_buyers_are_isolated_and_replayed_charge_is_not_credited_twice` | PASS |
 | 10 | Перезапуск продукта: пакет изображений (3 кредита) сохраняется, повторная оплата не ставит второй job и не начисляет второй лот, заказ остаётся DELIVERED | `test_image_pack_is_durable_across_restart_without_double_grant` | PASS |
 | 11 | Web-витрина: payload всех товаров совпадает с серверным каталогом (цены, пакет, one-shot kick), бесплатный вариант отражается как `free_zero` | `test_web_catalog_payload_matches_the_same_server_catalog` | PASS |
-| 12 | Web checkout: ручная форма модерации закрыта (`semantic_intake_required`); personality/task/avatar/image используют тот же quote/цену; бесплатная личность авторизуется без Stars | `test_web_checkout_for_every_product_uses_the_same_quote` | PASS |
+| 12 | Web checkout всех товаров: ручная форма модерации и **голосования** закрыта (`semantic_intake_required`, заказ/инвойс не создаются); personality/task/avatar/image используют тот же quote/цену; бесплатная личность авторизуется без Stars | `test_web_checkout_for_every_product_uses_the_same_quote` | PASS |
 
 ### Глубокие эффекты (переиспользованы существующие контракты)
 
@@ -82,32 +127,70 @@ python -m pytest tests/test_shop_*.py -q \
 | Поручения: one-off/составное/отложенное/addressed, 10-шаговая последовательность, restart без повторного исполнения | `test_shop_personality_task_effects.py::test_task_one_off_multi_step_delayed_and_addressed_execute`, `::test_ten_step_sequence_is_generic_sender_receipts`, `::test_task_restart_does_not_double_execute` | PASS |
 | Agentic-цикл: receipts, refs, события, restart, отмена/emergency stop | `test_shop_agentic_execution.py` | PASS |
 
-## Найденные проблемы
+## Найденные и исправленные проблемы (review findings F1–F6)
 
-### Дефект продукта
+### F1. Evidence binding
 
-Не найден: в проверенной виртуальной матрице продуктовый код отработал
-согласно контракту, падающих продуктовых тестов нет.
+Прежние raw-логи не были привязаны к точному кандидату. Теперь
+`candidate-binding.txt` и этот раздел фиксируют `git rev-parse HEAD`, пустой
+`git status --porcelain`, UTC-время, `git tree`, версии Python/pytest и sha256
+затронутых файлов. Все прогоны выполнены на чистом дереве `eadb8bdcb` и
+сохранены с именами тестов (`-v`) и списком node id. Тесты не ослаблялись.
 
-### Найден и исправлен дефект тестовой инфраструктуры (не продукта)
+### F2. Lease identity — реальный продуктовый дефект
 
-`test_shop_ui_backend.py::test_foreign_live_process_with_fresh_heartbeat_is_not_stolen`
-падал только в полном прогоне (1614 passed, 1 failed). Причина — не логика
-продукта, а два хрупких допущения теста:
+Прежняя identity процесса опиралась на `psutil.Process.create_time()` с
+допуском ±2 с. На виртуализированном хосте значение могло «плыть», и живой
+процесс с тем же PID ошибочно считался мёртвым — его job мог быть украден
+восстановлением. Тест маскировал это ручной подменой `foreign["started"]`.
 
-1. `_PROCESS_STARTED`, снятый при импорте модуля, на этой виртуализированной
-   машине отличался от текущего `psutil.Process(pid).create_time()` более чем
-   на 2 с (допуск проверки переиспользования PID). Живой процесс с тем же PID
-   выглядел «мёртвым».
-2. Heartbeat-порог `stale_seconds=1` в полном прогоне мог истечь между claim и
-   `recover()` из-за нагрузки, хотя heartbeat был свежим.
+Исправление в `services/shop_execution.py`:
 
-Исправление только тестовое: lease для сценария получает фактическое
-`create_time()` текущего процесса, а проверка использует длинное stale-окно;
-продуктовые `_pid_alive`/lease не менялись. После исправления:
-`tests/test_shop_ui_backend.py` — 32 passed; полный набор — 1615 passed.
-Это зафиксировано как хрупкость теста, а не как подтверждённый продуктовый
-дефект.
+* identity старта на Linux берётся из стабильного `/proc/<pid>/stat`
+  (field 22 `starttime`, тики с загрузки), а не из `create_time`;
+* совпадение starttime доказывает тот же процесс — допуск не нужен, живой
+  процесс не может быть объявлен мёртвым;
+* zombie определяется по state из того же `/proc`;
+* legacy-строки с float `create_time` по-прежнему сверяются через psutil
+  (вне Linux — прежний путь), recovery/steal-защита не ослаблена.
+
+Тест `test_foreign_live_process_with_fresh_heartbeat_is_not_stolen` больше не
+подменяет `started`. Добавлен регресс
+`test_live_lease_identity_is_recognized_and_foreign_or_dead_is_not`: реальный
+lease текущего процесса признаётся живым, чужой живой и мёртвый PID — нет.
+
+### F3. Pre-checkout refusal
+
+Отказ проверялся на инвойсе уже отменённого/истёкшего заказа, поэтому мог
+срабатывать по статусу, а не по сумме. Теперь создаётся свежий
+`awaiting_payment` заказ: корректная сумма одобряется (положительный контроль),
+завышенная — отклоняется именно с `reason == "AmountMismatchError"`; ledger
+остаётся пустым.
+
+### F4. Web checkout `personality_vote`
+
+Добавлен кейс target-scoped товара голосования: `shop_checkout` возвращает
+`semantic_intake_required` и не создаёт заказ/инвойс. Формулировка «все товары»
+для web checkout теперь соответствует матрице.
+
+### F5. `FakeTelegramSession` и неизвестные методы
+
+Неизвестный Bot API метод больше не возвращает фиктивный `True`: он
+записывается в `session.unsupported` и поднимает `AssertionError`. Известные
+методы (включая `AnswerPreCheckoutQuery`, который теперь пишет фактический
+`ok/error_message`) работают как раньше; проверенные наборы не сломаны.
+
+### F6. Утечки соединений
+
+* `SQLiteAvatarStore`, создаваемый в `register_real_effects`, теперь
+  принадлежит стеку и закрывается в `VoteSimStack.close`/`restart`.
+* `DatabaseService.initialize()` закрывает предыдущее соединение перед
+  повторным открытием (idempotent re-init больше не теряет aiosqlite).
+* В `test_shop_personality_task_effects.py` добавлен autouse-teardown,
+  закрывающий все `Stack` (db + store) даже без ручного `finally`.
+
+Итог: в raw-логах всех трёх командованных прогонов и сводного прогона **нет**
+`leaked aiosqlite connection(s)`.
 
 ### Важное уточнение семантики цены
 
@@ -142,23 +225,50 @@ python -m pytest tests/test_shop_*.py -q \
 
 ## Изменённые файлы
 
-* `tests/test_shop_acceptance_virtual_e2e.py` — новый сводный acceptance-набор
-  (56 тестов).
-* `tests/support/vote_simulation.py` — только тестовая инфраструктура:
-  запись `EditMessageText` (для проверки панели через Dispatcher) и
-  `active_usernames=[]` в `GetMe` (штатный разбор `/shop@adminbot`).
-* `tests/test_shop_ui_backend.py` — детерминированность lease-теста (см. выше),
-  продуктовый код не менялся.
+* `services/shop_execution.py` — достоверная lease identity через стабильный
+  `/proc/<pid>/stat` starttime (F2).
+* `services/database.py` — `initialize()` закрывает предыдущее соединение,
+  устранена утечка при повторной инициализации (F6).
+* `tests/test_shop_acceptance_virtual_e2e.py` — сводный acceptance-набор
+  (56 тестов): свежий pre-checkout отказ (F3), web-кейс `personality_vote`
+  (F4), корректное владение avatar store (F6).
+* `tests/support/vote_simulation.py` — тестовая инфраструктура:
+  `EditMessageText`/`active_usernames`, честный raise для неизвестных методов
+  (F5), закрытие avatar store (F6).
+* `tests/test_shop_ui_backend.py` — lease-тест без ручной подмены identity +
+  регресс live/foreign/dead (F2).
+* `tests/test_shop_personality_task_effects.py` — autouse-teardown соединений
+  (F6).
 
 ## Сохранённые артефакты
 
 Каталог: `evidence/shop-acceptance-virtual-2026-12-11/`.
 
 * `README.md` — этот отчёт.
-* `pytest-acceptance-raw.txt` — 735 passed.
-* `pytest-all-shop-raw.txt` — 1615 passed (весь `tests/test_shop_*.py` без
-  JS-меню).
+* `candidate-binding.txt` — HEAD/tree/status/timestamp/sha256/versions (F1).
+* `pytest-acceptance-raw.txt` — 736 passed, `-v` (имена тестов).
+* `pytest-acceptance-file-raw.txt` — 56 passed, `-v`.
+* `pytest-ui-backend-raw.txt` — 33 passed, `-v`.
+* `pytest-acceptance-nodeids.txt` — список node id acceptance-набора.
+* `pytest-all-shop-raw.txt` — 1616 passed (весь `tests/test_shop_*.py` без
+  JS-меню), без утечек.
 * `pytest-shop-menu-js-raw.txt` — 2 passed.
 
 Временные БД/каталоги создавались в `tmp_path` pytest и удалены автоматически.
 Production, реальные Stars, секреты и `opencode.jsonc` не затрагивались.
+
+## Проверка эквивалентности кандидата
+
+Протестированное дерево — `eadb8bdcb` (clean). Коммит evidence меняет только
+`evidence/shop-acceptance-virtual-2026-12-11/`. Перед коммитом снята проверка:
+
+```
+git diff --quiet HEAD -- services tests && echo "code/tests identical"
+-> code/tests identical (yes)
+git diff --stat HEAD   # только файлы evidence/
+```
+
+Фактический вывод (список изменённых путей и `git diff --stat`) добавлен в
+`candidate-binding.txt`; `services/` и `tests/` идентичны проверенному
+кандидату. Проверить повторно: `git diff --quiet eadb8bdcb HEAD -- services
+tests`.

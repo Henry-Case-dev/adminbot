@@ -1,0 +1,40 @@
+# SHOP-ACCEPTANCE-01 candidate binding
+timestamp_utc: 2026-12-11T13:31:39Z
+worktree: /home/node/.local/share/opencode/worktree/76e8b5/shop-accept-fix
+git_rev_parse_HEAD: eadb8bdcb91e42184b17a387e695fdaa78d63e19
+git_HEAD_short: eadb8bdcb
+git_tree: 633969fe487743b58e0ad67eea0fbe495b033336
+git_status_porcelain_begin
+git_status_porcelain_end (empty above = clean)
+git_diff_cached_stat_begin
+git_diff_cached_stat_end (empty above = clean)
+python: Python 3.12.16
+pytest: pytest 9.2.0
+sha256_begin
+2856fa105b4762b6d4614c084729a616cd06b999f121e9d49e6b7a3d95f6a397  services/shop_execution.py
+ce1bf4728521c4c44b5a64bb815a407225125cbe9cebe8cb45086010cc228fa9  services/database.py
+31111734a35b95f2d470175695009dc55fc027caf0d5f43d4d6c66da15b0e2a7  tests/support/vote_simulation.py
+48f1f8ebc611e691518e9f0da26b5ea1128c613fd13336470a827ae6dc9daac4  tests/test_shop_acceptance_virtual_e2e.py
+9bce3642b5c7de83ac02d511dfb2ffaa206473f71fc2928dcf666434693829ed  tests/test_shop_personality_task_effects.py
+c4143d2838862693cb43be0ee4d5355968a884ea8ac31828ac4679edbc7bccab  tests/test_shop_ui_backend.py
+sha256_end
+
+# evidence-only delta vs tested candidate eadb8bdcb (captured before evidence commit)
+git_diff_stat_HEAD_begin
+ .../shop-acceptance-virtual-2026-12-11/README.md   | 190 +++--
+ .../pytest-acceptance-raw.txt                      | 764 ++++++++++++++++++++-
+ .../pytest-all-shop-raw.txt                        |   8 +-
+ .../pytest-shop-menu-js-raw.txt                    |   2 +-
+ 4 files changed, 903 insertions(+), 61 deletions(-)
+git_diff_stat_HEAD_end
+changed_paths_begin
+ M evidence/shop-acceptance-virtual-2026-12-11/README.md
+ M evidence/shop-acceptance-virtual-2026-12-11/pytest-acceptance-raw.txt
+ M evidence/shop-acceptance-virtual-2026-12-11/pytest-all-shop-raw.txt
+ M evidence/shop-acceptance-virtual-2026-12-11/pytest-shop-menu-js-raw.txt
+?? evidence/shop-acceptance-virtual-2026-12-11/candidate-binding.txt
+?? evidence/shop-acceptance-virtual-2026-12-11/pytest-acceptance-file-raw.txt
+?? evidence/shop-acceptance-virtual-2026-12-11/pytest-acceptance-nodeids.txt
+?? evidence/shop-acceptance-virtual-2026-12-11/pytest-ui-backend-raw.txt
+changed_paths_end
+code_tests_tree_identical_to_candidate: yes

@@ -1,0 +1,57 @@
+/scratch/temp/recovery-evidence/venv-adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /scratch/temp/recovery-evidence/venv-adminbot/bin/python
+cachedir: .pytest_cache
+rootdir: /home/node/.local/share/opencode/worktree/76e8b5/shop-accept-fix
+configfile: pytest.ini
+plugins: aiogram-3.34.0, anyio-4.16.0, asyncio-1.5.0, timeout-2.4.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 60.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 33 items
+
+tests/test_shop_ui_backend.py::test_context_provider_positive_resolution PASSED [  3%]
+tests/test_shop_ui_backend.py::test_context_provider_fail_closed_cases PASSED [  6%]
+tests/test_shop_ui_backend.py::test_context_provider_target_from_frozen_quote_and_slot_reader PASSED [  9%]
+tests/test_shop_ui_backend.py::test_service_without_provider_fails_closed_on_paid_invoice PASSED [ 12%]
+tests/test_shop_ui_backend.py::test_pre_checkout_uses_real_provider_context PASSED [ 15%]
+tests/test_shop_ui_backend.py::test_shop_command_routes_to_native_panel PASSED [ 18%]
+tests/test_shop_ui_backend.py::test_shop_buy_starts_stars_invoice_with_real_context PASSED [ 21%]
+tests/test_shop_ui_backend.py::test_shop_buy_zero_price_authorizes_without_stars PASSED [ 24%]
+tests/test_shop_ui_backend.py::test_shop_buy_admin_bypass_uses_authorized_unpaid_not_stars PASSED [ 27%]
+tests/test_shop_ui_backend.py::test_shop_buy_rejects_unavailable_without_invoice PASSED [ 30%]
+tests/test_shop_ui_backend.py::test_bot_vote_port_checks_real_can_send_polls_right PASSED [ 33%]
+tests/test_shop_ui_backend.py::test_shop_context_vote_ready_keeps_unknown_and_admin_true PASSED [ 36%]
+tests/test_shop_ui_backend.py::test_worker_executes_paid_order_once PASSED [ 39%]
+tests/test_shop_ui_backend.py::test_worker_gate_denied_marks_order_failed_with_refund PASSED [ 42%]
+tests/test_shop_ui_backend.py::test_worker_consume_denied_does_not_execute PASSED [ 45%]
+tests/test_shop_ui_backend.py::test_worker_restart_resumes_queued_job PASSED [ 48%]
+tests/test_shop_ui_backend.py::test_worker_does_not_blindly_repeat_started_effect PASSED [ 51%]
+tests/test_shop_ui_backend.py::test_worker_legacy_running_job_without_lease_uses_heartbeat PASSED [ 54%]
+tests/test_shop_ui_backend.py::test_two_live_workers_never_steal_each_others_running_job PASSED [ 57%]
+tests/test_shop_ui_backend.py::test_live_owner_with_expired_heartbeat_is_adopted PASSED [ 60%]
+tests/test_shop_ui_backend.py::test_foreign_live_process_with_fresh_heartbeat_is_not_stolen PASSED [ 63%]
+tests/test_shop_ui_backend.py::test_live_lease_identity_is_recognized_and_foreign_or_dead_is_not PASSED [ 66%]
+tests/test_shop_ui_backend.py::test_genuinely_executing_job_is_not_duplicated PASSED [ 69%]
+tests/test_shop_ui_backend.py::test_maintenance_recovers_dead_owner_deterministically PASSED [ 72%]
+tests/test_shop_ui_backend.py::test_worker_heartbeat_is_started_during_execution PASSED [ 75%]
+tests/test_shop_ui_backend.py::test_loop_runs_bounded_periodic_maintenance PASSED [ 78%]
+tests/test_shop_ui_backend.py::test_sweep_fails_executing_order_without_active_job PASSED [ 81%]
+tests/test_shop_ui_backend.py::test_sweep_keeps_order_with_active_job PASSED [ 84%]
+tests/test_shop_ui_backend.py::test_checkpoint_read_error_is_fail_closed PASSED [ 87%]
+tests/test_shop_ui_backend.py::test_unsaved_checkpoint_blocks_execution PASSED [ 90%]
+tests/test_shop_ui_backend.py::test_stale_fencing_token_never_executes PASSED [ 93%]
+tests/test_shop_ui_backend.py::test_refund_status_is_visible_only_to_owner PASSED [ 96%]
+tests/test_shop_ui_backend.py::test_free_order_failure_cancels_without_stars_refund PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/test_shop_ui_backend.py::test_context_provider_positive_resolution
+  /scratch/temp/recovery-evidence/venv-adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 33 passed, 1 warning in 5.89s =========================

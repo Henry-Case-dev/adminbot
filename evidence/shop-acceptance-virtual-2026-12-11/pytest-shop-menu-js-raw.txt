@@ -9,4 +9,4 @@ tests/test_shop_menu_behavior_js.py::test_js_menu_behavior_scope_origin_and_epoc
     warnings.warn(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-2 passed, 1 warning in 1.88s
+2 passed, 1 warning in 2.14s
