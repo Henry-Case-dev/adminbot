@@ -1,0 +1,26 @@
+timestamp_utc : 2026-12-11T19:16:04Z
+git rev-parse HEAD : 64d8c206c93fe8b0677e6e3b4ca51c49581a712a
+git rev-parse --short=9 HEAD : 64d8c206c
+git tree : d94ae6716732d78c3e6f2239c378ac58a3ac2018
+baseline 2.58.344 : f06b503ae8e1c2c021f2916d93e4cd8e2b5027be
+git status --porcelain :
+  ?? evidence/virtual-stand-64d8c206c/
+python : Python 3.12.16
+pytest : pytest 9.2.0
+aiogram : 3.34.0
+
+sha256 (git show HEAD:<path>):
+6f2439bd88648eb7ce075b29e3ec2610e44ef9d9dfa6407dc96f7402354a6711  tools/virtual_sim_viewer/__init__.py
+2ef43e7daf64b66693ded8ffe73ea5f9517c68fff8f6fd3a1a4c9f53680481d0  tools/virtual_sim_viewer/__main__.py
+c5a9780f412ea75fb8c16ec14a57acbedf75a3a2e3c4f586ee0095b0db8a3c10  tools/virtual_sim_viewer/announce.py
+3a12817358d203a8179efe4867d182dc61df43609121046163ad94cf05b80b51  tools/virtual_sim_viewer/model.py
+94ae025d739227b3faad80cf0410af6696eea04e27de1ae3162b43f62de91bff  tools/virtual_sim_viewer/render.py
+69f1d300586ee9e8f8494ba65cb21c7929609e55cf772f45ed300f29dc3889bb  tools/virtual_sim_viewer/server.py
+03562c8989731d56874181842c79b1689c274ce1cc67a695830a18226d89a1aa  tests/support/virtual_telegram_log.py
+10b61c28e519d3471f2ed8ee453bda2d508644ec465fb2b070ebdc73eab79689  tests/support/virtual_telegram_sim.py
+164b04ef57c6e6d2549bb7786f3d54b3cc47cbaa947c0d125dd138e959b300be  tests/test_virtual_sim_viewer.py
+0d3825c3e795c7aef64cdc505010de3196ff5c80a741938c6680c8995f6b531e  tests/test_virtual_sim_viewer_real_run.py
+2da20c1eca99dc541cc31f60cbdbe9267c28738f66505148d252aa83b4dbbd29  tests/test_virtual_telegram_sim_state.py
+2df5e6f43e4ed4035361d6567ef1cdc42e79ee747e8806b4a14c932601168d80  tests/test_virtual_telegram_sim_vote.py
+263b47ada81413e43232c5c4f518ef78e5c34615520316fccd99a578f53781d0  tests/test_virtual_telegram_sim_populated.py
+1147faef610cdd01b68054383689f23592ec3e8d1d0f40212b57944455c414b3  docs/runbook-virtual-sim-viewer.md

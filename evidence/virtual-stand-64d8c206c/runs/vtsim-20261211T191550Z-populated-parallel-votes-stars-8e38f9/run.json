@@ -1,0 +1,118 @@
+{
+  "config": {
+    "chat_size": 9,
+    "mode": "deterministic",
+    "participants": [
+      {
+        "first_name": "Владелец",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "owner",
+        "until_date": 0,
+        "user_id": 9001,
+        "username": "owner"
+      },
+      {
+        "first_name": "Покупатель",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7001,
+        "username": "buyer"
+      },
+      {
+        "first_name": "Второй",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7002,
+        "username": null
+      },
+      {
+        "first_name": "Первый",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 11,
+        "username": "u11"
+      },
+      {
+        "first_name": "Второй",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 12,
+        "username": "u12"
+      },
+      {
+        "first_name": "Админ",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "administrator",
+        "until_date": 0,
+        "user_id": 13,
+        "username": "admin13"
+      },
+      {
+        "first_name": "Цель",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 5005,
+        "username": null
+      },
+      {
+        "first_name": "Цель-2",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 5006,
+        "username": "u5006"
+      },
+      {
+        "first_name": "Бот",
+        "is_bot": true,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "bot",
+        "until_date": 0,
+        "user_id": 30000,
+        "username": "adminbot"
+      }
+    ],
+    "poll_seconds": 600
+  },
+  "expected": "two parallel votes, real finance, visible transcript",
+  "run_id": "vtsim-20261211T191550Z-populated-parallel-votes-stars-8e38f9",
+  "scenario": "populated-parallel-votes-stars",
+  "seed": 77,
+  "started_at": "2026-12-11T19:15:50.889+00:00",
+  "version": {
+    "commit": "64d8c206c93fe8b0677e6e3b4ca51c49581a712a",
+    "dirty": false,
+    "repo": "/home/node/.local/share/opencode/worktree/76e8b5/virtual-stand"
+  }
+}

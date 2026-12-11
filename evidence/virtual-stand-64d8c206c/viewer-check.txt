@@ -1,0 +1,19 @@
+run_id: vtsim-20261211T191550Z-populated-parallel-votes-stars-8e38f9
+list:
+vtsim-20261211T191550Z-populated-parallel-votes-stars-8e38f9	Пройдено	Populated parallel votes stars	проверки 11/11	2026-12-11 19:15:50 UTC
+
+healthz:
+{"ok": true, "root": "evidence/virtual-stand-64d8c206c/runs", "scope": "local-only"}
+run page markers:
+СИМУЛЯЦИЯ: 1
+не реальный Telegram: 1
+Предлагаю замутить Цель: 1
+И Цель-2 тоже: 1
+Голос:: 1
+Ограничение:: 1
+Магазин: Модерация: 1
+виртуальное: 2
+реальное: 2
+Режим прогона: 1
+index:
+vtsim-20261211T191550Z-populated-parallel-votes-stars-8e38f9

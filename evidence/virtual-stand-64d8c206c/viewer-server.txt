@@ -1,0 +1,3 @@
+VTSIM_VIEWER_READY http://127.0.0.1:8878/
+VTSIM_VIEWER_ROOT evidence/virtual-stand-64d8c206c/runs
+Доступно только на этой машине; закройте Ctrl+C, чтобы остановить.
