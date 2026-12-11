@@ -147,6 +147,11 @@ class FakeTelegramSession(BaseSession):
         self.bot_admins: set[int] = set()
         self.stop_poll_raises = False
         self.send_poll_raises = False
+        # External Telegram failures/results used by the commercial-path
+        # scenarios. They model the Bot API boundary, not product decisions.
+        self.ban_raises = False
+        self.refund_raises = False
+        self.refunds: list[dict[str, Any]] = []
         self.next_message_id = 1000
         self.next_poll = 0
 
@@ -326,12 +331,22 @@ class FakeTelegramSession(BaseSession):
             })
             return True
         if name == "BanChatMember":
+            if self.ban_raises:
+                raise RuntimeError("simulated Telegram ban failure")
             self.banned.append({"chat_id": int(method.chat_id),
                                 "user_id": int(method.user_id)})
             return True
         if name == "UnbanChatMember":
             self.unbanned.append({"chat_id": int(method.chat_id),
                                   "user_id": int(method.user_id)})
+            return True
+        if name == "RefundStarPayment":
+            if self.refund_raises:
+                raise RuntimeError("simulated Telegram refund failure")
+            self.refunds.append({
+                "user_id": int(method.user_id),
+                "charge_id": str(method.telegram_payment_charge_id),
+            })
             return True
         if name == "AnswerCallbackQuery":
             self.callback_answers.append({"text": str(
@@ -580,6 +595,7 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
                       persona: TestPersonaPort | None = None,
                       policy_resolver=None,
                       catalog: ShopCatalog | None = None,
+                      access_port=None,
                       now: datetime | None = None,
                       outcome_notifier=None,
                       existing: VoteSimStack | None = None) -> VoteSimStack:
@@ -640,8 +656,8 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
                          bot=bot, store=vote_store, lifecycle=lifecycle,
                          on_published=worker.notify_outcome))
     provider = ShopContextProvider(
-        catalog=catalog, access_port=_Access(), slot_port=_Slot(),
-        vote_port=_VoteAvailability(), effects=effects,
+        catalog=catalog, access_port=access_port or _Access(),
+        slot_port=_Slot(), vote_port=_VoteAvailability(), effects=effects,
         now_fn=lambda: now)
     service = ShopPaymentService(
         order_service=orders, catalog=catalog, ledger=shop_store, bot=bot,

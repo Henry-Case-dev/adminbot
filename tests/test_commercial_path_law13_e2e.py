@@ -1044,7 +1044,7 @@ async def test_k_execution_error_after_approval_refunds_and_never_claims_applied
 
 
 @pytest.mark.asyncio
-async def test_k_telegram_failure_goes_to_manual_review_not_partial_success(
+async def test_k_telegram_failure_is_manual_compensation_not_partial_success(
         tmp_path, monkeypatch):
     """An unknown external Telegram outcome goes to the refund-attention lane.
 
