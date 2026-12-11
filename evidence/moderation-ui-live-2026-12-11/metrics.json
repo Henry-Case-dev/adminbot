@@ -1,0 +1,218 @@
+{
+  "task": "MODERATION-PREVIEW-SELECTOR-01",
+  "candidate": "292f86314",
+  "verified_head": "5bac6423f879da505095711d4a7803856e67d779",
+  "ui_files_same_as_candidate": true,
+  "ui_files_diff_note": "git diff 292f86314..HEAD -- web/ tests/js/moderation_preview_selector_test.js: only web/api/shop.py differs; web/index.html, web/app.js and the JS test are byte-identical to the candidate.",
+  "harness": {
+    "kind": "static server, real web/index.html + web/app.js + web/static/** + Vue vendor",
+    "mocked": "/api/** only (controlled fixtures)",
+    "injected": "fake Telegram initData in sessionStorage (boot only; no product UI change)",
+    "url": "http://127.0.0.1:8899/",
+    "script": "harness/server.py"
+  },
+  "js_tests": {
+    "node --check web/app.js": "OK",
+    "tests/js/moderation_preview_selector_test.js": "MODERATION-PREVIEW-SELECTOR-OK",
+    "tests/js/shop_ui_test.js": "SHOP-UI-OK",
+    "tests/js/shop_chat_config_web_test.js": "SHOP-CHAT-CONFIG-WEB-OK"
+  },
+  "checks": {
+    "1_standalone_preview_removed": {
+      "standalone_selectors_present": false,
+      "show_prices_button": false,
+      "technical_suffixes": false,
+      "technical_calc_note": false,
+      "inline_preview_blocks": 1,
+      "inline_preview_under": "mute (mode=free_upto)",
+      "inline_preview_elsewhere": 0,
+      "static_source_hits": {
+        "data-shop-admin-effective-preview": 0,
+        "data-shop-admin-preview-action": 0,
+        "data-shop-admin-preview-toggle": 0,
+        "Показать цены": 0,
+        "— срок": 0,
+        "— разово": 0
+      },
+      "status": "PASS"
+    },
+    "2_live_recalculation_and_stale_response": {
+      "initial_rows": [
+        "1 ч · 1 ч · Бесплатно",
+        "6 ч · 6 ч · Бесплатно",
+        "Сутки · 1 дн · 500 ★",
+        "Неделя · 7 дн · 1000 ★",
+        "Бессрочно · 5000 ★",
+        "Архив 30 дней · 30 дн · недоступно"
+      ],
+      "price_edit": {
+        "edit": "Неделя 1000 -> 777",
+        "immediate": {"rows": 0, "text": "Считаем…"},
+        "settled": {"week": "777 ★", "rows": 6},
+        "status": "PASS"
+      },
+      "threshold_edit": {
+        "edit": "free window 6 ч -> 1 ч",
+        "immediate": {"rows": 0, "text": "Считаем…"},
+        "settled": {"1 ч": "Бесплатно", "6 ч": "300 ★", "week": "1000 ★"},
+        "status": "PASS"
+      },
+      "stale_response": {
+        "server_requests": [
+          {"call": 1, "body_week": 1000, "response_week": 1111, "delay_ms": 1600, "result": "discarded"},
+          {"call": 2, "body_week": 777, "response_week": 777, "delay_ms": 100, "result": "rendered"}
+        ],
+        "final_week": "777 ★",
+        "stale_numbers_rendered": false,
+        "status": "PASS"
+      }
+    },
+    "3_preview_errors": {
+      "network_abort": {
+        "text": "Не удалось получить цены. Проверьте соединение и повторите.",
+        "raw_network_token": false,
+        "raw_object_object": false,
+        "status": "PASS"
+      },
+      "timeout_15s": {
+        "elapsed_ms": 15056,
+        "text": "Не удалось получить цены. Проверьте соединение и повторите.",
+        "raw_network_token": false,
+        "status": "PASS"
+      },
+      "http_422_object": {
+        "detail": {"code": "invalid_tiers"},
+        "text": "Проверьте тарифы: сохранённые значения некорректны.",
+        "raw_object_object": false,
+        "status": "PASS"
+      },
+      "empty_grid_200": {
+        "text": "В сетке пока нет тарифов.",
+        "status": "PASS"
+      }
+    },
+    "4_disabled_and_indefinite": {
+      "disabled_row": {
+        "tier": "Архив 30 дней",
+        "rendered": "Архив 30 дней · 30 дн · недоступно",
+        "shows_price_or_free": false
+      },
+      "indefinite_row": {
+        "tier": "Бессрочно",
+        "rendered": "Бессрочно · 5000 ★",
+        "occurrences_of_Бессрочно_in_row": 1,
+        "status": "PASS"
+      }
+    },
+    "5_layout": {
+      "sections_in_order": ["Тарифы", "Длительные действия", "Разовые действия", "Полномочия"],
+      "permissions_block_text_global_scope": "Полномочия. Настройка задаётся отдельно для каждого чата.",
+      "viewports": {
+        "1280x1000": {"doc_overflow": 0, "editor_body_overflow": 0, "footer_overlap": false, "body_bottom": 812, "footer_top": 812, "one_shots_single_line": true, "long_action_desktop_single_row": true},
+        "1024x768": {"doc_overflow": 0, "editor_body_overflow": 0, "footer_overlap": false, "body_bottom": 654, "footer_top": 654, "one_shots_single_line": true, "long_action_desktop_single_row": true},
+        "390x844": {"doc_overflow": 0, "editor_body_overflow": 0, "footer_overlap": false, "body_bottom": 774, "footer_top": 774, "one_shots_single_line": true, "long_action_label_above_control": true},
+        "360x640": {"doc_overflow": 0, "editor_body_overflow": 0, "footer_overlap": false, "body_bottom": 570, "footer_top": 570, "one_shots_single_line": true, "long_action_label_above_control": true},
+        "844x390": {"doc_overflow": 0, "editor_body_overflow": 0, "footer_overlap": false, "body_bottom": 299, "footer_top": 299, "one_shots_single_line": true, "long_action_desktop_single_row": true}
+      },
+      "threshold_under_own_action": {"action": "mute", "inside_action": true, "below_mode_select": true},
+      "status": "PASS"
+    },
+    "6_save": {
+      "client_validation": {
+        "case": "missing one-shot price",
+        "blocked_before_request": true,
+        "hint_shown": "Цена не настроена: задайте 0/пусто для бесплатного действия или положительную цену.",
+        "hint_hidden_after_typing_0": true
+      },
+      "server_422": {
+        "detail": {"code": "tier_invalid", "tier_id": "t-week", "field": "price"},
+        "request_sent": true,
+        "editor_open": true,
+        "input_value_retained": "9999999",
+        "field_error": "Максимальная цена — 1 000 000 Stars.",
+        "focus_on_week_price": true,
+        "generic_editor_error": "",
+        "status": "PASS"
+      },
+      "success_only_after_response": {
+        "at_180ms": {"editor_open": true, "saving": true, "save_label": "Сохранение…", "value": "750"},
+        "closed_after_ms": 1687,
+        "notice": "Настройки сохранены.",
+        "reopened": {"week": 750, "mute_mode": "free_upto", "mute_value": 6, "mute_unit": "hours"},
+        "status": "PASS"
+      }
+    },
+    "7_storefront_and_checkout": {
+      "normal": {
+        "checkout_badge": "Оплата доступна",
+        "card_price": "от 100 ★",
+        "card_tiers": 5,
+        "checkout_selected_tier": "Тариф Неделя",
+        "checkout_tier_price": "Цена тарифа 1000 ★",
+        "checkout_cost": "1000 ★",
+        "owner_note": "Для вас Бесплатно — привилегия владельца",
+        "status": "PASS"
+      },
+      "legacy_product_level_FREE_with_shared_tiers": {
+        "card_price": "Тарифы",
+        "card_contains_Бесплатно": false,
+        "status": "PASS"
+      },
+      "empty_shared_grid": {
+        "card_price": "Недоступно",
+        "card_tier_count": 0,
+        "status": "PASS"
+      }
+    },
+    "console_and_page_errors": {
+      "clean_run": {"console_errors": 0, "page_errors": 0},
+      "note": "playwright-console-errors.txt is cumulative from an earlier harness bug (JSON-encoded HTML due to a server-side mistake); it is not a product finding. The clean-run counters above were captured on a fresh page with console listeners."
+    }
+  },
+  "independent_browser_use": {
+    "engine": "browser-use local Chromium (temp profile), CDP; mobile emulation requires mobile=True + screenWidth/screenHeight, confirmed innerWidth=390",
+    "desktop_preview": {
+      "sections": ["Тарифы", "Длительные действия", "Разовые действия", "Полномочия"],
+      "standalone_preview": false,
+      "preview_rows": 6,
+      "disabled_row": "Архив 30 дней 30 дн недоступно",
+      "status": "PASS"
+    },
+    "stale_response": {"immediate": "0 rows / Считаем…", "final_week": "777 ★", "stale_numbers": false, "status": "PASS"},
+    "mobile_390": {
+      "doc_overflow": 0,
+      "editor_body_overflow": 0,
+      "footer_gap": 0,
+      "one_shot_heights": [44, 44, 44, 44, 44],
+      "threshold_below_action_select": true,
+      "status": "PASS"
+    },
+    "network_error": {"text": "Не удалось получить цены. Проверьте соединение и повторите.", "raw": false, "status": "PASS"},
+    "preview_422": {"text": "Проверьте тарифы: сохранённые значения некорректны.", "raw": false, "status": "PASS"},
+    "save_422_mobile": {"editor_open": true, "field_error": "Максимальная цена — 1 000 000 Stars.", "value": "9999999", "focus_week_price": true, "status": "PASS"},
+    "save_success": {"inflight_saving": true, "closed_after_ms": 1440, "notice": "Настройки сохранены.", "reopened": {"week": 750, "mute": "6 hours"}, "status": "PASS"},
+    "storefront": {"card_price": "от 100 ★", "checkout_tier_price": "Цена тарифа 1000 ★", "legacy_free_card": "Тарифы", "empty_card": "Недоступно", "status": "PASS"}
+  },
+  "non_blocking_observations": [
+    {
+      "area": "storefront card / checkout tier grid",
+      "observation": "When the server tier name is «Бессрочно», the card and checkout grid render name + duration as «Бессрочно Бессрочно 5000 ★». The candidate deduped this only in the admin inline preview (commit 292f86314).",
+      "pre_existing": true,
+      "in_candidate_diff": false,
+      "impact": "cosmetic copy duplication outside the explicit preview checklist"
+    },
+    {
+      "area": "checkout disabled tier",
+      "observation": "A tier disabled by the owner is shown in the checkout grid as a disabled button with its price (e.g. «Архив 30 дней 30 дн 700 ★»). It is non-selectable and hidden from the storefront card. The explicit checklist item 4 is satisfied in the admin inline preview («недоступно»).",
+      "pre_existing": true,
+      "in_candidate_diff": false,
+      "impact": "non-blocking; disabled tier is not offered"
+    }
+  ],
+  "gaps": [
+    "No real FastAPI backend: /api/** responses are controlled fixtures; web/api/shop.py is not exercised by this run.",
+    "No real Telegram Mini App context or Telegram TMA auth: fake initData only; no Stars payment, no real /api/me validation.",
+    "Browser Use ran its own Chromium, not the owner's Telegram client; safe-area/fullscreen TMA behavior not observed.",
+    "Typing/clicks are real DOM interactions in Chromium, but the shop catalog/admin payload shapes are fixtures, so server-side validation and pricing resolution remain backend-owned."
+  ]
+}
