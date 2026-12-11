@@ -1808,6 +1808,9 @@ def admin_demotion_note(intent: IntentDraft) -> str:
         return "На время бана административные права будут сняты."
     if intent.capability == CAP_MUTE:
         return "На время мута административные права будут сняты."
+    if intent.capability == CAP_MEDIA_RESTRICT:
+        return ("На время ограничения административные права будут сняты; "
+                "после окончания восстановим.")
     return ""
 
 

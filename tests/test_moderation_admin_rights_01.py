@@ -1318,3 +1318,71 @@ async def test_media_restrict_admin_is_demoted_and_restored(stack):
     stack.bot.set_time(NOW + HOUR + 1)
     await stack.runner.run_due(now=NOW + HOUR + 2)
     assert stack.bot.status(TARGET) == "administrator"
+
+
+@pytest.mark.asyncio
+async def test_media_restrict_admin_preview_states_temporary_demotion(monkeypatch):
+    """The pre-purchase preview tells the buyer the rights will be removed.
+
+    A media restriction is a native ``restrictChatMember`` call, so an
+    administrator target must be demoted.  The fact comes from the real
+    ``verify_target`` and the rendered vote proposal must state it before any
+    payment/order is created.
+    """
+    import json
+
+    from handlers import shop_panel as panel_handler
+    from tests.test_shop_natural_purchase import (
+        _effects, _setup, make_service_plan)
+    from tests.test_shop_panel import (
+        FakeMessage, _INTAKE_STORES, make_intake, make_stack, settings_values)
+
+    effects = _effects()
+    stack = make_stack(effects=effects, values=settings_values())
+    make_intake(stack, payload=json.dumps({
+        "capability": moderation.CAP_MEDIA_RESTRICT,
+        "duration_seconds": HOUR,
+        "target_ref": "reply",
+        "target_mention": "Лёху",
+        "needs_clarification": False,
+    }))
+    _setup(stack)
+
+    async def _member(chat_id, user_id):
+        uid = int(user_id)
+        if uid == stack.bot.id:
+            return SimpleNamespace(
+                status="administrator", can_restrict_members=True,
+                can_delete_messages=True, can_pin_messages=True,
+                can_promote_members=True)
+        return SimpleNamespace(
+            status="administrator", can_be_edited=True,
+            can_promote_members=False,
+            user=SimpleNamespace(id=uid, username="u5005", first_name="Лёха",
+                                 last_name="", is_bot=False))
+
+    monkeypatch.setattr(stack.bot, "get_chat_member", _member)
+    try:
+        reply = FakeMessage("сообщение Лёхи", user_id=5005, message_id=301,
+                            chat_id=CHAT)
+        reply.from_user.first_name = "Лёха"
+        reply.from_user.username = "u5005"
+        message = FakeMessage("бот, запрети Лёхе медиа на час", bot=stack.bot,
+                              message_id=786, reply_to_message=reply)
+        plan = make_service_plan("moderation",
+                                 description="запретить Лёхе медиа на час",
+                                 duration_seconds=HOUR)
+        assert await panel_handler.execute_service_request(plan, message) is True
+
+        preview = stack.bot.sent[0]["text"]
+        assert "Предложение на голосование" in preview
+        assert "На время ограничения административные права будут сняты" \
+            in preview
+        # The note is part of the pre-purchase preview, not the execution:
+        # no order/invoice exists yet.
+        assert stack.store.list_by_user(7001) == []
+        assert stack.bot.invoices == []
+    finally:
+        while _INTAKE_STORES:
+            _INTAKE_STORES.pop().close()
+        panel_handler.reset_shop_panel_state()

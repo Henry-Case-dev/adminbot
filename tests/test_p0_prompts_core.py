@@ -220,7 +220,10 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # SEM-P0 corrective (07.12.2026): L1/L2 seals changed (SC17 + exact-count
     # Writer) -> set pin recomputed on the merged registry.
     # LP-VOTING-ENGINE-01: inactive shop.vote_policy planner block removed.
-    assert pr.FACTORY_SET_SHA256_12 == "03514272a87c"
+    # MODERATION-MEDIA-01 (11.12.2026): the moderation capability catalogue
+    # gains the media restriction/allow rows, so both factory moderation
+    # prompts change (intent-07 / edit-intent-05) -> set pin recomputed.
+    assert pr.FACTORY_SET_SHA256_12 == "a2142f7b565c"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

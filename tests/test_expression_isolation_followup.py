@@ -266,7 +266,10 @@ def test_fingerprint_constant_matches_recomputed_registry():
     # SEM-P0 corrective (07.12.2026): set pin recomputed after the L1 SC17 and
     # exact-count Writer revisions.
     # LP-VOTING-ENGINE-01: inactive shop.vote_policy planner block removed.
-    assert pr.FACTORY_SET_SHA256_12 == "03514272a87c"
+    # MODERATION-MEDIA-01 (11.12.2026): the moderation capability catalogue
+    # gains the media restriction/allow rows, so both factory moderation
+    # prompts change (intent-07 / edit-intent-05) -> set pin recomputed.
+    assert pr.FACTORY_SET_SHA256_12 == "a2142f7b565c"
     # Пин — литерал сторожевой функции; вторая проверка сверяет его с
     # фактической печатью набора (неучтённая правка канона не пройдёт молча).
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()
