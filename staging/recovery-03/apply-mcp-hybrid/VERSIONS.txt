@@ -1,0 +1,29 @@
+# MCP hybrid package — installed versions and hashes (2026-12-11)
+
+Container prefix: `/home/node/.local/share/opencode/mcp`
+
+| package | version |
+|---|---|
+| @playwright/mcp | 0.0.87 |
+| duckduckgo-mcp-server | 0.1.2 |
+| @modelcontextprotocol/server-filesystem | 2.4.2 |
+| @modelcontextprotocol/server-memory | 2.2.3 |
+| @modelcontextprotocol/server-sequential-thinking | 2.2.1 |
+
+Wrapper: `/home/node/.local/share/opencode/mcp/bin/mcp_lifecycle_wrapper.py`
+sha256 `00f90d59a66b8936c25d8ecf6e7e34a2f48056b8a5f72adf4a45c9cb9d51510a`
+
+Host-side patcher:
+`apply_mcp_hybrid_wsl.py`
+sha256 `a2eab603ed6c1f8f1c4dde9ae0a6113409fb263b94057739b866078fa1b808ea`
+
+Read-only verifier:
+`verify_mcp_hybrid.py`
+sha256 `afac85a2d157c7f79c7db8fb51bfa5e8194527e8d7b21f5c4e0388435aa506dd`
+
+Protocol evidence (installed binaries, 2026-12-11):
+- filesystem/memory/sequential-thinking: modern `server/discover` OK, `tools/list` 16/9/1.
+- duckduckgo: legacy (2024-11-05), `-32601` on discover.
+- playwright-mcp 0.0.87: legacy (2025-11-25), `-32601` on discover.
+- browser-use 1.0.12: modern and legacy; pinned modern in config.
+- lifecycle wrapper: real process-group kill verified with playwright and browser-use; no wrapper leftovers.
