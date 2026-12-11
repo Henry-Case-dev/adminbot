@@ -21,6 +21,7 @@ from types import SimpleNamespace
 import pytest
 
 from services import shop_moderation_intent as mi
+from services import shop_votes as votes
 from services import participant_directory as pd
 from tests.test_shop_moderation_intake import (
     BOT_ID,
@@ -229,6 +230,37 @@ def _edit_payload(mention, *, initial_mention="Лёха",
                         target_mention=initial_mention)
 
     return factory
+
+
+def _edit_target_payload(*, mention=None, username=None, duration=3600,
+                         initial_mention="Лёха", initial_ref="reply"):
+    """Target edit that names a participant in the slot the model chose.
+
+    The initial description still uses the replied message, so the target
+    editor is reached through a real preview and the correction carries no
+    reply unless the test supplies one.
+    """
+
+    def factory(messages):
+        text = str(messages[-1].get("content") or "")
+        if "Изменяемое поле: target" in text:
+            body = {"capability": "mute", "duration_seconds": duration,
+                    "needs_clarification": False}
+            if mention is not None:
+                body["target_mention"] = mention
+            if username is not None:
+                body["target_username"] = username
+            return json.dumps(body)
+        return _payload("mute", duration_seconds=duration,
+                        target_ref=initial_ref,
+                        target_mention=initial_mention)
+
+    return factory
+
+
+def _member_row_with_username(username):
+    return {"user_id": MEMBER_ID, "first_name": MEMBER_NAME, "last_name": "",
+            "username": username, "membership_status": "member"}
 
 
 @pytest.mark.asyncio
@@ -1092,5 +1124,368 @@ async def test_same_buyer_second_checkout_does_not_rewrite_the_first(tmp_path):
         # the earlier one.
         assert int(first_session.user_id) == BUYER
         assert int(second_session.user_id) == BUYER
+    finally:
+        _close(stack)
+
+
+# ── target edit: a reply is an alternative, not a prerequisite ─────────────
+USERNAME_MEMBER = "light_worker"
+
+
+@pytest.mark.asyncio
+async def test_edit_target_of_name_only_checkout_without_reply(tmp_path):
+    # The reported journey: the checkout was started by naming a participant
+    # (no reply), then the buyer corrects the target by naming another one,
+    # again without replying to anybody.
+    petya = _member_named(user_id=5006, first="Петя")
+    db = LightWorkerDb([_member_row(), petya])
+    mentions = [MEMBER_NAME, "Петя"]
+
+    def payload(messages):
+        mention = mentions.pop(0) if mentions else ""
+        return _payload("mute", duration_seconds=3600,
+                        target_mention=mention)
+
+    stack = _stack(tmp_path, db=db, bot=_directory_bot(),
+                   llm_payload=payload)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть LightWorker на час", reply=None)
+        assert preview.status == "preview", preview
+        assert preview.preview["intent"]["target_user_id"] == MEMBER_ID
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="target", text="нет, Петя", reply=None)
+        assert edited.status == "preview", edited
+        assert edited.preview["intent"]["target_user_id"] == 5006
+        assert edited.preview["intent"]["duration_seconds"] == 3600
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_edit_target_username_without_reply(tmp_path):
+    # The preview was started with a reply; the buyer then corrects the target
+    # by @username without replying to anybody.  The explicit name must be
+    # resolved and used instead of asking for a reply.
+    db = LightWorkerDb([_member_row_with_username(USERNAME_MEMBER)])
+    bot = _directory_bot(usernames={MEMBER_ID: USERNAME_MEMBER})
+    stack = _stack(
+        tmp_path, db=db, bot=bot,
+        llm_payload=_edit_target_payload(username=USERNAME_MEMBER))
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть Лёху на час", reply=_reply())
+        assert preview.status == "preview", preview
+        assert preview.preview["intent"]["target_user_id"] == TARGET
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="target", text=f"нет, @{USERNAME_MEMBER}", reply=None)
+        assert edited.status == "preview", edited
+        assert edited.preview["intent"]["target_user_id"] == MEMBER_ID
+        assert edited.preview["intent"]["capability"] == "mute"
+        assert edited.preview["intent"]["duration_seconds"] == 3600
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_edit_target_display_name_without_reply(tmp_path):
+    db = LightWorkerDb(_filler_rows() + [_member_row()],
+                       global_users=[_global_lightworker_row()])
+    stack = _stack(
+        tmp_path, db=db, bot=_directory_bot(),
+        llm_payload=_edit_target_payload(mention=MEMBER_NAME))
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть Лёху на час", reply=_reply())
+        assert preview.status == "preview", preview
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="target", text="нет, LightWorker", reply=None)
+        assert edited.status == "preview", edited
+        assert edited.preview["intent"]["target_user_id"] == MEMBER_ID
+        assert "LightWorker" in edited.text
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_edit_target_numeric_id_without_reply(tmp_path):
+    db = LightWorkerDb([_member_row()])
+    stack = _stack(
+        tmp_path, db=db, bot=_directory_bot(),
+        llm_payload=_edit_target_payload(mention=str(MEMBER_ID)))
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть Лёху на час", reply=_reply())
+        assert preview.status == "preview", preview
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="target", text=f"нет, {MEMBER_ID}", reply=None)
+        assert edited.status == "preview", edited
+        assert edited.preview["intent"]["target_user_id"] == MEMBER_ID
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_edit_target_without_reply_keeps_action_term_and_revision(
+        tmp_path):
+    db = LightWorkerDb([_member_row_with_username(USERNAME_MEMBER)])
+    bot = _directory_bot(usernames={MEMBER_ID: USERNAME_MEMBER})
+    stack = _stack(
+        tmp_path, db=db, bot=bot,
+        llm_payload=_edit_target_payload(username=USERNAME_MEMBER))
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть Лёху на 3 часа", reply=_reply())
+        assert preview.status == "preview", preview
+        before = stack.vote_store.session(preview.session_id).revision
+        duration_before = preview.preview["intent"]["duration_seconds"]
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="target", text=f"нет, @{USERNAME_MEMBER}", reply=None)
+        assert edited.status == "preview", edited
+        stored = stack.vote_store.session(preview.session_id)
+        assert stored.revision > before
+        assert stored.intent["params"]["target_user_id"] == MEMBER_ID
+        assert stored.intent["capability"] == "mute"
+        assert stored.intent["duration_seconds"] == duration_before
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_edit_target_typo_without_reply_asks_not_reply_required(
+        tmp_path):
+    # A misspelled name must be reported as an unresolved participant, not
+    # silently replaced by the old reply target or by a generic "reply
+    # required" question now that a reply is optional.
+    db = LightWorkerDb([_member_row()])
+    stack = _stack(
+        tmp_path, db=db, bot=_directory_bot(),
+        llm_payload=_edit_target_payload(mention="Лёхаа"))
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть Лёху на час", reply=_reply())
+        assert preview.status == "preview", preview
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="target", text="нет, Лёхаа", reply=None)
+        assert edited.status == "clarification", edited
+        text = (edited.question or edited.text).lower()
+        assert "не нашёл" in text
+        assert "ответь на" in text
+        assert "target_unresolved" in tuple(edited.missing or ())
+        session = stack.vote_store.session(preview.session_id)
+        assert session.state != "preview"
+        # The known action and term are not lost while the name is clarified.
+        assert session.intent["capability"] == "mute"
+        assert session.intent["duration_seconds"] == 3600
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_edit_target_ambiguous_without_reply_asks_not_reply_required(
+        tmp_path):
+    stack = _stack(
+        tmp_path, db=LightWorkerDb(_identical_name_rows()),
+        bot=_directory_bot(),
+        llm_payload=_edit_target_payload(mention="Тёзка"))
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть Лёху на час", reply=_reply())
+        assert preview.status == "preview", preview
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="target", text="нет, Тёзка", reply=None)
+        assert edited.status == "clarification", edited
+        assert "несколько участников" in (edited.question or "").lower()
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_edit_delete_message_target_still_needs_the_replied_message(
+        tmp_path):
+    # A name cannot identify one concrete message: capabilities that act on a
+    # single message keep requiring a reply even when the text names someone.
+    db = LightWorkerDb([_member_row()])
+
+    def payload(messages):
+        text = str(messages[-1].get("content") or "")
+        if "Изменяемое поле: target" in text:
+            return json.dumps({"capability": "delete_message",
+                               "target_mention": MEMBER_NAME,
+                               "needs_clarification": False})
+        return json.dumps({"capability": "delete_message",
+                           "target_ref": "reply",
+                           "needs_clarification": False})
+
+    stack = _stack(tmp_path, db=db, bot=_directory_bot(),
+                   llm_payload=payload)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="удали это сообщение", reply=_reply())
+        assert preview.status == "preview", preview
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="target", text="нет, LightWorker", reply=None)
+        assert edited.status == "clarification", edited
+        assert "target" in tuple(edited.missing or ())
+        assert stack.vote_store.session(preview.session_id).state != "preview"
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_edit_target_without_explicit_name_uses_reply(tmp_path):
+    # Reply stays a valid fallback: the correction names nobody and the buyer
+    # replies to the intended participant.
+    stack = _stack(
+        tmp_path,
+        llm_payload=_edit_target_payload(mention=""))
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть Лёху на час", reply=_reply())
+        assert preview.status == "preview", preview
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="target", text="не его, а вот этого",
+            reply=_reply(user_id=6006, message_id=88, username="alina",
+                         name="Алина"))
+        assert edited.status == "preview", edited
+        assert edited.preview["intent"]["target_user_id"] == 6006
+        assert edited.preview["intent"]["duration_seconds"] == 3600
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_edit_target_without_target_or_reply_keeps_target_required(
+        tmp_path):
+    # Nothing identifies a new participant: the established clarification is
+    # still the honest answer.
+    stack = _stack(tmp_path, llm_payload=_edit_target_payload(mention=""))
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть Лёху на час", reply=_reply())
+        assert preview.status == "preview", preview
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="target", text="не его", reply=None)
+        assert edited.status == "clarification", edited
+        assert "target" in tuple(edited.missing or ())
+        text = (edited.question or edited.text).lower()
+        assert "ник" in text and "ответь" in text
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_edit_target_own_bot_username_without_reply_is_refused(tmp_path):
+    bot = _directory_bot()
+    bot.username = "permsoc_bot"
+    db = LightWorkerDb([_member_row()])
+    stack = _stack(
+        tmp_path, db=db, bot=bot,
+        llm_payload=_edit_target_payload(username="permsoc_bot"))
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть Лёху на час", reply=_reply())
+        assert preview.status == "preview", preview
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="target", text="нет, @permsoc_bot", reply=None)
+        assert edited.status == "unavailable", edited
+        assert edited.reason == "target_own_bot"
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.vote_store.session(preview.session_id).state \
+            == votes.SESSION_CANCELLED
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_foreign_session_cannot_edit_target_without_reply(tmp_path):
+    db = LightWorkerDb([_member_row_with_username(USERNAME_MEMBER)])
+    bot = _directory_bot(usernames={MEMBER_ID: USERNAME_MEMBER})
+    stack = _stack(
+        tmp_path, db=db, bot=bot,
+        llm_payload=_edit_target_payload(username=USERNAME_MEMBER))
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть Лёху на час", reply=_reply())
+        assert preview.status == "preview", preview
+        foreign = await stack.intake.edit_field(
+            user_id=OTHER, chat_id=CHAT, session_id=preview.session_id,
+            field="target", text=f"нет, @{USERNAME_MEMBER}", reply=None)
+        assert foreign.status == "not_owner", foreign
+        session = stack.vote_store.session(preview.session_id)
+        assert session.state == "preview"
+        assert session.intent["params"]["target_user_id"] == TARGET
+        assert int(session.user_id) == BUYER
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_two_parallel_target_edits_without_reply_keep_their_targets(
+        tmp_path):
+    petya = _member_named(user_id=5006, first="Петя")
+    db = LightWorkerDb([_member_row(), petya])
+    mentions = [MEMBER_NAME, "Петя"]
+
+    def payload(messages):
+        text = str(messages[-1].get("content") or "")
+        if "Изменяемое поле: target" in text:
+            mention = mentions.pop(0) if mentions else ""
+            return _payload("mute", duration_seconds=3600,
+                            target_mention=mention)
+        return _payload("mute", duration_seconds=3600, target_ref="reply")
+
+    stack = _stack(tmp_path, db=db, bot=_directory_bot(),
+                   llm_payload=payload)
+    try:
+        first = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть Лёху на час", reply=_reply())
+        second = await stack.intake.describe(
+            user_id=OTHER, chat_id=CHAT, product_key="moderation",
+            text="замуть Бориса на час",
+            reply=_reply(user_id=6006, message_id=89, username="b",
+                         name="Борис"))
+        assert first.status == "preview" and second.status == "preview"
+        first_edit = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=first.session_id,
+            field="target", text="нет, LightWorker", reply=None)
+        second_edit = await stack.intake.edit_field(
+            user_id=OTHER, chat_id=CHAT, session_id=second.session_id,
+            field="target", text="нет, Петя", reply=None)
+        assert first_edit.status == "preview", first_edit
+        assert second_edit.status == "preview", second_edit
+        assert first_edit.preview["intent"]["target_user_id"] == MEMBER_ID
+        assert second_edit.preview["intent"]["target_user_id"] == 5006
+        assert stack.vote_store.session(first.session_id).intent[
+            "params"]["target_user_id"] == MEMBER_ID
+        assert stack.vote_store.session(second.session_id).intent[
+            "params"]["target_user_id"] == 5006
     finally:
         _close(stack)

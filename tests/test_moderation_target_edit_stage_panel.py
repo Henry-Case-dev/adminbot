@@ -192,3 +192,17 @@ async def test_forbidden_membership_target_edit_keeps_target_editor_and_continue
     assert "не в чате" not in card
 
     await _answer_with_reply_and_expect_preview(stack, session)
+
+
+@pytest.mark.asyncio
+async def test_target_editor_prompt_allows_naming_without_reply():
+    # Owner requirement: a reply is an alternative way to identify the new
+    # participant, not the only one.  The visible prompt must say that a
+    # nickname/@username/ID is equally accepted.
+    stack = _stack()
+    _wire(stack, edit_mention="LightWorker")
+    await _open_target_editor(stack)
+    card = stack.bot.edited[-1]["text"].lower()
+    assert "@username" in card
+    assert "id" in card
+    assert "ответьте" in card

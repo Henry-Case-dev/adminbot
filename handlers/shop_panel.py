@@ -2633,8 +2633,10 @@ async def _handle_intake_edit_text(message, session: panel.PanelSession,
     """Natural-language correction of exactly one chosen field.
 
     The meaning is parsed by the existing semantic moderation planner; the
-    handler never matches words. Identity still comes from a replied message.
-    Returns whether a visible panel update was actually delivered.
+    handler never matches words. Identity comes from the explicitly named
+    participant (resolved by the intake) or from a replied message, whichever
+    the buyer supplied. Returns whether a visible panel update was actually
+    delivered.
     """
     field = _EDIT_STAGES.get(session.stage)
     if not field:

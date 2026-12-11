@@ -269,7 +269,11 @@ async def test_edit_addressee_button_uses_reply_identity_and_edits_in_place():
                                 bot=stack.bot)
     await panel_handler.shop_panel_callback(choose_field)
     assert session.stage == "awaiting_edit_target"
-    assert "Ответьте на сообщение" in stack.bot.edited[-1]["text"]
+    prompt = stack.bot.edited[-1]["text"]
+    # A reply is an alternative, not the only way: the prompt must offer the
+    # explicit @username/name/ID answer too.
+    assert "@username" in prompt and "ID" in prompt
+    assert "ответьте на его сообщение" in prompt
 
     alina = _target_message(user_id=6006, username="alina", name="Алина",
                             message_id=88)

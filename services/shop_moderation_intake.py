@@ -78,7 +78,8 @@ STATUS_CANCELLED = "cancelled"
 
 _REASON_TEXT: dict[str, str] = {
     "target_required": (
-        "Какой у него ник в чате? Или ответь на его сообщение."),
+        "Какой у него ник в чате? Напиши @username, имя или ID — или ответь "
+        "на его сообщение."),
     "message_required": (
         "Какое сообщение удалить? Ответь на него или пришли ссылку t.me "
         "на сообщение этого чата."),
@@ -2560,10 +2561,14 @@ class ShopModerationIntake:
         """Edit one field of the shown preview, keeping valid parameters.
 
         Meaning of a natural-language correction is produced by the same
-        semantic planner (``parse_edit_intent``); identity still comes only
-        from the replied Telegram message and is re-verified through
-        ``verify_target``. A published proposal is immutable: corrections
-        after confirmation require a new purchase/vote, never a silent change.
+        semantic planner (``parse_edit_intent``); identity comes from the
+        explicitly named participant resolved through the canonical directory
+        or, as an alternative, from the replied Telegram message, and is
+        re-verified through ``verify_target``. A reply is therefore optional
+        for capabilities that act on a participant; it remains required when
+        the action needs one concrete message. A published proposal is
+        immutable: corrections after confirmation require a new purchase/vote,
+        never a silent change.
         """
         session = self._load_session(session_id, user_id=user_id,
                                      chat_id=chat_id)
@@ -2702,13 +2707,11 @@ class ShopModerationIntake:
                     question=_REASON_TEXT["target_own_bot"],
                     expected_state=session.state,
                     expected_revision=session.revision)
-            if not self._reply_satisfies(meta, reply):
-                return await self._clarify(
-                    session_id=session_id, user_id=user_id, chat_id=chat_id,
-                    product=product, proposal_text=session.proposal_text,
-                    question=_REASON_TEXT["target_required"],
-                    missing=("target",), expected_state=session.state,
-                        expected_revision=session.revision)
+            # A reply is an alternative way to name the addressee, not a
+            # precondition: the buyer may type @username, a display name,
+            # nickname or Telegram id.  The text is read first so an explicit
+            # name is never lost just because this turn has no reply; the
+            # reply stays the fallback below.
             if str(text or "").strip():
                 try:
                     parsed_edit = await moderation.parse_edit_intent(
@@ -2960,6 +2963,38 @@ class ShopModerationIntake:
             # No typed canonical status (no directory evidence to compare
             # against): the real replied message stays the server-verified
             # identity, and the model's wording is a semantic cross-check.
+        if explicit_target is not None and new_meta is not None:
+            # The explicitly named participant is the new addressee.  Keep it
+            # in the same pending shape as a reply-based correction so a later
+            # clarification keeps this identity instead of restoring the old
+            # card target.
+            if new_meta.needs_target_user:
+                pending_params["target_user_id"] = int(explicit_target.user_id)
+                pending["target_label"] = (
+                    explicit_target.name or explicit_target.username
+                    or pending.get("target_label", ""))
+                pending["target_username"] = explicit_target.username
+            pending["params"] = pending_params
+        if field == EDIT_FIELD_TARGET:
+            # A reply is an alternative source of the addressee, not a
+            # precondition.  An explicit @username/name/ID resolved through
+            # the canonical directory already satisfies the target contract;
+            # a concrete replied message is still mandatory for capabilities
+            # that operate on one message (the message is not inferable from
+            # a name).  A target edit never changes the capability, so the
+            # current capability is the effective one here.
+            if meta.needs_reply_message:
+                target_ok = self._reply_satisfies(meta, reply)
+            else:
+                target_ok = (explicit_target is not None
+                             or self._reply_satisfies(meta, reply))
+            if not target_ok:
+                return await self._clarify(
+                    session_id=session_id, user_id=user_id, chat_id=chat_id,
+                    product=product, proposal_text=session.proposal_text,
+                    question=_REASON_TEXT["target_required"],
+                    missing=("target",), expected_state=session.state,
+                    expected_revision=session.revision)
         parsed_intent = moderation.ParsedIntent(
             capability=new_cap,
             duration_seconds=(int(new_duration)
