@@ -38843,16 +38843,20 @@
         }
         var res = shopPricingResolution(
           product, this.shopCheckoutTier || null, this);
-        var c = this.shopCatalog && this.shopCatalog.checkout;
-        if (!c) return 'Состояние оплаты ещё не загружено.';
         // A free/owner run must not be told about a closed Stars payment.
         var freeRun = shopOwnerPrivilegeOf(this) || res.state === 'free';
+        var c = this.shopCatalog && this.shopCatalog.checkout;
+        if (!c) {
+          return freeRun ? 'Состояние запуска ещё не загружено.'
+            : 'Состояние оплаты ещё не загружено.';
+        }
         if (c.state === 'unavailable') {
           return freeRun ? 'Запуск временно недоступен.'
-            : 'Оплата временно недоступна.';
+            : 'Оплата временно недоступна. Звёзды не списываются.';
         }
         if (c.state === 'closed') {
-          return 'Оформление временно закрыто.';
+          return freeRun ? 'Оформление временно закрыто.'
+            : 'Оформление временно закрыто. Звёзды не списываются.';
         }
         if (res.state === 'select') return 'Выберите тариф.';
         // Owner privilege waives only payment; an implemented, available
@@ -39264,8 +39268,13 @@
           var status = resp && resp.status;
           if (status === 'stale' || status === 'catalog_changed'
               || status === 'conflict') {
-            this.shopSetNotice('Настройки магазина изменились. Оплата не '
-              + 'начата — обновите витрину и выберите тариф заново.', 'warn');
+            var staleFree = this.shopIsFree(product)
+              || shopOwnerPrivilegeOf(this);
+            this.shopSetNotice(staleFree
+              ? 'Предложение изменилось. Обновите витрину и выберите заново.'
+              : ('Настройки магазина изменились. Оплата не начата — '
+                 + 'обновите витрину и выберите тариф заново. '
+                 + 'Звёзды не списывались.'), 'warn');
             await this.loadShop();
             return resp || null;
           }
@@ -39282,7 +39291,11 @@
             this.shopSetNotice(kind === 'admin'
               ? ('Административный запуск: ' + started) : started, 'ok');
           } else if (status === 'not_configured') {
-            this.shopSetNotice(resp.message || 'Товар не настроен.', 'warn');
+            var notConfiguredFree = this.shopIsFree(product)
+              || shopOwnerPrivilegeOf(this);
+            this.shopSetNotice(notConfiguredFree
+              ? 'Товар временно недоступен. Попробуйте позже.'
+              : (resp.message || 'Товар не настроен.'), 'warn');
           } else if (status === 'target_required'
                      || status === 'target_invalid') {
             this.shopSetNotice(resp.message || 'Уточните описание действия.', 'warn');
@@ -39306,8 +39319,13 @@
           if (e && (e.status === 409 || e.status === 412)) {
             // Stale catalog/price: fail closed, never silently retry against
             // the old snapshot or an old price.
-            this.shopSetNotice('Настройки магазина изменились. Оплата не '
-              + 'начата — обновите витрину и выберите тариф заново.', 'warn');
+            var staleCatchFree = this.shopIsFree(product)
+              || shopOwnerPrivilegeOf(this);
+            this.shopSetNotice(staleCatchFree
+              ? 'Предложение изменилось. Обновите витрину и выберите заново.'
+              : ('Настройки магазина изменились. Оплата не начата — '
+                 + 'обновите витрину и выберите тариф заново. '
+                 + 'Звёзды не списывались.'), 'warn');
             await this.loadShop();
             return null;
           }

@@ -467,6 +467,26 @@ def test_free_checkout_without_provider_has_no_stars_warning(monkeypatch):
     assert h.store.list_by_user(USER_ID) == []
 
 
+def test_service_unavailable_messages_paid_and_owner_free(monkeypatch):
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    monkeypatch.setattr(handlers_shop, "_shop_service", None)
+    with TestClient(create_app(_Cache())) as client:
+        paid = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "personality", "duration_seconds": 3600})
+        owner = client.post(
+            "/api/shop/checkout", headers=headers(ADMIN_ID),
+            json={"product_key": "personality", "duration_seconds": 3600})
+    paid_body = paid.json()
+    owner_body = owner.json()
+    assert paid_body["status"] == "unavailable"
+    assert "Stars не списывались" in paid_body["message"]
+    assert owner_body["status"] == "unavailable"
+    assert "Stars" not in owner_body["message"]
+    assert "звёзд" not in owner_body["message"].lower()
+
+
 def test_orders_are_private_to_buyer_and_amount_hidden_from_others(harness):
     resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
                         json={"product_key": "personality",
@@ -546,6 +566,33 @@ def test_paid_and_refund_statuses_come_from_real_order_state(harness):
     assert order["status_label"] == "Звёзды возвращены"
     assert order["refund"]["state"] == "confirmed"
     assert order["refund"]["amount_xtr"] == 10
+
+
+def test_paid_execution_status_is_not_paid_forever(harness):
+    h = harness.harness
+    resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
+                        json={"product_key": "personality",
+                              "duration_seconds": 3600})
+    order_id = resp.json()["order_id"]
+    _pay(h, order_id, "charge-exec")
+    order = h.service.orders.store.get(order_id)
+    h.service.orders.start_execution(
+        order_id, expected_version=order.version,
+        idempotency_key="paid-exec-start")
+    row = harness.get("/api/shop/orders",
+                      headers=headers(USER_ID)).json()["orders"][0]
+    assert row["display_status"] == "executing"
+    assert row["status_label"] == "Выполняется"
+
+    current = h.service.orders.store.get(order_id)
+    h.service.orders.mark_delivered(
+        order_id, expected_version=current.version,
+        idempotency_key="paid-exec-delivered",
+        execution_ref="paid-exec-1")
+    row = harness.get("/api/shop/orders",
+                      headers=headers(USER_ID)).json()["orders"][0]
+    assert row["display_status"] == "delivered"
+    assert row["status_label"] == "Выполнено"
 
 
 def test_attention_status_is_explicit(harness):

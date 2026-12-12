@@ -1423,23 +1423,20 @@ def _order_display_status(order: Order, entries: list[Any]) -> str:
         return "cancelled"
     if order.status is OrderStatus.REFUNDED:
         return "refunded"
+    # Execution is a real subsequent state for free and paid orders, not a
+    # permanent "launched"/"paid" flag. Check it before the payment branch.
+    if order.status is OrderStatus.DELIVERED:
+        return "delivered"
+    if order.status is OrderStatus.EXECUTING:
+        return "executing"
     if order.payment is not None or order.financial_state is FinancialState.STARS_PAID:
         return "paid"
     free_authorized = (
         order.financial_state in (FinancialState.ZERO_PRICE,
                                   FinancialState.ADMIN_BYPASS)
         or order.status is OrderStatus.AUTHORIZED_UNPAID)
-    # Execution is a real subsequent state, not a permanent "launched" flag.
-    # A free delivered/executing order must show «Выполнено»/«Выполняется»
-    # instead of collapsing back to «Запущено» forever.
-    if free_authorized and order.status is OrderStatus.DELIVERED:
-        return "delivered"
-    if free_authorized and order.status is OrderStatus.EXECUTING:
-        return "executing"
     if free_authorized:
         return "authorized_unpaid"
-    if order.status is OrderStatus.DELIVERED:
-        return "paid" if order.payment is not None else "authorized_unpaid"
     if order.status is OrderStatus.AWAITING_PAYMENT:
         return "awaiting_payment"
     return order.status.value
@@ -1936,13 +1933,18 @@ async def shop_checkout(
     x_chat_id: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
     """Начать покупку. Никакого клиентского amount/price не принимается."""
+    admin_flag = _is_global_admin(request, user)
     service = get_shop_service()
     if service is None:
+        # No service means no order/invoice was created. A verified owner is
+        # actually free; for an ordinary request the commercial state cannot
+        # be resolved without a catalog, so keep the truthful paid no-debit
+        # confirmation rather than silently dropping it.
         return {"status": "unavailable",
                 "reason": "service_unavailable",
-                "message": _CHECKOUT_CLOSED_MESSAGES["service_unavailable"]}
+                "message": _no_debit(
+                    "Магазин временно недоступен.", bool(admin_flag))}
     state = _checkout_state(service)
-    admin_flag = _is_global_admin(request, user)
     # Owner/global-admin privilege applies to the normal purchase flow too:
     # the client `kind` is only an intent hint and is never an authorization.
     # A member without the trusted identity still pays the per-chat price.

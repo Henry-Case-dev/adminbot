@@ -533,7 +533,31 @@ const unavailablePaidCtx = Object.assign({}, unavailableFreeCtx, {
 assert.strictEqual(methods.shopCheckoutBlocked.call(unavailablePaidCtx, {
   key: 'personality', pricing_mode: 'fixed', price_xtr: 25,
   availability: { state: 'available' },
-}), 'Оплата временно недоступна.', 'paid keeps the payment wording');
+}), 'Оплата временно недоступна. Звёзды не списываются.',
+  'paid keeps the factual no-debit wording');
+const closedPaidCtx = Object.assign({}, unavailablePaidCtx, {
+  shopCatalog: { checkout: { state: 'closed', paid: false, free: false } },
+});
+assert.strictEqual(methods.shopCheckoutBlocked.call(closedPaidCtx, {
+  key: 'personality', pricing_mode: 'fixed', price_xtr: 25,
+  availability: { state: 'available' },
+}), 'Оформление временно закрыто. Звёзды не списываются.',
+  'paid closed checkout keeps the factual no-debit wording');
+const noCatalogFreeCtx = Object.assign({}, unavailableFreeCtx, {
+  shopCatalog: {}, shopCheckoutTier: null,
+});
+assert.strictEqual(methods.shopCheckoutBlocked.call(noCatalogFreeCtx, {
+  key: 'task', pricing_mode: 'free', availability: { state: 'available' },
+}), 'Состояние запуска ещё не загружено.',
+  'free product does not see payment-state wording before load');
+const noCatalogPaidCtx = Object.assign({}, noCatalogFreeCtx, {
+  shopCatalog: {},
+});
+assert.strictEqual(methods.shopCheckoutBlocked.call(noCatalogPaidCtx, {
+  key: 'personality', pricing_mode: 'fixed', price_xtr: 25,
+  availability: { state: 'available' },
+}), 'Состояние оплаты ещё не загружено.',
+  'paid product keeps the payment-state wording before load');
 
 // CTA: бесплатный товар не показывает оплату Stars.
 const ctaCtx = {
@@ -1036,6 +1060,7 @@ const confirmFingerprint = (async function () {
       freeErrorNotices.push({ text: text, kind: kind });
     },
     loadShopOrders: async function () {},
+    loadShop: async function () {},
     api: async function () {
       return { status: 'closed',
                message: 'Платная покупка недоступна. Stars не списывались.' };
@@ -1049,6 +1074,66 @@ const confirmFingerprint = (async function () {
     assert.ok(freeNotice.toLowerCase().indexOf(word.toLowerCase()) < 0,
       'free checkout error must not contain ' + word + ': ' + freeNotice);
   });
+
+  function runFreeCheckout(apiImpl) {
+    const notices = [];
+    const ctx = Object.assign({}, freeCheckoutCtx, {
+      shopSetNotice: function (text) { notices.push(text); },
+      api: apiImpl,
+    });
+    return methods.shopStartCheckout.call(ctx, ctx.shopCheckoutProduct,
+      'user').then(function () {
+        return notices[notices.length - 1] || '';
+      });
+  }
+  function assertFreeNeutral(text, label) {
+    ['Платная', 'оплат', 'платёж', 'счёт', 'возврат', 'Stars', 'звёзд']
+      .forEach(function (word) {
+        assert.ok(text.toLowerCase().indexOf(word.toLowerCase()) < 0,
+          label + ' must not contain ' + word + ': ' + text);
+      });
+  }
+  for (const staleStatus of ['stale', 'catalog_changed', 'conflict']) {
+    const text = await runFreeCheckout(async function () {
+      return { status: staleStatus };
+    });
+    assert.ok(/Предложение изменилось/.test(text), staleStatus + ': ' + text);
+    assertFreeNeutral(text, 'free ' + staleStatus);
+  }
+  for (const httpStatus of [409, 412]) {
+    const text = await runFreeCheckout(async function () {
+      throw { status: httpStatus };
+    });
+    assert.ok(/Предложение изменилось/.test(text), String(httpStatus) + ': ' + text);
+    assertFreeNeutral(text, 'free ' + httpStatus);
+  }
+  const notConfigured = await runFreeCheckout(async function () {
+    return { status: 'not_configured',
+             message: 'У товара не задана цена — оплата не создаётся.' };
+  });
+  assertFreeNeutral(notConfigured, 'free not_configured');
+
+  const paidNotices = [];
+  const paidCtx = Object.assign({}, freeCheckoutCtx, {
+    shopCheckoutProduct: { key: 'personality', pricing_mode: 'fixed',
+                           price_xtr: 25,
+                           availability: { state: 'available' } },
+    shopTargetDraft: function () { return { core_text: 'спокойнее' }; },
+    shopSetNotice: function (text) { paidNotices.push(text); },
+    api: async function () { return { status: 'stale' }; },
+  });
+  await methods.shopStartCheckout.call(paidCtx, paidCtx.shopCheckoutProduct,
+    'user');
+  const paidStale = paidNotices[paidNotices.length - 1];
+  assert.ok(/Оплата не начата/.test(paidStale)
+    && /Звёзды не списывались/.test(paidStale), paidStale);
+  paidNotices.length = 0;
+  paidCtx.api = async function () { throw { status: 409 }; };
+  await methods.shopStartCheckout.call(paidCtx, paidCtx.shopCheckoutProduct,
+    'user');
+  const paid409 = paidNotices[paidNotices.length - 1];
+  assert.ok(/Оплата не начата/.test(paid409)
+    && /Звёзды не списывались/.test(paid409), paid409);
 })().then(function () {
   console.log('SHOP-UI-OK');
 }).catch(function (err) {

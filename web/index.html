@@ -18428,9 +18428,9 @@
                         <img :src="shopAvatarPreview" alt="Предпросмотр аватара">
                       </div>
                       <div class="shop-hint shop-hint--warn">
-                        Аватар меняется во всех чатах. Покупка в вебе использует
-                        изображение из Telegram-чата; для проверки администратор
-                        может загрузить файл в редакторе товара «Аватар».
+                        Аватар меняется во всех чатах. Для веб-покупки нужно
+                        изображение из Telegram-чата; администратор может
+                        загрузить файл в редакторе товара «Аватар» для проверки.
                       </div>
                     </div>
 
@@ -18471,7 +18471,9 @@
                            data-shop-summary-price>
                         <span>Стоимость</span><strong>{{ shopCheckoutPriceLabel() }}</strong>
                       </div>
-                      <div><span>Область</span><strong>{{ shopCheckoutProduct.scope_label }}</strong></div>
+                      <div v-if="shopCheckoutProduct.key !== 'avatar'">
+                        <span>Область</span><strong>{{ shopCheckoutProduct.scope_label }}</strong>
+                      </div>
                     </div>
                     <div v-if="!shopCheckoutBlockedReason()" class="shop-note shop-note--muted">
                       {{ shopCheckoutFooterNote() }}

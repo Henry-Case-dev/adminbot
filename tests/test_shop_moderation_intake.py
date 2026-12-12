@@ -1652,6 +1652,11 @@ def test_web_stale_confirm_refreshes_via_describe_with_current_price(web):
     assert stack.bot.invoices[-1]["prices"][0].amount == old_price + 25
 
 
+def test_web_intake_unavailable_message_keeps_no_debit():
+    from web.api import shop_votes as web_votes
+    assert "Звёзды не списаны" in web_votes._UNAVAILABLE["message"]
+
+
 def test_web_free_stale_confirm_refreshes_via_describe(web):
     """Free stale confirm refreshes the same session and stays free."""
     stack = web.stack
