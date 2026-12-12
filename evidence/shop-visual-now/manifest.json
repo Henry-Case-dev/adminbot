@@ -3,14 +3,18 @@
   "lane": "visual-revision-telegram",
   "base_commit": "012e9d9a7d3d590ded8e5444007676f3534d83b2",
   "base_parent": "05658eb1bd3893fe354ae8c45d9f7213f6a9d743",
-  "candidate_commit": "1e6eb1a792e309c081c2d8dcabeaadf10c3d7f26",
-  "candidate_tree": "6aa1e9dcd0bc2f4aa2967a763a2003d360d34e9b",
+  "candidate_commit": "116b580f3f28a5903d999d7cb8df12cdc17278e9",
+  "candidate_tree": "18d896d0331f5fbb32e2ffb54224a85f20d4dec7",
+  "product_commit": "49ee44ad5aa9ee2ad94791e0e9c2f413a66c46d1",
+  "product_tree": "2537eaa046461f4f4405ed5a9a0859381a584db5",
   "changed_product_file": "services/shop_panel.py",
+  "reviewer_r2_fixes": "evidence/shop-visual-now/reviewer-r2-fixes.md",
   "observation_extension": [
     "tests/support/virtual_telegram_sim.py (record edits + keyboards)",
     "tools/virtual_sim_viewer/model.py (render model)",
     "tools/virtual_sim_viewer/render.py (read-only keyboard CSS)"
   ],
+  "observation_extension_owner": "sole viewer owner; frozen 1e6eb1a keyboard extension; not edited by this lane",
   "probe": "tests/test_shop_visual_now.py",
   "run_root": "/scratch/evidence/virtual-telegram-sim",
   "scenarios": {
@@ -38,12 +42,12 @@
         }
       },
       "after": {
-        "run_id": "vtsim-20261212T140823Z-shop-visual-home-cards-prompts-a1f698",
-        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140823Z-shop-visual-home-cards-prompts-a1f698",
+        "run_id": "vtsim-20261212T144508Z-shop-visual-home-cards-prompts-087b32",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T144508Z-shop-visual-home-cards-prompts-087b32",
         "scenario": "shop-visual-home-cards-prompts",
         "seed": 12,
         "version": {
-          "commit": "1e6eb1a792e309c081c2d8dcabeaadf10c3d7f26",
+          "commit": "116b580f3f28a5903d999d7cb8df12cdc17278e9",
           "dirty": false,
           "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
         },
@@ -89,12 +93,12 @@
         }
       },
       "after": {
-        "run_id": "vtsim-20261212T140824Z-shop-visual-personality-checkout-10f14d",
-        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140824Z-shop-visual-personality-checkout-10f14d",
+        "run_id": "vtsim-20261212T144508Z-shop-visual-personality-checkout-1bff4a",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T144508Z-shop-visual-personality-checkout-1bff4a",
         "scenario": "shop-visual-personality-checkout",
         "seed": 12,
         "version": {
-          "commit": "1e6eb1a792e309c081c2d8dcabeaadf10c3d7f26",
+          "commit": "116b580f3f28a5903d999d7cb8df12cdc17278e9",
           "dirty": false,
           "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
         },
@@ -141,12 +145,12 @@
         }
       },
       "after": {
-        "run_id": "vtsim-20261212T140825Z-shop-visual-personality-vote-preview-eed0fc",
-        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140825Z-shop-visual-personality-vote-preview-eed0fc",
+        "run_id": "vtsim-20261212T144509Z-shop-visual-personality-vote-preview-1c39fa",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T144509Z-shop-visual-personality-vote-preview-1c39fa",
         "scenario": "shop-visual-personality-vote-preview",
         "seed": 12,
         "version": {
-          "commit": "1e6eb1a792e309c081c2d8dcabeaadf10c3d7f26",
+          "commit": "116b580f3f28a5903d999d7cb8df12cdc17278e9",
           "dirty": false,
           "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
         },
@@ -191,21 +195,21 @@
         }
       },
       "after": {
-        "run_id": "vtsim-20261212T140825Z-shop-visual-lists-terminal-f852de",
-        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140825Z-shop-visual-lists-terminal-f852de",
+        "run_id": "vtsim-20261212T144509Z-shop-visual-lists-terminal-7420a8",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T144509Z-shop-visual-lists-terminal-7420a8",
         "scenario": "shop-visual-lists-terminal",
         "seed": 12,
         "version": {
-          "commit": "1e6eb1a792e309c081c2d8dcabeaadf10c3d7f26",
+          "commit": "116b580f3f28a5903d999d7cb8df12cdc17278e9",
           "dirty": false,
           "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
         },
         "verdict": "PASS",
-        "checks": 4,
+        "checks": 5,
         "failed_checks": [],
         "event_types": {
           "callback_pressed": 3,
-          "check": 4,
+          "check": 5,
           "message_edited": 1,
           "message_sent": 3,
           "verdict": 1
@@ -237,21 +241,21 @@
         }
       },
       "after": {
-        "run_id": "vtsim-20261212T140825Z-shop-visual-owner-free-moderation-preview-d941af",
-        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140825Z-shop-visual-owner-free-moderation-preview-d941af",
+        "run_id": "vtsim-20261212T144510Z-shop-visual-owner-free-moderation-preview-6cb852",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T144510Z-shop-visual-owner-free-moderation-preview-6cb852",
         "scenario": "shop-visual-owner-free-moderation-preview",
         "seed": 12,
         "version": {
-          "commit": "1e6eb1a792e309c081c2d8dcabeaadf10c3d7f26",
+          "commit": "116b580f3f28a5903d999d7cb8df12cdc17278e9",
           "dirty": false,
           "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
         },
         "verdict": "PASS",
-        "checks": 5,
+        "checks": 7,
         "failed_checks": [],
         "event_types": {
-          "check": 5,
-          "message_sent": 2,
+          "check": 7,
+          "message_sent": 3,
           "verdict": 1
         }
       },
@@ -259,6 +263,36 @@
       "render_after_html": "render/final/after/owner-free-moderation-preview.html",
       "shots_before": "shots/final/before/owner-free-moderation-preview",
       "shots_after": "shots/final/after/owner-free-moderation-preview"
+    },
+    "cancel_state": {
+      "before": null,
+      "after": {
+        "run_id": "vtsim-20261212T144510Z-shop-visual-cancel-state-3ad2e2",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T144510Z-shop-visual-cancel-state-3ad2e2",
+        "scenario": "shop-visual-cancel-state",
+        "seed": 12,
+        "version": {
+          "commit": "116b580f3f28a5903d999d7cb8df12cdc17278e9",
+          "dirty": false,
+          "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
+        },
+        "verdict": "PASS",
+        "checks": 3,
+        "failed_checks": [],
+        "event_types": {
+          "callback_pressed": 5,
+          "check": 3,
+          "message_deleted": 2,
+          "message_edited": 5,
+          "message_sent": 2,
+          "user_message": 1,
+          "verdict": 1
+        }
+      },
+      "render_before_html": "render/final/before/cancel-state.html",
+      "render_after_html": "render/final/after/cancel-state.html",
+      "shots_before": "shots/final/before/cancel-state",
+      "shots_after": "shots/final/after/cancel-state"
     }
   },
   "known_rendering_limits": [
@@ -267,10 +301,12 @@
     "The shared viewer process is frozen in memory; the static HTML uses the same viewer renderer with the additive keyboard model and is used for rendered screenshots."
   ],
   "retained": [
-    "evidence/shop-visual-now/render/before/*.html",
-    "evidence/shop-visual-now/render/after/*.html",
-    "evidence/shop-visual-now/shots/before/**/*.png",
-    "evidence/shop-visual-now/shots/after/**/*.png",
+    "evidence/shop-visual-now/render/final/before/*.html",
+    "evidence/shop-visual-now/render/final/after/*.html",
+    "evidence/shop-visual-now/shots/final/before/**/*.png",
+    "evidence/shop-visual-now/shots/final/after/**/*.png",
+    "evidence/shop-visual-now/reviewer-r2-fixes.md",
+    "evidence/shop-visual-now/checksums.sha256",
     "shared run dirs under /scratch/evidence/virtual-telegram-sim"
   ]
 }

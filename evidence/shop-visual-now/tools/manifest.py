@@ -15,32 +15,32 @@ OUT = Path(__file__).resolve().parents[1] / "manifest.json"
 RUNS = {
     "home_cards_prompts": (
         "vtsim-20261212T140309Z-shop-visual-home-cards-prompts-9c80f8",
-        "vtsim-20261212T140823Z-shop-visual-home-cards-prompts-a1f698",
+        "vtsim-20261212T144508Z-shop-visual-home-cards-prompts-087b32",
         "home-cards-prompts",
     ),
     "personality_checkout": (
         "vtsim-20261212T140309Z-shop-visual-personality-checkout-982ac5",
-        "vtsim-20261212T140824Z-shop-visual-personality-checkout-10f14d",
+        "vtsim-20261212T144508Z-shop-visual-personality-checkout-1bff4a",
         "personality-checkout",
     ),
     "personality_vote_preview": (
         "vtsim-20261212T140310Z-shop-visual-personality-vote-preview-7ddda9",
-        "vtsim-20261212T140825Z-shop-visual-personality-vote-preview-eed0fc",
+        "vtsim-20261212T144509Z-shop-visual-personality-vote-preview-1c39fa",
         "personality-vote-preview",
     ),
     "lists_terminal": (
         "vtsim-20261212T140310Z-shop-visual-lists-terminal-686fb1",
-        "vtsim-20261212T140825Z-shop-visual-lists-terminal-f852de",
+        "vtsim-20261212T144509Z-shop-visual-lists-terminal-7420a8",
         "lists-terminal",
     ),
     "owner_free_moderation_preview": (
         "vtsim-20261212T140310Z-shop-visual-owner-free-moderation-preview-ae8683",
-        "vtsim-20261212T140825Z-shop-visual-owner-free-moderation-preview-d941af",
+        "vtsim-20261212T144510Z-shop-visual-owner-free-moderation-preview-6cb852",
         "owner-free-moderation-preview",
     ),
     "cancel_state": (
         None,
-        "{{AFTER_CANCEL}}",
+        "vtsim-20261212T144510Z-shop-visual-cancel-state-3ad2e2",
         "cancel-state",
     ),
 }
@@ -86,6 +86,8 @@ def _run_summary(run_id: str | None) -> dict | None:
 def main() -> int:
     candidate = sys.argv[1] if len(sys.argv) > 1 else ""
     tree = sys.argv[2] if len(sys.argv) > 2 else ""
+    product = sys.argv[3] if len(sys.argv) > 3 else candidate
+    product_tree = sys.argv[4] if len(sys.argv) > 4 else ""
     scenarios = {}
     for name, (before, after, stem) in RUNS.items():
         scenarios[name] = {
@@ -103,12 +105,16 @@ def main() -> int:
         "base_parent": "05658eb1bd3893fe354ae8c45d9f7213f6a9d743",
         "candidate_commit": candidate,
         "candidate_tree": tree,
+        "product_commit": product,
+        "product_tree": product_tree,
         "changed_product_file": "services/shop_panel.py",
+        "reviewer_r2_fixes": "evidence/shop-visual-now/reviewer-r2-fixes.md",
         "observation_extension": [
             "tests/support/virtual_telegram_sim.py (record edits + keyboards)",
             "tools/virtual_sim_viewer/model.py (render model)",
             "tools/virtual_sim_viewer/render.py (read-only keyboard CSS)",
         ],
+        "observation_extension_owner": "sole viewer owner; frozen 1e6eb1a keyboard extension; not edited by this lane",
         "probe": "tests/test_shop_visual_now.py",
         "run_root": str(ROOT),
         "scenarios": scenarios,
@@ -125,10 +131,12 @@ def main() -> int:
             "and is used for rendered screenshots.",
         ],
         "retained": [
-            "evidence/shop-visual-now/render/before/*.html",
-            "evidence/shop-visual-now/render/after/*.html",
-            "evidence/shop-visual-now/shots/before/**/*.png",
-            "evidence/shop-visual-now/shots/after/**/*.png",
+            "evidence/shop-visual-now/render/final/before/*.html",
+            "evidence/shop-visual-now/render/final/after/*.html",
+            "evidence/shop-visual-now/shots/final/before/**/*.png",
+            "evidence/shop-visual-now/shots/final/after/**/*.png",
+            "evidence/shop-visual-now/reviewer-r2-fixes.md",
+            "evidence/shop-visual-now/checksums.sha256",
             "shared run dirs under /scratch/evidence/virtual-telegram-sim",
         ],
     }
