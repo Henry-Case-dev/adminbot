@@ -17140,13 +17140,14 @@
                      data-shop-error>{{ shopError }}</div>
 
                 <section class="shop-balance" data-shop-balance>
-                  <span class="shop-balance__icon msr" aria-hidden="true">{{ iconGlyph('palette') }}</span>
+                  <span class="shop-balance__icon msr" aria-hidden="true">{{ iconGlyph('grid_view') }}</span>
                   <div class="shop-balance__body">
                     <div class="shop-balance__label">Баланс генераций</div>
                     <div class="shop-balance__value">{{ shopBalancePrimaryLabel() }}</div>
                     <div class="shop-balance__hint">{{ shopBalanceHint() }}</div>
                   </div>
                   <button type="button" class="btn-ghost text-xs"
+                          :disabled="!shopProduct('image_generation')"
                           @click="shopOpenProduct(shopProduct('image_generation'))"
                           data-shop-balance-buy>Пополнить</button>
                 </section>
@@ -17203,7 +17204,7 @@
                             <span class="shop-card__tier-price">{{ t.priceLabel }}</span>
                           </span>
                         </span>
-                        <span v-if="shopProductAvailabilityLabel(p)"
+                        <span v-if="shopProductAvailabilityTone(p) !== 'ok'"
                               class="shop-card__status"
                               :class="'is-' + shopProductAvailabilityTone(p)"
                               data-shop-availability>{{ shopProductAvailabilityLabel(p) }}</span>
@@ -17248,9 +17249,9 @@
                       <div class="shop-list__amount" v-if="shopOrderShowsAmount(o, me && me.telegram_id)">
                         {{ shopOrderAmountLabel(o) }}
                       </div>
-                      <button type="button" class="btn-ghost text-xs"
+                      <button v-if="shopOrderSupportCommand(o)" type="button" class="btn-ghost text-xs"
                               @click="shopCopySupport(o)"
-                              data-shop-order-support>{{ shopOrderSupportCommand(o) ? 'Поддержка' : '' }}</button>
+                              data-shop-order-support>Скопировать команду</button>
                     </article>
                   </div>
                 </div>
@@ -17299,9 +17300,6 @@
                     <div class="shop-head__actions">
                       <span class="badge" :class="shopCheckoutBadgeTone()">{{ shopCheckoutBadgeLabel() }}</span>
                       <span class="shop-scope" data-shop-admin-scope>{{ shopScopeLabel() }}</span>
-                      <span class="shop-hint" data-shop-admin-scope-source>
-                        {{ shopAdminScopeSourceLabel() }}
-                      </span>
                       <button type="button" class="btn-ghost text-xs"
                               @click="shopMode = 'store'"
                               data-shop-admin-preview>Витрина</button>
@@ -17370,7 +17368,7 @@
                     <div v-if="shopAdminTab === 'products'" data-shop-admin-products>
                       <div class="shop-table">
                         <div class="shop-table__head" aria-hidden="true">
-                          <span>Товар</span><span>Цена</span><span>Область</span>
+                          <span>Товар</span><span>Цена</span><span>Источник</span>
                           <span>Состояние</span><span>Действия</span>
                         </div>
                         <template v-for="p in shopAdminProductRows()" :key="'shop-ap-' + p.key">
@@ -17383,7 +17381,7 @@
                             <span class="msr" aria-hidden="true">{{ iconGlyph(shopProductIcon(p)) }}</span>
                             <span class="min-w-0">
                               <span class="shop-table__title">{{ p.section_title || p.title }}</span>
-                              <span class="shop-table__sub">{{ p.section_title ? p.title : shopProductDescription(p) }}</span>
+                              <span class="shop-table__sub">{{ shopProductDescription(p) }}</span>
                             </span>
                           </div>
                           <div class="shop-table__price">{{ shopAdminPriceLabel(p) }}</div>
@@ -17418,7 +17416,7 @@
                               Услуга временно недоступна
                             </span>
                             <span v-else-if="shopUsesIntake(p)" class="shop-hint">
-                              Тест — в чате
+                              Тест проходит в чате
                             </span>
                           </div>
                         </div>
@@ -17435,9 +17433,8 @@
                                 @click="loadShopVotes()">Обновить</button>
                       </div>
                       <div class="shop-note shop-note--muted">
-                        Область: {{ shopScopeLabel() }}. Счётчики показывают
-                        фактически поданные голоса; итог определяется сервером
-                        после завершения таймера.
+                        {{ shopScopeLabel() }}. Счётчики показывают
+                        фактически поданные голоса; итог определяется после завершения таймера.
                       </div>
                       <div v-if="shopVotesError" class="shop-note shop-note--err"
                            data-shop-votes-error>{{ shopVotesError }}</div>
@@ -17694,8 +17691,7 @@
                       <div v-if="shopAdminOrdersError" class="shop-note shop-note--err"
                            data-shop-admin-orders-error>{{ shopAdminOrdersError }}</div>
                       <div class="shop-note shop-note--muted">
-                        Показано {{ (shopAdminOrders || []).length }} заказов.
-                        Технические детали — в раскрытии строки.
+                        Показано {{ shopOrderCountLabel((shopAdminOrders || []).length) }}.
                       </div>
                       <div v-if="shopAdminOrdersLoading && !(shopAdminOrders || []).length"
                            class="shop-skeleton">
@@ -17715,14 +17711,14 @@
                             <div class="shop-list__sub">
                               {{ o.created_at ? o.created_at.slice(0, 16).replace('T', ' ') : '' }}
                               · {{ o.scope_label || 'Весь бот' }}
-                              <template v-if="o.buyer_user_id"> · покупатель {{ o.buyer_user_id }}</template>
+                              <template v-if="shopBuyerLabel(o)"> · покупатель {{ shopBuyerLabel(o) }}</template>
                             </div>
                           </div>
                           <span class="shop-state" :class="'is-' + (o.status_tone || 'muted')">
                             {{ shopOrderStatusLabel(o) }}
                           </span>
                           <div class="shop-list__amount" v-if="o.amount_xtr != null">
-                            {{ o.amount_xtr }} ★
+                            {{ shopOrderAmountLabel(o) }}
                           </div>
                           <span class="msr shop-list__chevron" aria-hidden="true">{{ iconGlyph(shopAdminSelectedOrder === o.order_id ? 'expand_less' : 'expand_more') }}</span>
                         </article>
@@ -17799,11 +17795,11 @@
                         </div>
                         <div class="shop-emergency__actions">
                           <button type="button" class="btn-ghost text-xs shop-danger"
-                                  :disabled="shopAdminStopBusy"
+                                  :disabled="shopAdminStopBusy || shopEmergencyState().stopped === true"
                                   @click="shopAdminEmergencyStop()"
                                   data-shop-admin-stop>Остановить</button>
                           <button type="button" class="btn-ghost text-xs"
-                                  :disabled="shopAdminStopBusy"
+                                  :disabled="shopAdminStopBusy || shopEmergencyState().stopped === false"
                                   @click="shopAdminClearStop()"
                                   data-shop-admin-resume>Снять остановку</button>
                         </div>
@@ -17819,11 +17815,11 @@
                           <div class="shop-list__main">
                             <div class="shop-list__title">
                               {{ shopActionTitle(a) }}
-                              <span class="shop-hint">· {{ a.cancel_kind || a.kind }}</span>
+                              <span v-if="shopActionKindLabel(a)" class="shop-hint">· {{ shopActionKindLabel(a) }}</span>
                             </div>
                             <div class="shop-list__sub">
-                              {{ shopActionScopeLabel(a) }} · {{ a.state }}
-                              <template v-if="a.owner_user_id"> · инициатор {{ a.owner_user_id }}</template>
+                              {{ shopActionScopeLabel(a) }}<template v-if="shopActionStateLabel(a)"> · {{ shopActionStateLabel(a) }}</template>
+                              <template v-if="shopActionOwnerLabel(a)"> · инициатор {{ shopActionOwnerLabel(a) }}</template>
                               <template v-if="shopActionTimeLabel(a)"> · {{ shopActionTimeLabel(a) }}</template>
                               <template v-if="a.run_count"> · запусков {{ a.run_count }}</template>
                             </div>
@@ -17863,8 +17859,8 @@
                         </div>
                       </details>
                       <div class="shop-note shop-note--muted">
-                        Возврат оформляется в деталях оплаченного заказа
-                        существующим серверным механизмом с защитой от повтора.
+                        Возврат оформляется в деталях оплаченного заказа.
+                        Повторный возврат исключён.
                       </div>
                     </div>
 
@@ -17959,9 +17955,8 @@
                           <div>
                             <div class="shop-section-head__title">Таймеры голосований</div>
                             <div class="shop-list__sub">
-                              Продолжительность наказания и таймер голосования —
-                              разные параметры. Таймер действия определяется
-                              сервером по этой таблице.
+                              Продолжительность наказания и таймер голосования
+                              различаются. Таймер действия берётся из этой таблицы.
                             </div>
                           </div>
                           <div class="shop-timer-scope">
@@ -18227,8 +18222,7 @@
                             <div class="shop-section-head">
                               <div class="shop-section-head__title">Действующий таймер</div>
                               <div class="shop-list__sub">
-                                Проверка тем же серверным механизмом, что и
-                                реальное оформление.
+                                Проверка использует те же настройки, что и реальное оформление.
                               </div>
                             </div>
                             <div class="shop-filters">
@@ -18319,11 +18313,12 @@
                   </header>
                   <div v-if="shopCheckoutKind === 'admin'" class="shop-admin-banner"
                        data-shop-admin-banner>
-                    Административный запуск — Stars не списываются.
+                    При административном запуске Stars не списываются.
                   </div>
                   <div class="shop-modal__body">
                     <div v-if="shopCheckoutBlockedReason()"
-                         class="shop-note shop-note--warn"
+                         class="shop-note"
+                         :class="shopProductAvailabilityTone(shopCheckoutProduct) === 'err' ? 'shop-note--err' : 'shop-note--warn'"
                          data-shop-checkout-blocked>
                       {{ shopCheckoutBlockedReason() }}
                     </div>
@@ -18346,9 +18341,10 @@
                         </button>
                       </div>
                     </div>
-                    <div v-if="shopProductAvailabilityLabel(shopCheckoutProduct)"
-                         class="shop-note shop-note--muted"
-                         :class="'is-' + shopProductAvailabilityTone(shopCheckoutProduct)"
+                    <div v-if="shopProductAvailabilityTone(shopCheckoutProduct) !== 'ok'
+                              && !shopCheckoutBlockedReason()"
+                         class="shop-note"
+                         :class="'shop-note--' + (shopProductAvailabilityTone(shopCheckoutProduct) === 'err' ? 'err' : 'warn')"
                          data-shop-checkout-availability>
                       {{ shopProductAvailabilityLabel(shopCheckoutProduct) }}
                     </div>
@@ -18407,9 +18403,13 @@
                     </div>
                     <div v-else-if="shopCheckoutProduct.key === 'avatar'" class="shop-field">
                       <label class="shop-field__label" for="shop-avatar">Изображение</label>
-                      <input id="shop-avatar" type="file" accept="image/*"
-                             class="field" data-shop-avatar-input
-                             @change="shopAvatarPicked($event)">
+                      <label class="shop-file" for="shop-avatar">
+                        <input id="shop-avatar" type="file" accept="image/*"
+                               class="shop-file__input" data-shop-avatar-input
+                               @change="shopAvatarPicked($event)">
+                        <span class="shop-file__button" aria-hidden="true">Выбрать изображение</span>
+                        <span class="shop-file__name">{{ shopTargetDraft(shopCheckoutProduct).avatar_name || 'Файл не выбран' }}</span>
+                      </label>
                       <div v-if="shopAvatarPreview" class="shop-avatar-preview">
                         <img :src="shopAvatarPreview" alt="Предпросмотр аватара">
                       </div>
@@ -18429,7 +18429,7 @@
                         <div class="shop-intake-preview__text">{{ shopIntakePreviewText() }}</div>
                         <div class="shop-note shop-note--muted">
                           Подтверждение создаёт заказ. Если нужна оплата Stars,
-                          счёт придёт в чат — оплатите его там.
+                          счёт придёт в чат. Оплатите его там.
                         </div>
                       </div>
                       <div v-else-if="shopIntake && shopIntake.message"
@@ -18453,10 +18453,7 @@
                            data-shop-summary-tier-duration>
                         <span>Срок</span><strong>{{ shopCheckoutSummaryTier().durationLabel }}</strong>
                       </div>
-                      <div v-if="shopCheckoutSummaryTier()" data-shop-summary-tier-price>
-                        <span>Цена тарифа</span><strong>{{ shopCheckoutSummaryTier().priceLabel }}</strong>
-                      </div>
-                      <div data-shop-summary-total><span>Стоимость</span><strong>{{ shopCheckoutPriceLabel() }}</strong></div>
+                      <div v-if="shopCheckoutKind !== 'admin'" data-shop-summary-total><span>Стоимость</span><strong>{{ shopCheckoutPriceLabel() }}</strong></div>
                       <div v-if="shopOwnerPrivilege() && !shopCheckoutBlockedReason()"
                            data-shop-owner-privilege>
                         <span>Для вас</span><strong>{{ shopOwnerFreeLabel() }}</strong>
@@ -18465,10 +18462,10 @@
                         <span>Запуск администратора</span><strong>Бесплатно</strong>
                       </div>
                       <div><span>Область</span><strong>{{ shopCheckoutProduct.scope_label }}</strong></div>
-                      <div><span>{{ shopCheckoutSummaryLabel() }}</span><strong>{{ shopCheckoutKind === 'admin'
+                      <div v-if="!shopCheckoutBlockedReason()"><span>{{ shopCheckoutSummaryLabel() }}</span><strong>{{ shopCheckoutKind === 'admin'
                         ? 'Реальное исполнение без списания' : 'Заказ и статус в «Моих покупках»' }}</strong></div>
                     </div>
-                    <div class="shop-note shop-note--muted">
+                    <div v-if="!shopCheckoutBlockedReason()" class="shop-note shop-note--muted">
                       {{ shopCheckoutFooterNote() }}
                     </div>
                   </div>
@@ -18566,11 +18563,11 @@
                              @input="shopAdminMarkPriceTouched()">
                       <div v-if="shopAdminDraft.priceUnknown && !shopAdminDraft.priceTouched"
                            class="shop-field__error" data-shop-admin-price-unknown>
-                        Цена не прочитана. Введите цену явно (0 — бесплатно).
+                        Цена не прочитана. Введите цену явно (0 означает бесплатно).
                       </div>
                       <div v-else-if="shopAdminDraft.priceNeedsExplicit && !shopAdminDraft.priceTouched"
                            class="shop-field__error" data-shop-admin-price-explicit>
-                        Введите цену явно (0 — бесплатно).
+                        Введите цену явно (0 означает бесплатно).
                       </div>
                       <div v-if="shopAdminDraft.fieldErrors && shopAdminDraft.fieldErrors.price"
                            class="shop-field__error" data-shop-admin-price-error>
@@ -18799,7 +18796,7 @@
                          data-shop-admin-one-shot-actions>
                       <div class="shop-section-head__title">Разовые действия</div>
                       <div class="shop-editor-help">
-                        0 или пустая цена — бесплатно.
+                        Пустая цена или 0 означают бесплатно.
                       </div>
                       <div v-for="a in shopAdminDraft.oneShotActions"
                            :key="'shop-os-' + a.key"
@@ -18896,9 +18893,15 @@
                          v-if="shopAdminDraft.key === 'avatar'">
                       <div class="shop-field">
                         <label class="shop-field__label">Изображение для проверки</label>
-                        <input type="file" accept="image/jpeg,image/png" class="field"
-                               data-shop-admin-avatar-upload
-                               @change="shopAdminUploadAvatar($event)">
+                        <label class="shop-file">
+                          <input type="file" accept="image/jpeg,image/png"
+                                 class="shop-file__input"
+                                 aria-label="Изображение для проверки"
+                                 data-shop-admin-avatar-upload
+                                 @change="shopAdminUploadAvatar($event)">
+                          <span class="shop-file__button" aria-hidden="true">Выбрать файл</span>
+                          <span class="shop-file__name">JPEG или PNG</span>
+                        </label>
                         <div v-if="shopAdminAvatarUpload" class="shop-note shop-note--info">
                           Загружено: <code>{{ shopAdminAvatarUpload.asset_id }}</code>
                         </div>
@@ -18911,10 +18914,10 @@
                                  || (!shopAdminDraft.priceUnknown
                                      && !shopAdminDraft.priceNeedsExplicit)
                                  || shopAdminDraft.priceTouched">
-                        0 или пустая цена — бесплатно.
+                        Пустая цена или 0 означают бесплатно.
                       </span>
                       <span v-if="shopAdminDraft.pricingMode === 'tiers' && shopAdminDraft.supportsIndefinite">
-                        Пустой срок — бессрочно.
+                        Пустой срок означает бессрочно.
                       </span>
                     </div>
                   </div>

@@ -84,6 +84,19 @@ assert.ok(/недоступ/i.test(methods.shopPriceLabel.call(
 assert.ok(/недоступ/i.test(methods.shopPriceLabel.call(
   {}, { pricing_mode: 'fixed', price_xtr: 0, pricing_issue: 'invalid_price' })),
   'pricing_issue fixed 0 — «Недоступно», не бесплатно');
+assert.strictEqual(
+  methods.shopPriceLabel.call({}, {
+    pricing_mode: 'fixed', price_xtr: 0, price_state: 'configured',
+  }), 'Бесплатно',
+  'explicit saved fixed 0 Stars — бесплатно, не ошибка');
+assert.strictEqual(
+  methods.shopAdminPriceLabel.call({}, {
+    pricing_mode: 'fixed', price_xtr: 0, price_state: 'configured',
+  }), 'Бесплатно', 'админка: explicit fixed 0 — бесплатно');
+assert.strictEqual(
+  methods.shopAdminPriceStateLabel.call({}, {
+    pricing_mode: 'fixed', price_xtr: 0, price_state: 'configured',
+  }), 'Бесплатно', 'админка: состояние fixed 0 — бесплатно');
 
 // ── 2. Тарифы ────────────────────────────────────────────────────────────
 const personality = {
@@ -214,7 +227,7 @@ assert.strictEqual(methods.shopAdminPriceStateLabel.call({
   'наследование прозрачно показывает источник');
 assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
   pricing_mode: 'tiers', tiers: [{}, {}, {}],
-}), '3 тарифов', 'режим tiers показывает число тарифов');
+}), '3 тарифа', 'режим tiers показывает число тарифов');
 assert.ok(!/NULL|MISSING|CONFIGURED/.test(
   methods.shopAdminPriceStateLabel.call({}, {
     price_state: 'configured', price_semantics: 'paid', price_state_raw: 'paid',
