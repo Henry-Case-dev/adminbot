@@ -88,9 +88,12 @@ def _payload(capability="ban", **extra):
 
 
 def _values(*, ban_mode="tiers", ban_tiers=None, mute_mode="tiers",
-            mute_tiers=None, free_upto=None, vote_price=150):
+            mute_tiers=None, free_upto=None, vote_price=150,
+            vote_poll_seconds=None):
     values = {
         "shop.products.personality_vote.price_xtr": vote_price,
+        **({"shop.votes.poll_seconds": int(vote_poll_seconds)}
+           if vote_poll_seconds is not None else {}),
         "shop.moderation.actions.temp_ban.pricing_mode": ban_mode,
         "shop.moderation.actions.mute.pricing_mode": mute_mode,
     }
@@ -149,7 +152,8 @@ class _Grants:
                                already_consumed=False, uses_count=1)
 
 
-def _stack(tmp_path, *, values=None, llm_payload=None, owner=True):
+def _stack(tmp_path, *, values=None, llm_payload=None, owner=True,
+           moderation_port=None, claim_port=None):
     tmp_path.mkdir(parents=True, exist_ok=True)
     path = str(tmp_path / "owner-free-stale.db")
     shop_store = SQLiteShopStore(path)
@@ -160,7 +164,8 @@ def _stack(tmp_path, *, values=None, llm_payload=None, owner=True):
     members = {GROUP_OWNER: ("creator", False),
                OWNER_ID: ("member", False),
                MEMBER_ID: ("member", False),
-               TARGET: ("member", False)}
+               TARGET: ("member", False),
+               6006: ("member", False)}
     bot = _Bot(member_count=6, owner_id=GROUP_OWNER, members=members)
     effects = ShopEffectRegistry()
     for product in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
@@ -168,6 +173,7 @@ def _stack(tmp_path, *, values=None, llm_payload=None, owner=True):
     provider = ShopContextProvider(
         catalog=catalog, access_port=_Access(OWNER_ID if owner else -1),
         slot_port=FakeSlot(), vote_port=FakeVote(), effects=effects,
+        claim_port=claim_port, moderation_state_port=moderation_port,
         now_fn=lambda: VOTE_NOW)
     grants = _Grants()
     service = ShopPaymentService(
@@ -299,7 +305,8 @@ async def test_real_term_change_requires_reconfirm_and_names_it(tmp_path):
             expected_fingerprint=preview.preview["fingerprint"])
         assert stale.status == STATUS_UNAVAILABLE
         assert stale.reason == "preview_changed"
-        assert "карточка обновлена" in stale.text.lower()
+        assert "Изменилось:" in stale.text
+        assert "срок" in stale.text
         _assert_no_payment_words(stale.text)
         assert _orders(stack, OWNER_ID) == []
         assert stack.bot.invoices == []
@@ -989,3 +996,208 @@ def test_legacy_owner_confirmation_free_text_is_payment_free():
         price_text="150 ⭐", free=False, initiator_is_owner=True)
     _assert_no_payment_words(free_personality)
     assert "Оплата" in paid_personality
+
+
+# ── r4: actual confirm-path policy/edit/material tests ───────────────────
+class _ModerationPort:
+    def __init__(self):
+        self.remaining_seconds = 0
+        self.indefinite = False
+        self.revision = 0
+
+    async def remaining(self, **kwargs):
+        return SimpleNamespace(
+            remaining_seconds=self.remaining_seconds,
+            indefinite=self.indefinite, revision=self.revision)
+
+
+class _ConflictPort:
+    def __init__(self, view=None):
+        self.view = view
+
+    async def conflict_for(self, **kwargs):
+        return self.view
+
+
+def _conflict(holder="order-a", *, revision=1, bid=100):
+    from services.shop_claims import ConflictState, ConflictView
+    return ConflictView(
+        state=ConflictState.EXCLUSIVE, resource_key="probe-claim",
+        holder_order_id=holder, holder_user_id=999, current_bid_xtr=bid,
+        required_xtr=bid, factor_millis=1000, tier_price_xtr=5000,
+        biddable=True, protected=False, revision=revision)
+
+
+@pytest.mark.asyncio
+async def test_policy_change_between_preview_and_confirm_requires_reconfirm(
+        tmp_path):
+    """Actual confirm: a vote-policy save invalidates the shown card."""
+    stack = _stack(tmp_path, values=_values(vote_poll_seconds=43200))
+    try:
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        assert preview.status == STATUS_PREVIEW, (preview.reason, preview.text)
+        # Same offer, different current vote policy.
+        stack.service.catalog = ShopCatalog(settings=MappingSettings(
+            _values(vote_poll_seconds=3600)))
+        refused = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert refused.status == STATUS_UNAVAILABLE
+        assert refused.reason == "preview_changed"
+        assert "условия голосования" in refused.text
+        _assert_no_payment_words(refused.text)
+        assert _orders(stack, OWNER_ID) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_edit_target_old_click_names_target_change(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        edited = await stack.intake.edit_field(
+            user_id=OWNER_ID, chat_id=CHAT_A,
+            session_id=preview.session_id, field="target", text="",
+            reply=mi.ReplyTarget(user_id=6006, username="u6006",
+                                 name="У6006", message_id=88))
+        assert edited.status == STATUS_PREVIEW, (edited.reason, edited.text)
+        stale = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert stale.status == STATUS_UNAVAILABLE
+        assert stale.reason == "preview_changed"
+        assert "Изменилось:" in stale.text
+        assert "цель и условия" in stale.text
+        _assert_no_payment_words(stale.text)
+        assert _orders(stack, OWNER_ID) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_edit_proposal_old_click_names_proposal_change(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        preview = await stack.intake.describe(
+            user_id=OWNER_ID, chat_id=CHAT_A,
+            product_key="personality_vote",
+            text="сделай бота спокойным")
+        assert preview.status == STATUS_PREVIEW, (preview.reason, preview.text)
+        edited = await stack.intake.edit_field(
+            user_id=OWNER_ID, chat_id=CHAT_A,
+            session_id=preview.session_id, field="proposal",
+            text="сделай бота добрее")
+        assert edited.status == STATUS_PREVIEW, (edited.reason, edited.text)
+        stale = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert stale.status == STATUS_UNAVAILABLE
+        assert stale.reason == "preview_changed"
+        assert "Изменилось:" in stale.text
+        assert "предложение" in stale.text
+        _assert_no_payment_words(stale.text)
+        assert _orders(stack, OWNER_ID) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_free_reason_change_actual_confirm_is_explained(tmp_path):
+    """Actual confirm: the free *basis* change is named, not generic."""
+    stack = _stack(tmp_path, llm_payload=_payload(
+        "mute", duration_seconds=3600, target_mention="u5005"))
+    try:
+        preview = await stack.intake.describe(
+            user_id=OWNER_ID, chat_id=CHAT_A, product_key="moderation",
+            text="заткни u5005 на час", reply=_reply())
+        assert preview.status == STATUS_PREVIEW, (preview.reason, preview.text)
+        # Same term/tier/payable/auth, but the action becomes free by rule.
+        stack.service.catalog = ShopCatalog(settings=MappingSettings(
+            _values(mute_mode="free")))
+        refused = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert refused.status == STATUS_UNAVAILABLE
+        assert refused.reason == "preview_changed"
+        assert "основание бесплатности" in refused.text
+        _assert_no_payment_words(refused.text)
+        assert _orders(stack, OWNER_ID) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_restriction_change_actual_confirm_is_explained(tmp_path):
+    """Actual confirm: a live restriction change is concrete."""
+    port = _ModerationPort()
+    stack = _stack(tmp_path, moderation_port=port)
+    try:
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        assert preview.status == STATUS_PREVIEW, (preview.reason, preview.text)
+        port.remaining_seconds = 3600
+        port.revision = 1
+        refused = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert refused.status == STATUS_UNAVAILABLE
+        assert refused.reason == "preview_changed"
+        assert "ограничение" in refused.text
+        _assert_no_payment_words(refused.text)
+        assert _orders(stack, OWNER_ID) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_conflict_change_actual_confirm_is_explained(tmp_path):
+    """Actual confirm: a conflict holder/bid change is concrete."""
+    port = _ConflictPort(_conflict("order-a", revision=1, bid=100))
+    stack = _stack(tmp_path, claim_port=port)
+    try:
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        if preview.status != STATUS_PREVIEW:
+            pytest.skip(f"conflict preview unavailable: {preview.reason}")
+        port.view = _conflict("order-b", revision=2, bid=200)
+        refused = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert refused.status == STATUS_UNAVAILABLE
+        assert refused.reason == "preview_changed"
+        assert "конфликт" in refused.text
+        _assert_no_payment_words(refused.text)
+        assert _orders(stack, OWNER_ID) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_policy_unavailable_at_confirm_fails_closed(tmp_path, monkeypatch):
+    """F4: no policy read means no blind confirmation under old rules."""
+    stack = _stack(tmp_path)
+    try:
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        assert preview.status == STATUS_PREVIEW
+
+        async def unavailable(chat_id):
+            return None, "chat_facts_unavailable"
+
+        monkeypatch.setattr(
+            stack.intake, "_checked_scoped_vote_policy", unavailable)
+        refused = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert refused.status == STATUS_UNAVAILABLE
+        assert refused.reason == "chat_facts_unavailable"
+        _assert_no_payment_words(refused.text)
+        assert _orders(stack, OWNER_ID) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)

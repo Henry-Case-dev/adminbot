@@ -835,8 +835,30 @@ def _material_change_note(stored_material: Mapping | None,
             not isinstance(current_material, Mapping):
         return ""
     changed: list[str] = []
+
+    def _params_labels(old, new) -> list[str]:
+        if not isinstance(old, Mapping) or not isinstance(new, Mapping):
+            return ["цель и условия"] if old != new else []
+        labels: list[str] = []
+        for key in sorted(set(old) | set(new)):
+            if old.get(key) == new.get(key):
+                continue
+            if key in ("duration_seconds", "indefinite"):
+                labels.append("срок")
+            elif key in ("target_user_id", "message_id", "capability",
+                         "action"):
+                labels.append("цель и условия")
+            else:
+                labels.append("условия")
+        return labels
+
     for key, label in _MATERIAL_LABELS:
-        if stored_material.get(key) != current_material.get(key):
+        if stored_material.get(key) == current_material.get(key):
+            continue
+        if key == "params":
+            changed.extend(_params_labels(stored_material.get("params"),
+                                          current_material.get("params")))
+        else:
             changed.append(label)
     # Any future payload key without a label still must not produce a generic
     # stale: name the commercial conditions as the safe fallback.
@@ -961,6 +983,33 @@ def _restriction_state(offer) -> str:
         return "active" if int(active) > 0 else "none"
     except (TypeError, ValueError):
         return "unknown"
+
+
+def _vote_rules_material(policy) -> dict[str, Any]:
+    """Stable vote-rule material from the *scoped* policy authority.
+
+    Only the poll rule itself (duration/timers/threshold) is hashed here.
+    Target display fields, capability/term (material in their own payload
+    keys), the sealed document's linkage id and any time-derived projected
+    seconds are excluded: a rename or a ticking countdown is not a rule change,
+    and a term edit must not be reported twice.  A real poll-config save still
+    changes this id and invalidates the card.
+    """
+    timers = getattr(policy, "timers", None)
+    timers = dict(timers) if isinstance(timers, Mapping) else {}
+    return {
+        "decision_mode": "poll",
+        "poll_seconds": int(getattr(policy, "poll_seconds", 0) or 0),
+        "timers": json.loads(json.dumps(timers, sort_keys=True, default=str)),
+        "threshold": {"numerator": 1, "denominator": 2,
+                      "comparison": "strictly_greater"},
+    }
+
+
+def _vote_rules_id(rules: Mapping[str, Any]) -> str:
+    raw = json.dumps(dict(rules), sort_keys=True, default=str,
+                     ensure_ascii=False, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
 def _material_payload(*, product: ProductKey, proposal_text: str,
@@ -2730,15 +2779,29 @@ class ShopModerationIntake:
                            for cap, meta in
                            moderation.MODERATION_CAPABILITIES.items()]
                           if product is ProductKey.MODERATION else [])
-        policy_id = str((policy_document or {}).get("policy_id") or "")
+        document_policy_id = str(
+            (policy_document or {}).get("policy_id") or "")
+        # The policy used by the card is the *current* scoped authority, not
+        # the sealed document's display id.  A later policy save must change
+        # this material id so confirm cannot run under the old rules.
+        scoped_policy, scoped_reason = \
+            await self._checked_scoped_vote_policy(int(chat_id))
+        if scoped_policy is None:
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text=_VOTE_REASON_TEXT["chat_facts_unavailable"],
+                reason=(scoped_reason or "chat_facts_unavailable"),
+                retryable=True)
+        vote_rules = _vote_rules_material(scoped_policy)
+        policy_material_id = _vote_rules_id(vote_rules)
         material = _material_payload(
             product=product, proposal_text=proposal_text, params=params,
             duration_seconds=duration_seconds, offer=offer,
-            policy_id=policy_id, indefinite=indefinite)
+            policy_id=policy_material_id, indefinite=indefinite)
         fingerprint = preview_fingerprint(
             product=product, proposal_text=proposal_text, params=params,
             duration_seconds=duration_seconds, offer=offer,
-            policy_id=policy_id, indefinite=indefinite)
+            policy_id=policy_material_id, indefinite=indefinite)
         preview = {
             "action": (moderation.capability_action_text(intent.capability)
                        if intent is not None else "новая личность"),
@@ -2784,16 +2847,29 @@ class ShopModerationIntake:
                              "comparison": "strictly_greater"}),
             "poll_seconds": int(poll_seconds),
             "policy_mode": policy_mode,
-            # Only the opaque hash is public; the full fixation record
+            # Only opaque hashes are public; the full fixation record
             # (profile/rationale/planner output) stays in the durable session
             # intent and the admin inspector, never in the client payload.
             "policy_id": (str(policy_document.get("policy_id") or "")
                           if policy_document is not None else ""),
+            "policy_material_id": policy_material_id,
+            "vote_rules": vote_rules,
             "fields": fields,
             "duration_options": duration_options,
             "action_options": action_options,
             "fingerprint": fingerprint,
         }
+        if (current is not None
+                and current.state == votes.SESSION_PREVIEW):
+            old_preview = dict(current.preview or {})
+            if (old_preview.get("fingerprint")
+                    and isinstance(old_preview.get("material"), Mapping)):
+                # Remember exactly the card the user clicked before an edit,
+                # so a later old callback can name what changed.
+                preview["previous"] = {
+                    "fingerprint": str(old_preview.get("fingerprint")),
+                    "material": dict(old_preview.get("material")),
+                }
         if policy_document is None or effective_quorum > 0:
             # Quorum/electorate fields are a legacy frozen-row contract; new
             # deterministic votes must not leak them into client payloads.
@@ -3918,11 +3994,19 @@ class ShopModerationIntake:
                         facts.reason, "Не удалось подтвердить участника."),
                     missing=(facts.reason,))
         preview_source = fresh.preview or {}
+        # Current vote rules from the same scoped authority the preview used.
+        # The stored preview id is only a fallback for a legacy session with
+        # no frozen vote policy; a normal preview always has one.
+        current_policy_id = str(
+            (preview_source.get("material") or {}).get("policy_id") or "")
+        if (isinstance(frozen_intent, Mapping) and frozen_intent
+                and scoped_policy is not None):
+            current_rules = _vote_rules_material(scoped_policy)
+            current_policy_id = _vote_rules_id(current_rules)
         current_material = _material_payload(
             product=product, proposal_text=session.proposal_text,
             params=params, duration_seconds=duration,
-            offer=offer,
-            policy_id=str(preview_source.get("policy_id") or ""),
+            offer=offer, policy_id=current_policy_id,
             indefinite=indefinite)
         change_note = _material_change_note(
             preview_source.get("material"), current_material)
@@ -3965,12 +4049,24 @@ class ShopModerationIntake:
         current_fp = preview_fingerprint(
             product=product, proposal_text=session.proposal_text,
             params=params, duration_seconds=duration, offer=offer,
-            policy_id=str(preview_source.get("policy_id") or ""),
+            policy_id=current_policy_id,
             indefinite=indefinite)
         if (not submitted_fp or not stored_fp
                 or submitted_fp != stored_fp
                 or submitted_fp != current_fp):
-            if submitted_fp and stored_fp and submitted_fp != stored_fp:
+            previous = preview_source.get("previous")
+            previous = previous if isinstance(previous, Mapping) else {}
+            previous_fp = str(previous.get("fingerprint") or "")
+            if submitted_fp and previous_fp \
+                    and submitted_fp == previous_fp:
+                # The clicked card is the exact card an edit replaced: diff
+                # that card's material against the current one.
+                previous_note = _material_change_note(
+                    previous.get("material"), current_material)
+                text = _stale_text(free_now) + (
+                    f" Изменилось: {previous_note}." if previous_note else "")
+            elif submitted_fp and stored_fp \
+                    and submitted_fp != stored_fp:
                 text = ("Условия изменились — карточка обновлена. Проверьте "
                         "новые условия и подтвердите ещё раз" +
                         ("" if free_now else " — звёзды не списаны."))
