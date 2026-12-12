@@ -34958,8 +34958,13 @@
             : ((e && e.detail) ? String(e.detail)
               : 'Не удалось подтвердить. Звёзды не списаны.');
         } finally {
-          if (shopOfferEpochIsCurrent(this, epoch)) this.shopIntakeBusy = false;
-          if (purchased) this.shopCloseCheckout();
+          // The orders refresh above is a second await.  A new card opened
+          // during it owns a newer offer generation; the committed order is
+          // untouched, but this completion must not reset that new card.
+          if (shopOfferEpochIsCurrent(this, epoch)) {
+            this.shopIntakeBusy = false;
+            if (purchased) this.shopCloseCheckout();
+          }
         }
       },
       shopCancelIntake: async function () {

@@ -52,7 +52,9 @@ global.history = { replaceState() {} };
 global.Chart = function () {};
 global.fetch = async function () { throw new Error('no fetch in test'); };
 
-require(path.join(__dirname, '..', '..', 'web', 'app.js'));
+const APP_JS = process.env.SHOP_APP_JS
+  || path.join(__dirname, '..', '..', 'web', 'app.js');
+require(APP_JS);
 assert(captured, 'Vue.createApp не был вызван');
 const methods = captured.methods;
 
@@ -117,6 +119,8 @@ function ctx(product, intake) {
     shopCheckoutFooterNote: methods.shopCheckoutFooterNote,
     shopSelectTier: methods.shopSelectTier,
     shopSelectOfferTier: methods.shopSelectOfferTier,
+    shopOpenProduct: methods.shopOpenProduct,
+    shopCloseCheckout: methods.shopCloseCheckout,
     shopOfferNewGeneration: methods.shopOfferNewGeneration,
     shopOfferIsCurrent: methods.shopOfferIsCurrent,
     shopStartIntake: methods.shopStartIntake,
@@ -125,7 +129,6 @@ function ctx(product, intake) {
     shopIntakeConfirmBody: methods.shopIntakeConfirmBody,
     shopResetCheckoutOffer: methods.shopResetCheckoutOffer,
     shopSetNotice: function () {},
-    shopCloseCheckout: function () {},
     loadShopOrders: function () {},
     loadShop: function () {},
     memeCardVisible: function () { return false; },
@@ -341,6 +344,50 @@ function options(c) {
     assert.strictEqual(c.shopIntake, null,
       'поздний A-confirm после A→B→A не восстанавливает карточку');
     assert.strictEqual(c.shopCheckoutProduct, null);
+  }
+
+  // ── F2. F5 second await: a new card opened while orders refresh must not
+  //        be reset by the previous confirm completion; the committed order
+  //        context stays.
+  {
+    const product = snapshot();
+    const c = ctx(product, preview());
+    let ordersStarted;
+    let releaseOrders;
+    const started = new Promise(function (resolve) { ordersStarted = resolve; });
+    const ordersDone = new Promise(function (resolve) { releaseOrders = resolve; });
+    c.loadShopOrders = function () {
+      ordersStarted();
+      return ordersDone;
+    };
+    c.api = function (url) {
+      if (url === '/api/shop/confirm') {
+        return Promise.resolve({
+          status: 'purchased', message: 'Заказ создан.', order_id: 'o1',
+          invoice_sent: true,
+        });
+      }
+      return Promise.reject(new Error('unexpected ' + url));
+    };
+    const pending = methods.shopConfirmIntake.call(c);
+    await started;                         // confirm applied, orders await
+    const nextProduct = {
+      key: 'personality', title: 'Личность', pricing_mode: 'fixed',
+      price_xtr: 20, tiers: [],
+    };
+    methods.shopOpenProduct.call(c, nextProduct);
+    const nextEpoch = c.shopOfferEpoch;
+    releaseOrders();
+    await pending;
+    assert.ok(c.shopCheckoutProduct,
+      'новый оффер во время второго await не сбрасывается старым confirm');
+    assert.strictEqual(c.shopCheckoutProduct.key, 'personality',
+      'новый оффер остаётся тем же товаром');
+    assert.strictEqual(c.shopOfferEpoch, nextEpoch,
+      'новое поколение оффера сохраняется');
+    assert.strictEqual(c.shopMode, 'store',
+      'подтверждённый заказ не откатывается');
+    assert.strictEqual(c.shopIntakeBusy, false);
   }
 
   // ── G. After invalidation a fresh describe/selection still works ───────

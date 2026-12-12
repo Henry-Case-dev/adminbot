@@ -2260,6 +2260,14 @@ class ShopModerationIntake:
                 else:
                     indefinite = False
                     duration_seconds = canonical_seconds
+                # The typed intent and its flat/nested params are one durable
+                # representation.  Rebuild params from the canonical intent so
+                # the session cannot persist an old duration next to the live
+                # tier term; preview/confirm/execution all read the same one.
+                params = self._target_params(
+                    product_key=product.value, session_id=session_id,
+                    intent=intent, proposal_text=proposal_text,
+                    chat_id=int(chat_id))
         policy = await self._policy(int(chat_id))
         price_text = _price_text(offer)
         owner_free = _owner_free(offer)
@@ -3038,6 +3046,20 @@ class ShopModerationIntake:
                     # correction; keep the established or clarified addressee.
                     target_mention = ""
                     target_username = ""
+            if (reply_is_bot and reply is not None
+                    and reply.message_id is None
+                    and not target_mention and not target_username):
+                # A bare reply carrying the bot's own identity is an explicit
+                # target choice, not the bot's question card.  Refuse through
+                # the same canonical own-bot boundary and cancel the draft; a
+                # human named by the edit text still wins, and a message-id
+                # reply stays the question card ("ask, don't cancel").
+                return await self._refuse_own_bot(
+                    session_id=session_id, user_id=user_id, chat_id=chat_id,
+                    product=product, proposal_text=session.proposal_text,
+                    question=_REASON_TEXT["target_own_bot"],
+                    expected_state=session.state,
+                    expected_revision=session.revision)
             # A reply to the bot's own question card is not an identity
             # source: no named participant means "ask, don't cancel".  An
             # explicit own identity (username/name/id) is still refused by the

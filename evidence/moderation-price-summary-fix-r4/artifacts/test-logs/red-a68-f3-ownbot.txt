@@ -1,0 +1,111 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+______ test_web_duration_canonical_duration_is_durable_one_representation ______
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-936/test_web_duration_canonical_du0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d392031b890>
+
+    def test_web_duration_canonical_duration_is_durable_one_representation(
+            tmp_path, monkeypatch):
+        """F3 durability: when the same stable tier id changes its live duration,
+        the preview, flat session intent and nested params must all carry the live
+        term — never the old shown/client duration next to the new one."""
+        # The shown card still says d1 = 1 day (50).  The live catalog changes the
+        # SAME id d1 to 3 days (120) before the formal button click.
+        client, stack = _web(
+            tmp_path, monkeypatch,
+            tiers=[{"tier_id": "d1", "duration_seconds": 86400,
+                    "price_xtr": 50, "name": "1 день"},
+                   {"tier_id": "d2", "duration_seconds": 172800,
+                    "price_xtr": 90, "name": "2 дня"}])
+        try:
+            from tests.test_shop_moderation_intake import _catalog
+            first = _preview(client)
+            assert first["preview"]["tier_id"] == "d1"
+            stack.service.catalog = _catalog(tiers=[
+                {"tier_id": "d1", "duration_seconds": 259200,
+                 "price_xtr": 120, "name": "3 дня"},
+                {"tier_id": "d2", "duration_seconds": 172800,
+                 "price_xtr": 90, "name": "2 дня"},
+            ])
+            selected = _select(client, first, tier_id="d1", seconds=86400)
+            body = selected.json()
+            assert body["status"] == STATUS_PREVIEW, body
+            assert body["preview"]["duration_seconds"] == 259200
+            assert body["preview"]["price_xtr"] == 120
+            session = stack.vote_store.session(first["session_id"])
+            intent = session.intent
+            assert intent["duration_seconds"] == 259200
+            assert intent["tier_id"] == "d1"
+            # The nested params are the durable quote/execution representation;
+            # they must not keep the contradictory old 86400.
+>           assert int(intent["params"]["duration_seconds"]) == 259200
+E           assert 86400 == 259200
+E            +  where 86400 = int(86400)
+
+tests/test_shop_duration_selection_01.py:188: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.prompt_text:prompt_text.py:207 [prompt_text] scope degraded — fail-closed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-PRICING-01-bc1824de100d-03546c9b/services/prompt_text.py", line 204, in build_scope
+    resources = await prompt_access.chat_resources(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-PRICING-01-bc1824de100d-03546c9b/web/api/prompt_access.py", line 97, in chat_resources
+    db_overrides = await access_srv.db_override_map(cache.pg)
+                                                    ^^^^^^^^
+AttributeError: '_Cache' object has no attribute 'pg'
+WARNING  services.prompt_text:prompt_text.py:207 [prompt_text] scope degraded — fail-closed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-PRICING-01-bc1824de100d-03546c9b/services/prompt_text.py", line 204, in build_scope
+    resources = await prompt_access.chat_resources(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-PRICING-01-bc1824de100d-03546c9b/web/api/prompt_access.py", line 97, in chat_resources
+    db_overrides = await access_srv.db_override_map(cache.pg)
+                                                    ^^^^^^^^
+AttributeError: '_Cache' object has no attribute 'pg'
+__________ test_changing_human_target_to_bot_is_refused_not_restored ___________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-936/test_changing_human_target_to_0')
+
+    @pytest.mark.asyncio
+    async def test_changing_human_target_to_bot_is_refused_not_restored(tmp_path):
+        stack = _stack(tmp_path)
+        try:
+            preview = await stack.intake.describe(
+                user_id=BUYER, chat_id=CHAT, product_key="moderation",
+                text="замуть Лёху на час", reply=_reply())
+            assert preview.status == STATUS_PREVIEW
+            assert preview.preview["intent"]["target_user_id"] == TARGET
+            bot_reply = mi.ReplyTarget(
+                user_id=mi._bot_identity(stack.bot)[1],
+                username="permsoc_bot", name="Бот", is_bot=True)
+            edit = await stack.intake.edit_field(
+                user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+                field="target", reply=bot_reply)
+>           assert edit.status == STATUS_UNAVAILABLE, edit
+E           AssertionError: IntakeOutcome(status='clarification', session_id='62bd2a0161eb455fb3038c963f4ddd52', text='Какой у него ник в чате? На...invoice_sent=False, free_authorized=False, revision=0, reason='', retryable=False, progress_key='', written_revision=2)
+E           assert 'clarification' == 'unavailable'
+E             
+E             - unavailable
+E             + clarification
+
+tests/test_own_bot_identity_and_natural_offer.py:221: AssertionError
+=============================== warnings summary ===============================
+../../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_shop_duration_selection_01.py::test_web_duration_canonical_duration_is_durable_one_representation
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_shop_duration_selection_01.py::test_web_duration_canonical_duration_is_durable_one_representation
+FAILED tests/test_own_bot_identity_and_natural_offer.py::test_changing_human_target_to_bot_is_refused_not_restored
+2 failed, 2 warnings in 4.42s
+exit=1

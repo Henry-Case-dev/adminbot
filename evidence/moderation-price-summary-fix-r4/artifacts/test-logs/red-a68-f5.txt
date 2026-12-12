@@ -1,0 +1,10 @@
+AssertionError [ERR_ASSERTION]: новый оффер во время второго await не сбрасывается старым confirm
+    at /scratch/worktrees/b09e23f3a1543f6e/MODERATION-PRICING-01-bc1824de100d-03546c9b/tests/js/shop_duration_selection_test.js:382:12 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: null,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+exit=1

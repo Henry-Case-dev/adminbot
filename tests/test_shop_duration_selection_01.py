@@ -151,6 +151,45 @@ def test_web_duration_selects_own_server_tier_and_requires_fresh_confirm(web):
     assert stack.bot.invoices[0]["prices"][0].amount == 90
 
 
+def test_web_duration_canonical_duration_is_durable_one_representation(
+        tmp_path, monkeypatch):
+    """F3 durability: when the same stable tier id changes its live duration,
+    the preview, flat session intent and nested params must all carry the live
+    term — never the old shown/client duration next to the new one."""
+    # The shown card still says d1 = 1 day (50).  The live catalog changes the
+    # SAME id d1 to 3 days (120) before the formal button click.
+    client, stack = _web(
+        tmp_path, monkeypatch,
+        tiers=[{"tier_id": "d1", "duration_seconds": 86400,
+                "price_xtr": 50, "name": "1 день"},
+               {"tier_id": "d2", "duration_seconds": 172800,
+                "price_xtr": 90, "name": "2 дня"}])
+    try:
+        from tests.test_shop_moderation_intake import _catalog
+        first = _preview(client)
+        assert first["preview"]["tier_id"] == "d1"
+        stack.service.catalog = _catalog(tiers=[
+            {"tier_id": "d1", "duration_seconds": 259200,
+             "price_xtr": 120, "name": "3 дня"},
+            {"tier_id": "d2", "duration_seconds": 172800,
+             "price_xtr": 90, "name": "2 дня"},
+        ])
+        selected = _select(client, first, tier_id="d1", seconds=86400)
+        body = selected.json()
+        assert body["status"] == STATUS_PREVIEW, body
+        assert body["preview"]["duration_seconds"] == 259200
+        assert body["preview"]["price_xtr"] == 120
+        session = stack.vote_store.session(first["session_id"])
+        intent = session.intent
+        assert intent["duration_seconds"] == 259200
+        assert intent["tier_id"] == "d1"
+        # The nested params are the durable quote/execution representation;
+        # they must not keep the contradictory old 86400.
+        assert int(intent["params"]["duration_seconds"]) == 259200
+    finally:
+        _close_web(client)
+
+
 def test_web_duration_contradictory_client_duration_uses_server_tier(web):
     stack = web.stack
     first = _preview(web)
