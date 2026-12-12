@@ -43,6 +43,8 @@ from aiogram.types import (
     User,
 )
 
+from handlers.direct_chat import direct_chat_router
+from handlers.shop_panel import shop_panel_router
 from handlers.shop_votes import setup_shop_votes, shop_votes_router
 from services import action_grants
 from services import shop_votes as votes
@@ -102,6 +104,15 @@ def _dispatcher() -> Dispatcher:
     global _DISPATCHER
     if _DISPATCHER is None:
         _DISPATCHER = Dispatcher()
+        # Product registration order for the natural-language entry point:
+        # Direct Chat (L1) runs before the shop moderation transport router.
+        # The latter only consumes shop callbacks/polls or an explicit answer
+        # to its own prompt; ordinary text propagates as UNHANDLED.
+        _DISPATCHER.include_router(direct_chat_router)
+        # Native shop panel owns the checkout card callbacks (`sp:`), including
+        # the real preview cancellation. It only consumes its own callbacks
+        # or an explicit answer to an open panel question.
+        _DISPATCHER.include_router(shop_panel_router)
         _DISPATCHER.include_router(shop_votes_router)
     return _DISPATCHER
 

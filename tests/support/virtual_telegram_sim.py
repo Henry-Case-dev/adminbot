@@ -19,12 +19,14 @@ from datetime import datetime, timezone
 from typing import Any, Mapping, Sequence
 
 from aiogram.types import (
+    Chat,
     ChatMemberAdministrator,
     ChatMemberBanned,
     ChatMemberLeft,
     ChatMemberMember,
     ChatMemberOwner,
     ChatMemberRestricted,
+    ChatPermissions,
     Poll,
     PollAnswer,
     PollOption,
@@ -468,6 +470,36 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
         self._emit("message_unpinned", chat_id=chat_id,
                    message_id=message_id)
         return True
+
+    async def _virtual_GetChat(self, bot, method):
+        """Chat with the default send permissions Telegram really returns.
+
+        A normal supergroup has default ``ChatPermissions``; the production
+        moderation classifier reads them as the baseline for an ordinary
+        member (``ChatMemberMember`` carries no per-member send flags).
+        Returning a bare ``Chat`` would make the product honestly refuse with
+        ``permissions_unverified`` — a modelling gap, not a product decision.
+        """
+        return Chat(
+            id=int(method.chat_id), type=self.chat_type, title="Тестовая",
+            permissions=ChatPermissions(
+                can_send_messages=True,
+                can_send_audios=True,
+                can_send_documents=True,
+                can_send_photos=True,
+                can_send_videos=True,
+                can_send_video_notes=True,
+                can_send_voice_notes=True,
+                can_send_polls=True,
+                can_send_other_messages=True,
+                can_add_web_page_previews=True,
+                can_react_to_messages=True,
+                can_change_info=False,
+                can_invite_users=True,
+                can_pin_messages=False,
+                can_manage_topics=False,
+            ),
+        )
 
     async def _virtual_GetChatAdministrators(self, bot, method):
         members = []
