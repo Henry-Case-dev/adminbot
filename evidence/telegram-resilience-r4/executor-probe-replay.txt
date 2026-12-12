@@ -1,0 +1,41 @@
+# Independent executor probes replayed against corrected candidate 17a2d61c
+# Its artifact was read-only; no files modified.
+
+## R2 driver
+=== scenario_storage_failure
+=== scenario_completed_eviction
+=== scenario_pending_eviction
+EXC BrowserUnknownEffect the previous send outcome is unknown or ambiguous; the message was not resent. Verify the chat and retry with a new request id only after confirming the message is absent
+=== scenario_payload_mismatch
+EXC ProtocolError request_id was reused with a different payload
+=== scenario_reply_target_reconcile
+EXC BrowserUnknownEffect the previous send outcome is unknown or ambiguous; the message was not resent. Verify the chat and retry with a new request id only after confirming the message is absent
+=== scenario_concurrency
+=== scenario_crash_restart
+PASS R2.1-storage-failure-before-effect
+PASS R2.1-completed-eviction
+PASS R2.2-completed-different-text
+PASS R2.2-completed-different-reply-target
+PASS R2.2-completed-different-media
+PASS R2.4-concurrency
+PASS R2.4-crash-restart-text
+PASS R2.4-crash-restart-click
+PASS R2.4-crash-restart-vote
+PASS R2.4-crash-restart-scenario
+
+## R3
+dedup_two_canonical_tabs {"canonical_url": "https://web.telegram.org/a/#-1005778012842", "second_url_closed": true, "result": [1, 1], "reported_tab_count": 1, "reported_conflict": false}
+active_tab_closed_survivor_exists {"reported_tab_count": 1, "reported_conflict": false, "bound_page_is_survivor": true, "bound_page_closed": false, "adapter_page_is_survivor": true, "adapter_page_closed": false, "adapter_snapshot_after_rebind": {"ok": true, "tab_conflict": false, "has_composer": true, "url": "https://web.telegram.org/a/", "chat_title": "Тестовая"}, "surviving_page_snapshot": {"ok": true, "tab_conflict": false, "ha
+attach_live_inventory {"one": [1, false], "two": [2, true], "after_close": [1, false], "extra_still_open": false}
+conflict_marker_protocol {"many_logins_tab_conflict": true, "many_logins_has_composer": false, "inactive_tab_conflict": true}
+
+## R4
+RED  R4-normal-fixed-port-devtools-marker
+PASS R4-control-auto-port-devtools-marker
+PASS R4-foreign-port-never-gets-tab-commands
+RED  R4-owned-version-check-is-allowed
+PASS R4-normal-viewer-startup-without-marker
+PASS R4-profile-in-use-keeps-live-runtime-files
+PASS R4-profile-in-use-real-owner
+PASS R4-launch-failure-state-cleanup
+PASS R4-startup-failure-cleans-own-child

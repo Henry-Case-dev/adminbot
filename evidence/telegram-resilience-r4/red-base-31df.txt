@@ -1,0 +1,12 @@
+# RED on base commit 31df639 (pre-correction)
+## probe_r4_1_corrupt.py
+store_available_attr MISSING completed None
+RED effects 1 file_now {"version":2,"requests":{"r1":
+## probe_r4_2_album.py
+RED first_ok True second_ok True second_result {'items': [{'message_id': 1}, {'message_id': 2}]} second_calls 0
+## probe_r4_3_record.py
+RED parsed_replyTo 42 record_raw {'out': True, 'buttons': 0}
+## probe_r4_4_ensure.py
+RED ensure_session {'close': 1, 'open': 1} refresh_calls 0 runner_page_is_adapter False
+## probe_r4_5_stale_marker.py
+RED stale marker accepted foreign endpoint as owned port 45678
