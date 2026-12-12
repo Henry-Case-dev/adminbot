@@ -154,6 +154,25 @@ def _task_plan_present(target: MappingABC) -> bool:
         and bool(target.get("steps"))
 
 
+def _task_plan_indefinite_conflict(plan) -> bool:
+    """True when an explicit indefinite plan also carries a finite bound.
+
+    This is a small commercial-boundary consistency check, not a second plan
+    validator: the owning planner schema rejects the same contradiction before
+    checkout. It ensures a caller that supplies a precompiled typed fixture
+    cannot create a quote/invoice for a self-contradictory term; the effect
+    keeps the same defense in depth.
+    """
+    if not isinstance(plan, MappingABC) or not bool(plan.get("indefinite")):
+        return False
+    trigger = plan.get("trigger")
+    limits = plan.get("limits")
+    return bool(
+        plan.get("expires_at")
+        or (isinstance(trigger, MappingABC) and trigger.get("until"))
+        or (isinstance(limits, MappingABC) and limits.get("max_runs")))
+
+
 def _quote_material(quote) -> str:
     """Canonical material of a frozen quote (no ids/timestamps/prices cache).
 
@@ -553,15 +572,47 @@ class ShopPaymentService:
             raise PaymentConfigError("offer context provider returned no data")
         return value
 
+    def _reverse_adjusted_for_order(self, order: Order | None,
+                                    context: OfferContext, *,
+                                    catalog: ShopCatalog,
+                                    now: datetime | None = None
+                                    ) -> OfferContext:
+        """Apply the claims-owner reverse agreement for a frozen reverse quote.
+
+        The provider context is ordinary (the live protected conflict); a
+        reverse quote must carry the frozen reverse ``ConflictView`` at every
+        consumer boundary (preview/confirm/invoice/pre-checkout/payment). This
+        is the same helper the checkout and intake offer boundaries use; it
+        never invents a second price or bypasses a protected claim.
+        """
+        if order is None:
+            return context
+        quote = order.quote
+        if quote is None:
+            return context
+        terms = quote.terms if isinstance(quote.terms, Mapping) else {}
+        replace = terms.get("replace")
+        if not (isinstance(replace, MappingABC)
+                and str(replace.get("kind") or "") == "moderation_reverse"):
+            return context
+        target = terms.get("params") or terms.get("target")
+        return self.reverse_adjusted_context(
+            context, product_key=quote.product_key,
+            user_id=order.buyer_user_id, target=target,
+            catalog=catalog, now=now)
+
     def _validate_offer_context(self, order: Order,
                                 context: OfferContext,
-                                catalog: ShopCatalog | None = None) -> None:
+                                catalog: ShopCatalog | None = None,
+                                now: datetime | None = None) -> None:
         quote = order.quote
         if quote is None:
             raise PaymentStateError(order.order_id, "quote_required")
         active = catalog or self.catalog
-        active.assert_quote_scope(quote, context)
         terms = quote.terms if isinstance(quote.terms, Mapping) else {}
+        context = self._reverse_adjusted_for_order(
+            order, context, catalog=active, now=now)
+        active.assert_quote_scope(quote, context)
         offer = active.evaluate(
             quote.product_key, context,
             duration_seconds=quote.duration_seconds,
@@ -569,11 +620,12 @@ class ShopPaymentService:
             # duration 0, so duration alone cannot select its tariff.
             tier_id=(terms.get("tier_id")
                      if isinstance(terms.get("tier_id"), str) else None),
-            directives=quote.directives)
+            directives=quote.directives,
+            indefinite=bool(quote.indefinite))
         if not offer.can_execute:
             raise shop_catalog.OfferUnavailable(
                 quote.product_key.value, offer.reasons)
-        self._assert_order_claims(order, catalog=catalog)
+        self._assert_order_claims(order, catalog=catalog, now=now)
 
     def _assert_order_claims(self, order: Order,
                              now: datetime | None = None,
@@ -583,6 +635,11 @@ class ShopPaymentService:
         Read-only; the auction lane executes a swap inside the payment
         transaction.  Here a stale/conflicting bid must fail before an
         invoice or activation, never be silently repriced.
+
+        When the catalog is supplied, the current canonical commercial policy
+        is also re-asserted for a reverse quote: a base-price/auction-factor
+        change after the shown consent is a material change (owner §10/§19)
+        and must not apply the frozen stale price.
         """
         try:
             shop_claims.assert_order_claims(
@@ -592,6 +649,61 @@ class ShopPaymentService:
             logger.info("[shop] order claim check refused | order=%s",
                         getattr(order, "order_id", "-"))
             raise
+        if catalog is not None:
+            self._assert_reverse_material_current(order, catalog)
+
+    def _assert_reverse_material_current(self, order: Order,
+                                         catalog: ShopCatalog) -> None:
+        """Recompute the current reverse price from live commercial policy.
+
+        The reverse agreement freezes its base tariff and auction factor so
+        the payment/effect path re-asserts the exact same set. A later change
+        of either material input is still a new commercial condition: the
+        confirmed money must be retained for a canonical refund instead of
+        crediting the stale price (owner §10 material consent, §19 atomic
+        replacement). The comparison uses the same pure price formula as the
+        quote/payment agreement; when the current policy cannot be resolved
+        this guard does not fabricate a refusal.
+        """
+        quote = order.quote
+        if quote is None:
+            return
+        terms = quote.terms if isinstance(quote.terms, Mapping) else {}
+        replace = terms.get("replace")
+        if not (isinstance(replace, MappingABC)
+                and str(replace.get("kind") or "") == "moderation_reverse"):
+            return
+        try:
+            frozen_sum = int(replace.get("sum_bid_xtr"))
+            frozen_quoted = int(replace.get("quoted_price_xtr"))
+        except (TypeError, ValueError):
+            return
+        if frozen_sum < 0 or frozen_quoted < 0:
+            return
+        capability = str(replace.get("capability") or "")
+        if not capability:
+            return
+        from services import shop_auction
+        try:
+            effective = catalog.effective(
+                ProductKey.MODERATION, action_key=capability)
+        except Exception:      # noqa: BLE001 — unknown policy: no refusal
+            logger.info("[shop] reverse current policy unavailable | order=%s",
+                        getattr(order, "order_id", "-"), exc_info=True)
+            return
+        current = shop_auction.required_price(
+            tier_price_xtr=effective.price_xtr,
+            active_bid_xtr=frozen_sum,
+            factor_millis=shop_auction.factor_millis_for(catalog),
+            holder_is_buyer=bool(replace.get("holder_is_buyer")),
+            admin=bool(replace.get("admin")))
+        if (int(current) != int(frozen_quoted)
+                or int(frozen_quoted) != int(quote.actual_price_xtr)):
+            logger.info("[shop] reverse material policy changed | order=%s | "
+                        "frozen=%s current=%s", order.order_id,
+                        frozen_quoted, current)
+            raise shop_claims.ReplaceStale(
+                shop_claims.REASON_BID_PRICE_STALE)
 
     # --- SHOP-AUCTION-01: claim arbiter inside the payment transaction ---
     @staticmethod
@@ -887,6 +999,21 @@ class ShopPaymentService:
                     product_key.value
                     if hasattr(product_key, "value") else str(product_key),
                     shop_claims.REASON_BID_PRICE_STALE)
+            expected_agreement = getattr(expected_conflict, "agreement", None)
+            if isinstance(expected_agreement, MappingABC):
+                fresh_agreement = getattr(fresh, "agreement", None)
+                if not isinstance(fresh_agreement, MappingABC):
+                    raise shop_catalog.OfferChanged(
+                        product_key.value
+                        if hasattr(product_key, "value") else str(product_key),
+                        shop_claims.REASON_LIVE_CLAIM_MISSING)
+                ok, reason = shop_claims.reverse_agreement_matches(
+                    expected_agreement, fresh_agreement)
+                if not ok:
+                    raise shop_catalog.OfferChanged(
+                        product_key.value
+                        if hasattr(product_key, "value") else str(product_key),
+                        reason)
         if expected_price_xtr is not None:
             current = int(offer.price_xtr or 0)
             if current != int(expected_price_xtr):
@@ -917,6 +1044,84 @@ class ShopPaymentService:
         if value is None:
             raise PaymentConfigError("offer context provider returned no data")
         return value
+
+    def reverse_adjusted_context(
+            self, context: OfferContext, *, product_key,
+            user_id: int, target=None, catalog=None,
+            now: datetime | None = None) -> OfferContext:
+        """Apply the claims-owner reverse agreement view (owner §5).
+
+        Consumer boundary only: the frozen API builds the agreement and the
+        reverse ``ConflictView``; this method never invents a second policy or
+        bypasses a protected claim. It applies only when every live claim on
+        the target is an eligible held shop contribution for the lifted
+        capability; a pending/rejected vote or another live restriction keeps
+        the ordinary blocked conflict.
+        """
+        if catalog is None:
+            return context
+        try:
+            spec = catalog.get_spec(product_key)
+        except Exception:      # noqa: BLE001 — unknown product = no reverse
+            return context
+        if getattr(spec, "key", None) is not ProductKey.MODERATION:
+            return context
+        if not isinstance(target, MappingABC):
+            return context
+        capability = shop_catalog.moderation_action_key(target)
+        lifted = shop_claims.reverse_moderation_capability(capability)
+        if not lifted:
+            return context
+        try:
+            target_user_id = int(target.get("target_user_id"))
+        except (TypeError, ValueError):
+            return context
+        chat_id = context.chat_id
+        if chat_id is None:
+            return context
+        store = self.orders.store
+        reader = getattr(store, "live_claims", None)
+        if not callable(reader):
+            return context
+        moment = int(self._now(now).timestamp())
+        try:
+            key = shop_claims.moderation_key(chat_id, target_user_id)
+            live = tuple(reader((key,), now=moment))
+        except Exception:      # noqa: BLE001 — unknown live state = ordinary
+            return context
+
+        def eligible(claim) -> bool:
+            return (
+                claim.state is shop_claims.ClaimState.HELD
+                and claim.mode is shop_claims.ClaimMode.SHARED
+                and claim.value.get("kind") == "moderation_contribution"
+                and claim.value.get("capability") == lifted)
+
+        if not any(eligible(claim) for claim in live):
+            return context
+        if any(not eligible(claim) for claim in live):
+            # Pending/rejected vote or another live restriction: keep the
+            # ordinary protected conflict. The reverse must not lift it.
+            return context
+        try:
+            effective = catalog.effective(ProductKey.MODERATION,
+                                          action_key=capability)
+            from services import shop_auction
+            factor = shop_auction.factor_millis_for(catalog)
+            admin = bool(context.viewer and context.viewer.has_global_bypass)
+            agreement = shop_claims.moderation_reverse_terms(
+                live, chat_id=chat_id, target_user_id=target_user_id,
+                capability=capability, requester_user_id=int(user_id),
+                base_price_xtr=effective.price_xtr,
+                factor_millis=factor, admin=admin, now=moment)
+            view = shop_claims.reverse_conflict_view(
+                (), live, reverse_terms=agreement, now=moment)
+        except shop_claims.ShopClaimError:
+            return context
+        except Exception:      # noqa: BLE001 — no agreement = ordinary conflict
+            logger.info("[shop] reverse agreement unavailable", exc_info=True)
+            return context
+        return replace(context, conflict=view)
 
     async def list_offers(self, *, user_id: int, chat_id: int | None,
                           now: datetime | None = None) -> list[ShopProductOffer]:
@@ -1010,12 +1215,38 @@ class ShopPaymentService:
         target = await self._task_target(
             spec.key, target=target, chat_id=chat_id, user_id=user_id,
             duration_seconds=duration_seconds, precompiled=task_plan)
+        # The open-ended term is an explicit typed plan marker only. A missing
+        # or zero ``duration_seconds`` never means indefinite (ordinary one-off
+        # tasks use 0), and the source text is never inspected here.
+        plan_for_term = (task_plan if isinstance(task_plan, MappingABC)
+                         else (target.get("plan")
+                               if isinstance(target, MappingABC) else None))
+        # The open-ended term marker can arrive from more than one
+        # authoritative source: an explicit caller flag (the staged moderation
+        # intake), the typed task plan (the calendar panel), or the typed
+        # target params. Honour all of them; otherwise an explicit indefinite
+        # ban reaches the pricing boundary as a finite tariff and the frozen
+        # confirm price no longer matches.
+        plan_indefinite = bool(
+            isinstance(plan_for_term, MappingABC)
+            and plan_for_term.get("indefinite"))
+        target_indefinite = bool(
+            isinstance(target, MappingABC) and target.get("indefinite"))
+        indefinite = bool(indefinite or plan_indefinite or target_indefinite)
+        if indefinite and _task_plan_indefinite_conflict(plan_for_term):
+            # Contradictory explicit term: refuse before draft/quote/invoice.
+            raise shop_catalog.OfferUnavailable(
+                spec.key.value,
+                (shop_catalog.UnavailableReason.INVALID_DURATION,))
         moment = self._now(now)
         catalog = await self.catalog_for(chat_id)
         context = await self._context_for_product(
             spec.key, user_id=user_id, chat_id=chat_id,
             duration_seconds=duration_seconds, target=target,
             exclude_order_id=order_id)
+        context = self.reverse_adjusted_context(
+            context, product_key=spec.key, user_id=user_id,
+            target=target, catalog=catalog, now=now)
         if vote_policy is not None:
             # The intake froze this record before the card was confirmed; the
             # quote carries it so the executor/lifecycle cannot re-plan.
@@ -1292,6 +1523,12 @@ class ShopPaymentService:
                             if order.quote is not None else None)
             if commerce_chat is None and order is not None:
                 commerce_chat = order.chat_id or order.origin_chat_id
+            catalog = await self.catalog_for(commerce_chat)
+            # The reverse quote's provider context is the ordinary protected
+            # conflict; the validator must see the frozen reverse agreement
+            # exactly like start_purchase/create_invoice (owner §5/§19).
+            context = self._reverse_adjusted_for_order(
+                order, context, catalog=catalog, now=now)
             from services.stars_payments import PreCheckoutRequest
             request = PreCheckoutRequest(
                 pre_checkout_query_id=query_id, payer_user_id=int(payer_user_id),
@@ -1299,9 +1536,9 @@ class ShopPaymentService:
                 invoice_payload=invoice_payload)
             validate_pre_checkout(
                 request, order=order,
-                catalog=await self.catalog_for(commerce_chat),
+                catalog=catalog,
                 secret=secret, context=context, now=self._now(now))
-            self._assert_order_claims(order)
+            self._assert_order_claims(order, now=now, catalog=catalog)
         except PaymentConfigError as exc:
             await self._answer_pre_checkout(query_id, False,
                                             "Оплата временно недоступна")

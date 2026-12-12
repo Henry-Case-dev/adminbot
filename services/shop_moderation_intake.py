@@ -93,6 +93,10 @@ STATUS_EXPIRED = "expired"
 STATUS_PURCHASED = "purchased"
 STATUS_CANCELLED = "cancelled"
 
+#: Model/transport failures during a re-parse are not semantic corrections:
+#: they must not merge this turn's fresh params into an existing open order.
+_TECHNICAL_INTENT_FAILURES = frozenset({"llm_unavailable", "parse_invalid"})
+
 _REASON_TEXT: dict[str, str] = {
     "target_required": (
         "Какой у него ник в чате? Напиши @username, имя или ID — или ответь "
@@ -889,6 +893,14 @@ def preview_fingerprint(*, product: ProductKey, proposal_text: str,
             "revision": int(getattr(conflict, "revision", 0) or 0),
             "holder": str(getattr(conflict, "holder_order_id", "") or ""),
             "bid": int(getattr(conflict, "current_bid_xtr", 0) or 0),
+            # C3 reverse (owner §5): the full frozen agreement (all affected
+            # contribution ids/revisions + policy/factor/tariff) is part of
+            # the material consent. A late contribution/revision change must
+            # invalidate the clicked card, not be charged on the old consent.
+            "agreement": (
+                dict(conflict.agreement)
+                if isinstance(getattr(conflict, "agreement", None), Mapping)
+                else None),
         },
         "policy_id": str(policy_id or ""),
     }
@@ -1082,7 +1094,23 @@ class ShopModerationIntake:
                            product_key, exc_info=True)
             return None, "context_unavailable"
         try:
-            offer = (await self._scoped_catalog(int(chat_id))).evaluate(
+            catalog = await self._scoped_catalog(int(chat_id))
+        except Exception:      # noqa: BLE001 — нет каталога = нет цены
+            logger.warning("[shop-intake] scoped catalog failed | chat=%s",
+                           chat_id, exc_info=True)
+            return None, "context_unavailable"
+        adjust = getattr(self._service, "reverse_adjusted_context", None)
+        if callable(adjust):
+            # C3 reverse moderation (owner §5): the claims-owner agreement is
+            # applied by the same consumer helper as the panel/checkout. The
+            # intake never builds a second policy or bypasses a protected
+            # contribution; a pending/other live claim keeps the ordinary
+            # blocked offer.
+            context = adjust(
+                context, product_key=product_key, user_id=int(user_id),
+                target=target, catalog=catalog)
+        try:
+            offer = catalog.evaluate(
                 product_key, context,
                 duration_seconds=(None if indefinite else duration_seconds),
                 tier_id=(str(tier_id) if tier_id else None),
@@ -1229,8 +1257,9 @@ class ShopModerationIntake:
                        session_id: str = "",
                        duration_seconds: int | None = None,
                        established: Mapping | None = None,
-                       thread_id: int | None | object = _THREAD_UNSPECIFIED
-                       ) -> IntakeOutcome:
+                       thread_id: int | None | object = _THREAD_UNSPECIFIED,
+                       replace_proposal: bool = False,
+                       expected_revision: int | None = None) -> IntakeOutcome:
         try:
             product = ProductKey(str(product_key))
         except ValueError:
@@ -1263,6 +1292,12 @@ class ShopModerationIntake:
         if session is not None and session.state == votes.SESSION_PURCHASED:
             return IntakeOutcome(STATUS_PURCHASED, session_id=session.session_id,
                                  order_id=session.order_id)
+        if (session is not None and expected_revision is not None
+                and int(session.revision) != int(expected_revision)):
+            # The caller presented a specific durable revision.  A newer
+            # writer already owns this intake; return its current state and
+            # never apply the older pending goal over it.
+            return self._late_state(session, session.session_id)
         if session is not None and session.state == votes.SESSION_PURCHASING:
             # Подтверждение уже выполняется: не сбрасывать claim в preview
             # параллельным описанием (иначе возможен второй заказ).
@@ -1276,12 +1311,13 @@ class ShopModerationIntake:
             session_id = uuid.uuid4().hex
         else:
             session_id = session.session_id
-        proposal_text = (f"{session.proposal_text}. {body}".strip()
-                         if session is not None and session.proposal_text
-                         and body != session.proposal_text else body)
+        proposal_text = (body if replace_proposal else
+                         (f"{session.proposal_text}. {body}".strip()
+                          if session is not None and session.proposal_text
+                          and body != session.proposal_text else body))
         expected_state = session.state if session is not None else None
-        expected_revision = (int(session.revision)
-                             if session is not None else None)
+        if expected_revision is None and session is not None:
+            expected_revision = int(session.revision)
         if product is ProductKey.PERSONALITY_VOTE:
             return await self._describe_personality(
                 user_id=user_id, chat_id=chat_id, session_id=session_id,
@@ -1425,6 +1461,27 @@ class ShopModerationIntake:
                                     "mtproto", None),
                     known_unresolved=carried)
             except moderation.IntentError as exc:
+                if (existing is not None
+                        and exc.reason_code in _TECHNICAL_INTENT_FAILURES):
+                    # A model/transport failure is not a user correction.  Keep
+                    # the durable checkout exactly as it was: do not merge the
+                    # fresh L1/panel params and do not move a preview to
+                    # collecting.  The panel renders the original question or
+                    # proposal; the buyer can retry without losing the order.
+                    current = self._load_session(
+                        session_id, user_id=user_id, chat_id=chat_id) or existing
+                    current_preview = dict(
+                        getattr(current, "preview", None) or {})
+                    current_question = str(
+                        getattr(current, "question", "") or "")
+                    return IntakeOutcome(
+                        STATUS_UNAVAILABLE, session_id=session_id,
+                        text=("Не удалось применить изменение. "
+                              "Изменение не применено."),
+                        question=current_question,
+                        missing=tuple(getattr(current, "missing", ()) or ()),
+                        preview=current_preview,
+                        reason=exc.reason_code, retryable=True)
                 text = duration_bounds_text(spec, exc.reason_code)
                 return await self._clarify(
                     session_id=session_id, user_id=user_id, chat_id=chat_id,
@@ -1814,17 +1871,31 @@ class ShopModerationIntake:
         if (current is not None
                 and int(getattr(current, "user_id", 0)) == int(user_id)
                 and int(getattr(current, "chat_id", 0)) == int(chat_id)
+                and str(getattr(current, "state", "")) in (
+                    votes.SESSION_PURCHASED, votes.SESSION_PURCHASING)):
+            # A concurrent confirm/purchase owns the order now.  The late
+            # own-bot refusal must not bypass CAS and become terminal UI.
+            return self._late_state(current, session_id)
+        if (current is not None
+                and int(getattr(current, "user_id", 0)) == int(user_id)
+                and int(getattr(current, "chat_id", 0)) == int(chat_id)
                 and str(getattr(current, "state", "")) != votes.SESSION_PURCHASED):
             expected = (expected_state if expected_state is not None
                         else current.state)
             expected_rev = (int(expected_revision)
                             if expected_revision is not None
                             else int(current.revision))
-            await self._store.run_async(
+            updated = await self._store.run_async(
                 "update_session", session_id,
                 state=votes.SESSION_CANCELLED, question="", missing=(),
                 preview={}, revision=expected_rev + 1,
                 expected_state=expected, expected_revision=expected_rev)
+            if not updated:
+                # A concurrent legitimate writer won the presented revision.
+                # Do not report an own-bot refusal that the panel would turn
+                # into terminal UI effects; return the winner's current state.
+                fresh = self._store.session(session_id)
+                return self._late_state(fresh, session_id)
         return IntakeOutcome(STATUS_UNAVAILABLE, session_id=session_id or "",
                              text=question, reason="target_own_bot")
 
@@ -4162,10 +4233,13 @@ class ShopModerationIntake:
         return str(self._stored_params(session).get("action") or "")
 
     def latest_open_session(self, *, user_id: int, chat_id: int,
-                            product_key: str,
+                            product_key: str | None = None,
                             thread_id: int | None = None) -> Any:
         """Durable collecting/preview session for this buyer and product.
 
+        ``product_key=None`` is the restart/context read: the caller already
+        scopes the buyer and chat and only needs the actual open draft, not a
+        second registry.  Mutating paths still pass their product.
         ``thread_id`` scopes recovery to the event's forum topic; ``None`` is
         the non-forum/General scope, so a topic-A checkout is never revived
         from topic B.
@@ -4174,8 +4248,11 @@ class ShopModerationIntake:
         if not callable(getter):
             return None
         try:
-            return getter(user_id=int(user_id), chat_id=int(chat_id),
-                          product_key=str(product_key), thread_id=thread_id)
+            kwargs = {"user_id": int(user_id), "chat_id": int(chat_id),
+                      "thread_id": thread_id}
+            if product_key:
+                kwargs["product_key"] = str(product_key)
+            return getter(**kwargs)
         except Exception:      # noqa: BLE001 — recovery is best effort
             logger.info("[shop-intake] durable session lookup failed",
                         exc_info=True)

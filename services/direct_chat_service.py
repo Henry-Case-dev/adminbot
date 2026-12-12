@@ -6168,6 +6168,31 @@ def _trace_selection_dropped(selection) -> tuple:
     return tuple(agg.values())
 
 
+# ── MODERATION-INDEPENDENT-REQUEST-01 ─────────────────────────────────────
+async def _open_checkout_summary(chat_id: int, user_id: int, *,
+                                 thread_id: int | None = None) -> str:
+    """Scoped read-only open-checkout data for L1.
+
+    The canonical panel draft + durable intake summary is owned by
+    ``handlers.shop_panel.open_checkout_summary`` (same store, no second
+    registry).  The read runs off the event loop and any failure keeps the L1
+    payload byte-identical instead of inventing state.  ``thread_id`` scopes
+    the same checkout to the event's forum topic, mirroring the panel's own
+    continuation rule.
+    """
+    try:
+        from handlers import shop_panel as _shop_panel
+        reader = getattr(_shop_panel, "open_checkout_summary", None)
+        if not callable(reader):
+            return ""
+        return await asyncio.to_thread(
+            reader, int(chat_id), int(user_id), thread_id=thread_id)
+    except Exception:      # noqa: BLE001 — context must never break the turn
+        logger.warning("[l1] open checkout summary failed | chat=%s",
+                       chat_id, exc_info=True)
+        return ""
+
+
 class DirectChatService:
     """Контекст-партишн (58.6) + ответ строго Reply-ом (58.4) + memorize-hook."""
 
@@ -10660,6 +10685,18 @@ class DirectChatService:
                     _pending_checkout = _pending_value
         except Exception:
             _pending_checkout = ""
+        _open_checkout = ""
+        if getattr(self, "service_request", None) is not None:
+            _open_checkout = await _open_checkout_summary(
+                chat_id, user_id,
+                thread_id=getattr(message, "message_thread_id", None))
+        meta["l1_open_checkout_chars"] = int(len(_open_checkout))
+        if _open_checkout:
+            # Both lines expose the same open checkout under the same L1 section
+            # name.  The richer factual summary (below) already carries the
+            # stage/product/question/missing data, so do not render the same
+            # section twice with a parallel cue.
+            _pending_checkout = ""
         context_text = _l1.build_l1_context(
             query=query,
             # SXR-C2-01: L1 получает ПОЛНЫЙ текст вопроса — тот же, что
@@ -10699,6 +10736,7 @@ class DirectChatService:
             active_obligations=_active_obligations,
             pending_checkout=_pending_checkout,
             current_state=str(state_block or ""),
+            open_checkout=_open_checkout,
             history_partial=history_partial,
             history_range_note=history_range_note,
             alias_resolver=self.aliases,

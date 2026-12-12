@@ -426,7 +426,14 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # deliver-шагом и запусками интервального/календарного триггера, а не
     # дублирующимися шагами одного запуска; компилятор отвергает структурно
     # идентичные deliver-шаги как неоднозначные.
-    "shop.task_plan": "shop-task-plan-06",
+    # SHOP-CONFLICT-MODEL-01 (2026-12-12): the plan now emits typed
+    # ``claims`` for addressed behavior rules; server grammar validates
+    # resource/dimension and the target stays trusted server context.
+    # G2 rev12: claims carry an explicit ``scope`` (chat|user), so a whole-chat
+    # rule has its own canonical server resource instead of being dropped.
+    # SHOP-SCHEDULE-CALENDAR-01: the plan may mark a truly open-ended
+    # interval/calendar task with ``indefinite`` (no fabricated far date).
+    "shop.task_plan": "shop-task-plan-09",
     # LP-VOTING-POLICY-01's ``shop.vote_policy`` block was removed by the
     # 2026-12-08 owner contract: new votes use the deterministic server
     # majority/timer resolver and no LLM vote-policy prompt is active.
@@ -665,7 +672,7 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # ADDRESSEE-RESOLUTION-01: roster refs / explicit target fields in the
     # moderation intent → its own label/seal pair.
     # EDITABLE-PRECONFIRM: one-field correction prompt → its own pair.
-    "shop.task_plan": ("shop-task-plan-06", "3602b697b418"),
+    "shop.task_plan": ("shop-task-plan-09", "0ee487c8c750"),
     # ``shop.vote_policy`` seal was removed with the inactive planner prompt
     # (owner contract 2026-12-08).
     "shop.moderation.intent": ("shop-moderation-intent-07", "8d95a866e6b7"),
@@ -3381,7 +3388,13 @@ def factory_set_fingerprint() -> str:
 #: MODERATION-MEDIA-01 (11.12.2026): the moderation capability catalogue gains
 #: the media restriction/allow rows, so both factory moderation prompts change
 #: (intent-07 / edit-intent-05) -> ``a2142f7b565c``.
-FACTORY_SET_SHA256_12 = "a2142f7b565c"
+#: SHOP-CONFLICT-MODEL-01 (12.12.2026): ``shop.task_plan`` gains the typed
+#: ``claims`` contract (plan-07) -> ``355947867823``.
+#: G2 rev12: claims gain an explicit chat|user ``scope`` (plan-08) ->
+#: ``0fa049ffbb3e``.
+#: SHOP-SCHEDULE-CALENDAR-01: the plan may mark an open-ended regular task
+#: ``indefinite`` (plan-09) -> ``338f1ff9871b``.
+FACTORY_SET_SHA256_12 = "338f1ff9871b"
 
 
 

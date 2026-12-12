@@ -3006,6 +3006,14 @@ SERVICE_ACTIONS_SECTION = "УПРАВЛЕНИЕ УСЛУГОЙ"
 # truncation; empty string keeps the payload byte-identical.
 CURRENT_STATE_SECTION = "ТЕКУЩЕЕ СОСТОЯНИЕ"
 
+# MODERATION-INDEPENDENT-REQUEST-01: the viewer's own open shop checkout is
+# authoritative state for service_params.relation.  It is DATA of the same L1
+# call (no second classifier): stage/product/action/target/term/question/missing
+# let the model distinguish a genuine continuation/edit from an independent new
+# task instead of guessing from matching words.  Protected from truncation;
+# empty string keeps every existing payload byte-identical.
+OPEN_CHECKOUT_SECTION = "ОТКРЫТОЕ ОФОРМЛЕНИЕ"
+
 # FREE-TASK-EXECUTION-01: typed описание бесплатного поручения (включая
 # повтор и отмену) — ДАННЫЕ того же L1-вызова. Секция защищена в
 # `_cap_context` наравне с остальными функциональными инструкциями: иначе при
@@ -3190,6 +3198,7 @@ def build_l1_context(*, query, current_question: str = "",
                      active_obligations: str = "",
                      pending_checkout: str = "",
                      current_state: str = "",
+                     open_checkout: str = "",
                      budget_tokens: int | None = None,
                      with_ids: bool = False,
                      alias_resolver=None,
@@ -3365,6 +3374,12 @@ def build_l1_context(*, query, current_question: str = "",
         if str(current_state or "").strip():
             tail_sections.append((CURRENT_STATE_SECTION,
                                   str(current_state).strip()))
+        if str(open_checkout or "").strip():
+            # MODERATION-INDEPENDENT-REQUEST-01: actual open checkout of this
+            # viewer/chat.  It is factual data for service_params.relation,
+            # not a second classifier and not a phrase matcher.
+            tail_sections.append((OPEN_CHECKOUT_SECTION,
+                                  str(open_checkout).strip()))
         # SELF-DIAG-01 corrective (§1/§3/§4): optional typed решение об
         # исследовании описывается Л1 как ДАННЫЕ контекста, только когда
         # существующие диагностические инструменты активны. Базовый канон/
@@ -3609,6 +3624,7 @@ def _cap_context(text: str, *, sections_budget, budget: int,
                      SERVICE_ACTIONS_SECTION, FREE_TASK_SECTION,
                      ACTIVE_OBLIGATIONS_SECTION, PENDING_CHECKOUT_SECTION,
                      CURRENT_STATE_SECTION,
+                     OPEN_CHECKOUT_SECTION,
                      BOT_REPLIES_PARTIAL_SECTION}
         protected.update(str(name) for name in (preserve_sections or ()))
 
@@ -4755,6 +4771,7 @@ __all__ = [
     "L1_INTAKE_RELATIONS", "INTAKE_RELATION_NEW",
     "INTAKE_RELATION_CONTINUE", "INTAKE_RELATION_EDIT",
     "SERVICE_ACTIONS_SECTION", "FREE_TASK_SECTION",
+    "OPEN_CHECKOUT_SECTION",
     "ServiceParams", "normalize_request_kind", "normalize_service_params",
     "normalize_service_request", "FREE_TASK_KINDS", "FREE_TASK_MESSAGE",
     "FREE_TASK_REMINDER", "FREE_TASK_ADDRESSED", "FREE_TASK_ANALYSIS",

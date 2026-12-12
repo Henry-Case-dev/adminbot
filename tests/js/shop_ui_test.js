@@ -84,6 +84,19 @@ assert.ok(/недоступ/i.test(methods.shopPriceLabel.call(
 assert.ok(/недоступ/i.test(methods.shopPriceLabel.call(
   {}, { pricing_mode: 'fixed', price_xtr: 0, pricing_issue: 'invalid_price' })),
   'pricing_issue fixed 0 — «Недоступно», не бесплатно');
+assert.strictEqual(
+  methods.shopPriceLabel.call({}, {
+    pricing_mode: 'fixed', price_xtr: 0, price_state: 'configured',
+  }), 'Бесплатно',
+  'explicit saved fixed 0 Stars — бесплатно, не ошибка');
+assert.strictEqual(
+  methods.shopAdminPriceLabel.call({}, {
+    pricing_mode: 'fixed', price_xtr: 0, price_state: 'configured',
+  }), 'Бесплатно', 'админка: explicit fixed 0 — бесплатно');
+assert.strictEqual(
+  methods.shopAdminPriceStateLabel.call({}, {
+    pricing_mode: 'fixed', price_xtr: 0, price_state: 'configured',
+  }), 'Бесплатно', 'админка: состояние fixed 0 — бесплатно');
 
 // ── 2. Тарифы ────────────────────────────────────────────────────────────
 const personality = {
@@ -214,7 +227,7 @@ assert.strictEqual(methods.shopAdminPriceStateLabel.call({
   'наследование прозрачно показывает источник');
 assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
   pricing_mode: 'tiers', tiers: [{}, {}, {}],
-}), '3 тарифов', 'режим tiers показывает число тарифов');
+}), '3 тарифа', 'режим tiers показывает число тарифов');
 assert.ok(!/NULL|MISSING|CONFIGURED/.test(
   methods.shopAdminPriceStateLabel.call({}, {
     price_state: 'configured', price_semantics: 'paid', price_state_raw: 'paid',
@@ -586,6 +599,47 @@ assert.strictEqual(methods.shopOrderShowsAmount.call({},
 assert.strictEqual(methods.shopOrderAmountLabel.call({},
   { amount_xtr: null, is_free_authorization: true }), 'Без оплаты Stars');
 
+// ── 6a. Покупатель и инициатор: точная атрибуция в админке ───────────────
+assert.strictEqual(
+  methods.shopBuyerLabel.call({ me: { telegram_id: 111 } },
+    { buyer_user_id: 111, buyer_label: '@self' }),
+  'вы', 'свой заказ: «вы» важнее серверной подписи');
+assert.strictEqual(
+  methods.shopBuyerLabel.call({ me: { telegram_id: 111 } },
+    { buyer_user_id: 222, buyer_label: '@buyer' }),
+  '@buyer', 'чужой заказ: показывается серверная подпись покупателя');
+assert.strictEqual(
+  methods.shopBuyerLabel.call({ me: { telegram_id: 111 } },
+    { buyer_user_id: 222 }),
+  'ID 222', 'без подписи чужой покупатель не скрывается');
+assert.strictEqual(
+  methods.shopBuyerLabel.call({ me: { telegram_id: 111 } }, {}),
+  '', 'без покупателя подпись пустая');
+
+assert.strictEqual(
+  methods.shopActionOwnerLabel.call({ me: { telegram_id: 111 } },
+    { owner_user_id: 111, owner_label: '@self' }),
+  'вы', 'свой инициатор: «вы» важнее серверной подписи');
+assert.strictEqual(
+  methods.shopActionOwnerLabel.call({ me: { telegram_id: 111 } },
+    { owner_user_id: 222, owner_label: '@initiator' }),
+  '@initiator', 'чужой инициатор: показывается серверная подпись');
+assert.strictEqual(
+  methods.shopActionOwnerLabel.call({ me: { telegram_id: 111 } },
+    { owner_user_id: 222 }),
+  'ID 222', 'без подписи чужой инициатор не скрывается');
+assert.strictEqual(
+  methods.shopActionOwnerLabel.call({
+    me: { telegram_id: 111 },
+    accessChats: [{ chat_id: 222, title: 'Чужой чат' }],
+  }, { owner_user_id: 222 }),
+  'ID 222',
+  'owner_user_id — пользователь, а не chat_id: чужой чат не подставляется');
+assert.strictEqual(
+  methods.shopActionOwnerLabel.call({ me: { telegram_id: 111 } },
+    { owner_user_id: null }),
+  '', 'без инициатора подпись пустая');
+
 // ── 6b. Ошибка чтения покупок ≠ «покупок нет» ───────────────────────────
 const okOrders = methods.shopOrdersState.call({},
   { ok: true, shop_available: true, orders: [] });
@@ -730,6 +784,8 @@ for (const marker of ['data-shop-page', 'data-shop-products',
   'data-shop-admin-cancel', 'data-shop-timers',
   'data-shop-timers-save', 'data-shop-admin-avatar-upload',
   'data-shop-admin-votes', 'data-shop-admin-history',
+  'data-shop-admin-emergency', 'data-shop-admin-stop',
+  'data-shop-admin-resume', 'data-shop-emergency-note',
   'data-shop-timer-editor', 'data-shop-timer-add',
   'data-shop-timer-indefinite', 'data-shop-preview-run',
   'data-shop-history-next', 'data-shop-history-prev']) {
@@ -766,6 +822,101 @@ assert.deepStrictEqual(methods.shopIntakeConfirmBody.call(confirmBodyCtx),
   { session_id: 'sess-5', fingerprint: '' },
   'legacy preview отправляет пустой fingerprint: сервер вернёт свежую карточку');
 
+// ── 6g. Аварийная остановка: честное unknown и server generation ─────────
+function emergencyCtx(chatState, chatId) {
+  var id = chatId === undefined ? 111 : chatId;
+  return {
+    activeChatId: id,
+    shopAdminOverview: { chat_id: id, emergency: {
+      scope_label: 'Тестовая',
+      global: { available: true, stopped: false, generation: 1 },
+      chat: chatState,
+    } },
+    shopEmergencyState: methods.shopEmergencyState,
+  };
+}
+let ev = methods.shopEmergencyView.call(emergencyCtx(
+  { available: true, stopped: false, generation: 3 }));
+assert.strictEqual(ev.label, 'работает', 'подтверждённый running остаётся running');
+assert.strictEqual(ev.canStop, true, 'running: остановка доступна');
+assert.strictEqual(ev.canResume, false, 'running: снятие остановки недоступно');
+assert.strictEqual(ev.generation, 3, 'running: generation берётся с сервера');
+
+ev = methods.shopEmergencyView.call(emergencyCtx(
+  { available: true, stopped: true, generation: 4 }));
+assert.strictEqual(ev.label, 'остановлено', 'подтверждённый stopped остаётся stopped');
+assert.strictEqual(ev.canStop, false, 'stopped: повторная остановка недоступна');
+assert.strictEqual(ev.canResume, true, 'stopped: снятие остановки доступно');
+
+ev = methods.shopEmergencyView.call(emergencyCtx(
+  { available: false, stopped: null, generation: null,
+    note: 'Хранилище управления не подключено.' }));
+assert.strictEqual(ev.label, 'состояние недоступно',
+  'available=false не называется «работает»');
+assert.strictEqual(ev.canStop, false, 'available=false: stop недоступен');
+assert.strictEqual(ev.canResume, false, 'available=false: resume недоступен');
+assert.strictEqual(ev.note, 'Хранилище управления не подключено.',
+  'available=false показывает серверную причину');
+
+ev = methods.shopEmergencyView.call(emergencyCtx(
+  { available: true, stopped: null, generation: null }));
+assert.strictEqual(ev.label, 'состояние неизвестно',
+  'stopped=null не называется «работает»');
+assert.strictEqual(ev.canStop, false, 'stopped=null: stop недоступен');
+assert.strictEqual(ev.canResume, false, 'stopped=null: resume недоступен');
+assert.ok(/не сообщил/.test(ev.note), 'stopped=null объясняет неизвестность');
+
+ev = methods.shopEmergencyView.call(emergencyCtx(
+  { available: true, stopped: false, generation: null }));
+assert.strictEqual(ev.label, 'работает',
+  'подтверждённый stopped=false остаётся running');
+assert.strictEqual(ev.canStop, false, 'missing generation: stop недоступен');
+assert.strictEqual(ev.canResume, false, 'missing generation: resume недоступен');
+assert.ok(/не подтвердил/.test(ev.note),
+  'missing generation объясняет отсутствие подтверждения');
+
+// Chat scope без собственного состояния не наследует глобальный ответ.
+ev = methods.shopEmergencyView.call({
+  activeChatId: 111,
+  shopAdminOverview: { chat_id: 111, emergency: {
+    global: { available: true, stopped: false, generation: 8 },
+    chat: null,
+  } },
+  shopEmergencyState: methods.shopEmergencyState,
+});
+assert.strictEqual(ev.label, 'состояние недоступно',
+  'отсутствующее состояние чата не подменяется глобальным');
+assert.strictEqual(ev.canStop, false, 'чат без состояния: stop недоступен');
+assert.strictEqual(ev.canResume, false, 'чат без состояния: resume недоступен');
+
+// Смена области: старая overview-область не выдаётся за новый чат.
+const staleEmergencyCtx = {
+  activeChatId: 222,
+  shopAdminOverview: {
+    chat_id: 111,
+    emergency: {
+      scope_label: 'Старый чат',
+      global: { available: true, stopped: false, generation: 1 },
+      chat: { available: true, stopped: false, generation: 9 },
+    },
+  },
+  shopEmergencyState: methods.shopEmergencyState,
+  shopEmergencyScopeLabel: methods.shopEmergencyScopeLabel,
+  shopScopeLabel: function () { return 'Новый чат'; },
+};
+ev = methods.shopEmergencyView.call(staleEmergencyCtx);
+assert.strictEqual(ev.label, 'состояние недоступно',
+  'старая область не показывается как состояние нового чата');
+assert.strictEqual(ev.canStop, false,
+  'старая область: stop нового чата заблокирован');
+assert.strictEqual(ev.canResume, false,
+  'старая область: resume нового чата заблокирован');
+assert.ok(/не загружено/.test(ev.note),
+  'старая область объясняет, что состояние ещё не загружено');
+assert.strictEqual(
+  methods.shopEmergencyScopeLabel.call(staleEmergencyCtx), 'Новый чат',
+  'подпись области не берётся из старой overview');
+
 const refreshCtx = {
   shopIntake: { status: 'preview', session_id: 'sess-6',
                 preview: { fingerprint: 'fp-old',
@@ -788,7 +939,8 @@ const refreshCtx = {
     });
   },
 };
-methods.shopConfirmIntake.call(refreshCtx).then(function () {
+(async function () {
+  await methods.shopConfirmIntake.call(refreshCtx);
   assert.strictEqual(refreshCtx.sentUrl, '/api/shop/confirm');
   assert.deepStrictEqual(refreshCtx.sentBody,
     { session_id: 'sess-6', fingerprint: 'fp-old' });
@@ -798,8 +950,83 @@ methods.shopConfirmIntake.call(refreshCtx).then(function () {
     'UI показывает новые условия и новый fingerprint');
   assert.ok(/изменились/.test(refreshCtx.shopIntakeError),
     'stale confirm объясняет причину и требует новое подтверждение');
+
+  // unknown/unavailable не отправляет запрос и не изобретает успех.
+  let emergencyCalls = 0;
+  const blockedEmergencyCtx = {
+    activeChatId: 111,
+    shopAdminOverview: { chat_id: 111, emergency: {
+      global: { available: true, stopped: false, generation: 1 },
+      chat: { available: false, stopped: null, generation: null,
+              note: 'Хранилище управления не подключено.' },
+    } },
+    shopAdminStopBusy: false,
+    shopAdminNotice: '',
+    shopEmergencyState: methods.shopEmergencyState,
+    shopEmergencyView: methods.shopEmergencyView,
+    api: function () { emergencyCalls += 1; return Promise.resolve({}); },
+    loadShopAdminOverview: function () { emergencyCalls += 1; },
+  };
+  await methods.shopAdminEmergencyStop.call(blockedEmergencyCtx);
+  assert.strictEqual(emergencyCalls, 0,
+    'недоступное состояние: stop не уходит на сервер');
+  assert.ok(/Хранилище управления/.test(blockedEmergencyCtx.shopAdminNotice),
+    'недоступное состояние: показывается серверная причина');
+  await methods.shopAdminClearStop.call(blockedEmergencyCtx);
+  assert.strictEqual(emergencyCalls, 0,
+    'недоступное состояние: clear не уходит на сервер');
+
+  // Подтверждённый running отправляет ровно серверный generation.
+  let sent = null;
+  const runningEmergencyCtx = {
+    activeChatId: 111,
+    shopAdminOverview: { chat_id: 111, emergency: {
+      chat: { available: true, stopped: false, generation: 3 },
+    } },
+    shopAdminStopBusy: false,
+    shopAdminNotice: '',
+    shopEmergencyState: methods.shopEmergencyState,
+    shopEmergencyView: methods.shopEmergencyView,
+    api: function (url, opts) {
+      sent = { url: url, body: JSON.parse(opts.body) };
+      return Promise.resolve({ ok: true });
+    },
+    loadShopAdminOverview: function () { this.reloaded = true; },
+  };
+  await methods.shopAdminEmergencyStop.call(runningEmergencyCtx);
+  assert.strictEqual(sent.url, '/api/action-control/stop');
+  assert.strictEqual(sent.body.scope, 111, 'running: stop уходит в область чата');
+  assert.strictEqual(sent.body.expected_generation, 3,
+    'running: stop отправляет подтверждённый generation');
+  assert.strictEqual(runningEmergencyCtx.shopAdminStopBusy, false,
+    'running: busy снимается после успеха');
+  assert.strictEqual(runningEmergencyCtx.reloaded, true,
+    'после успеха состояние перечитывается с сервера');
+
+  // Server error: честная ошибка, без поддельного успеха и зависшего busy.
+  const errorEmergencyCtx = {
+    activeChatId: 111,
+    shopAdminOverview: { chat_id: 111, emergency: {
+      chat: { available: true, stopped: true, generation: 5 },
+    } },
+    shopAdminStopBusy: false,
+    shopAdminNotice: '',
+    shopEmergencyState: methods.shopEmergencyState,
+    shopEmergencyView: methods.shopEmergencyView,
+    api: function () { return Promise.reject(new Error('server down')); },
+    loadShopAdminOverview: function () { this.reloaded = true; },
+  };
+  await methods.shopAdminClearStop.call(errorEmergencyCtx);
+  assert.strictEqual(errorEmergencyCtx.shopAdminNotice,
+    'Не удалось снять остановку.',
+    'server error: clear показывает ошибку, а не успех');
+  assert.strictEqual(errorEmergencyCtx.shopAdminStopBusy, false,
+    'server error: busy снимается');
+  assert.strictEqual(errorEmergencyCtx.reloaded, undefined,
+    'server error: состояние не выдаётся за перечитанное');
+
   console.log('SHOP-UI-OK');
-}).catch(function (err) {
+})().catch(function (err) {
   console.error(err);
   process.exit(1);
 });

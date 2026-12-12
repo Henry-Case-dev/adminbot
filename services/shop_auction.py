@@ -548,21 +548,41 @@ def build_swap_plan(specs: Sequence[ClaimSpec], live: Sequence[Claim],
     ``replace_terms`` is the single frozen agreement accepted for this quote;
     any other live exclusive claim on a claimed resource means the guards were
     bypassed and the swap must abort (the caller raises before writing).
+
+    A live *equal shared* rule is not displacement: the typed model classifies
+    it ``COMPATIBLE`` (§13) and both obligations coexist. Only an exclusive
+    claim (or a shared rule with a different value, which the quote already
+    refuses) reaches the replacement branch, and only an exclusive spec may
+    displace it.
     """
     moment = int(now if now is not None else time.time())
     grouped = live_claims_by_resource(live)
     steps: list[SwapStep] = []
     for spec in specs:
         claims = grouped.get(spec.resource_key) or []
+        # Equal shared rules are independent holders of the same value; they
+        # stay in place and this purchase adds its own row. Any other live
+        # holder is a real conflict that must go through the frozen agreement.
+        blocking = [c for c in claims
+                    if shop_claims.classify(spec, c)
+                    is not shop_claims.ConflictState.COMPATIBLE]
         displaced: Claim | None = None
-        if claims:
+        if blocking:
+            if (spec.mode is not shop_claims.ClaimMode.EXCLUSIVE
+                    or any(c.mode is not shop_claims.ClaimMode.EXCLUSIVE
+                           for c in blocking)):
+                # Shared rules are never displaced by money/authority; the
+                # quote should already have refused this as not biddable.
+                raise shop_claims.ClaimConflict(
+                    spec.resource_key,
+                    reason=shop_claims.REASON_NOT_BIDDABLE)
             agreed = (isinstance(replace_terms, Mapping)
                       and str(replace_terms.get("resource_key") or "")
                       == spec.resource_key)
             if not agreed:
                 raise shop_claims.ClaimConflict(
                     spec.resource_key, reason=shop_claims.REASON_HOLDER_PRESENT)
-            candidates = [c for c in claims
+            candidates = [c for c in blocking
                           if c.holder_order_id == str(
                               replace_terms.get("holder_order_id") or "")]
             if len(candidates) != 1:

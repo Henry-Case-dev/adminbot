@@ -1,0 +1,27 @@
+# candidate 40288d66e824e8570b179646e35f741693c422e9 tree 26c62e721ac298449850d8c82435a06224fe2718 parent 9adc0fb6789ccef3de61c9d31ef5fef7bf354fc5
+# python 3.12.16 pytest 9.2.0 node v22.24.0
+# combined reverse payment/API/intake/settlement seams
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 45%]
+........................................................................ [ 91%]
+.............                                                            [100%]
+=============================== warnings summary ===============================
+../../../oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_shop_calendar_reverse_consumer.py::test_reverse_precheckout_uses_real_provider_agreement[30-250]
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+157 passed, 2 warnings in 16.29s
+exit=0
+=== node frontend suites ===
+-- tests/js/shop_checkout_offer_summary_test.js
+SHOP-CHECKOUT-OFFER-SUMMARY-OK
+-- tests/js/shop_duration_selection_test.js
+SHOP-DURATION-SELECTION-OK

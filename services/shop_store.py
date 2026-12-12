@@ -648,6 +648,29 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
                 "ORDER BY created_at, entry_id", (str(order_id),)).fetchall()
         return [self._ledger_from_row(row) for row in rows]
 
+    def late_payment_refund_state(self, order_id: str) -> str | None:
+        """Canonical refund state of an uncredited late/unsolicited charge.
+
+        The order has no payment fact in that case, so its ``financial_state``
+        stays ``awaiting_payment``; the truthful money fact lives on the
+        ledger + refund outbox. This read-only projection lets the UI show
+        «Возвращаю звёзды»/«Звёзды возвращены» from the same canonical source
+        instead of a text override or a second money source.
+        """
+        rows = self.entries_for_order(str(order_id))
+        late = [entry for entry in rows
+                if entry.kind in (LedgerKind.LATE_PAYMENT_CREDIT,
+                                  LedgerKind.UNSOLICITED_PAYMENT)
+                and bool(entry.requires_refund)]
+        if not late:
+            return None
+        states = {str(entry.refund_state or "pending") for entry in late}
+        if states <= {"confirmed", "done"}:
+            return "confirmed"
+        if "attention" in states:
+            return "attention"
+        return "pending"
+
     def balance_xtr(self) -> int:
         with self._lock:
             row = self._conn.execute(
@@ -917,6 +940,40 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
     def _claim_table_missing(exc: BaseException) -> bool:
         return "no such table" in str(exc).lower()
 
+    def claim_store_state(self) -> str:
+        """``present`` | ``missing`` | ``incompatible`` | ``unknown``.
+
+        ``missing`` is only returned when the schema query *succeeded* and the
+        table is genuinely absent (a confirmed pre-migration database).
+        ``unknown`` (an SQL error during the probe) is never treated as legacy:
+        callers must fail closed instead of publishing an unprotected poll.
+        """
+        with self._lock:
+            try:
+                row = self._conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' "
+                    "AND name=?",
+                    (shop_claims.SHOP_SERVICE_CLAIMS_TABLE,)).fetchone()
+                if row is None:
+                    return "missing"
+                columns = {
+                    str(info[1]) for info in self._conn.execute(
+                        f"PRAGMA table_info("
+                        f"{shop_claims.SHOP_SERVICE_CLAIMS_TABLE})").fetchall()}
+            except sqlite3.Error:
+                return "unknown"
+        required = {"resource_key", "holder_order_id", "mode", "state",
+                    "protected", "value_json", "revision", "active_until"}
+        return "present" if required <= columns else "incompatible"
+
+    def claim_store_available(self) -> bool:
+        """Whether the v59 claim table is present and minimally compatible.
+
+        Raises on an unprovable schema (SQL error) instead of silently falling
+        back to legacy; ``False`` means a *confirmed* pre-v59 database.
+        """
+        return self.claim_store_state() == "present"
+
     def live_claims(self, resource_keys: Sequence[str], *,
                     now: int | None = None) -> tuple[shop_claims.Claim, ...]:
         """Live (pending/held, not expired) claims for the given resources."""
@@ -937,6 +994,27 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
                 if self._claim_table_missing(exc):
                     # A pre-v59 database (or code-only rollback) has no claim
                     # rows: legacy order-slot semantics stay authoritative.
+                    return ()
+                raise shop_claims.ClaimStoreUnavailable(str(exc)) from exc
+        return tuple(shop_claims.Claim.from_row(row) for row in rows)
+
+    def acquisition_claims(self, *, limit: int = 50
+                           ) -> tuple[shop_claims.Claim, ...]:
+        """Live transient vote-acquisition guards (``collective_vote``).
+
+        Used by terminal/vote recovery to release an orphaned guard after a
+        crash between the terminal state and cleanup, or to retry a deferred
+        moderation settlement. Bounded and ordered by creation.
+        """
+        sql = (f"SELECT * FROM {shop_claims.SHOP_SERVICE_CLAIMS_TABLE} "
+               "WHERE state IN ('pending','held') "
+               "AND value_json LIKE '%\"collective_vote\"%' "
+               "ORDER BY created_at LIMIT ?")
+        with self._lock:
+            try:
+                rows = self._conn.execute(sql, (int(limit),)).fetchall()
+            except sqlite3.OperationalError as exc:
+                if self._claim_table_missing(exc):
                     return ()
                 raise shop_claims.ClaimStoreUnavailable(str(exc)) from exc
         return tuple(shop_claims.Claim.from_row(row) for row in rows)
@@ -1061,6 +1139,64 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
             resource_key, holder_order_id,
             expected_revision=expected_revision, expected_state="held",
             new_state="released", release_reason=reason, now=now)
+
+    def promote_claim(self, resource_key: str, holder_order_id: str, *,
+                      expected_revision: int, expected_state: str,
+                      mode: Any, state: Any, protected: bool,
+                      value: Any, bid_xtr: int, bid_source: str,
+                      active_until: int, holder_ref: str | None = None,
+                      now: int | None = None) -> shop_claims.Claim:
+        """CAS-update an existing claim row into its authoritative effect row.
+
+        A running collective vote owns one durable ``pending`` row. When the
+        paid moderation effect is actually applied, that *same* row becomes
+        the settled ``held`` ``moderation_contribution`` — it keeps its
+        ``(resource_key, holder_order_id)`` provenance and financial source
+        instead of being released and re-inserted (which the PK forbids and
+        which would lose the contribution). The transition is one CAS, so a
+        retry/restart either sees the already-held contribution (caller skips)
+        or retries the same revision without duplicating anything.
+        """
+        moment = int(now if now is not None else time.time())
+        mode_value = str(getattr(mode, "value", mode))
+        state_value = str(getattr(state, "value", state))
+        value_json = shop_claims.canonical_value(dict(value or {}))
+        changes = (
+            "mode=?, state=?, protected=?, value_json=?, bid_xtr=?, "
+            "bid_source=?, active_until=?, revision=revision+1, "
+            "release_reason='', updated_at=?")
+        params: list[Any] = [
+            mode_value, state_value, 1 if protected else 0, value_json,
+            int(bid_xtr), str(bid_source or "stars"), int(active_until),
+            moment,
+        ]
+        if holder_ref is not None:
+            changes += ", holder_ref=?"
+            params.append(str(holder_ref))
+        params.extend([str(resource_key), str(holder_order_id),
+                       int(expected_revision), str(expected_state)])
+        sql = (f"UPDATE {shop_claims.SHOP_SERVICE_CLAIMS_TABLE} SET {changes} "
+               "WHERE resource_key=? AND holder_order_id=? AND revision=? "
+               "AND state=?")
+        with self._write():
+            try:
+                cursor = self._conn.execute(sql, params)
+            except sqlite3.OperationalError as exc:
+                if self._claim_table_missing(exc):
+                    raise shop_claims.ClaimStoreUnavailable(
+                        "shop_service_claims schema is missing") from exc
+                raise
+            if cursor.rowcount != 1:
+                raise shop_claims.ClaimRevisionConflict(
+                    str(resource_key), int(expected_revision))
+            row = self._conn.execute(
+                f"SELECT * FROM {shop_claims.SHOP_SERVICE_CLAIMS_TABLE} "
+                "WHERE resource_key=? AND holder_order_id=?",
+                (str(resource_key), str(holder_order_id))).fetchone()
+        if row is None:      # pragma: no cover - impossible after rowcount==1
+            raise shop_claims.ClaimRevisionConflict(
+                str(resource_key), int(expected_revision))
+        return shop_claims.Claim.from_row(row)
 
     def release_expired_claims(self, resource_key: str, *,
                                now: int | None = None) -> int:
@@ -1621,22 +1757,47 @@ def _finalize_confirmed_refund(
     transition only happens when the outbox charge is the order's payment
     charge. Failures are non-fatal: the ledger refund is the primary fact.
     """
-    order = store.get(entry.order_id)
-    if (order is None or order.payment is None
-            or order.payment.charge_id != entry.charge_id
-            or order.status not in (OrderStatus.PAID, OrderStatus.EXECUTING,
-                                    OrderStatus.FAILED)):
+    final_order = None
+    for attempt in range(2):
+        order = store.get(entry.order_id)
+        if (order is None or order.payment is None
+                or order.payment.charge_id != entry.charge_id
+                or order.status not in (OrderStatus.PAID,
+                                        OrderStatus.EXECUTING,
+                                        OrderStatus.FAILED,
+                                        OrderStatus.DELIVERED)):
+            # DELIVERED is included because a successful outbid/displacement
+            # early-terminates an already-delivered paid service (§18). The
+            # domain ``OrderService.mark_refunded`` already accepts DELIVERED;
+            # the generic guard must not leave that order ``delivered`` /
+            # ``refund_pending`` after the provider+ledger refund is confirmed.
+            return
+        # Keep the durable refund reason that the original pending row recorded
+        # (e.g. ``superseded_by_bid``) instead of overwriting it with the
+        # generic order-failure reason, so panel/web history stays truthful.
+        existing_reason = ""
+        if order.refund is not None:
+            existing_reason = str(order.refund.reason_code or "")
+        confirmed = RefundRecord(
+            refund_id=str(refund_id), amount_xtr=entry.amount_xtr,
+            reason_code=(existing_reason or "system_failure_contract_unmet"),
+            status="confirmed", created_at=moment, confirmed_at=moment)
+        try:
+            order_service.mark_refunded(
+                order.order_id, confirmed, expected_version=order.version,
+                idempotency_key=f"refund:{refund_id}", now=moment)
+        except Exception as exc:      # noqa: BLE001 — ledger is primary
+            final_order = final_order or order
+            # A concurrent CAS on the order is retried once with the fresh
+            # version; any other failure leaves the ledger as the primary fact.
+            if (attempt == 0 and exc.__class__.__name__
+                    == "OrderVersionConflict"):
+                continue
+            break
+        final_order = order
+        break
+    if final_order is None:      # pragma: no cover - defensive
         return
-    confirmed = RefundRecord(
-        refund_id=str(refund_id), amount_xtr=entry.amount_xtr,
-        reason_code="system_failure_contract_unmet",
-        status="confirmed", created_at=moment, confirmed_at=moment)
-    try:
-        order_service.mark_refunded(
-            order.order_id, confirmed, expected_version=order.version,
-            idempotency_key=f"refund:{refund_id}", now=moment)
-    except Exception:      # noqa: BLE001 — ledger is primary
-        pass
     # IMAGE-STARS-CREDITS (N4): a confirmed full XTR refund freezes only the
     # remaining available credits of this lot; in-flight reservations are not
     # revoked and delivered units are never clawed back.
@@ -1645,10 +1806,11 @@ def _finalize_confirmed_refund(
         conn = getattr(store, "_conn", None)
         if conn is not None:
             image_credits.revoke_order_credits_sync(
-                conn, order.order_id, reason="refund_confirmed", now=moment)
+                conn, final_order.order_id, reason="refund_confirmed",
+                now=moment)
     except Exception:      # noqa: BLE001 — refund fact is primary
         logger.warning("[shop] image credit revoke failed | order=%s",
-                       order.order_id, exc_info=True)
+                       final_order.order_id, exc_info=True)
 
 
 async def reconcile_refunds_async(store, order_service, refund_api: RefundAPI,

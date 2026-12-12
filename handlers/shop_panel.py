@@ -14,6 +14,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -404,6 +405,485 @@ def _get_intake():
         return None
 
 
+# ── MODERATION-INDEPENDENT-REQUEST-01 ─────────────────────────────────────
+#: Terminal draft/intake states are not an open request and must not be shown
+#: to L1 as one.
+_CHECKOUT_TERMINAL_STAGES = frozenset({
+    "cancelled", "done", "expired", "intake_error",
+})
+_CHECKOUT_TERMINAL_INTAKE = frozenset({
+    "cancelled", "expired", "purchased",
+})
+
+
+def _checkout_intent_fields(intent) -> dict:
+    """Read established fields from the one durable intent shape.
+
+    Flat keys and nested ``params`` are the same effective request; only
+    values the checkout actually established are returned.  No text or action
+    is inferred from the current message here.
+    """
+    if not isinstance(intent, Mapping):
+        return {}
+    fields: dict = {}
+    params = intent.get("params")
+    if isinstance(params, Mapping):
+        fields.update({key: value for key, value in params.items()
+                       if value not in (None, "", False, 0, {}, [])})
+    for key in ("capability", "action", "duration_seconds", "indefinite",
+                "target_user_id", "target_username", "target_label"):
+        value = intent.get(key)
+        if value not in (None, "", False, 0, {}, []):
+            fields[key] = value
+    return fields
+
+
+def open_checkout_summary(chat_id: int, user_id: int, *,
+                          thread_id: int | None = None) -> str:
+    """Read-only scoped summary of this buyer's open checkout for L1.
+
+    Source of truth is the existing panel draft + durable intake
+    ``session_view``.  If the panel draft is gone after a restart, the same
+    durable open session is read directly.  No writes, no second registry, no
+    phrase matching; the model decides relation from factual state + meaning.
+    ``thread_id`` scopes both the panel draft and the durable fallback to the
+    event's forum topic (``None`` is the non-forum/General scope), so a
+    checkout opened in another topic is never shown as this topic's state.
+    """
+    try:
+        intake = _get_intake()
+        if intake is None:
+            return ""
+        session = _sessions.get(int(chat_id), int(user_id))
+        if session is not None and not _session_thread_scope_ok(
+                thread_id, session):
+            session = None
+        durable = None
+        product = ""
+        stage = ""
+        intake_id = ""
+        if session is not None:
+            stage = str(getattr(session, "stage", "") or "")
+            if stage in _CHECKOUT_TERMINAL_STAGES:
+                return ""
+            product = str(getattr(getattr(session, "product_key", None),
+                                  "value", "") or "")
+            intake_id = str(getattr(session, "intake_session_id", "") or "")
+        else:
+            getter = getattr(intake, "latest_open_session", None)
+            if not callable(getter):
+                return ""
+            durable = getter(user_id=int(user_id), chat_id=int(chat_id),
+                             product_key=None, thread_id=thread_id)
+            if durable is None:
+                return ""
+            stage = str(getattr(durable, "state", "") or "")
+            if stage in _CHECKOUT_TERMINAL_STAGES:
+                return ""
+            product = str(getattr(durable, "product_key", "") or "")
+            intake_id = str(getattr(durable, "session_id", "") or "")
+        view = None
+        snapshot = None
+        if intake_id:
+            try:
+                view = intake.session_view(
+                    user_id=int(user_id), chat_id=int(chat_id),
+                    session_id=intake_id)
+            except Exception:      # noqa: BLE001 — context is best effort
+                view = None
+            try:
+                snapshot = intake.session_snapshot(
+                    user_id=int(user_id), chat_id=int(chat_id),
+                    session_id=intake_id)
+            except Exception:      # noqa: BLE001 — context is best effort
+                snapshot = None
+        if view is not None and str(getattr(view, "status", "") or "") \
+                in _CHECKOUT_TERMINAL_INTAKE:
+            return ""
+        preview = (dict(getattr(view, "preview", None) or {})
+                   if view is not None else {})
+        intent = preview.get("intent")
+        if not isinstance(intent, Mapping) and snapshot is not None:
+            intent = getattr(snapshot, "intent", None)
+        fields = _checkout_intent_fields(intent)
+        action = str(preview.get("action")
+                     or fields.get("capability")
+                     or fields.get("action") or "").strip()
+        target = str(preview.get("target") or "").strip()
+        username = str(fields.get("target_username") or "").strip().lstrip("@")
+        label = str(fields.get("target_label") or "").strip()
+        if not target:
+            if username and label and label != username:
+                target = f"@{username} ({label})"
+            elif username:
+                target = f"@{username}"
+            elif label:
+                target = label
+            elif fields.get("target_user_id") is not None:
+                target = str(fields.get("target_user_id"))
+        duration = preview.get("duration_seconds")
+        if duration is None:
+            duration = fields.get("duration_seconds")
+        if duration is None:
+            duration = getattr(session or durable, "duration_seconds", None)
+        question = str(getattr(view, "question", "") or "") \
+            if view is not None else str(
+                getattr(durable, "question", "") or "")
+        missing = tuple(getattr(view, "missing", ()) or ()) \
+            if view is not None else tuple(
+                getattr(durable, "missing", ()) or ())
+        lines = [f"Стадия: {stage}"
+                 + (f" (оформление: {getattr(view, 'status', '')})"
+                    if view is not None
+                    and getattr(view, "status", "") else "")]
+        if product:
+            lines.append(f"Услуга: {product}")
+        if action:
+            lines.append(f"Действие: {action}")
+        if target:
+            lines.append(f"Участник: {target}")
+        if bool(fields.get("indefinite")):
+            lines.append("Срок: бессрочно")
+        elif duration is not None:
+            lines.append(f"Срок: {int(duration)} с")
+        if question:
+            lines.append(f"Текущий вопрос: {question}")
+        if missing:
+            lines.append("Не хватает: " + ", ".join(
+                str(item) for item in missing))
+        if len(lines) <= 1:
+            return ""
+        return ("Фактическое состояние открытого оформления этого "
+                "покупателя; relation определяется по нему и смыслу "
+                "текущего сообщения.\n" + "\n".join(lines))
+    except Exception:      # noqa: BLE001 — context must never break the turn
+        logger.warning("[shop-panel] open checkout summary failed | chat=%s",
+                       chat_id, exc_info=True)
+        return ""
+
+
+_CHECKOUT_CHOICE_STAGE = "awaiting_checkout_choice"
+_CHECKOUT_CHOICE_APPLYING_STAGE = "checkout_choice_applying"
+_CHECKOUT_CHOICE_KEY = "_checkout_choice"
+_INTAKE_RETRY_KEY = "_intake_retry"
+
+
+def _drop_intake_retry_marker(session: panel.PanelSession) -> None:
+    """Abandon a pending failed correction at an owning transition."""
+    if not isinstance(getattr(session, "reply_target", None), Mapping):
+        return
+    reply_target = dict(session.reply_target)
+    if _INTAKE_RETRY_KEY not in reply_target:
+        return
+    reply_target.pop(_INTAKE_RETRY_KEY, None)
+    session.reply_target = reply_target or None
+
+
+def _checkout_choice_pending(params, *, product: ProductKey,
+                             description: str, raw_seconds: int | None,
+                             old_intake_id: str,
+                             old_established: Mapping,
+                             old_revision: int) -> dict:
+    """Everything needed to apply the attempted correction to one order."""
+    return {
+        "old_intake_id": str(old_intake_id or ""),
+        "old_intake_revision": int(old_revision or 0),
+        "product": product.value,
+        "duration_seconds": raw_seconds,
+        "description": str(description or ""),
+        "action": str(getattr(params, "action", "") or ""),
+        "target_username": str(getattr(params, "target_username", "") or ""),
+        "target_label": str(getattr(params, "target_label", "") or ""),
+        "target_ref": str(getattr(params, "target_ref", "") or ""),
+        "old_target_username": str(
+            old_established.get("target_username") or ""),
+        "indefinite": bool(getattr(params, "indefinite", False)),
+        "schedule": (dict(getattr(params, "schedule", None))
+                     if isinstance(getattr(params, "schedule", None), Mapping)
+                     else None),
+        "match_media": str(getattr(params, "match_media", "") or ""),
+        "cadence": getattr(params, "cadence", None),
+        "effect_duration_seconds": getattr(
+            params, "effect_duration_seconds", None),
+    }
+
+
+def _checkout_choice_established(pending: Mapping, *,
+                                 include_target: bool = False) -> dict:
+    out = {}
+    for key in ("action", "duration_seconds", "indefinite", "schedule",
+                "match_media", "cadence", "effect_duration_seconds"):
+        value = pending.get(key)
+        if key == "duration_seconds":
+            if value is not None:
+                out[key] = value
+            continue
+        if value not in (None, "", False, 0, {}, []):
+            out[key] = value
+    # A same-target action correction keeps the already verified target in
+    # the durable intake; it must not be re-resolved from a username.  Only a
+    # genuinely different named participant is passed as a new target.
+    old_target = str(pending.get("old_target_username") or "").strip().lstrip("@").lower()
+    new_target = str(pending.get("target_username") or "").strip().lstrip("@").lower()
+    if include_target or (new_target and new_target != old_target):
+        for key in ("target_username", "target_label", "target_ref"):
+            value = pending.get(key)
+            if value not in (None, "", False, 0, {}, []):
+                out[key] = value
+    return out
+
+
+def _checkout_action_text(action: str) -> str:
+    try:
+        from services.shop_moderation_intent import capability_action_text
+        return capability_action_text(str(action or ""))
+    except Exception:      # noqa: BLE001 — display fallback only
+        return str(action or "")
+
+
+def _checkout_choice_view(session: panel.PanelSession,
+                          old_view, pending: Mapping) -> panel.PanelView:
+    old_text = ""
+    if old_view is not None:
+        old_text = str(getattr(old_view, "text", "")
+                       or getattr(old_view, "question", "") or "").strip()
+    if not old_text:
+        old_text = "сохранённое оформление"
+    new_action = _checkout_action_text(str(pending.get("action") or ""))
+    target = str(pending.get("target_username")
+                 or pending.get("target_label") or "").strip().lstrip("@")
+    new_line = new_action
+    if target:
+        new_line += f" · @{target}"
+    text = ("У вас уже открыто оформление:\n" + old_text
+            + "\n\nНовый запрос меняет его: " + new_line + "."
+            + "\n\nЭто исправление открытого оформления или отдельная "
+              "новая задача?")
+    rows = (
+        (panel.PanelButton(
+            "Изменить открытое",
+            f"{panel.PANEL_CALLBACK_PREFIX}:ire:{session.token}"),),
+        (panel.PanelButton(
+            "Создать отдельное",
+            f"{panel.PANEL_CALLBACK_PREFIX}:irn:{session.token}"),),
+        (panel.PanelButton(
+            "Оставить как есть",
+            f"{panel.PANEL_CALLBACK_PREFIX}:r:{session.token}"),),
+    )
+    return panel.PanelView(text, rows)
+
+
+def _intake_failure_view(session: panel.PanelSession,
+                         outcome) -> panel.PanelView:
+    """Technical re-parse failure: explicit failure, old order preserved.
+
+    The old proposal/question is shown as preserved material, never as a
+    successful new card.  There is deliberately no confirm button here: the
+    buyer must retry the correction or explicitly return to the old preview.
+    """
+    preview = dict(getattr(outcome, "preview", None) or {})
+    old_text = str(preview.get("conditions")
+                   or getattr(outcome, "question", "") or "").strip()
+    text = "Не удалось применить изменение. Изменение не применено."
+    if old_text:
+        text += "\n\nСохранено прежнее оформление:\n" + old_text
+    text += ("\n\nПовторите изменение одним сообщением или вернитесь к "
+             "сохранённому оформлению.")
+    rows = ((
+        panel.PanelButton(
+            "Вернуться к оформлению",
+            f"{panel.PANEL_CALLBACK_PREFIX}:r:{session.token}"),
+    ),)
+    return panel.PanelView(text, rows)
+
+
+def _material_checkout_mismatch(established: Mapping, params) -> bool:
+    """True only for a materially different action/target.
+
+    A duration/term change is an edit of the same service.  A different
+    action or a different named participant is exactly the ambiguous case
+    where the model's ``relation=edit`` alone cannot say whether the user is
+    correcting the open order or starting another one.  Existing state makes
+    the choice explicit; no word/action-equivalence classifier is used.
+    """
+    old_action = str(established.get("capability")
+                     or established.get("action") or "").strip().lower()
+    new_action = str(getattr(params, "action", "") or "").strip().lower()
+    if old_action and new_action and old_action != new_action:
+        return True
+    old_user = str(established.get("target_username")
+                   or "").strip().lstrip("@").lower()
+    new_user = str(getattr(params, "target_username", "")
+                   or "").strip().lstrip("@").lower()
+    if old_user and new_user:
+        return old_user != new_user
+    old_label = str(established.get("target_label")
+                    or "").strip().lower()
+    new_label = str(getattr(params, "target_label", "") or "").strip().lower()
+    return bool(old_label and new_label and old_label != new_label)
+
+
+async def _present_checkout_choice(message, session, *,
+                                   product: ProductKey, params,
+                                   description: str,
+                                   raw_seconds: int | None,
+                                   old_intake_id: str,
+                                   old_established: Mapping,
+                                   old_revision: int,
+                                   old_view) -> bool:
+    """Show a specific edit-vs-new choice without mutating the old order."""
+    pending = _checkout_choice_pending(
+        params, product=product, description=description,
+        raw_seconds=raw_seconds, old_intake_id=old_intake_id,
+        old_established=old_established, old_revision=old_revision)
+    if session is None:
+        try:
+            session = await _sessions.run_async(
+                "create", chat_id=int(message.chat.id),
+                user_id=int(message.from_user.id), product_key=product,
+                duration_seconds=raw_seconds,
+                stage=_CHECKOUT_CHOICE_STAGE,
+                panel_message_id=getattr(message, "message_id", None),
+                thread_id=_thread_id_of(message))
+        except Exception:      # noqa: BLE001 — keep the old order untouched
+            logger.warning("[shop-panel] choice draft create failed",
+                           exc_info=True)
+            await _reply(message, "Не удалось показать выбор. Повторите "
+                                  "просьбу одним сообщением.")
+            return True
+        session.intake_session_id = str(old_intake_id or "")
+    else:
+        session.stage = _CHECKOUT_CHOICE_STAGE
+        if old_intake_id:
+            session.intake_session_id = str(old_intake_id)
+    reply_target = dict(session.reply_target or {})
+    reply_target[_CHECKOUT_CHOICE_KEY] = pending
+    session.reply_target = reply_target
+    if await _sessions.run_async("save", session) is None:
+        await _reply(message, "Не удалось показать выбор. Повторите просьбу "
+                              "одним сообщением.")
+        return True
+    view = _checkout_choice_view(session, old_view, pending)
+    ok = await _edit_session_message(message, session, view)
+    if not ok:
+        await _reply(message, "Не удалось показать выбор. Откройте /shop, "
+                              "чтобы продолжить.")
+    return True
+
+
+async def _handle_checkout_choice(callback, raw: str) -> None:
+    """Apply the explicit edit/new choice for a restored or current preview."""
+    parts = str(raw or "").split(":")
+    if (len(parts) != 3
+            or parts[0] != panel.PANEL_CALLBACK_PREFIX
+            or parts[1] not in ("ire", "irn")):
+        await _answer(callback, "Кнопка устарела. Откройте /shop заново.",
+                      alert=True)
+        return
+    token = parts[2]
+    if not re.fullmatch(r"[0-9a-f]{8,32}", token):
+        await _answer(callback, "Кнопка устарела. Откройте /shop заново.",
+                      alert=True)
+        return
+    message = getattr(callback, "message", None)
+    user = getattr(callback, "from_user", None)
+    chat = getattr(message, "chat", None) if message is not None else None
+    if message is None or user is None or chat is None:
+        await _answer(callback, "Кнопка устарела. Откройте /shop заново.",
+                      alert=True)
+        return
+    user_id = int(user.id)
+    chat_id = int(chat.id)
+    session = _sessions.by_token(token, chat_id, user_id)
+    current = _sessions.get(chat_id, user_id)
+    # Owner/chat is checked by by_token; stage, superseded, active-token and
+    # old-intake revision are the formal freshness guards for every choice
+    # action.  A stale replay must not create/supersede anything.
+    if (session is None or session.superseded
+            or current is None or current.token != token
+            or session.stage != _CHECKOUT_CHOICE_STAGE):
+        await _answer(callback, "Выбор устарел. Откройте /shop заново.",
+                      alert=True)
+        return
+    pending = None
+    if isinstance(session.reply_target, Mapping):
+        pending = session.reply_target.get(_CHECKOUT_CHOICE_KEY)
+    if not isinstance(pending, Mapping):
+        await _answer(callback, "Выбор устарел. Откройте /shop заново.",
+                      alert=True)
+        return
+    old_id = str(pending.get("old_intake_id") or "")
+    old_revision = int(pending.get("old_intake_revision") or 0)
+    intake = _get_intake()
+    old_snapshot = None
+    if intake is not None and old_id:
+        try:
+            old_snapshot = intake.session_snapshot(
+                user_id=user_id, chat_id=chat_id, session_id=old_id)
+        except Exception:      # noqa: BLE001 — stale choice
+            old_snapshot = None
+    if (old_snapshot is None
+            or str(getattr(old_snapshot, "state", "") or "")
+            not in ("preview", "collecting")
+            or int(getattr(old_snapshot, "revision", 0) or 0) != old_revision):
+        await _answer(callback, "Выбор устарел. Откройте /shop заново.",
+                      alert=True)
+        return
+    if parts[1] == "ire":
+        session.intake_session_id = old_id
+        session.stage = "awaiting_description"
+        # The durable intake already owns the verified target; do not pass an
+        # empty ReplyTarget reconstructed from the choice payload.
+        session.reply_target = None
+        # CAS: a concurrent/replayed edit loses here and mutates nothing.
+        if await _sessions.run_async("save", session) is None:
+            await _answer(callback, "Выбор устарел. Откройте /shop заново.",
+                          alert=True)
+            return
+        await _answer(callback)
+        await _handle_intake_describe(
+            message, session, str(pending.get("description") or ""),
+            established=_checkout_choice_established(pending),
+            replace_proposal=True, expected_revision=old_revision,
+            consume_retry=True)
+        return
+    # irn: claim the choice once, then start the independent order.  The old
+    # intake stays untouched; a replay/parallel click loses the CAS.
+    previous_stage = session.stage
+    session.stage = _CHECKOUT_CHOICE_APPLYING_STAGE
+    if await _sessions.run_async("save", session) is None:
+        await _answer(callback, "Выбор устарел. Откройте /shop заново.",
+                      alert=True)
+        return
+    product = _natural_product(str(pending.get("product") or ""))
+    if product is None:
+        session.stage = previous_stage
+        await _sessions.run_async("save", session)
+        await _answer(callback, "Услуга больше недоступна.", alert=True)
+        return
+    try:
+        new_session = await _sessions.run_async(
+            "create", chat_id=chat_id, user_id=user_id,
+            product_key=product,
+            duration_seconds=pending.get("duration_seconds"),
+            stage="awaiting_description",
+            panel_message_id=getattr(message, "message_id", None),
+            thread_id=_thread_id_of(callback))
+    except Exception:      # noqa: BLE001 — old order remains untouched
+        logger.warning("[shop-panel] choice new-order create failed",
+                       exc_info=True)
+        session.stage = previous_stage
+        await _sessions.run_async("save", session)
+        await _answer(callback, "Не удалось открыть новое оформление. "
+                                "Повторите позже.", alert=True)
+        return
+    await _answer(callback)
+    await _handle_intake_describe(
+        message, new_session, str(pending.get("description") or ""),
+        established=_checkout_choice_established(
+            pending, include_target=True))
+
+
 def _reply_target(message: types.Message):
     reply = getattr(message, "reply_to_message", None)
     if reply is None:
@@ -543,8 +1023,12 @@ def _owned_order(service: ShopPaymentService, order_id: str | None,
 async def _show_done_order(callback, service, session) -> None:
     order = _owned_order(service, session.order_id,
                          session.user_id, session.chat_id)
-    view = (panel.order_card_view(order) if order is not None
-            else panel.cancelled_session_view())
+    replaced = (_replaced_orders(service, [order]).get(order.order_id)
+                if order is not None else None)
+    view = (panel.order_card_view(
+        order, late_refund_state=_late_refund_state(service, order),
+        replaced_at=replaced)
+        if order is not None else panel.cancelled_session_view())
     rendered = await _edit_message(callback.message, view, allow_resend=False)
     if not rendered:
         await _answer(callback, "Заказ уже оформлен. Откройте «Мои покупки».",
@@ -584,6 +1068,18 @@ def _chat_orders(service, chat_id: int) -> list:
     except Exception:      # noqa: BLE001 — panel stays readable without it
         logger.warning("[shop-panel] chat orders read failed", exc_info=True)
     return []
+
+
+def _late_refund_states(service, orders) -> dict[str, str]:
+    """Canonical uncredited late-payment/refund states from the shop ledger."""
+    store = getattr(getattr(service, "orders", None), "store", None)
+    return panel.late_refund_states_for(store, orders)
+
+
+def _late_refund_state(service, order) -> str | None:
+    if order is None:
+        return None
+    return _late_refund_states(service, [order]).get(str(order.order_id))
 
 
 def _vote_store():
@@ -728,7 +1224,9 @@ async def _load_live(service, views, bot, user_id: int,
                      else panel.RECENT_SAMPLE_LIMIT)
     kwargs = dict(
         live_order_ids=live_ids, votes=votes, slot_holders=holders,
-        replaced_at=replaced, viewer_user_id=user_id, now=moment,
+        replaced_at=replaced,
+        late_refund_states=_late_refund_states(service, orders),
+        viewer_user_id=user_id, now=moment,
         limit=sample, recent_limit=recent_sample)
     state = panel.live_state(orders, **kwargs)
     user_ids = {entry.user_id for entry in
@@ -802,7 +1300,14 @@ async def open_shop_panel(message: types.Message) -> None:
 @shop_panel_router.callback_query(
     F.data.startswith(panel.PANEL_CALLBACK_PREFIX + ":"))
 async def shop_panel_callback(callback: types.CallbackQuery) -> None:
-    action = panel.parse_callback(getattr(callback, "data", None))
+    raw_data = str(getattr(callback, "data", None) or "")
+    if raw_data.startswith(panel.PANEL_CALLBACK_PREFIX + ":ir"):
+        # MODERATION-INDEPENDENT-REQUEST-01: the explicit edit-vs-new choice
+        # for an ambiguous restored/current preview.  It is handled before the
+        # generic parser so the existing callback grammar remains closed.
+        await _handle_checkout_choice(callback, raw_data)
+        return
+    action = panel.parse_callback(raw_data)
     user = getattr(callback, "from_user", None)
     message = getattr(callback, "message", None)
     chat = getattr(message, "chat", None) if message is not None else None
@@ -1019,9 +1524,10 @@ async def _handle_history(callback, service, user_id: int, chat_id: int,
     live_ids = await _live_effect_ids(orders)
     replaced = _replaced_orders(service, orders)
     moment = _now()
-    entries = panel.history_entries(orders, live_order_ids=live_ids,
-                                    replaced_at=replaced,
-                                    viewer_user_id=user_id, now=moment)
+    entries = panel.history_entries(
+        orders, live_order_ids=live_ids, replaced_at=replaced,
+        late_refund_states=_late_refund_states(service, orders),
+        viewer_user_id=user_id, now=moment)
     items, index, pages = panel.history_page(entries, page or 0)
     names = await _member_names(_bot_of(callback), chat_id,
                                 {entry.user_id for entry in items})
@@ -1742,16 +2248,94 @@ async def execute_service_request(plan, message) -> bool:
         session = (_continuable_session(previous, product)
                    if relation_continues else None)
         recovered_intake_id = ""
-        if (session is None and relation_continues and intake is not None):
-            # After a transient panel-draft write failure or a restart the
-            # durable intake may still hold the open order.  Reattach to the
-            # SAME session id; do not start a second intake or lose the
-            # verified target/parameters.
+
+        def _established_for(session_id: str) -> dict:
+            if intake is None or not session_id:
+                return {}
+            try:
+                snapshot = intake.session_snapshot(
+                    user_id=user_id, chat_id=chat_id,
+                    session_id=session_id)
+            except Exception:      # noqa: BLE001 — choice is best effort
+                snapshot = None
+            return _checkout_intent_fields(
+                getattr(snapshot, "intent", None))
+
+        def _old_view_for(session_id: str):
+            if intake is None or not session_id:
+                return None
+            try:
+                return intake.session_view(
+                    user_id=user_id, chat_id=chat_id,
+                    session_id=session_id)
+            except Exception:      # noqa: BLE001 — choice is best effort
+                return None
+
+        def _old_revision_for(session_id: str) -> int:
+            if intake is None or not session_id:
+                return 0
+            try:
+                snapshot = intake.session_snapshot(
+                    user_id=user_id, chat_id=chat_id,
+                    session_id=session_id)
+            except Exception:      # noqa: BLE001 — choice is best effort
+                return 0
+            return int(getattr(snapshot, "revision", 0) or 0)
+
+        preview_edit_revision = None
+        if (session is None and previous is not None
+                and previous.product_key is product
+                and previous.stage in ("preview", "intake_preview")
+                and previous.intake_session_id and intake is not None
+                and relation_continues):
+            # Current preview: a materially different action/target is the
+            # exact ambiguity where relation=edit alone cannot say whether the
+            # person corrects this order or starts another.  Keep the old
+            # intake untouched and ask a specific, truthful choice.
+            old_id = str(previous.intake_session_id)
+            old_established = _established_for(old_id)
+            if relation == INTAKE_RELATION_EDIT:
+                if _material_checkout_mismatch(old_established, params):
+                    return await _present_checkout_choice(
+                        message, previous, product=product, params=params,
+                        description=description or body,
+                        raw_seconds=raw_seconds, old_intake_id=old_id,
+                        old_established=old_established,
+                        old_revision=_old_revision_for(old_id),
+                        old_view=_old_view_for(old_id))
+                # Same action/target: this is a true correction of the current
+                # preview (for example a new term), not a new order.
+                session = previous
+                preview_edit_revision = _old_revision_for(old_id)
+
+        if (session is None and previous is None and relation_continues
+                and intake is not None):
+            # A missing panel draft may still have its durable order.  A
+            # materially different action/target is not silently applied: the
+            # specific edit-vs-new choice is shown and the old intake is left
+            # untouched.  Same-action corrections continue normally.
             recovered = intake.latest_open_session(
                 user_id=user_id, chat_id=chat_id,
                 product_key=product.value, thread_id=_thread_id_of(message))
             if recovered is not None:
-                recovered_intake_id = str(recovered.session_id)
+                old_id = str(recovered.session_id)
+                old_established = _established_for(old_id)
+                mismatch = _material_checkout_mismatch(
+                    old_established, params)
+                if mismatch and relation == INTAKE_RELATION_EDIT:
+                    return await _present_checkout_choice(
+                        message, None, product=product, params=params,
+                        description=description or body,
+                        raw_seconds=raw_seconds, old_intake_id=old_id,
+                        old_established=old_established,
+                        old_revision=_old_revision_for(old_id),
+                        old_view=_old_view_for(old_id))
+                if mismatch:
+                    # "continue" cannot silently change the established
+                    # action; a different action starts a distinct order.
+                    recovered_intake_id = ""
+                else:
+                    recovered_intake_id = old_id
         if (session is not None and relation_continues
                 and session.stage == "awaiting_description"):
             # One continuation mechanism for every product and for plain and
@@ -1820,7 +2404,9 @@ async def execute_service_request(plan, message) -> bool:
         try:
             outcome = await _handle_intake_describe(
                 message, session, description or body,
-                established=established_params or None)
+                established=established_params or None,
+                expected_revision=preview_edit_revision,
+                consume_retry=preview_edit_revision is not None)
         except Exception as exc:      # noqa: BLE001 — never lose the turn to
             # the generic Direct refusal: keep the durable draft and report the
             # concrete failure so the user can retry the same order.
@@ -2331,7 +2917,10 @@ def _intake_clarification_made_progress(before, after, outcome) -> bool:
 
 async def _handle_intake_describe(message, session: panel.PanelSession,
                                   text: str,
-                                  established: Mapping | None = None
+                                  established: Mapping | None = None,
+                                  replace_proposal: bool = False,
+                                  expected_revision: int | None = None,
+                                  consume_retry: bool = False
                                   ) -> SendOutcome:
     intake = _get_intake()
     if intake is None:
@@ -2376,6 +2965,23 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
         if isinstance(getattr(session, "reply_target", None), Mapping)
         else None)
     previous_description = getattr(session, "description", "")
+    retry = None
+    if consume_retry:
+        # A newly supplied edit owns the current preview; an older failed
+        # correction marker must not override its revision/goal.
+        _drop_intake_retry_marker(session)
+    elif isinstance(getattr(session, "reply_target", None), Mapping):
+        retry = session.reply_target.get(_INTAKE_RETRY_KEY)
+    if (isinstance(retry, Mapping)
+            and isinstance(retry.get("established"), Mapping)):
+        # A retry after a technical failure keeps the correction's typed
+        # goal; only the fresh user text is re-read, not the old proposal.
+        if established is None:
+            established = dict(retry["established"])
+        marker_revision = int(retry.get("expected_revision") or 0)
+        if expected_revision is None and marker_revision > 0:
+            expected_revision = marker_revision
+        replace_proposal = True
     reply = _reply_target(message)
     if durable_target_absent and reply is not None \
             and getattr(reply, "is_bot", False):
@@ -2388,7 +2994,9 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
             "name": reply.name, "message_id": reply.message_id,
             "is_bot": bool(reply.is_bot),
         }
-    elif session.reply_target is not None:
+    elif isinstance(getattr(session, "reply_target", None), Mapping) and any(
+            session.reply_target.get(key)
+            for key in ("user_id", "username", "message_id")):
         # Пользователь ответил на уточняющий вопрос бота, а не на цель:
         # сохраняем исходный реальный reply target между уточнениями.
         reply = _session_reply_target(session)
@@ -2398,7 +3006,9 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
             product_key=session.product_key.value, text=text,
             reply=reply, session_id=session.intake_session_id or "",
             duration_seconds=session.duration_seconds,
-            established=established, thread_id=session.thread_id)
+            established=established, thread_id=session.thread_id,
+            replace_proposal=replace_proposal,
+            expected_revision=expected_revision)
     except Exception:      # noqa: BLE001 — a storage/transport failure here
         # is not a parse failure: let the caller classify it (busy vs generic)
         # instead of silently replacing it with "не удалось разобрать
@@ -2414,7 +3024,12 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
         # invoice, vote or other obligation is created.
         session.stage = "cancelled"
         session.tier_wait = None
-        await _sessions.run_async("save", session)
+        saved = await _sessions.run_async("save", session)
+        if saved is None:
+            # A newer panel owns the surface; do not delete its card or emit
+            # an obsolete terminal refusal.  Durable intake state and UI now
+            # disagree only if we proceed.
+            return SendOutcome(False, "superseded")
         await _retire_message(_bot_of(message), session.chat_id,
                               session.session_message_id)
         session.session_message_id = None
@@ -2459,6 +3074,34 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
                     session.token)
         return SendOutcome(False, "no_progress")
     session.description = text
+    technical_failure = (
+        outcome.status == INTAKE_UNAVAILABLE
+        and bool(getattr(outcome, "retryable", False))
+        and str(getattr(outcome, "reason", "") or "") in (
+            "llm_unavailable", "parse_invalid"))
+    if technical_failure:
+        retry_established = dict(established or {})
+        if (not retry_established and isinstance(retry, Mapping)
+                and isinstance(retry.get("established"), Mapping)):
+            retry_established = dict(retry["established"])
+        marker_revision = int(expected_revision or 0)
+        if marker_revision <= 0:
+            marker_revision = int(getattr(snapshot, "revision", 0) or 0)
+        if marker_revision <= 0 and isinstance(retry, Mapping):
+            marker_revision = int(retry.get("expected_revision") or 0)
+        reply_target = dict(session.reply_target or {})
+        reply_target[_INTAKE_RETRY_KEY] = {
+            "description": text,
+            "established": retry_established,
+            "intake_session_id": session.intake_session_id,
+            "expected_revision": marker_revision,
+        }
+        session.reply_target = reply_target
+    elif not technical_failure:
+        # A successful retry (preview/clarification/purchased), or a different
+        # resolved outcome, consumes the marker.  The next edit starts from
+        # the current durable revision, not the failure's old revision.
+        _drop_intake_retry_marker(session)
     if outcome.status == INTAKE_PREVIEW:
         session.stage = "intake_preview"
         session.tier_wait = None
@@ -2491,8 +3134,10 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
         logger.info("[shop-panel] stale intake describe save ignored | "
                     "token=%s", session.token)
         return _delivery_outcome(session, False)
-    ok = await _edit_session_message(message, session,
-                                    panel.intake_view(session, outcome))
+    view = (_intake_failure_view(session, outcome)
+            if technical_failure
+            else panel.intake_view(session, outcome))
+    ok = await _edit_session_message(message, session, view)
     if (ok and session.stage == PANEL_TIER_WAIT_STAGE
             and isinstance(session.tier_wait, dict)):
         # Only a delivered warning may continue automatically on timeout;
@@ -2884,6 +3529,7 @@ async def _handle_intake_edit_text(message, session: panel.PanelSession,
     the buyer supplied. Returns whether a visible panel update was actually
     delivered.
     """
+    _drop_intake_retry_marker(session)
     field = _EDIT_STAGES.get(session.stage)
     if not field:
         return False
@@ -2961,6 +3607,7 @@ async def _apply_intake_edit(target, session: panel.PanelSession,
     Returns whether the visible update was delivered; a stale save or a failed
     panel edit must stay visible to the caller so the turn is not swallowed.
     """
+    _drop_intake_retry_marker(session)
     status = getattr(outcome, "status", "")
     if status == INTAKE_PREVIEW:
         session.stage = "intake_preview"
@@ -3536,6 +4183,21 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                 return
             if isinstance(task_plan, Mapping) and task_plan:
                 panel.set_session_task_plan(session, task_plan)
+    # SHOP-CALENDAR-ESTIMATE-01 (§7 informed consent): the card the buyer
+    # clicked must have shown this exact plan, including its scale estimate.
+    # If the plan was compiled only on this click (a transient preview compile
+    # failure) or otherwise changed, re-render and require a fresh
+    # confirmation instead of charging conditions the buyer never saw.
+    if fingerprint:
+        refreshed_fp = panel.confirmation_fingerprint(session, offer)
+        if str(fingerprint) != refreshed_fp:
+            await _render_session_preview(
+                callback.bot, session, mention=False)
+            await _answer(callback,
+                          "Условия поручения обновились. Проверьте новую "
+                          "карточку и подтвердите ещё раз. Звёзды не списаны.",
+                          alert=True)
+            return
     # CAS on the durable draft: only one confirm may create an order.
     if not await _sessions.run_async("claim_confirm", session.token):
         fresh = _sessions.by_token(session.token, chat_id, user_id)
@@ -3599,8 +4261,13 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                 "mark_done", session.token, existing.order_id)
         session.stage = "done"
         session.order_id = existing.order_id
-        await _edit_session_message(callback.bot, session,
-                                    panel.order_card_view(existing))
+        await _edit_session_message(
+            callback.bot, session,
+            panel.order_card_view(
+                existing,
+                late_refund_state=_late_refund_state(service, existing),
+                replaced_at=_replaced_orders(
+                    service, [existing]).get(existing.order_id)))
         await _answer(callback)
         return
     claim_token = checkout_claim.begin(claim_key)
@@ -4276,6 +4943,43 @@ async def _handle_recover(callback, service, user_id: int, chat_id: int,
             "Выберите срок — тарифы показаны заново." if ok else
             "Не удалось обновить. Попробуйте позже.", alert=not ok)
         return
+    if session.product_key in INTAKE_PRODUCTS and session.intake_session_id:
+        # "Вернуться к оформлению" after a technical failure must open the
+        # SAVED durable terms, not a generic description question.  A genuine
+        # missing-field clarification keeps its own question.
+        intake = _get_intake()
+        outcome = None
+        if intake is not None:
+            try:
+                outcome = intake.session_view(
+                    user_id=user_id, chat_id=chat_id,
+                    session_id=session.intake_session_id)
+            except Exception:      # noqa: BLE001 — fall back to prompt
+                outcome = None
+        if outcome is not None and outcome.status == INTAKE_PREVIEW:
+            # Explicit return abandons the failed correction; a later edit
+            # starts from the current preview revision, not the old marker.
+            _drop_intake_retry_marker(session)
+            session.stage = "intake_preview"
+            if await _sessions.run_async("save", session) is None:
+                await _answer(callback, "Оформление устарело. Откройте /shop "
+                                        "заново.", alert=True)
+                return
+            await _edit_session_message(callback.bot, session,
+                                        panel.intake_view(session, outcome))
+            await _answer(callback, "Оформление обновлено.")
+            return
+        if outcome is not None and outcome.status == INTAKE_CLARIFICATION:
+            _drop_intake_retry_marker(session)
+            session.stage = "awaiting_description"
+            if await _sessions.run_async("save", session) is None:
+                await _answer(callback, "Оформление устарело. Откройте /shop "
+                                        "заново.", alert=True)
+                return
+            await _edit_session_message(callback.bot, session,
+                                        panel.intake_view(session, outcome))
+            await _answer(callback, "Продолжаем оформление.")
+            return
     if session.stage in ("awaiting_description", "awaiting_image"):
         await _edit_session_message(callback.bot, session,
                                     panel.prompt_view(session))
@@ -4302,6 +5006,9 @@ async def _handle_recover(callback, service, user_id: int, chat_id: int,
             except Exception:      # noqa: BLE001
                 outcome = None
         if outcome is not None and outcome.status == INTAKE_PREVIEW:
+            # Explicit return abandons the failed correction; a later edit
+            # starts from the current preview revision, not the old marker.
+            _drop_intake_retry_marker(session)
             session.stage = "intake_preview"
             if await _sessions.run_async("save", session) is None:
                 await _answer(callback, "Оформление устарело. Откройте /shop "
@@ -4333,7 +5040,12 @@ async def _handle_order_refresh(callback, service, user_id: int, chat_id: int,
     if order is None:
         await _answer(callback, "Заказ не найден.", alert=True)
         return
-    await _edit_message(callback.message, panel.order_card_view(order))
+    replaced = _replaced_orders(service, [order]).get(order.order_id)
+    await _edit_message(
+        callback.message,
+        panel.order_card_view(
+            order, late_refund_state=_late_refund_state(service, order),
+            replaced_at=replaced))
     await _answer(callback)
 
 
@@ -4346,8 +5058,17 @@ async def _handle_status(callback, service, user_id: int, chat_id: int,
     if order is None:
         await _answer(callback, "Заказ не найден.", alert=True)
         return
-    text = panel.status_text(order)
-    if order.status is OrderStatus.AWAITING_PAYMENT:
+    late_state = _late_refund_state(service, order)
+    replaced = _replaced_orders(service, [order]).get(order.order_id)
+    text = panel.financial_status(
+        order, late_refund_state=late_state, replaced_at=replaced)
+    if order.status is OrderStatus.AWAITING_PAYMENT \
+            and order.payment is None \
+            and late_state is None \
+            and replaced is None:
+        # Only a confirmed absence of any ledger refund fact invites payment.
+        # An unknown/failed ledger read shows "Проверяю состояние платежа"
+        # and never a second-payment invitation.
         text += " Счёт можно оплатить в этом чате."
     await _answer(callback, text, alert=True)
 
@@ -4359,7 +5080,9 @@ async def _handle_mine(callback, service, user_id: int) -> None:
         await _answer(callback, "Не удалось получить покупки. Попробуйте позже.",
                       alert=True)
         return
-    text = panel.purchases_text(orders)
+    text = panel.purchases_text(
+        orders, late_refund_states=_late_refund_states(service, orders),
+        replaced_at=_replaced_orders(service, orders))
     if await _send_private(callback, panel.PanelView(text)):
         await _answer(callback)
     else:
@@ -4453,8 +5176,9 @@ async def _handle_active(callback, service, user_id: int) -> None:
     if not active:
         await _answer(callback, "Активных действий пока нет.", alert=True)
         return
-    view = panel.active_view(active, now=_now(),
-                             stoppable_order_ids=live_ids)
+    view = panel.active_view(
+        active, now=_now(), stoppable_order_ids=live_ids,
+        late_refund_states=_late_refund_states(service, active))
     sent = await _send_private(callback, view)
     if sent is not None:
         _remember_active_surface(user_id, int(user_id),
@@ -4512,10 +5236,10 @@ async def _refresh_active_surface(callback, service, user_id: int,
     try:
         orders = service.orders.list_by_user(int(user_id))
         live_ids = await _live_effect_ids(orders)
-        view = panel.active_view(_active_with_live(orders, live_ids,
-                                                   now=_now()),
-                                 now=_now(),
-                                 stoppable_order_ids=live_ids)
+        active = _active_with_live(orders, live_ids, now=_now())
+        view = panel.active_view(
+            active, now=_now(), stoppable_order_ids=live_ids,
+            late_refund_states=_late_refund_states(service, active))
         if int(chat_id) == int(user_id):
             await _edit_message(callback.message, view)
             _remember_active_surface(
@@ -4605,7 +5329,14 @@ async def _handle_cancel_order(callback, service, user_id: int, chat_id: int,
                                     "кнопкой. Напишите /paysupport — проверим "
                                     "возврат.", alert=True)
         else:
-            await _answer(callback, panel.status_text(order), alert=True)
+            await _answer(
+                callback,
+                panel.financial_status(
+                    order,
+                    late_refund_state=_late_refund_state(service, order),
+                    replaced_at=_replaced_orders(
+                        service, [order]).get(order.order_id)),
+                alert=True)
         return
     # Личность/поручение сначала снимают живой эффект: generic-отмена заказа
     # без остановки директивы оставила бы overlay активным. Если directive
@@ -6109,4 +6840,5 @@ __all__ = [
     "sweep_shop_windows",
     "try_pending_session",
     "execute_service_request",
+    "open_checkout_summary",
 ]

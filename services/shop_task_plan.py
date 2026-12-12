@@ -83,6 +83,8 @@ REASON_STEPS_INVALID = "steps_invalid"
 REASON_STEPS_AMBIGUOUS = "steps_ambiguous"
 REASON_TOOL_NOT_ANNOUNCED = "tool_not_announced"
 REASON_LIMITS_INVALID = "limits_invalid"
+REASON_CLAIMS_INVALID = "claims_invalid"
+REASON_INDEFINITE_INVALID = "indefinite_invalid"
 REASON_EXPIRES_INVALID = "expires_invalid"
 REASON_TIMEZONE_MISSING = "timezone_missing"
 REASON_AT_IN_PAST = "at_in_past"
@@ -238,11 +240,18 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
                  "misfire": "run_late|merge|skip|catch_up"}}
              | {{"kind": "event", "event": "<вид события>"}},
   "limits": {{"max_runs": <целое>}},
+  "indefinite": true,
   "starts_at": <unix-время, необязательно>,
   "expires_at": <unix-время, необязательно>,
   "targets": {{"addressed_ref": "<ref из списка кандидатов, если он дан>",
                "addressed_user_id": <известный telegram user id, если списка нет>,
                "reply_to_message_id": <id, необязательно>}},
+  "claims": [
+    {{"resource": "behavior",
+      "scope": "chat|user",
+      "dimension": "answer_language|reply_length|formality|topic_filter|address_style",
+      "value": "<конкретное значение правила>"}}
+  ],
   "needs": {{"parameter": "addressee|time|timezone|duration|target_message|content|other",
              "question": "<короткий вопрос пользователю>"}},
   "preview": {{"what": "<что будет сделано>", "who": "<для кого/кого касается>",
@@ -286,8 +295,10 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
      media_kind ("photo"/"video"/"animation"/"voice"/"video_note"/
      "document"/"sticker"), text_contains (подстрока), every_n
      (каждое N-е подходящее событие).
-4. Любой периодический или событийный план обязан быть ограничен: expires_at,
-   until или limits.max_runs. behavior.set обязан иметь expires_at.
+4. Любой периодический, календарный или событийный план обязан быть ограничен:
+   expires_at, until или limits.max_runs — либо, для interval/calendar, явным
+   "indefinite": true, если пользователь действительно просит действие без
+   срока окончания (см. правило 12). behavior.set обязан иметь expires_at.
    behavior.target_user_id задавай, когда стиль адресован одному участнику;
    без него стиль действует на весь чат. Для адресного стиля укажи
    targets.addressed_ref (или addressed_user_id, если списка нет) и
@@ -319,6 +330,25 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
     Если не хватает обязательного параметра, который знает только пользователь
     (адресат, время, срок, сообщение), верни needs, а не подставляй догадку.
     Не смешивай needs и steps: при нехватке параметра план не исполняется.
+11. claims — типизированное правило поведения (необязательно). Заполняй, если
+    behavior-правило реально задаёт проверяемое измерение поведения.
+    resource всегда "behavior"; scope — "user" для правила конкретному
+    участнику или "chat" для правила всему чату; dimension — ровно один из
+    answer_language, reply_length, formality, topic_filter, address_style;
+    value — конкретное значение правила (например, "latin" или "russian").
+    Для scope "user" адресат берётся из доверенного targets
+    (addressed_user_id/reply); без адресата claims не указывай. Для всего чата
+    укажи scope "chat" и не добавляй участника. Не указывай chat_id, user_id,
+    цену, оплату, protected, полномочия, resource_key и прочие служебные поля:
+    чат, участника и права сервер берёт из доверенного контекста. Неизвестный
+    scope, dimension или resource запрещены.
+12. indefinite — бессрочность по смыслу. Ставь "indefinite": true ТОЛЬКО когда
+    пользователь явно просит регулярное (interval/calendar) действие без срока
+    окончания. Тогда НЕ указывай trigger.until, expires_at и limits.max_runs.
+    Для at/event и любого конечного срока indefinite не ставь. Если период или
+    окончание неоднозначны, верни needs с коротким вопросом, а не выдумывай
+    далёкую дату. Конечное число запусков без даты (limits.max_runs) — это не
+    бессрочность и допустимо без indefinite.
 
 Ссылки на значение ($ref, только целым значением, без склейки строк):
 {{"$ref": "<источник>"}}. Разрешённые источники:
@@ -697,6 +727,91 @@ def _clarification(raw: Any) -> tuple[PlanClarification | None, PlanValidation |
     return PlanClarification(parameter, question), None
 
 
+def _normalize_claims(raw: Any, *, addressed_user_id: int | None,
+                      default_scope: str = "user"
+                      ) -> tuple[list[dict] | None, PlanValidation | None]:
+    """Validate model-suggested semantic claims against the server grammar.
+
+    The model may only *select* a resource/scope/dimension/value; the chat and
+    participant are trusted server context and are resolved later by
+    ``shop_claims.claims_from_plan``.  Unknown resources/dimensions/scopes are
+    a repairable protocol error, never silently downgraded to "independent".
+    A ``scope="chat"`` claim has its own whole-chat resource identity; a
+    ``scope="user"`` claim needs the trusted addressee (dropped when the plan is
+    not addressed, because it cannot be keyed without inventing a target).
+    """
+    if raw is None:
+        return [], None
+    if not isinstance(raw, (list, tuple)):
+        return None, PlanValidation(
+            reason=REASON_CLAIMS_INVALID,
+            detail="claims должен быть массивом объектов или отсутствовать.",
+            repairable=True)
+    from services import shop_claims
+    normalized: list[dict] = []
+    for index, entry in enumerate(raw):
+        if not isinstance(entry, Mapping):
+            return None, PlanValidation(
+                reason=REASON_CLAIMS_INVALID,
+                detail=f"claims[{index}] должен быть объектом.",
+                repairable=True)
+        resource = str(entry.get("resource") or "").strip()
+        if resource != "behavior":
+            return None, PlanValidation(
+                reason=REASON_CLAIMS_INVALID,
+                detail=(f"claims[{index}].resource={resource!r} недопустим; "
+                        "для поручения используй behavior."),
+                repairable=True)
+        explicit_scope = entry.get("scope")
+        raw_scope = (str(explicit_scope).strip().lower()
+                     if explicit_scope is not None else str(default_scope))
+        if raw_scope in ("chat", "global", "whole_chat"):
+            scope = "chat"
+        elif raw_scope in ("user", "participant", "target"):
+            scope = "user"
+        else:
+            return None, PlanValidation(
+                reason=REASON_CLAIMS_INVALID,
+                detail=(f"claims[{index}].scope={raw_scope!r} недопустим; "
+                        "используй chat или user."),
+                repairable=True)
+        dimension = str(entry.get("dimension") or "").strip()
+        if dimension not in shop_claims.BEHAVIOR_DIMENSIONS:
+            return None, PlanValidation(
+                reason=REASON_CLAIMS_INVALID,
+                detail=(f"claims[{index}].dimension={dimension!r} не из "
+                        f"разрешённых: "
+                        f"{', '.join(sorted(shop_claims.BEHAVIOR_DIMENSIONS))}."),
+                repairable=True)
+        value = entry.get("value")
+        if isinstance(value, Mapping):
+            value = value.get("value")
+        if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+            return None, PlanValidation(
+                reason=REASON_CLAIMS_INVALID,
+                detail=(f"claims[{index}].value должен быть конкретным "
+                        "значением правила (строка/число)."),
+                repairable=True)
+        if scope == "user" and addressed_user_id is None:
+            # Explicit user scope without a trusted addressee is an
+            # inconsistent plan, not something to silently delete: the model
+            # must add the addressee or intentionally use whole-chat scope.
+            return None, PlanValidation(
+                reason=REASON_CLAIMS_INVALID,
+                detail=(f"claims[{index}].scope='user' требует адресата: "
+                        "укажи targets.addressed_user_id/ref или используй "
+                        "scope='chat' для правила всему чату."),
+                repairable=True)
+        entry_out = {"resource": "behavior", "dimension": dimension,
+                     "value": {"value": value}}
+        # Keep the default user scope implicit so existing frozen-plan material
+        # (and in-flight quote resume) is unchanged; chat scope is explicit.
+        if scope == "chat":
+            entry_out["scope"] = "chat"
+        normalized.append(entry_out)
+    return normalized, None
+
+
 def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
                   now: int, default_expires_at: int | None = None,
                   timezone: str = "", roster: Any = None) -> PlanValidation:
@@ -801,6 +916,13 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
             detail=("limits должен быть объектом с положительными целыми "
                     "max_runs/max_steps (необязательно)."),
             repairable=True)
+    raw_indefinite = payload.get("indefinite")
+    if raw_indefinite is not None and not isinstance(raw_indefinite, bool):
+        return PlanValidation(
+            reason=REASON_INDEFINITE_INVALID,
+            detail="indefinite должен быть true или false.",
+            repairable=True)
+    indefinite = raw_indefinite is True
     expires_at = _to_epoch(payload.get("expires_at"))
     if payload.get("expires_at") is not None and expires_at is None:
         return PlanValidation(
@@ -813,8 +935,31 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
             reason=REASON_EXPIRES_INVALID,
             detail="starts_at должен быть unix-секундами или ISO-временем.",
             repairable=True)
-    expires_at = _plan_expiry_from_values(
-        expires_at, default_expires_at, now)
+    if indefinite:
+        # Owner contract: an explicit open-ended regular action is bounded by
+        # its own existence, not by a fabricated far-future date. Only a
+        # regular (interval/calendar) trigger can be indefinite, and a finite
+        # bound alongside the marker is contradictory.
+        if clean_trigger.get("kind") not in (
+                managed_directives.TRIGGER_INTERVAL,
+                managed_directives.TRIGGER_CALENDAR):
+            return PlanValidation(
+                reason=REASON_INDEFINITE_INVALID,
+                detail=("indefinite допустим только для interval/calendar; "
+                        "разовое (at/event) не может быть бессрочным."),
+                repairable=True)
+        if (payload.get("expires_at") is not None
+                or clean_trigger.get("until") is not None
+                or clean_limits.get("max_runs")):
+            return PlanValidation(
+                reason=REASON_INDEFINITE_INVALID,
+                detail=("indefinite несовместим с until/expires_at/"
+                        "max_runs: убери конечную границу или indefinite."),
+                repairable=True)
+        expires_at = None      # the open-ended term is not a timestamp
+    else:
+        expires_at = _plan_expiry_from_values(
+            expires_at, default_expires_at, now)
     if clean_trigger.get("kind") == managed_directives.TRIGGER_AT:
         at = int(clean_trigger["at"])
         if at <= int(now):
@@ -846,7 +991,7 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
                     f"expires_at={expires_at}."),
             repairable=True)
     if not managed_directives._bounded(clean_trigger, clean_limits,
-                                       expires_at):
+                                       expires_at, indefinite=indefinite):
         logger.info("[shop-task-plan] plan is unbounded")
         return PlanValidation(
             reason=REASON_UNBOUNDED,
@@ -870,6 +1015,21 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
         targets["addressed_user_id"] = addressed
     else:
         targets.pop("addressed_user_id", None)
+    behavior_targeted = any(
+        isinstance(step, Mapping)
+        and str(step.get("action") or "") == "behavior"
+        and step.get("target_user_id") is not None
+        for step in clean_steps)
+    # Server normalization only: an omitted scope follows the plan's own
+    # behavior step shape (addressed → user, otherwise whole chat). The model
+    # may still set it explicitly; it never chooses the chat/participant.
+    default_scope = "user" if behavior_targeted else "chat"
+    claims, claims_error = _normalize_claims(
+        payload.get("claims"), addressed_user_id=addressed,
+        default_scope=default_scope)
+    if claims_error is not None:
+        logger.info("[shop-task-plan] claims rejected")
+        return claims_error
     # Freeze the misfire policy into the plan (per-plan semantics, §9). The
     # runtime also defaults for older rows that predate the field.
     if clean_trigger.get("kind") in (managed_directives.TRIGGER_INTERVAL,
@@ -877,7 +1037,7 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
         clean_trigger.setdefault(
             "misfire",
             schedule_calendar.DEFAULT_MISFIRE[clean_trigger["kind"]])
-    return PlanValidation(plan={
+    frozen_plan = {
         "steps": clean_steps,
         "trigger": clean_trigger,
         "limits": clean_limits,
@@ -885,7 +1045,16 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
         "starts_at": starts_at,
         "targets": targets,
         "preview": _clean_preview(payload.get("preview")),
-    })
+    }
+    if indefinite:
+        # Explicit open-ended term for the existing NULL-expiry grant path.
+        # Kept absent for finite plans so frozen quote material is unchanged.
+        frozen_plan["indefinite"] = True
+    # Preserve the typed claims in the frozen plan; the freeze/quote path
+    # (shop_catalog → shop_claims.static_claims) turns them into server keys.
+    if claims:
+        frozen_plan["claims"] = claims
+    return PlanValidation(plan=frozen_plan)
 
 
 def parse_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
@@ -1143,6 +1312,8 @@ __all__ = [
     "REASON_BEHAVIOR_UNBOUNDED",
     "REASON_CLARIFICATION",
     "REASON_CLARIFICATION_INVALID",
+    "REASON_CLAIMS_INVALID",
+    "REASON_INDEFINITE_INVALID",
     "REASON_EXPIRES_INVALID",
     "REASON_INVALID_JSON",
     "REASON_LIMITS_INVALID",

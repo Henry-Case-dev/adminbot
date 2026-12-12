@@ -2937,6 +2937,15 @@ async def _admin_actions(chat_id: int | None, *,
     actions.extend(votes)
     if vote_note:
         notes.append(vote_note)
+    # Resolve the initiator from the canonical identity store. The frontend
+    # previously compared this user id with accessChats ids, which either hid
+    # the initiator or labelled the action with an unrelated chat title.
+    labels = await _identity_labels(
+        action.get("owner_user_id") for action in actions)
+    for action in actions:
+        uid = action.get("owner_user_id")
+        action["owner_label"] = (
+            labels.get(int(uid), "") if uid is not None else "")
     return actions, " ".join(notes)
 
 
@@ -3484,6 +3493,15 @@ async def _admin_order_payloads(service: Any, orders: list[Order], *,
         payload["is_zero_price"] = (
             order.financial_state is FinancialState.ZERO_PRICE)
         payloads.append(payload)
+    # The order journal is global-admin only. Resolve each buyer from the
+    # same canonical identity store used by the vote journal instead of
+    # letting the UI show "вы" or nothing for every other buyer.
+    labels = await _identity_labels(
+        item.get("buyer_user_id") for item in payloads)
+    for item in payloads:
+        uid = item.get("buyer_user_id")
+        item["buyer_label"] = (
+            labels.get(int(uid), "") if uid is not None else "")
     return payloads
 
 
@@ -3577,6 +3595,9 @@ async def shop_admin_order_detail(
     payload = await _order_payload(
         service, order, viewer_id=int(user.id), viewer_is_admin=True)
     payload["buyer_user_id"] = int(order.buyer_user_id)
+    payload["buyer_label"] = (
+        await _identity_labels([order.buyer_user_id])
+    ).get(int(order.buyer_user_id), "")
     payload["scope_key"] = _scope_key(order.chat_id)
     payload["scope_label"] = _scope_label(order.chat_id)
     payload["has_payment"] = order.payment is not None

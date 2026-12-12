@@ -347,8 +347,9 @@ async def test_buyer_cancel_via_callback_refunds_exactly_once(
 async def test_vote_change_and_retraction_follow_last_update(
         tmp_path, monkeypatch):
     _set_policy(monkeypatch, quorum=3)
-    stack = await build_stack(tmp_path, price=0, member_count=6,
-                              members=_members(11, 12, 13, 14))
+    stack = await build_stack(
+        tmp_path, price=0, member_count=6,
+        members={**_members(11, 12, 13, 14), DEFAULT_TARGET + 1: "member"})
     try:
         order_a, vote_a = await _open_moderation(stack)
         await stack.cast(vote_a.vote_id, 11, votes.OPTION_YES)
@@ -356,7 +357,13 @@ async def test_vote_change_and_retraction_follow_last_update(
         await stack.cast(vote_a.vote_id, 13, votes.OPTION_YES)
         await stack.cast(vote_a.vote_id, 13, votes.OPTION_NO)
 
-        order_b, vote_b = await _open_moderation(stack)
+        # A second collective vote runs on its own target: an open vote owns
+        # the protected resource for its target, so a *competing* vote on the
+        # same target is refused (see the settlement-fix r2 suite). This test
+        # is about ballot change/retraction ordering, not resource takeover.
+        order_b, vote_b = await _open_moderation(
+            stack, target=moderation_target(target_user_id=DEFAULT_TARGET + 1,
+                                            duration_seconds=600))
         await stack.cast(vote_b.vote_id, 11, votes.OPTION_YES)
         await stack.cast(vote_b.vote_id, 12, votes.OPTION_NO)
         await stack.cast(vote_b.vote_id, 13, votes.OPTION_YES)
