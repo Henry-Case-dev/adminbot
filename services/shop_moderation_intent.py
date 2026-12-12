@@ -146,6 +146,66 @@ MATCH_MEDIA_VALUES = frozenset({
 #: text-only filter is a different request and must not be silently widened.
 _MEDIA_RESTRICT_FILTER_KINDS = frozenset(MATCH_MEDIA_VALUES - {"text"})
 
+#: Closed vocabulary of the same formal message kinds, including the Russian
+#: nouns the specialized prompt uses to explain them.  The L1 structured plan
+#: may spell the filter in either language and may join kinds without a comma
+#: (the real 2.58.345 model emitted ``photo_video``); normalisation maps every
+#: spelling to the canonical kind above.  This is an enum vocabulary, not a
+#: phrase-to-action table: only these kinds are meaningful, and anything else
+#: stays an unknown token.
+_MEDIA_KIND_ALIASES = {
+    "photo": "photo", "фото": "photo",
+    "video": "video", "видео": "video",
+    "document": "document", "документ": "document",
+    "animation": "animation", "анимация": "animation",
+    "audio": "audio", "аудио": "audio",
+    "voice": "voice", "голосовое": "voice",
+    "video_note": "video_note", "видеосообщение": "video_note",
+    "sticker": "sticker", "стикер": "sticker",
+    "text": "text", "текст": "text",
+}
+
+#: Filter separators are protocol punctuation, never content: commas/space and
+#: the common joiners a model uses between enum values.  ``_``/``-`` are
+#: handled inside a chunk so a real member such as ``video_note`` is not torn
+#: apart before it is recognised.
+_MEDIA_FILTER_SEPARATORS = re.compile(r"[,\s/\\|+;&]+")
+#: Grammatical conjunction between kinds («фото и видео»), not a media kind.
+_MEDIA_FILTER_CONNECTIVES = frozenset({"и", "and"})
+#: Longest-first segmentation of a joined chunk; underscore is not significant
+#: for matching (``photo_video_note`` → ``photo`` + ``video_note``).
+_MEDIA_KIND_SEGMENTS = tuple(sorted(
+    ((alias.replace("_", ""), kind)
+     for alias, kind in _MEDIA_KIND_ALIASES.items()),
+    key=lambda item: len(item[0]), reverse=True))
+
+
+def _segment_media_kinds(chunk: str) -> tuple[str, ...] | None:
+    """Canonical kinds of one filter chunk, or ``None`` when it is unknown.
+
+    A chunk is a single enum member (``photo``, ``video_note``) or several
+    members joined without a separator (``photo_video``, ``фотовидео``).  The
+    whole chunk must be covered by known kinds; a partially matched chunk is
+    unknown and must not be silently narrowed.
+    """
+    direct = _MEDIA_KIND_ALIASES.get(chunk)
+    if direct is not None:
+        return (direct,)
+    compact = chunk.replace("_", "").replace("-", "")
+    if not compact:
+        return None
+    kinds: list[str] = []
+    position = 0
+    while position < len(compact):
+        for key, kind in _MEDIA_KIND_SEGMENTS:
+            if compact.startswith(key, position):
+                kinds.append(kind)
+                position += len(key)
+                break
+        else:
+            return None
+    return tuple(kinds) or None
+
 
 #: Structural separators a model may use to join formal media kinds.  The
 #: enum itself contains ``_`` (``video_note``), so a plain split is not enough:
@@ -164,32 +224,20 @@ def _media_filter_tokens(raw: object) -> tuple[str, ...] | None:
 
     The specialized intent parser accepts exactly one enum value, while the
     L1 structured plan may join several (for example ``"photo,video"`` or the
-    canonical compound form ``"photo_video"``).  Tokenising on structural
-    separators and matching the longest known enum kind is a formal protocol
-    normalisation, not phrase matching: only enum members are meaningful, and
-    an unknown token makes the whole filter unparseable (``None``).
-
-    ``video_note`` is a single enum member containing ``_``, so the longest
-    match wins over splitting it into ``video`` + ``note``.
+    real ``"photo_video"``).  Splitting on separators and segmenting a joined
+    chunk by the closed kind vocabulary is protocol normalisation, not phrase
+    matching: unknown tokens are returned unchanged for the caller to reject.
     """
-    text = str(raw or "").strip().lower()
-    if not text:
-        return ()
     tokens: list[str] = []
-    index = 0
-    while index < len(text):
-        if text[index] in _MEDIA_FILTER_SEPARATORS:
-            index += 1
+    for chunk in _MEDIA_FILTER_SEPARATORS.split(
+            str(raw or "").strip().lower()):
+        if not chunk or chunk in _MEDIA_FILTER_CONNECTIVES:
             continue
-        for kind in _MEDIA_KIND_MATCH_ORDER:
-            end = index + len(kind)
-            if text.startswith(kind, index) and (
-                    end == len(text) or text[end] in _MEDIA_FILTER_SEPARATORS):
-                tokens.append(kind)
-                index = end
-                break
+        kinds = _segment_media_kinds(chunk)
+        if kinds is None:
+            tokens.append(chunk)
         else:
-            return None
+            tokens.extend(kinds)
     return tuple(tokens)
 
 

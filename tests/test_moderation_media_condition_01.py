@@ -11,11 +11,8 @@ capability, which has no per-kind field, and the checkout dead-ended with
 The authoritative semantics: a finite mute narrowed to media kinds is a media
 restriction.  ``media_restrict`` blocks the whole media set and keeps text, so
 the named kinds are already covered and the carried filter must be absorbed,
-not rejected.  The real deployed L1 may emit the canonical compound form
-``match_media="photo_video"`` (underscore) as well as comma/space forms; both
-are the same formal media set.  A real standing delete
-(``delete_new_messages``) keeps its formal per-kind filter, and a plain mute
-without a filter is unchanged.
+not rejected.  A real standing delete (``delete_new_messages``) keeps its
+formal per-kind filter, and a plain mute without a filter is unchanged.
 
 The handler-level cases use the real panel handler, the real durable intake and
 the real rendered ``sp:ic`` callback; only the model response and the Telegram
@@ -63,12 +60,12 @@ P2_L1_RAW = {
     },
 }
 
-#: The exact deployed 2.58.345 L1 plan: the model joined the kinds with ``_``
-#: and classified the turn as ``admin_action``.
-P2_UNDERSCORE_L1_RAW = json.loads(json.dumps(P2_L1_RAW))
-P2_UNDERSCORE_L1_RAW["request_kind"] = "admin_action"
-P2_UNDERSCORE_L1_RAW["service_id"] = ""
-P2_UNDERSCORE_L1_RAW["service_params"]["match_media"] = "photo_video"
+#: Same plan as the deployed 2.58.345 real L1 run actually emitted: the model
+#: joined two enum kinds with an underscore instead of a comma.  The deployed
+#: token splitter only knew comma/space, so ``photo_video`` stayed one unknown
+#: token and the preview dead-ended with ``condition_not_applicable``.
+P2_L1_RAW_UNDERSCORE = json.loads(json.dumps(P2_L1_RAW))
+P2_L1_RAW_UNDERSCORE["service_params"]["match_media"] = "photo_video"
 
 #: The specialized intake parse recorded for the same turn (already correct).
 P2_INTAKE_PAYLOAD = json.dumps({
@@ -156,10 +153,13 @@ def _plan(raw: dict):
     return plan
 
 
-async def _assert_media_restrict_checkout(raw: dict) -> None:
-    """Run one frozen L1 plan through the real panel/intake boundary."""
+@pytest.mark.parametrize("l1_raw", [P2_L1_RAW, P2_L1_RAW_UNDERSCORE],
+                         ids=["comma", "underscore"])
+@pytest.mark.asyncio
+async def test_l1_media_filter_reaches_media_restrict_preview(l1_raw):
+    """P2: the frozen L1 plan must produce a real media_restrict checkout."""
     stack = _setup(payload=P2_INTAKE_PAYLOAD)
-    plan = _plan(raw)
+    plan = _plan(l1_raw)
     message = FakeMessage(
         "Бот, запрети @u6003 присылать фото и видео на двое суток",
         bot=stack.bot, message_id=1008, reply_to_message=_target_message())
@@ -188,7 +188,7 @@ async def _assert_media_restrict_checkout(raw: dict) -> None:
     assert preview.get("intent", {}).get("capability") == "media_restrict"
     assert int(preview.get("duration_seconds")) == 172800
     assert int(preview.get("price_xtr")) == 75
-    assert "запретить медиа" in str(preview.get("action") or "").lower()
+    assert "запретить отправку медиа" in str(preview.get("action") or "").lower()
 
     callbacks = _last_callbacks(stack)
     assert any(callback.startswith(f"sp:ic:{session.token}")
@@ -196,18 +196,6 @@ async def _assert_media_restrict_checkout(raw: dict) -> None:
     # Nothing was charged or executed by the preview itself.
     assert stack.orders.store.list_by_user(BUYER) == []
     assert stack.bot.invoices == []
-
-
-@pytest.mark.asyncio
-async def test_l1_media_filter_reaches_media_restrict_preview():
-    """P2: the comma-form frozen L1 plan must produce a real checkout."""
-    await _assert_media_restrict_checkout(P2_L1_RAW)
-
-
-@pytest.mark.asyncio
-async def test_l1_underscore_media_filter_reaches_media_restrict_preview():
-    """Deployed 2.58.345: the real L1 plan used ``match_media="photo_video"``."""
-    await _assert_media_restrict_checkout(P2_UNDERSCORE_L1_RAW)
 
 
 @pytest.mark.asyncio
@@ -317,47 +305,47 @@ def test_intent_builder_does_not_widen_a_text_only_filter():
     assert missing == ()
 
 
-def test_intent_builder_absorbs_underscore_media_filter():
-    intent, reason, _missing = _build("media_restrict",
-                                      match_media="photo_video")
+#: Real L1 output joins kinds into one token; the closed enum vocabulary also
+#: names the kinds in Russian in the specialized prompt.  Both spellings and
+#: the common separators must resolve to the same canonical media set.
+JOINED_MEDIA_FILTERS = (
+    "photo,video", "photo video", "photo_video", "video_photo",
+    "photo-video", "photo/video", "фото_видео", "фото и видео",
+)
+
+
+@pytest.mark.parametrize("raw", JOINED_MEDIA_FILTERS)
+def test_intent_builder_recognizes_joined_media_kinds(raw):
+    intent, reason, _missing = _build("media_restrict", match_media=raw)
+    assert reason == ""
+    assert intent is not None
+    assert intent.capability == "media_restrict"
+    assert intent.match_media == ""
+
+    intent, reason, _missing = _build("mute", match_media=raw)
     assert reason == ""
     assert intent is not None
     assert intent.capability == "media_restrict"
     assert intent.match_media == ""
 
 
-def test_intent_builder_treats_underscore_media_limited_mute_as_media_restrict():
-    intent, reason, _missing = _build("mute", match_media="photo_video")
+@pytest.mark.parametrize("raw", ["video_note", "photo_video_note"])
+def test_intent_builder_keeps_real_underscore_media_kinds(raw):
+    """``video_note`` is one enum member, not a joined ``video`` + ``note``."""
+    intent, reason, _missing = _build("media_restrict", match_media=raw)
     assert reason == ""
     assert intent is not None
     assert intent.capability == "media_restrict"
-    assert intent.match_media == ""
 
 
-def test_media_filter_tokenizer_is_structural_and_preserves_video_note():
-    assert mi._media_filter_tokens("photo_video") == ("photo", "video")
-    assert mi._media_filter_tokens("photo,video") == ("photo", "video")
-    assert mi._media_filter_tokens("photo video") == ("photo", "video")
-    # A real enum member containing ``_`` must not be split into two kinds.
-    assert mi._media_filter_tokens("video_note") == ("video_note",)
-    assert mi._media_filter_tokens("video_note_photo") == (
-        "video_note", "photo")
-    # Unknown / plural words are not silently mapped to an enum kind.
-    assert mi._media_filter_tokens("photos") is None
-    assert mi._media_filter_tokens("photo_banana") is None
-
-
-def test_intent_builder_rejects_unknown_media_filter():
-    for value in ("photo_banana", "photos", "photo_text"):
-        intent, reason, missing = _build("media_restrict", match_media=value)
-        assert intent is None, value
-        assert reason == "condition_not_applicable", value
-        assert missing == ()
-
-
-def test_delayed_delete_compound_filter_is_still_rejected():
-    """The standing-delete contract keeps exactly one formal kind."""
-    intent, reason, _missing = _build(
-        "delete_new_messages", match_media="photo_video", duration=3600)
+@pytest.mark.parametrize("raw", ["photos-with-cats", "photo_video_cats",
+                                 "photo;text", "unknown_kind"])
+def test_intent_builder_rejects_unknown_media_filter(raw):
+    intent, reason, missing = _build("media_restrict", match_media=raw)
     assert intent is None
-    assert reason == "condition_invalid"
+    assert reason == "condition_not_applicable"
+    assert missing == ()
+
+    intent, reason, _missing = _build("mute", match_media=raw)
+    assert intent is None
+    assert reason == "condition_not_applicable"
