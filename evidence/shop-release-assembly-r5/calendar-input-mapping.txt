@@ -1,0 +1,8 @@
+# Calendar combined 0caf 3-way mapping (r5)
+
+Candidate 40288d66e824e8570b179646e35f741693c422e9 (tree 26c62e721ac298449850d8c82435a06224fe2718), parent 9adc0fb6789ccef3de61c9d31ef5fef7bf354fc5
+source delta base=1fd, ours=9adc, theirs=0caf; applied onto 9adc
+
+path | new | base1fd sha | ours9adc sha | theirs0caf sha | result sha
+services/shop_service.py | False | 64d2ecbfc0cf5074 | 64d2ecbfc0cf5074 | fc94bd6dc3ee39df | fc94bd6dc3ee39df
+tests/test_shop_calendar_reverse_consumer.py | True | - | - | ba5cb74023540114 | ba5cb74023540114
