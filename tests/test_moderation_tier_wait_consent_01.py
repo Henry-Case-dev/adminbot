@@ -29,7 +29,9 @@ from services.direct_l1 import (
 )
 from services.shop_moderation_intake import IntakeOutcome
 from services.shop_panel_store import SQLitePanelDraftStore
-from tests.test_shop_moderation_intake import BUYER, CHAT, _close, _stack
+from tests.test_shop_moderation_intake import (
+    BUYER, CHAT, FakeAccess, _close, _stack,
+)
 from tests.test_shop_panel import FakeCallback, FakeMessage
 
 NOW = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
@@ -80,10 +82,38 @@ def _isolate():
     shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
 
 
-def _setup(tmp_path, *, tiers):
+def _set_admin(stack, enabled: bool) -> None:
+    if enabled:
+        class _AdminAccess:
+            async def snapshot(self, user_id, chat_id):
+                from services.shop_catalog import ViewerContext
+                from services.shop_context import AccessSnapshot
+                return AccessSnapshot(
+                    True, ViewerContext(user_id=user_id,
+                                        is_global_admin=True,
+                                        global_admin_acl=True))
+
+        stack.service.context_provider._access = _AdminAccess()
+
+        async def _is_admin(user_id, chat_id=None):
+            return True
+
+        stack.grants.is_global_admin = _is_admin
+        return
+
+    stack.service.context_provider._access = FakeAccess()
+
+    async def _not_admin(user_id, chat_id=None):
+        return False
+
+    stack.grants.is_global_admin = _not_admin
+
+
+def _setup(tmp_path, *, tiers, admin=False):
     clock = [NOW]
     stack = _stack(tmp_path, llm_payload=MUTE_JSON, tiers=tiers,
                    moderation_mode="tiers")
+    _set_admin(stack, admin)
     store = SQLitePanelDraftStore(str(tmp_path / "panel.db"),
                                   now_fn=lambda: clock[0])
     panel_handler.setup_shop_panel(stack.service, store=store)
@@ -236,3 +266,232 @@ async def test_missing_or_unknown_price_is_not_free():
         IntakeOutcome("preview", preview={"price_xtr": None})) is False
     assert await panel_handler._tier_wait_is_free_vote(
         IntakeOutcome("preview", preview={"price_xtr": 0})) is True
+
+
+@pytest.mark.asyncio
+async def test_zero_price_admin_bypass_reversed_at_timeout_requires_consent(
+        tmp_path):
+    """R3-A: public 0 shown as ADMIN_BYPASS, then the bypass is revoked."""
+    stack, store, clock = _setup(tmp_path, tiers=FREE_TIERS, admin=True)
+    try:
+        message = FakeMessage("заткнуть его на два часа", bot=stack.bot,
+                              message_id=920, reply_to_message=_target_message())
+        assert await panel_handler.execute_service_request(
+            _plan(7200), message) is True
+        session = _warning_session()
+        token = session.token
+        intake_id = session.intake_session_id
+        wait = dict(session.tier_wait or {})
+        warning_text = stack.bot.sent[-1]["text"]
+        assert "Бесплатно" in warning_text
+
+        # The owner-free privilege is revoked before the timeout.
+        _set_admin(stack, False)
+        clock[0] = NOW + timedelta(seconds=60)
+        await panel_handler.sweep_shop_windows(now=clock[0])
+
+        # Same amount, different authority: not the displayed warning.
+        # (On the frozen cfaad function the timeout auto-confirms here.)
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        assert wait["free"] is True
+        assert wait["owner_free"] is True
+        assert "admin_bypass" in wait["authorization"]
+        assert int(wait["price_xtr"]) == 0
+        stored = stack.intake._store.session(intake_id)
+        assert stored is not None and stored.state == "preview"
+        preview = dict(stored.preview or {})
+        assert preview["free"] is True
+        assert int(preview["price_xtr"]) == 0
+        assert preview["owner_privilege"] is False
+        assert "admin_bypass" not in preview["authorization"]
+
+        # The fresh zero-price card needs its own click.
+        confirm = FakeCallback(f"sp:ic:{token}:{preview['fingerprint']}",
+                               bot=stack.bot)
+        await panel_handler.shop_panel_callback(confirm)
+        assert len(stack.orders.store.list_by_user(BUYER)) == 1
+        assert stack.bot.invoices == []
+    finally:
+        store.close()
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_zero_price_admin_bypass_granted_at_timeout_requires_consent(
+        tmp_path):
+    """Symmetric R3-A: public 0, then an admin bypass is granted."""
+    stack, store, clock = _setup(tmp_path, tiers=FREE_TIERS, admin=False)
+    try:
+        message = FakeMessage("заткнуть его на два часа", bot=stack.bot,
+                              message_id=921, reply_to_message=_target_message())
+        assert await panel_handler.execute_service_request(
+            _plan(7200), message) is True
+        session = _warning_session()
+        token = session.token
+        intake_id = session.intake_session_id
+        wait = dict(session.tier_wait or {})
+        warning_text = stack.bot.sent[-1]["text"]
+        assert "Бесплатно" in warning_text
+
+        _set_admin(stack, True)
+        clock[0] = NOW + timedelta(seconds=60)
+        await panel_handler.sweep_shop_windows(now=clock[0])
+
+        # (On the frozen cfaad function the timeout auto-confirms here.)
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        assert wait["free"] is True
+        assert wait["owner_free"] is False
+        assert "admin_bypass" not in wait["authorization"]
+        assert int(wait["price_xtr"]) == 0
+        stored = stack.intake._store.session(intake_id)
+        assert stored is not None and stored.state == "preview"
+        preview = dict(stored.preview or {})
+        assert preview["free"] is True
+        assert int(preview["price_xtr"]) == 0
+        assert preview["owner_privilege"] is True
+        assert "admin_bypass" in preview["authorization"]
+
+        confirm = FakeCallback(f"sp:ic:{token}:{preview['fingerprint']}",
+                               bot=stack.bot)
+        await panel_handler.shop_panel_callback(confirm)
+        assert len(stack.orders.store.list_by_user(BUYER)) == 1
+        assert stack.bot.invoices == []
+    finally:
+        store.close()
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_unchanged_owner_paid_positive_bypass_still_auto_continues(
+        tmp_path):
+    """Owner 2026-12-08: unchanged positive-price owner bypass still auto."""
+    stack, store, clock = _setup(tmp_path, tiers=PAID_TIERS, admin=True)
+    try:
+        message = FakeMessage("заткнуть его на два часа", bot=stack.bot,
+                              message_id=922, reply_to_message=_target_message())
+        assert await panel_handler.execute_service_request(
+            _plan(7200), message) is True
+        session = _warning_session()
+        wait = dict(session.tier_wait or {})
+        assert wait["free"] is True
+        assert wait["owner_free"] is True
+        # The owner's actual charge is 0; the public tier price is positive.
+        assert int(wait["price_xtr"]) == 0
+        assert "admin_bypass" in wait["authorization"]
+
+        clock[0] = NOW + timedelta(seconds=60)
+        await panel_handler.sweep_shop_windows(now=clock[0])
+
+        orders = stack.orders.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].quote.terms["params"]["duration_seconds"] == 3600
+        assert stack.bot.invoices == []
+    finally:
+        store.close()
+        _close(stack)
+
+
+def test_tier_wait_material_match_positive_controls():
+    """Changed target/action/duration/tier/authority is not the shown term."""
+    import copy
+
+    wait = {
+        "warned": True,
+        "free": True,
+        "price_xtr": 0,
+        "owner_free": False,
+        "authorization": ["zero_price"],
+        "free_reason": "",
+        "chosen_tier_id": "tier-1",
+        "chosen_duration_seconds": 3600,
+        "capability": "mute",
+        "target_user_id": 5005,
+    }
+    preview = {
+        "free": True,
+        "price_xtr": 0,
+        "owner_privilege": False,
+        "authorization": ["zero_price"],
+        "free_reason": "",
+        "tier_id": "tier-1",
+        "duration_seconds": 3600,
+        "intent": {"capability": "mute", "target_user_id": 5005},
+    }
+    assert panel_handler._tier_wait_displayed_terms_match(wait, preview) is True
+
+    mutations = {
+        "owner_privilege": True,
+        "authorization": ["admin_bypass"],
+        "free_reason": "admin_bypass",
+        "tier_id": "tier-2",
+        "duration_seconds": 7200,
+    }
+    for key, value in mutations.items():
+        changed = dict(preview)
+        changed[key] = value
+        if key in ("authorization",):
+            changed["owner_privilege"] = True
+        assert panel_handler._tier_wait_displayed_terms_match(
+            wait, changed) is False, key
+
+    changed_intent = copy.deepcopy(preview)
+    changed_intent["intent"]["capability"] = "kick"
+    assert panel_handler._tier_wait_displayed_terms_match(
+        wait, changed_intent) is False
+
+    changed_target = copy.deepcopy(preview)
+    changed_target["intent"]["target_user_id"] = 6006
+    assert panel_handler._tier_wait_displayed_terms_match(
+        wait, changed_target) is False
+
+    paid = dict(preview)
+    paid["free"] = False
+    paid["price_xtr"] = 50
+    assert panel_handler._tier_wait_displayed_terms_match(wait, paid) is False
+
+    # Missing provenance is missing, not "false"/"empty".
+    for key in ("owner_free", "authorization", "free_reason"):
+        legacy = dict(wait)
+        legacy.pop(key)
+        assert panel_handler._tier_wait_displayed_terms_match(
+            legacy, preview) is False, key
+    bad_owner = dict(wait)
+    bad_owner["owner_free"] = "false"
+    assert panel_handler._tier_wait_displayed_terms_match(
+        bad_owner, preview) is False
+
+    legacy_preview = dict(preview)
+    legacy_preview.pop("tier_id")
+    assert panel_handler._tier_wait_displayed_terms_match(
+        wait, legacy_preview) is False
+
+
+@pytest.mark.asyncio
+async def test_unchanged_owner_zero_price_bypass_still_auto_continues(
+        tmp_path):
+    """Stable admin bypass at public 0 keeps the unchanged free auto-path."""
+    stack, store, clock = _setup(tmp_path, tiers=FREE_TIERS, admin=True)
+    try:
+        message = FakeMessage("заткнуть его на два часа", bot=stack.bot,
+                              message_id=923, reply_to_message=_target_message())
+        assert await panel_handler.execute_service_request(
+            _plan(7200), message) is True
+        session = _warning_session()
+        wait = dict(session.tier_wait or {})
+        assert wait["free"] is True
+        assert wait["owner_free"] is True
+        assert "admin_bypass" in wait["authorization"]
+        assert int(wait["price_xtr"]) == 0
+
+        clock[0] = NOW + timedelta(seconds=60)
+        await panel_handler.sweep_shop_windows(now=clock[0])
+
+        orders = stack.orders.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].quote.terms["params"]["duration_seconds"] == 3600
+        assert stack.bot.invoices == []
+    finally:
+        store.close()
+        _close(stack)

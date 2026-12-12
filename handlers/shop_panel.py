@@ -3665,15 +3665,29 @@ def _tier_wait_displayed_terms_match(wait, preview) -> bool:
     displayed terms (owner 2026-12-08).  The warning records its displayed
     material basis; a fresh preview is compared against it before its
     fingerprint is used.  A paid warning that became free, a changed
-    tariff/term/target/action, a missing/unknown price, or a legacy warning
-    without recorded provenance requires a new explicit confirmation.
+    tariff/term/target/action, a changed authorization/free basis (for
+    example public 0 vs admin bypass at the same amount), a missing/unknown
+    price, or a legacy warning without recorded provenance requires a new
+    explicit confirmation.
     """
     if not isinstance(wait, Mapping) or wait.get("warned") is not True:
         return False
     if wait.get("free") is not True:
         return False
+    # Provenance must be present and typed; a missing field is not "false".
+    required = ("owner_free", "authorization", "free_reason")
+    if any(key not in wait for key in required):
+        return False
+    shown_owner = wait.get("owner_free")
+    shown_auth = wait.get("authorization")
+    if not isinstance(shown_owner, bool):
+        return False
+    if not isinstance(shown_auth, (list, tuple)):
+        return False
+    if not isinstance(wait.get("free_reason"), str):
+        return False
     shown_price = wait.get("price_xtr")
-    owner_free = bool(wait.get("owner_free"))
+    owner_free = shown_owner
     if shown_price is None:
         if not owner_free:
             return False
@@ -3684,21 +3698,34 @@ def _tier_wait_displayed_terms_match(wait, preview) -> bool:
             shown_price = int(shown_price)
         except (TypeError, ValueError):
             return False
-    fresh_free, fresh_price = _preview_free_state(preview)
+    fresh = preview if isinstance(preview, Mapping) else {}
+    fresh_free, fresh_price = _preview_free_state(fresh)
     if not fresh_free:
+        return False
+    if bool(fresh.get("owner_privilege")) != shown_owner:
+        return False
+    fresh_auth = fresh.get("authorization")
+    if not isinstance(fresh_auth, (list, tuple)):
+        return False
+    if [str(item) for item in shown_auth] != [str(item) for item in fresh_auth]:
+        return False
+    if str(wait.get("free_reason") or "") != str(
+            fresh.get("free_reason") or ""):
         return False
     if shown_price is not None:
         if fresh_price is None or int(fresh_price) != int(shown_price):
             return False
+    if str(wait.get("chosen_tier_id") or "") != str(
+            fresh.get("tier_id") or ""):
+        return False
     try:
         shown_duration = int(wait.get("chosen_duration_seconds") or 0)
-        fresh_duration = int((preview or {}).get("duration_seconds") or 0)
+        fresh_duration = int(fresh.get("duration_seconds") or 0)
     except (TypeError, ValueError):
         return False
     if shown_duration <= 0 or fresh_duration != shown_duration:
         return False
-    intent = (preview or {}).get("intent") if isinstance(
-        preview, Mapping) else None
+    intent = fresh.get("intent")
     intent = intent if isinstance(intent, Mapping) else {}
     shown_action = str(wait.get("capability") or "")
     fresh_action = str(intent.get("capability") or "")

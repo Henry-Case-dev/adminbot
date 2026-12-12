@@ -2322,6 +2322,8 @@ class ShopModerationIntake:
             "target": (moderation.target_label(intent)
                        if intent is not None else "этот чат"),
             "duration_seconds": duration_seconds,
+            "tier_id": str(getattr(getattr(offer, "tier", None),
+                                   "tier_id", "") or ""),
             "price_xtr": int(offer.price_xtr or 0),
             "price_text": price_text,
             "free": bool(free),
@@ -2579,9 +2581,19 @@ class ShopModerationIntake:
             # The displayed material basis, used by the panel timeout to
             # prove that the terms it is about to auto-confirm are the same
             # terms the user saw.  A missing price is not 0 = free.
+            # The displayed material authority/basis, used by the panel
+            # timeout to prove that the terms it is about to auto-confirm are
+            # the same terms the user saw.  Authorization/free_reason are
+            # material: public 0 vs admin bypass changes why it is free.
+            "authorization": sorted(
+                str(getattr(item, "value", item))
+                for item in (getattr(chosen_offer, "authorization_options", ())
+                             or ())),
+            "free_reason": str(
+                getattr(chosen_offer, "free_reason", "") or ""),
+            "owner_free": bool(owner_free),
             "price_xtr": price_value,
             "price_known": price_known,
-            "owner_free": bool(owner_free),
             "capability": str(
                 (target.get("capability") or target.get("action") or "")
                 if isinstance(target, Mapping) else ""),
