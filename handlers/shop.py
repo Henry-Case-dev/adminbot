@@ -187,20 +187,25 @@ async def shop_command(message: types.Message) -> None:
         # creating an unexecutable paid order.
         await _avatar_checkout(message, hours=hours, mode="user")
         return
+    free = await _request_is_free(
+        service, product, user_id=int(actor.id),
+        chat_id=int(message.chat.id))
     try:
         result = await service.start_purchase(
             product, user_id=int(actor.id), chat_id=message.chat.id,
             duration_seconds=(hours * 3600 if hours else None),
             target=target)
     except PaymentConfigError:
-        await _reply(message, "Платная покупка временно недоступна.")
+        await _reply(message, "Запуск временно недоступен." if free else
+                     "Платная покупка временно недоступна.")
         return
     except AdminRequired:
         await _reply(message, "Для бесплатного админ-запуска нужен "
                               "глобальный администратор.")
         return
     except NoInvoiceRequired:
-        await _reply(message, "Для этого товара счёт не требуется.")
+        # The product is free by definition here: no invoice/settlement.
+        await _reply(message, "Для этого товара оформление не требуется.")
         return
     except PlanClarificationRequired as exc:
         # SHOP-PREPAY-CLARIFY-01: the pre-payment planner needs a user-known
@@ -231,7 +236,7 @@ async def shop_command(message: types.Message) -> None:
     except Exception as exc:      # noqa: BLE001 — no stack trace to chat
         logger.info("[shop] checkout rejected | product=%s | reason=%s",
                     product, exc.__class__.__name__)
-        await _reply(message, _checkout_rejection_text(exc))
+        await _reply(message, _checkout_rejection_text(exc, free=free))
         return
     await _reply(message, _purchase_text(result))
     if result.free_result is not None and result.free_result.enqueued:
@@ -340,11 +345,34 @@ def _purchase_text(result: PurchaseResult) -> str:
     return "Заказ создан, но запуск не подтверждён. Напишите /paysupport."
 
 
-def _checkout_rejection_text(exc: Exception) -> str:
+async def _request_is_free(service, product, *, user_id: int,
+                           chat_id: int) -> bool:
+    """Best-effort actual free basis for a legacy checkout refusal text.
+
+    Uses the same server facts as the checkout (verified owner-free privilege
+    or an explicit zero price); unknown is treated as paid so no paid promise
+    is lost.
+    """
+    try:
+        if await service.grants.is_global_admin(user_id, chat_id):
+            return True
+    except Exception:      # noqa: BLE001 — no grants read means "not proven"
+        pass
+    try:
+        catalog = await service.catalog_for(chat_id)
+        effective = catalog.effective(product)
+        return int(effective.price_xtr) == 0
+    except Exception:      # noqa: BLE001 — unknown is not free
+        return False
+
+
+def _checkout_rejection_text(exc: Exception, *, free: bool = False) -> str:
     from services import shop_catalog
     if isinstance(exc, shop_catalog.OfferUnavailable):
         reasons = {r.value for r in exc.reasons}
         if "slot_occupied" in reasons:
+            if free:
+                return ("Слот занят: сначала завершится текущая сессия.")
             return "Слот занят: сначала завершится текущая платная сессия."
         if "vote_unavailable" in reasons:
             return "Голосование сейчас недоступно в этом чате."

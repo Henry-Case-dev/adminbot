@@ -3130,7 +3130,7 @@ def alert_text(value: str, limit: int = 190) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
-def _checkout_error_text_impl(exc: Exception) -> str:
+def _checkout_error_text_impl(exc: Exception, *, free: bool = False) -> str:
     from services.stars_payments import (
         PriceChangedError,
         QuoteStaleError,
@@ -3143,6 +3143,9 @@ def _checkout_error_text_impl(exc: Exception) -> str:
         if UnavailableReason.NOT_PERMITTED in reasons:
             return "Покупка недоступна: нужно быть участником этой беседы."
         if UnavailableReason.SLOT_OCCUPIED in reasons:
+            if free:
+                return ("Сейчас уже идёт другая сессия по этому товару. "
+                        "Попробуйте позже.")
             return ("Сейчас уже идёт другая платная сессия. Попробуйте "
                     "позже. Звёзды не списаны.")
         if UnavailableReason.VOTE_UNAVAILABLE in reasons:
@@ -3169,9 +3172,14 @@ def _checkout_error_text_impl(exc: Exception) -> str:
         return "Услуга временно недоступна. Попробуйте позже. Звёзды не списаны."
     if isinstance(exc, (PriceChangedError, QuoteStaleError)) \
             or isinstance(exc, shop_catalog.OfferChanged):
+        if free:
+            return ("Условия изменились. Проверьте обновлённые условия и "
+                    "попробуйте снова.")
         return ("Условия изменились. Проверьте новую цену и попробуйте "
                 "снова. Звёзды не списаны.")
     if isinstance(exc, PaymentConfigError):
+        if free:
+            return "Услуга временно недоступна. Попробуйте позже."
         return "Платёжная система не настроена. Звёзды не списаны."
     if isinstance(exc, TaskPlanUnavailable):
         return ("Не удалось собрать поручение по описанию; измените "
@@ -3179,6 +3187,8 @@ def _checkout_error_text_impl(exc: Exception) -> str:
     if isinstance(exc, AdminRequired):
         return "Бесплатный запуск администратора недоступен."
     if isinstance(exc, NoInvoiceRequired):
+        if free:
+            return "Для этого товара оформление не требуется."
         return "Для этого товара счёт не нужен."
     from services.shop_orders import (
         IllegalTransition,
@@ -3210,7 +3220,7 @@ def checkout_error_text(exc: Exception, *, free: bool = False) -> str:
     ``free`` is the actual price of the offer the user was confirming, so a
     zero/owner-free checkout does not promise anything about Stars.
     """
-    text = _checkout_error_text_impl(exc)
+    text = _checkout_error_text_impl(exc, free=free)
     if free:
         text = text.replace(" Звёзды не списаны.", "")
         text = text.replace(" Звёзды не списаны;", ";")

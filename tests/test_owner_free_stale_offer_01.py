@@ -77,7 +77,8 @@ INDEFINITE_TIERS = [
 ]
 
 #: A free operation must not mention payment anywhere in its user path.
-PAYMENT_WORDS = ("оплат", "stars", "звёзд", "списан", "счёт", "возврат", "цен")
+PAYMENT_WORDS = ("оплат", "плат", "платёж", "счёт", "stars", "звёзд",
+                 "списан", "возврат", "цен")
 
 
 def _payload(capability="ban", **extra):
@@ -196,7 +197,10 @@ def _reply(user_id=TARGET, message_id=77, username="u5005", name="Лёха"):
 
 
 def _assert_no_payment_words(text: str):
-    lowered = str(text or "").lower()
+    # «Бесплатно» is the allowed actual price; it contains the substring
+    # «плат» but says nothing about a charge.  Remove the price word before
+    # scanning so the oracle still catches «платная сессия»/«платёж».
+    lowered = str(text or "").lower().replace("бесплатно", " ")
     for word in PAYMENT_WORDS:
         assert word not in lowered, (word, text)
 
@@ -737,75 +741,232 @@ async def test_avatar_free_status_and_failure_text(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_owner_free_public_price_change_is_explained(tmp_path):
-    """F4: a public price change with unchanged payable is not generic."""
+async def test_owner_free_public_price_change_is_immaterial(tmp_path):
+    """F4: a public price edit with unchanged payable does not stale a card."""
     stack = _stack(tmp_path)
     try:
         preview = await _describe(stack, user_id=OWNER_ID,
                                   text="забань u5005 навсегда")
         assert preview.status == STATUS_PREVIEW
-        # Owner-free payable stays 0; only the public effective/base price
-        # changes, which the accepted fingerprint includes.
+        # Owner-free payable stays 0; only the public base/effective price
+        # changes.  It is not part of the material fingerprint anymore.
         stack.service.catalog = ShopCatalog(settings=MappingSettings(
             _values(ban_tiers=[
                 {"tier_id": "t1", "duration_seconds": 3600, "price_xtr": 100},
                 {"tier_id": "t5", "indefinite": True, "price_xtr": 9000,
                  "label": "навсегда"},
             ])))
-        refused = await stack.intake.confirm(
+        confirmed = await stack.intake.confirm(
             user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
             expected_fingerprint=preview.preview["fingerprint"])
-        assert refused.status == STATUS_UNAVAILABLE
-        assert refused.reason == "preview_changed"
-        assert "Изменилось:" in refused.text
-        assert "условия" in refused.text
-        _assert_no_payment_words(refused.text)
-        assert _orders(stack, OWNER_ID) == []
+        assert confirmed.status == STATUS_PURCHASED, (
+            confirmed.reason, confirmed.text)
+        order = _orders(stack, OWNER_ID)[0]
+        assert order.quote.actual_price_xtr == 0
+        assert order.quote.indefinite is True
+        assert stack.bot.invoices == []
     finally:
         _close(stack)
 
 
+@pytest.mark.asyncio
+async def test_pricing_revision_label_change_is_not_material(tmp_path):
+    """F4: a tariff label/config revision with same facts needs one click."""
+    stack = _stack(tmp_path)
+    try:
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        assert preview.status == STATUS_PREVIEW
+        stack.service.catalog = ShopCatalog(settings=MappingSettings(
+            _values(ban_tiers=[
+                {"tier_id": "t1", "duration_seconds": 3600, "price_xtr": 100,
+                 "label": "час"},
+                {"tier_id": "t5", "indefinite": True, "price_xtr": 5000,
+                 "label": "навсегда (новое имя)"},
+            ])))
+        first = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert first.status == STATUS_PURCHASED, (first.reason, first.text)
+        assert len(_orders(stack, OWNER_ID)) == 1
+    finally:
+        _close(stack)
+
+
+def _material_offer(**overrides):
+    from types import SimpleNamespace
+    values = dict(
+        indefinite=True, duration_seconds=0, price_xtr=0,
+        authorization_options=("admin_bypass",),
+        active_restriction_seconds=5, restriction_revision=7,
+        conflict=SimpleNamespace(
+            state=SimpleNamespace(value="exclusive"), revision=3,
+            holder_order_id="order-a", current_bid_xtr=100))
+    values.update(overrides)
+    return SimpleNamespace(**values)
+
+
+def _material(**overrides):
+    from services.shop_moderation_intake import _material_payload
+    payload = _material_payload(
+        product=ProductKey.MODERATION,
+        proposal_text="забанить u5005 навсегда",
+        params={"capability": "temp_ban", "target_user_id": TARGET,
+                "indefinite": True},
+        duration_seconds=None, offer=_material_offer(),
+        policy_id="policy-1", indefinite=True)
+    payload.update(overrides)
+    return payload
+
+
+def _mutate(value):
+    if isinstance(value, dict):
+        return {**value, "__probe__": 1}
+    if isinstance(value, (list, tuple)):
+        return list(value) + ["__probe__"]
+    if isinstance(value, bool):
+        return not value
+    if isinstance(value, int):
+        return value + 1
+    if value is None:
+        return "changed"
+    return f"{value}-changed"
+
+
 def test_material_note_covers_restriction_and_conflict():
     """F4: restriction/conflict material changes are named, not generic."""
-    from types import SimpleNamespace
-
-    def offer(**overrides):
-        state = SimpleNamespace(value="exclusive")
-        conflict = SimpleNamespace(
-            state=state, revision=3, holder_order_id="order-a",
-            current_bid_xtr=100)
-        values = dict(
-            indefinite=True, duration_seconds=0, price_xtr=0,
-            effective_price_xtr=5000, base_price_xtr=5000,
-            authorization_options=("admin_bypass",),
-            active_restriction_seconds=5, restriction_revision=7,
-            conflict=conflict)
-        values.update(overrides)
-        return SimpleNamespace(**values)
-
-    preview = {
-        "indefinite": True, "duration_seconds": None, "tier_id": "t5",
-        "price_xtr": 0, "effective_price_xtr": 5000,
-        "base_price_xtr": 5000, "authorization": ["admin_bypass"],
-        "restriction_state": "active", "restriction_revision": 7,
-        "conflict": {"state": "exclusive", "revision": 3,
-                     "holder": "order-a", "bid": 100},
-    }
     from services.shop_moderation_intake import _material_change_note
 
-    assert _material_change_note(preview, offer()) == ""
-    # Ticking seconds alone are not material.
-    assert _material_change_note(
-        preview, offer(active_restriction_seconds=999)) == ""
-    restricted = _material_change_note(
-        preview, offer(active_restriction_seconds=5,
-                       restriction_revision=8))
-    assert "ограничение" in restricted
-    conflict = _material_change_note(
-        preview, offer(conflict=SimpleNamespace(
-            state=SimpleNamespace(value="exclusive"), revision=4,
-            holder_order_id="order-b", current_bid_xtr=200)))
-    assert "конфликт" in conflict
+    base = _material()
+    assert _material_change_note(base, base) == ""
+    # Ticking seconds alone are not material (state/revision unchanged).
+    ticking = _material()
+    ticking["restriction_state"] = "active"
+    assert _material_change_note(base, ticking) == ""
+    assert "ограничение" in _material_change_note(
+        base, _material(restriction_revision=8))
+    assert "конфликт" in _material_change_note(
+        base, _material(conflict={"state": "exclusive", "revision": 4,
+                                  "holder": "order-b", "bid": 200}))
+
+
+def test_fingerprint_and_note_use_the_same_material_fields():
+    """F4: every hashed field is either labelled or absent (no divergence)."""
+    from services.shop_moderation_intake import (
+        _material_change_note,
+        _material_payload,
+    )
+
+    base = _material()
+    assert "price_kind" not in base
+    assert "pricing_revision" not in base
+    # Immaterial public base/effective prices are not hashed either.
+    assert "effective_price_xtr" not in base
+    assert "base_price_xtr" not in base
+    for key, value in base.items():
+        changed = dict(base)
+        changed[key] = _mutate(value)
+        note = _material_change_note(base, changed)
+        assert note, key
+    # Concrete labels for the material conditions the review named.
+    changed = dict(base, policy_id="policy-2")
+    assert "условия голосования" in _material_change_note(base, changed)
+    changed = dict(base, free_reason="owner_privilege")
+    assert "основание бесплатности" in _material_change_note(base, changed)
+    changed = dict(base, params={"capability": "ban", "target_user_id": 1})
+    assert "цель и условия" in _material_change_note(base, changed)
+    changed = dict(base, proposal="другое предложение")
+    assert "предложение" in _material_change_note(base, changed)
+    # The material payload is exactly what the fingerprint hashes.
+    assert _material_payload(
+        product=ProductKey.MODERATION,
+        proposal_text="забанить u5005 навсегда",
+        params={"capability": "temp_ban", "target_user_id": TARGET,
+                "indefinite": True},
+        duration_seconds=None, offer=_material_offer(),
+        policy_id="policy-1", indefinite=True) == base
+
+
+def test_free_checkout_error_branches_are_payment_free():
+    """F2 residual: slot/config/invoice errors on a free task."""
+    from services.shop_catalog import OfferUnavailable, UnavailableReason
+    from services.shop_service import NoInvoiceRequired, PaymentConfigError
+
+    slot = OfferUnavailable(
+        ProductKey.TASK, (UnavailableReason.SLOT_OCCUPIED,))
+    for exc in (slot, NoInvoiceRequired("free"), PaymentConfigError("x")):
+        free_text = panel.checkout_error_text(exc, free=True)
+        _assert_no_payment_words(free_text)
+    assert "плат" in panel.checkout_error_text(slot, free=False).lower()
+    assert "счёт" in panel.checkout_error_text(
+        NoInvoiceRequired("free"), free=False).lower()
+    assert "плат" in panel.checkout_error_text(
+        PaymentConfigError("x"), free=False).lower()
+
+
+@pytest.mark.asyncio
+async def test_legacy_shop_buy_free_error_texts(tmp_path, monkeypatch):
+    """F2: legacy /shop buy reports a free refusal without payment words."""
+    from handlers import shop as shop_handler
+    from services.shop_catalog import OfferUnavailable, UnavailableReason
+    from services.shop_service import NoInvoiceRequired, PaymentConfigError
+    from tests.test_shop_panel import FakeMessage
+
+    class _Catalog:
+        def __init__(self, price):
+            self.price = price
+
+        def effective(self, product):
+            return SimpleNamespace(price_xtr=self.price)
+
+    class _Svc:
+        def __init__(self, exc, *, free, price):
+            self.exc = exc
+            self.grants = SimpleNamespace(
+                is_global_admin=self._is_admin(free))
+            self._catalog = _Catalog(price)
+
+        def _is_admin(self, free):
+            async def check(user_id, chat_id):
+                return bool(free)
+            return check
+
+        async def catalog_for(self, chat_id):
+            return self._catalog
+
+        async def start_purchase(self, *args, **kwargs):
+            raise self.exc
+
+    monkeypatch.setattr(
+        shop_handler, "_shop_service",
+        _Svc(PaymentConfigError("x"), free=False, price=10))
+    paid = FakeMessage("/shop buy personality 1", user_id=MEMBER_ID,
+                       chat_id=CHAT_A)
+    await shop_handler.shop_command(paid)
+    assert "плат" in paid.answers[-1][0].lower()
+
+    monkeypatch.setattr(
+        shop_handler, "_shop_service",
+        _Svc(PaymentConfigError("x"), free=True, price=10))
+    free = FakeMessage("/shop buy personality 1", user_id=OWNER_ID,
+                       chat_id=CHAT_A)
+    await shop_handler.shop_command(free)
+    _assert_no_payment_words(free.answers[-1][0])
+
+    monkeypatch.setattr(
+        shop_handler, "_shop_service",
+        _Svc(NoInvoiceRequired("free"), free=True, price=0))
+    invoice = FakeMessage("/shop buy personality 1", user_id=OWNER_ID,
+                          chat_id=CHAT_A)
+    await shop_handler.shop_command(invoice)
+    _assert_no_payment_words(invoice.answers[-1][0])
+
+    slot = OfferUnavailable(
+        ProductKey.TASK, (UnavailableReason.SLOT_OCCUPIED,))
+    free_slot = shop_handler._checkout_rejection_text(slot, free=True)
+    paid_slot = shop_handler._checkout_rejection_text(slot, free=False)
+    _assert_no_payment_words(free_slot)
+    assert "плат" in paid_slot.lower()
 
 
 def test_legacy_owner_confirmation_free_text_is_payment_free():

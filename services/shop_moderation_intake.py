@@ -803,69 +803,47 @@ def _conflict_material(offer) -> dict | None:
     }
 
 
-def _material_change_note(preview: Mapping, offer) -> str:
-    """Short, truthful list of the shown facts that differ now.
+_MATERIAL_LABELS: tuple[tuple[str, str], ...] = (
+    ("product", "условия"),
+    ("proposal", "предложение"),
+    ("params", "цель и условия"),
+    ("duration_seconds", "срок"),
+    ("offer_duration", "срок"),
+    ("offer_indefinite", "срок"),
+    ("offer_tier_id", "тариф"),
+    ("price_xtr", "стоимость"),
+    ("free_reason", "основание бесплатности"),
+    ("restriction_state", "ограничение"),
+    ("restriction_revision", "ограничение"),
+    ("authorization", "условия"),
+    ("conflict", "конфликт"),
+    ("policy_id", "условия голосования"),
+)
 
-    Compares exactly the material facts the card fingerprint freezes: term
-    (finite/indefinite + stable tier), payable amount, authorization basis,
-    restriction state/revision and conflict holder/bid.  Public base/effective
-    prices only explain a change when the payable amount itself stayed the
-    same (an owner-free public-price change is not a new payable).  Ticking
-    seconds are never compared.  Nothing is inferred from the clicked (possibly
-    older) card that is no longer stored.
+
+def _material_change_note(stored_material: Mapping | None,
+                          current_material: Mapping | None) -> str:
+    """Concrete reason for a fingerprint change, using the exact hashed facts.
+
+    ``preview_fingerprint`` hashes ``_material_payload``; this function diffs
+    the same payload, so every field that can invalidate a card is explainable
+    by construction (no second, divergent material model).  Ticking seconds,
+    internal pricing revisions and price-kind labels are not part of the
+    payload at all: they never demand a reconfirmation.
     """
-    if not isinstance(preview, Mapping) or offer is None:
+    if not isinstance(stored_material, Mapping) or \
+            not isinstance(current_material, Mapping):
         return ""
-    free = _offer_is_free(offer)
     changed: list[str] = []
-    old_indefinite = bool(preview.get("indefinite"))
-    new_indefinite = bool(getattr(offer, "indefinite", False))
-    old_duration = preview.get("duration_seconds")
-    new_duration = getattr(offer, "duration_seconds", None)
-    if old_indefinite != new_indefinite or (
-            not new_indefinite
-            and int(old_duration or 0) != int(new_duration or 0)):
-        changed.append("срок")
-    old_tier = str(preview.get("tier_id") or "")
-    tier = getattr(offer, "tier", None)
-    new_tier = str(getattr(tier, "tier_id", "") or "")
-    if old_tier and new_tier and old_tier != new_tier:
-        changed.append("тариф")
-    old_payable = preview.get("price_xtr")
-    new_payable = getattr(offer, "price_xtr", None)
-    payable_changed = (old_payable is not None
-                       and int(old_payable or 0) != int(new_payable or 0))
-    if payable_changed:
-        changed.append("стоимость")
-    else:
-        old_public = (preview.get("effective_price_xtr"),
-                      preview.get("base_price_xtr"))
-        new_public = (getattr(offer, "effective_price_xtr", None),
-                      getattr(offer, "base_price_xtr", None))
-        if any(value is not None for value in old_public) and \
-                old_public != new_public:
-            # Same payable, different public basis: not a new charge, but the
-            # frozen commercial basis changed; name it without a fake amount.
-            changed.append("условия")
-    old_authorization = preview.get("authorization")
-    new_authorization = sorted(
-        str(getattr(item, "value", item))
-        for item in (getattr(offer, "authorization_options", ()) or ()))
-    if (isinstance(old_authorization, (list, tuple))
-            and list(old_authorization) != new_authorization):
-        changed.append("условия" if free else "условия оплаты")
-    if "restriction_revision" in preview:
-        old_restriction = (preview.get("restriction_state"),
-                          preview.get("restriction_revision"))
-        new_restriction = (_restriction_state(offer),
-                           getattr(offer, "restriction_revision", None))
-        if old_restriction != new_restriction:
-            changed.append("ограничение")
-    if "conflict" in preview:
-        if preview.get("conflict") != _conflict_material(offer):
-            changed.append("конфликт")
-    # Preserve a stable reading order and drop duplicates ("условия" may be
-    # produced by both the public basis and the authorization comparison).
+    for key, label in _MATERIAL_LABELS:
+        if stored_material.get(key) != current_material.get(key):
+            changed.append(label)
+    # Any future payload key without a label still must not produce a generic
+    # stale: name the commercial conditions as the safe fallback.
+    known = {key for key, _ in _MATERIAL_LABELS}
+    extra = set(stored_material) | set(current_material)
+    if extra - known:
+        changed.append("условия")
     return ", ".join(dict.fromkeys(changed))
 
 
@@ -958,6 +936,12 @@ def _canonical_fingerprint_params(params: Mapping[str, Any], *,
             clean["duration_seconds"] = seconds
         else:
             clean.pop("duration_seconds", None)
+    # Display-only identity fields are not material: the numeric target id is
+    # the identity, a username/display-name rename or a storage ref does not
+    # change the confirmed action.
+    for key in ("target_username", "target_label", "target_mention",
+                "proposal_ref", "proposal_revision", "chat_id"):
+        clean.pop(key, None)
     return clean
 
 
@@ -979,24 +963,26 @@ def _restriction_state(offer) -> str:
         return "unknown"
 
 
-def preview_fingerprint(*, product: ProductKey, proposal_text: str,
-                        params: Mapping[str, Any],
-                        duration_seconds: int | None,
-                        offer, policy_id: str = "",
-                        indefinite: bool | None = None) -> str:
-    """Stable fingerprint of every material fact shown on the card.
+def _material_payload(*, product: ProductKey, proposal_text: str,
+                      params: Mapping[str, Any],
+                      duration_seconds: int | None,
+                      offer, policy_id: str = "",
+                      indefinite: bool | None = None) -> dict[str, Any]:
+    """The exact material facts a card confirms (hashed and diffable).
 
-    A confirm callback carries this value. If a later edit changes the typed
-    target, capability, duration, tariff/price, or the live conflict holder,
-    replaying the old card cannot confirm the new proposal unseen.
+    Only displayed or commercially material facts are included.  Deliberately
+    excluded from the material hash:
 
-    ``indefinite`` must be the canonical term flag of the proposal.  When it
-    is omitted, the offer's own flag is authoritative.  The hash deliberately
-    excludes the ticking ``active_restriction_seconds`` /
-    ``projected_restriction_seconds`` counters: time passing alone is not a
-    change of commercial conditions.  A real change of the effective price,
-    tariff/term, authorization basis, conflict holder or policy still changes
-    the hash and requires a fresh confirmation.
+    * ``price_kind``/``pricing_revision`` — display/diagnostic labels; a
+      config save with the same payable/auth/restriction/conflict is not a new
+      commercial condition;
+    * ``effective_price_xtr``/``base_price_xtr`` — public base prices; an
+      owner-free payable stays 0, so a public price edit is not a new charge;
+    * ticking ``active/projected_restriction_seconds`` — time passing alone is
+      not a condition change (``restriction_state/revision`` remains).
+
+    Every remaining key has a human label in ``_MATERIAL_LABELS``, so the
+    confirm diff and the fingerprint cannot diverge.
     """
     offer_indefinite = bool(getattr(offer, "indefinite", False))
     is_indefinite = offer_indefinite or (
@@ -1015,7 +1001,7 @@ def preview_fingerprint(*, product: ProductKey, proposal_text: str,
     options = sorted(
         str(getattr(item, "value", item))
         for item in (getattr(offer, "authorization_options", ()) or ()))
-    payload = {
+    return {
         "product": product.value,
         "proposal": str(proposal_text or ""),
         "params": _canonical_fingerprint_params(
@@ -1028,16 +1014,11 @@ def preview_fingerprint(*, product: ProductKey, proposal_text: str,
         "price_xtr": (int(offer.price_xtr)
                       if getattr(offer, "price_xtr", None) is not None
                       else None),
-        "effective_price_xtr": getattr(offer, "effective_price_xtr", None),
-        "base_price_xtr": getattr(offer, "base_price_xtr", None),
         "free_reason": str(getattr(offer, "free_reason", "") or ""),
-        "price_kind": str(getattr(offer, "price_kind", "") or ""),
         "restriction_state": _restriction_state(offer),
         "restriction_revision": getattr(
             offer, "restriction_revision", None),
         "authorization": options,
-        "pricing_revision": str(
-            getattr(getattr(offer, "effective", None), "revision", "") or ""),
         "conflict": {
             "state": str(getattr(getattr(conflict, "state", None), "value",
                                  getattr(conflict, "state", "")) or ""),
@@ -1055,6 +1036,25 @@ def preview_fingerprint(*, product: ProductKey, proposal_text: str,
         },
         "policy_id": str(policy_id or ""),
     }
+
+
+def preview_fingerprint(*, product: ProductKey, proposal_text: str,
+                        params: Mapping[str, Any],
+                        duration_seconds: int | None,
+                        offer, policy_id: str = "",
+                        indefinite: bool | None = None) -> str:
+    """Stable fingerprint of the exact ``_material_payload`` facts.
+
+    A confirm callback carries this value.  If a later edit changes the typed
+    target/capability/term, the payable amount, the authorization basis, the
+    restriction/conflict state or the vote rules, replaying the old card
+    cannot confirm the new proposal unseen.  Time passing, internal pricing
+    revisions and public base prices do not change the hash.
+    """
+    payload = _material_payload(
+        product=product, proposal_text=proposal_text, params=params,
+        duration_seconds=duration_seconds, offer=offer,
+        policy_id=policy_id, indefinite=indefinite)
     raw = json.dumps(payload, sort_keys=True, default=str,
                      ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12]
@@ -2730,11 +2730,15 @@ class ShopModerationIntake:
                            for cap, meta in
                            moderation.MODERATION_CAPABILITIES.items()]
                           if product is ProductKey.MODERATION else [])
+        policy_id = str((policy_document or {}).get("policy_id") or "")
+        material = _material_payload(
+            product=product, proposal_text=proposal_text, params=params,
+            duration_seconds=duration_seconds, offer=offer,
+            policy_id=policy_id, indefinite=indefinite)
         fingerprint = preview_fingerprint(
             product=product, proposal_text=proposal_text, params=params,
             duration_seconds=duration_seconds, offer=offer,
-            policy_id=str((policy_document or {}).get("policy_id") or ""),
-            indefinite=indefinite)
+            policy_id=policy_id, indefinite=indefinite)
         preview = {
             "action": (moderation.capability_action_text(intent.capability)
                        if intent is not None else "новая личность"),
@@ -2757,6 +2761,9 @@ class ShopModerationIntake:
             "restriction_revision": getattr(
                 offer, "restriction_revision", None),
             "conflict": _conflict_material(offer),
+            # The exact hashed facts; confirm diffs this same snapshot so the
+            # reason can never diverge from the fingerprint.
+            "material": material,
             "owner_privilege": bool(owner_free),
             "conditions": text,
             "buttons": [
@@ -3911,7 +3918,14 @@ class ShopModerationIntake:
                         facts.reason, "Не удалось подтвердить участника."),
                     missing=(facts.reason,))
         preview_source = fresh.preview or {}
-        change_note = _material_change_note(preview_source, offer)
+        current_material = _material_payload(
+            product=product, proposal_text=session.proposal_text,
+            params=params, duration_seconds=duration,
+            offer=offer,
+            policy_id=str(preview_source.get("policy_id") or ""),
+            indefinite=indefinite)
+        change_note = _material_change_note(
+            preview_source.get("material"), current_material)
         change_tail = f" Изменилось: {change_note}." if change_note else ""
         preview_price = preview_source.get("price_xtr")
         if preview_price is not None and int(offer.price_xtr or 0) != int(
