@@ -1,51 +1,52 @@
-# COMMERCIAL-PATH-LAW13-01 — moderation confirm regression fix
+# COMMERCIAL-PATH-LAW13-01 — candidate evidence
 
-Candidate: `84143df38c6ba4c96a03ee0d7e868f97c6f11b91`
-Base: deployed `d9cb8afbd428fc7118957be5d1515d32230c1bcb` (2.58.345)
+Candidate commit: `84143df38c6ba4c96a03ee0d7e868f97c6f11b91`
+Base (deployed product): `d9cb8afbd428fc7118957be5d1515d32230c1bcb` (2.58.345)
+Branch: `commercial-confirm-fix`
 
-## Root cause (production data, read-only)
+## What was fixed
 
-The saved session `2f498b0af8684ec0a46ef00c50c16fea` (initiator 5885953495,
-main chat, target @ghostsofm3) stored an explicit indefinite ban: typed
-`indefinite=true`, no `duration_seconds`, no `tier_id`, preview fingerprint
-`2a8ca32f7c8f`.
+1. Indefinite moderation confirm no longer loses the term. `_confirm_claimed`
+   passed the stored intent to `_offer` without `indefinite`, so an explicit
+   indefinite ban was re-priced as the default finite 1-hour tier; the card
+   fingerprint could never match and `refresh_preview` looped forever.
+   `indefinite` now flows through `_offer`, `start_purchase`, `freeze_quote`
+   and the fingerprint.
+2. `preview_fingerprint` canonicalizes `ban`/`temp_ban`/`permanent_ban` and
+   `None`/`0`/absent duration, includes the stable tariff id and indefinite
+   flag, and excludes ticking raw restriction seconds. Real price, tier,
+   authorization, conflict or policy changes still invalidate the card.
+3. Foreign confirms are answered as a foreign order, not as changed
+   commercial conditions; the initiator's card is untouched.
+4. The preview card and buttons use the owner §5/§6 human format; the old
+   technical `Действие/Участник/Срок действия` lines and the old
+   `capability_action_text` phrases are gone. Target/action/term edit is one
+   «Изменить» chooser.
 
-`_confirm_claimed` re-evaluated the offer without the `indefinite` flag, so the
-same intent fell back to the default finite 1-hour tier
-(`te6823e0c498e`, 100 XTR, offer_duration 3600, projected 3600). Its
-fingerprint was `941653519696`. Payable price and authorization were unchanged
-(`0`, `admin_bypass`), so the price guard passed and the fingerprint guard
-refused with `preview_changed`. `refresh_preview` rebuilt the correct
-indefinite card with the same old fingerprint, and the next confirm failed
-again — the endless «Проверьте обновлённую карточку» loop. The initiator
-pressed the button (session/panel ownership; observed text is the refresh
-text, not the foreign-order text). Exact reconstruction: `incident.md`,
-`repro_pre_fix.txt`, `incident_session_and_draft.json`,
-`prod_shop_config.json`.
+## Files
 
-## Fix
+- `incident.md` — read-only production reconstruction and root cause.
+- `incident_session_and_draft.json` — exact durable session/draft rows.
+- `prod_shop_config.json` — effective shop settings used in the diagnosis
+  (no secrets).
+- `repro_pre_fix.txt` / `repro_post_fix.txt` — exact fingerprint
+  reproduction on the deployed code and on the candidate.
+- `virtual_stand.txt` — deterministic populated virtual stand (real product
+  code, frozen model transport): 3 passed.
+- `live-real-llm/` — real product LLM live virtual-stand run: PASS, 45 checks.
+- `tests.md` — commands and counts.
+- `broad_suite.log` — full relevant suite run.
 
-- `shop_moderation_intake`: confirm passes the stored indefinite term to
-  `_offer`; fingerprint canonicalizes aliases/None/0, includes stable
-  indefinite/tier facts, and drops ticking raw restriction seconds while
-  retaining real price/authorization/conflict/tier changes; foreign confirm is
-  a distinct ownership answer.
-- `shop_service` / `shop_orders`: `start_purchase`/`freeze_quote` accept and
-  forward `indefinite`, including quote-resume comparison.
-- `shop_moderation_intent`: canonical human action names, natural terms,
-  username-preferred card target; poll text remains ping-free.
-- `shop_panel` / `shop_votes`: canonical card («Забанить @user бессрочно?»,
-  «Бесплатно. Решает голосование.», «500 ⭐. При отклонении голосования —
-  возврат.»), «Запустить голосование»/«Оплатить N ⭐», one «Изменить» chooser.
+## Honest boundaries
 
-## Verification
-
-- New focused tests: 10 passed.
-- Focused batch: 166 passed.
-- Broad commercial/moderation: 1940 passed, 1 pre-existing failure (verified
-  failing at base; unrelated fake-bot limitation).
-- Deterministic virtual stand: 3 passed.
-- Real-LLM virtual stand: PASS, 45 checks (run
-  `vtsim-20261212T071814Z-virtual-semantic-stand-f81fbc`).
-
-See `tests.md`, `virtual_e2e.md`, `broad_suite.log`, `live-real-llm/`.
+- Real Telegram/native-browser acceptance was not performed in this Builder
+  run: the authorized test Telegram login is still at the QR step. No
+  production member was moderated and no main-chat setting was changed.
+- The live real-LLM run used the existing main-branch virtual harness with one
+  expectation updated to the new canonical confirm label. The harness file
+  itself is not part of this branch (it is on parent main); integration must
+  apply that one-line expectation update (`Подтвердить бесплатно` →
+  `Запустить голосование`, paid → `Оплатить N ⭐`).
+- `tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window`
+  fails identically on the base deployed worktree; it is not caused by this
+  change.

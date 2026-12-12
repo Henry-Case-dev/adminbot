@@ -1,46 +1,43 @@
-# Virtual E2E evidence
+# Virtual end-to-end evidence
 
-## Deterministic populated-chat stand (existing harness)
+## Deterministic populated stand (real product code)
 
-The existing `tests/test_virtual_semantic_stand.py` from main was run against
-candidate `84143df38` on an isolated SQLite DB with the real product Dispatcher,
-intake, pricing, checkout, vote lifecycle, moderation effect and ledger. Only
-the model transport is frozen (the test explicitly proves the mechanics; it is
-not the semantic proof).
+`virtual_stand.txt`: existing main-branch virtual populated Telegram stand
+(`tests/test_virtual_semantic_stand.py`), model transport frozen, all product
+intake/pricing/checkout/vote/effect/SQLite code real.
 
-Result: **3 passed** (`virtual_stand.txt`). It exercises the full
-`user phrase -> intake -> preview -> confirm -> poll -> ballots -> effect ->
-order` path for mute, media restriction and media allow.
+```
+3 passed
+```
 
-Note for integration: the existing main-branch harness asserted the retired
-card labels (`Подтвердить бесплатно` / `Подтвердить и оплатить`). The candidate
-now uses the owner-mandated labels (`Запустить голосование` /
-`Оплатить N ⭐`). The harness expectation was updated in the isolated run
-directory; the same one-line update is required when this branch is merged
-with main (the harness is not part of the deployed 2.58.345 base).
+Cases: mute, media_restrict, media_allow. Each reaches a real durable order,
+native poll, ballots, moderation effect and delivered order/ledger state.
 
-## Real product LLM semantic stand
+## Live real product LLM
 
-The existing `scripts/run_virtual_semantic_stand.py` was run on the product
-host against the candidate code, with the product hot config and real
-`LLMClient`, an isolated SQLite workdir, virtual Telegram state and virtual
-Stars. No production chat/DB was written.
+`live-real-llm/`: existing `scripts/run_virtual_semantic_stand.py` against the
+candidate code on the production host, with the real product hot config /
+`LLMClient`, isolated SQLite (`DB_PATH` overridden) and virtual Telegram.
 
-Result: **PASS**, 45 checks, 3 semantic cases (mute 1 h, media restriction
-7 d, media allow). Run id
-`vtsim-20261212T071814Z-virtual-semantic-stand-f81fbc`. Evidence:
-`live-real-llm/summary.json`, `semantic_report.json`, `transcript.md`,
-`timeline.md`, `events.jsonl`, `run.json`.
+```
+run=vtsim-20261212T071814Z-virtual-semantic-stand-f81fbc
+verdict=PASS checks=45 failed=[]
+model=deepseek/deepseek-v4.1-flash-1017-uncensored
+```
 
-The live script's default cases are mute/media. The original incident class
-(indefinite permanent ban) is covered by the focused integration tests in
-`tests/test_commercial_confirm_law13_01.py`, which use the real intake,
-catalog, pricing and checkout code and the production-like tier grid from the
-incident.
+Cases: «замуть U11 на час» → mute/restricted; «запрети U12 отправлять медиа на
+неделю» → media_restrict; «сними запрет медиа с U12» → media_allow. Each
+showed the real LLM's typed decision, real confirm, native poll, 3 yes votes,
+executed effect and actual virtual Telegram state.
 
-## Honest gaps
+The live harness needed one expectation update to the new canonical confirm
+label (`Запустить голосование` for free, `Оплатить N ⭐` for paid). The
+harness lives on parent main, not in this base branch; integration must apply
+that one-line update.
 
-- The real-LLM stand does not include the indefinite-ban phrase; that exact
-  class is proven at the intake/service level with the production tier grid.
-- Native Telegram/live browser was not run here (owner reports QR auth stage;
-  live Telegram is a separate step).
+## Not performed here
+
+Real Telegram / native-browser acceptance: the authorized test Telegram login
+is at the QR step, so this Builder run did not perform it. No production
+moderation was repeated and no main-chat setting was changed. This is a
+separate Reviewer/executor step.
