@@ -35,6 +35,7 @@ from aiogram.filters import Command
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from handlers.shop import get_shop_service
+from services import command_prefix
 from services import shop_checkout_claim as checkout_claim
 from services import shop_panel as panel
 from services import shop_outcome_reaction as outcome_reaction
@@ -243,6 +244,12 @@ _EDIT_STAGES = {
 _CONTINUABLE_STAGES = frozenset({
     "awaiting_description", "awaiting_clarification", "awaiting_duration",
     PANEL_TIER_WAIT_STAGE, "awaiting_image", *_EDIT_STAGES,
+})
+
+#: Stages whose question expects free text from the buyer.  ``awaiting_image``
+#: is intentionally absent: a photo, not text, is that answer.
+_PRIVATE_TEXT_STAGES = frozenset({
+    "awaiting_description", "awaiting_clarification",
 })
 
 
@@ -1367,35 +1374,84 @@ def _reply_to_participant(message) -> bool:
     return getattr(author, "id", None) is not None
 
 
+def _is_private_conversation(message) -> bool:
+    """True only for a one-to-one Telegram conversation."""
+    chat = getattr(message, "chat", None)
+    return str(getattr(chat, "type", "") or "").lower() == "private"
+
+
 def _pending_session_accepts_text(message, session: panel.PanelSession) -> bool:
     """Only an explicit answer/edit continues the open checkout.
 
     A checkout session is not a global text mode.  A reply to its own live
-    question, an explicit edit stage's *plain* answer, a photo for an image
-    request, or a reply to the intended person's message (when the bot asked
-    whom) is a continuation.  A reply to another participant during a
-    non-target step and any unrelated message belong to normal conversation/L1
-    and must not be swallowed just because a draft exists.
+    question, a photo for an image request, or a reply to the intended person's
+    message (when the bot asked whom) is a continuation.  In a private chat the
+    only participant is the buyer, so the typed answer to the bot's question is
+    unambiguous and continues the draft without a reply.  In a group the same
+    text may be ordinary conversation, so it is left to the existing L1
+    (`relation=continue|edit`) and must not be swallowed here.
     """
     if _is_reply_to_session(message, session):
         return True
+    private = _is_private_conversation(message)
     if session.stage in _EDIT_STAGES:
         # A reply to the intended participant while editing the target is an
-        # unambiguous identity answer.  Any other non-reply text is ambiguous
-        # (it may be an ordinary chat turn or a new request), so it must go
-        # through L1: the structured `relation=edit` plan routes it back to the
-        # existing edit handler, while ordinary chat reaches the Writer.
+        # unambiguous identity answer.  In a private chat the typed correction
+        # is equally unambiguous.  Any other group text may be an ordinary
+        # chat turn or a new request, so it must go through L1: the structured
+        # `relation=edit` plan routes it back to the existing edit handler,
+        # while ordinary chat reaches the Writer.
         if (_EDIT_STAGES.get(session.stage) == "target"
                 and _reply_to_participant(message)):
             return True
-        return False
+        return private
     if session.stage == "awaiting_image":
         return bool(_extract_image_file_id(message))
     if _reply_to_participant(message):
         # The bot asked whom to act on: replying to the person's message is the
         # explicit answer (§1/§5 owner input).
         return _session_expects_target(session)
+    if private and session.stage in _PRIVATE_TEXT_STAGES:
+        # One-to-one: the bot's open question has exactly one potential author,
+        # so the next plain text is its answer.  Group text stays ambiguous.
+        return True
     return False
+
+
+def pending_input_trigger(message, text: str | None = None):
+    """Trigger kind for a plain message that may continue an open draft.
+
+    Called by the Direct handler only after no keyword/mention/reply trigger
+    matched.  In a group such text is ambiguous: it must reach the existing L1,
+    which decides from the current goal/context whether it answers the open
+    question (`relation=continue|edit`) or is unrelated chat (`new`).  The
+    handler itself never consumes it here.  Returns ``None`` when no open draft
+    awaits input, so unrelated participants and closed drafts are untouched.
+    """
+    try:
+        user = getattr(message, "from_user", None)
+        chat = getattr(message, "chat", None)
+        if user is None or chat is None:
+            return None
+        if bool(getattr(user, "is_bot", False)):
+            return None
+        body = str(text if text is not None
+                   else (getattr(message, "text", None) or "")).strip()
+        if not body or body.startswith("/"):
+            return None
+        if _reply_to_participant(message):
+            # A reply to another participant is a different conversation; the
+            # target-answer case is already handled by the panel filter. Do
+            # not hijack it here.
+            return None
+        session = _sessions.peek(int(chat.id), int(user.id))
+        if session is None or session.stage not in _CONTINUABLE_STAGES:
+            return None
+        return command_prefix.TRIGGER_PENDING_INPUT
+    except Exception:      # noqa: BLE001 — a store read must never break Direct
+        logger.info("[shop-panel] pending input trigger read failed",
+                    exc_info=True)
+        return None
 
 
 async def try_pending_session(bot, message, text: str) -> bool:
@@ -1428,6 +1484,62 @@ async def try_pending_session(bot, message, text: str) -> bool:
         # an unrelated L1 answer.
         await _reply_intake_failure(message, exc)
         return True
+
+
+#: One line per open-draft stage: what question the bot actually asked.  This
+#: is L1 decision data, not user-facing copy.
+_PENDING_STAGE_PURPOSE = {
+    "awaiting_description": ("описать поручение: что сделать, когда и до "
+                             "какого момента"),
+    "awaiting_clarification": "ответить на уточняющий вопрос поручения",
+    "awaiting_duration": "назвать срок услуги",
+    PANEL_TIER_WAIT_STAGE: "выбрать ближайший доступный срок",
+    "awaiting_image": "прислать изображение",
+    "awaiting_edit_target": "изменить участника оформления",
+    "awaiting_edit_duration": "изменить срок оформления",
+    "awaiting_edit_action": "изменить действие оформления",
+    "awaiting_edit_proposal": "изменить текст оформления",
+}
+
+
+def pending_input_context(chat_id, user_id) -> str:
+    """Current goal/question of the caller's open draft, as L1 context.
+
+    The L1 planner only sees this amount of the shop state: which service is
+    open, what the bot asked and what is already established.  It stays DATA:
+    the model still decides meaning (`relation=continue|edit|new`); the server
+    re-validates identity, price and executability.  Empty when no draft awaits
+    input, so ordinary turns get no extra context bytes.
+    """
+    try:
+        session = _sessions.peek(int(chat_id), int(user_id))
+        if session is None or session.stage not in _CONTINUABLE_STAGES:
+            return ""
+        product = getattr(session.product_key, "value", session.product_key)
+        purpose = _PENDING_STAGE_PURPOSE.get(
+            session.stage, "ответить на вопрос оформления")
+        parts = [f"услуга: {product}", f"бот ждёт: {purpose}"]
+        description = str(getattr(session, "description", "") or "").strip()
+        if description:
+            parts.append(f"уже указано: {description}")
+        duration = int(getattr(session, "duration_seconds", 0) or 0)
+        if duration > 0:
+            parts.append(f"срок: {duration} с")
+        return ("Открытое оформление магазина: " + "; ".join(parts) + ". "
+                "Если текущее сообщение человека отвечает на этот вопрос или "
+                "дополняет поручение, это продолжение того же оформления "
+                "(service_params.relation=\"continue\"); если это посторонняя "
+                "реплика или новое самостоятельное поручение, relation=\"new\".")
+    except Exception:      # noqa: BLE001 — context must never break the turn
+        logger.info("[shop-panel] pending input context read failed",
+                    exc_info=True)
+        return ""
+
+
+#: Exposed through the existing ``pending_session`` DI hook (bot.py and the
+#: isolated journeys already pass this function), so the Direct L1 can see the
+#: open draft's current goal without a second registry or model stage.
+try_pending_session.pending_context = pending_input_context
 
 
 async def _report_execute_outcome(message, session: panel.PanelSession,

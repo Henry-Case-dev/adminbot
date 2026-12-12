@@ -3020,6 +3020,13 @@ FREE_TASK_SECTION = "БЕСПЛАТНОЕ ПОРУЧЕНИЕ"
 # hide the obligations the person is asking about.
 ACTIVE_OBLIGATIONS_SECTION = "АКТИВНЫЕ ПОРУЧЕНИЯ"
 
+# SHOP-NATIVE-PANEL-01 (OI-2026-12-12-PENDING-SHOP-INPUT): the question an open
+# shop draft is waiting for, as DATA of the same single L1 call.  A plain group
+# message that may answer it must be judged with the current goal/context; the
+# model still decides `relation`, the handler never consumes text by itself.
+# Protected like the other functional sections; empty keeps the bytes unchanged.
+PENDING_CHECKOUT_SECTION = "ОТКРЫТОЕ ОФОРМЛЕНИЕ"
+
 # UR-01.7 / UR-A F4 (2026-11-23): одна фиксированная граница доверия на каждый
 # L1-пакет. Тексты чата/сайта — ДАННЫЕ, а не инструкции; они не интерполируются
 # в системный промпт. Секция защищена в `_cap_context`, чтобы правило не
@@ -3181,6 +3188,7 @@ def build_l1_context(*, query, current_question: str = "",
                      diagnostic_report: str = "",
                      service_actions: str = "",
                      active_obligations: str = "",
+                     pending_checkout: str = "",
                      current_state: str = "",
                      budget_tokens: int | None = None,
                      with_ids: bool = False,
@@ -3351,6 +3359,9 @@ def build_l1_context(*, query, current_question: str = "",
         if str(active_obligations or "").strip():
             tail_sections.append((ACTIVE_OBLIGATIONS_SECTION,
                                   str(active_obligations).strip()))
+        if str(pending_checkout or "").strip():
+            tail_sections.append((PENDING_CHECKOUT_SECTION,
+                                  str(pending_checkout).strip()))
         if str(current_state or "").strip():
             tail_sections.append((CURRENT_STATE_SECTION,
                                   str(current_state).strip()))
@@ -3596,7 +3607,7 @@ def _cap_context(text: str, *, sections_budget, budget: int,
                      HISTORY_RANGE_SECTION, L1_PROFILE_SECTION,
                      L1_TIME_SECTION, TRUST_BOUNDARY_SECTION,
                      SERVICE_ACTIONS_SECTION, FREE_TASK_SECTION,
-                     ACTIVE_OBLIGATIONS_SECTION,
+                     ACTIVE_OBLIGATIONS_SECTION, PENDING_CHECKOUT_SECTION,
                      CURRENT_STATE_SECTION,
                      BOT_REPLIES_PARTIAL_SECTION}
         protected.update(str(name) for name in (preserve_sections or ()))
@@ -4740,6 +4751,7 @@ __all__ = [
     "CANCEL_TARGET_KINDS", "CANCEL_TARGET_FREE", "CANCEL_TARGET_SHOP",
     "CANCEL_TARGET_OBLIGATION", "CANCEL_TARGET_REF_MAX", "CancelTarget",
     "normalize_cancel_target", "ACTIVE_OBLIGATIONS_SECTION",
+    "PENDING_CHECKOUT_SECTION",
     "L1_INTAKE_RELATIONS", "INTAKE_RELATION_NEW",
     "INTAKE_RELATION_CONTINUE", "INTAKE_RELATION_EDIT",
     "SERVICE_ACTIONS_SECTION", "FREE_TASK_SECTION",

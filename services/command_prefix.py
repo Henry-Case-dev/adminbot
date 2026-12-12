@@ -67,6 +67,11 @@ TRIGGER_MENTION = "mention"
 TRIGGER_PERSONA_NAME = "persona_name"
 TRIGGER_REPLY_TO_BOT = "reply_to_bot"
 TRIGGER_FREE_WILL = "free_will"
+#: A plain message that may answer a question the bot already asked (an open
+#: shop draft awaiting text).  It is deliberately NOT a genuine address: the
+#: existing L1 decides by meaning/context whether it continues the draft or is
+#: unrelated chat; the handler never consumes it as an answer by itself.
+TRIGGER_PENDING_INPUT = "pending_input"
 GENUINE_TRIGGERS = frozenset({
     TRIGGER_KEYWORD, TRIGGER_MENTION, TRIGGER_PERSONA_NAME,
     TRIGGER_REPLY_TO_BOT,

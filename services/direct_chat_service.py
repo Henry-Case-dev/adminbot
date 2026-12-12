@@ -10642,6 +10642,22 @@ class DirectChatService:
                         owner_user_id=user_id))
         except Exception:
             _active_obligations = ""
+        # SHOP-NATIVE-PANEL-01: the open shop draft's current question is DATA
+        # of the same single L1 call, resolved through the existing
+        # `pending_session` DI hook.  Without it an unaddressed plain answer in
+        # a group looks like a fresh request and the draft stalls; with it the
+        # model can choose `relation=continue|edit` by meaning.  The handler
+        # still never consumes text by itself and no second model stage exists.
+        _pending_checkout = ""
+        try:
+            _pending_reader = getattr(
+                getattr(self, "pending_session", None), "pending_context", None)
+            if callable(_pending_reader):
+                _pending_value = _pending_reader(chat_id, user_id)
+                if isinstance(_pending_value, str):
+                    _pending_checkout = _pending_value
+        except Exception:
+            _pending_checkout = ""
         context_text = _l1.build_l1_context(
             query=query,
             # SXR-C2-01: L1 получает ПОЛНЫЙ текст вопроса — тот же, что
@@ -10679,6 +10695,7 @@ class DirectChatService:
                              if getattr(self, "service_request", None)
                              is not None else ""),
             active_obligations=_active_obligations,
+            pending_checkout=_pending_checkout,
             current_state=str(state_block or ""),
             history_partial=history_partial,
             history_range_note=history_range_note,

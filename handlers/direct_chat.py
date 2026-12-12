@@ -411,6 +411,23 @@ def _is_direct_trigger_unscoped(message: types.Message) -> bool:
     return _direct_trigger_type(message) is not None
 
 
+def _pending_input_trigger(message: types.Message, text: str) -> str | None:
+    """A plain message that may continue an open shop draft awaits L1.
+
+    An unaddressed reply to the bot's own question is not a keyword/mention/
+    reply trigger, yet it must still reach the existing L1 (which decides by
+    meaning whether it continues the draft or is unrelated chat).  The panel
+    owns the state check; this wrapper keeps ``direct_chat`` free of imports
+    from the shop module at load time.
+    """
+    try:
+        from handlers.shop_panel import pending_input_trigger
+        return pending_input_trigger(message, text)
+    except Exception:      # noqa: BLE001 — a store/import hiccup must not
+        # turn an ordinary message into a Direct turn or break the handler.
+        return None
+
+
 async def _known_bot_reply(message: types.Message) -> bool:
     """True when the replied message is a durable own output of this bot.
 
@@ -764,6 +781,11 @@ async def direct_chat_handler(message: types.Message, bot: Bot = None) -> None:
     known_bot_reply = await _known_bot_reply(message)
     trigger_type = _direct_trigger_type(
         message, own_text=text, known_bot_reply=known_bot_reply)
+    if trigger_type is None:
+        # A plain answer to a question the bot already asked (open shop draft)
+        # is ambiguous in a group.  Do not let the panel swallow it and do not
+        # drop it: the existing L1 gets the current goal/context and decides.
+        trigger_type = _pending_input_trigger(message, text)
     if trigger_type is None:
         return UNHANDLED                       # не триггер → пропагация живёт
     # Раунд 10.15 (F6, T-1598, ADR-1015-1): «Префикс + канонический триггер» —
