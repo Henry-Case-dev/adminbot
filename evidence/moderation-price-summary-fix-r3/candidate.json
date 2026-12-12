@@ -1,0 +1,32 @@
+{
+  "revision": 55,
+  "token": "6ce773c5-4a2d-4309-bc0a-b03dd5ab8927",
+  "base_evidence_tip": "8277c3b58aeae9f6d447b7fe5d391b8e7ea2442f",
+  "base_evidence_tree": "5143f669b4962ac29e1cd5eb696fd6bc65254040",
+  "base_product_commit": "587b7e68f050062918441a9040e2d7bde59c3132",
+  "base_product_tree": "9785832d020a58f45d104b85cf1f782f633e48d8",
+  "base_app_js_sha256": "433a8ea01137b17d9bddd4fb09047f6159344f1b85ccea181e5182cf6776949b",
+  "product_commit": "ca0f2b9e0220326dcd3a014d1425dda6f113ae65",
+  "product_tree": "625423deaaace49c733b6b09597acd976ffa4161",
+  "product_app_js_sha256": "c3a7433efd2b8a6fd8f3ac14cbff4aba7d96b6110f09528d4bf67912028559cd",
+  "product_index_html_sha256": "039cf6ea4b749c4eca4be8ed455d9106e3584d8fcd337a9c020c01b94dcfc9ac",
+  "product_shop_votes_sha256": "d00bff7eb98017c55c79eb3d95bee1bd101334686ea5580cf105b3f9cfa3e93c",
+  "product_intake_sha256": "389ee7d18453dd25a874e01101700f7c4fcf9ea7795a9d6eee5e7a507b77091f",
+  "acceptance_sha256": "cd17d758592e9c94cd7e6683b2ef01c49bb5f97e96b15739db1a1ee186a6db0c",
+  "ui_summary_sha256": "c3c9a20d8b50d8ad8ae105a13302b4849fd23097bdcbfb97fb21e976845b26a3",
+  "manifest_sha256": "88a4b7c247e6a09aca7bd407bccb339bff71adc5a0f37e4ada816830f9abeffe",
+  "probe": {"total": 134, "passed": 134, "failed": 0},
+  "pytest_affected": {"passed": 392},
+  "changed_scope": [
+    "web/app.js",
+    "web/index.html",
+    "web/api/shop_votes.py",
+    "services/shop_moderation_intake.py",
+    "tests/js/shop_duration_selection_test.js",
+    "tests/test_shop_duration_selection_01.py",
+    "tests/test_webapp_js_unit.py",
+    "evidence/moderation-price-summary-fix-r3/**"
+  ],
+  "independent_8277_evidence": "untouched; not rebound to this code",
+  "next": "independent Reviewer and separate UI executor rerun the frozen r3 candidate"
+}
