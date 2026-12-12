@@ -676,22 +676,36 @@ def _alias_records(raw) -> dict[str, str]:
     return out
 
 
+def _offer_price_xtr(offer) -> int | None:
+    """The actual numeric price, or None when it is missing/unknown.
+
+    Never coerce a missing price to 0: 0 is a real free price, while a missing
+    value must not become a free authorization by default.
+    """
+    raw = getattr(offer, "price_xtr", None)
+    if raw is None or isinstance(raw, bool):
+        return None
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return None
+
+
 def _price_text(offer) -> str:
     """The one actual price for this buyer, not the public list price.
 
     A server-resolved owner/authorized bypass is free even when the public
     price is valid; showing 75★ while the free poll will auto-continue is the
-    contradiction this label must avoid.  An invalid public price stays
-    explicitly unavailable for a regular buyer.
+    contradiction this label must avoid.  An invalid or missing public price
+    stays explicitly unavailable for a regular buyer.
     """
     if _owner_free(offer):
         return "Бесплатно"
     if getattr(offer, "price_state", None) is PriceState.INVALID:
         return "Недоступно"
-    try:
-        price = int(offer.price_xtr or 0)
-    except (TypeError, ValueError):
-        price = 0
+    price = _offer_price_xtr(offer)
+    if price is None:
+        return "Недоступно"
     return "Бесплатно" if price <= 0 else f"{price} ⭐"
 
 
@@ -2144,7 +2158,8 @@ class ShopModerationIntake:
         policy = await self._policy(int(chat_id))
         price_text = _price_text(offer)
         owner_free = _owner_free(offer)
-        free = owner_free or int(offer.price_xtr or 0) <= 0
+        price_value = _offer_price_xtr(offer)
+        free = bool(owner_free or (price_value is not None and price_value <= 0))
         plan, policy_document, plan_reason = await self._plan_vote(
             chat_id=int(chat_id), user_id=int(user_id), intent=intent,
             duration_seconds=duration_seconds, decision=decision,
@@ -2517,10 +2532,9 @@ class ShopModerationIntake:
             return "", [], {}
         price_text = _price_text(chosen_offer)
         owner_free = _owner_free(chosen_offer)
-        try:
-            price_value = int(chosen_offer.price_xtr or 0)
-        except (TypeError, ValueError):
-            price_value = 0
+        price_value = _offer_price_xtr(chosen_offer)
+        price_known = price_value is not None
+        free = bool(owner_free or (price_known and price_value <= 0))
         timeout = resolve_panel_tier_wait_seconds(int(chat_id))
         chosen_term = _human(int(nearest.duration_seconds))
         name = str(getattr(nearest, "display_name", "") or "").strip()
@@ -2540,12 +2554,19 @@ class ShopModerationIntake:
              f"продолжу с ближайшим тарифом — {term_text}."),
             f"Стоимость: {price_text}",
         ]
-        if owner_free or price_value <= 0:
+        if free:
             lines.append("Если не выбрать другой срок, голосование начнётся "
                          "автоматически.")
         else:
             lines.append("Без подтверждения оплата не спишется.")
         now = int(self._now())
+        raw_target_id = target.get("target_user_id") if isinstance(
+            target, Mapping) else None
+        try:
+            target_user_id = (int(raw_target_id)
+                              if raw_target_id is not None else None)
+        except (TypeError, ValueError):
+            target_user_id = None
         wait_meta = {
             "requested_seconds": int(requested or 0),
             "chosen_tier_id": str(
@@ -2554,7 +2575,17 @@ class ShopModerationIntake:
             "deadline_epoch": now + max(1, int(timeout)),
             "resolved": "",
             "warned": False,
-            "free": bool(owner_free or price_value <= 0),
+            "free": free,
+            # The displayed material basis, used by the panel timeout to
+            # prove that the terms it is about to auto-confirm are the same
+            # terms the user saw.  A missing price is not 0 = free.
+            "price_xtr": price_value,
+            "price_known": price_known,
+            "owner_free": bool(owner_free),
+            "capability": str(
+                (target.get("capability") or target.get("action") or "")
+                if isinstance(target, Mapping) else ""),
+            "target_user_id": target_user_id,
         }
         return "\n".join(lines), finite_options, wait_meta
 

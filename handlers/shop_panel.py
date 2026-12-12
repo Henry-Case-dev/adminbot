@@ -3637,13 +3637,90 @@ async def _handle_tier_wait(callback, service, user_id: int, chat_id: int,
     await _answer(callback)
 
 
-async def _tier_wait_is_free_vote(outcome) -> bool:
-    preview = getattr(outcome, "preview", None) or {}
+def _preview_free_state(preview) -> tuple[bool, int | None]:
+    """Whether a preview is a free vote, and its actual price.
+
+    A missing/unknown price is never coerced to 0 = free.  ``owner_privilege``
+    is an explicit server authorization; otherwise a numeric price must be
+    present and <= 0.  A server ``free=false`` is never overridden.
+    """
+    preview = preview if isinstance(preview, Mapping) else {}
+    raw = preview.get("price_xtr")
+    price = None
+    if raw is not None and not isinstance(raw, bool):
+        try:
+            price = int(raw)
+        except (TypeError, ValueError):
+            price = None
+    owner_free = bool(preview.get("owner_privilege"))
+    if preview.get("free") is False:
+        return False, price
+    return bool(owner_free or (price is not None and price <= 0)), price
+
+
+def _tier_wait_displayed_terms_match(wait, preview) -> bool:
+    """True only when the fresh preview is the warning the user actually saw.
+
+    The timeout continuation may auto-start a FREE vote only for unchanged,
+    displayed terms (owner 2026-12-08).  The warning records its displayed
+    material basis; a fresh preview is compared against it before its
+    fingerprint is used.  A paid warning that became free, a changed
+    tariff/term/target/action, a missing/unknown price, or a legacy warning
+    without recorded provenance requires a new explicit confirmation.
+    """
+    if not isinstance(wait, Mapping) or wait.get("warned") is not True:
+        return False
+    if wait.get("free") is not True:
+        return False
+    shown_price = wait.get("price_xtr")
+    owner_free = bool(wait.get("owner_free"))
+    if shown_price is None:
+        if not owner_free:
+            return False
+    else:
+        if isinstance(shown_price, bool):
+            return False
+        try:
+            shown_price = int(shown_price)
+        except (TypeError, ValueError):
+            return False
+    fresh_free, fresh_price = _preview_free_state(preview)
+    if not fresh_free:
+        return False
+    if shown_price is not None:
+        if fresh_price is None or int(fresh_price) != int(shown_price):
+            return False
     try:
-        price = int(preview.get("price_xtr") or 0)
+        shown_duration = int(wait.get("chosen_duration_seconds") or 0)
+        fresh_duration = int((preview or {}).get("duration_seconds") or 0)
     except (TypeError, ValueError):
-        price = 0
-    return bool(preview.get("owner_privilege")) or price <= 0
+        return False
+    if shown_duration <= 0 or fresh_duration != shown_duration:
+        return False
+    intent = (preview or {}).get("intent") if isinstance(
+        preview, Mapping) else None
+    intent = intent if isinstance(intent, Mapping) else {}
+    shown_action = str(wait.get("capability") or "")
+    fresh_action = str(intent.get("capability") or "")
+    if not shown_action or not fresh_action or shown_action != fresh_action:
+        return False
+    shown_target = wait.get("target_user_id")
+    fresh_target = intent.get("target_user_id")
+    if (shown_target is None) != (fresh_target is None):
+        return False
+    if shown_target is not None:
+        try:
+            if int(shown_target) != int(fresh_target):
+                return False
+        except (TypeError, ValueError):
+            return False
+    return True
+
+
+async def _tier_wait_is_free_vote(outcome) -> bool:
+    free, _price = _preview_free_state(
+        getattr(outcome, "preview", None) or {})
+    return free
 
 
 async def _continue_tier_wait(target, service, session: panel.PanelSession,
@@ -3670,18 +3747,26 @@ async def _continue_tier_wait(target, service, session: panel.PanelSession,
         if (not manual and outcome.status == INTAKE_PREVIEW
                 and await _tier_wait_is_free_vote(outcome)):
             # Owner 2026-12-08: a FREE vote may proceed to its poll only after
-            # the explicit warning.  The exact shown preview fingerprint fences
-            # the confirm, so a price/condition change cannot silently charge.
-            fingerprint = str((outcome.preview or {}).get("fingerprint") or "")
-            confirm = await intake.confirm(
-                user_id=session.user_id, chat_id=session.chat_id,
-                session_id=session.intake_session_id,
-                expected_fingerprint=fingerprint)
-            try:
-                return await _apply_intake_edit(target, session, confirm)
-            except Exception as exc:      # noqa: BLE001 — keep the order
-                await _reply_intake_failure(target, exc)
-                return True
+            # the explicit warning.  The continuation is allowed only when the
+            # fresh preview is materially identical to the warning the user
+            # actually saw; otherwise the changed terms must be rendered and
+            # explicitly confirmed.  Never synthesize consent from the fresh
+            # preview's new hash.
+            if _tier_wait_displayed_terms_match(
+                    session.tier_wait, outcome.preview or {}):
+                fingerprint = str(
+                    (outcome.preview or {}).get("fingerprint") or "")
+                confirm = await intake.confirm(
+                    user_id=session.user_id, chat_id=session.chat_id,
+                    session_id=session.intake_session_id,
+                    expected_fingerprint=fingerprint)
+                try:
+                    return await _apply_intake_edit(target, session, confirm)
+                except Exception as exc:      # noqa: BLE001 — keep the order
+                    await _reply_intake_failure(target, exc)
+                    return True
+            logger.info("[shop-panel] tier-wait terms changed after warning | "
+                        "token=%s", session.token)
         try:
             return await _apply_intake_edit(target, session, outcome)
         except Exception as exc:      # noqa: BLE001 — keep the order
