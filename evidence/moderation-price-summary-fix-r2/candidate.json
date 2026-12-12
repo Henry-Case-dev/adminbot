@@ -1,0 +1,18 @@
+{
+  "revision": 52,
+  "token": "f0a0c823-abe3-4f75-be6b-2ddb75ae8bd9",
+  "outcome": "STOP_SCOPE_CONFLICT",
+  "product_unchanged": true,
+  "frozen_product_commit": "8277c3b58aeae9f6d447b7fe5d391b8e7ea2442f",
+  "frozen_product_tree": "5143f669b4962ac29e1cd5eb696fd6bc65254040",
+  "base_product_commit": "587b7e68f050062918441a9040e2d7bde59c3132",
+  "base_product_tree": "9785832d020a58f45d104b85cf1f782f633e48d8",
+  "app_js_sha256": "433a8ea01137b17d9bddd4fb09047f6159344f1b85ccea181e5182cf6776949b",
+  "index_html_sha256": "301cb9a7593c6a7700ce4f53353c366675e5ac7a90e29dd41e50f880759ca8a3",
+  "report_commit": "23810a6785f5db8cfc5efe2e948bb23606d88190",
+  "report_tree": "b75413e013e3024866da8211d9778033cd7804e7",
+  "report_sha256": "c429700fa9a961ef0ceb80a6cf133e801127266722a858dda5d65e104c078e0a",
+  "contracts_sha256": "0b0021c6ac5980b6d8861dd34a8d8821daa5140453f03960f6a721f53c0c6d26",
+  "blocked_fault": "F2 requires a web route to ShopModerationIntake.edit_field(duration_seconds,tier_id); backend writes are outside the authorized frontend scope",
+  "next_owner": "parent coordinates the sole backend writer for the selection route; frontend integration follows"
+}
