@@ -419,6 +419,26 @@ def _has_new_target_evidence(parsed, *, reply, roster,
     return False
 
 
+def _canonical_media_filter(value) -> str:
+    """Canonical message-kind tokens for a structured L1 media filter.
+
+    The L1 plan may join several kinds with an underscore (live P2 evidence:
+    ``"photo_video"``), while the specialized intent enum uses one token or a
+    comma-separated set.  This is a formal protocol normalization against the
+    existing enum, not phrase matching.  A single valid kind (including
+    ``video_note``) is kept unchanged; an unknown token is kept as-is so the
+    intent builder still refuses it instead of silently broadening a request.
+    """
+    raw = str(value or "").strip().lower()
+    if not raw or raw in moderation.MATCH_MEDIA_VALUES:
+        return raw
+    parts = tuple(part for part in raw.split("_") if part)
+    if (len(parts) > 1
+            and all(part in moderation.MATCH_MEDIA_VALUES for part in parts)):
+        return ",".join(parts)
+    return raw
+
+
 def _apply_established(parsed, params: Mapping | None, *, reply=None,
                        roster=None, identity_expected: bool = False):
     """Fill *only* fields the current message left empty from established ones.
@@ -434,7 +454,7 @@ def _apply_established(parsed, params: Mapping | None, *, reply=None,
     duration = conditions.int_or_none(params.get("duration_seconds"))
     effect = conditions.int_or_none(params.get("effect_duration_seconds"))
     cadence = conditions.int_or_none(params.get("cadence"))
-    media = str(params.get("match_media") or "").strip().lower()
+    media = _canonical_media_filter(params.get("match_media"))
     schedule = params.get("schedule")
     current_duration = getattr(parsed, "duration_seconds", None)
     current_schedule = getattr(parsed, "schedule", None)
@@ -445,7 +465,8 @@ def _apply_established(parsed, params: Mapping | None, *, reply=None,
                           else duration),
         indefinite=bool(getattr(parsed, "indefinite", False)
                         or params.get("indefinite")),
-        match_media=(str(getattr(parsed, "match_media", "") or "") or media),
+        match_media=_canonical_media_filter(
+            str(getattr(parsed, "match_media", "") or "") or media),
         cadence=(getattr(parsed, "cadence", None) or cadence
                  or getattr(parsed, "cadence", None)),
         schedule=(current_schedule if current_schedule is not None
@@ -473,6 +494,43 @@ def _apply_established(parsed, params: Mapping | None, *, reply=None,
             "target_resolution": "source_unavailable",
         })
     return replace(parsed, **updates)
+
+
+def _apply_structured_term(parsed, *, established_params: Mapping | None):
+    """Apply the structured L1/panel term as the turn's canonical duration.
+
+    The first semantic read (L1 plan) carries typed temporal values.  They
+    must reach the specialized parser exactly, without a second guess from a
+    paraphrased description: live P2 evidence produced
+    ``duration_seconds=172800`` in L1, while the panel handoff passed only
+    "запретить присылать фото и видео" and the parser asked for the term again.
+
+    Precedence:
+    * fresh explicit structured indefinite wins over any finite/stored term;
+    * fresh explicit structured duration wins over a stored/parsed term;
+    * an explicit duration parsed from the current user text is kept when no
+      structured term was supplied (a new user term supersedes the prior one);
+    * nothing is invented: an absent structured term stays absent and the
+      existing parser/clarification contract still asks.
+
+    The panel draft's display selection is deliberately *not* an authority
+    here: the existing panel contract asks when the current description did
+    not itself establish a term (and the L1 plan is the structured read of
+    that description).
+    """
+    structured_indefinite = False
+    structured_duration = None
+    if isinstance(established_params, Mapping):
+        structured_indefinite = bool(established_params.get("indefinite"))
+        structured_duration = conditions.int_or_none(
+            established_params.get("duration_seconds"))
+    if structured_indefinite:
+        return replace(parsed, indefinite=True, duration_seconds=None)
+    if structured_duration is not None and int(structured_duration) > 0:
+        # A fresh finite term also clears an inherited indefinite flag.
+        return replace(parsed, indefinite=False,
+                       duration_seconds=int(structured_duration))
+    return parsed
 
 
 def _missing_category(value: Any) -> str:
@@ -1272,6 +1330,8 @@ class ShopModerationIntake:
         parsed = _apply_established(
             parsed, carried, reply=reply, roster=roster,
             identity_expected=self._identity_expected(existing))
+        parsed = _apply_structured_term(
+            parsed, established_params=established_params)
         keep_params = _params_from_parsed(parsed)
         if parsed.needs_clarification and not parsed.capability:
             return await self._clarify(

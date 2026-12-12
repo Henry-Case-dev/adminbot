@@ -1576,9 +1576,9 @@ async def execute_service_request(plan, message) -> bool:
         # intent parser is the plan of an already-started order (contract E5).
         established_params: dict = {}
         if params is not None:
-            for key in ("action", "target_username", "target_label",
-                        "target_ref", "indefinite", "schedule", "match_media",
-                        "effect_duration_seconds"):
+            for key in ("action", "duration_seconds", "target_username",
+                        "target_label", "target_ref", "indefinite", "cadence",
+                        "schedule", "match_media", "effect_duration_seconds"):
                 value = getattr(params, key, None)
                 if value not in (None, "", False, 0, {}, []):
                     established_params[key] = value
