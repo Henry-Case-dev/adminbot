@@ -1,0 +1,61 @@
+# COMMERCIAL-PATH-LAW13-01 correction — verification
+
+candidate_worktree: /home/node/.local/share/opencode/worktree/76e8b5/commercial-confirm
+base_author_candidate: 84143df38c6ba4c96a03ee0d7e868f97c6f11b91
+base_head_at_start: 07dab454415ac1def02e54127433e21a58375dbe
+correction_commit: c63e8d8302cb6f9ecd199f1efd228192d4c78b47
+python: Python 3.12.16 (uv-managed; /scratch/oc-abvenv312)
+aiogram: 3.34.0 (requirements range >=3.31,<4; Python 3.11 cannot import
+         aiogram 3.31+ because the repository uses 3.12 f-string syntax)
+time: 2026-12-12T07:45:41Z
+isolation: throwaway SQLite per test; no Telegram/Stars/SSH/Gateway/deploy.
+
+## RED (before correction, source at 07dab4544; new tests present)
+The three new regressions fail on the old handlers/service:
+
+  FAILED test_foreign_confirm_and_cancel_keep_the_author_card
+  FAILED test_unbound_and_stale_callbacks_refresh_without_charge
+  FAILED test_panel_unbound_confirm_requires_the_fresh_fingerprint
+
+Command used:
+  git stash push -- services/shop_moderation_intake.py handlers/shop_votes.py
+  pytest tests/test_commercial_confirm_law13_01.py -k "foreign_confirm_and_cancel or unbound_and_stale or panel_unbound"
+
+## GREEN (correction c63e8d8302cb6f9ecd199f1efd228192d4c78b47)
+$ pytest -q tests/test_commercial_confirm_law13_01.py tests/test_shop_votes_handlers.py
+  22 passed, 2 warnings in 6.23s
+
+$ pytest -q  # broader commercial/moderation/panel regression set
+  782 passed, 5 failed, 2 warnings in 108.22s
+
+The 5 failures are pre-existing on the author candidate 84143df38 /
+07dab4544 (reproduced with the correction source reverted in the working
+tree):
+  test_own_bot_identity_and_natural_offer.py::test_changing_human_target_to_bot_is_refused_not_restored
+  test_voting_engine_electorate_removal.py::test_stored_legacy_owner_preview_confirms_as_a_poll
+  test_voting_engine_electorate_removal.py::test_new_preview_and_control_have_no_quorum_text
+  test_voting_engine_electorate_removal.py::test_legacy_document_new_publication_uses_single_rule_control
+  test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+
+They are unrelated to the corrected contracts (target-resolution wording,
+legacy UI label/control expectations, execution-window guard); this
+correction did not change them.
+
+## Impacted existing fixtures updated to the strict contract
+These tests intentionally clicked a panel `sp:ic:<token>` without a
+fingerprint to reach the claim/race boundary. They now append the actual
+fingerprint of the seeded intake preview; their race/claim assertions are
+unchanged:
+  tests/test_moderation_cancel_race_01.py (13 callbacks)
+  tests/test_shop_panel.py (2)
+  tests/test_shop_natural_purchase.py (2)
+  tests/test_shop_release_258298.py (1)
+
+## Not performed (remaining independent acceptance)
+- Independent Reviewer re-run and verdict.
+- Live Telegram E2E: natural free/paid permanent bans, real LLM, preview,
+  virtual payment, vote, independent restriction state, rejection/refund,
+  refreshed callbacks, concurrency, recovery.
+- Playwright + independent Browser Use UI acceptance.
+- Real Stars / real image generation (not run and not claimed).
+This code fix is not permanent-ban acceptance.
