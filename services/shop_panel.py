@@ -1978,28 +1978,30 @@ def preview_view(session: PanelSession, offer: Offer, *,
     if notice:
         lines += ["", f"❓ {escape(notice)}"]
     if key in (ProductKey.PERSONALITY, ProductKey.PERSONALITY_VOTE):
-        back = (
+        back_rows = ((
             PanelButton("Изменить",
                         f"{PANEL_CALLBACK_PREFIX}:e:{session.token}"),
             PanelButton("Отмена",
                         f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
-        )
+        ),)
     else:
-        back = (
-            PanelButton("← Назад",
-                        f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
-            PanelButton("Изменить",
-                        f"{PANEL_CALLBACK_PREFIX}:e:{session.token}"),
-            PanelButton("Отмена",
-                        f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
+        # Two actions per row: three actions in one row are cramped on a
+        # 320-390 px Telegram viewport and fight the compact-pair rule.
+        back_rows = (
+            (PanelButton("← Назад",
+                         f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
+             PanelButton("Изменить",
+                         f"{PANEL_CALLBACK_PREFIX}:e:{session.token}")),
+            (PanelButton("Отмена",
+                         f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),),
         )
     if not allow_confirm:
         # A missing parameter is a question, not a charge: no confirm button
         # is shown until the recompiled plan is ready.
-        return PanelView("\n".join(lines), (back,))
+        return PanelView("\n".join(lines), tuple(back_rows))
     rows = (
         (PanelButton(confirm, confirm_data),),
-        back,
+        *back_rows,
     )
     return PanelView("\n".join(lines), rows)
 
