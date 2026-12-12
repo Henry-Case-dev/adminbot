@@ -1,16 +1,18 @@
-candidate=05db154b438ef3db706410a8953eadcb453811f8
-tree=35ffe30688a0fba8ff6a8eb5d5d598c2e4ba9554
+candidate=46d43fe97cf99bc7dc1908ffe6ff45b7016325fd
+tree=b9a56b07b3b56807ac082c49a78161bd29a53ff3
 base=d9cb8afbd428fc7118957be5d1515d32230c1bcb (2.58.345)
 branch=release/2.58.346-living-personality
 
-APP_VERSION=2.58.345
-  (final 2.58.346 bump + release note deferred to freeze)
-param_registry_pin=plans/docs/param-registry-round1025.meta.md:2.58.345
+APP_VERSION=2.58.346
+param_registry_pin=plans/docs/param-registry-round1025.meta.md:2.58.346
 
 SHOP_SCHEMA_VERSION=55
   (services/shop_store.py; additive per-order reservation contribution table)
 global PRAGMA user_version=63
-  (services/database.py _SCHEMA_VERSION_OBLIGATION_EFFECTS=63; no new global
-   migration step in this assembly)
+  (services/database.py _SCHEMA_VERSION_OBLIGATION_EFFECTS=63)
+no new global DDL beyond the approved additive reservation table.
+
+rollback=d9cb8af (2.58.345), code-only after CLEAN STOP/quiesce of shop
+writers; additive reservation tables remain safe/unread by old code.
 
 No deploy, no push, no master merge.

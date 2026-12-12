@@ -1,6 +1,7 @@
 A	.opencode/skills/adminbot-telegram-e2e/SKILL.md
 M	AGENTS.md
 M	bot.py
+M	config/settings.py
 M	config/test_environment.py
 M	docs/prompt-versioning-contract.md
 A	docs/runbook-telegram-e2e-browser-runner.md
@@ -30,6 +31,14 @@ A	evidence/commercial-confirm-r3/fix-report.md
 A	evidence/commercial-confirm-r3/test-run.txt
 A	evidence/commercial-confirm-r4/fix-report.md
 A	evidence/commercial-confirm-r4/test-run.txt
+A	evidence/epic-lp-final-release/CONFLICT-MAP.md
+A	evidence/epic-lp-final-release/IDENTITY.md
+A	evidence/epic-lp-final-release/KNOWN-GAPS.md
+A	evidence/epic-lp-final-release/PLAN.md
+A	evidence/epic-lp-final-release/README.md
+A	evidence/epic-lp-final-release/VERSION-SCHEMA.txt
+A	evidence/epic-lp-final-release/VISUAL-EXECUTION.md
+A	evidence/epic-lp-final-release/changed-files-vs-production.txt
 A	evidence/live-native-browser-state-2026-12-12/01-testovaya-authorized.png
 A	evidence/live-native-browser-state-2026-12-12/02-native-recovered-existing-tab.jpeg
 A	evidence/live-native-browser-state-2026-12-12/README.md
@@ -640,8 +649,11 @@ A	evidence/virtual-stand-64d8c206c/runs/vtsim-20261211T191550Z-populated-paralle
 A	evidence/virtual-stand-64d8c206c/viewer-check.txt
 A	evidence/virtual-stand-64d8c206c/viewer-server.txt
 M	handlers/direct_chat.py
+M	handlers/shop.py
+M	handlers/shop_avatar.py
 M	handlers/shop_panel.py
 M	handlers/shop_votes.py
+M	plans/docs/param-registry-round1025.meta.md
 A	plans/owner_inputs/2026-12-12-browser-resilience.md
 A	plans/owner_inputs/2026-12-12-moderation-confirm-regression.md
 A	plans/recovery-2026-12-10/RELEASE-2.58.344.md
@@ -668,6 +680,8 @@ M	services/prompt_composer.py
 M	services/prompt_registry.py
 M	services/schedule_calendar.py
 M	services/shop_auction.py
+M	services/shop_avatar.py
+M	services/shop_avatar_effect.py
 M	services/shop_catalog.py
 M	services/shop_claims.py
 M	services/shop_execution.py
@@ -710,9 +724,11 @@ A	tests/test_moderation_reservation_ownership.py
 M	tests/test_moderation_target_edit_stage_panel.py
 A	tests/test_moderation_tier_wait_consent_01.py
 M	tests/test_own_bot_identity_and_natural_offer.py
+A	tests/test_owner_free_stale_offer_01.py
 M	tests/test_p0_prompts_core.py
 M	tests/test_prompt_field_audit.py
 M	tests/test_shop_acceptance_virtual_e2e.py
+M	tests/test_shop_admin_free_status_rev50.py
 A	tests/test_shop_admin_inheritance_reset.py
 A	tests/test_shop_calendar_accepted_replay_r10.py
 A	tests/test_shop_calendar_charge_identity_r8.py
@@ -738,6 +754,7 @@ M	tests/test_shop_moderation_intent.py
 M	tests/test_shop_natural_purchase.py
 M	tests/test_shop_owner_free_privilege_01.py
 M	tests/test_shop_panel.py
+M	tests/test_shop_panel_lifecycle_58.py
 A	tests/test_shop_pending_input_plain_2026_12_12.py
 M	tests/test_shop_personality_task_effects.py
 M	tests/test_shop_release_258298.py
@@ -756,6 +773,7 @@ A	tests/test_shop_visual_now.py
 M	tests/test_shop_vote_lifecycle.py
 M	tests/test_shop_vote_periodic_obligation.py
 M	tests/test_shop_vote_pin_gate.py
+M	tests/test_shop_vote_result_delivery.py
 M	tests/test_shop_web.py
 M	tests/test_shop_window_float_acceptance_01.py
 A	tests/test_virtual_semantic_harness.py

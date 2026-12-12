@@ -1,0 +1,237 @@
+candidate 46d43fe97cf99bc7dc1908ffe6ff45b7016325fd tree b9a56b07b3b56807ac082c49a78161bd29a53ff3
+CMD: broad shop/moderation
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  3%]
+........................................................................ [  6%]
+........................................................................ [  9%]
+........................................................................ [ 12%]
+........................................................................ [ 15%]
+........................................................................ [ 19%]
+........................................................................ [ 22%]
+........................................................................ [ 25%]
+........................................................................ [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 38%]
+........................................................................ [ 41%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 50%]
+........................................................................ [ 54%]
+..............................................................F.......F. [ 57%]
+.............F.......................................................... [ 60%]
+.....F.................................................................. [ 63%]
+........................................................................ [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 73%]
+........................................................................ [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 82%]
+........................................................................ [ 85%]
+.............................F.......................................... [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+.................................                                        [100%]
+=================================== FAILURES ===================================
+________________ test_two_compatible_shared_purchases_both_hold ________________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1577/test_two_compatible_shared_pur0')
+
+    @pytest.mark.asyncio
+    async def test_two_compatible_shared_purchases_both_hold(tmp_path):
+        stack = await build_stack(tmp_path, catalog=_catalog(), now=NOW)
+        try:
+            _register_effects(stack)
+            port = ClaimContextPort(
+                stack.shop_store, legacy=StoreSlotPort(stack.shop_store),
+                allow_replacement=True, catalog=stack.catalog,
+                now_fn=lambda: stack.now)
+            stack.service.context_provider = ShopContextProvider(
+                catalog=stack.catalog, access_port=_Access(),
+                slot_port=port, vote_port=BotVotePort(stack.bot),
+                effects=stack.effects, claim_port=port,
+                now_fn=lambda: stack.now)
+            base_plan = {
+                "steps": [{"action": "deliver", "text": "ok"}],
+                "trigger": {"kind": "at", "at": FUTURE},
+                "expires_at": FUTURE,
+                "claims": [{"resource": "behavior",
+                            "dimension": "answer_language", "value": "latin"}]}
+            plan1 = dict(base_plan)
+            plan2 = dict(base_plan)
+            first = await stack.service.start_purchase(
+                ProductKey.TASK, user_id=BUYER, chat_id=CHAT,
+                duration_seconds=HOUR,
+                target={"text": "style", "plan": plan1,
+                        "addressed_user_id": TARGET},
+                now=stack.now)
+            second = await stack.service.start_purchase(
+                ProductKey.TASK, user_id=OTHER, chat_id=CHAT,
+                duration_seconds=HOUR,
+                target={"text": "style", "plan": plan2,
+                        "addressed_user_id": TARGET},
+                now=stack.now)
+            # Both compatible purchases are authorized and hold their own claim.
+            assert first.order.status.value == "authorized_unpaid"
+            assert second.order.status.value == "authorized_unpaid"
+            assert len(_live(stack.shop_store, first.order.order_id)) == 1
+            assert len(_live(stack.shop_store, second.order.order_id)) == 1
+            key = claims.behavior_key(CHAT, TARGET, "answer_language")
+            held = [c for c in stack.shop_store.live_claims((key,))
+                    if c.state is claims.ClaimState.HELD]
+>           assert {c.holder_order_id for c in held} == {
+                first.order.order_id, second.order.order_id}
+E               AssertionError: assert set() == {'c38f674f720...2b025396bf46'}
+E                 
+E                 Extra items in the right set:
+E                 'd0feda26a37a41b2a40d2b025396bf46'
+E                 'c38f674f720544709858be02a3839deb'
+E                 Use -v to get more diff
+
+tests/test_shop_settlement_fix_2026_12_12.py:222: AssertionError
+_____ test_compatible_shared_behavior_overlays_coexist_and_survive_cancel ______
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1577/test_compatible_shared_behavio0')
+
+    @pytest.mark.asyncio
+    async def test_compatible_shared_behavior_overlays_coexist_and_survive_cancel(
+            tmp_path):
+        catalog = ShopCatalog(settings=MappingSettings({
+            "shop.products.task.price_xtr": 50}))
+        stack = await build_stack(tmp_path, catalog=catalog, now=NOW,
+                                  members={BUYER: "member", OTHER: "member",
+                                           TARGET: "member"})
+        try:
+            overrides = _HolderOverrides()
+            stack.effects.register(
+                ProductKey.TASK,
+                TaskEffect(db=stack.db, overrides=overrides,
+                           now_fn=lambda: stack.now).handler)
+            _claim_aware_provider(stack)
+            first = await _paid_task(
+                stack, buyer=BUYER, text="отвечай по-латыни", value="latin")
+            second = await _paid_task(
+                stack, buyer=OTHER, text="тоже по-латыни", value="latin")
+            key = claims.behavior_key(CHAT, TARGET, "answer_language")
+>           assert len([c for c in stack.shop_store.live_claims((key,))
+                        if c.holder_order_id == first.order_id]) == 1
+E                       assert 0 == 1
+E                        +  where 0 = len([])
+
+tests/test_shop_settlement_fix_r2_2026_12_12.py:236: AssertionError
+____________ test_reverse_free_agreement_zero_price_is_not_rejected ____________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1577/test_reverse_free_agreement_ze0')
+
+    def test_reverse_free_agreement_zero_price_is_not_rejected(tmp_path):
+        store = _store_with_two(tmp_path)
+        try:
+            # Free reverse: base 0 and zero bids -> legitimately 0.
+            for claim in store.live_claims(
+                    (claims.moderation_key(CHAT, TARGET),)):
+                store.transition_claim(
+                    claim.resource_key, claim.holder_order_id,
+                    expected_revision=claim.revision, expected_state="held",
+                    new_state="held", bid_xtr=0, now=int(NOW.timestamp()))
+            agreement = _agreement(store, base=0, factor=2000)
+>           assert agreement["quoted_price_xtr"] == 0
+E           assert 250 == 0
+
+tests/test_shop_settlement_fix_r4_2026_12_13.py:135: AssertionError
+_______________ test_opposite_chatwide_task_purchase_is_refused ________________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1577/test_opposite_chatwide_task_pu0')
+
+    @pytest.mark.asyncio
+    async def test_opposite_chatwide_task_purchase_is_refused(tmp_path):
+        stack = await build_stack(tmp_path, catalog=_catalog(), now=NOW)
+        try:
+            _register_task_effect(stack)
+            _claim_aware_provider(stack)
+            first = await stack.service.start_purchase(
+                ProductKey.TASK, user_id=BUYER, chat_id=CHAT,
+                duration_seconds=HOUR,
+                target={"text": "стиль", "plan": _chatwide_plan("latin")},
+                now=stack.now)
+            assert first.order.status.value == "authorized_unpaid"
+            with pytest.raises(OfferUnavailable):
+                await stack.service.start_purchase(
+                    ProductKey.TASK, user_id=OTHER, chat_id=CHAT,
+                    duration_seconds=HOUR,
+                    target={"text": "стиль", "plan": _chatwide_plan("russian")},
+                    now=stack.now)
+            same = await stack.service.start_purchase(
+                ProductKey.TASK, user_id=OTHER, chat_id=CHAT,
+                duration_seconds=HOUR,
+                target={"text": "стиль", "plan": _chatwide_plan("latin")},
+                now=stack.now)
+            assert same.order.status.value == "authorized_unpaid"
+            key = claims.behavior_chat_key(CHAT, "answer_language")
+            held = [c for c in stack.shop_store.live_claims((key,))
+                    if c.state is claims.ClaimState.HELD]
+>           assert {c.holder_order_id for c in held} == {
+                first.order.order_id, same.order.order_id}
+E               AssertionError: assert set() == {'45b40461bef...9b51c272e107'}
+E                 
+E                 Extra items in the right set:
+E                 '769887fd32ce425087649b51c272e107'
+E                 '45b40461bef943daaf85ae900efff99d'
+E                 Use -v to get more diff
+
+tests/test_shop_task_plan_contract_2026_12_12.py:204: AssertionError
+__________ test_executor_never_sends_a_telegram_term_above_the_window __________
+
+    @pytest.mark.asyncio
+    async def test_executor_never_sends_a_telegram_term_above_the_window():
+        class _Bot:
+            def __init__(self):
+                self.until_date = None
+    
+            async def restrict_chat_member(self, **kwargs):
+                self.until_date = int(kwargs["until_date"])
+    
+        now = int(time.time())
+        bot = _Bot()
+        outcome = await moderation.execute_capability(
+            bot, chat_id=CHAT,
+            intent={"capability": moderation.CAP_MUTE, "target_user_id": TARGET},
+            until_ts=now + 400 * 86400)
+>       assert outcome.ok
+E       AssertionError: assert False
+E        +  where False = ExecutionOutcome(ok=False, ref='', reason='target_unavailable', rule_id='', effect_state='', compat='authority_compat_...8742091, 'end': 1831679691}]}, sub_index=0, next_sub_index=None, expected_until=1828742091, admin_rights_snapshot=None).ok
+
+tests/test_moderation_durable_slice_corrective.py:416: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.shop_moderation_intent:shop_moderation_intent.py:3067 [shop-moderation] moderation state unavailable | chat=-1001234567890 | target=555
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-021a9de6/services/shop_moderation_intent.py", line 3064, in read_moderation_state
+    member = await bot.get_chat_member(chat_id=int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^
+AttributeError: '_Bot' object has no attribute 'get_chat_member'. Did you mean: 'restrict_chat_member'?
+=============================== warnings summary ===============================
+../../../oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_shop_auction.py: 3 warnings
+tests/test_shop_web.py: 14 warnings
+  /scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-021a9de6/web/api/shop.py:1268: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+    return datetime.utcfromtimestamp(numeric).replace(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_shop_settlement_fix_2026_12_12.py::test_two_compatible_shared_purchases_both_hold
+FAILED tests/test_shop_settlement_fix_r2_2026_12_12.py::test_compatible_shared_behavior_overlays_coexist_and_survive_cancel
+FAILED tests/test_shop_settlement_fix_r4_2026_12_13.py::test_reverse_free_agreement_zero_price_is_not_rejected
+FAILED tests/test_shop_task_plan_contract_2026_12_12.py::test_opposite_chatwide_task_purchase_is_refused
+FAILED tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+5 failed, 2260 passed, 19 warnings in 204.38s (0:03:24)
+rc=1

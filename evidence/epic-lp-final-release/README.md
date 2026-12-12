@@ -1,44 +1,48 @@
-# EPIC-LP-FINAL-RELEASE-01 — base assembly evidence
+# EPIC-LP-FINAL-RELEASE-01 — frozen candidate evidence
 
-Candidate: `05db154b438ef3db706410a8953eadcb453811f8`
-Tree: `35ffe30688a0fba8ff6a8eb5d5d598c2e4ba9554`
+Candidate: `46d43fe97cf99bc7dc1908ffe6ff45b7016325fd`
+Tree: `b9a56b07b3b56807ac082c49a78161bd29a53ff3`
 Branch: `release/2.58.346-living-personality`
-Base: production `d9cb8af` (2.58.345).
+Base: production `d9cb8af` (2.58.345), version `2.58.346`.
 
-This is the **base combined candidate** from A + B + approved slices + web/Mini
-App R5. It is not the final frozen candidate: owner-free R5 and the final
-2.58.346 bump are pending. No deploy, push, master merge or acceptance claim.
+This is the **frozen combined candidate for independent Review and visual /
+virtual acceptance**. No deploy, push, master merge or DONE claim.
 
 ## What is in it
 
-- A `cc03a4c77` (moderation/panel/commercial, includes `1dd0292ad`).
-- B `b4f3396a1` (shop enablement r5, frontend a68, calendar `0caf`, agentic
-  initial, admin/Mini App).
-- Personality 8 commits (`012dcbc0c` + `4bcba948b`) applied onto the newer
-  multi-holder tree.
-- Agentic product commits after `1fd2908de`; calendar r7–r11; media
-  `208093cba` + `da0be8e42`; reservation `d377d6ee2`; timers `6cba1876b`.
-- Web/Mini App R5 `1b1172846` (product commits only).
+- A `cc03a4c77` + B `b4f3396a1` merge (moderation/panel/commercial, shop
+  enablement r5, frontend a68, calendar 0caf, agentic initial, admin/Mini App).
+- Personality 8 commits; agentic product commits; calendar r7–r11; media
+  `208093cba`+`da0be8e42`; reservation `d377d6ee2` (schema 55); timers
+  `6cba1876b`; web/Mini App R5 `1b1172846`.
+- Full owner-free product chain `99711ca7e`…`1ba7fbe4a` (R4–R7); R7 is
+  authoritative for free/vote material and copy. Owner-free R4 alone was
+  NEEDS_FIXES, but R5–R7 build on it and the final R7 is approved.
 
 ## Evidence index
 
 | File | Content |
 |---|---|
-| `IDENTITY.md` | candidate/tree/base/parents, applied slice SHAs, omitted work |
-| `CONFLICT-MAP.md` | every A+B and slice conflict and its resolution |
-| `KNOWN-GAPS.md` | pending owner-free/freeze, pre-existing failures, unverified surfaces |
-| `changed-files-vs-production.txt` | full name-status vs `d9cb8af` |
+| `IDENTITY.md` | candidate/tree/base/parents, slice SHAs, version/schema, rollback |
+| `CONFLICT-MAP.md` | every A+B and slice conflict and resolution |
+| `KNOWN-GAPS.md` | remaining Review/visual work, pre-existing failures, oracle adaptations |
 | `VERSION-SCHEMA.txt` | exact version/schema facts |
-| `logs/compileall.txt` | Python 3.12 compileall on the candidate |
-| `logs/js-tests.txt` | affected JS tests (shop panel/UI/duration/offer/timers/dup keys) |
-| `logs/pytest-shop-moderation.txt` | broad 113 shop/moderation files: 2260 passed, 5 pre-existing failed |
-| `logs/pytest-focused-slices.txt` | focused slices + web/panel/prompts: 468 passed, 1 pre-existing failed |
-| `logs/preexisting-on-B.txt` | same 5 broad failures reproduced on `b4f3396a1` |
-| `logs/preexisting-on-d9cb8af.txt` | prompt-surface failure reproduced on production `d9cb8af` |
-| `logs/identity-runtime.txt` | candidate/tree/time/python runtime |
+| `changed-files-vs-production.txt` | full name-status vs `d9cb8af` |
+| `HARNESS-PLAN.md` | candidate-bound real-backend web + virtual populated-chat execution plan |
+| `harness/check_candidate.py` | fails closed unless exact SHA/tree and clean |
+| `harness/smoke_render.py` | Playwright smoke against a real backend (desktop/mobile) |
+| `harness/run_virtual_acceptance.sh` | candidate-bound virtual populated-chat run |
+| `logs/pytest-owner-free-42.txt` | owner-free 42/42 |
+| `logs/pytest-focused-slices.txt` | focused assembly 468 passed, 1 pre-existing failure |
+| `logs/pytest-shop-moderation.txt` | broad 2260 passed, 5 pre-existing failures |
+| `logs/js-tests.txt` | affected JS tests |
+| `logs/compileall.txt` | Python 3.12 compileall |
+| `logs/preexisting-on-B.txt`, `logs/preexisting-on-d9cb8af.txt` | base reproductions |
+| `logs/identity-runtime.txt` | candidate/tree/time/python |
 
-## Next stage
+## Remaining for Review/acceptance
 
-Apply the final owner-free R5 commit (not R4 `b495ff4f`/`9e5049123`, which has
-NEEDS_FIXES), re-run affected tests, then freeze 2.58.346 with the release
-note, registry pin and rendered/virtual acceptance.
+Independent Review of the frozen candidate; rendered desktop/mobile/Mini App
+acceptance on the real backend; virtual populated-chat run for owner-free /
+personality / agentic / media / timers; deployment identity/health only after
+approval. See `HARNESS-PLAN.md`.

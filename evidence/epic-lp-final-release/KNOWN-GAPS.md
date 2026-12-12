@@ -1,15 +1,16 @@
-# Known gaps — base assembly (not frozen, not accepted)
+# Known gaps — frozen candidate (not accepted, not deployed)
 
-## Pending approved inputs
+## Included and frozen
 
-- **Owner-free R5** is not in the candidate. R4 `b495ff4f` / code `9e5049123`
-  received NEEDS_FIXES (rules material false stale, policy race, legacy edit,
-  raw payload) and was deliberately not applied. The final owner-free commit
-  is expected in a follow-up message.
-- **Final freeze** (2.58.346 `APP_VERSION`, release note, registry pin,
-  `evidence/epic-lp-final-release` freeze record) is deferred until owner-free
-  R5 is applied and reviewed.
-- No deploy, push, master merge, rendered/virtual acceptance, or DONE claim.
+- Full owner-free R4–R7 product/test chain (`99711ca7e`…`1ba7fbe4a`). R4 alone
+  had NEEDS_FIXES; R5–R7 build on it and R7 is the approved final. No R5/R6/R7
+  commit was applied without its R4 base.
+- `APP_VERSION = 2.58.346`, release note, registry pin.
+- Shop schema revision **55** (additive per-order reservation contribution
+  table); global PRAGMA user_version stays **63**. No new global DDL beyond the
+  approved additive reservation table.
+- Rollback: code-only to `d9cb8af` (2.58.345) after CLEAN STOP/quiesce of shop
+  writers; the additive reservation tables remain safe/unread by old code.
 
 ## Pre-existing failures (not caused by this assembly)
 
@@ -17,47 +18,36 @@ Reproduced on the input base; logs in `logs/`:
 
 | Test | Reproduced on |
 |---|---|
-| `test_shop_settlement_fix_2026_12_12.py::test_two_compatible_shared_purchases_both_hold` | B `b4f3396a1` (`logs/preexisting-on-B.txt`) |
+| `test_shop_settlement_fix_2026_12_12.py::test_two_compatible_shared_purchases_both_hold` | B `b4f3396a1` |
 | `test_shop_settlement_fix_r2_2026_12_12.py::test_compatible_shared_behavior_overlays_coexist_and_survive_cancel` | B `b4f3396a1` |
 | `test_shop_settlement_fix_r4_2026_12_13.py::test_reverse_free_agreement_zero_price_is_not_rejected` | B `b4f3396a1` |
-| `test_shop_task_plan_contract_2026_12_12.py::test_opposite_chatwide_task_purchase_is_refused` | B `b4f3396a1`; also documented at agentic base `1fd2908de` in `evidence/shop-task-root-fix-r5/results/preexisting_claims_1fd.txt` |
-| `test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window` | B `b4f3396a1` and A `cc03a4c77` |
-| `test_prompt_field_audit.py::test_every_editable_prompt_has_reachable_surface` (`direct.base.synthesizer` has no catalog surface) | production `d9cb8af` (`logs/preexisting-on-d9cb8af.txt`) |
+| `test_shop_task_plan_contract_2026_12_12.py::test_opposite_chatwide_task_purchase_is_refused` | B `b4f3396a1`; documented at `1fd2908de` in `evidence/shop-task-root-fix-r5/results/preexisting_claims_1fd.txt` |
+| `test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window` | B `b4f3396a1`, A `cc03a4c77` |
+| `test_prompt_field_audit.py::test_every_editable_prompt_has_reachable_surface` (`direct.base.synthesizer` has no catalog surface) | production `d9cb8af` |
 
-The broad `tests/test_shop_*.py tests/test_moderation_*.py` run is
-**2260 passed, 5 failed**, and all 5 failures above are pre-existing. The
-focused slice/prompt run is **468 passed, 1 failed** (the pre-existing prompt
-surface gap).
+Final results: owner-free **42/42**; focused **468 passed / 1 pre-existing
+failed**; broad **2260 passed / 5 pre-existing failed**.
 
-## Test-oracle adaptations made during integration (not weakened)
+## Oracle adaptations made during integration (not weakened)
 
-- Personality legacy cancel test now asserts the newer r6 contract (directive
-  ACTIVE on refused overlay clear).
+- Personality legacy cancel test asserts the newer r6 contract (ACTIVE on
+  refused overlay clear).
 - Media action-label assertion follows the merged canonical label.
-- Web R5 stale-confirm tests now assert the merged server behavior (current
-  preview + new fingerprint, no order/invoice) instead of a bare
-  `unavailable`; they still require explicit re-confirmation.
+- Web R5 stale-confirm tests assert the merged server refresh (current preview
+  + new fingerprint, no order/invoice, explicit re-confirmation).
 - JS test contexts provide the web R5 methods they call.
-- Prompt registry count pin and contract §2 updated for the agentic semantic
-  block (122/121/109/43/79).
+- Prompt registry count pin/§2 updated for `shop.task_event.semantic`
+  (122/121/109/43/79).
+- Panel free hint references the merged title «Мои активные услуги» while
+  keeping owner-free R7's no-payment copy.
 
-## Unverified / not produced in this stage
+## Remaining Review / acceptance work
 
-- Rendered desktop/mobile/Mini App visual acceptance and independent
-  Browser Use review.
-- Virtual-populated-chat semantic acceptance.
-- Deployment identity/health (no deploy).
-- Final owner-free/text and package identity.
-- Visual scope surfaces (admin/shop storefront/checkout/intake/panel) remain
-  to be rendered on the frozen candidate.
-
-## Integration notes for the next stage
-
-- The L1 open-checkout summary prefers B's factual summary and suppresses A's
-  parallel pending cue to avoid the same section twice; the summary now
-  carries the panel's pending purpose and is topic-scoped.
-- Web R5 client stale-refresh is retained, but the merged canonical server
-  already refreshes on stale confirm; the extra `describe` path remains a
-  safe fallback.
-- The final release must still bump `APP_VERSION` to 2.58.346, add the release
-  note, update the registry pin, and verify schema/rollback facts.
+- Independent adversarial Review of the frozen candidate.
+- Rendered desktop/mobile/Mini App acceptance on a real backend (real shop
+  routers/services, not the stub `render_shop.py`): see `HARNESS-PLAN.md`.
+- Virtual populated-chat run for owner-free / personality / agentic / media /
+  timers: `harness/run_virtual_acceptance.sh`.
+- Deployment identity/health only after approval.
+- The prepared harness scripts were syntax-checked but not fully executed by
+  the Builder; the independent executor must run and bind them to this SHA.

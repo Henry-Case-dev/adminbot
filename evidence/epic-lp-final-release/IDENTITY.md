@@ -1,51 +1,42 @@
-# EPIC-LP-FINAL-RELEASE-01 — base assembly identity
-
-Status: **base combined candidate**, not the final frozen candidate. Owner-free
-R5 and the final 2.58.346 bump are not included.
+# EPIC-LP-FINAL-RELEASE-01 — frozen candidate identity
 
 | Field | Value |
 |---|---|
 | Branch | `release/2.58.346-living-personality` |
-| Candidate | `05db154b438ef3db706410a8953eadcb453811f8` |
-| Tree | `35ffe30688a0fba8ff6a8eb5d5d598c2e4ba9554` |
+| Candidate | `46d43fe97cf99bc7dc1908ffe6ff45b7016325fd` |
+| Tree | `b9a56b07b3b56807ac082c49a78161bd29a53ff3` |
 | Production base | `d9cb8afbd428fc7118957be5d1515d32230c1bcb` (2.58.345) |
 | A input | `cc03a4c77f760ff44042eef7c49e41ce2dcb7ec9` (moderation/panel/commercial; includes `1dd0292ad`) |
-| B input | `b4f3396a1f7c9ed8edc24623f33545e55c80b297` (shop enablement r5 `40288d66e`: frontend a68, calendar `0caf`, agentic initial, admin/Mini App) |
-| A+B merge commit | `9b1b420f6a61eee8f455bbf511a107d89af4325d` (parents `cc03a4c77` + `b4f3396a1`) |
-| Merge base | `c8465e442149cbce4c296f84bbc2d05045f873b5` |
-| APP_VERSION | `2.58.345` (final `2.58.346` bump deferred to freeze) |
-| Shop schema revision | `55` (additive reservation-contribution table) |
+| B input | `b4f3396a1f7c9ed8edc24623f33545e55c80b297` (shop enablement r5 `40288d66e`) |
+| A+B merge | `9b1b420f6` (parents `cc03a4c77` + `b4f3396a1`) |
+| Base assembly reconciliation | `05db154b4` |
+| Owner-free chain | `a71a2e27f`, `721bfe94f`, `0505178fa`, `87e9fb22a`, `0f270d94f`, `e77ad87ce`, `0ac1cfe1b` (from `99711ca7e`…`1ba7fbe4a`, R4–R7) |
+| Release/freeze commit | `46d43fe97` |
+| APP_VERSION | `2.58.346` |
+| Param registry pin | `plans/docs/param-registry-round1025.meta.md` = `2.58.346` |
+| Shop schema revision | `55` (additive per-order reservation contribution table) |
 | Global PRAGMA user_version | `63` (no new global migration step) |
-| Param registry pin | `plans/docs/param-registry-round1025.meta.md` = `2.58.345` (final bump deferred) |
+| Rollback | code-only to `d9cb8af` after CLEAN STOP/quiesce of shop writers; additive reservation tables remain safe/unread by old code |
 
-## Approved slices applied (in order)
+## Included approved slices
 
-| Slice | Input | Applied as |
-|---|---|---|
-| Personality | `012dcbc0c` + test-only `4bcba948b` (8 commits over `1f5e45b60`) | `39bd40235`, `9e94c6f3f`, `28e093867`, `a5e49ae12`, `a1bc85f7c`, `dd41672b0`, `d79067e8a`, `fec223cb8` |
-| Agentic | `755bd326a`, commits after `1fd2908de` (product commits only; evidence commit `191a0da18` skipped) | `4367a6efb`, `9a05039c3`, `478fbbd2c`, `dffa78027`, `00ba6974c` |
-| Calendar | `3924b7b6a`, commits after `0caf6d16a` (`61c15e2b0`, `9d5b27d3b`, `505dcf69c`, `3924b7b6a`) | `09357ae1a`, `49a9a8461`, `03dac97b9`, `44e5411f6` |
-| Media | `208093cba` + `da0be8e42` | `2d5f6755f`, `5482ec6ab` |
-| Reservation | `d377d6ee2` | `578773cbf` |
-| Timers | `6cba1876b` | `d328df231` |
-| Web/Mini App R5 | `1b1172846` (tree `1e962c269cbff568857ff1c6d842a413ba2a5739`, source parent `5d5756e75`, base `d9cb8af`), product commits `70f839301`, `fa15af6f2`, `331fbdb86`, `5d5756e75`, `1b1172846` | `0a2497257`, `c113dfd1f`, `ab6d46cc9`, `1ac64c1e8`, `614de1e2b` |
-| Integration reconciliation | local | `05db154b4` |
+- A panel continuation/target provenance/stale-callback/topic scope + B
+  frontend/admin/calendar/agentic initial.
+- Personality 8 commits (`39bd40235`…`fec223cb8`) on the multi-holder tree.
+- Agentic 5 product commits; calendar r7–r11; media `208093cba`+`da0be8e42`;
+  reservation `d377d6ee2` (schema 55); timers `6cba1876b`.
+- Web/Mini App R5 `1b1172846` product commits (`0a2497257`…`614de1e2b`).
+- Owner-free R4–R7 product chain (`99711ca7e`…`1ba7fbe4a`) applied in full;
+  R7 is authoritative for `shop_moderation_intake` free/vote material/copy and
+  panel free texts. A/B continuation/target provenance, web R5,
+  personality/agentic/calendar/media/reservation/timers preserved.
 
-## Explicitly not applied
+## Evidence
 
-- **Owner-free final R4** `b495ff4f` / code `9e5049123`: received NEEDS_FIXES
-  (rules material false stale, policy race, legacy edit, raw payload). Not
-  applied. Final owner-free R5 is pending an exact commit.
-- Final `2.58.346` version bump, release note and registry pin: deferred to
-  freeze after owner-free R5.
-- No deploy, push, merge to master, or acceptance claim.
+- `CONFLICT-MAP.md`, `KNOWN-GAPS.md`, `VERSION-SCHEMA.txt`,
+  `changed-files-vs-production.txt`, `HARNESS-PLAN.md`.
+- `harness/` — candidate check, rendered smoke, virtual-run wrapper.
+- `logs/` — candidate-bound compileall, JS, owner-free 42, focused 468,
+  broad 2260, and base reproductions of pre-existing failures.
 
-## Evidence files
-
-- `CONFLICT-MAP.md` — every A+B and slice conflict and its resolution.
-- `KNOWN-GAPS.md` — pending owner-free/final-freeze work, pre-existing
-  failures, unverified surfaces.
-- `changed-files-vs-production.txt` — full `--name-status` vs `d9cb8af`.
-- `logs/` — raw compileall, JS, focused-slice and broad shop/moderation logs;
-  base reproductions of pre-existing failures.
-- `VERSION-SCHEMA.txt` — exact version/schema facts.
+No deploy, push, master merge or acceptance claim.
