@@ -2423,10 +2423,64 @@ def test_personality_overlay_without_expiry_is_never_active():
         "expires_at": 4102444800}) is not None
 
 
+@pytest.mark.parametrize("bad_expiry", [
+    float("nan"), float("inf"), float("-inf"),
+    "nan", "inf", "-inf",
+    "", "  ", [], {}, object(),
+])
+def test_personality_overlay_rejects_non_finite_or_malformed_expiry(
+        bad_expiry):
+    """NaN/±Infinity/malformed expiry must never count as an active window.
+
+    ``now >= nan`` and ``now >= inf`` are both False in Python, so without an
+    explicit finiteness check a crafted overlay would stay active forever.
+    """
+    from services.shop_personality_session import active_personality
+
+    assert active_personality({
+        "status": "active", "core_text": "Говори как пират.",
+        "expires_at": bad_expiry}, now=1_000_000_000) is None
+
+
+@pytest.mark.parametrize("bad_expiry", [0, -1, -0.5, 0.0])
+def test_personality_overlay_rejects_zero_and_negative_expiry(bad_expiry):
+    from services.shop_personality_session import active_personality
+
+    assert active_personality({
+        "status": "active", "core_text": "Говори как пират.",
+        "expires_at": bad_expiry}, now=0) is None
+
+
+def test_personality_overlay_expiry_boundary_restores_base():
+    """The window is half-open: ``now == expires_at`` is already expired."""
+    from services.shop_personality_session import active_personality
+
+    doc = {"status": "active", "core_text": "Говори как пират.",
+           "expires_at": 1_700_000_000}
+    # Last active instant is strictly before the boundary.
+    assert active_personality(doc, now=1_699_999_999.999) is not None
+    # Equality is the first expired instant -> restore base.
+    assert active_personality(doc, now=1_700_000_000) is None
+    assert active_personality(doc, now=1_700_000_001) is None
+
+
+def test_personality_overlay_valid_active_case():
+    from services.shop_personality_session import active_personality
+
+    doc = {"status": "active", "enabled": True, "core_text": "Держи тон.",
+           "expires_at": 4_102_444_800, "order_id": "o1",
+           "directive_id": "d1", "revision": 3}
+    active = active_personality(doc, now=4_102_444_799)
+    assert active is not None
+    assert active["core_text"] == "Держи тон."
+    assert active["revision"] == 3
+
+
 def test_personality_override_requires_a_finite_positive_expiry():
     from services.shop_personality_session import build_override
 
-    for value in (None, 0, -1):
+    for value in (None, 0, -1, float("nan"), float("inf"),
+                  float("-inf"), "nan", "inf", "not-a-number", ""):
         with pytest.raises(ValueError):
             build_override(order_id="o1", directive_id="d1",
                            core_text="x", expires_at=value)
@@ -2436,3 +2490,37 @@ def test_personality_override_requires_a_finite_positive_expiry():
     assert doc["chat_id"] == CHAT
     assert doc["source"] == "temporary"
     assert doc["origin"] == "shop_purchase"
+
+
+@pytest.mark.asyncio
+async def test_composer_restores_base_core_at_expiry_equality(
+        monkeypatch):
+    """Read-time restore at exact equality, through the real composer."""
+    from services import shop_personality_session
+    from services.shop_personality_session import build_override
+
+    boundary = 1_700_000_000
+    doc = build_override(
+        order_id="order-edge", directive_id="directive-edge",
+        core_text="ОПЛАЧЕННЫЙ ХАРАКТЕР НА ГРАНИЦЕ", expires_at=boundary,
+        revision=1, chat_id=CHAT)
+
+    async def _override(chat_id, key):
+        if key == "shop.personality":
+            return doc if int(chat_id) == CHAT else None
+        return None
+    monkeypatch.setattr(prompt_composer, "_chat_override", _override)
+
+    # One second before the boundary the paid Core is authoritative.
+    monkeypatch.setattr(shop_personality_session.time, "time",
+                        lambda: boundary - 1)
+    active = await prompt_composer.resolve_core_ref(CHAT)
+    assert active.source == "temporary"
+    assert active.text == "ОПЛАЧЕННЫЙ ХАРАКТЕР НА ГРАНИЦЕ"
+
+    # Exactly at the boundary the overlay is expired and the base is used.
+    monkeypatch.setattr(shop_personality_session.time, "time",
+                        lambda: boundary)
+    restored = await prompt_composer.resolve_core_ref(CHAT)
+    assert restored.source != "temporary"
+    assert "ОПЛАЧЕННЫЙ ХАРАКТЕР НА ГРАНИЦЕ" not in restored.text

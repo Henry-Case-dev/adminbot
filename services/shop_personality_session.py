@@ -21,6 +21,7 @@ or clearing it is done by the real shop effect through the existing
 """
 from __future__ import annotations
 
+import math
 import time
 from typing import Any, Mapping
 
@@ -92,15 +93,37 @@ def core_text_of(document: Mapping | None) -> str:
     return ""
 
 
+def _finite_expiry(value: Any) -> float | None:
+    """Absolute expiry as a finite, positive timestamp, else ``None``.
+
+    A temporary personality is bounded by definition, so ``None`` (missing),
+    zero/negative values, unparseable values and non-finite floats
+    (``NaN``/``±Infinity``) are all invalid state rather than an unbounded or
+    accidentally "active" window.  JSON cannot produce NaN/inf in strict
+    mode, but a crafted overlay or a bad caller can; the reader and the writer
+    share this single predicate.
+    """
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(number) or number <= 0:
+        return None
+    return number
+
+
 def active_personality(raw: Any, *, now: float | int | None = None
                        ) -> dict | None:
     """Return the active overlay at ``now``, else ``None``.
 
-    Expiry, not a timer, is the authority. For a multi-holder overlay the
-    effective text is the composition of **live** holders only, so an expired
-    or removed holder never supplies the reader's text while another purchase
-    is still active. A temporary personality without a finite, valid
-    ``expires_at`` is never active.
+    Expiry, not a timer, is the authority: an expired document is ignored by
+    every reader even before cleanup removes it.  ``now == expires_at`` is the
+    first expired instant (restore), so a window is half-open
+    ``[start, expires_at)``.  For a multi-holder overlay the effective text is
+    the composition of **live** holders only, so an expired or removed holder
+    never supplies the reader's text while another purchase is still active.
+    A temporary personality without a finite, valid ``expires_at`` is never
+    active.
     """
     doc = _as_document(raw)
     if doc is None:
@@ -124,17 +147,16 @@ def active_personality(raw: Any, *, now: float | int | None = None
         return derived
     if not core_text_of(doc):
         return None
-    expires_at = doc.get("expires_at")
+    # A stale/crafted overlay without a finite, positive expiry is invalid
+    # state, never an eternal session; restore is a read-time fact.
+    expires_at = _finite_expiry(doc.get("expires_at"))
     if expires_at is None:
-        # A temporary personality is bounded by definition. A stale/crafted
-        # overlay without a finite expiry is invalid state, never an eternal
-        # session; restore is a read-time fact.
         return None
     try:
         moment = time.time() if now is None else float(now)
-        if moment >= float(expires_at):
-            return None
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(moment) or moment >= expires_at:
         return None
     return doc
 
@@ -279,9 +301,8 @@ def lineage_of(document: Mapping | None, *, chat_id: int | None = None
         document_chat = int(doc.get("chat_id") or default_chat)
     except (TypeError, ValueError):
         document_chat = default_chat
-    try:
-        expires_at = float(doc.get("expires_at"))
-    except (TypeError, ValueError):
+    expires_at = _finite_expiry(doc.get("expires_at"))
+    if expires_at is None:
         expires_at = 0.0
     try:
         revision = int(doc.get("revision") or 1)
@@ -304,10 +325,14 @@ def build_override(*, order_id: str, directive_id: str, core_text: str,
     """Canonical overlay document written into ``chat_params.overrides``.
 
     A bought personality is always temporary, so ``expires_at`` is required
-    and must be a positive timestamp. There is no indefinite overlay form.
+    and must be a finite, positive timestamp. There is no indefinite overlay
+    form; ``None``, zero/negative, unparseable and ``NaN``/``±Infinity``
+    values are rejected before anything reaches ``chat_params``.
     """
-    if expires_at is None or float(expires_at) <= 0:
-        raise ValueError("personality override requires a finite expires_at")
+    expiry = _finite_expiry(expires_at)
+    if expiry is None:
+        raise ValueError(
+            "personality override requires a finite positive expires_at")
     return {
         "status": STATUS_ACTIVE,
         "enabled": True,
@@ -318,7 +343,7 @@ def build_override(*, order_id: str, directive_id: str, core_text: str,
         "chat_id": int(chat_id) if chat_id is not None else None,
         "revision": max(1, int(revision or 1)),
         "core_text": str(core_text),
-        "expires_at": float(expires_at),
+        "expires_at": expiry,
     }
 
 
