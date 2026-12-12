@@ -1,0 +1,61 @@
+/home/node/.local/share/opencode/worktree/76e8b5/virtual-stand/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F..FF.                                                                   [100%]
+=================================== FAILURES ===================================
+_____________ test_l1_media_filter_reaches_media_restrict_preview ______________
+
+    @pytest.mark.asyncio
+    async def test_l1_media_filter_reaches_media_restrict_preview():
+        """P2: the frozen L1 plan must produce a real media_restrict checkout."""
+        stack = _setup(payload=P2_INTAKE_PAYLOAD)
+        plan = _plan(P2_L1_RAW)
+        message = FakeMessage(
+            "Бот, запрети @u6003 присылать фото и видео на двое суток",
+            bot=stack.bot, message_id=1008, reply_to_message=_target_message())
+    
+        assert await panel_handler.execute_service_request(plan, message) is True
+    
+        session = panel_handler._sessions.get(CHAT_ID, BUYER)
+        assert session is not None
+>       assert session.stage == "intake_preview"
+E       AssertionError: assert 'awaiting_description' == 'intake_preview'
+E         
+E         - intake_preview
+E         + awaiting_description
+
+tests/test_moderation_media_condition_01.py:162: AssertionError
+__________ test_intent_builder_absorbs_media_filter_on_media_restrict __________
+
+    def test_intent_builder_absorbs_media_filter_on_media_restrict():
+        intent, reason, _missing = _build("media_restrict",
+                                          match_media="photo,video")
+>       assert reason == ""
+E       AssertionError: assert 'condition_not_applicable' == ''
+E         
+E         + condition_not_applicable
+
+tests/test_moderation_media_condition_01.py:278: AssertionError
+_______ test_intent_builder_treats_media_limited_mute_as_media_restrict ________
+
+    def test_intent_builder_treats_media_limited_mute_as_media_restrict():
+        intent, reason, _missing = _build("mute", match_media="photo,video")
+>       assert reason == ""
+E       AssertionError: assert 'condition_not_applicable' == ''
+E         
+E         + condition_not_applicable
+
+tests/test_moderation_media_condition_01.py:286: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /home/node/.local/share/opencode/worktree/76e8b5/virtual-stand/.venv/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_moderation_media_condition_01.py::test_l1_media_filter_reaches_media_restrict_preview
+FAILED tests/test_moderation_media_condition_01.py::test_intent_builder_absorbs_media_filter_on_media_restrict
+FAILED tests/test_moderation_media_condition_01.py::test_intent_builder_treats_media_limited_mute_as_media_restrict
+3 failed, 3 passed, 1 warning in 2.05s
+exit=1
