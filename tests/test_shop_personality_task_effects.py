@@ -160,6 +160,21 @@ class MemoryOverrides:
 _OPEN_STACKS: list["Stack"] = []
 
 
+class RefusingClearOverrides(MemoryOverrides):
+    """Overlay whose single-writer removal can be forced to fail."""
+
+    def __init__(self):
+        super().__init__()
+        self.refuse_clear = True
+
+    async def clear(self, chat_id: int, *, order_id: str = "",
+                    directive_id: str = ""):
+        if self.refuse_clear:
+            return False
+        return await super().clear(
+            chat_id, order_id=order_id, directive_id=directive_id)
+
+
 class Stack:
     def __init__(self, tmp_path, *, values=None):
         self.db = DatabaseService(str(tmp_path / "db.sqlite"))
@@ -536,6 +551,48 @@ async def test_personality_admin_cancel_restores_and_restart_is_idempotent(
         stack.db, ref.split(":", 1)[1])
     assert directive is not None and directive.state == \
         managed_directives.STATE_CANCELLED
+    restored = await prompt_composer.resolve_core_ref(CHAT)
+    assert restored.source != "temporary"
+
+
+@pytest.mark.asyncio
+async def test_personality_cancel_failed_clear_is_truthful_and_keeps_session(
+        tmp_path, monkeypatch):
+    """F1: a refused overlay removal must not report success.
+
+    Cancelling the directive first would leave a terminal session over a live
+    paid Core (readers apply the overlay until its expiry).  The cancel must
+    fail honestly and leave the session active so a retry can converge.
+    """
+    stack = await Stack(tmp_path).init()
+    overrides = RefusingClearOverrides()
+    _on_core_override(monkeypatch, overrides)
+    text = "Говори как строгий librarian и не меняй тему."
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": text}, duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=overrides, now_fn=lambda: NOW)
+    ref = await effect.handler(
+        order, grant_id=grant, job_id="job", action_key="act")
+    directive_id = ref.split(":", 1)[1]
+
+    assert await effect.cancel(order, actor_user_id=1) is False
+    # No false success: the directive is still active and the purchased Core
+    # is still applied, i.e. nothing was stranded in a terminal-but-live state.
+    directive = await managed_directives.get_directive(stack.db, directive_id)
+    assert directive is not None
+    assert directive.state == managed_directives.STATE_ACTIVE
+    assert (await overrides.get(CHAT))["core_text"] == text
+    still_paid = await prompt_composer.resolve_core_ref(CHAT)
+    assert still_paid.source == "temporary"
+
+    # Once the writer accepts the removal the same cancel converges.
+    overrides.refuse_clear = False
+    assert await effect.cancel(order, actor_user_id=1) is True
+    assert await overrides.get(CHAT) is None
+    directive = await managed_directives.get_directive(stack.db, directive_id)
+    assert directive is not None
+    assert directive.state == managed_directives.STATE_CANCELLED
     restored = await prompt_composer.resolve_core_ref(CHAT)
     assert restored.source != "temporary"
 
@@ -2323,6 +2380,67 @@ async def test_personality_overlay_creates_missing_profile_once(
         assert await store.apply(CHAT, doc)
         assert ensured == [(CHAT, False)]
         assert (await store.get(CHAT))["core_text"] == "характер"
+    finally:
+        chat_params.set_chat_params_cache(prev)
+
+
+@pytest.mark.asyncio
+async def test_personality_stale_clear_preserves_newer_order_after_conflict(
+        tmp_path, monkeypatch):
+    """F2: ownership is re-checked on every CAS attempt.
+
+    Order A passes its owner pre-check, then order B replaces the overlay
+    before A's write.  The conflict retry must see B on the fresh read and
+    refuse to remove it; a stale cleanup may never delete another order's
+    Core.
+    """
+    from services import chat_params
+    from services.shop_personality_effect import (
+        ChatParamsPersonalityStore, build_override,
+    )
+
+    await Stack(tmp_path).init()
+    doc_a = build_override(order_id="order-A", directive_id="dir-A",
+                           core_text="характер A", expires_at=2 ** 40,
+                           revision=1, chat_id=CHAT)
+    doc_b = build_override(order_id="order-B", directive_id="dir-B",
+                           core_text="характер B", expires_at=2 ** 40,
+                           revision=1, chat_id=CHAT)
+    cache = FakeChatParamsCache({"overrides": {"shop.personality": doc_a}})
+    prev = chat_params.get_chat_params_cache()
+    chat_params.set_chat_params_cache(cache)
+    attempts = []
+
+    async def racing_set_chat_params(chat_id, patch, *, changed_by=None,
+                                     pg=None, expected_updated_at=None):
+        attempts.append((dict(patch), expected_updated_at))
+        if len(attempts) == 1:
+            # Order B replaces order A between A's ownership read and the
+            # CAS write: A's stale token now conflicts with B's profile.
+            cache.root = {"overrides": {"shop.personality": dict(doc_b)}}
+            cache.updated_at = "2026-12-04T12:00:05+00:00"
+            raise chat_params.ChatParamsConflict(
+                int(chat_id), cache.updated_at)
+        # A retry would really apply the patch against the current root.
+        root = dict(cache.root)
+        for key, value in (patch or {}).items():
+            root[key] = value
+        cache.root = root
+        cache.updated_at = "2026-12-04T12:00:06+00:00"
+
+    monkeypatch.setattr(chat_params, "set_chat_params", racing_set_chat_params)
+    try:
+        store = ChatParamsPersonalityStore(FakePG())
+        assert await store.clear(
+            CHAT, order_id="order-A", directive_id="dir-A") is True
+        stored = await store.get(CHAT)
+        assert stored is not None
+        assert stored["order_id"] == "order-B"
+        assert stored["directive_id"] == "dir-B"
+        assert stored["core_text"] == "характер B"
+        # The stale cleanup stopped at the fresh ownership check: no second
+        # write ever tried to delete order B's live Core.
+        assert len(attempts) == 1
     finally:
         chat_params.set_chat_params_cache(prev)
 

@@ -103,7 +103,8 @@ class ChatParamsPersonalityStore:
         return (root.get("overrides") or {}).get(
             personality_user_key(user_id))
 
-    async def _write_key(self, chat_id: int, key: str, document) -> bool:
+    async def _write_key(self, chat_id: int, key: str, document, *,
+                         owned=None) -> bool:
         pg = self._resolved_pg()
         if pg is None or getattr(pg, "pool", None) is None:
             logger.warning("[shop-personality] chat_params PG unavailable | "
@@ -113,10 +114,19 @@ class ChatParamsPersonalityStore:
         for _ in range(3):
             root, updated_at = await cache.get_chat_params_full(int(chat_id))
             overrides = dict((root or {}).get("overrides") or {})
+            current = overrides.get(key)
+            if owned is not None and not owned(current):
+                # Ownership is re-evaluated against the SAME read the CAS
+                # compares, on every attempt.  A stale cleanup (order A)
+                # must never remove a newer replacement Core (order B) that
+                # appeared between the pre-check and the write, including
+                # after a conflict retry.  ``owned`` returning False means
+                # the target state is already the desired one (nothing of
+                # ours to clear), so no second write is attempted.
+                return True
             # A CAS retry must recompute from the freshly read durable holders,
             # not replay a document precomputed before the concurrent write
             # (that would drop a new holder or resurrect a cleared one).
-            current = overrides.get(key)
             target = document(current) if callable(document) else document
             if target is None:
                 overrides.pop(key, None)
@@ -174,27 +184,18 @@ class ChatParamsPersonalityStore:
         # Shared compatible behavior overlays keep one document with several
         # independent holders. Clearing one order/directive must remove only
         # its holder; only the last holder removes the document. A newer /
-        # unrelated session is still never ours to clear. The mutator runs on
-        # the fresh CAS re-read, so a concurrent apply/clear is not lost.
-        from services.shop_personality_session import remove_overlay_holder
-        current = await self.get(chat_id)
-        if current is None:
-            return True
+        # unrelated session is still never ours to clear. The owner check and
+        # the mutator both run on the fresh CAS re-read, so a concurrent
+        # apply/clear is not lost and a stale cleanup never deletes a newer
+        # order's Core.
+        from services.shop_personality_session import (
+            overlay_holders, remove_overlay_holder)
 
-        def mutate(fresh):
-            document, hit = remove_overlay_holder(
-                fresh, order_id=order_id, directive_id=directive_id)
-            return fresh if not hit else document
-
-        return await self._write(int(chat_id), mutate)
-
-    async def clear_for_user(self, chat_id: int, user_id: int, *,
-                             order_id: str = "",
-                             directive_id: str = "") -> bool:
-        from services.shop_personality_session import remove_overlay_holder
-        current = await self.get_for_user(chat_id, user_id)
-        if current is None:
-            return True
+        def owns(fresh) -> bool:
+            if fresh is None:
+                return False   # already clear — nothing to remove
+            return any(_holder_owned_by(holder, order_id, directive_id)
+                       for holder in overlay_holders(fresh))
 
         def mutate(fresh):
             document, hit = remove_overlay_holder(
@@ -202,12 +203,49 @@ class ChatParamsPersonalityStore:
             return fresh if not hit else document
 
         return await self._write_key(
-            int(chat_id), personality_user_key(user_id), mutate)
+            int(chat_id), PERSONALITY_OVERRIDE_KEY, mutate, owned=owns)
+
+    async def clear_for_user(self, chat_id: int, user_id: int, *,
+                             order_id: str = "",
+                             directive_id: str = "") -> bool:
+        from services.shop_personality_session import (
+            overlay_holders, remove_overlay_holder)
+
+        def owns(fresh) -> bool:
+            if fresh is None:
+                return False
+            return any(_holder_owned_by(holder, order_id, directive_id)
+                       for holder in overlay_holders(fresh))
+
+        def mutate(fresh):
+            document, hit = remove_overlay_holder(
+                fresh, order_id=order_id, directive_id=directive_id)
+            return fresh if not hit else document
+
+        return await self._write_key(
+            int(chat_id), personality_user_key(user_id), mutate, owned=owns)
 
 
 def _now_ts(now: datetime | None = None) -> float:
     moment = now or datetime.now(timezone.utc)
     return moment.timestamp()
+
+
+def _holder_owned_by(holder: Mapping, order_id: str,
+                     directive_id: str) -> bool:
+    """True when this overlay holder belongs to the given order/directive.
+
+    Mirrors ``remove_overlay_holder``'s matcher exactly: an empty selector
+    matches any holder, and a missing holder directive id is compatible.  The
+    ownership check and the removal must agree, otherwise a stale cleanup can
+    either delete a newer order or skip its own expired holder.
+    """
+    holder_order = str(holder.get("order_id") or "")
+    holder_directive = str(holder.get("directive_id") or "")
+    order_ok = (not order_id) or holder_order == str(order_id)
+    directive_ok = (not directive_id) or not holder_directive \
+        or holder_directive == str(directive_id)
+    return order_ok and directive_ok
 
 
 def _free_text(order: Order) -> str:
@@ -488,25 +526,23 @@ class PersonalityEffect:
         cancellation path. A directive that is already terminal is treated as
         a completed cancellation; the overlay is still cleared so a generic
         panel cancel can never leave the temporary personality active.
+
+        The overlay (the effective paid Core) is cleared BEFORE the durable
+        transition.  Cancelling first would strand a terminal directive above
+        a still-active overlay: readers keep applying the purchased Core even
+        though the session is over.  If the single-writer layer refuses the
+        removal, the session stays ACTIVE and ``False`` is returned — no
+        false success and nothing left inconsistent for a retry to heal.
         """
         directive = await _directive_for_order(self._db, order)
         directive_id = directive.directive_id if directive is not None else ""
-        result = None
-        if directive is not None:
-            try:
-                result = await managed_directives.cancel_directive(
-                    self._db, directive.directive_id,
-                    actor_user_id=actor_user_id, actor_source=actor_source,
-                    reason=reason, now=_now_ts(self._now()))
-            except Exception:      # noqa: BLE001 — cancellation is idempotent
-                logger.warning(
-                    "[shop-personality] cancel failed | directive=%s",
-                    directive.directive_id, exc_info=True)
         # The overlay is the live effect: clear it by order id even when no
         # directive row was found (or the lookup raced), otherwise the chat
-        # keeps the old character although the order is stopped.  A failed
-        # chat_params write must NOT be reported as success: the panel would
-        # hide the order while the old character survives until expiry.
+        # keeps the old character although the order is stopped.  Clearing
+        # first means a refused single-writer removal leaves the session
+        # ACTIVE with its Core still applied: no terminal-but-live state and
+        # nothing a retry cannot converge.  A failed chat_params write must
+        # NOT be reported as success.
         cleared = True
         if order.chat_id is not None:
             try:
@@ -517,15 +553,28 @@ class PersonalityEffect:
                 cleared = False
                 logger.warning("[shop-personality] overlay clear failed | "
                                "order=%s", order.order_id, exc_info=True)
+            if not cleared:
+                logger.warning(
+                    "[shop-personality] cancel clear failed — session kept "
+                    "active | order=%s | directive=%s", order.order_id,
+                    directive_id)
+                return False
         if directive is None:
             # Nothing durable to stop; the overlay clear is the whole
-            # cancellation.  This stays idempotent (a missing overlay is a
-            # successful clear) and never claims success over a failed write.
-            stopped = cleared
-        else:
-            stopped = ((bool(getattr(result, "ok", False))
-                        or directive.state in managed_directives.TERMINAL_STATES)
-                       and cleared)
+            # cancellation and never claims success over a failed write.
+            return True
+        result = None
+        try:
+            result = await managed_directives.cancel_directive(
+                self._db, directive.directive_id,
+                actor_user_id=actor_user_id, actor_source=actor_source,
+                reason=reason, now=_now_ts(self._now()))
+        except Exception:      # noqa: BLE001 — cancellation is idempotent
+            logger.warning(
+                "[shop-personality] cancel failed | directive=%s",
+                directive.directive_id, exc_info=True)
+        stopped = bool(getattr(result, "ok", False)) \
+            or directive.state in managed_directives.TERMINAL_STATES
         logger.info("[shop-personality] cancelled | order=%s | directive=%s | "
                     "ok=%s | cleared=%s", order.order_id,
                     directive_id, stopped, cleared)
