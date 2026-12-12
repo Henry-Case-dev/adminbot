@@ -68,17 +68,17 @@ intake, personality or financial source was changed.
   `71a6f058…` (`SHOP_APP_JS=/tmp/opencode/composition-f1/base-app.js`):
   fails `тайл-сетка берёт цену из серверного предпросмотра`
   (`['50 ★']` vs `['75 ⭐']`). Log:
-  `artifacts/test-logs/js-red-base.log` (exit 1).
+  `artifacts/test-logs/js-red-base.txt` (exit 1).
 - GREEN: against the worktree `web/app.js` sha `433a8ea0…`:
   `SHOP-CHECKOUT-OFFER-SUMMARY-OK` (exit 0). Log:
-  `artifacts/test-logs/js-green.log`.
+  `artifacts/test-logs/js-green.txt`.
 - Covers 50→75, 50→0, unchanged 50, no-preview fallback, text edit, product
   switch, chat-scope switch and late describe/confirm responses.
 - Existing affected tests: `SHOP-UI-OK`, `SHOP-CHAT-CONFIG-WEB-OK`,
   `METHODS-DUP-KEYS-OK ... duplicate-problems=0`;
   `pytest tests/test_webapp_js_unit.py -k shop` 3 passed and
   `test_js_save_422_keeps_draft_and_input` 1 passed. Logs:
-  `artifacts/test-logs/js-existing.log`, `artifacts/test-logs/pytest.log`.
+  `artifacts/test-logs/js-existing.txt`, `artifacts/test-logs/pytest.txt`.
 
 ### B. Real rendered composition — RED 39/56, GREEN 56/56
 

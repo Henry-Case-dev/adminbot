@@ -1,0 +1,30 @@
+node:assert:150
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: тайл-сетка берёт цену из серверного предпросмотра
++ actual - expected
+
+  [
++   '50 ★'
+-   '75 ⭐'
+  ]
+
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/MODERATION-PRICING-01-bc1824de100d-03546c9b/tests/js/shop_checkout_offer_summary_test.js:148:10)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [ '50 ★' ],
+  expected: [ '75 ⭐' ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+exit=1
