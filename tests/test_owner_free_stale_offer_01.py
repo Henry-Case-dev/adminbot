@@ -1504,3 +1504,107 @@ async def test_session_view_hides_internal_material(tmp_path):
         assert isinstance(stored.preview.get("vote_rules"), dict)
     finally:
         _close(stack)
+
+
+# ── r7: preview projected failure, progress_key, real /session HTTP ──────
+@pytest.mark.asyncio
+async def test_projected_read_failure_at_preview_is_typed(tmp_path, monkeypatch):
+    stack = _stack(tmp_path, llm_payload=_payload(
+        "ban", duration_seconds=3600, target_mention="u5005"))
+    try:
+        async def broken(*args, **kwargs):
+            raise RuntimeError("moderation source down")
+
+        monkeypatch.setattr(intake_module.moderation, "assess_intent", broken)
+        outcome = await stack.intake.describe(
+            user_id=OWNER_ID, chat_id=CHAT_A, product_key="moderation",
+            text="забань u5005 на час", reply=_reply())
+        assert outcome.status == STATUS_UNAVAILABLE, (outcome.status,
+                                                      outcome.text)
+        assert outcome.reason == "chat_facts_unavailable"
+        assert _orders(stack, OWNER_ID) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_session_view_progress_key_has_no_internal_material(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        assert preview.status == STATUS_PREVIEW
+        view = stack.intake.session_view(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id)
+        assert view is not None
+        lowered = str(view.progress_key or "")
+        for key in ("material", "previous", "vote_rules"):
+            assert f'"{key}":' not in lowered, (key, lowered)
+        stored = stack.vote_store.session(preview.session_id)
+        assert isinstance(stored.preview.get("material"), dict)
+        assert isinstance(stored.preview.get("vote_rules"), dict)
+    finally:
+        _close(stack)
+
+
+class _WebCache:
+    is_initialized = True
+    pg_available = False
+
+    async def init(self):
+        return None
+
+    def get(self, key, default=None):
+        return default
+
+    def get_role(self, user_id):
+        return "user"
+
+
+@pytest.mark.asyncio
+async def test_session_http_payload_has_no_internal_material(tmp_path):
+    """Real FastAPI route: /api/shop/session must not expose material."""
+    from fastapi.testclient import TestClient
+
+    from handlers import shop as shop_handler
+    from handlers import shop_votes as shop_votes_handler
+    from web.api.deps import get_tma_user
+    from web.app import create_app
+
+    stack = _stack(tmp_path)
+    previous_shop = shop_handler._shop_service
+    previous_intake = shop_votes_handler._intake
+    try:
+        shop_handler.setup_shop(stack.service)
+        shop_votes_handler.setup_shop_votes(intake=stack.intake)
+        app = create_app(_WebCache())
+        app.dependency_overrides[get_tma_user] = lambda: SimpleNamespace(
+            id=OWNER_ID)
+        client = TestClient(app)
+        headers = {"X-Chat-Id": str(CHAT_A)}
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        assert preview.status == STATUS_PREVIEW, (preview.reason, preview.text)
+        session_id = preview.session_id
+        session = client.get(
+            f"/api/shop/session/{session_id}", headers=headers)
+        assert session.status_code == 200, session.text
+        payload = session.json()
+        assert payload["status"] == STATUS_PREVIEW
+        for key in ("material", "previous", "vote_rules"):
+            assert key not in payload["preview"], key
+        assert payload["preview"].get("fingerprint")
+        assert payload["preview"].get("policy_material_id")
+        stored = stack.vote_store.session(session_id)
+        assert isinstance(stored.preview.get("material"), dict)
+        # The session remains confirmable after the HTTP read.
+        confirmed = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=session_id,
+            expected_fingerprint=str(payload["preview"]["fingerprint"]))
+        assert confirmed.status == STATUS_PURCHASED, (
+            confirmed.reason, confirmed.text)
+    finally:
+        shop_handler.setup_shop(previous_shop)
+        shop_votes_handler.setup_shop_votes(intake=previous_intake)
+        _close(stack)

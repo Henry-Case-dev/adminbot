@@ -2334,10 +2334,13 @@ class ShopModerationIntake:
         bot = getattr(self._service, "bot", None)
         if bot is None:
             return effect_seconds, ""
-        interaction_decision, state, applicability = \
-            await moderation.assess_intent(
-                bot, self._db, chat_id=int(chat_id),
-                intent=dict(intent_params), now=moment)
+        try:
+            interaction_decision, state, applicability = \
+                await moderation.assess_intent(
+                    bot, self._db, chat_id=int(chat_id),
+                    intent=dict(intent_params), now=moment)
+        except Exception:      # noqa: BLE001 — unknown projected basis
+            return None, "chat_facts_unavailable"
         if applicability:
             return None, applicability
         projected_total: int | None = None
@@ -4508,6 +4511,9 @@ class ShopModerationIntake:
             return IntakeOutcome(STATUS_EXPIRED,
                                  session_id=session.session_id,
                                  text="Предложение устарело.")
+        client_preview = {
+            key: value for key, value in (session.preview or {}).items()
+            if key not in _INTERNAL_PREVIEW_KEYS}
         progress_params = dict(self._stored_params(session))
         raw_intent = session.intent if isinstance(
             getattr(session, "intent", None), Mapping) else {}
@@ -4533,13 +4539,12 @@ class ShopModerationIntake:
                     _missing_category(item)
                     for item in (session.missing or ())}),
                 "question": str(session.question or ""),
-                "preview": dict(session.preview or {}),
+                # The progress key is a client-facing service field: never
+                # embed raw material/params/timers or the previous card.
+                "preview": client_preview,
                 "state": str(session.state or ""),
             },
             sort_keys=True, ensure_ascii=False, default=str)
-        client_preview = {
-            key: value for key, value in (session.preview or {}).items()
-            if key not in _INTERNAL_PREVIEW_KEYS}
         return IntakeOutcome(
             session.state, session_id=session.session_id,
             text=str(session.preview.get("conditions")
