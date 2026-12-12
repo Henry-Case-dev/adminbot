@@ -1489,6 +1489,9 @@ const pR1LeaveRace = (async function leaveRace() {
       shopSelectedTier: methods.shopSelectedTier,
       shopUsesIntake: methods.shopUsesIntake,
       shopIntakeCtaLabel: methods.shopIntakeCtaLabel,
+      shopIntakeIsFree: methods.shopIntakeIsFree,
+      shopIntakeStartedNotice: methods.shopIntakeStartedNotice,
+      shopPackSize: methods.shopPackSize,
       shopPriceLabel: methods.shopPriceLabel,
       shopTierPrice: methods.shopTierPrice,
       shopIsFree: methods.shopIsFree,
@@ -1543,7 +1546,7 @@ const pR1LeaveRace = (async function leaveRace() {
     availability: { state: 'available' } };
   assert.strictEqual(checkoutLabel(freeMode), 'Бесплатно',
     'R4-1: явный free остаётся бесплатным');
-  assert.strictEqual(checkoutCta(freeMode), 'Запустить бесплатно');
+  assert.strictEqual(checkoutCta(freeMode), 'Изменить личность');
   assert.strictEqual(checkoutBlocked(freeMode), '');
 
   const freeTier = { key: 'task', pricing_mode: 'tiers', has_tiers: true,
@@ -1552,7 +1555,7 @@ const pR1LeaveRace = (async function leaveRace() {
     availability: { state: 'available' } };
   assert.strictEqual(checkoutLabel(freeTier), 'Бесплатно',
     'R4-1: явный 0-tier остаётся бесплатным');
-  assert.strictEqual(checkoutCta(freeTier), 'Запустить бесплатно');
+  assert.strictEqual(checkoutCta(freeTier), 'Запустить поручение');
   assert.strictEqual(checkoutBlocked(freeTier), '');
 
   const legacyPaid = { key: 'legacy', price_xtr: 25,
@@ -1601,7 +1604,7 @@ const pR1LeaveRace = (async function leaveRace() {
     price_xtr: null, availability: { state: 'available' } };
   assert.strictEqual(checkoutLabel(legacyFree), 'Бесплатно',
     'R4-1: unset legacy остаётся бесплатным');
-  assert.strictEqual(checkoutCta(legacyFree), 'Запустить бесплатно');
+  assert.strictEqual(checkoutCta(legacyFree), 'Продолжить');
   assert.strictEqual(checkoutBlocked(legacyFree), '');
 }
 
@@ -1623,6 +1626,9 @@ function p0Ctx(extra) {
     shopTierDurationLabel: methods.shopTierDurationLabel,
     shopTierPriceLabel: methods.shopTierPriceLabel,
     shopTierRowLabel: methods.shopTierRowLabel,
+    shopIntakeIsFree: methods.shopIntakeIsFree,
+    shopIntakeStartedNotice: methods.shopIntakeStartedNotice,
+    shopPackSize: methods.shopPackSize,
     shopTierPrice: methods.shopTierPrice,
     shopIsFree: methods.shopIsFree,
     shopPriceLabel: methods.shopPriceLabel,
@@ -1697,7 +1703,7 @@ function p0Ctx(extra) {
   assert.strictEqual(methods.shopCheckoutPriceLabel.call(inheritCtx),
     'Бесплатно', 'R7: checkout uses the inherited effective price');
   assert.strictEqual(methods.shopCheckoutCtaLabel.call(inheritCtx),
-    'Запустить бесплатно', 'R7: inherited free tier is purchasable');
+    'Продолжить', 'R7: inherited free tier is purchasable with a neutral action');
   const paidInheritCtx = Object.assign({}, inheritCtx, {
     shopCheckoutTier: Object.assign({}, inheritTier,
       { price_xtr: 25, free: false }),

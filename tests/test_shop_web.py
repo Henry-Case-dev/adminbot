@@ -349,6 +349,7 @@ def test_paid_checkout_creates_existing_invoice_and_reports_awaiting_payment(har
     order = orders["orders"][0]
     assert order["order_id"] == order_id
     assert order["display_status"] == "awaiting_payment"
+    assert order["status_label"] == "Ожидаю оплату"
     assert order["amount_xtr"] == 25
     assert order["currency"] == "XTR"
     assert "/paysupport " in order["support"]["command"]
@@ -374,6 +375,14 @@ def test_missing_price_product_is_free_and_creates_free_order(harness):
     assert order.quote.actual_price_xtr == 0
     assert order.quote.terms["target"]["plan"] == WEB_TASK_PLAN
     assert harness.harness.bot.invoices == []
+    # A free order is reported by execution state, never as a public
+    # "Без оплаты Stars"/"Бесплатный запуск" label.
+    orders = harness.get("/api/shop/orders", headers=headers(USER_ID)).json()
+    view = {row["order_id"]: row for row in orders["orders"]}[body["order_id"]]
+    assert view["display_status"] == "authorized_unpaid"
+    assert view["status_label"] == "Запущено"
+    assert "Stars" not in view["status_label"]
+    assert "Бесплатный" not in view["status_label"]
 
 
 def test_target_scoped_manual_form_is_replaced_by_semantic_intake(harness):
@@ -431,7 +440,7 @@ def test_checkout_without_provider_is_closed_and_never_invoices(monkeypatch):
     body = resp.json()
     assert body["status"] == "closed"
     assert body["reason"] == "context_provider_missing"
-    assert "Stars не списывались" in body["message"]
+    assert "Stars" not in body["message"]
     assert h.bot.invoices == []
     assert h.store.list_by_user(USER_ID) == []
 
@@ -499,6 +508,7 @@ def test_paid_and_refund_statuses_come_from_real_order_state(harness):
     order = harness.get("/api/shop/orders", headers=headers(USER_ID)).json()[
         "orders"][0]
     assert order["display_status"] == "refund_pending"
+    assert order["status_label"] == "Возвращаю звёзды"
     assert order["refund"]["state"] == "pending"
 
     current = h.service.orders.store.get(order_id)
@@ -511,7 +521,7 @@ def test_paid_and_refund_statuses_come_from_real_order_state(harness):
     order = harness.get("/api/shop/orders", headers=headers(USER_ID)).json()[
         "orders"][0]
     assert order["display_status"] == "refund_confirmed"
-    assert order["status_label"] == "Возврат Stars подтверждён"
+    assert order["status_label"] == "Звёзды возвращены"
     assert order["refund"]["state"] == "confirmed"
     assert order["refund"]["amount_xtr"] == 10
 
@@ -639,7 +649,8 @@ def test_admin_bypass_moves_no_stars(harness):
     assert body["status"] == "authorized_unpaid", body
     assert body["amount_xtr"] is None
     assert body["authorization_source"] == "admin_bypass"
-    assert "Stars не списаны" in body["message"]
+    assert body["message"] == (
+        "Административный запуск подтверждён. Stars не списываются.")
     assert harness.harness.bot.invoices == []
 
     orders = harness.get("/api/shop/orders", headers=headers(ADMIN_ID)).json()
@@ -922,7 +933,8 @@ def test_admin_bypass_missing_price_is_free_admin_run(harness):
     assert body["status"] == "authorized_unpaid", body
     assert body["amount_xtr"] is None
     assert body["authorization_source"] == "admin_bypass"
-    assert "Stars не списаны" in body["message"]
+    assert body["message"] == (
+        "Административный запуск подтверждён. Stars не списываются.")
     assert harness.harness.bot.invoices == []
     orders = harness.harness.service.orders.store.list_by_user(ADMIN_ID)
     assert orders and orders[-1].quote.authorization_source.value == "admin_bypass"

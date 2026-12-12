@@ -1602,6 +1602,39 @@ def test_web_confirm_foreign_session_cannot_use_the_fingerprint(web_targets):
     assert len(stack.bot.invoices) == 1
 
 
+def test_web_confirm_uses_the_displayed_material_fingerprint(web):
+    """A stale Mini App token cannot create an order; the shown one can."""
+    stack = web.stack
+    described = web.post(
+        "/api/shop/describe", headers=_headers(BUYER),
+        json={"product_key": "personality_vote",
+              "text": "Более спокойная и ироничная личность"})
+    body = described.json()
+    assert body["status"] == STATUS_PREVIEW, body
+    fingerprint = body["preview"]["fingerprint"]
+    assert fingerprint, "preview must expose its material token"
+    session_id = body["session_id"]
+
+    stale = web.post("/api/shop/confirm", headers=_headers(BUYER),
+                     json={"session_id": session_id,
+                           "fingerprint": "stale-token"})
+    stale_body = stale.json()
+    # The merged server refreshes the shown card instead of dead-ending; an
+    # old token still creates no order/invoice and demands a fresh confirm.
+    assert stale_body["status"] == STATUS_PREVIEW, stale_body
+    assert stale_body.get("refreshed") is True
+    assert stale_body["preview"]["fingerprint"]
+    assert stack.orders.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+
+    confirmed = web.post("/api/shop/confirm", headers=_headers(BUYER),
+                         json={"session_id": session_id,
+                               "fingerprint": stale_body["preview"]["fingerprint"]})
+    confirmed_body = confirmed.json()
+    assert confirmed_body["status"] == STATUS_PURCHASED, confirmed_body
+    assert confirmed_body["invoice_sent"] is True
+
+
 # ── idempotency / freshness / cleanup (B3) ────────────────────────────────
 @pytest.mark.asyncio
 async def test_concurrent_confirm_creates_exactly_one_order(tmp_path):

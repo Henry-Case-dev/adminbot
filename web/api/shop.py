@@ -112,13 +112,13 @@ _REASON_LABELS: dict[str, str] = {
 
 _STATUS_LABELS: dict[str, str] = {
     "paid": "Оплачено",
-    "authorized_unpaid": "Запуск подтверждён без оплаты",
-    "refund_pending": "Возврат Stars ожидает выполнения",
-    "refund_confirmed": "Возврат Stars подтверждён",
+    "authorized_unpaid": "Запущено",
+    "refund_pending": "Возвращаю звёзды",
+    "refund_confirmed": "Звёзды возвращены",
     "attention": "Требует внимания поддержки",
-    "awaiting_payment": "Ожидает оплаты",
+    "awaiting_payment": "Ожидаю оплату",
     "cancelled": "Отменено",
-    "refunded": "Возвращено",
+    "refunded": "Звёзды возвращены",
     "delivered": "Выполнено",
     "failed": "Ошибка исполнения",
     "executing": "Выполняется",
@@ -155,14 +155,13 @@ _STATUS_TONES: dict[str, str] = {
 }
 
 _CHECKOUT_CLOSED_MESSAGES: dict[str, str] = {
-    "service_unavailable": (
-        "Магазин временно недоступен на сервере. Stars не списывались."),
+    "service_unavailable": "Магазин временно недоступен.",
     "context_provider_missing": (
         "Платная покупка пока недоступна: сервер ещё не подключил реальную "
-        "проверку слота, прав, цели и исполнения. Stars не списывались."),
+        "проверку слота, прав, цели и исполнения."),
     "secret_missing": (
         "Оплата Stars временно недоступна: на сервере не настроен секрет "
-        "счёта. Бесплатные товары доступны, Stars не списывались."),
+        "счёта. Бесплатные товары доступны."),
     "no_price": "У товара не задана цена — оплата не создаётся.",
 }
 
@@ -1860,7 +1859,7 @@ async def _checkout_response(service: Any, order: Order,
                 "message": ("Счёт не создан: "
                             + (", ".join(labels) if labels
                                else "товар сейчас недоступен.")
-                            + ". Stars не списывались."),
+                            + "."),
                 "reasons": reasons,
             }
         invoice = result.invoice if isinstance(result.invoice, str) else None
@@ -1888,14 +1887,12 @@ async def _checkout_response(service: Any, order: Order,
         return {
             "status": "offer_unavailable",
             "order_id": order.order_id,
-            "message": ("Запуск не подтверждён: " + str(exc)[:160]
-                        + ". Stars не списывались."),
+            "message": ("Запуск не подтверждён: " + str(exc)[:160] + "."),
         }
     if admin_bypass:
-        message = ("Привилегия владельца: запуск подтверждён. Stars не "
-                   "списаны; покупка не попадает в выручку.")
+        message = "Административный запуск подтверждён. Stars не списываются."
     else:
-        message = "Бесплатный запуск подтверждён. Stars не списывались."
+        message = "Запуск подтверждён."
     if not result.enqueued:
         message += " Исполнение не поставлено в очередь — напишите в поддержку."
     return {
@@ -2033,7 +2030,7 @@ async def shop_checkout(
         return {"status": "unknown_product", "message": "Товар не найден."}
     if error == "context_scope_mismatch":
         return {"status": "closed", "reason": "context_scope_mismatch",
-                "message": "Сервер не подтвердил область заказа. Stars не списывались."}
+                "message": "Сервер не подтвердил область заказа."}
     if error == "offer_unavailable":
         reasons = (extra or {}).get("reasons") or []
         labels = [_REASON_LABELS.get(r, r) for r in reasons]
@@ -2045,12 +2042,11 @@ async def shop_checkout(
         }
     if error is not None or order is None:
         return {"status": "offer_unavailable",
-                "message": "Не удалось начать покупку. Stars не списывались."}
+                "message": "Не удалось начать покупку."}
     context = (extra or {}).get("context")
     if context is None:
         return {"status": "offer_unavailable",
-                "message": "Сервер не передал контекст доступности. "
-                           "Stars не списывались."}
+                "message": "Сервер не передал контекст доступности."}
 
     quote = order.quote
     price = quote.actual_price_xtr if quote is not None else None

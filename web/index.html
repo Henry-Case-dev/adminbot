@@ -18431,9 +18431,9 @@
                       <div v-if="shopIntake && shopIntake.status === 'preview'"
                            class="shop-intake-preview" data-shop-intake-preview>
                         <div class="shop-intake-preview__text">{{ shopIntakePreviewText() }}</div>
-                        <div class="shop-note shop-note--muted">
-                          Подтверждение создаёт заказ. Если нужна оплата Stars,
-                          счёт придёт в чат. Оплатите его там.
+                        <div v-if="shopIntakeNote()" class="shop-note shop-note--muted"
+                             data-shop-intake-note>
+                          {{ shopIntakeNote() }}
                         </div>
                       </div>
                       <div v-else-if="shopIntake && shopIntake.message"
@@ -18457,13 +18457,12 @@
                            data-shop-summary-tier-duration>
                         <span>Срок</span><strong>{{ shopCheckoutSummaryTier().durationLabel }}</strong>
                       </div>
-                      <div v-if="shopCheckoutKind !== 'admin'" data-shop-summary-total><span>Стоимость</span><strong>{{ shopCheckoutPriceLabel() }}</strong></div>
-                      <div v-if="shopOwnerPrivilege() && !shopCheckoutBlockedReason()"
-                           data-shop-owner-privilege>
-                        <span>Для вас</span><strong>{{ shopOwnerFreeLabel() }}</strong>
+                      <div v-if="!shopUsesIntake(shopCheckoutProduct)"
+                           data-shop-summary-price>
+                        <span>Стоимость</span><strong>{{ shopCheckoutPriceLabel() }}</strong>
                       </div>
                       <div v-if="shopCheckoutKind === 'admin'" data-shop-admin-free-note>
-                        <span>Запуск администратора</span><strong>Бесплатно</strong>
+                        <span>Административный запуск</span><strong>Stars не списываются</strong>
                       </div>
                       <div><span>Область</span><strong>{{ shopCheckoutProduct.scope_label }}</strong></div>
                       <div v-if="!shopCheckoutBlockedReason()"><span>{{ shopCheckoutSummaryLabel() }}</span><strong>{{ shopCheckoutKind === 'admin'

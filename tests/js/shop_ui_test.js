@@ -433,36 +433,42 @@ assert.strictEqual(methods.shopUsesIntake.call({}, { key: 'personality' }), fals
 const intakePreviewCtx = {
   shopIntake: { status: 'preview', session_id: 'sess-1',
                 preview: { conditions: 'Предложение новой личности',
-                           free: false } },
+                           free: false, price_xtr: 4 } },
   shopCheckoutProduct: { key: 'personality_vote', price_state: 'configured', price_xtr: 4 },
   shopIntakeBusy: false,
   shopIsFree: methods.shopIsFree,
   shopTierPrice: methods.shopTierPrice,
+  shopIntakeIsFree: methods.shopIntakeIsFree,
+  shopIntakeStartedNotice: methods.shopIntakeStartedNotice,
+  shopPackSize: methods.shopPackSize,
   shopSelected: {}, shopTierOptions: methods.shopTierOptions,
   shopSelectedTier: methods.shopSelectedTier,
 };
 assert.strictEqual(methods.shopIntakeCanConfirm.call(intakePreviewCtx), true,
   'preview разрешает подтверждение');
 assert.strictEqual(methods.shopIntakeCtaLabel.call(intakePreviewCtx),
-  'Подтвердить и оплатить', 'preview CTA');
+  'Оплатить 4 ★', 'preview CTA называет действие и фактическую сумму');
 assert.strictEqual(methods.shopIntakePreviewText.call(intakePreviewCtx),
   'Предложение новой личности', 'preview текст условий');
 const intakeFreeCtx = Object.assign({}, intakePreviewCtx, {
   shopCheckoutProduct: { key: 'personality_vote', price_state: 'missing', price_xtr: null },
   shopIntake: { status: 'preview', session_id: 'sess-1',
                 preview: { conditions: 'Предложение новой личности',
-                           free: true } },
+                           free: true, price_xtr: 0 } },
 });
 assert.strictEqual(methods.shopIntakeCtaLabel.call(intakeFreeCtx),
-  'Подтвердить бесплатно', 'бесплатный intake CTA');
+  'Начать голосование', 'бесплатный intake CTA называет голосование');
+assert.strictEqual(methods.shopIntakeNote.call(intakeFreeCtx),
+  'Подтверждение создаёт заказ.', 'free intake не упоминает Stars');
 const intakeLegacyOwnerCtx = Object.assign({}, intakePreviewCtx, {
   shopIntake: { status: 'preview', session_id: 'sess-owner',
                 preview: { conditions: 'Предложение новой личности',
-                           decision_mode: 'owner_confirmation' } },
+                           decision_mode: 'owner_confirmation',
+                           free: false, price_xtr: 4 } },
 });
 assert.strictEqual(methods.shopIntakeCtaLabel.call(intakeLegacyOwnerCtx),
-  'Подтвердить и оплатить',
-  'legacy owner preview uses the single-rule poll CTA');
+  'Оплатить 4 ★',
+  'legacy owner preview uses the same paid CTA and amount');
 const intakeClarifyCtx = {
   shopIntake: { status: 'clarification', session_id: 'sess-2',
                 message: 'Ответьте на сообщение участника.' },
@@ -518,17 +524,18 @@ const ctaCtx = {
     availability: { state: 'available' } },
   shopIsFree: methods.shopIsFree,
   shopTierPrice: methods.shopTierPrice,
+  shopPackSize: methods.shopPackSize,
   shopSelected: {},
   shopTierOptions: methods.shopTierOptions,
   shopSelectedTier: methods.shopSelectedTier,
   shopUsesIntake: methods.shopUsesIntake,
 };
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
-  'Запустить бесплатно', 'NULL price: кнопка «Запустить бесплатно», не «Оплатить»');
+  'Запустить поручение', 'NULL price: CTA называет действие, не «Запустить бесплатно»');
 ctaCtx.shopCheckoutProduct = { key: 'image_generation', price_state: 'configured',
   price_xtr: 0, availability: { state: 'available' } };
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
-  'Получить бесплатно', '0 Stars: «Получить бесплатно»');
+  'Получить пакет', '0 Stars: CTA про пакет генераций');
 ctaCtx.shopCheckoutProduct = { key: 'personality', price_state: 'configured',
   price_xtr: 25, availability: { state: 'available' } };
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
@@ -536,10 +543,16 @@ assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
 ctaCtx.shopCheckoutProduct = { key: 'personality', pricing_mode: 'fixed',
   price_xtr: 25, availability: { state: 'available' } };
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
-  'Оплатить 25 ★', 'явный fixed: оплата');
-ctaCtx.shopCheckoutKind = 'admin';
+  'Оплатить 25 ★', 'явный fixed: оплата с фактической суммой');
+ctaCtx.shopCheckoutProduct = { key: 'avatar', pricing_mode: 'free',
+  availability: { state: 'available' } };
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
-  'Запустить бесплатно', 'admin run: бесплатный запуск');
+  'Установить аватар', 'avatar free CTA называет действие');
+ctaCtx.shopCheckoutKind = 'admin';
+ctaCtx.shopCheckoutProduct = { key: 'task', pricing_mode: 'fixed',
+  price_xtr: 25, availability: { state: 'available' } };
+assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
+  'Запустить поручение', 'admin run: то же действие, не «Запустить бесплатно»');
 
 const copyCtx = {
   shopCheckoutProduct: { key: 'task', price_state: 'missing', price_xtr: null },
@@ -552,10 +565,13 @@ const copyCtx = {
 };
 assert.strictEqual(methods.shopCheckoutSummaryLabel.call(copyCtx),
   'После запуска', 'free checkout: «После запуска», не «После оплаты»');
-assert.ok(/не требует оплаты Stars/.test(
+assert.ok(!/Stars|оплат|звёзд/i.test(
   methods.shopCheckoutFooterNote.call(copyCtx)),
-  'free checkout не обещает оплату Stars');
-copyCtx.shopCheckoutProduct = { key: 'personality', price_state: 'configured', price_xtr: 25 };
+  'free checkout не содержит финансового шума');
+assert.ok(/Результат и статус/.test(
+  methods.shopCheckoutFooterNote.call(copyCtx)),
+  'free checkout сообщает применимое состояние результата');
+copyCtx.shopCheckoutProduct = { key: 'personality', pricing_mode: 'fixed', price_xtr: 25 };
 assert.strictEqual(methods.shopCheckoutSummaryLabel.call(copyCtx),
   'После оплаты', 'paid checkout: «После оплаты»');
 assert.ok(/Telegram Stars/.test(methods.shopCheckoutFooterNote.call(copyCtx)),
@@ -563,19 +579,25 @@ assert.ok(/Telegram Stars/.test(methods.shopCheckoutFooterNote.call(copyCtx)),
 copyCtx.shopCheckoutKind = 'admin';
 assert.strictEqual(methods.shopCheckoutSummaryLabel.call(copyCtx),
   'После запуска', 'admin checkout: без оплаты');
+assert.ok(!/Stars|оплат|звёзд/i.test(
+  methods.shopCheckoutFooterNote.call(copyCtx)),
+  'admin footer не дублирует финансовую отметку из summary');
 
 // ── 6. Статусы заказа и приватность суммы ────────────────────────────────
 assert.strictEqual(methods.shopOrderStatusLabel.call({},
   { status_label: 'Оплачено' }), 'Оплачено');
 assert.strictEqual(methods.shopOrderStatusLabel.call({},
-  { status_label: 'Запуск подтверждён без оплаты' }),
-  'Запуск подтверждён без оплаты');
+  { status_label: 'Запущено' }),
+  'Запущено', 'free status is execution, not "Без оплаты Stars"');
 assert.strictEqual(methods.shopOrderStatusLabel.call({},
-  { status_label: 'Возврат Stars ожидает выполнения' }),
-  'Возврат Stars ожидает выполнения');
+  { status_label: 'Ожидаю оплату' }),
+  'Ожидаю оплату');
 assert.strictEqual(methods.shopOrderStatusLabel.call({},
-  { status_label: 'Возврат Stars подтверждён' }),
-  'Возврат Stars подтверждён');
+  { status_label: 'Возвращаю звёзды' }),
+  'Возвращаю звёзды');
+assert.strictEqual(methods.shopOrderStatusLabel.call({},
+  { status_label: 'Звёзды возвращены' }),
+  'Звёзды возвращены');
 assert.strictEqual(methods.shopOrderStatusLabel.call({},
   { status_label: 'Требует внимания поддержки' }),
   'Требует внимания поддержки');
@@ -597,7 +619,7 @@ assert.strictEqual(methods.shopOrderShowsAmount.call({},
     buyer_user_id: 111 }, 222), false,
   'один флаг can_view_amount без связи с viewer не показывает сумму');
 assert.strictEqual(methods.shopOrderAmountLabel.call({},
-  { amount_xtr: null, is_free_authorization: true }), 'Без оплаты Stars');
+  { amount_xtr: null, is_free_authorization: true }), 'Бесплатно');
 
 // ── 6a. Покупатель и инициатор: точная атрибуция в админке ───────────────
 assert.strictEqual(
@@ -765,6 +787,146 @@ assert.ok(/Бесплатных сегодня: 1/.test(methods.shopBalanceHint.
                          remaining: 1 } },
 })), 'баланс показывает остаток бесплатной квоты');
 
+// ── 6g. Owner-free: one actual price, no public price/privilege label ────
+function ownerCheckoutCtx(owner, product) {
+  return {
+    shopCatalog: { owner_privilege: owner,
+                   checkout: { state: 'open', paid: true, free: true } },
+    shopCheckoutKind: 'user',
+    shopCheckoutBusy: '',
+    shopCheckoutProduct: product,
+    shopCheckoutTier: null,
+    shopSelected: {},
+    shopTierOptions: methods.shopTierOptions,
+    shopSelectedTier: methods.shopSelectedTier,
+    shopStorefrontTiers: methods.shopStorefrontTiers,
+    shopCheckoutTierOptions: methods.shopCheckoutTierOptions,
+    shopTierPriceLabel: methods.shopTierPriceLabel,
+    shopPriceLabel: methods.shopPriceLabel,
+    shopProductPriceLabel: methods.shopProductPriceLabel,
+    shopOwnerFreeLabel: methods.shopOwnerFreeLabel,
+    shopOwnerPrivilege: methods.shopOwnerPrivilege,
+    shopCheckoutPriceLabel: methods.shopCheckoutPriceLabel,
+    shopCheckoutCtaLabel: methods.shopCheckoutCtaLabel,
+    shopCheckoutFooterNote: methods.shopCheckoutFooterNote,
+    shopCheckoutSummaryLabel: methods.shopCheckoutSummaryLabel,
+    shopCheckoutBlocked: methods.shopCheckoutBlocked,
+    shopIsFree: methods.shopIsFree,
+    shopTierPrice: methods.shopTierPrice,
+    shopUsesIntake: methods.shopUsesIntake,
+    shopPackSize: methods.shopPackSize,
+    shopBalance: { packages: { size: 3 } },
+  };
+}
+const ownerPersonality = {
+  key: 'personality', pricing_mode: 'fixed', price_xtr: 25,
+  availability: { state: 'available' },
+};
+const ownerCtx = ownerCheckoutCtx(true, ownerPersonality);
+assert.strictEqual(methods.shopStorefrontPriceLabel.call(ownerCtx, ownerPersonality),
+  'Бесплатно', 'owner storefront shows exactly the actual price');
+assert.strictEqual(methods.shopCheckoutPriceLabel.call(ownerCtx), 'Бесплатно',
+  'owner checkout with a valid public price shows exactly «Бесплатно»');
+assert.strictEqual(methods.shopOwnerFreeLabel.call(ownerCtx), 'Бесплатно',
+  'owner label never says «привилегия владельца»');
+assert.strictEqual(methods.shopCheckoutCtaLabel.call(ownerCtx),
+  'Изменить личность', 'owner CTA names the action');
+assert.strictEqual(methods.shopCheckoutSummaryLabel.call(ownerCtx),
+  'После запуска');
+assert.ok(!/Stars|оплат|звёзд|привилеги/i.test(
+  methods.shopCheckoutFooterNote.call(ownerCtx)),
+  'owner checkout has no public price/Stars/privilege noise');
+assert.ok(!/5000|25 ★/.test(methods.shopCheckoutPriceLabel.call(ownerCtx)));
+const ownerTiered = {
+  key: 'personality', pricing_mode: 'tiers', has_tiers: true,
+  default_duration_seconds: 3600,
+  tiers: [
+    { id: 'hour', name: 'Час', duration_seconds: 3600, price_xtr: 25 },
+    { id: 'day', name: 'День', duration_seconds: 86400, price_xtr: 100 },
+  ],
+  availability: { state: 'available' },
+};
+const ownerTieredCtx = ownerCheckoutCtx(true, ownerTiered);
+const ownerTierRows = methods.shopStorefrontTiers.call(ownerTieredCtx, ownerTiered);
+assert.deepStrictEqual(ownerTierRows.map(function (t) { return t.priceLabel; }),
+  ['Бесплатно', 'Бесплатно'], 'owner storefront has no public tier prices');
+const ownerCheckoutRows = methods.shopCheckoutTierOptions.call(
+  ownerTieredCtx, ownerTiered);
+assert.deepStrictEqual(ownerCheckoutRows.map(function (t) { return t.priceLabel; }),
+  ['Бесплатно', 'Бесплатно'], 'owner checkout has no public tier prices');
+assert.strictEqual(methods.shopTierPriceLabel.call(ownerTieredCtx,
+  ownerCheckoutRows[0]), 'Бесплатно');
+
+const memberCtx = ownerCheckoutCtx(false, ownerPersonality);
+assert.strictEqual(methods.shopStorefrontPriceLabel.call(memberCtx, ownerPersonality),
+  '25 ★', 'ordinary member keeps the public storefront price');
+assert.strictEqual(methods.shopCheckoutPriceLabel.call(memberCtx), '25 ★');
+assert.strictEqual(methods.shopCheckoutCtaLabel.call(memberCtx),
+  'Оплатить 25 ★');
+
+// ── 6h. CTA by product/action/stage, not a generic free label ────────────
+function freeProduct(key) {
+  return { key: key, pricing_mode: 'free', availability: { state: 'available' } };
+}
+const ctaFreeCtx = ownerCheckoutCtx(false, freeProduct('personality'));
+[
+  ['personality', 'Изменить личность'],
+  ['task', 'Запустить поручение'],
+  ['avatar', 'Установить аватар'],
+  ['image_generation', 'Получить пакет'],
+].forEach(function (pair) {
+  ctaFreeCtx.shopCheckoutProduct = freeProduct(pair[0]);
+  assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaFreeCtx), pair[1],
+    'free CTA for ' + pair[0]);
+});
+ctaFreeCtx.shopCheckoutProduct = {
+  key: 'image_generation', pricing_mode: 'fixed', price_xtr: 100,
+  availability: { state: 'available' },
+};
+assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaFreeCtx),
+  'Купить 3 генерации за 100 ★', 'paid generation CTA names the pack and amount');
+ctaFreeCtx.shopCheckoutProduct = {
+  key: 'task', pricing_mode: 'fixed', price_xtr: 25,
+  availability: { state: 'available' },
+};
+assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaFreeCtx),
+  'Оплатить 25 ★');
+['Получить бесплатно', 'Запустить бесплатно', 'Подтвердить бесплатно',
+  'Подтвердить и оплатить'].forEach(function (banned) {
+  assert.notStrictEqual(methods.shopCheckoutCtaLabel.call(ctaFreeCtx), banned,
+    'generic label must not be used: ' + banned);
+});
+
+// ── 6i. Mini App confirm sends the displayed material fingerprint ────────
+(async function confirmFingerprint() {
+  let posted = null;
+  const fpCtx = {
+    shopIntake: { status: 'preview', session_id: 'sess-fp',
+                  preview: { fingerprint: 'fp-shown', free: false,
+                             price_xtr: 4 } },
+    shopCheckoutProduct: { key: 'personality_vote' },
+    shopIntakeBusy: false,
+    shopIntakeCanConfirm: methods.shopIntakeCanConfirm,
+    shopIntakeIsFree: methods.shopIntakeIsFree,
+    shopIntakeStartedNotice: methods.shopIntakeStartedNotice,
+    shopSetNotice: function () {},
+    loadShopOrders: async function () {},
+    shopCloseCheckout: function () {},
+    api: async function (url, opts) {
+      posted = JSON.parse(opts.body);
+      return { status: 'preview', session_id: 'sess-fp',
+               preview: { fingerprint: 'fp-fresh', free: false,
+                          price_xtr: 4 } };
+    },
+  };
+  await methods.shopConfirmIntake.call(fpCtx);
+  assert.strictEqual(posted.session_id, 'sess-fp');
+  assert.strictEqual(posted.fingerprint, 'fp-shown',
+    'confirm request carries the material token shown to the user');
+  assert.strictEqual(fpCtx.shopIntake.preview.fingerprint, 'fp-fresh',
+    'a refreshed preview replaces the stale card instead of creating an order');
+})();
+
 // ── 7. Разметка: витрина, отдельное управление, модальный checkout ───────
 const html = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
   'index.html'), 'utf8');
@@ -806,6 +968,18 @@ assert.ok(html.indexOf('<script src="https://') < 0,
   'внешний CDN-скрипт запрещён');
 assert.ok(/shopMode === 'store'/.test(html) && /data-shop-admin/.test(html),
   'витрина и управление должны быть раздельными поверхностями');
+// One actual price in the checkout summary: no tariff price + cost + owner
+// privilege duplicates.
+assert.ok(html.indexOf('data-shop-summary-price') >= 0,
+  'checkout summary has one actual price row');
+assert.ok(html.indexOf('data-shop-summary-tier-price') < 0,
+  'checkout summary does not duplicate the tariff price');
+assert.ok(html.indexOf('data-shop-owner-privilege') < 0,
+  'checkout summary does not show a public/owner second price');
+assert.ok(html.indexOf('Бесплатно — привилегия владельца') < 0,
+  'owner privilege wording is not user-facing');
+assert.ok(html.indexOf('Для вас оплата Stars не требуется') < 0,
+  'owner checkout does not promise Stars-free payment as a label');
 
 // ── 4d. Mini App confirm: показанный material fingerprint и refresh ──────
 const confirmBodyCtx = {

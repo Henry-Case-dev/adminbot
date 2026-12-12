@@ -30,7 +30,7 @@ shop_votes_router = APIRouter(prefix="/shop", tags=["shop"])
 
 _UNAVAILABLE = {
     "status": "unavailable",
-    "message": "Магазин временно недоступен. Звёзды не списаны.",
+    "message": "Магазин временно недоступен.",
 }
 
 #: Reasons that mean the confirmed card no longer matches the live material
@@ -58,7 +58,7 @@ class ConfirmBody(SessionBody):
     service as an *unbound* value and is refused there.
     """
 
-    fingerprint: str | None = Field(default=None, max_length=64)
+    fingerprint: str | None = Field(default=None, max_length=128)
 
 
 class DurationBody(SessionBody):
@@ -71,7 +71,7 @@ class DurationBody(SessionBody):
     (with a new fingerprint) for an explicit re-confirmation.
     """
 
-    fingerprint: str = Field(min_length=1, max_length=64)
+    fingerprint: str = Field(min_length=1, max_length=128)
     tier_id: str | None = Field(default=None, max_length=64)
     duration_seconds: int | None = Field(default=None, ge=0)
     indefinite: bool = False
