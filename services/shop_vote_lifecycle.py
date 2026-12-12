@@ -2131,6 +2131,9 @@ class ShopVoteLifecycle:
         if capability == moderation.CAP_KICK:
             return (" Административные права сняты; после возвращения "
                     "участника бот восстановит их.")
+        if capability == moderation.CAP_MEDIA_RESTRICT:
+            return (" Административные права сняты на время ограничения; "
+                    "после его окончания бот восстановит их.")
         return ""
 
     async def _hold_unknown_moderation(self, vote: VoteRecord) -> None:
