@@ -1624,10 +1624,20 @@ class ShopPaymentService:
             existing = self._existing_charge_fact(store, charge)
             if existing is not None:
                 if existing.kind is LedgerKind.PAYMENT_CREDIT:
+                    # The charge is already accepted, but this update cannot
+                    # prove the frozen order/nonce/amount linkage because its
+                    # payload failed signature validation. Never issue an
+                    # ActionGrant or enqueue work from unverified identity;
+                    # the accepted payment fact itself stays untouched.
                     owner = store.get(existing.order_id)
-                    if owner is not None:
-                        return await self._enqueue_after_paid(
-                            owner, "replayed", notify=False)
+                    logger.warning(
+                        "[shop] accepted charge with unverified payload "
+                        "refused | order=%s | charge=%s",
+                        existing.order_id, charge)
+                    return PaymentHandlingResult(
+                        "duplicate_replay", owner, durable=True,
+                        notify=False,
+                        reason="accepted_charge_payload_unverified")
                 return self._existing_charge_result(existing, order=None)
             return self._record_confirmed_unmatched(
                 order=None, payment=payment,
