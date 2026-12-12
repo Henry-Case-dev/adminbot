@@ -12,6 +12,16 @@ description: Permanent Telegram E2E runner for Adminbot's canonical test chat «
 > `attach` is not a prerequisite for the native browser, and a successful
 > native-browser login is not proof that the separate CDP profile is logged in.
 
+## Tab discovery and reuse (native browser)
+
+1. Before any live check, enumerate `tools.browser.tabs.list` and use the existing tab whose URL is the canonical test chat (`https://web.telegram.org/a/#-1005778012842`, or the explicit `TEST_CHAT_WEB_PEER_ID` mapping) and/or whose title is «Тестовая». Never select by display name: a foreign EGE bot is also called «Базовичок».
+2. Verify our bot is `@PERMsoc_bot`; the foreign bot `@rudenko_math` is not ours. Do not interact with foreign bots/chats.
+3. Verify the account LightBaller (`@LightNight35`, id `9191771888`) and the chat (4 members, canonical URL) from the rendered DOM/composer/send-as, not a cached snapshot.
+4. Wait for the SPA to finish loading: wait for the chat header/composer, not only a fixed delay. The initial login page can be a transient shell while the persistent session restores; it is not proof of logout.
+5. Reuse the existing tab and its actual tabID. Do not create a new tab by default, do not navigate the foreign bot tab, do not clear cookies/profile.
+6. If the target tab is absent, only then open the canonical URL in the persistent profile. Request re-auth only after a confirmed logout (login page after full load and no session) and after opening the live QR in the visible native panel.
+7. Distinguish browser attachment loss, tabID change, closed tab and Telegram auth loss.
+
 Use this skill when a change needs a **real Telegram chat** interaction that
 cannot be proven by unit/integration tests: text/photo/album delivery, replies
 to a specific message, inline-button presses, native poll votes, asynchronous
