@@ -721,13 +721,6 @@ class BrowserRuntime:
             else browser_auth.PROFILE_UNKNOWN
         )
 
-    def _probe_persistence(self) -> str:
-        return (
-            browser_auth.PERSISTED_PROFILE
-            if self._profile_was_persisted
-            else browser_auth.PROFILE_UNKNOWN
-        )
-
     def _connection_lifecycle(self) -> str:
         return (
             browser_auth.ATTACHMENT_LOST
