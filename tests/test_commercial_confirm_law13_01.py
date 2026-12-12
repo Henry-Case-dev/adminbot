@@ -25,7 +25,9 @@ import types
 
 import pytest
 
+from handlers import shop_votes as votes_handler
 from services import shop_panel as panel
+from services import shop_votes as votes
 from services.shop_catalog import (
     MappingSettings,
     OfferContext,
@@ -49,6 +51,9 @@ from tests.test_shop_moderation_intake import (
     _close,
     _reply,
     _stack,
+)
+from tests.test_shop_votes_handlers import (
+    FakeCallback as VotesCallback,
 )
 
 DAY = 86400
@@ -416,3 +421,183 @@ async def test_free_by_admin_privilege_confirms_without_invoice(tmp_path):
         assert stack.bot.invoices == []
     finally:
         _close(stack)
+
+
+# ── R1/R2 regressions: shared-card ownership and unbound callbacks ──────────
+def _confirm_button_data(message) -> str:
+    """The confirm callback actually rendered on the newest card reply."""
+    for _text, kwargs in getattr(message, "replies", ()):
+        markup = kwargs.get("reply_markup")
+        if markup is None:
+            continue
+        for row in markup.inline_keyboard:
+            for button in row:
+                data = str(button.callback_data or "")
+                if data.startswith("shopmod:ok:"):
+                    return data
+    raise AssertionError("no shopmod confirm button on the fresh card")
+
+
+@pytest.mark.asyncio
+async def test_foreign_confirm_and_cancel_keep_the_author_card(tmp_path):
+    """R1: a foreign click must not strip the shared card's keyboard.
+
+    The handler regression removed the inline keyboard on STATUS_NOT_OWNER, so
+    any participant could block the author's continuation.  The card must stay
+    untouched and the author must still confirm successfully afterwards.
+    """
+    stack = _ban_stack(tmp_path)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="бот, забань @u5005 навсегда", reply=_reply())
+        assert preview.status == STATUS_PREVIEW, (preview.reason, preview.text)
+        fingerprint = preview.preview["fingerprint"]
+        votes_handler.setup_shop_votes(intake=stack.intake, lifecycle=None)
+
+        foreign_ok = VotesCallback(
+            f"shopmod:ok:{preview.session_id}:{fingerprint}", user_id=OTHER)
+        await votes_handler.shopmod_callback(foreign_ok)
+        assert foreign_ok.answers[-1][1].get("show_alert") is True
+        assert "другой участник" in foreign_ok.answers[-1][0]
+        assert not hasattr(foreign_ok.message, "edited"), (
+            "a foreign confirm removed the author's keyboard")
+        assert stack.orders.store.list_by_user(OTHER) == []
+        assert stack.bot.invoices == []
+
+        foreign_no = VotesCallback(
+            f"shopmod:no:{preview.session_id}", user_id=OTHER)
+        await votes_handler.shopmod_callback(foreign_no)
+        assert foreign_no.answers[-1][1].get("show_alert") is True
+        assert not hasattr(foreign_no.message, "edited"), (
+            "a foreign cancel removed the author's keyboard")
+        stored = stack.intake._store.session(preview.session_id)
+        assert stored.state == votes.SESSION_PREVIEW
+        assert stack.orders.store.list_by_user(OTHER) == []
+        assert stack.bot.invoices == []
+
+        author = VotesCallback(
+            f"shopmod:ok:{preview.session_id}:{fingerprint}", user_id=BUYER)
+        await votes_handler.shopmod_callback(author)
+        assert author.answers[-1][0].startswith("Ожидаю оплату"), (
+            author.answers[-1])
+        assert author.message.edited == {"reply_markup": None}
+        assert len(stack.bot.invoices) == 1
+        assert len(stack.orders.store.list_by_user(BUYER)) == 1
+    finally:
+        votes_handler.setup_shop_votes(intake=None, lifecycle=None)
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_unbound_and_stale_callbacks_refresh_without_charge(tmp_path):
+    """R2: legacy/unbound and stale callbacks cannot approve an edit unseen.
+
+    A same-price target edit changes the material terms; an old button with no
+    fingerprint (or the previous fingerprint) must only re-render the current
+    card.  No order/invoice exists until the user clicks its new fingerprint.
+    """
+    stack = _ban_stack(tmp_path)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="бот, забань @u5005 навсегда", reply=_reply())
+        old_fp = preview.preview["fingerprint"]
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="target", text="",
+            reply=_reply(user_id=5100, username="u5100", name="Боря"))
+        assert edited.status == STATUS_PREVIEW, (edited.reason, edited.text)
+        assert edited.preview["price_xtr"] == preview.preview["price_xtr"] == 5000
+        assert edited.preview["fingerprint"] != old_fp
+        votes_handler.setup_shop_votes(intake=stack.intake, lifecycle=None)
+
+        unbound = VotesCallback(
+            f"shopmod:ok:{preview.session_id}", user_id=BUYER)
+        await votes_handler.shopmod_callback(unbound)
+        assert unbound.answers[-1][1].get("show_alert") is True
+        assert "изменились" in unbound.answers[-1][0].lower()
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        assert stack.intake._store.session(
+            preview.session_id).state == votes.SESSION_PREVIEW
+        fresh_data = _confirm_button_data(unbound.message)
+        assert fresh_data.startswith(f"shopmod:ok:{preview.session_id}:")
+        assert fresh_data.split(":", 3)[3] != old_fp
+
+        stale = VotesCallback(
+            f"shopmod:ok:{preview.session_id}:{old_fp}", user_id=BUYER)
+        await votes_handler.shopmod_callback(stale)
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        assert stack.intake._store.session(
+            preview.session_id).state == votes.SESSION_PREVIEW
+        fresh_data = _confirm_button_data(stale.message)
+        assert fresh_data.split(":", 3)[3] != old_fp
+
+        confirm = VotesCallback(fresh_data, user_id=BUYER)
+        await votes_handler.shopmod_callback(confirm)
+        assert confirm.answers[-1][0].startswith("Ожидаю оплату"), (
+            confirm.answers[-1])
+        orders = stack.orders.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].quote.terms["params"]["target_user_id"] == 5100
+        assert len(stack.bot.invoices) == 1
+    finally:
+        votes_handler.setup_shop_votes(intake=None, lifecycle=None)
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_panel_unbound_confirm_requires_the_fresh_fingerprint():
+    """R2 alternate entry: the panel card cannot confirm without its token.
+
+    The panel renders a confirm fingerprint on every preview, but the parser
+    also accepts a legacy three-part ``sp:ic:<token>``.  That unbound click must
+    refresh the card and charge nothing, not bypass the fingerprint check.
+    """
+    from handlers import shop_panel as panel_handler
+    from tests.test_shop_editable_preview_2026_12_04 import (
+        _confirm_data as panel_confirm_data,
+        _mute_json,
+        _stack as editable_stack,
+        _target_message,
+    )
+    from tests.test_shop_panel import (
+        FakeCallback as PanelCallback,
+        FakeMessage as PanelMessage,
+        _INTAKE_STORES,
+        make_intake,
+    )
+
+    stack = editable_stack()
+    make_intake(stack, payload=_mute_json())
+    try:
+        panel_handler.reset_shop_panel_state()
+        start = PanelCallback("sp:start:moderation:3600", bot=stack.bot)
+        await panel_handler.shop_panel_callback(start)
+        reply = PanelMessage("Заткнуть Лёху на час", bot=stack.bot,
+                             reply_to_message=_target_message())
+        await panel_handler.shop_panel_pending_input(reply)
+        session = panel_handler._sessions.get(CHAT, BUYER)
+        assert session is not None and session.intake_session_id
+
+        unbound = PanelCallback(f"sp:ic:{session.token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(unbound)
+        assert unbound.answers[-1]["show_alert"] is True
+        assert stack.bot.invoices == []
+        assert stack.store.list_by_user(BUYER) == []
+        fresh = panel_confirm_data(stack.bot)
+        assert fresh.startswith(f"sp:ic:{session.token}:")
+
+        confirm = PanelCallback(fresh, bot=stack.bot)
+        await panel_handler.shop_panel_callback(confirm)
+        assert len(stack.bot.invoices) == 1
+        assert len(stack.store.list_by_user(BUYER)) == 1
+    finally:
+        while _INTAKE_STORES:
+            _INTAKE_STORES.pop().close()
+        panel_handler._panel_service = None
+        panel_handler.reset_shop_panel_state()
+        votes_handler.setup_shop_votes(intake=None, lifecycle=None)
+        stack.store.close()

@@ -281,7 +281,9 @@ async def test_expired_intake_draft_with_tiers_resumes_intake_preview(tmp_path):
 
         # Recovery keeps the genuine intake confirmation; only that valid
         # intake flow may invoice, and it does so exactly once.
-        confirm = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        fingerprint = str((stack.intake_store.session(
+            session.intake_session_id).preview or {}).get("fingerprint") or "")
+        confirm = FakeCallback(f"sp:ic:{token}:{fingerprint}", bot=stack.bot)
         await panel_handler.shop_panel_callback(confirm)
         assert len(stack.bot.invoices) == 1
         assert stack.bot.invoices[0]["prices"][0].amount == 75

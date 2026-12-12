@@ -267,13 +267,27 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
         outcome = await intake.confirm(
             user_id=int(actor.id), chat_id=chat_id, session_id=target_id,
             expected_fingerprint=fingerprint)
+        if outcome.status == STATUS_NOT_OWNER:
+            # A foreign click must not alter the initiator's card: removing its
+            # keyboard would let any participant block the real buyer.  Refuse
+            # with an alert and leave the shared card exactly as it was.
+            await callback.answer(
+                outcome.text[:180] or "Подтвердить может только автор "
+                                      "предложения.", show_alert=True)
+            return
         if (outcome.status == STATUS_UNAVAILABLE
                 and outcome.reason in _MATERIAL_CHANGE_REASONS):
-            # The clicked card no longer matches the server offer. Do not
-            # confirm/charge it: show the actual current offer with a fresh
-            # fingerprint and require a new confirmation.
+            # The clicked card no longer matches the server offer (or was an
+            # unbound legacy button with no fingerprint). Do not confirm/charge
+            # it: show the actual current offer with a fresh fingerprint and
+            # require a new confirmation.
             fresh = await intake.refresh_preview(
                 user_id=int(actor.id), chat_id=chat_id, session_id=target_id)
+            if fresh.status == STATUS_NOT_OWNER:
+                await callback.answer(
+                    fresh.text[:180] or "Подтвердить может только автор "
+                                        "предложения.", show_alert=True)
+                return
             await _strip_buttons(callback)
             await _send_outcome(callback.message, fresh)
             await callback.answer(outcome.text[:180] or "Условия изменились.",
@@ -281,15 +295,20 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
             return
         await callback.answer(outcome.text[:180] or "Обрабатываю.")
         if outcome.status in (STATUS_PURCHASED, STATUS_UNAVAILABLE,
-                              STATUS_EXPIRED, STATUS_NOT_OWNER):
+                              STATUS_EXPIRED):
             await _strip_buttons(callback)
         return
     if action == "no":
         outcome = await intake.cancel(
             user_id=int(actor.id), chat_id=chat_id, session_id=target_id)
+        if outcome.status == STATUS_NOT_OWNER:
+            # Same ownership boundary for cancel: keep the author's card.
+            await callback.answer(
+                outcome.text[:180] or "Отменить может только автор "
+                                      "предложения.", show_alert=True)
+            return
         await callback.answer(outcome.text[:180] or "Отменено.")
-        if outcome.status in (STATUS_CANCELLED, STATUS_PURCHASED,
-                              STATUS_NOT_OWNER):
+        if outcome.status in (STATUS_CANCELLED, STATUS_PURCHASED):
             await _strip_buttons(callback)
         return
     if action == "edit":

@@ -506,7 +506,9 @@ async def test_moderation_request_uses_existing_semantic_intake():
     assert "Действие:" not in preview["text"]
     assert stack.store.list_by_user(BUYER) == []
 
-    confirm = FakeCallback(f"sp:ic:{session.token}", bot=stack.bot)
+    fingerprint = str((intake._store.session(
+        session.intake_session_id).preview or {}).get("fingerprint") or "")
+    confirm = FakeCallback(f"sp:ic:{session.token}:{fingerprint}", bot=stack.bot)
     await panel_handler.shop_panel_callback(confirm)
     assert session.stage == "done"
     assert len(stack.bot.invoices) == 1
@@ -1065,8 +1067,10 @@ async def test_composite_free_and_moderation_uses_real_adapters(tmp_path):
 
         # Protected part goes through the existing moderation checkout and
         # creates the standard invoice/order only after confirmation.
+        fingerprint = str((stack.intake._store.session(
+            session.intake_session_id).preview or {}).get("fingerprint") or "")
         confirm = FakeCallback(
-            f"sp:ic:{session.token}", user_id=10,
+            f"sp:ic:{session.token}:{fingerprint}", user_id=10,
             chat_id=int(message.chat.id), bot=stack.bot)
         await panel_handler.shop_panel_callback(confirm)
         assert session.stage == "done"

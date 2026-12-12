@@ -915,7 +915,9 @@ async def test_moderation_uses_shared_semantic_intake_and_paid_checkout():
         button.text for row in stack.bot.edited[-1]["reply_markup"].inline_keyboard
         for button in row]
 
-    confirm = FakeCallback(f"sp:ic:{session.token}", bot=stack.bot)
+    fingerprint = str((stack.intake._store.session(
+        session.intake_session_id).preview or {}).get("fingerprint") or "")
+    confirm = FakeCallback(f"sp:ic:{session.token}:{fingerprint}", bot=stack.bot)
     await panel_handler.shop_panel_callback(confirm)
     assert len(stack.bot.invoices) == 1
     assert stack.bot.invoices[0]["prices"][0].amount == 75
@@ -974,7 +976,9 @@ async def test_personality_vote_uses_shared_intake_and_free_checkout():
     preview = stack.bot.edited[-1]["text"]
     assert "Предложение новой личности" in preview
     assert "Бесплатно" in preview
-    confirm = FakeCallback(f"sp:ic:{session.token}", bot=stack.bot)
+    fingerprint = str((stack.intake._store.session(
+        session.intake_session_id).preview or {}).get("fingerprint") or "")
+    confirm = FakeCallback(f"sp:ic:{session.token}:{fingerprint}", bot=stack.bot)
     await panel_handler.shop_panel_callback(confirm)
     assert stack.bot.invoices == []
     order = stack.store.list_by_user(BUYER)[0]
