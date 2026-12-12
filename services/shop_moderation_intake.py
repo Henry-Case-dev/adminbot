@@ -1324,7 +1324,7 @@ class ShopModerationIntake:
         carried: dict[str, Any] = self._stored_params(existing)
         if stored_target_absent:
             for key in ("target_user_id", "target_username",
-                        "target_message_id", "target_label"):
+                        "target_message_id", "target_label", "message_id"):
                 carried.pop(key, None)
         roster = await self._roster(
             chat_id=chat_id, reply=reply, text=proposal_text)
@@ -1938,11 +1938,14 @@ class ShopModerationIntake:
         target_absent = (not address_supplied
                          and "target" in set(missing or ()))
         if target_absent:
+            # ``message_id`` is the canonical message target used by
+            # delete-message checkouts; it is not derivable from the user
+            # fields above and must be cleared with them.
             for key in ("addressee", "target_user_id", "target_username",
-                        "target_message_id", "target_label"):
+                        "target_message_id", "target_label", "message_id"):
                 stored_intent.pop(key, None)
             for key in ("target_user_id", "target_username",
-                        "target_message_id", "target_label"):
+                        "target_message_id", "target_label", "message_id"):
                 merged_params.pop(key, None)
             if merged_params:
                 stored_intent["params"] = merged_params

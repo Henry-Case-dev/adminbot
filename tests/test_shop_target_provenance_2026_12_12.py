@@ -12,11 +12,15 @@ fixture boundary (``_l1_edit``/``_wire``); no phrase table is introduced.
 """
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from handlers import shop_panel as panel_handler
 from handlers import shop_votes as shop_votes_handler
+from services.shop_moderation_intake import ShopModerationIntake
 from services.shop_panel_store import SQLitePanelDraftStore
+from services.shop_votes import ShopVoteStore
 from tests.test_moderation_natural_target_resolution import (
     LightWorkerDb,
     _filler_rows,
@@ -43,9 +47,12 @@ from tests.test_shop_panel import (
     BUYER,
     CHAT,
     FakeCallback,
+    FakeLLM,
     FakeMessage,
+    NOW,
     _INTAKE_STORES,
 )
+from tests.test_shop_moderation_intake import _FakeProfileService
 
 PRIOR = 5005
 OTHER = 5006
@@ -67,6 +74,30 @@ def _isolate():
     panel_handler._panel_service = None
     panel_handler.reset_shop_panel_state()
     shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
+
+
+def _delete_payload(messages):
+    """Initial message target is a concrete reply; target edits name nobody."""
+    text = str(messages[-1].get("content") or "")
+    if "Изменяемое поле: target" in text:
+        return json.dumps({"target_mention": "",
+                           "needs_clarification": False})
+    return json.dumps({"capability": "delete_message",
+                       "target_ref": "reply",
+                       "needs_clarification": False})
+
+
+def _wire_delete(stack, *, db=None):
+    store = ShopVoteStore(":memory:")
+    _INTAKE_STORES.append(store)
+    intake = ShopModerationIntake(
+        store=store, service=stack.service, llm=FakeLLM(_delete_payload),
+        now_fn=lambda: int(NOW.timestamp()), db=db)
+    if db is not None:
+        intake._profile_service = _FakeProfileService()
+    shop_votes_handler.setup_shop_votes(intake=intake, lifecycle=None)
+    stack.intake = intake
+    return intake
 
 
 def _target_of(stored) -> int:
@@ -157,6 +188,67 @@ async def test_explicit_new_target_after_rejection_still_works():
 
 
 @pytest.mark.asyncio
+async def test_delete_message_reject_clears_message_id_and_new_target_works():
+    stack = _stack()
+    _wire_delete(stack, db=_db())
+    session = await _open_target_editor(stack)
+    await _reject_target(stack, session)
+    stored = _stored_session(stack, session)
+    params = dict(stored.intent.get("params") or {})
+
+    assert "target" in set(stored.missing or ())
+    assert stored.intent.get("target_message_id") is None
+    assert "target_message_id" not in stored.intent
+    assert "message_id" not in stored.intent
+    assert "message_id" not in params
+    assert "target_user_id" not in params
+    assert stack.intake._reply_from_intent(stored.intent) is None
+    assert not stored.preview.get("intent")
+    assert stack.orders.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+
+    # A new explicit target (reply to a real participant) rebuilds the
+    # checkout with that participant; the rejected message target is gone.
+    await _l1_edit(stack, session, "вот этого",
+                   reply_to_message=_human_message(user_id=OTHER))
+    stored = _stored_session(stack, session)
+    assert session.stage == "intake_preview"
+    preview = dict(stored.preview.get("intent") or {})
+    assert preview.get("message_id") == 9913
+    assert preview.get("target_label") == "Петя"
+    assert (stored.intent.get("params") or {}).get("message_id") == 9913
+    assert stack.intake._reply_from_intent(stored.intent).message_id == 9913
+    assert not stored.preview.get("unavailable")
+    assert stack.orders.store.list_by_user(BUYER) == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("field, kwargs", [
+    ("duration", {"duration_seconds": 7200}),
+    ("action", {"capability": "kick"}),
+    ("proposal", {"text": "новый текст"}),
+])
+async def test_direct_non_target_edit_asks_target_when_missing(field, kwargs):
+    stack = _stack()
+    _wire(stack, edit_mention="", db=_db())
+    session = await _open_target_editor(stack)
+    await _reject_target(stack, session)
+    stored = _stored_session(stack, session)
+
+    outcome = await stack.intake.edit_field(
+        user_id=BUYER, chat_id=CHAT,
+        session_id=stored.session_id, field=field, **kwargs)
+
+    assert outcome.status == "clarification", outcome
+    assert "target" in tuple(outcome.missing or ())
+    assert not outcome.preview.get("intent")
+    current = stack.intake._store.session(stored.session_id)
+    assert "target" in set(current.missing or ())
+    assert not current.preview.get("intent")
+    assert stack.orders.store.list_by_user(BUYER) == []
+
+
+@pytest.mark.asyncio
 async def test_stale_duration_callback_after_reject_keeps_target_prompt():
     """A delayed/replayed duration button must not rebuild A's proposal."""
     stack = _stack()
@@ -229,57 +321,88 @@ async def test_action_change_with_valid_target_keeps_participant():
 
 
 @pytest.mark.asyncio
-async def test_restart_redelivery_rejects_stale_duration_callback(tmp_path):
-    """The persisted stage survives a store restart; an old token is stale."""
+async def test_restart_both_stores_rejects_stale_duration_callback(tmp_path):
+    """Panel draft + intake restart; the old callback cannot revive A."""
     stack = _stack()
-    _wire(stack, edit_mention="", db=_db())
     original_store = panel_handler._sessions
-    path = tmp_path / "panel-target-provenance.db"
-    first_store = SQLitePanelDraftStore(str(path))
-    second_store = None
+    panel_path = tmp_path / "panel-target-provenance.db"
+    intake_path = tmp_path / "intake-target-provenance.db"
+    now_fn = lambda: int(NOW.timestamp())
+    first_panel = first_intake_store = None
+    second_panel = second_intake_store = None
     try:
-        panel_handler._sessions = first_store
-        # The SQLite store returns fresh objects per read, so re-fetch after
-        # each callback instead of asserting on a detached instance.
+        first_panel = SQLitePanelDraftStore(str(panel_path))
+        first_intake_store = ShopVoteStore(str(intake_path), now_fn=now_fn)
+        first_intake = ShopModerationIntake(
+            store=first_intake_store, service=stack.service,
+            llm=FakeLLM(_delete_payload), now_fn=now_fn, db=_db())
+        first_intake._profile_service = _FakeProfileService()
+        shop_votes_handler.setup_shop_votes(intake=first_intake,
+                                            lifecycle=None)
+        stack.intake = first_intake
+        panel_handler._sessions = first_panel
+
+        # The SQLite stores return fresh objects per read: re-fetch after each
+        # callback instead of asserting on a detached instance.
         await panel_handler.shop_panel_callback(
             FakeCallback("sp:start:moderation:3600", bot=stack.bot))
         await panel_handler.shop_panel_pending_input(FakeMessage(
-            "Заткнуть Лёху на час", bot=stack.bot,
+            "Удалить это сообщение", bot=stack.bot,
             reply_to_message=_target_message()))
-        session = first_store.get(CHAT, BUYER)
+        session = first_panel.get(CHAT, BUYER)
         assert session is not None and session.stage == "intake_preview"
         await _choose_edit_field(stack, "target")
-        session = first_store.get(CHAT, BUYER)
+        session = first_panel.get(CHAT, BUYER)
         assert session is not None and session.stage == "awaiting_edit_target"
         await panel_handler.shop_panel_pending_input(FakeMessage(
             "не его", bot=stack.bot, message_id=801,
             reply_to_message=_bot_question_card(session.session_message_id)))
-        session = first_store.get(CHAT, BUYER)
+        session = first_panel.get(CHAT, BUYER)
         assert session is not None and session.stage == "awaiting_edit_target"
         assert not session.reply_target
         token = session.token
-        first_store.close()
-        second_store = SQLitePanelDraftStore(str(path))
-        panel_handler._sessions = second_store
+        intake_id = session.intake_session_id
+        first = first_intake_store.session(intake_id)
+        assert first is not None
+        assert "target" in set(first.missing or ())
+        assert "message_id" not in (first.intent.get("params") or {})
+        assert first.intent.get("target_message_id") is None
+        first_panel.close()
+        first_panel = None
+        first_intake_store.close()
+        first_intake_store = None
+
+        second_panel = SQLitePanelDraftStore(str(panel_path))
+        second_intake_store = ShopVoteStore(str(intake_path), now_fn=now_fn)
+        second_intake = ShopModerationIntake(
+            store=second_intake_store, service=stack.service,
+            llm=FakeLLM(_delete_payload), now_fn=now_fn, db=_db())
+        second_intake._profile_service = _FakeProfileService()
+        shop_votes_handler.setup_shop_votes(intake=second_intake,
+                                            lifecycle=None)
+        stack.intake = second_intake
+        panel_handler._sessions = second_panel
 
         stale = FakeCallback(f"sp:ifd:{token}:7200", bot=stack.bot)
         await panel_handler.shop_panel_callback(stale)
         # Redelivery of the same old update is also ignored.
         await panel_handler.shop_panel_callback(stale)
 
-        current = second_store.by_token_any(token)
+        current = second_panel.by_token_any(token)
         assert current is not None
         assert current.stage == "awaiting_edit_target"
         assert not current.reply_target
-        stored = stack.intake._store.session(current.intake_session_id)
+        stored = second_intake_store.session(intake_id)
         assert stored is not None
         assert "target" in set(stored.missing or ())
+        assert "message_id" not in (stored.intent.get("params") or {})
+        assert stored.intent.get("target_message_id") is None
         assert not stored.preview.get("intent")
         assert stack.orders.store.list_by_user(BUYER) == []
         assert stack.bot.invoices == []
     finally:
         panel_handler._sessions = original_store
-        if second_store is not None:
-            second_store.close()
-        else:
-            first_store.close()
+        for store in (second_panel, first_panel, second_intake_store,
+                      first_intake_store):
+            if store is not None:
+                store.close()
