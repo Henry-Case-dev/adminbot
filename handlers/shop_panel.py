@@ -246,6 +246,16 @@ _CONTINUABLE_STAGES = frozenset({
     PANEL_TIER_WAIT_STAGE, "awaiting_image", *_EDIT_STAGES,
 })
 
+#: Stages in which a duration/action edit callback is the live question.  A
+#: callback on an older card after a target rejection (``awaiting_edit_target``)
+#: is stale and must not rebuild a preview for the rejected participant.
+_INTAKE_DURATION_CALLBACK_STAGES = frozenset({
+    "intake_preview", "intake_fields", "awaiting_edit_duration",
+})
+_INTAKE_ACTION_CALLBACK_STAGES = frozenset({
+    "intake_preview", "intake_fields", "awaiting_edit_action",
+})
+
 class PanelUnavailable(Exception):
     """Магазин/каталог недоступен; текст уже человеческий."""
 
@@ -2801,6 +2811,14 @@ async def _handle_intake_edit_duration(callback, user_id: int, chat_id: int,
         await _answer(callback, "Срок уже выбран. Проверьте новое окно.",
                       alert=True)
         return
+    if session.stage not in _INTAKE_DURATION_CALLBACK_STAGES:
+        # A delayed/replayed old duration button is not the live question.  In
+        # particular after a target rejection the card asks for the participant
+        # and must not return to a proposal for the rejected one.
+        await _answer(callback,
+                      "Этот срок уже неактуален. Сначала выберите участника.",
+                      alert=True)
+        return
     intake = _get_intake()
     if intake is None or not session.intake_session_id:
         await _answer(callback, "Сервис предложений недоступен.", alert=True)
@@ -2830,6 +2848,13 @@ async def _handle_intake_edit_action(callback, user_id: int, chat_id: int,
             token, chat_id, user_id, default=(
                 "Оформление устарело. Откройте /shop заново.")),
             alert=True)
+        return
+    if session.stage not in _INTAKE_ACTION_CALLBACK_STAGES:
+        # A delayed/replayed old action button is not the live question.  After
+        # a target rejection the only valid next answer is the participant.
+        await _answer(callback,
+                      "Это действие уже неактуально. Сначала выберите "
+                      "участника.", alert=True)
         return
     intake = _get_intake()
     if intake is None or not session.intake_session_id:

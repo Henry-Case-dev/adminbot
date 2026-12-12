@@ -1240,8 +1240,13 @@ async def test_name_started_target_edit_replying_to_bot_card_without_name(
         assert "самому боту" not in (edited.question or "").lower()
         session = stack.vote_store.session(preview.session_id)
         assert session.state != votes.SESSION_CANCELLED
-        # The established target/action/term survive the clarification.
-        assert int(session.intent["params"]["target_user_id"]) == 5006
+        # The buyer rejected the addressee without choosing a new one: it is
+        # no longer established, so no stale identity may survive.  The action
+        # and term are still the already agreed parameters.
+        assert "target" in set(session.missing or ())
+        assert session.intent.get("target_user_id") is None
+        assert "target_user_id" not in (session.intent.get("params") or {})
+        assert session.intent.get("capability") == "mute"
         assert int(session.intent["duration_seconds"]) == 3600
         assert stack.orders.store.list_by_user(BUYER) == []
     finally:

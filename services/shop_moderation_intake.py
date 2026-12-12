@@ -1928,10 +1928,30 @@ class ShopModerationIntake:
             stored_intent.pop("vote_policy", None)
         if merged_params:
             stored_intent["params"] = merged_params
+        # A generic target clarification (``missing=("target",)``) means the
+        # buyer rejected/left the addressee without choosing a new one.  The
+        # earlier target is then not an established identity: drop it from the
+        # durable representations so a stale duration/action callback cannot
+        # rebuild a confirmable proposal for it.  A typed resolution status
+        # (target_source_unavailable/ambiguous/...) keeps its pending candidate
+        # for the retry and is not this case.
+        target_absent = (not address_supplied
+                         and "target" in set(missing or ()))
+        if target_absent:
+            for key in ("addressee", "target_user_id", "target_username",
+                        "target_message_id", "target_label"):
+                stored_intent.pop(key, None)
+            for key in ("target_user_id", "target_username",
+                        "target_message_id", "target_label"):
+                merged_params.pop(key, None)
+            if merged_params:
+                stored_intent["params"] = merged_params
+            else:
+                stored_intent.pop("params", None)
         clear_preview = (
             current is not None and preview is None
-            and (address_supplied or "vote_conditions" in missing
-                 or "target" in set(missing or ())))
+            and (address_supplied or target_absent
+                 or "vote_conditions" in missing))
         session = votes.CheckoutSession(
             session_id=session_id, user_id=int(user_id),
             chat_id=int(chat_id), product_key=product.value,
@@ -2971,6 +2991,20 @@ class ShopModerationIntake:
         if product not in INTAKE_PRODUCTS:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Это поле нельзя изменить.")
+        # The durable checkout has no established participant after a target
+        # rejection.  Changing the term/action (or the proposal) must ask for
+        # the participant first; it must never rebuild a preview from the old
+        # identity kept only for the target editor's retry.
+        target_absent = ("target" in set(getattr(session, "missing", ()) or ())
+                         and field != EDIT_FIELD_TARGET)
+        if target_absent:
+            return await self._clarify(
+                session_id=session_id, user_id=user_id, chat_id=chat_id,
+                product=product, proposal_text=session.proposal_text,
+                question=_REASON_TEXT["target_required"],
+                missing=("target",),
+                expected_state=session.state,
+                expected_revision=session.revision)
         if product is ProductKey.PERSONALITY_VOTE:
             stored_vote = dict(session.intent or {})
             current_vote_duration = stored_vote.get("duration_seconds")
@@ -3054,7 +3088,9 @@ class ShopModerationIntake:
                           or stored.get("match_media") or "")
         current_indefinite = bool(stored.get("indefinite")
                                   or params.get("indefinite"))
-        current_reply = self._reply_from_intent(stored)
+        current_reply = (
+            None if "target" in set(getattr(session, "missing", ()) or ())
+            else self._reply_from_intent(stored))
         spec = self._catalog.get_spec(product)
         new_cap = current_cap
         new_duration = current_duration
