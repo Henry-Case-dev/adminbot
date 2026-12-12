@@ -1,0 +1,698 @@
+[
+ {
+  "tag": "buyer1",
+  "url": "http://127.0.0.1:8919/api/shop/describe",
+  "status": 200,
+  "response_status": "preview",
+  "refreshed": false,
+  "session_id": "da425d8b056f4b99a50af92b8488bb7d",
+  "message": "Замутить @u5005 на 1 день?\n\n50 ⭐. При отклонении голосования — возврат.",
+  "preview": {
+   "fingerprint": "c810dbc4067d",
+   "tier_id": "d1",
+   "duration_seconds": 86400,
+   "price_xtr": 50,
+   "price_text": "50 ⭐",
+   "free": false,
+   "effective_price_xtr": 50,
+   "base_price_xtr": 50,
+   "free_reason": "",
+   "authorization": [
+    "stars"
+   ],
+   "owner_privilege": false,
+   "conditions": "Замутить @u5005 на 1 день?\n\n50 ⭐. При отклонении голосования — возврат.",
+   "duration_options": [
+    {
+     "seconds": 86400,
+     "tier_id": "d1",
+     "price_text": "50 ⭐",
+     "label": "1 сут"
+    },
+    {
+     "seconds": 172800,
+     "tier_id": "d2",
+     "price_text": "90 ⭐",
+     "label": "2 сут"
+    }
+   ],
+   "buttons": [
+    {
+     "id": "confirm",
+     "label": "Оплатить 50 ⭐"
+    },
+    {
+     "id": "edit",
+     "label": "Изменить"
+    },
+    {
+     "id": "cancel",
+     "label": "Отмена"
+    }
+   ]
+  }
+ },
+ {
+  "tag": "buyer1",
+  "url": "http://127.0.0.1:8919/api/shop/duration",
+  "status": 200,
+  "response_status": "preview",
+  "refreshed": false,
+  "session_id": "da425d8b056f4b99a50af92b8488bb7d",
+  "message": "Замутить @u5005 на 2 дня?\n\n90 ⭐. При отклонении голосования — возврат.",
+  "preview": {
+   "fingerprint": "4712c53b2bc9",
+   "tier_id": "d2",
+   "duration_seconds": 172800,
+   "price_xtr": 90,
+   "price_text": "90 ⭐",
+   "free": false,
+   "effective_price_xtr": 90,
+   "base_price_xtr": 90,
+   "free_reason": "",
+   "authorization": [
+    "stars"
+   ],
+   "owner_privilege": false,
+   "conditions": "Замутить @u5005 на 2 дня?\n\n90 ⭐. При отклонении голосования — возврат.",
+   "duration_options": [
+    {
+     "seconds": 86400,
+     "tier_id": "d1",
+     "price_text": "50 ⭐",
+     "label": "1 сут"
+    },
+    {
+     "seconds": 172800,
+     "tier_id": "d2",
+     "price_text": "90 ⭐",
+     "label": "2 сут"
+    }
+   ],
+   "buttons": [
+    {
+     "id": "confirm",
+     "label": "Оплатить 90 ⭐"
+    },
+    {
+     "id": "edit",
+     "label": "Изменить"
+    },
+    {
+     "id": "cancel",
+     "label": "Отмена"
+    }
+   ]
+  }
+ },
+ {
+  "tag": "buyer1",
+  "url": "http://127.0.0.1:8919/api/shop/confirm",
+  "status": 200,
+  "response_status": "purchased",
+  "refreshed": false,
+  "session_id": "da425d8b056f4b99a50af92b8488bb7d",
+  "message": "Ожидаю оплату. Счёт отправлен в чат.",
+  "preview": {}
+ },
+ {
+  "tag": "buyer2",
+  "url": "http://127.0.0.1:8919/api/shop/describe",
+  "status": 200,
+  "response_status": "preview",
+  "refreshed": false,
+  "session_id": "ab3cb4e1bab746d99eac562c06ff7868",
+  "message": "Замутить @u5005 на 1 день?\n\n50 ⭐. При отклонении голосования — возврат.",
+  "preview": {
+   "fingerprint": "95ce24edb15c",
+   "tier_id": "d1",
+   "duration_seconds": 86400,
+   "price_xtr": 50,
+   "price_text": "50 ⭐",
+   "free": false,
+   "effective_price_xtr": 50,
+   "base_price_xtr": 50,
+   "free_reason": "",
+   "authorization": [
+    "stars"
+   ],
+   "owner_privilege": false,
+   "conditions": "Замутить @u5005 на 1 день?\n\n50 ⭐. При отклонении голосования — возврат.",
+   "duration_options": [
+    {
+     "seconds": 86400,
+     "tier_id": "d1",
+     "price_text": "50 ⭐",
+     "label": "1 сут"
+    },
+    {
+     "seconds": 172800,
+     "tier_id": "d2",
+     "price_text": "90 ⭐",
+     "label": "2 сут"
+    }
+   ],
+   "buttons": [
+    {
+     "id": "confirm",
+     "label": "Оплатить 50 ⭐"
+    },
+    {
+     "id": "edit",
+     "label": "Изменить"
+    },
+    {
+     "id": "cancel",
+     "label": "Отмена"
+    }
+   ]
+  }
+ },
+ {
+  "tag": "buyer2",
+  "url": "http://127.0.0.1:8919/api/shop/duration",
+  "status": 200,
+  "response_status": "preview",
+  "refreshed": false,
+  "session_id": "ab3cb4e1bab746d99eac562c06ff7868",
+  "message": "Замутить @u5005 на 3 дня?\n\n120 ⭐. При отклонении голосования — возврат.",
+  "preview": {
+   "fingerprint": "64635ff54500",
+   "tier_id": "d1",
+   "duration_seconds": 259200,
+   "price_xtr": 120,
+   "price_text": "120 ⭐",
+   "free": false,
+   "effective_price_xtr": 120,
+   "base_price_xtr": 120,
+   "free_reason": "",
+   "authorization": [
+    "stars"
+   ],
+   "owner_privilege": false,
+   "conditions": "Замутить @u5005 на 3 дня?\n\n120 ⭐. При отклонении голосования — возврат.",
+   "duration_options": [
+    {
+     "seconds": 259200,
+     "tier_id": "d1",
+     "price_text": "120 ⭐",
+     "label": "3 сут"
+    },
+    {
+     "seconds": 172800,
+     "tier_id": "d2",
+     "price_text": "90 ⭐",
+     "label": "2 сут"
+    }
+   ],
+   "buttons": [
+    {
+     "id": "confirm",
+     "label": "Оплатить 120 ⭐"
+    },
+    {
+     "id": "edit",
+     "label": "Изменить"
+    },
+    {
+     "id": "cancel",
+     "label": "Отмена"
+    }
+   ]
+  }
+ },
+ {
+  "tag": "buyer2",
+  "url": "http://127.0.0.1:8919/api/shop/confirm",
+  "status": 200,
+  "response_status": "purchased",
+  "refreshed": false,
+  "session_id": "ab3cb4e1bab746d99eac562c06ff7868",
+  "message": "Ожидаю оплату. Счёт отправлен в чат.",
+  "preview": {}
+ },
+ {
+  "tag": "buyer3",
+  "url": "http://127.0.0.1:8919/api/shop/describe",
+  "status": 200,
+  "response_status": "preview",
+  "refreshed": false,
+  "session_id": "bd1624c11f874e0182406912a1901277",
+  "message": "Замутить @u5005 на 1 день?\n\nБесплатно. Решает голосование.",
+  "preview": {
+   "fingerprint": "93dc97de71be",
+   "tier_id": "d1",
+   "duration_seconds": 86400,
+   "price_xtr": 0,
+   "price_text": "Бесплатно",
+   "free": true,
+   "effective_price_xtr": 0,
+   "base_price_xtr": 0,
+   "free_reason": "",
+   "authorization": [
+    "zero_price"
+   ],
+   "owner_privilege": false,
+   "conditions": "Замутить @u5005 на 1 день?\n\nБесплатно. Решает голосование.",
+   "duration_options": [
+    {
+     "seconds": 86400,
+     "tier_id": "d1",
+     "price_text": "Бесплатно",
+     "label": "1 сут"
+    },
+    {
+     "seconds": 172800,
+     "tier_id": "d2",
+     "price_text": "90 ⭐",
+     "label": "2 сут"
+    }
+   ],
+   "buttons": [
+    {
+     "id": "confirm",
+     "label": "Запустить голосование"
+    },
+    {
+     "id": "edit",
+     "label": "Изменить"
+    },
+    {
+     "id": "cancel",
+     "label": "Отмена"
+    }
+   ]
+  }
+ },
+ {
+  "tag": "buyer3",
+  "url": "http://127.0.0.1:8919/api/shop/duration",
+  "status": 200,
+  "response_status": "preview",
+  "refreshed": false,
+  "session_id": "bd1624c11f874e0182406912a1901277",
+  "message": "Замутить @u5005 на 1 день?\n\n75 ⭐. При отклонении голосования — возврат.",
+  "preview": {
+   "fingerprint": "707c77a085dc",
+   "tier_id": "d1",
+   "duration_seconds": 86400,
+   "price_xtr": 75,
+   "price_text": "75 ⭐",
+   "free": false,
+   "effective_price_xtr": 75,
+   "base_price_xtr": 75,
+   "free_reason": "",
+   "authorization": [
+    "stars"
+   ],
+   "owner_privilege": false,
+   "conditions": "Замутить @u5005 на 1 день?\n\n75 ⭐. При отклонении голосования — возврат.",
+   "duration_options": [
+    {
+     "seconds": 86400,
+     "tier_id": "d1",
+     "price_text": "75 ⭐",
+     "label": "1 сут"
+    },
+    {
+     "seconds": 172800,
+     "tier_id": "d2",
+     "price_text": "90 ⭐",
+     "label": "2 сут"
+    }
+   ],
+   "buttons": [
+    {
+     "id": "confirm",
+     "label": "Оплатить 75 ⭐"
+    },
+    {
+     "id": "edit",
+     "label": "Изменить"
+    },
+    {
+     "id": "cancel",
+     "label": "Отмена"
+    }
+   ]
+  }
+ },
+ {
+  "tag": "buyer3",
+  "url": "http://127.0.0.1:8919/api/shop/confirm",
+  "status": 200,
+  "response_status": "purchased",
+  "refreshed": false,
+  "session_id": "bd1624c11f874e0182406912a1901277",
+  "message": "Ожидаю оплату. Счёт отправлен в чат.",
+  "preview": {}
+ },
+ {
+  "tag": "buyer4",
+  "url": "http://127.0.0.1:8919/api/shop/describe",
+  "status": 200,
+  "response_status": "preview",
+  "refreshed": false,
+  "session_id": "0648fa7739ed4b37bc96be7cb436e7a4",
+  "message": "Замутить @u5005 на 1 день?\n\n50 ⭐. При отклонении голосования — возврат.",
+  "preview": {
+   "fingerprint": "8a94fede35c3",
+   "tier_id": "d1",
+   "duration_seconds": 86400,
+   "price_xtr": 50,
+   "price_text": "50 ⭐",
+   "free": false,
+   "effective_price_xtr": 50,
+   "base_price_xtr": 50,
+   "free_reason": "",
+   "authorization": [
+    "stars"
+   ],
+   "owner_privilege": false,
+   "conditions": "Замутить @u5005 на 1 день?\n\n50 ⭐. При отклонении голосования — возврат.",
+   "duration_options": [
+    {
+     "seconds": 86400,
+     "tier_id": "d1",
+     "price_text": "50 ⭐",
+     "label": "1 сут"
+    },
+    {
+     "seconds": 172800,
+     "tier_id": "d2",
+     "price_text": "90 ⭐",
+     "label": "2 сут"
+    }
+   ],
+   "buttons": [
+    {
+     "id": "confirm",
+     "label": "Оплатить 50 ⭐"
+    },
+    {
+     "id": "edit",
+     "label": "Изменить"
+    },
+    {
+     "id": "cancel",
+     "label": "Отмена"
+    }
+   ]
+  }
+ },
+ {
+  "tag": "buyer4",
+  "url": "http://127.0.0.1:8919/api/shop/confirm",
+  "status": 200,
+  "response_status": "preview",
+  "refreshed": true,
+  "session_id": "0648fa7739ed4b37bc96be7cb436e7a4",
+  "message": "Цена изменилась. Обновите предпросмотр и подтвердите заново — звёзды не списаны.",
+  "preview": {
+   "fingerprint": "c2bbf0cfbc21",
+   "tier_id": "d1",
+   "duration_seconds": 86400,
+   "price_xtr": 75,
+   "price_text": "75 ⭐",
+   "free": false,
+   "effective_price_xtr": 75,
+   "base_price_xtr": 75,
+   "free_reason": "",
+   "authorization": [
+    "stars"
+   ],
+   "owner_privilege": false,
+   "conditions": "Замутить @u5005 на 1 день?\n\n75 ⭐. При отклонении голосования — возврат.",
+   "duration_options": [
+    {
+     "seconds": 86400,
+     "tier_id": "d1",
+     "price_text": "75 ⭐",
+     "label": "1 сут"
+    },
+    {
+     "seconds": 172800,
+     "tier_id": "d2",
+     "price_text": "90 ⭐",
+     "label": "2 сут"
+    }
+   ],
+   "buttons": [
+    {
+     "id": "confirm",
+     "label": "Оплатить 75 ⭐"
+    },
+    {
+     "id": "edit",
+     "label": "Изменить"
+    },
+    {
+     "id": "cancel",
+     "label": "Отмена"
+    }
+   ]
+  }
+ },
+ {
+  "tag": "buyer4",
+  "url": "http://127.0.0.1:8919/api/shop/confirm",
+  "status": 200,
+  "response_status": "purchased",
+  "refreshed": false,
+  "session_id": "0648fa7739ed4b37bc96be7cb436e7a4",
+  "message": "Ожидаю оплату. Счёт отправлен в чат.",
+  "preview": {}
+ },
+ {
+  "tag": "buyer5",
+  "url": "http://127.0.0.1:8919/api/shop/describe",
+  "status": 200,
+  "response_status": "preview",
+  "refreshed": false,
+  "session_id": "7bc384f0bdeb4a62b58f3fcc494f4428",
+  "message": "Замутить @u5005 на 1 день?\n\n50 ⭐. При отклонении голосования — возврат.",
+  "preview": {
+   "fingerprint": "4cfc3d6d015c",
+   "tier_id": "d1",
+   "duration_seconds": 86400,
+   "price_xtr": 50,
+   "price_text": "50 ⭐",
+   "free": false,
+   "effective_price_xtr": 50,
+   "base_price_xtr": 50,
+   "free_reason": "",
+   "authorization": [
+    "stars"
+   ],
+   "owner_privilege": false,
+   "conditions": "Замутить @u5005 на 1 день?\n\n50 ⭐. При отклонении голосования — возврат.",
+   "duration_options": [
+    {
+     "seconds": 86400,
+     "tier_id": "d1",
+     "price_text": "50 ⭐",
+     "label": "1 сут"
+    },
+    {
+     "seconds": 172800,
+     "tier_id": "d2",
+     "price_text": "90 ⭐",
+     "label": "2 сут"
+    }
+   ],
+   "buttons": [
+    {
+     "id": "confirm",
+     "label": "Оплатить 50 ⭐"
+    },
+    {
+     "id": "edit",
+     "label": "Изменить"
+    },
+    {
+     "id": "cancel",
+     "label": "Отмена"
+    }
+   ]
+  }
+ },
+ {
+  "tag": "buyer5",
+  "url": "http://127.0.0.1:8919/api/shop/confirm",
+  "status": 200,
+  "response_status": "preview",
+  "refreshed": true,
+  "session_id": "7bc384f0bdeb4a62b58f3fcc494f4428",
+  "message": "Цена изменилась. Обновите предпросмотр и подтвердите заново — звёзды не списаны.",
+  "preview": {
+   "fingerprint": "2110803eab38",
+   "tier_id": "d1",
+   "duration_seconds": 86400,
+   "price_xtr": 0,
+   "price_text": "Бесплатно",
+   "free": true,
+   "effective_price_xtr": 0,
+   "base_price_xtr": 0,
+   "free_reason": "",
+   "authorization": [
+    "zero_price"
+   ],
+   "owner_privilege": false,
+   "conditions": "Замутить @u5005 на 1 день?\n\nБесплатно. Решает голосование.",
+   "duration_options": [
+    {
+     "seconds": 86400,
+     "tier_id": "d1",
+     "price_text": "Бесплатно",
+     "label": "1 сут"
+    },
+    {
+     "seconds": 172800,
+     "tier_id": "d2",
+     "price_text": "90 ⭐",
+     "label": "2 сут"
+    }
+   ],
+   "buttons": [
+    {
+     "id": "confirm",
+     "label": "Запустить голосование"
+    },
+    {
+     "id": "edit",
+     "label": "Изменить"
+    },
+    {
+     "id": "cancel",
+     "label": "Отмена"
+    }
+   ]
+  }
+ },
+ {
+  "tag": "buyer5",
+  "url": "http://127.0.0.1:8919/api/shop/confirm",
+  "status": 200,
+  "response_status": "purchased",
+  "refreshed": false,
+  "session_id": "7bc384f0bdeb4a62b58f3fcc494f4428",
+  "message": "Бесплатный запуск подтверждён. Публикую голосование.",
+  "preview": {}
+ },
+ {
+  "tag": "buyerm",
+  "url": "http://127.0.0.1:8919/api/shop/describe",
+  "status": 200,
+  "response_status": "preview",
+  "refreshed": false,
+  "session_id": "b254b1c4ec9a475d9b05c890331abbe5",
+  "message": "Замутить @u5005 на 1 день?\n\n50 ⭐. При отклонении голосования — возврат.",
+  "preview": {
+   "fingerprint": "ed24da5c0637",
+   "tier_id": "d1",
+   "duration_seconds": 86400,
+   "price_xtr": 50,
+   "price_text": "50 ⭐",
+   "free": false,
+   "effective_price_xtr": 50,
+   "base_price_xtr": 50,
+   "free_reason": "",
+   "authorization": [
+    "stars"
+   ],
+   "owner_privilege": false,
+   "conditions": "Замутить @u5005 на 1 день?\n\n50 ⭐. При отклонении голосования — возврат.",
+   "duration_options": [
+    {
+     "seconds": 86400,
+     "tier_id": "d1",
+     "price_text": "50 ⭐",
+     "label": "1 сут"
+    },
+    {
+     "seconds": 172800,
+     "tier_id": "d2",
+     "price_text": "90 ⭐",
+     "label": "2 сут"
+    }
+   ],
+   "buttons": [
+    {
+     "id": "confirm",
+     "label": "Оплатить 50 ⭐"
+    },
+    {
+     "id": "edit",
+     "label": "Изменить"
+    },
+    {
+     "id": "cancel",
+     "label": "Отмена"
+    }
+   ]
+  }
+ },
+ {
+  "tag": "buyerm",
+  "url": "http://127.0.0.1:8919/api/shop/duration",
+  "status": 200,
+  "response_status": "preview",
+  "refreshed": false,
+  "session_id": "b254b1c4ec9a475d9b05c890331abbe5",
+  "message": "Замутить @u5005 на 2 дня?\n\n90 ⭐. При отклонении голосования — возврат.",
+  "preview": {
+   "fingerprint": "b691d8911010",
+   "tier_id": "d2",
+   "duration_seconds": 172800,
+   "price_xtr": 90,
+   "price_text": "90 ⭐",
+   "free": false,
+   "effective_price_xtr": 90,
+   "base_price_xtr": 90,
+   "free_reason": "",
+   "authorization": [
+    "stars"
+   ],
+   "owner_privilege": false,
+   "conditions": "Замутить @u5005 на 2 дня?\n\n90 ⭐. При отклонении голосования — возврат.",
+   "duration_options": [
+    {
+     "seconds": 86400,
+     "tier_id": "d1",
+     "price_text": "50 ⭐",
+     "label": "1 сут"
+    },
+    {
+     "seconds": 172800,
+     "tier_id": "d2",
+     "price_text": "90 ⭐",
+     "label": "2 сут"
+    }
+   ],
+   "buttons": [
+    {
+     "id": "confirm",
+     "label": "Оплатить 90 ⭐"
+    },
+    {
+     "id": "edit",
+     "label": "Изменить"
+    },
+    {
+     "id": "cancel",
+     "label": "Отмена"
+    }
+   ]
+  }
+ },
+ {
+  "tag": "buyerm",
+  "url": "http://127.0.0.1:8919/api/shop/confirm",
+  "status": 200,
+  "response_status": "purchased",
+  "refreshed": false,
+  "session_id": "b254b1c4ec9a475d9b05c890331abbe5",
+  "message": "Ожидаю оплату. Счёт отправлен в чат.",
+  "preview": {}
+ }
+]

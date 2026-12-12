@@ -18337,6 +18337,7 @@
                                 type="button" class="shop-tier"
                                 :class="{ 'is-active': shopTierIsSelected(shopCheckoutProduct, t) }"
                                 :aria-pressed="shopTierIsSelected(shopCheckoutProduct, t)"
+                                :disabled="shopIntakeBusy"
                                 :data-shop-tier="t.id"
                                 @click="shopSelectTier(shopCheckoutProduct, t)">
                           <span class="shop-tier__name">{{ t.name }}</span>

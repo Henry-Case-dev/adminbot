@@ -6844,6 +6844,19 @@
     return (preview && typeof preview === 'object') ? preview : null;
   }
 
+  // Partial test contexts may call a view-model method without the whole Vue
+  // method table; these readers keep the generation contract usable there.
+  function shopOfferNextEpoch(self) {
+    if (!self) return 0;
+    self.shopOfferEpoch = Number(self.shopOfferEpoch || 0) + 1;
+    return self.shopOfferEpoch;
+  }
+
+  function shopOfferEpochIsCurrent(self, epoch) {
+    if (!self) return false;
+    return Number(self.shopOfferEpoch || 0) === Number(epoch);
+  }
+
   function shopIntakeCurrentOptionOf(preview) {
     var options = (preview && Array.isArray(preview.duration_options))
       ? preview.duration_options : [];
@@ -6904,22 +6917,27 @@
       // this exact tariff; the price always comes from the preview.
       var match = null;
       for (var s = 0; s < snapshot.length; s++) {
-        if ((tierId
-             && String(snapshot[s].serverId == null
-                       ? '' : snapshot[s].serverId) === tierId)
-            || (!indefinite
-                && Number(snapshot[s].duration_seconds) === seconds)) {
+        var sIndef = snapshot[s].indefinite === true;
+        var sSeconds = Number(snapshot[s].duration_seconds);
+        var sameDuration = indefinite
+          ? sIndef
+          : (!sIndef && isFinite(sSeconds) && sSeconds === seconds);
+        if (!sameDuration) continue;
+        if (!tierId
+            || String(snapshot[s].serverId == null
+                      ? '' : snapshot[s].serverId) === tierId) {
           match = snapshot[s];
           break;
         }
       }
       var name = (match && match.name) ? match.name : (label || '');
-      var durationLabel = (match && match.durationLabel)
-        ? match.durationLabel
-        : shopTierDisplayDurationText({
-          duration_seconds: indefinite ? null : seconds,
-          indefinite: indefinite, name: name,
-        });
+      // F3: the duration is always the preview's current server term.  A
+      // same tier_id with a changed server duration must not keep the old
+      // catalog label ("1 день") when the server now says two days.
+      var durationLabel = shopTierDisplayDurationText({
+        duration_seconds: indefinite ? null : seconds,
+        indefinite: indefinite, name: name,
+      });
       views.push({
         id: tierId || ('intake-' + i),
         serverId: tierId || null,
@@ -6964,11 +6982,15 @@
       var tierId = preview.tier_id != null ? String(preview.tier_id) : '';
       var match = null;
       for (var i = 0; i < tiers.length; i++) {
-        if ((tierId
-             && String(tiers[i].serverId == null
-                       ? '' : tiers[i].serverId) === tierId)
-            || (!indefinite
-                && Number(tiers[i].duration_seconds) === seconds)) {
+        var tIndef = tiers[i].indefinite === true;
+        var tSeconds = Number(tiers[i].duration_seconds);
+        var sameDuration = indefinite
+          ? tIndef
+          : (!tIndef && isFinite(tSeconds) && tSeconds === seconds);
+        if (!sameDuration) continue;
+        if (!tierId
+            || String(tiers[i].serverId == null
+                      ? '' : tiers[i].serverId) === tierId) {
           match = tiers[i];
           break;
         }
@@ -6977,12 +6999,12 @@
       return {
         fromPreview: true,
         name: name,
-        durationLabel: (match && match.durationLabel)
-          ? match.durationLabel
-          : shopTierDisplayDurationText({
-            duration_seconds: indefinite ? null : seconds,
-            indefinite: indefinite, name: name,
-          }),
+        // F3: the shown duration is the current preview's, never a matched
+        // catalog row's old label.
+        durationLabel: shopTierDisplayDurationText({
+          duration_seconds: indefinite ? null : seconds,
+          indefinite: indefinite, name: name,
+        }),
         priceLabel: String(preview.price_text
           || (preview.free === true ? 'Бесплатно' : 'Цена не указана')),
       };
@@ -8950,6 +8972,10 @@
         shopAdminTab: 'products',
         shopCheckoutProduct: null,
         shopCheckoutTier: null,
+        // COMPOSITION-F1-r3: monotonic generation of the current offer. Every
+        // async describe/confirm/selection applies only to the generation it
+        // claimed; close/reset/chat/product/edit/selection invalidate it.
+        shopOfferEpoch: 0,
         shopCheckoutKind: 'user',
         shopBalance: null,
         shopBalanceLoading: false,
@@ -34747,9 +34773,12 @@
         var p = this.shopCheckoutProduct;
         if (!p) return 'После запуска';
         var preview = shopIntakePreviewOf(this, p);
+        // F4: when the current card exists, its authoritative free flag is
+        // the only source.  An old catalog-free snapshot must not make a now
+        // paid 75 preview say "После запуска".
+        var free = preview ? preview.free === true : this.shopIsFree(p);
         if (shopOwnerPrivilegeOf(this)
-            || this.shopCheckoutKind === 'admin' || this.shopIsFree(p)
-            || (preview && preview.free === true)) {
+            || this.shopCheckoutKind === 'admin' || free) {
           return 'После запуска';
         }
         return 'После оплаты';
@@ -34761,8 +34790,8 @@
             + 'Кнопка запускает штатное исполнение без перехода к оплате.';
         }
         var preview = shopIntakePreviewOf(this, p);
-        if (p && (this.shopCheckoutKind === 'admin' || this.shopIsFree(p)
-                  || (preview && preview.free === true))) {
+        var free = preview ? preview.free === true : this.shopIsFree(p);
+        if (p && (this.shopCheckoutKind === 'admin' || free)) {
           return 'Бесплатный запуск не требует оплаты Stars. ' +
             'Результат и статус появятся после ответа сервера.';
         }
@@ -34834,6 +34863,7 @@
           this.shopIntakeError = 'Опишите действие словами.';
           return;
         }
+        var epoch = shopOfferNextEpoch(this);
         var scopeChat = this.activeChatId;
         this.shopIntakeBusy = true;
         this.shopIntakeError = '';
@@ -34849,10 +34879,11 @@
             method: 'POST',
             body: JSON.stringify(body),
           });
-          if (String(this.activeChatId == null ? '' : this.activeChatId)
-              !== String(scopeChat == null ? '' : scopeChat)) {
-            // The chat changed while the request was in flight; its preview
-            // belongs to the old scope and must not surface here.
+          if (!shopOfferEpochIsCurrent(this, epoch)
+              || String(this.activeChatId == null ? '' : this.activeChatId)
+                 !== String(scopeChat == null ? '' : scopeChat)) {
+            // Closed/reset/chat/product/edit changed the generation while the
+            // request was in flight; this preview must not surface here.
             return;
           }
           this.shopIntake = resp || null;
@@ -34860,12 +34891,13 @@
             this.shopSetNotice('', 'info');
           }
         } catch (e) {
+          if (!shopOfferEpochIsCurrent(this, epoch)) return;
           this.shopIntakeError = (e && e.status === 404)
             ? 'Семантическое оформление ещё не подключено на сервере.'
             : ((e && e.detail) ? String(e.detail)
               : 'Не удалось проверить описание. Попробуйте ещё раз.');
         } finally {
-          this.shopIntakeBusy = false;
+          if (shopOfferEpochIsCurrent(this, epoch)) this.shopIntakeBusy = false;
         }
       },
       shopIntakeConfirmBody: function () {
@@ -34881,6 +34913,7 @@
       },
       shopConfirmIntake: async function () {
         if (!this.shopIntakeCanConfirm() || this.shopIntakeBusy) return;
+        var epoch = shopOfferNextEpoch(this);
         var scopeChat = this.activeChatId;
         this.shopIntakeBusy = true;
         this.shopIntakeError = '';
@@ -34890,8 +34923,9 @@
             method: 'POST',
             body: JSON.stringify(this.shopIntakeConfirmBody()),
           });
-          if (String(this.activeChatId == null ? '' : this.activeChatId)
-              !== String(scopeChat == null ? '' : scopeChat)) {
+          if (!shopOfferEpochIsCurrent(this, epoch)
+              || String(this.activeChatId == null ? '' : this.activeChatId)
+                 !== String(scopeChat == null ? '' : scopeChat)) {
             return;
           }
           this.shopIntake = resp || null;
@@ -34918,12 +34952,13 @@
             this.shopIntakeError = resp.message;
           }
         } catch (e) {
+          if (!shopOfferEpochIsCurrent(this, epoch)) return;
           this.shopIntakeError = (e && e.status === 404)
             ? 'Семантическое оформление ещё не подключено на сервере.'
             : ((e && e.detail) ? String(e.detail)
               : 'Не удалось подтвердить. Звёзды не списаны.');
         } finally {
-          this.shopIntakeBusy = false;
+          if (shopOfferEpochIsCurrent(this, epoch)) this.shopIntakeBusy = false;
           if (purchased) this.shopCloseCheckout();
         }
       },
@@ -34933,22 +34968,30 @@
           return;
         }
         if (this.shopIntakeBusy) return;
+        var epoch = shopOfferNextEpoch(this);
         this.shopIntakeBusy = true;
         try {
           var resp = await this.api('/api/shop/cancel', {
             method: 'POST',
             body: JSON.stringify({ session_id: this.shopIntake.session_id }),
           });
+          if (!shopOfferEpochIsCurrent(this, epoch)) return;
           if (resp && resp.message) this.shopSetNotice(resp.message, 'warn');
         } catch (e) {
+          if (!shopOfferEpochIsCurrent(this, epoch)) return;
           this.shopSetNotice('Не удалось отменить. Звёзды не списаны.', 'warn');
         } finally {
-          this.shopIntakeBusy = false;
+          if (shopOfferEpochIsCurrent(this, epoch)) this.shopIntakeBusy = false;
           this.shopCloseCheckout();
         }
       },
       shopOpenProduct: function (product) {
         if (!product) return;
+        // A new product is a new offer generation; a pending response from the
+        // previous product must never surface in this card.
+        shopOfferNextEpoch(this);
+        this.shopIntakeBusy = false;
+        this.shopCheckoutBusy = '';
         // Snapshot the product/tier for the open confirmation window: a
         // concurrent catalog reload must not silently swap the price under the
         // user. The eventual order snapshot from the server stays authoritative.
@@ -34976,6 +35019,9 @@
           this.shopSetNotice('Эта услуга пока недоступна для запуска.', 'warn');
           return;
         }
+        shopOfferNextEpoch(this);
+        this.shopIntakeBusy = false;
+        this.shopCheckoutBusy = '';
         this.shopCheckoutProduct = Object.assign({}, product, {
           tiers: Array.isArray(product.tiers)
             ? product.tiers.map(function (t) { return Object.assign({}, t); })
@@ -34994,11 +35040,24 @@
       // Scope change invalidates the whole open offer: a preview was priced
       // for the previous chat, so it must never be shown under the new chat.
       shopResetCheckoutOffer: function () {
+        shopOfferNextEpoch(this);
+        this.shopCheckoutBusy = '';
+        this.shopIntakeBusy = false;
         this.shopCheckoutProduct = null;
         this.shopCheckoutTier = null;
         this.shopAvatarPreview = '';
         this.shopIntake = null;
         this.shopIntakeError = '';
+      },
+      // One generation counter instead of "current chat id == captured id":
+      // A -> B -> A would otherwise let a late A response apply.  Every
+      // invalidation and every new async request claims a generation.
+      shopOfferNewGeneration: function () {
+        this.shopOfferEpoch = Number(this.shopOfferEpoch || 0) + 1;
+        return this.shopOfferEpoch;
+      },
+      shopOfferIsCurrent: function (epoch) {
+        return Number(this.shopOfferEpoch || 0) === Number(epoch);
       },
       shopCheckoutPriceLabel: function () {
         var p = this.shopCheckoutProduct;
@@ -38538,17 +38597,74 @@
       shopSelectTier: function (product, tier) {
         if (!product || !tier || tier.selectable === false) return;
         if (tier.fromPreview) {
-          // A confirmed card already carries one server-resolved duration;
-          // clicking another snapshot row must not pretend to change it. The
-          // user edits the request text to change the offer, which resets the
-          // preview and asks the server again.
-          return;
+          // The preview grid's rows are server-priced current offers.  A click
+          // is a formal duration/tier selection: it must reach the canonical
+          // intake and return a new preview/fingerprint, never a client-side
+          // price copy or a dead button.
+          return this.shopSelectOfferTier(product, tier);
         }
+        shopOfferNextEpoch(this);
         this.shopSelected[product.key] = tier.serverId != null
           ? tier.serverId : Number(tier.duration_seconds);
         if (this.shopCheckoutProduct
             && String(this.shopCheckoutProduct.key) === String(product.key)) {
           this.shopCheckoutTier = tier;
+        }
+      },
+      // COMPOSITION-F1-r3 F2: a real tier selection round-trip.  Only formal
+      // identifiers and the shown opaque fingerprint are sent; the server owns
+      // the enabled tier, duration, price and the new fingerprint.  The new
+      // card is never a consent/payment: /confirm is still required.
+      shopSelectOfferTier: async function (product, tier) {
+        if (!product || !tier || tier.selectable === false) return;
+        if (this.shopIntakeBusy || this.shopCheckoutBusy) return;
+        var preview = shopIntakePreviewOf(this, product);
+        var intake = this.shopIntake || {};
+        if (!preview || !preview.fingerprint || !intake.session_id) {
+          this.shopIntakeError = 'Обновите предложение и выберите тариф заново.';
+          return;
+        }
+        var epoch = shopOfferNextEpoch(this);
+        this.shopIntakeBusy = true;
+        this.shopIntakeError = '';
+        try {
+          var body = {
+            session_id: String(intake.session_id),
+            fingerprint: String(preview.fingerprint),
+            tier_id: tier.serverId != null ? String(tier.serverId) : null,
+            indefinite: tier.indefinite === true,
+            duration_seconds: tier.indefinite === true
+              ? null
+              : (tier.duration_seconds != null
+                 ? Number(tier.duration_seconds) : null),
+          };
+          var resp = await this.api('/api/shop/duration', {
+            method: 'POST',
+            body: JSON.stringify(body),
+          });
+          if (!shopOfferEpochIsCurrent(this, epoch)) return;
+          if (resp && (resp.status === 'preview'
+                       || resp.status === 'clarification')) {
+            this.shopIntake = resp;
+            // A stale-card refresh explains why the shown card changed; keep
+            // that honest message while the new fingerprint requires a new
+            // explicit confirmation.
+            this.shopIntakeError = resp.status === 'preview'
+              ? (resp.refreshed ? (resp.message || '') : '')
+              : (resp.message || '');
+            return;
+          }
+          this.shopIntakeError = (resp && resp.message)
+            ? resp.message
+            : 'Не удалось выбрать тариф. Обновите карточку.';
+        } catch (e) {
+          if (!shopOfferEpochIsCurrent(this, epoch)) return;
+          this.shopIntakeError = (e && e.status === 404)
+            ? 'Серверный выбор тарифа пока не подключён.'
+            : ((e && e.detail) ? String(e.detail)
+              : 'Не удалось выбрать тариф. Звёзды не списаны.');
+        } finally {
+          if (shopOfferEpochIsCurrent(this, epoch)) this.shopIntakeBusy = false;
         }
       },
       shopUpdateTarget: function (product, field, value) {
@@ -38557,8 +38673,12 @@
         next[field] = value;
         this.shopTargets[product.key] = next;
         if (this.shopUsesIntake(product)) {
+          // The edited request is a new offer generation; a describe already
+          // in flight for the old text must not restore the old card.
+          shopOfferNextEpoch(this);
           this.shopIntake = null;
           this.shopIntakeError = '';
+          this.shopIntakeBusy = false;
         }
       },
       shopStartCheckout: async function (product, kind) {

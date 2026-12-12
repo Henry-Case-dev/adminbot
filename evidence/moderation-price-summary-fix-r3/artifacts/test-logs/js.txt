@@ -1,0 +1,11 @@
+SHOP-DURATION-SELECTION-OK
+exit=0
+SHOP-CHECKOUT-OFFER-SUMMARY-OK
+exit=0
+SHOP-UI-OK
+exit=0
+SHOP-CHAT-CONFIG-WEB-OK
+exit=0
+METHODS-DUP-KEYS-OK blocks=10 keys=2229 duplicate-problems=0 behavioral=ok
+  WARN: мёртвый дубль (тела идентичны, известен в HEAD): `_prefersReducedMotion` ×2 @ 54188, 54207
+exit=0
