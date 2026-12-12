@@ -563,6 +563,10 @@ class BrowserSession:
             pages = self.telegram_pages()
             self.tab_count = len(pages)
             self.tab_conflict = self.tab_count > 1
+            # A closed working tab leaves the session bound to a dead page;
+            # rebind to the surviving owner tab without closing anything.
+            if pages and self._page not in pages:
+                self._page = pages[0]
         if (
             self.adapter is not None
             and self._page is not None
@@ -673,6 +677,10 @@ class BrowserSession:
         pages = self.telegram_pages()
         self.tab_count = len(pages)
         if len(pages) <= 1:
+            # Even with one tab, a previously bound page may have been closed
+            # externally; rebind to the live survivor (never close it).
+            if pages:
+                self._page = pages[0]
             self.tab_conflict = False
             return len(pages), 0
         canonical = [
@@ -681,6 +689,10 @@ class BrowserSession:
         ]
         if not canonical:
             self.tab_conflict = True
+            # Keep the session usable for diagnostics/status: bind the first
+            # live page but never close any owner tab.
+            if pages and self._page not in pages:
+                self._page = pages[0]
             return len(pages), 0
         keep = canonical[0]
         closed = 0

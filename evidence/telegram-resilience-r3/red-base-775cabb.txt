@@ -1,0 +1,14 @@
+# RED on base commit 775cabb (pre-correction)
+## probe_r21_save.py
+could not persist replay metadata
+RED R2.1 reservation write failure swallowed: True in_memory on_disk False
+## probe_r21_evict.py
+RED R2.1 old completed id evicted: True size 512
+## probe_r22_payload.py
+RED R2.2 different payload replayed old result: True result {'text': 'A'} calls 1
+## probe_r23_reply.py
+RED R2.3 unsent reply confirmed by independent same-text send: {'message_id': 5, 'date': None, 'media_kind': 'text', 'text': 'ok', 'sender_id': None, 'chat_id': -1} reply_calls []
+## probe_r4_fixed_port.py
+RED R4 fixed-port normal startup failed: RuntimeError the launched Chromium did not own the DevTools endpoint (no owned DevToolsActivePort yet)
+## probe_r24_effects.py
+RED R2.4 click effect performed without a durable reservation: [('click', 4, 0)] reservation_after None

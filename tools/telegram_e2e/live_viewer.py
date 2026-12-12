@@ -165,49 +165,177 @@ def _discard_devtools_active_port(profile: Path) -> None:
         pass
 
 
+def _proc_cmdline(pid: int) -> list[str]:
+    try:
+        raw = Path(f"/proc/{pid}/cmdline").read_bytes()
+    except OSError:
+        return []
+    return [
+        part.decode("utf-8", "replace")
+        for part in raw.split(b"\0") if part
+    ]
+
+
+def _process_tree_pids(pid: int) -> list[int]:
+    """Return ``pid`` and its live descendants (Linux ``/proc``)."""
+    seen: set[int] = set()
+    pending = [pid]
+    while pending:
+        current = pending.pop()
+        if current in seen:
+            continue
+        seen.add(current)
+        children = Path(f"/proc/{current}/task/{current}/children")
+        try:
+            raw = children.read_text(encoding="utf-8").split()
+        except OSError:
+            continue
+        pending.extend(int(value) for value in raw if value.isdigit())
+    return sorted(seen)
+
+
+def _listening_socket_inodes(port: int) -> set[str]:
+    """Inodes of LISTEN sockets on ``port`` in this network namespace."""
+    inodes: set[str] = set()
+    for table in ("/proc/net/tcp", "/proc/net/tcp6"):
+        try:
+            lines = Path(table).read_text(encoding="utf-8").splitlines()[1:]
+        except OSError:
+            continue
+        for line in lines:
+            parts = line.split()
+            if len(parts) < 10 or parts[3] != "0A":
+                continue
+            try:
+                local_port = int(parts[1].rsplit(":", 1)[1], 16)
+            except (IndexError, ValueError):
+                continue
+            if local_port == port:
+                inodes.add(parts[9])
+    return inodes
+
+
+def _socket_inodes_for_pids(pids: list[int]) -> set[str]:
+    inodes: set[str] = set()
+    for pid in pids:
+        try:
+            fds = os.listdir(f"/proc/{pid}/fd")
+        except OSError:
+            continue
+        for fd in fds:
+            try:
+                target = os.readlink(f"/proc/{pid}/fd/{fd}")
+            except OSError:
+                continue
+            if target.startswith("socket:[") and target.endswith("]"):
+                inodes.add(target[8:-1])
+    return inodes
+
+
+def _child_owns_listening_port(pid: int, port: int) -> bool:
+    """True only when the launched process tree owns the listening socket.
+
+    Fixed-port Chromium does not write ``DevToolsActivePort``, so this is the
+    ownership proof for the ordinary viewer path.  A foreign browser on the
+    same port is not a descendant and its socket inode is not in our tree.
+    """
+    if os.name != "posix" or not Path("/proc/net/tcp").exists():
+        return False
+    listening = _listening_socket_inodes(port)
+    if not listening:
+        return False
+    pids = _process_tree_pids(pid)
+    return bool(listening & _socket_inodes_for_pids(pids))
+
+
 def _wait_owned_cdp(
     process: subprocess.Popen[bytes],
     profile: Path,
     expected_port: int,
     timeout: float = 20.0,
 ) -> int:
-    """Wait for the *launched child* to publish its own loopback CDP endpoint.
+    """Wait until the *launched child* owns the loopback CDP endpoint.
 
-    Returns the actual port.  Raises before any ``/json/list`` or ``/json/new``
-    call when another browser already owns ``expected_port`` or the child did
-    not write its own ``DevToolsActivePort``.  A foreign CDP endpoint is never
-    inspected, driven or given a new tab.
+    Fixed-port Chromium does not create ``DevToolsActivePort`` (verified with
+    the isolated Chromium in this container), so ownership is proven from the
+    child process command line plus the listening socket inode in
+    ``/proc/<pid>``.  A dynamically chosen port additionally checks the
+    ``DevToolsActivePort`` websocket path.  ``/json/version`` is queried only
+    after ownership is proven; ``/json/list``/``/json/new`` are never called
+    on an unowned endpoint.
     """
     deadline = time.monotonic() + timeout
-    last: str = "no owned DevToolsActivePort yet"
+    last: str = "ownership not proven yet"
+    profile_arg = f"--user-data-dir={profile}"
+    if expected_port > 0:
+        port_arg = f"--remote-debugging-port={expected_port}"
+    else:
+        port_arg = "--remote-debugging-port=0"
     while time.monotonic() < deadline:
         if process.poll() is not None:
             raise RuntimeError(
-                "the launched Chromium exited before publishing its own "
-                "DevTools endpoint; a foreign browser on the port was not "
-                "touched"
+                "the launched Chromium exited before proving its own "
+                "DevTools endpoint; a foreign browser was not touched"
             )
-        info = _read_devtools_active_port(profile)
-        if info is not None:
+        pid = getattr(process, "pid", None)
+        if pid is not None:
+            cmdline = _proc_cmdline(pid)
+            if profile_arg not in cmdline or port_arg not in cmdline:
+                last = (
+                    "child command line does not match the requested "
+                    "profile/port"
+                )
+                time.sleep(0.2)
+                continue
+        if expected_port > 0:
+            port = expected_port
+            browser_path = ""
+            owns = bool(
+                pid is not None
+                and _child_owns_listening_port(pid, port)
+            )
+            if not owns:
+                # Fixed-port Chromium does not write DevToolsActivePort, but a
+                # marker from an earlier port-0 launch of this same profile is
+                # still authoritative when its port and browser websocket path
+                # match.  An arbitrary CDP listener cannot satisfy this.
+                info = _read_devtools_active_port(profile)
+                if (
+                    info is None
+                    or info[0] != port
+                    or not info[1]
+                ):
+                    last = "child does not own the listening DevTools socket"
+                    time.sleep(0.2)
+                    continue
+                browser_path = info[1]
+        else:
+            info = _read_devtools_active_port(profile)
+            if info is None:
+                last = "no DevToolsActivePort for the dynamic port"
+                time.sleep(0.2)
+                continue
             port, browser_path = info
-            if expected_port > 0 and port != expected_port:
-                last = "DevToolsActivePort names a different port"
-            else:
-                try:
-                    version = _http_json(
-                        f"http://127.0.0.1:{port}/json/version"
-                    )
-                except Exception as exc:  # noqa: BLE001
-                    last = f"owned endpoint not answering ({type(exc).__name__})"
-                else:
-                    ws = str(version.get("webSocketDebuggerUrl") or "")
-                    if not browser_path:
-                        last = "DevToolsActivePort has no browser websocket path"
-                    elif not ws.endswith(browser_path):
-                        last = "endpoint websocket is not the launched browser"
-                    else:
-                        return port
-        time.sleep(0.2)
+            if pid is None or not _child_owns_listening_port(pid, port):
+                last = "child does not own the dynamic DevTools socket"
+                time.sleep(0.2)
+                continue
+        try:
+            version = _http_json(f"http://127.0.0.1:{port}/json/version")
+        except Exception as exc:  # noqa: BLE001
+            last = f"owned endpoint not answering ({type(exc).__name__})"
+            time.sleep(0.2)
+            continue
+        ws = str(version.get("webSocketDebuggerUrl") or "")
+        if browser_path and not ws.endswith(browser_path):
+            last = "endpoint websocket is not the launched browser"
+            time.sleep(0.2)
+            continue
+        if expected_port > 0 and f":{port}/" not in ws:
+            last = "endpoint websocket names a different port"
+            time.sleep(0.2)
+            continue
+        return port
     raise RuntimeError(
         f"the launched Chromium did not own the DevTools endpoint ({last})"
     )
@@ -355,8 +483,8 @@ def _start_chromium(
         log.close()
 
 
-def _terminate(process: subprocess.Popen[bytes]) -> None:
-    if process.poll() is not None:
+def _terminate(process: subprocess.Popen[bytes] | None) -> None:
+    if process is None or process.poll() is not None:
         return
     try:
         process.terminate()
@@ -393,13 +521,15 @@ def serve(args: argparse.Namespace) -> int:
             "viewer_url": f"http://127.0.0.1:{viewer_port}/",
         }))
         return 2
-    _write_lock(os.getpid())
-    # Remove only the transient runtime marker so a previous container cannot
-    # make a foreign CDP endpoint look like this child.  Profile data stays.
-    _discard_devtools_active_port(profile)
-    process = _start_chromium(profile, cdp_port, viewer_port)
+    process: subprocess.Popen[bytes] | None = None
     server: _ViewerServer | None = None
     try:
+        _write_lock(os.getpid())
+        # Remove only the transient runtime marker so a previous container
+        # cannot make a foreign CDP endpoint look like this child.  Profile
+        # data stays.
+        _discard_devtools_active_port(profile)
+        process = _start_chromium(profile, cdp_port, viewer_port)
         cdp_port = _wait_owned_cdp(process, profile, cdp_port)
         target = _find_or_create_target(cdp_port)
         target_ws = str(target.get("webSocketDebuggerUrl") or "")
@@ -455,7 +585,6 @@ def serve(args: argparse.Namespace) -> int:
                 pass
         _terminate(process)
         _clear_state()
-
 
 def status(args: argparse.Namespace) -> int:
     state = _read_state() or {}

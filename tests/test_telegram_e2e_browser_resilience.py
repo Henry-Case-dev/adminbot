@@ -140,21 +140,42 @@ def test_viewer_launch_is_headless_loopback_and_profile_bound(tmp_path):
 # ---------------------------------------------------------------------------
 
 import asyncio
+import os
+import signal
+import socket
+import subprocess
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from types import SimpleNamespace
 
 from tools.telegram_e2e import live_viewer
-from tools.telegram_e2e.browser import BrowserSession, BrowserTarget, MODE_PERSISTENT
+from tools.telegram_e2e.browser import (
+    BrowserSession,
+    BrowserTarget,
+    MODE_PERSISTENT,
+)
 from tools.telegram_e2e.browser_gateway import (
     BrowserGatewayConfig,
     BrowserGatewayService,
     BrowserReplayStore,
+    BrowserReservationError,
     BrowserRuntime,
+    replay_store_for,
+    request_fingerprint,
+    request_signature,
 )
 from tools.telegram_e2e.errors import BrowserUiError, BrowserUnknownEffect
 from tools.telegram_e2e.gateway_client import GatewayClient
 from tools.telegram_e2e.protocol import (
+    CLICK,
+    CLEANUP,
     REPLY,
+    RETRACT,
+    SCENARIO,
     SEND,
+    VOTE,
     Request,
     Response,
     decode_request_line,
@@ -163,40 +184,87 @@ from tools.telegram_e2e.runner import MessageRecord
 from tools.telegram_e2e.telegram_web import detect_tab_conflict
 
 
+def _record(
+    message_id,
+    text,
+    *,
+    out=True,
+    reply_to=None,
+    media="text",
+    chat_id=env.TEST_CHAT_ID,
+    sender_id=None,
+):
+    return MessageRecord(
+        message_id=message_id,
+        date=None,
+        media_kind=media,
+        text=text,
+        sender_id=sender_id,
+        chat_id=chat_id,
+        raw={"out": out, "replyTo": reply_to},
+    )
+
+
+def _config(tmp_path, replay_path=None):
+    return BrowserGatewayConfig(
+        profile_dir=tmp_path / "profile",
+        uploads_dir=tmp_path / "uploads",
+        screenshots_dir=tmp_path / "screens",
+        lock_path=tmp_path / "runner.lock",
+        replay_path=replay_path or (tmp_path / "replay.json"),
+    )
+
+
 class _FakeSendRunner:
     def __init__(self, records=None):
         self.records = list(records or [])
-        self.sent: list[tuple] = []
+        self.sent = []
+        self.actions = []
 
     async def get_messages(self, limit: int = 50):
         return list(self.records)
 
-    def _next_record(self, text: str) -> MessageRecord:
+    async def get_message(self, message_id):
+        for record in self.records:
+            if record.message_id == message_id:
+                return record
+        raise BrowserUiError("message not visible")
+
+    def _next_record(self, text, reply_to=None):
         next_id = max([r.message_id or 0 for r in self.records] + [0]) + 1
-        record = MessageRecord(
-            message_id=next_id,
-            date=None,
-            media_kind="text",
-            text=text,
-            sender_id=None,
-            chat_id=env.TEST_CHAT_ID,
-            raw={"out": True},
-        )
+        record = _record(next_id, text, reply_to=reply_to)
         self.records.append(record)
         return record
 
     async def send_text(self, text, reply_to=None):
         self.sent.append(("text", text, reply_to))
-        return self._next_record(text)
+        return self._next_record(text, reply_to)
 
     async def reply_to(self, message_id, text=None, photo=None, caption=None):
         self.sent.append(("reply", message_id, text))
-        return self._next_record(text or "")
+        return self._next_record(text or "", message_id)
+
+    async def click_inline_button(self, message_id, index, button_text=None):
+        self.actions.append(("click", message_id, index, button_text))
+        raise BrowserUiError("post-click read failed")
+
+    async def vote_poll(self, message_id, options):
+        self.actions.append(("vote", message_id, list(options)))
+        raise BrowserUiError("post-vote read failed")
+
+    async def retract_vote(self, message_id):
+        self.actions.append(("retract", message_id))
+        raise BrowserUiError("post-retract read failed")
+
+    async def delete_own_messages(self, ids, full_wipe=False):
+        self.actions.append(("cleanup", list(ids), full_wipe))
+        raise BrowserUiError("post-cleanup read failed")
 
 
-def _runtime_stub(tmp_path, runner: _FakeSendRunner) -> BrowserRuntime:
+def _runtime_stub(tmp_path, runner, replay=None) -> BrowserRuntime:
     runtime = object.__new__(BrowserRuntime)
-    runtime.replay = BrowserReplayStore(tmp_path / "replay.json")
+    runtime.config = SimpleNamespace(uploads_dir=tmp_path / "uploads")
+    runtime.replay = replay or BrowserReplayStore(tmp_path / "replay.json")
     runtime._runner = runner
 
     async def ensure_ready(*, require_identity):
@@ -205,22 +273,40 @@ def _runtime_stub(tmp_path, runner: _FakeSendRunner) -> BrowserRuntime:
     async def require_bot_target(*args, **kwargs):
         return None
 
+    async def return_to_chat(*args, **kwargs):
+        return True
+
     runtime._ensure_ready = ensure_ready
     runtime._require_bot_target = require_bot_target
+    runtime._return_to_chat = return_to_chat
     runtime._record = lambda value: (
         value.as_dict() if isinstance(value, MessageRecord) else value
     )
+    runtime._records = lambda values: [
+        value.as_dict() if isinstance(value, MessageRecord) else value
+        for value in values
+    ]
     return runtime
 
 
-def test_send_text_branch_records_pending_and_does_not_touch_missing_runtime(
+def _fp(tmp_path, op, args):
+    return request_fingerprint(op, args, tmp_path / "uploads")
+
+
+def _sig(op, args):
+    return request_signature(op, args)
+
+
+# ---------------------------------------------------------------------------
+# R1 / R2.1 / R2.2 — real send branch, durable reservation, payload binding
+# ---------------------------------------------------------------------------
+
+
+def test_send_text_branch_reserves_before_effect_and_has_no_runtime_attr(
     tmp_path,
 ):
-    """R1: the real text send branch must not reference a nonexistent runtime."""
-
     runner = _FakeSendRunner()
     runtime = _runtime_stub(tmp_path, runner)
-
     result = asyncio.run(
         runtime._send(
             {"kind": "text", "text": "привет"},
@@ -228,22 +314,101 @@ def test_send_text_branch_records_pending_and_does_not_touch_missing_runtime(
             request_id="req-1",
         )
     )
-
     assert result["text"] == "привет"
     assert runner.sent == [("text", "привет", None)]
-    pending = runtime.replay.pending("req-1")
-    assert pending == {
-        "kind": "text",
-        "text": "привет",
-        "message_id": None,
-        "reply": False,
-        "baseline": 0,
-    }
+    record = runtime.replay.reservation("req-1")
+    assert record is not None and record["state"] == "reserved"
+    assert record["reservation"]["text"] == "привет"
+    assert record["reservation"]["baseline"] == 0
+
+
+def test_reservation_persistence_failure_has_zero_external_effect(tmp_path):
+    runner = _FakeSendRunner()
+    runtime = _runtime_stub(tmp_path, runner)
+    runtime.replay._save = lambda: False
+    with pytest.raises(BrowserReservationError):
+        asyncio.run(
+            runtime._send(
+                {"kind": "text", "text": "never"},
+                reply=False,
+                request_id="req-fail",
+            )
+        )
+    assert runner.sent == []
+    assert runtime.replay.reservation("req-fail") is None
+
+
+def test_completion_persistence_failure_keeps_prior_reservation(tmp_path):
+    path = tmp_path / "replay.json"
+    store = BrowserReplayStore(path)
+    fp = _fp(tmp_path, SEND, {"kind": "text", "text": "x"})
+    sig = _sig(SEND, {"kind": "text", "text": "x"})
+    store.reserve(
+        "r-1",
+        sig,
+        fp,
+        "send",
+        {"kind": "text", "text": "x", "baseline": 0, "message_id": None},
+    )
+    store._save = lambda: False
+    assert store.complete(
+        "r-1",
+        sig,
+        fp,
+        {"ok": True, "op": "send", "request_id": "r-1", "result": {"message_id": 3}},
+    ) is False
+    reloaded = BrowserReplayStore(path)
+    assert reloaded.reservation("r-1") is not None
+    assert reloaded.completed("r-1") is None
+
+
+def test_idempotency_is_not_evicted_at_old_count_boundaries(tmp_path):
+    store = BrowserReplayStore(None)
+    for index in range(700):
+        store.requests[f"id-{index}"] = {
+            "state": "completed",
+            "fingerprint": f"fp-{index}",
+            "op": "send",
+            "reservation": None,
+            "response": {"result": {"message_id": index + 1}},
+        }
+    for index in range(200):
+        store.requests[f"pending-{index}"] = {
+            "state": "reserved",
+            "fingerprint": f"fp-{index}",
+            "op": "send",
+            "reservation": {"kind": "text", "text": "x"},
+            "response": None,
+        }
+    assert store.completed("id-0") is not None
+    assert store.reservation("pending-0") is not None
+    assert len(store.requests) == 900
+
+
+def test_payload_fingerprint_binds_text_reply_target_and_media(tmp_path):
+    uploads = tmp_path / "uploads"
+    uploads.mkdir()
+    first = uploads / "a.bin"
+    second = uploads / "b.bin"
+    first.write_bytes(b"one")
+    second.write_bytes(b"two")
+    base = {"kind": "text", "text": "hi"}
+    assert _fp(tmp_path, SEND, base) == _fp(tmp_path, SEND, dict(base))
+    assert _sig(SEND, base) == _sig(
+        SEND, {"kind": "text", "text": "hi", "reply_to": None}
+    )
+    assert _fp(tmp_path, SEND, base) != _fp(
+        tmp_path, SEND, {"kind": "text", "text": "hi!"}
+    )
+    assert _fp(tmp_path, SEND, base) != _fp(
+        tmp_path, SEND, {"kind": "text", "text": "hi", "reply_to": 9}
+    )
+    photo_a = {"kind": "photo", "path": str(first)}
+    photo_b = {"kind": "photo", "path": str(second)}
+    assert _fp(tmp_path, SEND, photo_a) != _fp(tmp_path, SEND, photo_b)
 
 
 def test_concurrent_same_request_id_executes_once(tmp_path):
-    """R2: the second check inside the serialization lock prevents a duplicate."""
-
     class CountingRuntime:
         def __init__(self, path):
             self.replay = BrowserReplayStore(path)
@@ -251,7 +416,7 @@ def test_concurrent_same_request_id_executes_once(tmp_path):
             self.started = asyncio.Event()
             self.release = asyncio.Event()
 
-        async def execute(self, op, args, *, request_id=None):
+        async def execute(self, op, args, *, request_id=None, signature=None, fingerprint=None):
             self.calls += 1
             self.started.set()
             await self.release.wait()
@@ -262,14 +427,7 @@ def test_concurrent_same_request_id_executes_once(tmp_path):
 
     async def scenario():
         runtime = CountingRuntime(tmp_path / "replay.json")
-        config = BrowserGatewayConfig(
-            profile_dir=tmp_path / "profile",
-            uploads_dir=tmp_path / "uploads",
-            screenshots_dir=tmp_path / "screens",
-            lock_path=tmp_path / "runner.lock",
-            replay_path=tmp_path / "replay.json",
-        )
-        service = BrowserGatewayService(config, runtime)
+        service = BrowserGatewayService(_config(tmp_path), runtime)
         request = Request(
             op=SEND,
             args={"kind": "text", "text": "once"},
@@ -289,15 +447,13 @@ def test_concurrent_same_request_id_executes_once(tmp_path):
     assert responses[0].result == responses[1].result
 
 
-def test_completed_response_survives_runner_restart(tmp_path):
-    """R2: the replay cache is durable, not memory-only."""
-
+def test_completed_response_and_store_survive_runner_restart(tmp_path):
     class ImmediateRuntime:
         def __init__(self, path):
-            self.replay = BrowserReplayStore(path)
+            self.replay = replay_store_for(path)
             self.calls = 0
 
-        async def execute(self, op, args, *, request_id=None):
+        async def execute(self, op, args, *, request_id=None, signature=None, fingerprint=None):
             self.calls += 1
             return {"op": op, "request_id": request_id, "text": args.get("text")}
 
@@ -305,13 +461,7 @@ def test_completed_response_survives_runner_restart(tmp_path):
             return {}
 
     path = tmp_path / "replay.json"
-    config = BrowserGatewayConfig(
-        profile_dir=tmp_path / "profile",
-        uploads_dir=tmp_path / "uploads",
-        screenshots_dir=tmp_path / "screens",
-        lock_path=tmp_path / "runner.lock",
-        replay_path=path,
-    )
+    config = _config(tmp_path, path)
     request = Request(
         op=SEND,
         args={"kind": "text", "text": "durable"},
@@ -327,56 +477,188 @@ def test_completed_response_survives_runner_restart(tmp_path):
 
     async def second_run():
         runtime = ImmediateRuntime(path)
-        response = await BrowserGatewayService(config, runtime).dispatch_async(
-            request
-        )
+        response = await BrowserGatewayService(config, runtime).dispatch_async(request)
         return runtime, response
 
     runtime, second = asyncio.run(second_run())
     assert runtime.calls == 0
     assert second.result == first.result
+    assert replay_store_for(path) is runtime.replay
 
 
-def test_pending_uncertain_send_reconciles_or_refuses_to_resend(tmp_path):
-    """R2: an unknown effect is reconciled; it is never blindly resent."""
+def test_same_id_different_payload_is_rejected_before_effect(tmp_path):
+    class CountingRuntime:
+        def __init__(self):
+            self.replay = replay_store_for(tmp_path / "replay.json")
+            self.calls = 0
 
-    found_runner = _FakeSendRunner(
-        [MessageRecord(1, None, "text", "hi", None, env.TEST_CHAT_ID,
-                       raw={"out": True})]
+        async def execute(self, op, args, *, request_id=None, signature=None, fingerprint=None):
+            self.calls += 1
+            return {"op": op, "text": args.get("text")}
+
+        def prune_artifacts(self, hours):
+            return {}
+
+    runtime = CountingRuntime()
+    service = BrowserGatewayService(_config(tmp_path), runtime)
+    first = asyncio.run(
+        service.dispatch_async(
+            Request(
+                op=SEND,
+                args={"kind": "text", "text": "first"},
+                request_id="same-id",
+            )
+        )
     )
-    found_runtime = _runtime_stub(tmp_path, found_runner)
-    found_runtime.replay.set_pending(
-        "pending-found", {"kind": "text", "text": "hi", "baseline": 0}
+    second = asyncio.run(
+        service.dispatch_async(
+            Request(
+                op=SEND,
+                args={"kind": "text", "text": "second"},
+                request_id="same-id",
+            )
+        )
+    )
+    assert first.ok
+    assert second.ok is False
+    assert second.error["details"]["reason"] == "request_id_mismatch"
+    assert runtime.calls == 1
+
+
+def test_pending_payload_mismatch_is_rejected_without_resend(tmp_path):
+    runner = _FakeSendRunner()
+    runtime = _runtime_stub(tmp_path, runner)
+    fp = _fp(tmp_path, SEND, {"kind": "text", "text": "original"})
+    runtime.replay.reserve(
+        "pending-mismatch",
+        _sig(SEND, {"kind": "text", "text": "original"}),
+        fp,
+        "send",
+        {"kind": "text", "text": "original", "message_id": None,
+         "reply": False, "baseline": 0},
+    )
+    with pytest.raises(Exception) as info:
+        asyncio.run(
+            runtime._send(
+                {"kind": "text", "text": "different"},
+                reply=False,
+                request_id="pending-mismatch",
+            )
+        )
+    assert "different payload" in str(info.value)
+    assert runner.sent == []
+
+
+# ---------------------------------------------------------------------------
+# R2.3 — safe send reconciliation (no false confirmation)
+# ---------------------------------------------------------------------------
+
+
+def test_pending_text_send_reconciles_only_one_unclaimed_match(tmp_path):
+    runner = _FakeSendRunner([_record(1, "hi")])
+    runtime = _runtime_stub(tmp_path, runner)
+    fp = _fp(tmp_path, SEND, {"kind": "text", "text": "hi"})
+    runtime.replay.reserve(
+        "p-ok",
+        _sig(SEND, {"kind": "text", "text": "hi"}),
+        fp,
+        "send",
+        {"kind": "text", "text": "hi", "message_id": None,
+         "reply": False, "baseline": 0},
     )
     result = asyncio.run(
-        found_runtime._send(
-            {"kind": "text", "text": "hi"},
-            reply=False,
-            request_id="pending-found",
+        runtime._send(
+            {"kind": "text", "text": "hi"}, reply=False, request_id="p-ok"
         )
     )
     assert result["message_id"] == 1
-    assert found_runner.sent == []
+    assert runner.sent == []
 
-    missing_runner = _FakeSendRunner()
-    missing_runtime = _runtime_stub(tmp_path / "missing", missing_runner)
-    missing_runtime.replay.set_pending(
-        "pending-missing", {"kind": "text", "text": "hi", "baseline": 0}
+
+def test_pending_reply_is_not_confirmed_by_independent_same_text_send(
+    tmp_path,
+):
+    runner = _FakeSendRunner([_record(5, "ok", reply_to=None)])
+    runtime = _runtime_stub(tmp_path, runner)
+    fp = _fp(tmp_path, REPLY, {"kind": "text", "text": "ok", "message_id": 10})
+    runtime.replay.reserve(
+        "p-reply",
+        _sig(REPLY, {"kind": "text", "text": "ok", "message_id": 10}),
+        fp,
+        "reply",
+        {"kind": "text", "text": "ok", "message_id": 10,
+         "reply": True, "baseline": 0},
     )
     with pytest.raises(BrowserUnknownEffect):
         asyncio.run(
-            missing_runtime._send(
-                {"kind": "text", "text": "hi"},
-                reply=False,
-                request_id="pending-missing",
+            runtime._send(
+                {"kind": "text", "text": "ok", "message_id": 10},
+                reply=True,
+                request_id="p-reply",
             )
         )
-    assert missing_runner.sent == []
+    assert runner.sent == []
+
+
+def test_pending_reply_accepts_proven_reply_target(tmp_path):
+    runner = _FakeSendRunner([_record(7, "ok", reply_to=10)])
+    runtime = _runtime_stub(tmp_path, runner)
+    fp = _fp(tmp_path, REPLY, {"kind": "text", "text": "ok", "message_id": 10})
+    runtime.replay.reserve(
+        "p-reply-ok",
+        _sig(REPLY, {"kind": "text", "text": "ok", "message_id": 10}),
+        fp,
+        "reply",
+        {"kind": "text", "text": "ok", "message_id": 10,
+         "reply": True, "baseline": 0},
+    )
+    result = asyncio.run(
+        runtime._send(
+            {"kind": "text", "text": "ok", "message_id": 10},
+            reply=True,
+            request_id="p-reply-ok",
+        )
+    )
+    assert result["message_id"] == 7
+    assert runner.sent == []
+
+
+def test_claimed_competing_send_makes_reconciliation_unknown(tmp_path):
+    runner = _FakeSendRunner([_record(6, "same")])
+    runtime = _runtime_stub(tmp_path, runner)
+    # Another completed request already owns message 6.
+    other_fp = _fp(tmp_path, SEND, {"kind": "text", "text": "same"})
+    runtime.replay.requests["other"] = {
+        "state": "completed",
+        "fingerprint": other_fp,
+        "op": "send",
+        "reservation": None,
+        "response": {
+            "ok": True, "op": "send", "request_id": "other",
+            "result": {"message_id": 6},
+        },
+    }
+    fp = _fp(tmp_path, SEND, {"kind": "text", "text": "same"})
+    runtime.replay.reserve(
+        "pending",
+        _sig(SEND, {"kind": "text", "text": "same"}),
+        fp,
+        "send",
+        {"kind": "text", "text": "same", "message_id": None,
+         "reply": False, "baseline": 0},
+    )
+    with pytest.raises(BrowserUnknownEffect):
+        asyncio.run(
+            runtime._send(
+                {"kind": "text", "text": "same"},
+                reply=False,
+                request_id="pending",
+            )
+        )
+    assert runner.sent == []
 
 
 def test_two_independent_requests_with_identical_text_both_send(tmp_path):
-    """R2: only the same logical request id is treated as a retry."""
-
     runner = _FakeSendRunner()
     runtime = _runtime_stub(tmp_path, runner)
     asyncio.run(
@@ -390,55 +672,134 @@ def test_two_independent_requests_with_identical_text_both_send(tmp_path):
     assert [entry[1] for entry in runner.sent] == ["same", "same"]
 
 
-def test_unknown_effect_failure_is_not_cached_as_completed(tmp_path):
-    """R2: a send with an unobserved effect keeps its pending marker."""
+# ---------------------------------------------------------------------------
+# R2.4 — click/vote/scenario/cleanup reservation at every effect boundary
+# ---------------------------------------------------------------------------
 
-    class UnknownRuntime:
-        def __init__(self, path):
-            self.replay = BrowserReplayStore(path)
-            self.calls = 0
 
-        async def execute(self, op, args, *, request_id=None):
-            self.calls += 1
-            self.replay.set_pending(
-                request_id, {"kind": "text", "text": "x", "baseline": 0}
+def test_click_reservation_prevents_retry_after_partial_effect(tmp_path):
+    runner = _FakeSendRunner([_record(4, "btn", sender_id=env.TEST_BOT_ID)])
+    runtime = _runtime_stub(tmp_path, runner)
+    fp = _fp(tmp_path, CLICK, {"message_id": 4, "button_index": 0})
+    with pytest.raises(BrowserUiError):
+        asyncio.run(
+            runtime._click(
+                {"message_id": 4, "button_index": 0},
+                request_id="click-1",
+                fingerprint=fp,
             )
-            exc = BrowserUiError("composer read failed")
-            exc.unknown_effect = True
-            raise exc
+        )
+    assert runner.actions == [("click", 4, 0, None)]
+    assert runtime.replay.reservation("click-1") is not None
 
-        def prune_artifacts(self, hours):
-            return {}
+    second = _runtime_stub(tmp_path, runner)
+    with pytest.raises(BrowserUnknownEffect):
+        asyncio.run(
+            second.execute(
+                CLICK, {"message_id": 4, "button_index": 0},
+                request_id="click-1", fingerprint=fp,
+            )
+        )
+    assert runner.actions == [("click", 4, 0, None)]
 
-    path = tmp_path / "replay.json"
-    config = BrowserGatewayConfig(
-        profile_dir=tmp_path / "profile",
-        uploads_dir=tmp_path / "uploads",
-        screenshots_dir=tmp_path / "screens",
-        lock_path=tmp_path / "runner.lock",
-        replay_path=path,
-    )
-    runtime = UnknownRuntime(path)
-    request = Request(
-        op=SEND,
-        args={"kind": "text", "text": "x"},
-        request_id="unknown-request",
-    )
-    response = asyncio.run(
-        BrowserGatewayService(config, runtime).dispatch_async(request)
-    )
 
-    assert response.ok is False
-    assert response.error["details"]["reason"] == "unknown_effect"
-    assert runtime.replay.pending("unknown-request") is not None
-    assert runtime.replay.completed("unknown-request") is None
+def test_scenario_nested_effect_is_not_rerun_after_restart(tmp_path):
+    runner = _FakeSendRunner()
+    runtime = _runtime_stub(tmp_path, runner)
+    calls = []
+
+    async def fake_scenario(runner_arg, spec):
+        calls.append("started")
+        raise BrowserUiError("nested click failed")
+
+    import tools.telegram_e2e.browser_gateway as gateway
+
+    original_allowed = gateway.assert_scenario_allowed
+    original_run = gateway.run_scenario_spec
+    gateway.assert_scenario_allowed = lambda spec: None
+    gateway.run_scenario_spec = fake_scenario
+    try:
+        fp = _fp(tmp_path, SCENARIO, {"spec": {"steps": [{"action": "click"}]}})
+        with pytest.raises(BrowserUiError):
+            asyncio.run(
+                runtime._scenario(
+                    {"spec": {"steps": [{"action": "click"}]}},
+                    request_id="scenario-1",
+                    fingerprint=fp,
+                )
+            )
+        assert calls == ["started"]
+        assert runtime.replay.reservation("scenario-1") is not None
+
+        second = _runtime_stub(tmp_path, runner)
+        with pytest.raises(BrowserUnknownEffect):
+            asyncio.run(
+                second.execute(
+                    SCENARIO, {"spec": {"steps": [{"action": "click"}]}},
+                    request_id="scenario-1", fingerprint=fp,
+                )
+            )
+    finally:
+        gateway.assert_scenario_allowed = original_allowed
+        gateway.run_scenario_spec = original_run
+    assert calls == ["started"]
+
+
+@pytest.mark.parametrize(
+    "op,args",
+    [
+        (VOTE, {"message_id": 4, "options": [0]}),
+        (RETRACT, {"message_id": 4}),
+        (CLEANUP, {"ids": [1], "full_wipe": False}),
+    ],
+)
+def test_mutating_entrypoints_refuse_a_reserved_retry(tmp_path, op, args):
+    store = BrowserReplayStore(tmp_path / "replay.json")
+    fp = _fp(tmp_path, op, args)
+    store.reserve(
+        "reserved-op", request_signature(op, args), fp, op, {"kind": op}
+    )
+    runtime = _runtime_stub(tmp_path, _FakeSendRunner(), replay=store)
+    with pytest.raises(BrowserUnknownEffect):
+        asyncio.run(
+            runtime.execute(op, args, request_id="reserved-op", fingerprint=fp)
+        )
+
+
+def test_vote_and_cleanup_reserve_before_effect(tmp_path):
+    runner = _FakeSendRunner([_record(4, "poll", sender_id=env.TEST_BOT_ID)])
+    runtime = _runtime_stub(tmp_path, runner)
+    vote_fp = _fp(tmp_path, VOTE, {"message_id": 4, "options": [0]})
+    with pytest.raises(BrowserUiError):
+        asyncio.run(
+            runtime._vote(
+                {"message_id": 4, "options": [0]},
+                request_id="vote-1", fingerprint=vote_fp,
+            )
+        )
+    assert runtime.replay.reservation("vote-1") is not None
+
+    cleanup_fp = _fp(tmp_path, CLEANUP, {"ids": [1], "full_wipe": False})
+    second = _runtime_stub(tmp_path, runner)
+    with pytest.raises(BrowserUiError):
+        asyncio.run(
+            second._cleanup(
+                {"ids": [1], "full_wipe": False},
+                request_id="cleanup-1", fingerprint=cleanup_fp,
+            )
+        )
+    assert second.replay.reservation("cleanup-1") is not None
+    assert runner.actions[-1] == ("cleanup", [1], False)
+
+
+# ---------------------------------------------------------------------------
+# R3 — live tabs / conflict
+# ---------------------------------------------------------------------------
 
 
 def test_gateway_client_reuses_caller_request_id_and_generates_otherwise():
-    """R2: the caller gets a stable logical request id/retry contract."""
-
     client = GatewayClient(mode="local", tcp_host="127.0.0.1", tcp_port=1)
-    captured: list[str] = []
+    captured = []
 
     def fake_roundtrip(envelope, timeout):
         request = decode_request_line(envelope)
@@ -452,20 +813,15 @@ def test_gateway_client_reuses_caller_request_id_and_generates_otherwise():
     client.request("send", {"kind": "text", "text": "hi"}, request_id="stable")
     client.request("send", {"kind": "text", "text": "hi"})
     client.request("send", {"kind": "text", "text": "hi"})
-
     assert captured[0] == captured[1] == "stable"
     assert captured[2] != captured[3]
-    assert all(captured)
 
 
 def test_page_reports_parallel_login_conflict_without_false_auth_loss():
-    """R3: Telegram's own [Inactive]/Many-logins text is a tab conflict."""
-
     assert detect_tab_conflict("Many logins. So conflict.")
     assert detect_tab_conflict("Telegram [Inactive]")
     assert detect_tab_conflict(["keep only one tab open during login"])
     assert not detect_tab_conflict("Тестовая", "composer is visible")
-    # A visible composer wins over a stale notice in the probe.
     runtime = object.__new__(BrowserRuntime)
     runtime._lifecycle = browser_auth.PAGE_LOADING
     runtime._tab_count = 1
@@ -478,20 +834,21 @@ def test_page_reports_parallel_login_conflict_without_false_auth_loss():
 
 
 def test_session_refreshes_live_tab_count_and_dedups_owned_profile():
-    """R3: tab state is recomputed on probe, not frozen at session creation."""
-
     class FakePage:
         def __init__(self, url, pages, closes):
             self.url = url
             self._pages = pages
             self._closes = closes
 
+        def on(self, *args, **kwargs):
+            return None
+
         async def close(self):
             self._closes.append(self)
             if self in self._pages:
                 self._pages.remove(self)
 
-    attach_pages: list = []
+    attach_pages = []
     attach = object.__new__(BrowserSession)
     attach.target = BrowserTarget(mode="attach")
     attach.adapter = None
@@ -500,40 +857,28 @@ def test_session_refreshes_live_tab_count_and_dedups_owned_profile():
     attach.tab_conflict = False
     attach._context = SimpleNamespace(pages=attach_pages)
     attach_pages.append(
-        FakePage(
-            f"https://web.telegram.org/a/#{env.TEST_CHAT_ID}",
-            attach_pages,
-            [],
-        )
+        FakePage(f"https://web.telegram.org/a/#{env.TEST_CHAT_ID}",
+                 attach_pages, [])
     )
     asyncio.run(attach.refresh_telegram_tabs())
     assert (attach.tab_count, attach.tab_conflict) == (1, False)
-
     attach_pages.append(
-        FakePage(
-            f"https://web.telegram.org/a/#{env.TEST_CHAT_ID}",
-            attach_pages,
-            [],
-        )
+        FakePage(f"https://web.telegram.org/a/#{env.TEST_CHAT_ID}",
+                 attach_pages, [])
     )
     asyncio.run(attach.refresh_telegram_tabs())
     assert (attach.tab_count, attach.tab_conflict) == (2, True)
-
     attach_pages.pop()
     asyncio.run(attach.refresh_telegram_tabs())
     assert (attach.tab_count, attach.tab_conflict) == (1, False)
 
-    closes: list = []
-    owned_pages: list = []
+    closes = []
+    owned_pages = []
     canonical = FakePage(
-        f"https://web.telegram.org/a/#{env.TEST_CHAT_ID}",
-        owned_pages,
-        closes,
+        f"https://web.telegram.org/a/#{env.TEST_CHAT_ID}", owned_pages, closes
     )
     duplicate = FakePage(
-        f"https://web.telegram.org/a/#{env.TEST_CHAT_ID}",
-        owned_pages,
-        closes,
+        f"https://web.telegram.org/a/#{env.TEST_CHAT_ID}", owned_pages, closes
     )
     owned_pages.extend([canonical, duplicate])
     owned = object.__new__(BrowserSession)
@@ -549,117 +894,114 @@ def test_session_refreshes_live_tab_count_and_dedups_owned_profile():
     assert owned._page is canonical
 
 
-def test_live_viewer_refuses_foreign_cdp_before_creating_tabs(tmp_path):
-    """R4: only a DevTools endpoint written by the launched child is used."""
+# ---------------------------------------------------------------------------
+# R4 — fixed-port ownership without DevToolsActivePort; foreign CDP rejected
+# ---------------------------------------------------------------------------
 
-    class AliveProcess:
-        def poll(self):
-            return None
 
-    profile = tmp_path / "profile"
-    profile.mkdir()
-
-    def forbidden(*args, **kwargs):
-        raise AssertionError("a foreign CDP endpoint must not be inspected")
-
-    original_http = live_viewer._http_json
-    live_viewer._http_json = forbidden
-    try:
-        with pytest.raises(RuntimeError):
-            live_viewer._wait_owned_cdp(
-                AliveProcess(), profile, expected_port=9222, timeout=0.15
-            )
-    finally:
-        live_viewer._http_json = original_http
-
-    (profile / "DevToolsActivePort").write_text(
-        "9222\n/devtools/browser/owned\n", encoding="utf-8"
-    )
-    assert live_viewer._read_devtools_active_port(profile) == (
-        9222,
-        "/devtools/browser/owned",
-    )
-
+class _ForeignHandler(BaseHTTPRequestHandler):
     seen: list[str] = []
 
-    def owned_http(url, **kwargs):
-        seen.append(url)
-        return {
-            "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/browser/owned"
-        }
+    def do_GET(self):  # noqa: N802
+        type(self).seen.append(self.path)
+        body = b'{"webSocketDebuggerUrl":"ws://127.0.0.1:1/devtools/browser/x"}'
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
-    live_viewer._http_json = owned_http
+    def log_message(self, *args):
+        return
+
+
+def test_foreign_cdp_is_rejected_before_any_http_or_tab_access(tmp_path):
+    _ForeignHandler.seen = []
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _ForeignHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    port = server.server_address[1]
+    dummy = subprocess.Popen(["sleep", "10"])
+    try:
+        def forbidden(*args, **kwargs):
+            raise AssertionError("foreign CDP must not be inspected")
+
+        original = live_viewer._http_json
+        live_viewer._http_json = forbidden
+        try:
+            with pytest.raises(RuntimeError):
+                live_viewer._wait_owned_cdp(
+                    dummy, tmp_path / "profile", expected_port=port, timeout=0.3
+                )
+        finally:
+            live_viewer._http_json = original
+        assert _ForeignHandler.seen == []
+    finally:
+        dummy.terminate()
+        try:
+            dummy.wait(timeout=5)
+        except Exception:
+            dummy.kill()
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+@pytest.mark.skipif(
+    os.name != "posix" or not Path("/usr/bin/chromium").exists(),
+    reason="requires the isolated Linux Chromium",
+)
+def test_real_chromium_fixed_port_ownership_without_active_port_file(tmp_path):
+    profile = tmp_path / "profile"
+    profile.mkdir()
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    port = listener.getsockname()[1]
+    listener.close()
+    log_path = tmp_path / "chromium.log"
+    log = open(log_path, "wb")
+    process = subprocess.Popen(
+        [
+            "/usr/bin/chromium",
+            "--headless=new",
+            "--no-sandbox",
+            "--disable-dev-shm-usage",
+            "--no-first-run",
+            "--no-default-browser-check",
+            f"--user-data-dir={profile}",
+            "--remote-debugging-address=127.0.0.1",
+            f"--remote-debugging-port={port}",
+            "about:blank",
+        ],
+        stdout=log,
+        stderr=log,
+        start_new_session=True,
+    )
     try:
         assert live_viewer._wait_owned_cdp(
-            AliveProcess(), profile, expected_port=9222, timeout=0.5
-        ) == 9222
+            process, profile, expected_port=port, timeout=20
+        ) == port
+        # Fixed-port Chromium does not create this file; ownership came from
+        # the child process/open socket instead.
+        assert not (profile / "DevToolsActivePort").exists()
     finally:
-        live_viewer._http_json = original_http
-    assert any("/json/version" in url for url in seen)
-
-    live_viewer._http_json = lambda url, **kwargs: {
-        "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/browser/foreign"
-    }
-    try:
-        with pytest.raises(RuntimeError):
-            live_viewer._wait_owned_cdp(
-                AliveProcess(), profile, expected_port=9222, timeout=0.3
-            )
-    finally:
-        live_viewer._http_json = original_http
-
-
-def test_pending_send_failure_is_not_cached_as_completed(tmp_path):
-    """R2: a retry after a pending send must still reconcile, not replay an error."""
-
-    class PendingErrorRuntime:
-        def __init__(self, path):
-            self.replay = BrowserReplayStore(path)
-            self.calls = 0
-
-        async def execute(self, op, args, *, request_id=None):
-            self.calls += 1
-            raise BrowserUiError("transport died before the send call")
-
-        def prune_artifacts(self, hours):
-            return {}
-
-    path = tmp_path / "replay.json"
-    config = BrowserGatewayConfig(
-        profile_dir=tmp_path / "profile",
-        uploads_dir=tmp_path / "uploads",
-        screenshots_dir=tmp_path / "screens",
-        lock_path=tmp_path / "runner.lock",
-        replay_path=path,
-    )
-    runtime = PendingErrorRuntime(path)
-    runtime.replay.set_pending(
-        "pending-error", {"kind": "text", "text": "x", "baseline": 0}
-    )
-    request = Request(
-        op=SEND,
-        args={"kind": "text", "text": "x"},
-        request_id="pending-error",
-    )
-
-    async def scenario():
-        service = BrowserGatewayService(config, runtime)
-        first = await service.dispatch_async(request)
-        second = await service.dispatch_async(request)
-        return first, second
-
-    first, second = asyncio.run(scenario())
-    assert first.ok is False and second.ok is False
-    assert runtime.calls == 2
-    assert runtime.replay.completed("pending-error") is None
-    assert runtime.replay.pending("pending-error") is not None
+        log.close()
+        try:
+            os.killpg(os.getpgid(process.pid), signal.SIGTERM)
+        except OSError:
+            process.terminate()
+        try:
+            process.wait(timeout=10)
+        except Exception:
+            try:
+                os.killpg(os.getpgid(process.pid), signal.SIGKILL)
+            except Exception:
+                pass
 
 
-def test_viewer_refuses_a_live_profile_owner_and_keeps_stale_recovery(tmp_path):
-    """R4: never start over a live Chromium or remove its runtime files."""
-
-    import os
-
+def test_viewer_refuses_a_live_profile_owner_and_keeps_stale_recovery(
+    tmp_path,
+):
     profile = tmp_path / "profile"
     profile.mkdir()
     lock = profile / "SingletonLock"
@@ -667,9 +1009,333 @@ def test_viewer_refuses_a_live_profile_owner_and_keeps_stale_recovery(tmp_path):
     assert live_viewer._singleton_owner_alive(profile) is True
     live_viewer._clear_stale_profile_lock(profile)
     assert os.path.islink(lock)
-
     lock.unlink()
     os.symlink("myhost-99999999", lock)
     assert live_viewer._singleton_owner_alive(profile) is False
     live_viewer._clear_stale_profile_lock(profile)
     assert not os.path.lexists(lock)
+
+
+def test_service_unknown_effect_keeps_reservation_without_false_ack(tmp_path):
+    class UnknownRuntime:
+        def __init__(self, path):
+            self.replay = replay_store_for(path)
+            self.calls = 0
+
+        async def execute(self, op, args, *, request_id=None, signature=None, fingerprint=None):
+            self.calls += 1
+            self.replay.reserve(
+                request_id, signature, fingerprint, op, {"kind": op}
+            )
+            exc = BrowserUiError("post-click read failed")
+            exc.unknown_effect = True
+            raise exc
+
+        def prune_artifacts(self, hours):
+            return {}
+
+    path = tmp_path / "replay.json"
+    config = _config(tmp_path, path)
+    args = {"message_id": 4, "button_index": 0}
+    request = Request(op=CLICK, args=args, request_id="click-unknown")
+    runtime = UnknownRuntime(path)
+    first = asyncio.run(
+        BrowserGatewayService(config, runtime).dispatch_async(request)
+    )
+    assert first.ok is False
+    assert first.error["details"]["reason"] == "unknown_effect"
+    assert runtime.replay.reservation("click-unknown") is not None
+    assert runtime.replay.completed("click-unknown") is None
+
+    second_runtime = UnknownRuntime(path)
+    second = asyncio.run(
+        BrowserGatewayService(config, second_runtime).dispatch_async(request)
+    )
+    assert second.ok is False
+    assert second.error["details"]["reason"] == "unknown_effect"
+    assert second_runtime.calls == 0
+
+
+def test_pending_pre_effect_error_is_not_cached_completed(tmp_path):
+    class PendingErrorRuntime:
+        def __init__(self, path):
+            self.replay = replay_store_for(path)
+            self.calls = 0
+
+        async def execute(self, op, args, *, request_id=None, signature=None, fingerprint=None):
+            self.calls += 1
+            raise BrowserUiError("transport died before the send call")
+
+        def prune_artifacts(self, hours):
+            return {}
+
+    path = tmp_path / "replay.json"
+    config = _config(tmp_path, path)
+    args = {"kind": "text", "text": "x"}
+    request = Request(op=SEND, args=args, request_id="pending-error")
+    fp = _fp(tmp_path, SEND, args)
+    runtime = PendingErrorRuntime(path)
+    runtime.replay.reserve(
+        "pending-error",
+        _sig(SEND, {"kind": "text", "text": "x"}),
+        fp,
+        "send",
+        {"kind": "text", "text": "x", "message_id": None,
+         "reply": False, "baseline": 0},
+    )
+    first = asyncio.run(
+        BrowserGatewayService(config, runtime).dispatch_async(request)
+    )
+    second = asyncio.run(
+        BrowserGatewayService(config, runtime).dispatch_async(request)
+    )
+    assert first.ok is False and second.ok is False
+    assert runtime.calls == 2
+    assert runtime.replay.completed("pending-error") is None
+    assert runtime.replay.reservation("pending-error") is not None
+
+
+def test_completed_photo_replays_after_upload_was_consumed(tmp_path):
+    class PhotoRuntime:
+        def __init__(self, path):
+            self.replay = replay_store_for(path)
+            self.calls = 0
+
+        async def execute(self, op, args, *, request_id=None, signature=None,
+                          fingerprint=None):
+            self.calls += 1
+            Path(args["path"]).unlink()  # _send drops the consumed upload
+            return {"message_id": 9, "media_kind": "photo"}
+
+        def prune_artifacts(self, hours):
+            return {}
+
+    uploads = tmp_path / "uploads"
+    uploads.mkdir()
+    photo = uploads / "shot.png"
+    photo.write_bytes(b"image-bytes")
+    path = tmp_path / "replay.json"
+    config = _config(tmp_path, path)
+    request = Request(
+        op=SEND,
+        args={"kind": "photo", "path": str(photo)},
+        request_id="photo-1",
+    )
+
+    async def first_run():
+        runtime = PhotoRuntime(path)
+        response = await BrowserGatewayService(config, runtime).dispatch_async(
+            request
+        )
+        return runtime, response
+
+    first_runtime, first = asyncio.run(first_run())
+    assert first.ok and first_runtime.calls == 1
+    assert not photo.exists()
+
+    async def second_run():
+        runtime = PhotoRuntime(path)
+        response = await BrowserGatewayService(config, runtime).dispatch_async(
+            request
+        )
+        return runtime, response
+
+    runtime, second = asyncio.run(second_run())
+    assert runtime.calls == 0
+    assert second.result == first.result
+
+
+def test_completed_photo_rejects_changed_content_at_same_path(tmp_path):
+    class PhotoRuntime:
+        def __init__(self, path):
+            self.replay = replay_store_for(path)
+            self.calls = 0
+
+        async def execute(self, op, args, *, request_id=None, signature=None,
+                          fingerprint=None):
+            self.calls += 1
+            return {"message_id": 9, "media_kind": "photo"}
+
+        def prune_artifacts(self, hours):
+            return {}
+
+    uploads = tmp_path / "uploads"
+    uploads.mkdir()
+    photo = uploads / "shot.png"
+    photo.write_bytes(b"first-bytes")
+    path = tmp_path / "replay.json"
+    config = _config(tmp_path, path)
+    request = Request(
+        op=SEND,
+        args={"kind": "photo", "path": str(photo)},
+        request_id="photo-2",
+    )
+    runtime = PhotoRuntime(path)
+    first = asyncio.run(
+        BrowserGatewayService(config, runtime).dispatch_async(request)
+    )
+    assert first.ok
+    photo.write_bytes(b"different-bytes")
+
+    second_runtime = PhotoRuntime(path)
+    second = asyncio.run(
+        BrowserGatewayService(config, second_runtime).dispatch_async(request)
+    )
+    assert second.ok is False
+    assert second.error["details"]["reason"] == "request_id_mismatch"
+    assert second_runtime.calls == 0
+
+
+def test_dynamic_port_ownership_uses_active_port_and_socket(
+    tmp_path, monkeypatch
+):
+    profile = tmp_path / "profile"
+    profile.mkdir()
+    (profile / "DevToolsActivePort").write_text(
+        "45678\n/devtools/browser/owned\n", encoding="utf-8"
+    )
+    process = SimpleNamespace(pid=1234, poll=lambda: None)
+    monkeypatch.setattr(
+        live_viewer,
+        "_proc_cmdline",
+        lambda pid: [
+            f"--user-data-dir={profile}",
+            "--remote-debugging-port=0",
+        ],
+    )
+    monkeypatch.setattr(
+        live_viewer, "_child_owns_listening_port", lambda pid, port: True
+    )
+    monkeypatch.setattr(
+        live_viewer,
+        "_http_json",
+        lambda url, **kwargs: {
+            "webSocketDebuggerUrl": (
+                "ws://127.0.0.1:45678/devtools/browser/owned"
+            )
+        },
+    )
+    assert live_viewer._wait_owned_cdp(
+        process, profile, expected_port=0, timeout=1
+    ) == 45678
+
+
+def test_two_services_sharing_a_ledger_do_not_execute_twice(tmp_path):
+    class Shared:
+        def __init__(self):
+            self.calls = 0
+            self.started = asyncio.Event()
+            self.release = asyncio.Event()
+
+    class Runtime:
+        def __init__(self, store, shared):
+            self.replay = store
+            self.shared = shared
+
+        async def execute(self, op, args, *, request_id=None, signature=None,
+                          fingerprint=None):
+            self.shared.calls += 1
+            self.shared.started.set()
+            await self.shared.release.wait()
+            return {"op": op, "request_id": request_id}
+
+        def prune_artifacts(self, hours):
+            return {}
+
+    async def scenario():
+        path = tmp_path / "replay.json"
+        store = replay_store_for(path)
+        shared = Shared()
+        config = _config(tmp_path, path)
+        first_service = BrowserGatewayService(
+            config, Runtime(store, shared)
+        )
+        second_service = BrowserGatewayService(
+            config, Runtime(store, shared)
+        )
+        request = Request(
+            op=SEND,
+            args={"kind": "text", "text": "shared-ledger"},
+            request_id="shared-ledger-id",
+        )
+        first = asyncio.create_task(first_service.dispatch_async(request))
+        await shared.started.wait()
+        second = asyncio.create_task(second_service.dispatch_async(request))
+        await asyncio.sleep(0)
+        shared.release.set()
+        return shared, await asyncio.gather(first, second)
+
+    shared, responses = asyncio.run(scenario())
+    assert shared.calls == 1
+    assert all(response.ok for response in responses)
+    assert responses[0].result == responses[1].result
+
+
+def test_refresh_rebinds_page_and_adapter_after_working_tab_closed(tmp_path):
+    class FakePage:
+        def __init__(self, url, pages, closes):
+            self.url = url
+            self._pages = pages
+            self._closes = closes
+            self.closed = False
+
+        def on(self, *args, **kwargs):
+            return None
+
+        async def close(self):
+            self.closed = True
+            self._closes.append(self)
+            if self in self._pages:
+                self._pages.remove(self)
+
+    for mode in ("attach", MODE_PERSISTENT):
+        pages = []
+        closes = []
+        working = FakePage(
+            f"https://web.telegram.org/a/#{env.TEST_CHAT_ID}", pages, closes
+        )
+        survivor = FakePage(
+            f"https://web.telegram.org/a/#{env.TEST_CHAT_ID}", pages, closes
+        )
+        pages.extend([working, survivor])
+        session = object.__new__(BrowserSession)
+        session.target = BrowserTarget(mode=mode)
+        session._page = working
+        session.adapter = SimpleNamespace(_page=working)
+        session._build_adapter = lambda page: SimpleNamespace(_page=page)
+        session._context = SimpleNamespace(pages=pages)
+        session.tab_count = 2
+        session.tab_conflict = False
+
+        # The working tab is closed externally (not by reconcile).
+        pages.remove(working)
+        working.closed = True
+        asyncio.run(session.refresh_telegram_tabs())
+
+        assert session._page is survivor, mode
+        assert session.adapter._page is survivor, mode
+        assert survivor not in closes, mode
+        assert working not in closes, mode
+        assert session.tab_count == 1 and session.tab_conflict is False, mode
+
+
+def test_viewer_startup_failure_cleans_its_own_lock_and_state(
+    tmp_path, monkeypatch
+):
+    lock = tmp_path / "viewer.lock"
+    state = tmp_path / "viewer.json"
+    profile = tmp_path / "profile"
+    monkeypatch.setattr(live_viewer, "VIEWER_LOCK", lock)
+    monkeypatch.setattr(live_viewer, "VIEWER_STATE", state)
+    monkeypatch.setattr(
+        live_viewer, "resolve_browser_profile_dir", lambda _: profile
+    )
+
+    def boom(*args, **kwargs):
+        raise FileNotFoundError("chromium executable missing")
+
+    monkeypatch.setattr(live_viewer, "_start_chromium", boom)
+    args = SimpleNamespace(viewer_port=0, cdp_port=0, profile=str(profile))
+    assert live_viewer.serve(args) == 1
+    assert not lock.exists()
+    assert not state.exists()

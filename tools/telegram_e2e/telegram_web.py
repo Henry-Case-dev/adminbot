@@ -320,7 +320,23 @@ MESSAGE_EXTRACTION_JS = """
       ? Number(holder.getAttribute('data-peer-id')) : NaN;
     const senderId = Number.isSafeInteger(senderNumber) && senderNumber > 0
       ? senderNumber : null;
-    return {id, own, text, media, buttons, senderId};
+    // Reply correlation: the quoted target is a bubble inside this message's
+    // reply container.  When the DOM does not expose it, replyTo stays null;
+    // an unproven reply retry must report unknown rather than guess.
+    const replyNode = node.querySelector(
+      '[class*="reply"] [data-mid], [class*="reply"] [data-message-id], '
+      + '.reply-to [data-mid], .reply-to [data-message-id]'
+    );
+    let replyTo = null;
+    if (replyNode) {
+      const replyRaw = replyNode.getAttribute('data-mid')
+        || replyNode.getAttribute('data-message-id') || '';
+      const replyNumber = Number(replyRaw);
+      if (Number.isSafeInteger(replyNumber) && replyNumber > 0) {
+        replyTo = replyNumber;
+      }
+    }
+    return {id, own, text, media, buttons, senderId, replyTo};
   }).filter(Boolean);
 }
 """
@@ -651,6 +667,7 @@ def parse_dom_messages(raw: Iterable[Any]) -> list[dict[str, Any]]:
             or sender_id <= 0
         ):
             sender_id = None
+        reply_to = normalize_message_mid(item.get("replyTo"))
         result.append({
             "id": message_id,
             "own": bool(item.get("own")),
@@ -658,6 +675,7 @@ def parse_dom_messages(raw: Iterable[Any]) -> list[dict[str, Any]]:
             "media": media,
             "buttons": buttons,
             "senderId": sender_id,
+            "replyTo": reply_to,
         })
     return result
 

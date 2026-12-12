@@ -1,0 +1,41 @@
+# Independent executor probes replayed against corrected working tree
+# (read-only use; its artifact was not modified)
+
+## R2 driver
+=== scenario_storage_failure
+=== scenario_completed_eviction
+=== scenario_pending_eviction
+EXC BrowserUnknownEffect the previous send outcome is unknown or ambiguous; the message was not resent. Verify the chat and retry with a new request id only after confirming the message is absent
+=== scenario_payload_mismatch
+EXC ProtocolError request_id was reused with a different payload
+=== scenario_reply_target_reconcile
+EXC BrowserUnknownEffect the previous send outcome is unknown or ambiguous; the message was not resent. Verify the chat and retry with a new request id only after confirming the message is absent
+=== scenario_concurrency
+=== scenario_crash_restart
+PASS R2.1-storage-failure-before-effect {"raised": "BrowserReservationError: could not durably reserve this operation; no external effect was performed", "returned": null, "external_send_effects": 0, "replay_file_exists": false, "warning": ["could not persist the durable replay l
+PASS R2.1-completed-eviction {"first_513_ok": true, "completed_evicted": false, "retry_ok": true, "retry_result": {"message_id": 1, "date": null, "media_kind": "text", "text": "completed-0", "sender_id": null, "chat_id": -1005778012842}, "external_sends_completed_0_bef
+PASS R2.2-completed-different-text {"first_ok": true, "second_ok": false, "second_error": {"code": "bad_request", "message": "request_id was reused with a different payload", "retryable": false, "details": {"reason": "request_id_mismatch", "effect_performed": false}}, "secon
+PASS R2.2-completed-different-reply-target {"first_ok": true, "second_ok": false, "second_error": {"code": "bad_request", "message": "request_id was reused with a different payload", "retryable": false, "details": {"reason": "request_id_mismatch", "effect_performed": false}}, "repli
+PASS R2.2-completed-different-media {"first_ok": true, "second_ok": false, "second_error": {"code": "bad_request", "message": "request_id was reused with a different payload", "retryable": false, "details": {"reason": "request_id_mismatch", "effect_performed": false}}, "media
+PASS R2.4-concurrency {"same_id_ok": [true, true], "same_id_effects": 1, "distinct_id_ok": [true, true], "distinct_id_effects": 2}
+PASS R2.4-crash-restart-text {"crash_process": {"returncode": 7, "stderr_tail": [], "payload": null}, "effects_after_crash": 1, "pending_ids_after_crash": ["crash-text"], "completed_ids_after_crash": [], "recover_process": {"returncode": 0, "stderr_tail": [], "payload"
+PASS R2.4-crash-restart-click {"crash_process": {"returncode": 7, "stderr_tail": [], "payload": null}, "effects_after_crash": 1, "pending_ids_after_crash": ["crash-click"], "completed_ids_after_crash": [], "recover_process": {"returncode": 0, "stderr_tail": [], "payload
+PASS R2.4-crash-restart-vote {"crash_process": {"returncode": 7, "stderr_tail": [], "payload": null}, "effects_after_crash": 1, "pending_ids_after_crash": ["crash-vote"], "completed_ids_after_crash": [], "recover_process": {"returncode": 0, "stderr_tail": [], "payload"
+PASS R2.4-crash-restart-scenario {"crash_process": {"returncode": 7, "stderr_tail": [], "payload": null}, "effects_after_crash": 1, "pending_ids_after_crash": ["crash-scenario"], "completed_ids_after_crash": [], "recover_process": {"returncode": 0, "stderr_tail": [], "payl
+
+## R3
+dedup_two_canonical_tabs {"canonical_url": "https://web.telegram.org/a/#-1005778012842", "second_url_closed": true, "result": [1, 1], "reported_tab_count": 1, "reported_conflict": false}
+active_tab_closed_survivor_exists {"reported_tab_count": 1, "reported_conflict": false, "bound_page_is_survivor": true, "bound_page_closed": false, "adapter_page_is_survivor": true, "adapter_page_closed": false, "adapter_snapshot_after_rebind": {"ok": true, "tab_conflict": false, "has_composer": true, "url": "https://web.telegram.org/a/", "chat_title": "Тестовая"}, "surviving_page_snapshot": {"ok": true, "tab_conflict": false, "ha
+attach_live_inventory {"one": [1, false], "two": [2, true], "after_close": [1, false], "extra_still_open": false}
+conflict_marker_protocol {"many_logins_tab_conflict": true, "many_logins_has_composer": false, "inactive_tab_conflict": true}
+
+## R4
+RED  R4-normal-fixed-port-devtools-marker
+PASS R4-control-auto-port-devtools-marker
+PASS R4-foreign-port-never-gets-tab-commands
+PASS R4-owned-version-check-is-allowed
+PASS R4-normal-viewer-startup-without-marker
+PASS R4-profile-in-use-keeps-live-runtime-files
+PASS R4-profile-in-use-real-owner
+PASS R4-launch-failure-state-cleanup
+PASS R4-startup-failure-cleans-own-child
