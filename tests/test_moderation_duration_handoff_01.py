@@ -204,21 +204,22 @@ async def test_explicit_new_duration_supersedes_the_earlier_term(tmp_path):
     """A new structured user term replaces the prior 172800 s term."""
     stack = _setup(tmp_path)
     try:
+        # The completed F1 control: 86400 first, then an explicit 172800.
         first = _message(stack.bot, message_id=911)
         assert await panel_handler.execute_service_request(
-            _p2_plan(172800), first) is True
+            _p2_plan(86400), first) is True
         panel_session = panel_handler._sessions.get(CHAT, BUYER)
         assert panel_session.stage == "intake_preview"
-        assert _preview(stack, panel_session)["duration_seconds"] == 172800
+        assert _preview(stack, panel_session)["duration_seconds"] == 86400
 
-        second = _message(stack.bot, "Нет, на час", message_id=912)
+        second = _message(stack.bot, "Нет, на двое суток", message_id=912)
         assert await panel_handler.execute_service_request(
-            _p2_plan(3600, relation="continue"), second) is True
+            _p2_plan(172800, relation="continue"), second) is True
         panel_session = panel_handler._sessions.get(CHAT, BUYER)
         assert panel_session.stage == "intake_preview", panel_session.stage
         preview = _preview(stack, panel_session)
-        assert preview["duration_seconds"] == 3600
-        assert preview["duration_seconds"] != 172800
+        assert preview["duration_seconds"] == 172800
+        assert preview["duration_seconds"] != 86400
         assert preview["intent"]["target_user_id"] == 6003
         assert stack.orders.store.list_by_user(BUYER) == []
         assert stack.bot.invoices == []
