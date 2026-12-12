@@ -1,0 +1,23 @@
+# Independent executor R2 probes replayed against candidate bfd7eb6b
+# R3/R4 code paths are unchanged from 17a2d61c; prior actual controls remain in evidence/telegram-resilience-r4.
+
+=== scenario_storage_failure
+=== scenario_completed_eviction
+=== scenario_pending_eviction
+EXC BrowserUnknownEffect the previous send outcome is unknown or ambiguous; the message was not resent. Verify the chat and retry with a new request id only after confirming the message is absent
+=== scenario_payload_mismatch
+EXC ProtocolError request_id was reused with a different payload
+=== scenario_reply_target_reconcile
+EXC BrowserUnknownEffect the previous send outcome is unknown or ambiguous; the message was not resent. Verify the chat and retry with a new request id only after confirming the message is absent
+=== scenario_concurrency
+=== scenario_crash_restart
+PASS R2.1-storage-failure-before-effect
+PASS R2.1-completed-eviction
+PASS R2.2-completed-different-text
+PASS R2.2-completed-different-reply-target
+PASS R2.2-completed-different-media
+PASS R2.4-concurrency
+PASS R2.4-crash-restart-text
+PASS R2.4-crash-restart-click
+PASS R2.4-crash-restart-vote
+PASS R2.4-crash-restart-scenario
