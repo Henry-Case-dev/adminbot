@@ -93,6 +93,11 @@ REASON_BEHAVIOR_UNBOUNDED = "behavior_unbounded"
 REASON_STARTS_AFTER_EXPIRY = "starts_after_expiry"
 REASON_SCHEDULE_INCONSISTENT = "schedule_inconsistent"
 REASON_PROVIDER_ERROR = "provider_error"
+#: The frozen schedule cannot fit the accepted ``max_runs`` inside the user's
+#: explicit deadline at the actual materialization instant. The effect fails
+#: honestly (the existing settlement refunds) instead of extending the user's
+#: deadline or delivering fewer runs as if the promise held.
+SCHEDULE_STALE = "task_schedule_unreachable"
 
 #: Closed set of parameters a plan may ask the user for. The model returns one
 #: of these ids; it never returns a free-form instruction to execute.
@@ -740,6 +745,46 @@ def _schedule_volume_problem(trigger: Mapping, limits: Mapping, *,
                 f"если пользователь явно ограничил срок — поставь "
                 f"max_runs={slots}.")
     return ""
+
+
+def materialized_schedule_problem(trigger: Mapping, limits: Mapping,
+                                  starts_at: int | None, *, now: int) -> str:
+    """Whether the accepted run count still fits at materialization time.
+
+    Provenance is **structural**, never inferred from the numeric coincidence
+    of ``trigger.until`` with the last preview slot (r6 did exactly that, so a
+    user deadline that happened to equal that slot was silently extended).
+    The planner contract emits ``trigger.until`` only for a deadline the user
+    explicitly supplied (``PLAN_SCOPE_GUIDANCE``: a count-only "N раз" plan
+    uses ``limits.max_runs`` and omits ``until``). Therefore:
+
+    * ``until`` present -> an explicit user bound. It is never extended or
+      moved. If the actual materialization instant leaves fewer than
+      ``max_runs`` grid slots inside it, return :data:`SCHEDULE_STALE` so the
+      effect fails honestly instead of delivering fewer runs. This also covers
+      ``starts_at is None``: the runtime anchors that grid at the directive's
+      own creation time, which is exactly the ``now`` measured here.
+    * ``until`` absent -> the horizon is the requested count itself. The
+      runtime anchors the grid at the durable directive creation (or the
+      explicit ``starts_at``) and runs exactly ``max_runs``; no deadline can
+      truncate it, so there is nothing to check.
+
+    Returns ``""`` when the frozen schedule is still valid.
+    """
+    kind = str(trigger.get("kind") or "")
+    max_runs = _positive_int((limits or {}).get("max_runs"))
+    until = _to_epoch(trigger.get("until"))
+    if kind not in (managed_directives.TRIGGER_INTERVAL,
+                    managed_directives.TRIGGER_CALENDAR):
+        return ""
+    if max_runs is None or until is None:
+        return ""
+    reachable = count_scheduled_runs(
+        trigger, starts_at=starts_at, now=int(now), until=until,
+        max_runs=max_runs)
+    if reachable >= int(max_runs):
+        return ""
+    return SCHEDULE_STALE
 
 
 # ── deterministic validation with repair feedback ─────────────────────────

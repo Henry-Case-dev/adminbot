@@ -1,0 +1,35 @@
+{
+  "ok": true,
+  "observed": {
+    "explicit_until_equals_preview_last_slot": {
+      "preview_reachable": 3,
+      "decision_after_delay": "task_schedule_unreachable"
+    },
+    "count_only_interval_without_starts_at": {
+      "decision_after_delay": "",
+      "runtime_deliveries": 3
+    },
+    "calendar_explicit_until_short": {
+      "decision": "task_schedule_unreachable"
+    },
+    "calendar_explicit_until_fits": {
+      "decision": ""
+    }
+  },
+  "expected": {
+    "explicit_until_equals_preview_last_slot": {
+      "preview_reachable": 3,
+      "decision_after_delay": "task_schedule_unreachable"
+    },
+    "count_only_interval_without_starts_at": {
+      "decision_after_delay": "",
+      "runtime_deliveries": 3
+    },
+    "calendar_explicit_until_short": {
+      "decision": "task_schedule_unreachable"
+    },
+    "calendar_explicit_until_fits": {
+      "decision": ""
+    }
+  }
+}

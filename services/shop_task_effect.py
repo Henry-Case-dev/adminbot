@@ -42,7 +42,9 @@ from services.shop_execution import (
 from services.shop_orders import Order, OrderStatus
 from services.shop_task_plan import (
     PlanClarificationRequired,
+    SCHEDULE_STALE,
     count_scheduled_runs,
+    materialized_schedule_problem,
 )
 
 logger = logging.getLogger(__name__)
@@ -58,12 +60,6 @@ PARAMETERS_REQUIRED = "task_parameters_required"
 PAYMENT_REQUIRED = "payment_required"
 DIRECTIVE_FAILED = "directive_failed"
 SESSION_TERMINAL = "task_directive_terminal"
-#: The frozen plan's schedule no longer fits the accepted run count because a
-#: confirmation/payment/materialization delay consumed a slot and the deadline
-#: is an explicit user bound. The effect fails (no false delivered); the
-#: existing settlement refunds. A changed-terms re-confirmation flow is a panel
-#: concern and is proposed separately.
-SCHEDULE_STALE = "task_schedule_unreachable"
 EFFECT_REF_PREFIX = "directive:"
 #: Bounded liveness hint for the shop worker: one plan-compiler LLM call can
 #: legitimately exceed the global 30 s worker timeout.  The hint only extends
@@ -137,111 +133,6 @@ def _assert_authorized(order: Order) -> None:
         raise ShopEffectFailed(PAYMENT_REQUIRED)
     if order.status is not OrderStatus.EXECUTING:
         raise ShopEffectFailed("order_not_executing")
-
-
-def _grid_slots(trigger: Mapping, *, anchor: int, first: int | None,
-                limit: int) -> list[int]:
-    """The first ``limit`` runtime grid slots from ``first`` (inclusive).
-
-    The trigger's own ``until`` is stripped: the caller controls the horizon by
-    ``limit`` (reachability) or supplies the new bound (re-anchoring). Keeping
-    the old ``until`` would cap a re-anchored grid at the old deadline.
-    """
-    grid = {key: value for key, value in trigger.items() if key != "until"}
-    slots: list[int] = []
-    slot = first
-    kind = str(trigger.get("kind") or "")
-    while slot is not None and len(slots) < int(limit):
-        slots.append(int(slot))
-        if kind == managed_directives.TRIGGER_INTERVAL:
-            slot = schedule_calendar.next_interval_slot(
-                grid, after=int(slot), anchor=int(anchor))
-        else:
-            slot = schedule_calendar.next_occurrence(grid, int(slot))
-    return slots
-
-
-def _first_grid_slot(trigger: Mapping, *, anchor: int,
-                     not_before: int) -> int | None:
-    grid = {key: value for key, value in trigger.items() if key != "until"}
-    kind = str(trigger.get("kind") or "")
-    if kind == managed_directives.TRIGGER_INTERVAL:
-        return schedule_calendar.first_interval_slot(
-            grid, not_before=int(not_before), anchor=int(anchor))
-    return schedule_calendar.first_occurrence(
-        grid, not_before=int(not_before))
-
-
-def _reconcile_materialized_schedule(trigger: Mapping, limits: Mapping,
-                                     starts_at: int | None, *, now: int
-                                     ) -> tuple[int | None, int | None, str]:
-    """Keep the accepted run count valid across a materialization delay.
-
-    The plan was validated against its preview anchor. If confirmation, payment
-    or execution is delayed past the first grid slot, the runtime's next slot
-    moves forward and the trigger's own ``until`` can no longer fit all
-    ``max_runs`` runs — the preview promised N but the directive would complete
-    after fewer (R4-F3 delayed-confirmation false-delivered).
-
-    * no requested count, or no own ``until`` -> the runtime already runs
-      exactly ``max_runs`` (no deadline truncates it); nothing to reconcile.
-    * still reachable -> unchanged.
-    * unreachable and the deadline is *derived* (exactly the last requested
-      slot from the preview anchor) -> re-anchor the grid to the materialization
-      instant and move that derived deadline to the new last slot. The accepted
-      count and interval are preserved; only absolute times shift by the delay.
-    * unreachable and the deadline is an *explicit* user bound -> never extend
-      it; return ``SCHEDULE_STALE`` so the effect fails instead of delivering
-      fewer runs as if the promise held.
-
-    Returns ``(starts_at, until, error)``; ``error`` is ``""`` on success.
-    """
-    kind = str(trigger.get("kind") or "")
-    max_runs = _int_ts((limits or {}).get("max_runs"))
-    until = _int_ts(trigger.get("until"))
-    if kind not in (managed_directives.TRIGGER_INTERVAL,
-                    managed_directives.TRIGGER_CALENDAR):
-        return starts_at, until, ""
-    if max_runs is None or until is None:
-        return starts_at, until, ""
-    reachable = count_scheduled_runs(
-        trigger, starts_at=starts_at, now=int(now), until=until,
-        max_runs=max_runs)
-    if reachable >= int(max_runs):
-        return starts_at, until, ""
-    if starts_at is None:
-        # No explicit preview anchor: the schedule is anchored to the
-        # materialization instant, so a short ``until`` is an intrinsic bound,
-        # not a delayed-confirmation truncation. Keep it (the effect preview
-        # already shows the effective count).
-        return starts_at, until, ""
-    # The delay ate a slot. Classify the deadline against the preview anchor.
-    plan_anchor = int(starts_at)
-    plan_first = _first_grid_slot(trigger, anchor=plan_anchor,
-                                  not_before=plan_anchor - 1)
-    preview_slots = _grid_slots(trigger, anchor=plan_anchor, first=plan_first,
-                                limit=int(max_runs))
-    derived_until = (preview_slots[-1]
-                     if len(preview_slots) == int(max_runs) else None)
-    if derived_until is not None and int(until) < int(derived_until):
-        # Explicit earlier deadline: the user bounded the schedule before the
-        # requested count. Keep it; the runtime stops honestly at the user's
-        # own bound and the effect preview shows the effective count.
-        return starts_at, until, ""
-    if derived_until is None or int(until) != int(derived_until):
-        # No provable derived deadline, or an explicit later deadline the delay
-        # can no longer satisfy: never extend it; fail honestly.
-        return starts_at, until, SCHEDULE_STALE
-    # Coherent at preview, broken by the delay: re-anchor to the materialization
-    # instant and move the derived deadline to the new last slot.
-    new_anchor = int(now)
-    new_first = _first_grid_slot(trigger, anchor=new_anchor,
-                                 not_before=new_anchor + 1)
-    new_slots = _grid_slots(trigger, anchor=new_anchor, first=new_first,
-                            limit=int(max_runs))
-    if len(new_slots) < int(max_runs):
-        return starts_at, until, SCHEDULE_STALE
-    return new_slots[0], new_slots[-1], ""
 
 
 def trigger_label(trigger: Mapping | None) -> str:
@@ -516,28 +407,18 @@ class TaskEffect:
                           or trigger.get("indefinite"))
         if not indefinite:
             # R4-F3: a confirmation/payment/materialization delay must not
-            # silently truncate the accepted run count. Revalidate against the
-            # actual materialization instant; a derived deadline is preserved by
-            # re-anchoring, while an explicit deadline that can no longer fit
-            # the promised runs fails honestly (no false delivered).
-            new_starts, new_until, schedule_error = \
-                _reconcile_materialized_schedule(
-                    trigger, limits, starts_at,
-                    now=int(_now_ts(self._now())))
+            # silently truncate the accepted run count. A count-only plan has no
+            # ``until`` and the runtime already delivers exactly ``max_runs``
+            # (anchored at creation when ``starts_at`` is absent). An explicit
+            # user ``until`` is never extended: if it can no longer fit the
+            # promised runs, fail honestly instead of delivering fewer.
+            schedule_error = materialized_schedule_problem(
+                trigger, limits, starts_at,
+                now=int(_now_ts(self._now())))
             if schedule_error:
                 logger.info("[shop-task] stale materialized schedule | "
                             "order=%s | %s", order.order_id, schedule_error)
                 raise ShopEffectFailed(schedule_error)
-            if new_starts != starts_at \
-                    or new_until != _int_ts(trigger.get("until")):
-                logger.info("[shop-task] schedule re-anchored at "
-                            "materialization | order=%s | starts=%s | "
-                            "until=%s", order.order_id, new_starts, new_until)
-                starts_at = new_starts
-                if new_until is not None:
-                    trigger = dict(trigger, until=int(new_until))
-                    plan["trigger"] = trigger
-                plan["starts_at"] = starts_at
         targets["preview"] = preview(order, plan)
         if indefinite:
             # An explicit open-ended plan is durable (NULL expiry), never a

@@ -13,9 +13,10 @@ Root fixes atop the r5 candidate ``28465d110`` (independent r5 review
 * **R4-F3 (delayed confirmation)** — a plan coherent at preview
   (``starts_at``/``every``/``until``/``max_runs``) could lose a slot when
   confirmation/payment/materialization happened after the first slot, then
-  complete and settle as delivered. The accepted run count must be preserved
-  (re-anchor a derived deadline) or the effect must fail honestly (an explicit
-  deadline is never extended), never a false delivered.
+  complete and settle as delivered. A count-only plan (no explicit user
+  deadline) materializes exactly ``max_runs`` from the creation anchor; an
+  explicit deadline is never extended (the effect fails honestly instead),
+  never a false delivered. r7 removes the r6 equality-based provenance.
 """
 from __future__ import annotations
 
@@ -31,12 +32,12 @@ from services.shop_orders import OrderStatus
 from services.shop_task_effect import (
     SCHEDULE_STALE,
     TaskEffect,
-    _reconcile_materialized_schedule,
     preview as task_preview,
 )
 from services.shop_task_plan import (
     _schedule_volume_problem,
     count_scheduled_runs,
+    materialized_schedule_problem,
     validate_plan,
 )
 from tests.support.grant_clock import grant_clock
@@ -146,74 +147,64 @@ def test_long_grid_validate_is_fast_and_accepts():
 
 
 # ── R4-F3: delayed confirmation/materialization ────────────────────────────
-def test_reconcile_reanchors_a_derived_deadline():
-    # Reviewer example: first run T+120, every 120, derived until T+360,
-    # materialized one second after the first slot.
+def test_explicit_deadline_equal_to_derived_slot_is_never_extended():
+    # r6 inferred "derived" from until == last preview slot. A user deadline
+    # can coincidentally be exactly that slot; provenance is structural
+    # (until present == explicitly supplied), so it must not be extended.
     starts = ACTIVATION_TS + 120
     trigger = {"kind": "interval", "every": 120, "until": starts + 240,
                "misfire": "skip"}
-    new_starts, new_until, error = _reconcile_materialized_schedule(
-        trigger, {"max_runs": 3}, starts, now=starts + 1)
-    assert error == ""
-    assert new_starts is not None and new_starts > starts
-    assert new_until is not None and new_until > starts + 240
-    # The re-anchored grid still yields exactly three runs.
+    # Coherent at preview (three slots fit from the preview anchor)...
     assert count_scheduled_runs(
-        {"kind": "interval", "every": 120}, starts_at=new_starts,
-        now=starts + 1, until=new_until, max_runs=3) == 3
+        trigger, starts_at=starts, now=ACTIVATION_TS, until=starts + 240,
+        max_runs=3) == 3
+    # ...but after the first slot is consumed only two remain.
+    assert materialized_schedule_problem(
+        trigger, {"max_runs": 3}, starts, now=starts + 1) == SCHEDULE_STALE
 
 
-def test_reconcile_keeps_an_explicit_earlier_deadline():
+def test_explicit_deadline_that_still_fits_is_kept_unchanged():
     starts = ACTIVATION_TS + 120
-    # Explicit earlier until: only one slot fits before the user's own bound.
-    trigger = {"kind": "interval", "every": 120, "until": starts + 120,
+    trigger = {"kind": "interval", "every": 120, "until": starts + 360,
                "misfire": "skip"}
-    new_starts, new_until, error = _reconcile_materialized_schedule(
-        trigger, {"max_runs": 3}, starts, now=starts + 1)
-    assert error == ""
-    assert new_starts == starts and new_until == starts + 120
+    assert materialized_schedule_problem(
+        trigger, {"max_runs": 3}, starts, now=starts + 1) == ""
 
 
-def test_reconcile_rejects_an_explicit_later_deadline_it_cannot_meet():
+def test_explicit_deadline_after_long_delay_fails_honestly():
     starts = ACTIVATION_TS + 120
     trigger = {"kind": "interval", "every": 120, "until": starts + 1000,
                "misfire": "skip"}
-    _new_starts, _new_until, error = _reconcile_materialized_schedule(
-        trigger, {"max_runs": 3}, starts, now=starts + 900)
-    assert error == SCHEDULE_STALE
+    assert materialized_schedule_problem(
+        trigger, {"max_runs": 3}, starts, now=starts + 900) == SCHEDULE_STALE
 
 
 @pytest.mark.asyncio
-async def test_delayed_materialization_preserves_three_runs(tmp_path):
+async def test_derived_count_without_starts_at_materializes_three_runs(
+        tmp_path):
     stack = await Stack(tmp_path).init()
     try:
-        starts = ACTIVATION_TS + PERIOD
         plan = _task_plan(
             steps=[{"action": "deliver", "text": "ТИК"}],
-            trigger={"kind": "interval", "every": PERIOD,
-                     "until": starts + 2 * PERIOD, "misfire": "skip"},
+            # Count-only plan: no user deadline, so no trigger.until.
+            trigger={"kind": "interval", "every": PERIOD, "misfire": "skip"},
             limits={"max_runs": 3},
-            # Deliberately omit expires_at: the engine extends the term to the
-            # schedule floor, so only the trigger's own until is the bound.
         )
-        plan["starts_at"] = starts
-        # Confirmation/payment/materialization lands one second after the
-        # first slot (the R4-F3 delayed shape).
-        creation_ts = starts + 1
+        # Preview happened earlier; materialization happens later. The runtime
+        # anchors the count-only grid at directive creation, so all three runs
+        # still materialize without a starts_at.
+        creation_ts = ACTIVATION_TS + 5 * PERIOD
         order, _grant_id, directive = await _materialize(
-            stack, plan=plan, duration=3 * PERIOD, creation_ts=creation_ts)
+            stack, plan=plan, duration=3600, creation_ts=creation_ts)
 
-        # The schedule was re-anchored, not truncated: the accepted count fits.
-        assert directive.starts_at is not None
-        assert directive.starts_at > starts
-        assert directive.expires_at is not None
-        assert directive.expires_at > starts + 2 * PERIOD
+        assert directive.starts_at is None
+        assert "until" not in directive.trigger
         assert directive.limits.get("max_runs") == 3
 
         executor = RecordingExecutor()
         _queue, _effects, worker = await _worker_stack(stack)
         runner = md.DirectiveRunner(
-            stack.db, executor=executor, worker_id="r6-delayed",
+            stack.db, executor=executor, worker_id="r6-derived",
             settlement=worker.settle_directive)
         try:
             for _ in range(3):
@@ -226,7 +217,6 @@ async def test_delayed_materialization_preserves_three_runs(tmp_path):
             assert final is not None and final.state == md.STATE_COMPLETED
             assert stack.store.get(order.order_id).status \
                 is OrderStatus.DELIVERED
-            # No fourth run even well after the last slot.
             await runner.run_due(now=directive.expires_at + 10 * PERIOD)
             assert len(executor.calls) == 3
         finally:

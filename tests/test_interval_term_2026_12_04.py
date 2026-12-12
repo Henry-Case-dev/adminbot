@@ -179,18 +179,37 @@ async def test_three_run_schedule_still_delivers_three_of_three(tmp_path):
 
 @pytest.mark.asyncio
 async def test_until_earlier_than_run_span_stops_at_until(tmp_path):
-    """A schedule bounded by ``until`` never runs slot after that bound."""
+    """A schedule bounded by ``until`` never runs slot after that bound.
+
+    The shop planner refuses this incoherent promise before payment
+    (``max_runs=3`` inside a one-slot deadline is ``schedule_inconsistent`` and
+    is recompiled with a fitting count). The directive runtime keeps its own
+    contract — an explicit ``until`` is a hard stop — so it is asserted here
+    directly through ``create_directive``, without the shop materialization
+    check that now rejects the unreachable promise.
+    """
     stack = await _stack(tmp_path)
     try:
         creation_ts = ACTIVATION_TS + LAG_SECONDS
-        plan = _task_plan(
-            steps=[{"action": "deliver", "text": "до"}],
-            trigger={"kind": "interval", "every": PERIOD,
-                     "until": creation_ts + PERIOD},
-            limits={"max_runs": 3},
-        )
-        order, _grant_id, directive = await _materialize(
-            stack, plan=plan, duration=3 * PERIOD, creation_ts=creation_ts)
+        steps = [{"action": "deliver", "text": "до"}]
+        trigger = {"kind": "interval", "every": PERIOD,
+                   "until": creation_ts + PERIOD}
+        plan = _task_plan(steps=steps, trigger=trigger,
+                          limits={"max_runs": 3})
+        order, grant_id = await stack.order(
+            ProductKey.TASK, target={"text": "до", "plan": plan},
+            duration=3 * PERIOD)
+        created = await md.create_directive(
+            stack.db, owner_user_id=order.buyer_user_id,
+            chat_id=order.chat_id,
+            steps=steps, trigger=trigger, grant_id=grant_id,
+            source_text="до", source_kind=md.SOURCE_SHOP_ORDER,
+            order_id=order.order_id, limits={"max_runs": 3},
+            targets={"kind": "shop_task"},
+            idempotency_key="interval-until-early", actor_source="shop",
+            now=creation_ts)
+        assert created.ok and created.directive is not None
+        directive = created.directive
         assert directive.expires_at == creation_ts + PERIOD
 
         executor = RecordingExecutor()
