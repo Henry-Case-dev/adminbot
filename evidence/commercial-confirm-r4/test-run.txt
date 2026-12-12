@@ -1,0 +1,44 @@
+# COMMERCIAL-PATH-LAW13-01 rev25 — R3-A authorization-basis consent
+worktree: /home/node/.local/share/opencode/worktree/76e8b5/commercial-confirm
+frozen parent: cfaad73811b7a11c28a20dd33c0a0bf5fdeb80ef
+R3-A fix: df7f4ee026e146db4df00993ac78e63ae13f100e
+source hashes:
+  1b5a8db542e159ecc93d89b0c597bccb99a14e3d81ee56e33ffbe6ad651a5ba7  handlers/shop_panel.py
+  a6d648890ea0caae9c933fb49318fc8a17fe78a312a549b75b76bc86be21e59b  services/shop_moderation_intake.py
+diff vs frozen parent:
+   evidence/commercial-confirm-r3/fix-report.md  | 112 +++++++++++
+   evidence/commercial-confirm-r3/test-run.txt   |  51 +++++
+   handlers/shop_panel.py                        |  41 +++-
+   services/shop_moderation_intake.py            |  14 +-
+   tests/test_moderation_tier_wait_consent_01.py | 263 +++++++++++++++++++++++++-
+   5 files changed, 471 insertions(+), 10 deletions(-)
+python: Python 3.12.16
+time: 2026-12-12T08:54:06Z
+
+## GREEN — R3-A + duration + tier-wait consent
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+13 passed, 2 warnings in 6.03s
+
+## GREEN — bounded impacted panel/intake/web-consent suite (no full 797 re-run)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+391 passed, 16 warnings in 48.07s
+
+## Baseline-unchanged proof — known 5 failures on candidate
+=========================== short test summary info ============================
+FAILED tests/test_own_bot_identity_and_natural_offer.py::test_changing_human_target_to_bot_is_refused_not_restored
+FAILED tests/test_voting_engine_electorate_removal.py::test_stored_legacy_owner_preview_confirms_as_a_poll
+FAILED tests/test_voting_engine_electorate_removal.py::test_new_preview_and_control_have_no_quorum_text
+FAILED tests/test_voting_engine_electorate_removal.py::test_legacy_document_new_publication_uses_single_rule_control
+FAILED tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+5 failed, 2 warnings in 4.73s
+
+## RED — frozen cfaad7381 source, R3-A tests present
+zero-price admin revoke/grant at timeout: expected order created before any click
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_moderation_tier_wait_consent_01.py::test_zero_price_admin_bypass_reversed_at_timeout_requires_consent
+FAILED tests/test_moderation_tier_wait_consent_01.py::test_zero_price_admin_bypass_granted_at_timeout_requires_consent
+2 failed, 7 deselected, 2 warnings in 3.86s
