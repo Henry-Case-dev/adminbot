@@ -14,28 +14,28 @@ OUT = Path(__file__).resolve().parents[1] / "manifest.json"
 #: scenario -> (before run id, after run id, rendered html stem)
 RUNS = {
     "home_cards_prompts": (
-        "{{BEFORE_HOME}}",
-        "{{AFTER_HOME}}",
+        "vtsim-20261212T140309Z-shop-visual-home-cards-prompts-9c80f8",
+        "vtsim-20261212T140348Z-shop-visual-home-cards-prompts-6219d4",
         "home-cards-prompts",
     ),
     "personality_checkout": (
-        "{{BEFORE_PERSONALITY}}",
-        "{{AFTER_PERSONALITY}}",
+        "vtsim-20261212T140309Z-shop-visual-personality-checkout-982ac5",
+        "vtsim-20261212T140349Z-shop-visual-personality-checkout-29c3dd",
         "personality-checkout",
     ),
     "personality_vote_preview": (
-        "{{BEFORE_VOTE}}",
-        "{{AFTER_VOTE}}",
+        "vtsim-20261212T140310Z-shop-visual-personality-vote-preview-7ddda9",
+        "vtsim-20261212T140350Z-shop-visual-personality-vote-preview-7b8ff4",
         "personality-vote-preview",
     ),
     "lists_terminal": (
-        "{{BEFORE_LISTS}}",
-        "{{AFTER_LISTS}}",
+        "vtsim-20261212T140310Z-shop-visual-lists-terminal-686fb1",
+        "vtsim-20261212T140350Z-shop-visual-lists-terminal-93b494",
         "lists-terminal",
     ),
     "owner_free_moderation_preview": (
-        None,
-        "{{AFTER_OWNER}}",
+        "vtsim-20261212T140310Z-shop-visual-owner-free-moderation-preview-ae8683",
+        "vtsim-20261212T140350Z-shop-visual-owner-free-moderation-preview-219d79",
         "owner-free-moderation-preview",
     ),
 }
@@ -86,8 +86,10 @@ def main() -> int:
         scenarios[name] = {
             "before": _run_summary(before),
             "after": _run_summary(after),
-            "render_html": f"render/after/{stem}.html",
-            "shots": f"shots/after/{stem}",
+            "render_before_html": f"render/final/before/{stem}.html",
+            "render_after_html": f"render/final/after/{stem}.html",
+            "shots_before": f"shots/final/before/{stem}",
+            "shots_after": f"shots/final/after/{stem}",
         }
     payload = {
         "task": "SHOP-NATIVE-PANEL-01",

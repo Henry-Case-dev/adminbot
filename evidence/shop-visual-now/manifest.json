@@ -1,0 +1,277 @@
+{
+  "task": "SHOP-NATIVE-PANEL-01",
+  "lane": "visual-revision-telegram",
+  "base_commit": "012e9d9a7d3d590ded8e5444007676f3534d83b2",
+  "base_parent": "05658eb1bd3893fe354ae8c45d9f7213f6a9d743",
+  "candidate_commit": "793ba6fb85ba52f2ca1a05da52dfd984accf4e8d",
+  "candidate_tree": "7837584868c472ec0401560c112927a9244689cd",
+  "changed_product_file": "services/shop_panel.py",
+  "observation_extension": [
+    "tests/support/virtual_telegram_sim.py (record edits + keyboards)",
+    "tools/virtual_sim_viewer/model.py (render model)",
+    "tools/virtual_sim_viewer/render.py (read-only keyboard CSS)"
+  ],
+  "probe": "tests/test_shop_visual_now.py",
+  "run_root": "/scratch/evidence/virtual-telegram-sim",
+  "scenarios": {
+    "home_cards_prompts": {
+      "before": {
+        "run_id": "vtsim-20261212T140309Z-shop-visual-home-cards-prompts-9c80f8",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140309Z-shop-visual-home-cards-prompts-9c80f8",
+        "scenario": "shop-visual-home-cards-prompts",
+        "seed": 12,
+        "version": {
+          "commit": "012e9d9a7d3d590ded8e5444007676f3534d83b2",
+          "dirty": true,
+          "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
+        },
+        "verdict": "PASS",
+        "checks": 15,
+        "failed_checks": [],
+        "event_types": {
+          "callback_pressed": 18,
+          "check": 15,
+          "message_deleted": 4,
+          "message_edited": 14,
+          "message_sent": 5,
+          "verdict": 1
+        }
+      },
+      "after": {
+        "run_id": "vtsim-20261212T140348Z-shop-visual-home-cards-prompts-6219d4",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140348Z-shop-visual-home-cards-prompts-6219d4",
+        "scenario": "shop-visual-home-cards-prompts",
+        "seed": 12,
+        "version": {
+          "commit": "793ba6fb85ba52f2ca1a05da52dfd984accf4e8d",
+          "dirty": false,
+          "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
+        },
+        "verdict": "PASS",
+        "checks": 15,
+        "failed_checks": [],
+        "event_types": {
+          "callback_pressed": 18,
+          "check": 15,
+          "message_deleted": 4,
+          "message_edited": 14,
+          "message_sent": 5,
+          "verdict": 1
+        }
+      },
+      "render_before_html": "render/final/before/home-cards-prompts.html",
+      "render_after_html": "render/final/after/home-cards-prompts.html",
+      "shots_before": "shots/final/before/home-cards-prompts",
+      "shots_after": "shots/final/after/home-cards-prompts"
+    },
+    "personality_checkout": {
+      "before": {
+        "run_id": "vtsim-20261212T140309Z-shop-visual-personality-checkout-982ac5",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140309Z-shop-visual-personality-checkout-982ac5",
+        "scenario": "shop-visual-personality-checkout",
+        "seed": 12,
+        "version": {
+          "commit": "012e9d9a7d3d590ded8e5444007676f3534d83b2",
+          "dirty": true,
+          "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
+        },
+        "verdict": "PASS",
+        "checks": 6,
+        "failed_checks": [],
+        "event_types": {
+          "callback_pressed": 5,
+          "check": 6,
+          "message_deleted": 1,
+          "message_edited": 5,
+          "message_sent": 2,
+          "user_message": 1,
+          "verdict": 1
+        }
+      },
+      "after": {
+        "run_id": "vtsim-20261212T140349Z-shop-visual-personality-checkout-29c3dd",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140349Z-shop-visual-personality-checkout-29c3dd",
+        "scenario": "shop-visual-personality-checkout",
+        "seed": 12,
+        "version": {
+          "commit": "793ba6fb85ba52f2ca1a05da52dfd984accf4e8d",
+          "dirty": false,
+          "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
+        },
+        "verdict": "PASS",
+        "checks": 6,
+        "failed_checks": [],
+        "event_types": {
+          "callback_pressed": 5,
+          "check": 6,
+          "message_deleted": 1,
+          "message_edited": 5,
+          "message_sent": 2,
+          "user_message": 1,
+          "verdict": 1
+        }
+      },
+      "render_before_html": "render/final/before/personality-checkout.html",
+      "render_after_html": "render/final/after/personality-checkout.html",
+      "shots_before": "shots/final/before/personality-checkout",
+      "shots_after": "shots/final/after/personality-checkout"
+    },
+    "personality_vote_preview": {
+      "before": {
+        "run_id": "vtsim-20261212T140310Z-shop-visual-personality-vote-preview-7ddda9",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140310Z-shop-visual-personality-vote-preview-7ddda9",
+        "scenario": "shop-visual-personality-vote-preview",
+        "seed": 12,
+        "version": {
+          "commit": "012e9d9a7d3d590ded8e5444007676f3534d83b2",
+          "dirty": true,
+          "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
+        },
+        "verdict": "PASS",
+        "checks": 3,
+        "failed_checks": [],
+        "event_types": {
+          "callback_pressed": 3,
+          "check": 3,
+          "message_deleted": 1,
+          "message_edited": 4,
+          "message_sent": 2,
+          "user_message": 1,
+          "verdict": 1
+        }
+      },
+      "after": {
+        "run_id": "vtsim-20261212T140350Z-shop-visual-personality-vote-preview-7b8ff4",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140350Z-shop-visual-personality-vote-preview-7b8ff4",
+        "scenario": "shop-visual-personality-vote-preview",
+        "seed": 12,
+        "version": {
+          "commit": "793ba6fb85ba52f2ca1a05da52dfd984accf4e8d",
+          "dirty": false,
+          "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
+        },
+        "verdict": "PASS",
+        "checks": 3,
+        "failed_checks": [],
+        "event_types": {
+          "callback_pressed": 3,
+          "check": 3,
+          "message_deleted": 1,
+          "message_edited": 4,
+          "message_sent": 2,
+          "user_message": 1,
+          "verdict": 1
+        }
+      },
+      "render_before_html": "render/final/before/personality-vote-preview.html",
+      "render_after_html": "render/final/after/personality-vote-preview.html",
+      "shots_before": "shots/final/before/personality-vote-preview",
+      "shots_after": "shots/final/after/personality-vote-preview"
+    },
+    "lists_terminal": {
+      "before": {
+        "run_id": "vtsim-20261212T140310Z-shop-visual-lists-terminal-686fb1",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140310Z-shop-visual-lists-terminal-686fb1",
+        "scenario": "shop-visual-lists-terminal",
+        "seed": 12,
+        "version": {
+          "commit": "012e9d9a7d3d590ded8e5444007676f3534d83b2",
+          "dirty": true,
+          "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
+        },
+        "verdict": "PASS",
+        "checks": 4,
+        "failed_checks": [],
+        "event_types": {
+          "callback_pressed": 3,
+          "check": 4,
+          "message_edited": 1,
+          "message_sent": 3,
+          "verdict": 1
+        }
+      },
+      "after": {
+        "run_id": "vtsim-20261212T140350Z-shop-visual-lists-terminal-93b494",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140350Z-shop-visual-lists-terminal-93b494",
+        "scenario": "shop-visual-lists-terminal",
+        "seed": 12,
+        "version": {
+          "commit": "793ba6fb85ba52f2ca1a05da52dfd984accf4e8d",
+          "dirty": false,
+          "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
+        },
+        "verdict": "PASS",
+        "checks": 4,
+        "failed_checks": [],
+        "event_types": {
+          "callback_pressed": 3,
+          "check": 4,
+          "message_edited": 1,
+          "message_sent": 3,
+          "verdict": 1
+        }
+      },
+      "render_before_html": "render/final/before/lists-terminal.html",
+      "render_after_html": "render/final/after/lists-terminal.html",
+      "shots_before": "shots/final/before/lists-terminal",
+      "shots_after": "shots/final/after/lists-terminal"
+    },
+    "owner_free_moderation_preview": {
+      "before": {
+        "run_id": "vtsim-20261212T140310Z-shop-visual-owner-free-moderation-preview-ae8683",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140310Z-shop-visual-owner-free-moderation-preview-ae8683",
+        "scenario": "shop-visual-owner-free-moderation-preview",
+        "seed": 12,
+        "version": {
+          "commit": "012e9d9a7d3d590ded8e5444007676f3534d83b2",
+          "dirty": true,
+          "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
+        },
+        "verdict": "PASS",
+        "checks": 5,
+        "failed_checks": [],
+        "event_types": {
+          "check": 5,
+          "message_sent": 2,
+          "verdict": 1
+        }
+      },
+      "after": {
+        "run_id": "vtsim-20261212T140350Z-shop-visual-owner-free-moderation-preview-219d79",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140350Z-shop-visual-owner-free-moderation-preview-219d79",
+        "scenario": "shop-visual-owner-free-moderation-preview",
+        "seed": 12,
+        "version": {
+          "commit": "793ba6fb85ba52f2ca1a05da52dfd984accf4e8d",
+          "dirty": false,
+          "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
+        },
+        "verdict": "PASS",
+        "checks": 5,
+        "failed_checks": [],
+        "event_types": {
+          "check": 5,
+          "message_sent": 2,
+          "verdict": 1
+        }
+      },
+      "render_before_html": "render/final/before/owner-free-moderation-preview.html",
+      "render_after_html": "render/final/after/owner-free-moderation-preview.html",
+      "shots_before": "shots/final/before/owner-free-moderation-preview",
+      "shots_after": "shots/final/after/owner-free-moderation-preview"
+    }
+  },
+  "known_rendering_limits": [
+    "Headless Chromium in this container has no emoji font; emoji and ⭐ appear as tofu boxes (□). The produced strings contain the real emoji; a Telegram client renders them.",
+    "The deterministic probe has no product LLM/intake; the vote preview is rendered by the real catalog + preview_view after a real tariff callback. Natural-language intake is covered by the existing semantic stand/tests, not this visual probe.",
+    "The shared viewer process is frozen in memory; the static HTML uses the same viewer renderer with the additive keyboard model and is used for rendered screenshots."
+  ],
+  "retained": [
+    "evidence/shop-visual-now/render/before/*.html",
+    "evidence/shop-visual-now/render/after/*.html",
+    "evidence/shop-visual-now/shots/before/**/*.png",
+    "evidence/shop-visual-now/shots/after/**/*.png",
+    "shared run dirs under /scratch/evidence/virtual-telegram-sim"
+  ],
+  "paths_relative_to": "evidence/shop-visual-now"
+}

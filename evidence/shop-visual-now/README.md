@@ -9,8 +9,8 @@ not independent acceptance and it does not claim production delivery.
 
 - Base commit: `012e9d9a7d3d590ded8e5444007676f3534d83b2`
   (parent `05658eb1bd3893fe354ae8c45d9f7213f6a9d743`).
-- Candidate commit: `{{CANDIDATE}}`
-- Candidate tree: `{{TREE}}`
+- Candidate commit: `793ba6fb85ba52f2ca1a05da52dfd984accf4e8d`
+- Candidate tree: `7837584868c472ec0401560c112927a9244689cd`
 - Product file changed: `services/shop_panel.py` only.
 - `handlers/shop_panel.py` and `services/shop_moderation_intake.py` were read
   but not edited (their moderation semantic fixes remain with the owning
@@ -87,7 +87,7 @@ extension was made to the **same** simulator/viewer:
   `callback_pressed` event with the exact button label and callback data, then
   feeds the genuine `CallbackQuery` through the real `Dispatcher`.
 
-The static HTML under `render/after/` is produced by the existing
+The static HTML under `render/final/after/` is produced by the existing
 `tools.virtual_sim_viewer.render.render_run`; it is not hand-authored. The
 shared viewer still opens the run dirs (HTTP 200) but has the old code frozen
 in memory, so it shows the transcript without the new keyboard block. No
@@ -97,11 +97,11 @@ second viewer, server or lifecycle was created.
 
 | Scenario | Before run | After run |
 |---|---|---|
-| home, all cards, prompts | `{{BEFORE_HOME}}` | `{{AFTER_HOME}}` |
-| personality checkout + payment | `{{BEFORE_PERSONALITY}}` | `{{AFTER_PERSONALITY}}` |
-| personality vote preview | `{{BEFORE_VOTE}}` | `{{AFTER_VOTE}}` |
-| purchases / active / history | `{{BEFORE_LISTS}}` | `{{AFTER_LISTS}}` |
-| owner-free + moderation preview | — | `{{AFTER_OWNER}}` |
+| home, all cards, prompts | `vtsim-20261212T140309Z-shop-visual-home-cards-prompts-9c80f8` | `vtsim-20261212T140348Z-shop-visual-home-cards-prompts-6219d4` |
+| personality checkout + payment | `vtsim-20261212T140309Z-shop-visual-personality-checkout-982ac5` | `vtsim-20261212T140349Z-shop-visual-personality-checkout-29c3dd` |
+| personality vote preview | `vtsim-20261212T140310Z-shop-visual-personality-vote-preview-7ddda9` | `vtsim-20261212T140350Z-shop-visual-personality-vote-preview-7b8ff4` |
+| purchases / active / history | `vtsim-20261212T140310Z-shop-visual-lists-terminal-686fb1` | `vtsim-20261212T140350Z-shop-visual-lists-terminal-93b494` |
+| owner-free + moderation preview | `vtsim-20261212T140310Z-shop-visual-owner-free-moderation-preview-ae8683` | `vtsim-20261212T140350Z-shop-visual-owner-free-moderation-preview-219d79` |
 
 All runs live under `/scratch/evidence/virtual-telegram-sim/<run_id>/` and are
 preserved. `manifest.json` contains the exact scenario metadata, event counts,
@@ -111,7 +111,7 @@ checks and verdicts.
 
 - Playwright (local Chromium 156) opened the generated HTML at
   `1280×900`, `390×844` and `320×640`; full-page and transcript-element
-  screenshots are under `shots/after/<scenario>/`.
+  screenshots are under `shots/final/after/<scenario>/`.
 - Browser Use opened the same `file://` pages independently at `1440×813` and
   `390×844`; the inline keyboard is visible in the accessibility/render tree.
 - No horizontal overflow of the chat card or keyboard was observed at 320 px;
@@ -146,16 +146,16 @@ pytest tests/test_shop_panel.py tests/test_shop_dynamic_panel.py \
 # 253 passed, 1 skipped
 
 pytest tests/test_shop*.py
-# {{BROAD_RESULT}}
+# 1638 passed, 19 warnings in 235.57s (0:03:55)
 
 pytest tests/test_shop_visual_now.py
-# {{VISUAL_RESULT}}
+# 5 passed, 1 warning in 5.28s (candidate 793ba6fb, clean tree)
 ```
 
 ## Retained artifacts
 
-- `render/before/*.html`, `render/after/*.html`
-- `shots/before/**/*.png`, `shots/after/**/*.png`
+- `render/final/before/*.html`, `render/final/after/*.html`
+- `shots/final/before/**/*.png`, `shots/final/after/**/*.png`
 - `tools/render_run.py`, `tools/shoot.py`, `tools/manifest.py`
 - Shared run dirs under `/scratch/evidence/virtual-telegram-sim/`
 - This README and `manifest.json`
