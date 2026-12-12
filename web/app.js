@@ -34494,7 +34494,7 @@
       shopProductDescription: function (product) {
         var key = product && product.key;
         var map = {
-          personality: 'Временный характер бота в этом чате. Срок и тариф выбираются при покупке.',
+          personality: 'Временный характер бота — свой срок и тариф.',
           task: 'Поручи боту разовое, отложенное или продолжительное действие словами.',
           moderation: 'Предложи действие в отношении участника. Решает голосование конфы.',
           personality_vote: 'Предложи новую личность бота, конфа проголосует.',
@@ -35120,6 +35120,7 @@
           this.shopIntakeError = 'Опишите действие ещё раз.';
           return false;
         }
+        var wasFree = this.shopIntakeIsFree();
         try {
           var body = { product_key: product.key, text: text };
           if (this.shopIntake && this.shopIntake.session_id) {
@@ -35135,8 +35136,7 @@
               'обновлённое предложение и подтвердите ещё раз.', 'warn');
             return true;
           }
-          this.shopIntakeError = this.shopIntakeStatusMessage(
-            resp, this.shopIntakeIsFree());
+          this.shopIntakeError = this.shopIntakeStatusMessage(resp, wasFree);
           return false;
         } catch (e) {
           this.shopIntakeError = (e && e.status === 404)
@@ -35527,7 +35527,8 @@
           if (o.display_status === 'awaiting_payment'
               || o.display_status === 'cancelled'
               || o.display_status === 'refunded'
-              || o.display_status === 'refund_confirmed') continue;
+              || o.display_status === 'refund_confirmed'
+              || o.display_status === 'delivered') continue;
           out.push(o);
         }
         return out;
@@ -38844,8 +38845,11 @@
           product, this.shopCheckoutTier || null, this);
         var c = this.shopCatalog && this.shopCatalog.checkout;
         if (!c) return 'Состояние оплаты ещё не загружено.';
+        // A free/owner run must not be told about a closed Stars payment.
+        var freeRun = shopOwnerPrivilegeOf(this) || res.state === 'free';
         if (c.state === 'unavailable') {
-          return 'Оплата временно недоступна.';
+          return freeRun ? 'Запуск временно недоступен.'
+            : 'Оплата временно недоступна.';
         }
         if (c.state === 'closed') {
           return 'Оформление временно закрыто.';
@@ -39282,6 +39286,14 @@
           } else if (status === 'target_required'
                      || status === 'target_invalid') {
             this.shopSetNotice(resp.message || 'Уточните описание действия.', 'warn');
+          } else if (status === 'closed' || status === 'unavailable'
+                     || status === 'offer_unavailable') {
+            var freeRun = this.shopIsFree(product)
+              || shopOwnerPrivilegeOf(this);
+            this.shopSetNotice(freeRun
+              ? 'Покупка не начата. Попробуйте ещё раз.'
+              : (resp.message || 'Покупка не начата. Stars не списывались.'),
+              'warn');
           } else {
             var generic = (this.shopIsFree(product)
               || shopOwnerPrivilegeOf(this))
@@ -39300,12 +39312,15 @@
             return null;
           }
           var detail = (e && e.detail) ? String(e.detail) : '';
-          var failedNote = (this.shopIsFree(product)
-            || shopOwnerPrivilegeOf(this))
-            ? 'Покупка не начата.' : 'Покупка не начата. Stars не списывались.';
-          this.shopSetNotice(detail
-            ? ('Покупка не начата: ' + detail)
-            : failedNote, 'err');
+          var freeCatch = this.shopIsFree(product)
+            || shopOwnerPrivilegeOf(this);
+          if (freeCatch) {
+            this.shopSetNotice('Покупка не начата. Попробуйте ещё раз.', 'err');
+          } else {
+            this.shopSetNotice(detail
+              ? ('Покупка не начата: ' + detail)
+              : 'Покупка не начата. Stars не списывались.', 'err');
+          }
           return null;
         } finally {
           this.shopCheckoutBusy = '';

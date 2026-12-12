@@ -1652,6 +1652,42 @@ def test_web_stale_confirm_refreshes_via_describe_with_current_price(web):
     assert stack.bot.invoices[-1]["prices"][0].amount == old_price + 25
 
 
+def test_web_free_stale_confirm_refreshes_via_describe(web):
+    """Free stale confirm refreshes the same session and stays free."""
+    stack = web.stack
+    stack.catalog._settings.values[
+        "shop.products.personality_vote.price_xtr"] = 0
+    text = "Более спокойная и ироничная личность"
+    described = web.post(
+        "/api/shop/describe", headers=_headers(BUYER),
+        json={"product_key": "personality_vote", "text": text})
+    first = described.json()
+    assert first["status"] == STATUS_PREVIEW, first
+    assert first["preview"]["free"] is True
+    session_id = first["session_id"]
+    old_fp = first["preview"]["fingerprint"]
+
+    stale = web.post("/api/shop/confirm", headers=_headers(BUYER),
+                     json={"session_id": session_id,
+                           "fingerprint": "stale-free-token"})
+    stale_body = stale.json()
+    assert stale_body["status"] == STATUS_UNAVAILABLE, stale_body
+    assert not stale_body.get("preview"), stale_body
+    assert stack.orders.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+
+    refreshed = web.post(
+        "/api/shop/describe", headers=_headers(BUYER),
+        json={"product_key": "personality_vote", "text": text,
+              "session_id": session_id})
+    fresh = refreshed.json()
+    assert fresh["status"] == STATUS_PREVIEW, fresh
+    assert fresh["preview"]["free"] is True
+    # Unchanged material keeps the same token; the point is that a free stale
+    # confirm can refresh the same session without an order or a paid leak.
+    assert fresh["preview"]["fingerprint"]
+
+
 def test_web_confirm_uses_the_displayed_material_fingerprint(web):
     """A stale Mini App token cannot create an order; the shown one can."""
     stack = web.stack

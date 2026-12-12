@@ -459,9 +459,10 @@ def test_free_checkout_without_provider_has_no_stars_warning(monkeypatch):
     body = resp.json()
     assert body["status"] == "closed"
     assert body["reason"] == "context_provider_missing"
-    # Actually free (zero price): no financial warning at all.
-    assert "Stars" not in body["message"]
-    assert "звёзд" not in body["message"].lower()
+    # Actually free (zero price): no paid/financial wording at all.
+    message = body["message"]
+    for forbidden in ("Платная", "оплат", "счёт", "возврат", "Stars", "звёзд"):
+        assert forbidden not in message, message
     assert h.bot.invoices == []
     assert h.store.list_by_user(USER_ID) == []
 

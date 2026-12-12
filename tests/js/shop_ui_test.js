@@ -516,6 +516,25 @@ assert.ok(/Оформление|недоступна/.test(methods.shopCheckoutB
     availability: { state: 'available' } })),
   'закрытый checkout объясняет причину');
 
+const unavailableFreeCtx = {
+  shopCatalog: { checkout: { state: 'unavailable', paid: false, free: false } },
+  shopIsFree: methods.shopIsFree,
+  shopTierPrice: methods.shopTierPrice,
+  shopSelected: {}, shopTierOptions: methods.shopTierOptions,
+  shopSelectedTier: methods.shopSelectedTier,
+};
+assert.strictEqual(methods.shopCheckoutBlocked.call(unavailableFreeCtx, {
+  key: 'task', pricing_mode: 'free', availability: { state: 'available' },
+}), 'Запуск временно недоступен.',
+  'free closed checkout is not described as a Stars payment problem');
+const unavailablePaidCtx = Object.assign({}, unavailableFreeCtx, {
+  shopCatalog: { checkout: { state: 'unavailable', paid: false, free: false } },
+});
+assert.strictEqual(methods.shopCheckoutBlocked.call(unavailablePaidCtx, {
+  key: 'personality', pricing_mode: 'fixed', price_xtr: 25,
+  availability: { state: 'available' },
+}), 'Оплата временно недоступна.', 'paid keeps the payment wording');
+
 // CTA: бесплатный товар не показывает оплату Stars.
 const ctaCtx = {
   shopCheckoutBusy: '',
@@ -661,6 +680,17 @@ assert.strictEqual(
   methods.shopActionOwnerLabel.call({ me: { telegram_id: 111 } },
     { owner_user_id: null }),
   '', 'без инициатора подпись пустая');
+
+const activeRows = methods.shopActiveOrders.call({ shopOrders: [
+  { order_id: 'a-run', display_status: 'executing' },
+  { order_id: 'a-free', display_status: 'authorized_unpaid' },
+  { order_id: 'a-done', display_status: 'delivered' },
+  { order_id: 'a-pay', display_status: 'awaiting_payment' },
+  { order_id: 'a-cancel', display_status: 'cancelled' },
+  { order_id: 'a-refund', display_status: 'refunded' },
+] });
+assert.deepStrictEqual(activeRows.map(function (o) { return o.order_id; }),
+  ['a-run', 'a-free'], 'active tab excludes delivered and closed orders');
 
 // ── 6b. Ошибка чтения покупок ≠ «покупок нет» ───────────────────────────
 const okOrders = methods.shopOrdersState.call({},
@@ -951,6 +981,74 @@ const confirmFingerprint = (async function () {
   assert.strictEqual(fpCtx.shopIntakeError, '');
   assert.ok(notices.length && /Условия предложения изменились/.test(
     notices[notices.length - 1].text), 'the user sees the refresh state');
+
+  // Free stale + failed describe must keep the free context: no Stars text in
+  // the visible error, even though the server message contains it.
+  const freeCtx = Object.assign({}, fpCtx, {
+    shopIntake: { status: 'preview', session_id: 'sess-free',
+                  preview: { fingerprint: 'fp-free', free: true,
+                             price_xtr: 0,
+                             conditions: 'Предложение. Стоимость: Бесплатно.' } },
+    shopIntakeError: '',
+    shopSetNotice: function () {},
+    shopTargetDraft: function () {
+      return { proposal: 'Более спокойная и ироничная личность' };
+    },
+    api: async function (url) {
+      if (url.endsWith('/api/shop/confirm')) {
+        return { status: 'unavailable', session_id: 'sess-free',
+                 preview: {}, message: 'Условия изменились — звёзды не списаны.' };
+      }
+      return { status: 'unavailable', session_id: 'sess-free',
+               preview: {}, message: 'Не удалось обновить — звёзды не списаны.' };
+    },
+  });
+  await methods.shopConfirmIntake.call(freeCtx);
+  assert.ok(freeCtx.shopIntakeError, 'free failed refresh has a visible error');
+  ['Stars', 'звёзд', 'оплат', 'счёт', 'возврат'].forEach(function (word) {
+    assert.ok(freeCtx.shopIntakeError.toLowerCase()
+      .indexOf(word.toLowerCase()) < 0,
+      'free stale error must not contain ' + word + ': ' + freeCtx.shopIntakeError);
+  });
+
+  // Free direct checkout: a server message with paid wording must not become
+  // the user-facing free error.
+  const freeErrorNotices = [];
+  const freeCheckoutCtx = {
+    shopCheckoutProduct: { key: 'task', pricing_mode: 'free',
+                           availability: { state: 'available' } },
+    shopCheckoutKind: 'user',
+    shopCheckoutBusy: '',
+    shopCatalog: { checkout: { state: 'open', paid: true, free: true } },
+    shopCheckoutTier: null,
+    shopSelected: {},
+    shopTierOptions: methods.shopTierOptions,
+    shopSelectedTier: methods.shopSelectedTier,
+    shopIsFree: methods.shopIsFree,
+    shopTierPrice: methods.shopTierPrice,
+    shopCheckoutBlocked: methods.shopCheckoutBlocked,
+    shopNeedsUserInput: methods.shopNeedsUserInput,
+    shopRequiresPrompt: methods.shopRequiresPrompt,
+    shopImagePromptError: methods.shopImagePromptError,
+    shopTargetDraft: function () { return { request: 'Считай до десяти' }; },
+    shopTargetPayload: methods.shopTargetPayload,
+    shopSetNotice: function (text, kind) {
+      freeErrorNotices.push({ text: text, kind: kind });
+    },
+    loadShopOrders: async function () {},
+    api: async function () {
+      return { status: 'closed',
+               message: 'Платная покупка недоступна. Stars не списывались.' };
+    },
+  };
+  await methods.shopStartCheckout.call(freeCheckoutCtx,
+    freeCheckoutCtx.shopCheckoutProduct, 'user');
+  const freeNotice = freeErrorNotices[freeErrorNotices.length - 1].text;
+  assert.strictEqual(freeNotice, 'Покупка не начата. Попробуйте ещё раз.');
+  ['Stars', 'звёзд', 'оплат', 'счёт', 'возврат'].forEach(function (word) {
+    assert.ok(freeNotice.toLowerCase().indexOf(word.toLowerCase()) < 0,
+      'free checkout error must not contain ' + word + ': ' + freeNotice);
+  });
 })().then(function () {
   console.log('SHOP-UI-OK');
 }).catch(function (err) {

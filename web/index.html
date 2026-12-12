@@ -18383,7 +18383,7 @@
                                 placeholder="Опишите характер, манеру и правила обычными словами"
                                 :value="shopTargetDraft(shopCheckoutProduct).core_text"
                                 @input="shopUpdateTarget(shopCheckoutProduct, 'core_text', $event.target.value)"></textarea>
-                      <div class="shop-hint">После подтверждения характер изменится только в выбранном чате.</div>
+                      <div class="shop-hint">После подтверждения характер изменится.</div>
                     </div>
                     <div v-else-if="shopCheckoutProduct.key === 'task'" class="shop-field">
                       <label class="shop-field__label" for="shop-task">Что сделать</label>
@@ -18403,7 +18403,7 @@
                                 placeholder="Например: заткнуть Лёху на день"
                                 :value="shopTargetDraft(shopCheckoutProduct).request"
                                 @input="shopUpdateTarget(shopCheckoutProduct, 'request', $event.target.value)"></textarea>
-                      <div class="shop-hint">Бот уточнит недостающего участника или срок. Решает голосование конфы.</div>
+                      <div class="shop-hint">Бот уточнит недостающего участника или срок.</div>
                     </div>
                     <div v-else-if="shopCheckoutProduct.key === 'personality_vote'" class="shop-field">
                       <label class="shop-field__label" for="shop-vote">Какую личность предложить</label>
