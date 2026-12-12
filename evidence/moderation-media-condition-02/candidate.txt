@@ -1,0 +1,11 @@
+task: MODERATION-FINAL-ACCEPT-01
+worktree: /home/node/.local/share/opencode/worktree/76e8b5/release-2-58-345
+branch: moderation-media-condition-02
+fix_commit: 1e78281e441a313b96cb19a82ccb3d1a831c7713
+fix_commit_parent: d9cb8afbd428fc7118957be5d1515d32230c1bcb
+deployed_base: 2.58.345 d9cb8afbd (tree a1193eb28290ae7597562d2572fb0d90699128d3)
+previous_fix: 42cdb6decb2e4964a8d447c66d3c7fc38f9fc330
+defect_evidence: /workspace/adminbot/evidence/virtual-semantic-executor-2.58.345 (commit 9c8a2a2b)
+version_bump: none
+pushed: false
+deployed: false

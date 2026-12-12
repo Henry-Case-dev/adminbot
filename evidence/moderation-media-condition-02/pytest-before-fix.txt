@@ -1,0 +1,82 @@
+/home/node/.local/share/opencode/worktree/76e8b5/virtual-stand/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.F.....FFF..                                                             [100%]
+=================================== FAILURES ===================================
+________ test_l1_underscore_media_filter_reaches_media_restrict_preview ________
+
+    @pytest.mark.asyncio
+    async def test_l1_underscore_media_filter_reaches_media_restrict_preview():
+        """Deployed 2.58.345: the real L1 plan used ``match_media="photo_video"``."""
+>       await _assert_media_restrict_checkout(P2_UNDERSCORE_L1_RAW)
+
+tests/test_moderation_media_condition_01.py:210: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+raw = {'action': 'reply', 'request_kind': 'admin_action', 'service_id': '', 'service_params': {'description': 'запретить @u6003 присылать фото и видео на двое суток', 'duration_seconds': 172800, 'action': 'mute', 'target_username': 'u6003', ...}}
+
+    async def _assert_media_restrict_checkout(raw: dict) -> None:
+        """Run one frozen L1 plan through the real panel/intake boundary."""
+        stack = _setup(payload=P2_INTAKE_PAYLOAD)
+        plan = _plan(raw)
+        message = FakeMessage(
+            "Бот, запрети @u6003 присылать фото и видео на двое суток",
+            bot=stack.bot, message_id=1008, reply_to_message=_target_message())
+    
+        assert await panel_handler.execute_service_request(plan, message) is True
+    
+        session = panel_handler._sessions.get(CHAT_ID, BUYER)
+        assert session is not None
+>       assert session.stage == "intake_preview"
+E       AssertionError: assert 'awaiting_description' == 'intake_preview'
+E         
+E         - intake_preview
+E         + awaiting_description
+
+tests/test_moderation_media_condition_01.py:171: AssertionError
+_____________ test_intent_builder_absorbs_underscore_media_filter ______________
+
+    def test_intent_builder_absorbs_underscore_media_filter():
+        intent, reason, _missing = _build("media_restrict",
+                                          match_media="photo_video")
+>       assert reason == ""
+E       AssertionError: assert 'condition_not_applicable' == ''
+E         
+E         + condition_not_applicable
+
+tests/test_moderation_media_condition_01.py:323: AssertionError
+__ test_intent_builder_treats_underscore_media_limited_mute_as_media_restrict __
+
+    def test_intent_builder_treats_underscore_media_limited_mute_as_media_restrict():
+        intent, reason, _missing = _build("mute", match_media="photo_video")
+>       assert reason == ""
+E       AssertionError: assert 'condition_not_applicable' == ''
+E         
+E         + condition_not_applicable
+
+tests/test_moderation_media_condition_01.py:331: AssertionError
+______ test_media_filter_tokenizer_is_structural_and_preserves_video_note ______
+
+    def test_media_filter_tokenizer_is_structural_and_preserves_video_note():
+>       assert mi._media_filter_tokens("photo_video") == ("photo", "video")
+E       AssertionError: assert ('photo_video',) == ('photo', 'video')
+E         
+E         At index 0 diff: 'photo_video' != 'photo'
+E         Right contains one more item: 'video'
+E         Use -v to get more diff
+
+tests/test_moderation_media_condition_01.py:338: AssertionError
+=============================== warnings summary ===============================
+../virtual-stand/.venv/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /home/node/.local/share/opencode/worktree/76e8b5/virtual-stand/.venv/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_moderation_media_condition_01.py::test_l1_underscore_media_filter_reaches_media_restrict_preview
+FAILED tests/test_moderation_media_condition_01.py::test_intent_builder_absorbs_underscore_media_filter
+FAILED tests/test_moderation_media_condition_01.py::test_intent_builder_treats_underscore_media_limited_mute_as_media_restrict
+FAILED tests/test_moderation_media_condition_01.py::test_media_filter_tokenizer_is_structural_and_preserves_video_note
+4 failed, 8 passed, 1 warning in 2.51s
+exit=1

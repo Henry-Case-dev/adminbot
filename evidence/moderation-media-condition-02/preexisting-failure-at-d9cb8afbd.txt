@@ -1,0 +1,45 @@
+/home/node/.local/share/opencode/worktree/76e8b5/virtual-stand/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________ test_executor_never_sends_a_telegram_term_above_the_window __________
+
+    @pytest.mark.asyncio
+    async def test_executor_never_sends_a_telegram_term_above_the_window():
+        class _Bot:
+            def __init__(self):
+                self.until_date = None
+    
+            async def restrict_chat_member(self, **kwargs):
+                self.until_date = int(kwargs["until_date"])
+    
+        now = int(time.time())
+        bot = _Bot()
+        outcome = await moderation.execute_capability(
+            bot, chat_id=CHAT,
+            intent={"capability": moderation.CAP_MUTE, "target_user_id": TARGET},
+            until_ts=now + 400 * 86400)
+>       assert outcome.ok
+E       AssertionError: assert False
+E        +  where False = ExecutionOutcome(ok=False, ref='', reason='target_unavailable', rule_id='', effect_state='', compat='authority_compat_...8678402, 'end': 1831616002}]}, sub_index=0, next_sub_index=None, expected_until=1828678402, admin_rights_snapshot=None).ok
+
+tests/test_moderation_durable_slice_corrective.py:416: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.shop_moderation_intent:shop_moderation_intent.py:2943 [shop-moderation] moderation state unavailable | chat=-1001234567890 | target=555
+Traceback (most recent call last):
+  File "/home/node/.local/share/opencode/worktree/76e8b5/release-2-58-345/services/shop_moderation_intent.py", line 2940, in read_moderation_state
+    member = await bot.get_chat_member(chat_id=int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^
+AttributeError: '_Bot' object has no attribute 'get_chat_member'. Did you mean: 'restrict_chat_member'?
+=============================== warnings summary ===============================
+tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+  /home/node/.local/share/opencode/worktree/76e8b5/virtual-stand/.venv/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+1 failed, 1 warning in 2.13s
+exit=1
