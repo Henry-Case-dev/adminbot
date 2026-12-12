@@ -210,6 +210,9 @@ DEFAULT_TCP = ("127.0.0.1", 8799)
 DEFAULT_UPLOADS = DEFAULT_UPLOADS_DIR
 DEFAULT_SCREENSHOTS = DEFAULT_SCREENSHOT_DIR
 DEFAULT_LOCK_PATH = DEFAULT_RUNNER_LOCK
+# Durable idempotency metadata: completed responses and in-flight send
+# markers.  It never contains cookies, storage, tokens or CDP endpoints.
+DEFAULT_REPLAY_PATH = E2E_HOME / STATE_SUBDIR / "browser_replay.json"
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 # Bounded wait for the canonical chat after an attach/recovery navigation; a
 # fresh Telegram Web tab may legitimately spend a few seconds on the chat list.
@@ -229,6 +232,115 @@ ALLOWED_OPS: frozenset[str] = frozenset({
     LOCK_ACQUIRE, LOCK_RELEASE, LOCK_STATUS, ARTIFACTS_CLEANUP,
 })
 RETIRED_OPS: frozenset[str] = frozenset({LOGIN, NAVIGATE})
+
+MAX_COMPLETED_REQUESTS = 512
+MAX_PENDING_REQUESTS = 128
+
+
+class BrowserReplayStore:
+    """Durable minimum idempotency metadata for mutating requests.
+
+    ``completed`` lets a caller retry the same logical ``request_id`` after a
+    reconnect or a runner restart and receive the recorded response instead of
+    repeating the side effect.  ``pending`` records a send whose real effect was
+    not observed: a retry must reconcile the visible message and must never
+    resend an ambiguous effect.  Neither map stores cookies, storage, tokens or
+    any browser credential; a completed response is only the protocol payload
+    of the test-chat operation.
+    """
+
+    def __init__(self, path: Path | None):
+        self.path = Path(path) if path is not None else None
+        self._completed: dict[str, dict[str, Any]] = {}
+        self._pending: dict[str, dict[str, Any]] = {}
+        self._order: list[str] = []
+        self._load()
+
+    def _load(self) -> None:
+        if self.path is None:
+            return
+        try:
+            payload = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        if not isinstance(payload, dict):
+            return
+        completed = payload.get("completed")
+        pending = payload.get("pending")
+        order = payload.get("order")
+        if isinstance(completed, dict):
+            self._completed = {
+                str(key): value
+                for key, value in completed.items()
+                if isinstance(value, dict)
+            }
+        if isinstance(pending, dict):
+            self._pending = {
+                str(key): value
+                for key, value in pending.items()
+                if isinstance(value, dict)
+            }
+        if isinstance(order, list):
+            self._order = [
+                str(key) for key in order if str(key) in self._completed
+            ]
+
+    def _save(self) -> None:
+        if self.path is None:
+            return
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            temporary = self.path.with_name(self.path.name + ".tmp")
+            temporary.write_text(
+                json.dumps(
+                    {
+                        "completed": self._completed,
+                        "pending": self._pending,
+                        "order": self._order,
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            os.replace(temporary, self.path)
+        except OSError:
+            # Idempotency metadata is an optimisation/guard, not a reason to
+            # fail every request; the in-memory copy still works this run.
+            logger.warning("could not persist replay metadata")
+
+    # -- completed ---------------------------------------------------------
+
+    def completed(self, request_id: str) -> dict[str, Any] | None:
+        return self._completed.get(request_id)
+
+    def remember_completed(
+        self, request_id: str, response: dict[str, Any]
+    ) -> None:
+        self._completed[request_id] = response
+        self._pending.pop(request_id, None)
+        self._order.append(request_id)
+        while len(self._order) > MAX_COMPLETED_REQUESTS:
+            oldest = self._order.pop(0)
+            self._completed.pop(oldest, None)
+        self._save()
+
+    # -- pending (effect not observed) ------------------------------------
+
+    def pending(self, request_id: str) -> dict[str, Any] | None:
+        return self._pending.get(request_id)
+
+    def set_pending(self, request_id: str, meta: dict[str, Any]) -> None:
+        self._pending[request_id] = meta
+        while len(self._pending) > MAX_PENDING_REQUESTS:
+            oldest = next(iter(self._pending))
+            if oldest == request_id:
+                break
+            self._pending.pop(oldest, None)
+        self._save()
+
+    def clear_pending(self, request_id: str) -> None:
+        if self._pending.pop(request_id, None) is not None:
+            self._save()
 
 
 # ---------------------------------------------------------------------------
@@ -253,6 +365,7 @@ class BrowserGatewayConfig:
     launch: BrowserLaunch = field(default_factory=BrowserLaunch)
     mode: str = MODE_LAUNCH
     cdp_url: str | None = None
+    replay_path: Path | None = DEFAULT_REPLAY_PATH
 
     @property
     def endpoint(self) -> str:
@@ -412,7 +525,9 @@ class BrowserRuntime:
         self._lifecycle = browser_auth.BROWSER_STARTING
         self._tab_conflict = False
         self._tab_count = 0
-        self._uncertain_send: dict[str, Any] | None = None
+        self.replay = BrowserReplayStore(
+            getattr(config, "replay_path", DEFAULT_REPLAY_PATH)
+        )
 
     # -- lifecycle ---------------------------------------------------------
 
@@ -575,27 +690,31 @@ class BrowserRuntime:
             await self.ensure_session()
             assert self._runner is not None
             session = self._session
+            if session is not None:
+                # Tab set is live state: the owner can open/close tabs after
+                # the session was created.  Refresh before deciding conflict.
+                try:
+                    await session.refresh_telegram_tabs()
+                    self._tab_count = session.tab_count
+                    self._tab_conflict = session.tab_conflict
+                    if (
+                        getattr(session, "adapter", None) is not None
+                        and session.adapter is not self._runner.page
+                    ):
+                        self._runner.page = session.adapter
+                except Exception:
+                    # A transient DOM/closed-page error is reported by the
+                    # normal transport path below; keep the last known count.
+                    logger.debug("could not refresh Telegram tab state")
             if session is not None and getattr(session, "tab_conflict", False):
-                self._lifecycle = browser_auth.TAB_CONFLICT
-                failure = BrowserFailure(
-                    reason=TAB_CONFLICT,
-                    detail="multiple_telegram_web_tabs",
-                    state=TAB_CONFLICT,
-                    profile_persistence=(
-                        browser_auth.PERSISTED_PROFILE
-                        if self._profile_was_persisted
-                        else browser_auth.PROFILE_UNKNOWN
-                    ),
-                    next_action=CLOSE_EXTRA_TABS,
-                )
-                self.last_failure = failure.as_dict()
-                return self._probe_failure(
-                    failure,
-                    lifecycle=browser_auth.TAB_CONFLICT,
-                    state=TAB_CONFLICT,
-                )
+                return self._tab_conflict_probe("multiple_telegram_web_tabs")
             self._lifecycle = browser_auth.PAGE_LOADING
             state = await self._runner.page.snapshot()
+            if (
+                getattr(state, "tab_conflict", False)
+                and not state.has_composer
+            ):
+                return self._tab_conflict_probe("telegram_reported_login_conflict")
         except (BrowserUnavailable, BrowserTransportUnavailable) as exc:
             recovered = await self._recover_once(phase)
             if recovered is not None:
@@ -719,6 +838,23 @@ class BrowserRuntime:
             browser_auth.PERSISTED_PROFILE
             if self._profile_was_persisted
             else browser_auth.PROFILE_UNKNOWN
+        )
+
+    def _tab_conflict_probe(self, detail: str) -> RuntimeProbe:
+        """Report a tab/login conflict without ever calling it a logout."""
+        self._lifecycle = browser_auth.TAB_CONFLICT
+        failure = BrowserFailure(
+            reason=TAB_CONFLICT,
+            detail=detail,
+            state=TAB_CONFLICT,
+            profile_persistence=self._probe_persistence(),
+            next_action=CLOSE_EXTRA_TABS,
+        )
+        self.last_failure = failure.as_dict()
+        return self._probe_failure(
+            failure,
+            lifecycle=browser_auth.TAB_CONFLICT,
+            state=TAB_CONFLICT,
         )
 
     def _connection_lifecycle(self) -> str:
@@ -1032,7 +1168,9 @@ class BrowserRuntime:
 
     # -- operation dispatch ------------------------------------------------
 
-    async def execute(self, op: str, args: dict[str, Any]) -> Any:
+    async def execute(
+        self, op: str, args: dict[str, Any], *, request_id: str | None = None
+    ) -> Any:
         if op not in ALLOWED_OPS:
             if op in RETIRED_OPS:
                 raise TransportRetired(
@@ -1057,9 +1195,9 @@ class BrowserRuntime:
                 "member permissions are not available through Telegram Web"
             )
         if op == SEND:
-            return await self._send(args, reply=False)
+            return await self._send(args, reply=False, request_id=request_id)
         if op == REPLY:
-            return await self._send(args, reply=True)
+            return await self._send(args, reply=True, request_id=request_id)
         if op == UPLOAD:
             return self._upload(args)
         if op == CLICK:
@@ -1150,7 +1288,13 @@ class BrowserRuntime:
             return
         await runner.require_bot_identity()
 
-    async def _send(self, args: dict[str, Any], *, reply: bool) -> Any:
+    async def _send(
+        self,
+        args: dict[str, Any],
+        *,
+        reply: bool,
+        request_id: str | None = None,
+    ) -> Any:
         runner, _ = await self._ensure_ready(require_identity=True)
         await self._require_bot_target(
             runner, text=args.get("text") or args.get("caption")
@@ -1170,6 +1314,13 @@ class BrowserRuntime:
         if reply and kind == "album":
             raise ProtocolError("replies do not support albums")
 
+        # A retry of the same logical request whose effect was never observed
+        # must reconcile the page, never repeat the send.  A different logical
+        # request with identical text is a different intent and is sent.
+        pending = self.replay.pending(request_id) if request_id else None
+        if pending is not None:
+            return await self._resolve_pending_text_send(pending)
+
         uploads: list[str] = []
         if kind == "album":
             try:
@@ -1177,9 +1328,22 @@ class BrowserRuntime:
                     self._resolve_upload(path) for path in args["paths"]
                 ]
                 uploads.extend(paths)
-                result = await runner.send_album(
-                    paths, caption=caption, reply_to=message_id
+                self._mark_send_pending(
+                    request_id,
+                    {
+                        "kind": "album",
+                        "paths": list(paths),
+                        "caption": caption,
+                        "message_id": message_id,
+                    },
                 )
+                try:
+                    result = await runner.send_album(
+                        paths, caption=caption, reply_to=message_id
+                    )
+                except Exception as exc:  # noqa: BLE001 - mark unknown, re-raise
+                    self._mark_unknown_effect(exc)
+                    raise
             finally:
                 for path in uploads:
                     self._drop_upload(path)
@@ -1188,95 +1352,99 @@ class BrowserRuntime:
             path = self._resolve_upload(args["path"])
             uploads.append(path)
             try:
-                if reply:
-                    result = await runner.reply_to(
-                        message_id, photo=path, caption=caption
-                    )
-                else:
-                    result = await runner.send_photo(
-                        path, caption=caption, reply_to=message_id
-                    )
+                self._mark_send_pending(
+                    request_id,
+                    {
+                        "kind": "photo",
+                        "path": path,
+                        "caption": caption,
+                        "message_id": message_id,
+                    },
+                )
+                try:
+                    if reply:
+                        result = await runner.reply_to(
+                            message_id, photo=path, caption=caption
+                        )
+                    else:
+                        result = await runner.send_photo(
+                            path, caption=caption, reply_to=message_id
+                        )
+                except Exception as exc:  # noqa: BLE001 - mark unknown, re-raise
+                    self._mark_unknown_effect(exc)
+                    raise
             finally:
                 for upload in uploads:
                     self._drop_upload(upload)
             return self._record(result)
-        if kind == "text":
-            text = args["text"]
-            fingerprint = (text, message_id, bool(reply))
-            pending = self.runtime._uncertain_send
-            if pending and pending.get("fingerprint") == fingerprint:
-                # A previous identical send ended with an unknown result.
-                # Reconcile the page before repeating the side effect.
-                records = await runner.get_messages(limit=50)
-                baseline = int(pending.get("baseline") or 0)
-                found = [
-                    record for record in records
-                    if (record.message_id or 0) > baseline
-                    and (record.text or "") == text
-                    and bool((record.raw or {}).get("out"))
-                ]
-                self.runtime._uncertain_send = None
-                if found:
-                    return self._record(found[-1])
-            records = await runner.get_messages(limit=50)
-            baseline = max(
-                [
-                    record.message_id or 0 for record in records
-                    if bool((record.raw or {}).get("out"))
-                ]
-                or [0]
-            )
-            try:
-                if reply:
-                    result = await runner.reply_to(message_id, text=text)
-                else:
-                    result = await runner.send_text(
-                        text, reply_to=message_id
-                    )
-            except Exception:
-                self.runtime._uncertain_send = {
-                    "fingerprint": fingerprint,
-                    "baseline": baseline,
-                    "text": text,
-                }
-                raise
-            return self._record(result)
-        text = str(args["text"])
-        fingerprint = f"{'reply' if reply else 'send'}:{message_id}:{text}"
-        uncertain = getattr(self.runtime, "_uncertain_send", None)
-        if uncertain and uncertain.get("fingerprint") == fingerprint:
-            found = await self._reconcile_text_send(
-                runner, text, int(uncertain.get("baseline") or 0)
-            )
-            if found is not None:
-                self.runtime._uncertain_send = None
-                return self._record(found)
-            self.runtime._uncertain_send = None
+
+        text = args["text"]
+        records = await runner.get_messages(limit=50)
         baseline = max(
-            (
-                record.message_id or 0
-                for record in await runner.get_messages(limit=50)
+            [
+                record.message_id or 0 for record in records
                 if isinstance(record.raw, dict) and record.raw.get("out")
-            ),
-            default=0,
+            ]
+            or [0]
+        )
+        # Record the baseline durably *before* the effect so a runner restart
+        # between Enter and the response can reconcile instead of resending.
+        self._mark_send_pending(
+            request_id,
+            {
+                "kind": "text",
+                "text": text,
+                "message_id": message_id,
+                "reply": bool(reply),
+                "baseline": baseline,
+            },
         )
         try:
             if reply:
                 result = await runner.reply_to(message_id, text=text)
             else:
                 result = await runner.send_text(text, reply_to=message_id)
-        except Exception:
-            # The Enter may have reached Telegram even though the DOM read
-            # failed.  Record the baseline; the next identical request must
-            # reconcile the visible own message before sending again.
-            self.runtime._uncertain_send = {
-                "fingerprint": fingerprint,
-                "baseline": baseline,
-                "text": text,
-            }
+        except Exception as exc:  # noqa: BLE001 - mark unknown, re-raise
+            self._mark_unknown_effect(exc)
             raise
-        self.runtime._uncertain_send = None
         return self._record(result)
+
+    def _mark_send_pending(
+        self, request_id: str | None, meta: dict[str, Any]
+    ) -> None:
+        if request_id:
+            self.replay.set_pending(request_id, meta)
+
+    @staticmethod
+    def _mark_unknown_effect(exc: BaseException) -> None:
+        # The Enter may have reached Telegram even though the DOM read failed.
+        # The durable pending marker makes the retry reconcile instead of
+        # repeating an ambiguous real effect.
+        setattr(exc, "unknown_effect", True)
+
+    async def _resolve_pending_text_send(self, pending: dict[str, Any]) -> Any:
+        if pending.get("kind") != "text":
+            raise BrowserUnknownEffect(
+                "the previous media send outcome is unknown; the message was "
+                "not resent"
+            )
+        text = pending.get("text")
+        baseline = int(pending.get("baseline") or 0)
+        found = await self.reconcile_text_send(str(text), baseline)
+        if found is None:
+            raise BrowserUnknownEffect(
+                "the previous send outcome is unknown; the message was not "
+                "resent. Verify the chat and retry with a new request id only "
+                "after confirming the message is absent"
+            )
+        return self._record(found)
+
+    async def reconcile_text_send(self, text: str, baseline: int) -> Any:
+        """Return a visible own message that matches a pending text send."""
+        runner = self._runner
+        if runner is None:
+            return None
+        return await self._reconcile_text_send(runner, text, baseline)
 
     async def _reconcile_text_send(
         self, runner: BrowserRunner, text: str, baseline: int
@@ -1525,6 +1693,15 @@ def map_error(exc: BaseException, op: str | None = None) -> tuple[
             False,
             {"reason": "telethon_retired", "use": "browser_runner"},
         )
+    if getattr(exc, "unknown_effect", False):
+        # A send/click may have reached Telegram but its DOM result was not
+        # observed.  The caller must reconcile before retrying.
+        return (
+            UI_AUTOMATION_CODE,
+            str(exc) or "the operation outcome is unknown",
+            False,
+            {"reason": "unknown_effect"},
+        )
     if isinstance(exc, ForbiddenAction):
         return SAFETY_ERROR, str(exc), False, _safety_details("forbidden_action")
     if isinstance(exc, ForbiddenNavigation):
@@ -1586,6 +1763,13 @@ def map_error(exc: BaseException, op: str | None = None) -> tuple[
         return BAD_REQUEST, str(exc), False, None
     if isinstance(exc, GatewayBusy):
         return BUSY, str(exc), True, getattr(exc, "details", None)
+    if isinstance(exc, BrowserUnknownEffect):
+        return (
+            UI_AUTOMATION_CODE,
+            str(exc),
+            False,
+            {"reason": "unknown_effect"},
+        )
     if isinstance(exc, BrowserTransportUnavailable):
         return (
             NETWORK_UNAVAILABLE,
@@ -1672,16 +1856,9 @@ class BrowserGatewayService:
         self._active_ops = 0
         self._last_error: str | None = None
         # Retrying the exact same mutating request_id must not repeat a side
-        # effect.  Completed responses (success or typed failure) are replayed.
-        self._idempotent: dict[str, Response] = {}
-        self._idempotent_order: list[str] = []
-
-    def _remember_idempotent(self, request_id: str, response: Response) -> None:
-        self._idempotent[request_id] = response
-        self._idempotent_order.append(request_id)
-        while len(self._idempotent_order) > 512:
-            oldest = self._idempotent_order.pop(0)
-            self._idempotent.pop(oldest, None)
+        # effect.  Completed responses are durable so a runner restart keeps
+        # the guarantee; an unknown send is tracked separately by the runtime.
+        self._replay = getattr(runtime, "replay", None) or BrowserReplayStore(None)
 
     async def dispatch_line(self, line: bytes | str) -> Response:
         try:
@@ -1690,49 +1867,35 @@ class BrowserGatewayService:
             return error_response(None, None, BAD_REQUEST, str(exc))
         return await self.dispatch_async(request)
 
+    def _cached_response(
+        self, request: Request, cached: dict[str, Any]
+    ) -> Response:
+        cached_op = cached.get("op")
+        if cached_op not in {None, request.op}:
+            return error_response(
+                request.op,
+                request.request_id,
+                BAD_REQUEST,
+                "request_id was already used for a different operation",
+            )
+        return Response(
+            ok=bool(cached.get("ok")),
+            op=request.op,
+            request_id=request.request_id,
+            result=cached.get("result"),
+            error=cached.get("error"),
+            duration_ms=int(cached.get("duration_ms") or 0),
+        )
+
     async def dispatch_async(self, request: Request) -> Response:
         idempotent_key = (
             request.request_id if request.op in MUTATING_OPS else None
         )
         if idempotent_key:
-            cached = self._idempotent.get(idempotent_key)
+            cached = self._replay.completed(idempotent_key)
             if cached is not None:
-                return cached
+                return self._cached_response(request, cached)
         started = time.perf_counter()
-        try:
-            result = await self._dispatch_async(request)
-        except Exception as exc:  # noqa: BLE001 - classified below
-            code, message, retryable, details = map_error(exc, request.op)
-            self._last_error = code
-            logger.warning(
-                "op failed op=%s request_id=%s code=%s error=%s",
-                request.op,
-                request.request_id,
-                code,
-                type(exc).__name__,
-            )
-            response = error_response(
-                request.op,
-                request.request_id,
-                code,
-                message,
-                retryable=retryable,
-                details=details,
-                duration_ms=int((time.perf_counter() - started) * 1000),
-            )
-        else:
-            response = Response(
-                ok=True,
-                op=request.op,
-                request_id=request.request_id,
-                result=result,
-                duration_ms=int((time.perf_counter() - started) * 1000),
-            )
-        if idempotent_key and request.request_id:
-            self._remember_idempotent(request.request_id, response)
-        return response
-
-    async def _dispatch_async(self, request: Request) -> Any:
         op = request.op
         if op in MUTATING_OPS:
             assert_allowed_chat(self.chat_id)
@@ -1744,13 +1907,77 @@ class BrowserGatewayService:
             self._active_ops += 1
             ephemeral: str | None = None
             try:
+                # Second check inside the serialization lock: two concurrent
+                # copies of one request_id must not both execute.  The first
+                # records its response before releasing the lock.
+                if idempotent_key:
+                    cached = self._replay.completed(idempotent_key)
+                    if cached is not None:
+                        return self._cached_response(request, cached)
                 if op in MUTATING_OPS:
                     ephemeral = self._enter_scenario(request)
-                return await self._dispatch_op(request)
+                try:
+                    result = await self._dispatch_op(request)
+                except Exception as exc:  # noqa: BLE001 - classified below
+                    code, message, retryable, details = map_error(exc, op)
+                    self._last_error = code
+                    logger.warning(
+                        "op failed op=%s request_id=%s code=%s error=%s",
+                        op,
+                        request.request_id,
+                        code,
+                        type(exc).__name__,
+                    )
+                    response = error_response(
+                        op,
+                        request.request_id,
+                        code,
+                        message,
+                        retryable=retryable,
+                        details=details,
+                        duration_ms=int((time.perf_counter() - started) * 1000),
+                    )
+                    # An unknown send effect must stay pending for the retry
+                    # to reconcile; do not cache it as a completed response.
+                    # The same applies when a pending marker already exists
+                    # and this attempt failed before reaching the effect: a
+                    # later retry must still reconcile instead of replaying a
+                    # transient transport/identity error forever.
+                    unknown_effect = bool(
+                        getattr(exc, "unknown_effect", False)
+                    )
+                    pending_outstanding = bool(
+                        idempotent_key
+                        and self._replay.pending(idempotent_key) is not None
+                    )
+                    if (
+                        idempotent_key
+                        and not unknown_effect
+                        and not pending_outstanding
+                    ):
+                        self._remember_idempotent(
+                            idempotent_key, response
+                        )
+                    return response
+                response = Response(
+                    ok=True,
+                    op=op,
+                    request_id=request.request_id,
+                    result=result,
+                    duration_ms=int((time.perf_counter() - started) * 1000),
+                )
+                if idempotent_key:
+                    self._remember_idempotent(idempotent_key, response)
+                return response
             finally:
                 if ephemeral is not None:
                     self._scenario.release(ephemeral)
                 self._active_ops -= 1
+
+    def _remember_idempotent(
+        self, request_id: str, response: Response
+    ) -> None:
+        self._replay.remember_completed(request_id, response.as_dict())
 
     async def _dispatch_op(self, request: Request) -> Any:
         op = request.op
@@ -1765,7 +1992,9 @@ class BrowserGatewayService:
             return await asyncio.to_thread(
                 self.runtime.prune_artifacts, args["older_than_hours"]
             )
-        return await self.runtime.execute(op, args)
+        return await self.runtime.execute(
+            op, args, request_id=request.request_id
+        )
 
     # -- scenario gate (same semantics as the gateway) ---------------------
 

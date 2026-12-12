@@ -1,0 +1,10 @@
+# RED on base commit 8809f28dd (pre-fix)
+## probe_r1.py
+RED R1 AttributeError: 'BrowserRuntime' object has no attribute 'runtime'
+## probe_r2.py
+RED R2 concurrent execute calls: 2 (expected 1)
+## probe_r3.py
+RED R3 no live conflict field: PageState.__init__() got an unexpected keyword argument 'tab_conflict'
+## probe_r4.py
+has _wait_owned_cdp: False
+RED R4 foreign CDP accepted -> would create/touch tabs in unrelated browser

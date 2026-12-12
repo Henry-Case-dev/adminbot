@@ -38,6 +38,30 @@ from tools.telegram_e2e.errors import (
 
 WEB_ORIGIN = "https://web.telegram.org"
 
+# Telegram Web reports a parallel-login conflict in the page itself.  These
+# strings are fixed product markers (English and the ``[Inactive]`` title
+# prefix); they mean "another tab/login owns the session", not a logout.  A
+# visible composer always wins over a stale notice.
+TAB_CONFLICT_MARKERS: tuple[str, ...] = (
+    "many logins",
+    "so conflict",
+    "[inactive]",
+    "keep only one tab open",
+)
+
+
+def detect_tab_conflict(*sources: str | tuple[str, ...] | list[str]) -> bool:
+    """Return True when page text reports a Telegram parallel-login conflict."""
+    chunks: list[str] = []
+    for source in sources:
+        if isinstance(source, str):
+            chunks.append(source)
+        else:
+            chunks.extend(str(item) for item in source)
+    lowered = "\n".join(chunks).casefold()
+    return any(marker in lowered for marker in TAB_CONFLICT_MARKERS)
+
+
 # Message bubbles carry a numeric id: WebK uses ``data-mid``, WebA
 # ``data-message-id``.  Querying both keeps one extraction path.
 MESSAGE_NODE_SELECTOR = "[data-mid], [data-message-id]"
@@ -1008,6 +1032,11 @@ class TelegramWebPage:
             storage_present = value if isinstance(value, bool) else None
         except Exception:
             storage_present = None
+        page_title = ""
+        try:
+            page_title = await self._page.title()
+        except Exception:
+            page_title = ""
         return PageState(
             url=safe_page_url(url),
             has_composer=composer is not None,
@@ -1020,6 +1049,9 @@ class TelegramWebPage:
             storage_present=storage_present,
             profile_persistence=self._profile_persistence,
             peer_id=web_peer_id_from_url(url),
+            tab_conflict=detect_tab_conflict(
+                notices, self._console_lines, page_title
+            ),
         )
 
     async def _chat_title(self) -> str | None:

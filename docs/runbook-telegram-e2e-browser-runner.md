@@ -36,7 +36,10 @@ Chromium profile with pointer/keyboard forwarding; it is not a static QR
 screenshot. HTTP and DevTools bind only to `127.0.0.1`. Do not send QR images,
 cookies, session values or CDP addresses to an agent/model or evidence. Stop
 the viewer with SIGTERM/SIGINT; it terminates only the Chromium it started and
-never deletes the profile.
+never deletes the profile. Before listing or creating any tab, the viewer
+verifies the loopback endpoint against the `DevToolsActivePort` written by its
+own launched child Chromium; if another browser already owns the fixed port it
+fails without inspecting or touching that foreign browser's tabs.
 
 `python -m tools.telegram_e2e.live_viewer status` checks liveness. If the
 profile is already owned by a launch-mode Gateway, stop that Gateway first; the
@@ -103,10 +106,22 @@ the auth `state`: `browser_starting`, `page_loading`, `connection_lost`,
 `tab_conflict`, `attachment_lost`, `auth_required`, `authenticated`.
 `telegram_tab_count > 1` is a deterministic `tab_conflict` (not a logout); the
 runner reuses/closes only duplicate tabs in a profile it launched and never
-touches an attached owner tab. A repeated mutating `request_id` is replayed
-from the completed-response cache instead of executed twice. Do not auto-replay
-an unknown send/click/vote; reconcile the visible message, order, poll or
-callback state first.
+touches an attached owner tab. The tab count is recomputed on every probe, so
+a tab opened or closed after startup is reflected immediately. Telegram's own
+`Many logins. So conflict.` / `[Inactive]` page text is reported as
+`tab_conflict` with `next_action=close_extra_telegram_web_tabs`; a visible
+composer still wins, and none of these states is treated as a logout.
+
+A repeated mutating `request_id` is replayed from a **durable** completed
+response cache (`state/browser_replay.json`), so a runner restart does not
+re-execute the side effect. The CLI accepts `--request-id`; a caller that may
+retry must reuse the same value. For `send`/`reply`, the runner records the
+pre-send baseline as a durable pending marker before the effect. Retrying the
+same `request_id` reconciles the visible own message and never resends an
+ambiguous effect; if it cannot be confirmed, the typed
+`ui_automation_error`/`reason=unknown_effect` is returned and the caller must
+verify the chat before using a new request id. Two independent requests with
+identical text have different request ids and both send.
 
 
 The runner refuses any other account and any other chat.

@@ -65,6 +65,19 @@ def _read_state() -> dict[str, Any] | None:
         return None
 
 
+def _singleton_owner_alive(profile: Path) -> bool:
+    """True when a live Chromium already owns this user-data directory."""
+    try:
+        target = os.readlink(profile / "SingletonLock")
+    except OSError:
+        return False
+    try:
+        pid = int(str(target).rsplit("-", 1)[-1])
+    except (TypeError, ValueError):
+        return False
+    return _pid_alive(pid)
+
+
 def _clear_stale_profile_lock(profile: Path) -> None:
     """Remove only a Chromium SingletonLock whose owning pid is dead.
 
@@ -112,18 +125,91 @@ def _http_json(url: str, *, method: str = "GET", timeout: float = 2.0) -> Any:
         return json.loads(response.read().decode("utf-8"))
 
 
-def _wait_cdp(port: int, timeout: float = 20.0) -> None:
+def _devtools_active_port_path(profile: Path) -> Path:
+    return profile / "DevToolsActivePort"
+
+
+def _read_devtools_active_port(profile: Path) -> tuple[int, str] | None:
+    """Return ``(port, browser_ws_path)`` written by the launched Chromium.
+
+    Chromium writes this file into the user-data directory it owns; a foreign
+    browser listening on the same fixed port cannot produce it.  The second
+    line is the browser-level DevTools path and is compared with
+    ``/json/version`` before any target is listed or created.
+    """
+    try:
+        raw = _devtools_active_port_path(profile).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    lines = raw.splitlines()
+    if not lines:
+        return None
+    try:
+        port = int(lines[0].strip())
+    except ValueError:
+        return None
+    browser_path = lines[1].strip() if len(lines) > 1 else ""
+    return port, browser_path
+
+
+def _discard_devtools_active_port(profile: Path) -> None:
+    """Remove a stale runtime file; profile data itself is never touched.
+
+    The file only appears while a Chromium owns the profile.  Removing it
+    before launch makes a leftover value from a previous container unable to
+    masquerade as the endpoint of the new child.
+    """
+    try:
+        _devtools_active_port_path(profile).unlink()
+    except OSError:
+        pass
+
+
+def _wait_owned_cdp(
+    process: subprocess.Popen[bytes],
+    profile: Path,
+    expected_port: int,
+    timeout: float = 20.0,
+) -> int:
+    """Wait for the *launched child* to publish its own loopback CDP endpoint.
+
+    Returns the actual port.  Raises before any ``/json/list`` or ``/json/new``
+    call when another browser already owns ``expected_port`` or the child did
+    not write its own ``DevToolsActivePort``.  A foreign CDP endpoint is never
+    inspected, driven or given a new tab.
+    """
     deadline = time.monotonic() + timeout
-    last: Exception | None = None
+    last: str = "no owned DevToolsActivePort yet"
     while time.monotonic() < deadline:
-        try:
-            _http_json(f"http://127.0.0.1:{port}/json/version")
-            return
-        except Exception as exc:  # noqa: BLE001
-            last = exc
-            time.sleep(0.2)
+        if process.poll() is not None:
+            raise RuntimeError(
+                "the launched Chromium exited before publishing its own "
+                "DevTools endpoint; a foreign browser on the port was not "
+                "touched"
+            )
+        info = _read_devtools_active_port(profile)
+        if info is not None:
+            port, browser_path = info
+            if expected_port > 0 and port != expected_port:
+                last = "DevToolsActivePort names a different port"
+            else:
+                try:
+                    version = _http_json(
+                        f"http://127.0.0.1:{port}/json/version"
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    last = f"owned endpoint not answering ({type(exc).__name__})"
+                else:
+                    ws = str(version.get("webSocketDebuggerUrl") or "")
+                    if not browser_path:
+                        last = "DevToolsActivePort has no browser websocket path"
+                    elif not ws.endswith(browser_path):
+                        last = "endpoint websocket is not the launched browser"
+                    else:
+                        return port
+        time.sleep(0.2)
     raise RuntimeError(
-        f"Chromium DevTools endpoint did not start ({type(last).__name__})"
+        f"the launched Chromium did not own the DevTools endpoint ({last})"
     )
 
 
@@ -298,11 +384,23 @@ def serve(args: argparse.Namespace) -> int:
         _clear_state()
     profile.mkdir(parents=True, exist_ok=True)
     _clear_stale_profile_lock(profile)
+    if _singleton_owner_alive(profile):
+        # A live Chromium (for example a launch-mode Gateway) owns the profile.
+        # Never remove its runtime files or start a second instance.
+        print(json.dumps({
+            "ok": False,
+            "error": "profile_in_use",
+            "viewer_url": f"http://127.0.0.1:{viewer_port}/",
+        }))
+        return 2
     _write_lock(os.getpid())
+    # Remove only the transient runtime marker so a previous container cannot
+    # make a foreign CDP endpoint look like this child.  Profile data stays.
+    _discard_devtools_active_port(profile)
     process = _start_chromium(profile, cdp_port, viewer_port)
     server: _ViewerServer | None = None
     try:
-        _wait_cdp(cdp_port)
+        cdp_port = _wait_owned_cdp(process, profile, cdp_port)
         target = _find_or_create_target(cdp_port)
         target_ws = str(target.get("webSocketDebuggerUrl") or "")
         if not target_ws:

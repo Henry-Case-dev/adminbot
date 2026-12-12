@@ -533,17 +533,42 @@ class BrowserSession:
             self.tab_count = len(self.telegram_pages())
             self.tab_conflict = self.tab_count > 1
 
-        page = self._page
+        self.adapter = self._build_adapter(self._page)
+        return self.adapter
+
+    def _build_adapter(self, page: Any) -> TelegramWebPage:
         page.on("console", self._record_console)
         page.on("pageerror", self._record_page_error)
-        self.adapter = TelegramWebPage(
+        return TelegramWebPage(
             page,
             variant=variant_from_url(getattr(page, "url", None)),
             timeout_ms=self.timeout_ms,
             console_lines=self._console_lines,
             profile_persistence=self.persistence,
         )
-        return self.adapter
+
+    async def refresh_telegram_tabs(self) -> None:
+        """Reconcile the live Telegram tab set on every probe, not only open.
+
+        A tab may be opened or closed after the session was created (the
+        owner closed the working tab, Telegram opened a parallel login, a
+        crash left two tabs).  ``launch``-mode profiles are deduplicated;
+        attached owner tabs are only counted, never closed.  When the
+        surviving page is not the page bound to the current adapter, the
+        adapter is rebuilt so later operations act on the real tab.
+        """
+        if self.target.mode == MODE_PERSISTENT:
+            await self.reconcile_telegram_tabs()
+        else:
+            pages = self.telegram_pages()
+            self.tab_count = len(pages)
+            self.tab_conflict = self.tab_count > 1
+        if (
+            self.adapter is not None
+            and self._page is not None
+            and getattr(self.adapter, "_page", None) is not self._page
+        ):
+            self.adapter = self._build_adapter(self._page)
 
     async def _attach_cdp(self) -> None:
         assert self._playwright is not None

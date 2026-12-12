@@ -132,6 +132,10 @@ class PageState:
     # Numeric Telegram Web peer id parsed from a valid ``#<digits>`` fragment.
     # Other fragment/query content is never copied here.
     peer_id: int | None = None
+    # The page itself says another login/tab owns the session
+    # ("Many logins. So conflict.", "[Inactive]").  This is a tab conflict,
+    # never proof that the account was logged out.
+    tab_conflict: bool = False
 
 
 @dataclass(frozen=True)
