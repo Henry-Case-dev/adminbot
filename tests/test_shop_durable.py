@@ -205,14 +205,17 @@ async def test_migration_v53_additive_and_idempotent(tmp_path):
         head = max(step.version for step in DatabaseService.migration_steps())
         cursor = await db.db.execute("PRAGMA user_version")
         assert (await cursor.fetchone())[0] == head
-        assert SHOP_SCHEMA_VERSION == 54
+        assert SHOP_SCHEMA_VERSION == 55
         cursor = await db.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
             "('shop_orders','shop_order_events','shop_ledger',"
             "'shop_idempotency','shop_refund_tx_bindings',"
-            "'shop_moderation_pricing_reservations') ORDER BY name")
+            "'shop_moderation_pricing_reservations',"
+            "'shop_moderation_pricing_reservation_contributions') "
+            "ORDER BY name")
         assert [row["name"] for row in await cursor.fetchall()] == [
             "shop_idempotency", "shop_ledger",
+            "shop_moderation_pricing_reservation_contributions",
             "shop_moderation_pricing_reservations", "shop_order_events",
             "shop_orders", "shop_refund_tx_bindings"]
         cursor = await db.db.execute(
@@ -331,12 +334,13 @@ async def test_v53_existing_head_gains_refund_binding_table_additively(tmp_path)
 
 
 @pytest.mark.asyncio
-async def test_shop_schema_v54_reservation_additive_and_idempotent(tmp_path):
-    """Shop schema revision 54 adds the reservation table additively.
+async def test_shop_schema_v55_reservation_ownership_additive_and_idempotent(
+        tmp_path):
+    """Shop schema revision 55 adds per-order ownership additively.
 
-    Simulates the actual 2.58.341 production state: global migrations are
+    Simulates the actual 2.58.345 production state: global migrations are
     complete (``PRAGMA user_version`` is the runner head, 63 in this release)
-    and the reservation table does not exist. Opening the store must create it
+    and neither reservation table exists. Opening the store must create both
     through the same additive reconcile path as every prior shop addition,
     without inventing a migration step or moving the global ``user_version``.
     """
@@ -347,17 +351,21 @@ async def test_shop_schema_v54_reservation_additive_and_idempotent(tmp_path):
     )
 
     table_name = "shop_moderation_pricing_reservations"
+    contributions_table = (
+        "shop_moderation_pricing_reservation_contributions")
     assert "CREATE TABLE IF NOT EXISTS " + table_name in \
         SHOP_MODERATION_RESERVATION_DDL
-    assert shop_schema_version == 54
+    assert shop_schema_version == 55
 
     db_path = str(tmp_path / "v54-shop.db")
     db = DatabaseService(db_path)
     await db.initialize()
     head = max(step.version for step in DatabaseService.migration_steps())
     try:
-        # A 2.58.341 head has all global steps applied and no reservation table.
+        # A 2.58.341/2.58.345 head has all global steps applied and no
+        # reservation tables.
         await db.db.execute(f"DROP TABLE IF EXISTS {table_name}")
+        await db.db.execute(f"DROP TABLE IF EXISTS {contributions_table}")
         await db.db.execute(f"PRAGMA user_version = {head}")
         await db.db.commit()
     finally:
@@ -365,7 +373,7 @@ async def test_shop_schema_v54_reservation_additive_and_idempotent(tmp_path):
 
     for attempt in range(2):      # every open reconciles, never bumps the head
         key = f"moderation.pricing:chat:10:target:{20 + attempt}"
-        base = 1_800_000_000
+        base = 2_000_000_000
         until = base + 3_600
         store = SQLiteShopStore(db_path)
         try:
@@ -375,7 +383,7 @@ async def test_shop_schema_v54_reservation_additive_and_idempotent(tmp_path):
             assert store.moderation_reserved_until(
                 key, now=base) == until
             assert store.release_moderation_reservation(
-                f"order-v54-{attempt}", resource_key=key) == 1
+                f"order-v54-{attempt}", resource_key=key, now=base) == 1
         finally:
             store.close()
         conn = sqlite3.connect(db_path)
@@ -384,6 +392,9 @@ async def test_shop_schema_v54_reservation_additive_and_idempotent(tmp_path):
                 "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
                 (table_name,)).fetchone()
             assert table is not None
+            assert conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+                (contributions_table,)).fetchone() is not None
             assert conn.execute("PRAGMA user_version").fetchone()[0] == head
             # Additive reconcile creates no fake migration-book row.
             assert conn.execute(

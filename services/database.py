@@ -4356,14 +4356,16 @@ class DatabaseService:
         """v53 (EPIC-SHOP-01): durable store магазина.
 
         Аддитивно: ``shop_orders``, ``shop_order_events``, ``shop_ledger``,
-        ``shop_idempotency``, ``shop_refund_tx_bindings`` и
+        ``shop_idempotency``, ``shop_refund_tx_bindings``,
         ``shop_moderation_pricing_reservations`` (shop schema revision 54,
-        2.58.342) + индексы. Таблицы grants (v52) не трогаются, backfill нет.
+        2.58.342) and per-order
+        ``shop_moderation_pricing_reservation_contributions`` (revision 55)
+        + индексы. Таблицы grants (v52) не трогаются, backfill нет.
         Идемпотентно (``CREATE ... IF NOT EXISTS``); откат —
         ``DROP TABLE shop_idempotency; DROP TABLE shop_ledger;
         DROP TABLE shop_order_events; DROP TABLE shop_orders;
-        PRAGMA user_version = 52;``. Новая reservation-таблица аддитивна и
-        старым кодом не читается: rollback оставляет её пустой, безопасно.
+        PRAGMA user_version = 52;``. Новые reservation-таблицы аддитивны и
+        старым кодом не читаются: rollback оставляет их, безопасно.
         """
         from services import shop_store
         for statement in shop_store.SHOP_DDL:

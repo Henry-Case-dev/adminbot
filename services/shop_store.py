@@ -77,22 +77,26 @@ from services.stars_payments import (
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# Schema (shop durable schema revision 54; global migration step v53)
+# Schema (shop durable schema revision 55; global migration step v53)
 # ---------------------------------------------------------------------------
 
 #: The shop store's own additive schema revision. It is deliberately separate
 #: from the global ``PRAGMA user_version`` (the migration-runner head, 63 in
-#: 2.58.342): the shop durable step is v53 and every later shop addition is an
+#: 2.58.345): the shop durable step is v53 and every later shop addition is an
 #: idempotent ``CREATE ... IF NOT EXISTS`` reconcile through ``SHOP_DDL`` /
 #: :func:`ensure_schema`, never a new global step. Bumping this revision marks
 #: the new table in release metadata while the runner version stays put.
-SHOP_SCHEMA_VERSION = 54
+#: 55: per-order ownership contributions for the moderation price reservation.
+SHOP_SCHEMA_VERSION = 55
 
 SHOP_ORDERS_TABLE = "shop_orders"
 SHOP_ORDER_EVENTS_TABLE = "shop_order_events"
 SHOP_LEDGER_TABLE = "shop_ledger"
 SHOP_IDEMPOTENCY_TABLE = "shop_idempotency"
 SHOP_REFUND_TX_TABLE = "shop_refund_tx_bindings"
+SHOP_MODERATION_RESERVATION_TABLE = "shop_moderation_pricing_reservations"
+SHOP_MODERATION_RESERVATION_CONTRIBUTIONS_TABLE = (
+    "shop_moderation_pricing_reservation_contributions")
 
 SHOP_ORDERS_DDL = """
 CREATE TABLE IF NOT EXISTS shop_orders (
@@ -176,22 +180,42 @@ CREATE TABLE IF NOT EXISTS shop_refund_tx_bindings (
 
 #: Per-target pricing reservation for moderation accumulation. The native
 #: restriction is applied by the asynchronous executor; a concurrent second
-#: purchase must nevertheless see the first purchase's already-owned future
-#: term. The row is the durable per-target serialization point: one interval
-#: end per (chat,target), extended only by a later successful purchase.
+#: purchase must nevertheless see every already-owned future term.
 #:
-#: Additive since shop schema revision 54 (2.58.342). A fresh database gets it
-#: from the versioned v53 shop step (``SHOP_DDL``); an existing 2.58.341 head
-#: gets it from :func:`ensure_schema` on store open, exactly like every prior
-#: shop additive table. No global migration step / ``user_version`` bump:
-#: old code never reads it, so a rollback to 2.58.341 leaves the table (empty)
-#: and safely ignores it.
+#: Ownership is per confirmed order: each order writes an independent
+#: contribution to ``shop_moderation_pricing_reservation_contributions`` and
+#: the live aggregate is ``MAX(until)`` of the live contributions. The older
+#: ``shop_moderation_pricing_reservations`` row is kept as an aggregate cache
+#: (and as the compatibility surface for a code-only rollback): old code only
+#: reads/writes that one row per resource and never sees the contribution
+#: table, so rolling back leaves the new table inert.
+#:
+#: Additive since shop schema revision 54 (2.58.342); the contribution table
+#: lands additively at revision 55. A fresh database gets both from the
+#: versioned v53 shop step (``SHOP_DDL``); an existing head gets them from
+#: :func:`ensure_schema` on store open, exactly like every prior shop additive
+#: table. No global migration step / ``user_version`` bump: old code never
+#: reads the contribution table, so a rollback leaves it (ignored) in place.
 SHOP_MODERATION_RESERVATION_DDL = """
 CREATE TABLE IF NOT EXISTS shop_moderation_pricing_reservations (
     resource_key TEXT PRIMARY KEY,
     until INTEGER NOT NULL,
     order_id TEXT,
     updated_at TEXT NOT NULL
+)
+"""
+
+#: One row per (resource, order): an order's own contribution never gets
+#: overwritten by a later order on the same target. Release/cancel/refund/
+#: expiry delete exactly this order's contribution; the aggregate falls back
+#: to the remaining live contributions or the resource becomes free.
+SHOP_MODERATION_RESERVATION_CONTRIBUTIONS_DDL = """
+CREATE TABLE IF NOT EXISTS shop_moderation_pricing_reservation_contributions (
+    resource_key TEXT NOT NULL,
+    order_id TEXT NOT NULL,
+    until INTEGER NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (resource_key, order_id)
 )
 """
 
@@ -220,6 +244,8 @@ SHOP_INDEX_DDL: tuple[str, ...] = (
     "ON shop_ledger(requires_refund, refund_state)",
     "CREATE INDEX IF NOT EXISTS idx_shop_refund_tx_entry "
     f"ON {SHOP_REFUND_TX_TABLE}(entry_id)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_moderation_reservation_contrib_order "
+    "ON shop_moderation_pricing_reservation_contributions(order_id)",
 )
 
 SHOP_DDL: tuple[str, ...] = (
@@ -229,6 +255,7 @@ SHOP_DDL: tuple[str, ...] = (
     SHOP_IDEMPOTENCY_DDL,
     SHOP_REFUND_TX_DDL,
     SHOP_MODERATION_RESERVATION_DDL,
+    SHOP_MODERATION_RESERVATION_CONTRIBUTIONS_DDL,
 ) + SHOP_INDEX_DDL
 
 
@@ -237,10 +264,32 @@ def ensure_schema(conn) -> None:
     for statement in SHOP_DDL:
         conn.execute(statement)
     _ensure_ledger_columns(conn)
+    _seed_moderation_reservation_contributions(conn)
     try:
         conn.commit()
     except AttributeError:      # pragma: no cover - raw sqlite3 connection
         pass
+
+
+def _seed_moderation_reservation_contributions(conn) -> None:
+    """Turn every pre-ownership aggregate row into a real owned contribution.
+
+    ``INSERT OR IGNORE`` is idempotent and never overwrites an owner's newer
+    contribution. Rows without an order id cannot be attributed to a checkout
+    and are left in the compatibility table only. No deletes, no backfill of
+    already-lost rows.
+    """
+    try:
+        conn.execute(
+            "INSERT OR IGNORE INTO "
+            f"{SHOP_MODERATION_RESERVATION_CONTRIBUTIONS_TABLE} "
+            "(resource_key, order_id, until, updated_at) "
+            "SELECT resource_key, order_id, until, updated_at "
+            f"FROM {SHOP_MODERATION_RESERVATION_TABLE} "
+            "WHERE order_id IS NOT NULL AND order_id <> ''")
+    except Exception:      # pragma: no cover - never break store open on seed
+        logger.warning("[shop] moderation reservation contribution seed "
+                       "failed", exc_info=True)
 
 
 def _ensure_ledger_columns(conn) -> None:
@@ -1239,81 +1288,143 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
                                   now: int | None = None,
                                   exclude_order_id: str | None = None
                                   ) -> int | None:
+        """Live aggregate: ``MAX(until)`` of the resource's contributions.
+
+        Every confirmed order owns its own contribution row; excluding one
+        order (a resumed checkout) still sees every other order's live term.
+        """
         moment = int(now if now is not None else time.time())
+        sql = (
+            "SELECT MAX(until) AS until FROM "
+            f"{SHOP_MODERATION_RESERVATION_CONTRIBUTIONS_TABLE} "
+            "WHERE resource_key=? AND until > ?")
+        params: list[object] = [str(resource_key), moment]
+        if exclude_order_id:
+            sql += " AND order_id<>?"
+            params.append(str(exclude_order_id))
         with self._lock:
-            if exclude_order_id:
-                row = self._conn.execute(
-                    "SELECT until FROM shop_moderation_pricing_reservations "
-                    "WHERE resource_key=? AND until > ? AND order_id<>?",
-                    (str(resource_key), moment,
-                     str(exclude_order_id))).fetchone()
-            else:
-                row = self._conn.execute(
-                    "SELECT until FROM shop_moderation_pricing_reservations "
-                    "WHERE resource_key=? AND until > ?",
-                    (str(resource_key), moment)).fetchone()
-        return int(row["until"]) if row is not None else None
+            row = self._conn.execute(sql, params).fetchone()
+        value = row["until"] if row is not None else None
+        return int(value) if value is not None else None
 
     def reserve_moderation_restriction(self, resource_key: str, until: int,
                                        *, order_id: str = "",
                                        now: int | None = None
                                        ) -> tuple[bool, int]:
-        """Atomically reserve one per-target interval end.
+        """Atomically add/update one order's contribution to the resource.
 
-        ``False`` means another confirmed purchase already owns a live
-        reservation: the caller must re-present the offer instead of charging
-        a second free term from the same stale remaining value.
+        ``False`` means another confirmed purchase already owns a live term
+        that this order's stale quote does not extend: the caller must
+        re-present the offer instead of charging a second free term from the
+        same stale remaining value. A new longer purchase is accepted and adds
+        an independent contribution; repeating the same ``order_id`` updates
+        only that order's contribution (never shrinking an owned term).
         """
         moment = int(now if now is not None else time.time())
+        key = str(resource_key)
+        owner = str(order_id or "")
+        end = int(until)
+        table = SHOP_MODERATION_RESERVATION_CONTRIBUTIONS_TABLE
         with self._write():
             self._conn.execute(
-                "DELETE FROM shop_moderation_pricing_reservations "
-                "WHERE resource_key=? AND until <= ?",
-                (str(resource_key), moment))
-            row = self._conn.execute(
-                "SELECT until, order_id FROM shop_moderation_pricing_reservations "
-                "WHERE resource_key=?", (str(resource_key),)).fetchone()
-            if row is not None:
-                if order_id and str(row["order_id"] or "") == str(order_id):
-                    return True, int(row["until"])
-                if int(row["until"]) < int(until):
+                f"DELETE FROM {table} WHERE resource_key=? AND until <= ?",
+                (key, moment))
+            own = self._conn.execute(
+                f"SELECT until FROM {table} "
+                "WHERE resource_key=? AND order_id=?", (key, owner)).fetchone()
+            if own is not None:
+                effective = max(int(own["until"]), end)
+                if effective != int(own["until"]):
                     self._conn.execute(
-                        "UPDATE shop_moderation_pricing_reservations "
-                        "SET until=?, order_id=?, updated_at=? "
-                        "WHERE resource_key=?",
-                        (int(until), str(order_id or ""), str(moment),
-                         str(resource_key)))
-                    return True, int(until)
-                return False, int(row["until"])
+                        f"UPDATE {table} SET until=?, updated_at=? "
+                        "WHERE resource_key=? AND order_id=?",
+                        (effective, str(moment), key, owner))
+                self._sync_moderation_reservation_aggregate(key, moment)
+                return True, effective
+            row = self._conn.execute(
+                f"SELECT MAX(until) AS until FROM {table} "
+                "WHERE resource_key=? AND until > ?", (key, moment)).fetchone()
+            live = int(row["until"]) if row is not None \
+                and row["until"] is not None else None
+            if live is not None and end <= live:
+                # The aggregate already reflects the other owner's term; keep
+                # the compatibility cache in sync before refusing.
+                self._sync_moderation_reservation_aggregate(key, moment)
+                return False, live
             self._conn.execute(
-                "INSERT INTO shop_moderation_pricing_reservations "
-                "(resource_key, until, order_id, updated_at) "
-                "VALUES (?, ?, ?, ?)",
-                (str(resource_key), int(until), str(order_id or ""),
-                 str(moment)))
-        return True, int(until)
+                f"INSERT INTO {table} "
+                "(resource_key, order_id, until, updated_at) "
+                "VALUES (?, ?, ?, ?)", (key, owner, end, str(moment)))
+            self._sync_moderation_reservation_aggregate(key, moment)
+        return True, end
 
     def release_moderation_reservation(self, order_id: str, *,
-                                       resource_key: str | None = None) -> int:
-        """Delete reservation rows for one order.
+                                       resource_key: str | None = None,
+                                       now: int | None = None) -> int:
+        """Delete exactly one order's contribution rows.
 
         ``resource_key`` scopes the delete to the exact resource this call
         reserved: refused/incompatible checkouts can reuse an order id for a
         different target, and the other target's legitimate reservation must
-        survive.
+        survive. A different order's contribution on the same resource is
+        never touched; the aggregate falls back to the remaining live terms
+        or the resource becomes free.
         """
-        if resource_key is not None:
-            with self._write():
+        moment = int(now if now is not None else time.time())
+        owner = str(order_id)
+        table = SHOP_MODERATION_RESERVATION_CONTRIBUTIONS_TABLE
+        aggregate = SHOP_MODERATION_RESERVATION_TABLE
+        with self._write():
+            if resource_key is not None:
+                key = str(resource_key)
+                keys = [key]
                 cur = self._conn.execute(
-                    "DELETE FROM shop_moderation_pricing_reservations "
-                    "WHERE order_id=? AND resource_key=?",
-                    (str(order_id), str(resource_key)))
-        else:
-            with self._write():
+                    f"DELETE FROM {table} "
+                    "WHERE order_id=? AND resource_key=?", (owner, key))
+                self._conn.execute(
+                    f"DELETE FROM {aggregate} "
+                    "WHERE order_id=? AND resource_key=?", (owner, key))
+            else:
+                rows = self._conn.execute(
+                    f"SELECT DISTINCT resource_key FROM {table} "
+                    "WHERE order_id=?", (owner,)).fetchall()
+                keys = [str(row["resource_key"]) for row in rows]
                 cur = self._conn.execute(
-                    "DELETE FROM shop_moderation_pricing_reservations "
-                    "WHERE order_id=?", (str(order_id),))
+                    f"DELETE FROM {table} WHERE order_id=?", (owner,))
+                self._conn.execute(
+                    f"DELETE FROM {aggregate} WHERE order_id=?", (owner,))
+            for key in keys:
+                self._sync_moderation_reservation_aggregate(key, moment)
         return int(cur.rowcount or 0)
+
+    def _sync_moderation_reservation_aggregate(self, resource_key: str,
+                                               moment: int) -> None:
+        """Recompute the one-row compatibility cache from owned contributions.
+
+        Must be called inside the store transaction. The cache row is not an
+        ownership source: it is replaced with the current live maximum (and
+        deleted when no live contribution remains).
+        """
+        key = str(resource_key)
+        table = SHOP_MODERATION_RESERVATION_CONTRIBUTIONS_TABLE
+        aggregate = SHOP_MODERATION_RESERVATION_TABLE
+        self._conn.execute(
+            f"DELETE FROM {table} WHERE resource_key=? AND until <= ?",
+            (key, int(moment)))
+        row = self._conn.execute(
+            f"SELECT order_id, until FROM {table} "
+            "WHERE resource_key=? AND until > ? "
+            "ORDER BY until DESC, order_id ASC LIMIT 1",
+            (key, int(moment))).fetchone()
+        self._conn.execute(
+            f"DELETE FROM {aggregate} WHERE resource_key=?", (key,))
+        if row is None:
+            return
+        self._conn.execute(
+            f"INSERT INTO {aggregate} "
+            "(resource_key, until, order_id, updated_at) "
+            "VALUES (?, ?, ?, ?)",
+            (key, int(row["until"]), str(row["order_id"]), str(int(moment))))
 
     # --- ReplacementStore (v59, SHOP-AUCTION-01) ------------------------
     # Deliberately on the SAME connection/transaction as the claim and order
@@ -2186,6 +2297,8 @@ async def reconcile_star_transactions(store: SQLiteShopStore,
 __all__ = [
     "SHOP_DDL",
     "SHOP_INDEX_DDL",
+    "SHOP_MODERATION_RESERVATION_CONTRIBUTIONS_TABLE",
+    "SHOP_MODERATION_RESERVATION_TABLE",
     "SHOP_SCHEMA_VERSION",
     "SQLiteShopStore",
     "RefundAPI",
