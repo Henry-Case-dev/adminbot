@@ -662,8 +662,9 @@ class ShopPaymentService:
         confirmed money must be retained for a canonical refund instead of
         crediting the stale price (owner §10 material consent, §19 atomic
         replacement). The comparison uses the same pure price formula as the
-        quote/payment agreement; when the current policy cannot be resolved
-        this guard does not fabricate a refusal.
+        quote/payment agreement. A resolution error (unknown policy) still
+        does not fabricate a refusal; a resolved but non-CONFIGURED/None
+        price is refused below instead of being coerced to 0.
         """
         quote = order.quote
         if quote is None:
@@ -691,12 +692,33 @@ class ShopPaymentService:
             logger.info("[shop] reverse current policy unavailable | order=%s",
                         getattr(order, "order_id", "-"), exc_info=True)
             return
+        # The canonical price-state contract: only a CONFIGURED price is a
+        # real current material input (an explicit 0/NULL free value resolves
+        # to CONFIGURED 0).  INVALID/MISSING must never be coerced to 0: with
+        # an active bid that would reproduce the frozen quote and silently
+        # credit the stale price.  An authorized admin bypass is explicitly
+        # not tariff-priced (``required_price(admin=True) == 0``) and is
+        # recognized from the canonical frozen authorization, so it stays
+        # valid without a configured public price.
+        authorized_admin = (
+            bool(replace.get("admin"))
+            or quote.authorization_source is AuthorizationSource.ADMIN_BYPASS)
+        if (not authorized_admin
+                and (effective.price_state
+                     is not shop_catalog.PriceState.CONFIGURED
+                     or effective.price_xtr is None)):
+            logger.info("[shop] reverse current price unresolved | order=%s | "
+                        "state=%s", getattr(order, "order_id", "-"),
+                        getattr(effective.price_state, "value",
+                                effective.price_state))
+            raise shop_claims.ReplaceStale(
+                shop_claims.REASON_BID_PRICE_STALE)
         current = shop_auction.required_price(
             tier_price_xtr=effective.price_xtr,
             active_bid_xtr=frozen_sum,
             factor_millis=shop_auction.factor_millis_for(catalog),
             holder_is_buyer=bool(replace.get("holder_is_buyer")),
-            admin=bool(replace.get("admin")))
+            admin=authorized_admin)
         if (int(current) != int(frozen_quoted)
                 or int(frozen_quoted) != int(quote.actual_price_xtr)):
             logger.info("[shop] reverse material policy changed | order=%s | "
@@ -1659,15 +1681,24 @@ class ShopPaymentService:
             is not None else order.chat_id or order.origin_chat_id)
         try:
             with self._atomic():
-                # SHOP-CONFLICT-MODEL-01: a confirmed charge must not honour
-                # a stale bid.  Runs in the same BEGIN IMMEDIATE transaction
-                # as verify+mark_paid; a mismatch raises and the existing
-                # unmatched-charge path refunds in full with no effect.
-                self._assert_order_claims(order, now=moment,
-                                          catalog=payment_catalog)
+                # The canonical verifier decides first, so an already
+                # accepted charge is recognised as a replay before any
+                # freshness/claim re-assertion.  A replay must preserve the
+                # original accepted decision: re-checking current commercial
+                # material after a later price change would otherwise turn
+                # the duplicate update into a second late_payment credit and
+                # refund the already delivered charge.
                 verification = verify_successful_payment(
                     payment, order=order, secret=secret, ledger=self.ledger,
                     now=moment)
+                if verification.outcome is not PaymentOutcome.REPLAYED:
+                    # SHOP-CONFLICT-MODEL-01: a confirmed charge must not
+                    # honour a stale bid.  Runs in the same BEGIN IMMEDIATE
+                    # transaction as verify+mark_paid; a mismatch raises and
+                    # the existing unmatched-charge path refunds in full with
+                    # no effect.
+                    self._assert_order_claims(order, now=moment,
+                                              catalog=payment_catalog)
                 if verification.outcome is PaymentOutcome.CREDITED:
                     # SHOP-AUCTION-01: release the displaced claim, insert the
                     # new holder and the exactly-once replacement token in the

@@ -28,7 +28,11 @@ import tests.test_shop_moderation_intake as ti
 from services import shop_claims as claims
 from services import shop_moderation_intent as mi
 from services import moderation_interaction as interaction
-from services.shop_catalog import ViewerContext
+from services.shop_catalog import (
+    AuthorizationSource,
+    ProductKey,
+    ViewerContext,
+)
 from services.shop_context import (
     AccessSnapshot,
     ClaimContextPort,
@@ -73,7 +77,7 @@ def _install_claim_provider(stack, *, access_port=None):
     return provider
 
 
-def _seed_contributions(stack):
+def _seed_contributions(stack, contributions=CONTRIBUTIONS):
     conn = stack.shop_store._conn
     conn.executescript(claims.SHOP_SERVICE_CLAIMS_DDL)
     for ddl in claims.SHOP_CLAIMS_INDEX_DDL:
@@ -84,7 +88,7 @@ def _seed_contributions(stack):
     existing = {
         claim.holder_order_id for claim in stack.shop_store.live_claims(
             (resource,), now=moment)}
-    for order_id, user_id, bid in CONTRIBUTIONS:
+    for order_id, user_id, bid in contributions:
         if order_id in existing:
             continue
         stack.shop_store.insert_claim(claims.Claim(
@@ -132,12 +136,13 @@ class _Patches:
         return False
 
 
-async def _confirmed_reverse(tmp_path, *, action_price: int, factor: int = 2000):
+async def _confirmed_reverse(tmp_path, *, action_price: int, factor: int = 2000,
+                             contributions=CONTRIBUTIONS):
     stack = ti._stack(
         tmp_path, price=75, llm_payload=UNMUTE_JSON,
         bot=ti.FakeBot(statuses={ti.TARGET: "restricted"}))
     _catalog_values(stack, action_price=action_price, factor=factor)
-    _seed_contributions(stack)
+    _seed_contributions(stack, contributions)
     _install_claim_provider(stack)
     preview = await stack.intake.describe(
         user_id=REVERSE_BUYER, chat_id=ti.CHAT, product_key="moderation",
@@ -372,5 +377,294 @@ async def test_reverse_material_change_after_precheckout_survives_restart(
             assert reopened.orders.store.get(order_id).status.value \
                 == "awaiting_payment"
             assert reopened.service.execution_queue.jobs == []
+        finally:
+            ti._close(reopened)
+
+
+# --- SHOP-SCHEDULE-CALENDAR-01 r7: unresolved current price -------------
+def _invalidate_action_price(stack):
+    stack.catalog._settings.values[
+        "shop.moderation.actions.unmute.price_xtr"] = "not-a-price"
+
+
+def _remove_action_price(stack):
+    values = stack.catalog._settings.values
+    values.pop("shop.moderation.actions.unmute.price_xtr", None)
+    values.pop("shop.products.moderation.price_xtr", None)
+
+
+def _ledger_rows(stack, order_id: str):
+    return [
+        [entry.kind.value, int(entry.amount_xtr), bool(entry.requires_refund)]
+        for entry in stack.shop_store.entries_for_order(order_id)
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("invalidate,label", [
+    (_invalidate_action_price, "invalid"),
+    (_remove_action_price, "missing"),
+])
+async def test_reverse_unresolved_current_price_is_refunded(
+        tmp_path, invalidate, label):
+    """SC-R7-01: an unresolved current price is not coerced to 0.
+
+    Contributions 75+50, base 30, factor 2000 freeze 250.  The bid alone also
+    yields ``max(0, ceil(125*2)) == 250``, so a ``None`` current tariff used to
+    reproduce the frozen quote and silently credit the stale price.
+    """
+    with _Patches():
+        stack = await _confirmed_reverse(tmp_path, action_price=30)
+        try:
+            order = await _approved_order(stack, qid=f"pc-{label}")
+            frozen = int(order.quote.actual_price_xtr)
+            assert frozen == 250, frozen
+            invalidate(stack)
+            effective = stack.catalog.effective(
+                ProductKey.MODERATION, action_key="unmute")
+            assert effective.price_state.value in ("invalid", "missing")
+            result = await _pay_and_reconcile(
+                stack, order, charge=f"charge-{label}")
+            assert result["payment"].outcome != "credited", result["payment"]
+            assert len(result["refund_calls"]) == 1, result
+            assert result["jobs"] == 0
+            assert result["order"].status.value == "awaiting_payment"
+            assert ["late_payment_credit", frozen, True] in _ledger_rows(
+                stack, order.order_id)
+        finally:
+            ti._close(stack)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("action_price", [0, None])
+async def test_reverse_explicit_free_base_price_stays_valid(
+        tmp_path, action_price):
+    """Explicit 0/NULL one-shot price is CONFIGURED free, never unresolved."""
+    with _Patches():
+        stack = await _confirmed_reverse(
+            tmp_path, action_price=action_price)
+        try:
+            assert stack.catalog.effective(
+                ProductKey.MODERATION, action_key="unmute").price_state.value \
+                == "configured"
+            order = await _approved_order(stack, qid="pc-free-base")
+            frozen = int(order.quote.actual_price_xtr)
+            # The active bid still dominates the explicit free base price.
+            assert frozen == 250, frozen
+            result = await _pay_and_reconcile(
+                stack, order, charge="charge-free-base")
+            assert result["payment"].outcome == "credited", result["payment"]
+            assert result["refund_calls"] == []
+            assert result["order"].status.value == "paid"
+            assert result["jobs"] == 1
+        finally:
+            ti._close(stack)
+
+
+@pytest.mark.asyncio
+async def test_reverse_explicit_zero_bid_free_checkout(tmp_path):
+    """A genuinely free reverse (no bid, explicit 0 base) authorizes free."""
+    with _Patches():
+        stack = await _confirmed_reverse(
+            tmp_path, action_price=0,
+            contributions=(("contrib-zero", ti.BUYER, 0),))
+        try:
+            order = stack.orders.store.list_by_user(REVERSE_BUYER)[-1]
+            assert int(order.quote.actual_price_xtr) == 0
+            assert order.quote.authorization_source is (
+                AuthorizationSource.ZERO_PRICE)
+            assert stack.bot.invoices == []
+            assert order.status.value in ("authorized_unpaid", "paid")
+            assert len(stack.service.execution_queue.jobs) == 1
+        finally:
+            ti._close(stack)
+
+
+class _BypassAccess:
+    async def snapshot(self, user_id, chat_id):
+        return AccessSnapshot(True, ViewerContext(
+            user_id=user_id, is_global_admin=True, global_admin_acl=True))
+
+
+@pytest.mark.asyncio
+async def test_reverse_admin_bypass_survives_unresolved_public_price(tmp_path):
+    """An authorized admin reverse stays valid without a configured price.
+
+    The admin reverse is explicitly not tariff-priced (frozen quote 0); a
+    later invalid public action price must not block the canonical bypass.
+    """
+    with _Patches():
+        stack = await _confirmed_reverse(tmp_path, action_price=30)
+        try:
+            normal = stack.orders.store.list_by_user(REVERSE_BUYER)[-1]
+            params = (normal.quote.terms or {}).get("params")
+            _install_claim_provider(stack, access_port=_BypassAccess())
+            admin_uid = 8801
+            draft = stack.orders.create_draft(
+                buyer_user_id=admin_uid, product_key=ProductKey.MODERATION,
+                chat_id=ti.CHAT)
+            raw = await stack.service.context_provider.context_for_offer(
+                ProductKey.MODERATION, user_id=admin_uid, chat_id=ti.CHAT,
+                duration_seconds=600, target=params)
+            adjusted = stack.service.reverse_adjusted_context(
+                raw, product_key=ProductKey.MODERATION, user_id=admin_uid,
+                target=params, catalog=stack.catalog)
+            quoted = stack.orders.freeze_quote(
+                draft.order_id, context=adjusted,
+                expected_version=draft.version, idempotency_key="q-admin",
+                duration_seconds=600, catalog=stack.catalog)
+            assert quoted.quote.authorization_source is (
+                AuthorizationSource.ADMIN_BYPASS)
+            assert int(quoted.quote.actual_price_xtr) == 0
+            assert quoted.quote.terms["replace"]["admin"] is True
+            awaiting = stack.orders.begin_checkout(
+                quoted.order_id, expected_version=quoted.version,
+                idempotency_key="bc-admin")
+            _invalidate_action_price(stack)
+
+            async def _is_admin(user_id, chat_id=None):
+                return True
+
+            stack.grants.is_global_admin = _is_admin
+            result = await stack.service.authorize_free(
+                awaiting.order_id, user_id=admin_uid,
+                expected_version=awaiting.version,
+                idempotency_key="free-admin", admin_mode=True,
+                now=ti.NOW)
+            assert result.outcome == "authorized_unpaid", result
+            assert stack.orders.store.get(
+                awaiting.order_id).status.value == "authorized_unpaid"
+            assert len(stack.service.execution_queue.jobs) == 1
+        finally:
+            ti._close(stack)
+
+
+# --- SHOP-SCHEDULE-CALENDAR-01 r7: accepted-charge replay ----------------
+@pytest.mark.asyncio
+async def test_reverse_accepted_charge_replay_after_material_change_is_idempotent(
+        tmp_path):
+    """SC-R7-02: replay preserves the original accepted decision.
+
+    After the charge was credited and a job queued, a later material price
+    change must not turn the duplicate update into a late_payment credit and
+    refund while the original job is retained.
+    """
+    with _Patches():
+        stack = await _confirmed_reverse(tmp_path, action_price=30)
+        try:
+            order = await _approved_order(stack)
+            frozen = int(order.quote.actual_price_xtr)
+            first = await _pay_and_reconcile(
+                stack, order, charge="charge-replay")
+            assert first["payment"].outcome == "credited"
+            assert first["jobs"] == 1
+            assert _ledger_rows(stack, order.order_id) == [
+                ["payment_credit", frozen, False]]
+
+            _set_action_price(stack, 300)
+            refund_calls = []
+
+            async def _refund(**kwargs):
+                refund_calls.append(kwargs)
+                return True
+
+            stack.bot.refund_star_payment = _refund
+            payload = stack.bot.invoices[-1]["payload"]
+            replay = await stack.service.handle_successful_payment(
+                payer_user_id=REVERSE_BUYER, chat_id=ti.CHAT,
+                currency="XTR", total_amount=frozen,
+                invoice_payload=payload, charge_id="charge-replay",
+                paid_at=ti.NOW, now=ti.NOW)
+            api = TelegramRefundAPI(stack.bot, stack.shop_store)
+            await reconcile_refunds_async(
+                stack.shop_store, stack.orders, api, now=ti.NOW)
+            assert replay.outcome == "replayed", replay
+            assert replay.refund_pending is False
+            assert refund_calls == []
+            assert _ledger_rows(stack, order.order_id) == [
+                ["payment_credit", frozen, False]]
+            assert len(stack.service.execution_queue.jobs) == 1
+            assert stack.orders.store.get(
+                order.order_id).status.value == "paid"
+            assert list(stack.shop_store.outbox_entries()) == []
+        finally:
+            ti._close(stack)
+
+
+@pytest.mark.asyncio
+async def test_reverse_accepted_charge_foreign_payer_is_not_replayed(tmp_path):
+    """The replay shortcut must not swallow a foreign-payer duplicate."""
+    with _Patches():
+        stack = await _confirmed_reverse(tmp_path, action_price=30)
+        try:
+            order = await _approved_order(stack)
+            frozen = int(order.quote.actual_price_xtr)
+            first = await _pay_and_reconcile(
+                stack, order, charge="charge-foreign-payer")
+            assert first["payment"].outcome == "credited"
+            assert first["jobs"] == 1
+            payload = stack.bot.invoices[-1]["payload"]
+            replay = await stack.service.handle_successful_payment(
+                payer_user_id=ti.OTHER, chat_id=ti.CHAT,
+                currency="XTR", total_amount=frozen,
+                invoice_payload=payload, charge_id="charge-foreign-payer",
+                paid_at=ti.NOW, now=ti.NOW)
+            assert replay.outcome != "replayed", replay
+            credits = [row for row in _ledger_rows(stack, order.order_id)
+                       if row[0] == "payment_credit"]
+            assert credits == [["payment_credit", frozen, False]]
+            assert len(stack.service.execution_queue.jobs) == 1
+        finally:
+            ti._close(stack)
+
+
+@pytest.mark.asyncio
+async def test_reverse_accepted_charge_replay_survives_restart(tmp_path):
+    """SC-R7-02 durability: a reopened store keeps the accepted replay."""
+    with _Patches():
+        stack = await _confirmed_reverse(tmp_path, action_price=30)
+        order_id = stack.orders.store.list_by_user(REVERSE_BUYER)[-1].order_id
+        order = stack.orders.store.get(order_id)
+        frozen = int(order.quote.actual_price_xtr)
+        result = await _pay_and_reconcile(
+            stack, order, charge="charge-replay-restart")
+        assert result["payment"].outcome == "credited"
+        assert result["jobs"] == 1
+        payload = stack.bot.invoices[-1]["payload"]
+        job_ref = stack.orders.store.get(order_id).execution_ref
+        assert job_ref
+        ti._close(stack)
+
+        reopened = ti._stack(
+            tmp_path, price=75, llm_payload=UNMUTE_JSON,
+            bot=ti.FakeBot(statuses={ti.TARGET: "restricted"}))
+        try:
+            _catalog_values(reopened, action_price=300)
+            _seed_contributions(reopened)
+            _install_claim_provider(reopened)
+            refund_calls = []
+
+            async def _refund(**kwargs):
+                refund_calls.append(kwargs)
+                return True
+
+            reopened.bot.refund_star_payment = _refund
+            replay = await reopened.service.handle_successful_payment(
+                payer_user_id=REVERSE_BUYER, chat_id=ti.CHAT,
+                currency="XTR", total_amount=frozen,
+                invoice_payload=payload, charge_id="charge-replay-restart",
+                paid_at=ti.NOW, now=ti.NOW)
+            api = TelegramRefundAPI(reopened.bot, reopened.shop_store)
+            await reconcile_refunds_async(
+                reopened.shop_store, reopened.orders, api, now=ti.NOW)
+            assert replay.outcome == "replayed", replay
+            assert refund_calls == []
+            assert _ledger_rows(reopened, order_id) == [
+                ["payment_credit", frozen, False]]
+            assert reopened.service.execution_queue.jobs == []
+            current = reopened.orders.store.get(order_id)
+            assert current.status.value == "paid"
+            assert current.execution_ref == job_ref
+            assert list(reopened.shop_store.outbox_entries()) == []
         finally:
             ti._close(reopened)
