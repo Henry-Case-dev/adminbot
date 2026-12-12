@@ -147,16 +147,50 @@ MATCH_MEDIA_VALUES = frozenset({
 _MEDIA_RESTRICT_FILTER_KINDS = frozenset(MATCH_MEDIA_VALUES - {"text"})
 
 
-def _media_filter_tokens(raw: object) -> tuple[str, ...]:
+#: Structural separators a model may use to join formal media kinds.  The
+#: enum itself contains ``_`` (``video_note``), so a plain split is not enough:
+#: the tokenizer matches the longest known kind first.
+_MEDIA_FILTER_SEPARATORS = frozenset({
+    ",", ";", "|", "+", "/", "-", "_", "&", " ", "\t", "\n", "\r",
+})
+
+#: Longest first so ``video_note`` wins over ``video``.
+_MEDIA_KIND_MATCH_ORDER = tuple(
+    sorted(MATCH_MEDIA_VALUES, key=len, reverse=True))
+
+
+def _media_filter_tokens(raw: object) -> tuple[str, ...] | None:
     """Formal message-kind tokens of a model-supplied media filter.
 
     The specialized intent parser accepts exactly one enum value, while the
-    L1 structured plan may join several (for example ``"photo,video"``).
-    Splitting on separators is a formal protocol normalisation, not phrase
-    matching: only enum members are meaningful to the caller.
+    L1 structured plan may join several (for example ``"photo,video"`` or the
+    canonical compound form ``"photo_video"``).  Tokenising on structural
+    separators and matching the longest known enum kind is a formal protocol
+    normalisation, not phrase matching: only enum members are meaningful, and
+    an unknown token makes the whole filter unparseable (``None``).
+
+    ``video_note`` is a single enum member containing ``_``, so the longest
+    match wins over splitting it into ``video`` + ``note``.
     """
-    return tuple(token for token in re.split(
-        r"[,\s]+", str(raw or "").strip().lower()) if token)
+    text = str(raw or "").strip().lower()
+    if not text:
+        return ()
+    tokens: list[str] = []
+    index = 0
+    while index < len(text):
+        if text[index] in _MEDIA_FILTER_SEPARATORS:
+            index += 1
+            continue
+        for kind in _MEDIA_KIND_MATCH_ORDER:
+            end = index + len(kind)
+            if text.startswith(kind, index) and (
+                    end == len(text) or text[end] in _MEDIA_FILTER_SEPARATORS):
+                tokens.append(kind)
+                index = end
+                break
+        else:
+            return None
+    return tuple(tokens)
 
 
 def _media_restrict_covers_filter(raw: object) -> bool:
