@@ -228,8 +228,9 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # (plan-09), so the composed factory set is recomputed once for the final
     # text; this is a deliberate canonical pin, not a weakened guard.
     # SHOP-AGENTIC-EXECUTION-01 R8: the event grammar distinguishes a semantic
-    # meaning condition from a literal substring (plan-10) -> pin recomputed.
-    assert pr.FACTORY_SET_SHA256_12 == "bb9b7153ca2a"
+    # meaning condition from a literal substring (plan-10); the meaning-check
+    # instruction is now a registered factory block too -> pin recomputed.
+    assert pr.FACTORY_SET_SHA256_12 == "cc3004e9b28f"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

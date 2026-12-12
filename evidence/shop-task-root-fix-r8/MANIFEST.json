@@ -1,23 +1,28 @@
 {
   "task": "SHOP-AGENTIC-EXECUTION-01",
-  "slice": "r8",
+  "slice": "r8-fix (review F1-F5)",
   "role": "Builder evidence (candidate-bound; not independent review, not full epic acceptance)",
-  "base_commit": "1bb6d18dfe3d9a5b478c4ebd5b6b77ca611f93b2",
-  "base_tree": "96781cecf0b501a7d346c12ce253f2e1c53ee92e",
+  "base_commit": "35219b5e7d1ab8ea8b6ab859e6627773eb9becfb",
+  "base_tree": "e19c97a22a1945565a7a964b705fc7fe7a9675c8",
   "candidate_commit": "reported in the handoff as the commit containing this directory",
+  "review": {
+    "path": "evidence/shop-agentic-r8-review-inputs/reviewer/REVIEW.md",
+    "sha256": "151e775990da523875070996d0d1d73f8bba527dc40575d56e4ef3d664ffc6a9"
+  },
   "findings": [
-    "R4-F3 delayed schedule must reach the real terminal order and a buyer-visible result",
-    "check/create race may lose the last accepted run",
-    "R5-J2 semantic event trigger instead of substring-only matching"
+    "F1: semantic meaning-check prompt registered as factory block shop.task_event.semantic with label/seal and FACTORY_SET_SHA256_12",
+    "F2: reachability check runs before any grant mutation; stale plan leaves grant expiry unchanged",
+    "F3: _fail_order returns whether this call performed the terminal transition; notice only on that cause",
+    "F4: paid/free/terminal-at-notify/repeat/DELIVERED oracles",
+    "F5: removed the caller-local 30 s deadline; generate_background transport policy owns timeout/retry"
   ],
   "changed_files": [
+    "services/managed_directives.py",
     "services/shop_task_effect.py",
     "services/shop_execution.py",
-    "services/managed_directives.py",
-    "services/shop_task_plan.py",
-    "handlers/direct_chat.py",
     "services/prompt_registry.py",
     "tests/test_shop_task_semantic_delay_r8.py",
+    "tests/test_evol018_prompt_audit.py",
     "tests/test_expression_isolation_followup.py",
     "tests/test_p0_prompts_core.py",
     "evidence/shop-task-root-fix-r8/"
@@ -28,25 +33,39 @@
     "UI/viewer lifecycle",
     "deployment/Telegram/live/production"
   ],
+  "prompt_registry": {
+    "block_id": "shop.task_event.semantic",
+    "label": "shop-task-event-semantic-01",
+    "seal": "832ba84cd286",
+    "factory_set_sha256_12": "cc3004e9b28f",
+    "audit_counts": "95 candidates / 93 closed / 2 allowlist / 0 outside"
+  },
   "tests": {
-    "new_file": {"command": "python -m pytest tests/test_shop_task_semantic_delay_r8.py -q", "result": "13 passed"},
-    "focused": {"command": "python -m pytest tests/test_shop_task_semantic_delay_r8.py tests/test_shop_task_schedule_provenance_r7.py tests/test_shop_task_root_fix_r6.py tests/test_shop_personality_task_effects.py tests/test_interval_term_2026_12_04.py -q", "result": "93 passed"},
+    "new_file": {"command": "python -m pytest tests/test_shop_task_semantic_delay_r8.py -q", "result": "18 passed"},
+    "focused": {"command": "python -m pytest tests/test_shop_task_semantic_delay_r8.py tests/test_shop_task_schedule_provenance_r7.py tests/test_shop_task_root_fix_r6.py tests/test_shop_personality_task_effects.py tests/test_interval_term_2026_12_04.py -q", "result": "98 passed"},
     "related": {"command": "python -m pytest tests/test_shop_agentic_execution.py tests/test_managed_directives.py tests/test_shop_task_delivery_state.py tests/test_p0_prompts_core.py tests/test_expression_isolation_followup.py tests/test_prod_agentic_delivery_258302.py -q", "result": "122 passed"},
-    "shop_set": {"candidate": "1804 passed / 4 failed", "base": "1791 passed / 4 failed", "delta": "+13 tests, zero new failures"},
+    "shop_set": {"candidate": "1809 passed / 4 failed", "previous_candidate": "1804 passed / 4 failed", "base_1bb6d18d": "1791 passed / 4 failed", "delta": "+5 tests vs previous candidate, zero new failures"},
+    "prompt_audit": {"command": "python -m pytest tests/test_evol018_prompt_audit.py tests/test_evol014_meme_initiative.py tests/test_p0_prompts_core.py tests/test_expression_isolation_followup.py -q", "result": "91 passed / 2 failed (pre-existing schema 48-vs-63)"},
+    "prompt_seals_pins": {"command": "python -m pytest tests/test_evol018_prompt_audit.py tests/test_p0_prompts_core.py tests/test_expression_isolation_followup.py -q", "result": "25 passed"},
     "probe": {"command": "PYTHONPATH=. python evidence/shop-task-root-fix-r8/probe_r8.py", "result": "ok: true"},
-    "base_red": {"tree": "1bb6d18dfe3d9a5b478c4ebd5b6b77ca611f93b2", "result": "11 failed / 2 passed"}
+    "previous_candidate_red": {"tree": "35219b5e7d1ab8ea8b6ab859e6627773eb9becfb", "result": "4 failed / 14 passed (F1, F2, F3 cancel, F5)"},
+    "parent_meme_audit": {"tree": "35219b5e7d1ab8ea8b6ab859e6627773eb9becfb", "result": "3 failed / 65 passed; includes unregistered-prompt audit failure now green"}
   },
   "evidence_sha256": {
-    "README.md": "d11e489a4a7a86e83661817320316d6dbdd44e61bc96a2001c9d16feb909e187",
+    "README.md": "6d9ff9d011d924226ce211fab46e88b1a8a1d79691f867bfcfd63a267f677ca5",
     "probe_r8.py": "e3b96ea489dfb84d05eb207ccfa0c40f7ca50cfd327db6e8a90d2555c68de7b6",
     "results/base_red_r8.txt": "f19756e1bda3746cdc409342459c62b80e8eab2b2cb9134cddcc7926d9f13781",
+    "results/base_red_r9.txt": "a7c10f085a04f3b5db487b924a630f96bd37be32640df6d4dd48e9ede059cbd4",
     "results/green_probe_r8.json": "0a17bcade210aefa5922c81fb4e6a99171e386714c7ca9bf090dab1af44d2c8a",
-    "results/green_pytest_focused.txt": "a48d01c703b9037032d5fa0fbdfeb16f3e48b416626b3c7fc6c48c068b8856d6",
-    "results/green_pytest_related.txt": "c893419c058fea42b33e9c9aea1a8e468d617f866a88e7c17a5e4aad8a2aec17",
-    "results/shop_set_candidate_vs_base.txt": "d65a831254a3e4b5dd3697961f1489b856c1e30f0b8468511342f42d0d326fca"
+    "results/green_pytest_focused.txt": "3dcae5c758a541026b0569d694c9936961b70430086f4933fb154a2df42e2b81",
+    "results/green_pytest_related.txt": "08ccb4b9bf8f5df4b3638aeda39649444db1a971d35896f7b74f35ff11c7cc03",
+    "results/preexisting_parent_failures.txt": "fd9d7ddcf66b8ac8005a15f2126aeeb3287cc8ef14b55e7a088460db10692202",
+    "results/prompt_audit.txt": "4591bd917e0e8b8f42e8b1d094606e837c0b195829f780baca490981a8448723",
+    "results/prompt_seals_and_pins.txt": "47c0d0ae1a8297dd6b5fd35aeebe21d5cbdf5e501ae1853b14d06e3679d0f64c",
+    "results/shop_set_candidate_vs_base.txt": "17292b4d431cbb90aa241bf4773f09e20870e62b371c28388af890bef3b56951"
   },
   "limitations": [
-    "No real provider call in this worktree (no .env); semantic path uses the real notify_event/LLMClient seam with a scripted LLM edge.",
+    "No real provider call in this worktree (no .env); semantic seam uses the real notify_event/LLMClient edge with a scripted model.",
     "No Telegram live delivery, rendered UI/Mini App, or visual acceptance.",
     "No deploy/production verification; no schema migration added.",
     "Independent reviewer execution and full epic acceptance remain open."

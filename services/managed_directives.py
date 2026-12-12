@@ -3644,16 +3644,11 @@ def event_matches(trigger: Mapping, event: Mapping) -> bool:
     return True
 
 
-#: Liveness bound for one auxiliary semantic event check. The check runs
-#: inline in the message path before ordinary chat handling, so a slow provider
-#: must not stall unrelated messages. This is a transport bound shared with
-#: the project's LLM client (``generate_background(deadline=...)``), not a
-#: product limit on the user-defined condition or on the task.
-SEMANTIC_EVENT_MATCH_TIMEOUT_SECONDS = 30.0
-
 #: Technical meaning check for ``trigger.semantic``. The model judges the
 #: message against the user's own condition; the response is parsed as one
 #: boolean. No phrase table, keyword list or scenario routing lives here.
+#: Registered as the factory block ``shop.task_event.semantic`` so the
+#: instruction is versioned by the existing prompt registry/seal.
 _SEMANTIC_EVENT_SYSTEM_PROMPT = (
     "Ты проверяешь, относится ли сообщение участника к условию события. "
     "Условие описывает смысл или тему сообщения, а не дословные слова. "
@@ -3713,9 +3708,11 @@ async def semantic_event_matches(llm, trigger: Mapping, event: Mapping) -> bool:
         {"role": "user", "content": _semantic_event_payload(trigger, event)},
     ]
     try:
+        # Transport timeout/retry/backoff belong to the existing LLM client
+        # policy (``generate_background``); this caller introduces no local
+        # deadline of its own.
         raw = await llm.generate_background(
-            messages, purpose="directive_event_semantic",
-            deadline=SEMANTIC_EVENT_MATCH_TIMEOUT_SECONDS)
+            messages, purpose="directive_event_semantic")
     except Exception:      # noqa: BLE001 — unverified event never fires
         logger.warning("[managed-directives] semantic event check failed; "
                        "event ignored", exc_info=True)
@@ -6339,7 +6336,6 @@ __all__ = [
     "release_step_lease", "step_lease_heartbeat", "complete_step",
     "mark_step_attempt_result",
     "event_matches", "semantic_event_matches",
-    "SEMANTIC_EVENT_MATCH_TIMEOUT_SECONDS",
     "notify_event", "build_tool_executor", "DirectiveRunner",
     "start_scheduler", "stop_scheduler", "scheduler_running",
     "recover_orphan_jobs", "prune_event_dedup", "behavior_targets",

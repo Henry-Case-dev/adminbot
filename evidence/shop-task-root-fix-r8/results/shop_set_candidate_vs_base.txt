@@ -1,21 +1,32 @@
 Selection: tests/test_shop_*.py + tests/test_managed_directives.py
-Candidate run (r8 worktree, before the evidence-only commit):
+Candidate run (r8 + F1-F5 fixes):
+  1809 passed, 4 failed in 212.15s
+Previous r8 candidate 35219b5e (before F1-F5):
   1804 passed, 4 failed in 235.76s
-Base run (detached 1bb6d18df, same selection):
+Base 1bb6d18df:
   1791 passed, 4 failed in 235.36s
 
-Same four failures on both trees (pre-existing, unrelated to r8):
+Same four failures on all three trees (pre-existing, unrelated to r8):
   tests/test_shop_settlement_fix_2026_12_12.py::test_two_compatible_shared_purchases_both_hold
   tests/test_shop_settlement_fix_r2_2026_12_12.py::test_compatible_shared_behavior_overlays_coexist_and_survive_cancel
   tests/test_shop_settlement_fix_r4_2026_12_13.py::test_reverse_free_agreement_zero_price_is_not_rejected
   tests/test_shop_task_plan_contract_2026_12_12.py::test_opposite_chatwide_task_purchase_is_refused
 
-Delta: +13 tests (the new r8 file), zero new failures.
+Delta vs previous candidate: +5 tests (F1 registry, F2 stale-grant, F3 cancel,
+F3 concurrent delivery, F4 free branch), zero new failures.
 
-Prompt/pin selection:
-  tests/test_p0_prompts_core.py tests/test_expression_isolation_followup.py
-  tests/test_soul1_registry_completeness.py
-  -> 24 passed, 1 failed:
-  tests/test_soul1_registry_completeness.py::test_registry_consumer_pointers_point_at_real_lines
-  (pre-existing lore pointer drift, also present before r8; the two
-  FACTORY_SET_SHA256_12 pins pass on the recomputed value bb9b7153ca2a)
+Prompt audit selection (F1):
+  tests/test_evol018_prompt_audit.py
+  tests/test_evol014_meme_initiative.py
+  tests/test_p0_prompts_core.py
+  tests/test_expression_isolation_followup.py
+  -> 91 passed, 2 failed:
+  tests/test_evol014_meme_initiative.py::test_fresh_db_migrates_to_v41_with_quota_and_claim_tables
+  tests/test_evol014_meme_initiative.py::test_v39_db_upgrades_to_v40_without_data_loss
+  Both assert the old schema tail (48) against the current 63 and fail
+  identically on parent 35219b5e (see preexisting_parent_failures.txt).
+
+Prompt seals/pins selection without the meme schema tests:
+  tests/test_evol018_prompt_audit.py tests/test_p0_prompts_core.py
+  tests/test_expression_isolation_followup.py
+  -> 25 passed.

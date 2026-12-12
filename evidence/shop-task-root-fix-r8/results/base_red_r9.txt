@@ -1,0 +1,169 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F.........F.F.F...                                                       [100%]
+=================================== FAILURES ===================================
+__________ test_semantic_event_fires_on_meaning_without_literal_word ___________
+
+db = <services.database.DatabaseService object at 0x72dd733000b0>
+
+    @pytest.mark.asyncio
+    async def test_semantic_event_fires_on_meaning_without_literal_word(db):
+        """R5-J2: a relevant message without the old substring still schedules.
+    
+        The old planner emitted ``text_contains="прогул"``; "льёт дождь, иду в
+        парк" never matched it. The model judges the user's condition instead.
+        """
+        created = await _semantic_directive(db)
+        assert created.ok, created.reason_code
+        assert created.directive.trigger.get("semantic") == SEMANTIC_CRITERION
+        assert "text_contains" not in created.directive.trigger
+    
+        llm = ScriptedSemanticLLM([json.dumps({"match": True})])
+        notified = await md.notify_event(
+            db, _message_event(text="льёт дождь, иду в парк"), now=NOW,
+            semantic_llm=llm)
+        assert created.directive.directive_id in notified.scheduled
+        assert len(llm.calls) == 1
+        # F5: no caller-local deadline overrides the LLM client transport policy.
+>       assert llm.calls[0]["kwargs"] == {}
+E       AssertionError: assert {'deadline': 30.0} == {}
+E         
+E         Left contains 1 more item:
+E         {'deadline': 30.0}
+E         Use -v to get more diff
+
+tests/test_shop_task_semantic_delay_r8.py:133: AssertionError
+_____________ test_semantic_event_prompt_is_registered_and_sealed ______________
+
+    def test_semantic_event_prompt_is_registered_and_sealed():
+        """F1: the meaning-check instruction is a factory prompt, not an outlier."""
+        from services import prompt_registry as pr
+        block_id = "shop.task_event.semantic"
+>       assert pr.block(block_id) is not None
+E       AssertionError: assert None is not None
+E        +  where None = <function block at 0x72dd70e028e0>('shop.task_event.semantic')
+E        +    where <function block at 0x72dd70e028e0> = <module 'services.prompt_registry' from '/tmp/opencode/r8-fix-red-PE1EC1/services/prompt_registry.py'>.block
+
+tests/test_shop_task_semantic_delay_r8.py:252: AssertionError
+________________ test_stale_schedule_does_not_extend_the_grant _________________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1294/test_stale_schedule_does_not_e0')
+
+    @pytest.mark.asyncio
+    async def test_stale_schedule_does_not_extend_the_grant(tmp_path):
+        """F2: a stale plan must fail before any grant mutation."""
+        from services import action_grants as grants_api
+        from services.shop_execution import (
+            ShopEffectRegistry,
+            ShopOrderExecuteWorker,
+        )
+        from services.shop_runtime import TaskJobExecutionQueue
+    
+        stack = await Stack(tmp_path, values=settings_values(task=10)).init()
+        plan = _task_plan(
+            steps=[{"action": "deliver", "text": "ТИК"}],
+            trigger={"kind": "interval", "every": 60,
+                     "until": NOW_TS + 120, "misfire": "skip"},
+            limits={"max_runs": 3}, expires_at=NOW_TS + 365 * 86400,
+        )
+        plan["starts_at"] = None
+        order, grant = await stack.order(
+            ProductKey.TASK, target={"text": "три раза", "plan": plan},
+            duration=3600)
+        before = await grants_api.get_grant(stack.db, grant)
+        assert before is not None
+    
+        queue = TaskJobExecutionQueue(stack.db, stack.grants)
+        effects = ShopEffectRegistry()
+        effect = TaskEffect(
+            db=stack.db,
+            now_fn=lambda: datetime.fromtimestamp(NOW_TS + 1, tz=timezone.utc))
+        effects.register(ProductKey.TASK, effect.handler)
+        worker = ShopOrderExecuteWorker(
+            store=stack.store, orders=stack.orders, grants=stack.grants,
+            effects=effects, db=stack.db, now_fn=lambda: SHOP_NOW)
+        try:
+            await queue.enqueue(stack.store.get(order.order_id), grant)
+            results = await worker.tick()
+            assert results and results[0].status == "failed"
+            after = await grants_api.get_grant(stack.db, grant)
+            assert after is not None
+>           assert int(after.expires_at) == int(before.expires_at)
+E           AssertionError: assert 1828642229 == 1797109889
+E            +  where 1828642229 = int(1828642229)
+E            +    where 1828642229 = ActionGrant(grant_id='ag1_83e7272622f547a0905bfc1616d4258a', kind='paid_directive', owner_user_id=7001, chat_id=-10057...ncy_key='shop-order:876b865c014c46b2af3953d4176a135f:r1', authorization_source='stars', created_by=None, max_uses=None).expires_at
+E            +  and   1797109889 = int(1797109889)
+E            +    where 1797109889 = ActionGrant(grant_id='ag1_83e7272622f547a0905bfc1616d4258a', kind='paid_directive', owner_user_id=7001, chat_id=-10057...ncy_key='shop-order:876b865c014c46b2af3953d4176a135f:r1', authorization_source='stars', created_by=None, max_uses=None).expires_at
+
+tests/test_shop_task_semantic_delay_r8.py:370: AssertionError
+_________ test_cancel_during_compilation_does_not_emit_failure_notice __________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1294/test_cancel_during_compilation0')
+
+    @pytest.mark.asyncio
+    async def test_cancel_during_compilation_does_not_emit_failure_notice(
+            tmp_path):
+        """F3: a buyer cancel made during compilation is not our failure."""
+        from services.shop_execution import (
+            ShopEffectRegistry,
+            ShopOrderExecuteWorker,
+        )
+        from services.shop_runtime import TaskJobExecutionQueue
+    
+        stack = await Stack(tmp_path).init()
+        order, grant = await stack.order(
+            ProductKey.TASK, target={"text": "сделай"}, duration=3600)
+        plan = _task_plan(
+            steps=[{"action": "deliver", "text": "x"}],
+            trigger={"kind": "at", "at": NOW_TS + 3600}, limits={"max_runs": 1})
+    
+        async def compiler(*, order, text):
+            del text
+            live = stack.store.get(order.order_id)
+            stack.orders.cancel(
+                order.order_id, expected_version=live.version,
+                idempotency_key="buyer-cancel", reason="buyer_cancelled",
+                now=SHOP_NOW)
+            return plan
+    
+        effect = TaskEffect(
+            db=stack.db, compiler=compiler, order_reader=stack.store.get,
+            now_fn=lambda: SHOP_NOW)
+        queue = TaskJobExecutionQueue(stack.db, stack.grants)
+        effects = ShopEffectRegistry()
+        effects.register(ProductKey.TASK, effect.handler)
+        notices = []
+    
+        async def notifier(failed_order, *, reason, attention):
+            notices.append((reason, attention))
+    
+        worker = ShopOrderExecuteWorker(
+            store=stack.store, orders=stack.orders, grants=stack.grants,
+            effects=effects, db=stack.db, now_fn=lambda: SHOP_NOW,
+            notifier=notifier)
+        try:
+            await queue.enqueue(stack.store.get(order.order_id), grant)
+            results = await worker.tick()
+            assert results and results[0].status == "failed"
+            assert stack.store.get(order.order_id).status is OrderStatus.CANCELLED
+>           assert notices == []
+E           AssertionError: assert [('effect:ord...ting', False)] == []
+E             
+E             Left contains one more item: ('effect:order_not_executing', False)
+E             Use -v to get more diff
+
+tests/test_shop_task_semantic_delay_r8.py:466: AssertionError
+=============================== warnings summary ===============================
+tests/test_shop_task_semantic_delay_r8.py::test_semantic_event_fires_on_meaning_without_literal_word
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_shop_task_semantic_delay_r8.py::test_semantic_event_fires_on_meaning_without_literal_word
+FAILED tests/test_shop_task_semantic_delay_r8.py::test_semantic_event_prompt_is_registered_and_sealed
+FAILED tests/test_shop_task_semantic_delay_r8.py::test_stale_schedule_does_not_extend_the_grant
+FAILED tests/test_shop_task_semantic_delay_r8.py::test_cancel_during_compilation_does_not_emit_failure_notice
+4 failed, 14 passed, 1 warning in 5.43s

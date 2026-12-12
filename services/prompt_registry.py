@@ -434,6 +434,8 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # SHOP-SCHEDULE-CALENDAR-01: the plan may mark a truly open-ended
     # interval/calendar task with ``indefinite`` (no fabricated far date).
     "shop.task_plan": "shop-task-plan-10",
+    # SHOP-AGENTIC-EXECUTION-01 R8: semantic event meaning check.
+    "shop.task_event.semantic": "shop-task-event-semantic-01",
     # LP-VOTING-POLICY-01's ``shop.vote_policy`` block was removed by the
     # 2026-12-08 owner contract: new votes use the deterministic server
     # majority/timer resolver and no LLM vote-policy prompt is active.
@@ -673,6 +675,8 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # moderation intent → its own label/seal pair.
     # EDITABLE-PRECONFIRM: one-field correction prompt → its own pair.
     "shop.task_plan": ("shop-task-plan-10", "bc00a956469a"),
+    "shop.task_event.semantic": ("shop-task-event-semantic-01",
+                                 "832ba84cd286"),
     # ``shop.vote_policy`` seal was removed with the inactive planner prompt
     # (owner contract 2026-12-08).
     "shop.moderation.intent": ("shop-moderation-intent-07", "8d95a866e6b7"),
@@ -2219,6 +2223,19 @@ _CODE_BLOCKS: tuple[PromptBlockSpec, ...] = (
         consumers=("shop_task_plan.py:compile_plan",),
         composition_point="shop/task_plan",
         migration="factory", owner_lane="W-SHOP-01", speech=False),
+    # SHOP-AGENTIC-EXECUTION-01 R8: the event-trigger meaning check is a real
+    # model instruction, so it is a registered factory block (seal/CI/audit),
+    # not an allowlisted constant.
+    declare_prompt(
+        block_id="shop.task_event.semantic",
+        purpose="Проверка смысла сообщения против пользовательского условия "
+                "события поручения: один boolean-ответ, без подстрочного "
+                "поиска и без собственного классификатора.",
+        family="shop", scope="code",
+        code_source="services.managed_directives._SEMANTIC_EVENT_SYSTEM_PROMPT",
+        consumers=("managed_directives.py:semantic_event_matches",),
+        composition_point="shop/task_event_semantic",
+        migration="factory", owner_lane="W-SHOP-01", speech=False),
     # LP-VOTING-POLICY-01's ``shop.vote_policy`` block was removed: the
     # 2026-12-08 owner contract keeps decision conditions in deterministic
     # code and does not send a vote-policy prompt.  Historical revisions, if
@@ -3397,7 +3414,11 @@ def factory_set_fingerprint() -> str:
 #: SHOP-AGENTIC-EXECUTION-01 R8: the event grammar distinguishes a semantic
 #: meaning condition (``trigger.semantic``, judged by the model) from a literal
 #: ``text_contains`` substring (plan-10) -> ``bb9b7153ca2a``.
-FACTORY_SET_SHA256_12 = "bb9b7153ca2a"
+#: R8 review F1: the semantic meaning-check instruction is registered as the
+#: factory block ``shop.task_event.semantic`` (label
+#: ``shop-task-event-semantic-01``), so the set pin includes it ->
+#: ``cc3004e9b28f``.
+FACTORY_SET_SHA256_12 = "cc3004e9b28f"
 
 
 

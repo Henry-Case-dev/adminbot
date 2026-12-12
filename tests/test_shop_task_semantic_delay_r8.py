@@ -58,10 +58,9 @@ class ScriptedSemanticLLM:
         self.answers = list(answers)
         self.calls = []
 
-    async def generate_background(self, messages, *, purpose,
-                                  deadline=None):
+    async def generate_background(self, messages, *, purpose, **kwargs):
         self.calls.append({"messages": messages, "purpose": purpose,
-                           "deadline": deadline})
+                           "kwargs": kwargs})
         answer = self.answers.pop(0)
         if isinstance(answer, Exception):
             raise answer
@@ -130,6 +129,8 @@ async def test_semantic_event_fires_on_meaning_without_literal_word(db):
         semantic_llm=llm)
     assert created.directive.directive_id in notified.scheduled
     assert len(llm.calls) == 1
+    # F5: no caller-local deadline overrides the LLM client transport policy.
+    assert llm.calls[0]["kwargs"] == {}
     payload = llm.calls[0]["messages"][1]["content"]
     assert SEMANTIC_CRITERION in payload
     assert "льёт дождь, иду в парк" in payload
@@ -244,6 +245,17 @@ def test_planner_prompt_separates_semantic_from_literal_substring():
     assert "не используй text_contains для описания темы" in prompt
 
 
+def test_semantic_event_prompt_is_registered_and_sealed():
+    """F1: the meaning-check instruction is a factory prompt, not an outlier."""
+    from services import prompt_registry as pr
+    block_id = "shop.task_event.semantic"
+    assert pr.block(block_id) is not None
+    assert pr.factory_text(block_id) == md._SEMANTIC_EVENT_SYSTEM_PROMPT
+    assert pr.FACTORY_REVISION_SEALS[block_id] == (
+        "shop-task-event-semantic-01", "832ba84cd286")
+    assert pr.seal_integrity().get(block_id) is None
+
+
 # ── R4-F3: delayed materialization reaches order + buyer ─────────────────
 def _delayed_stale_plan() -> dict:
     # Two 60 s slots fit before ``until`` when the directive is created at
@@ -283,7 +295,9 @@ async def test_schedule_stale_reaches_terminal_order_and_buyer_notice(
     notices = []
 
     async def notifier(failed_order, *, reason, attention):
-        notices.append((failed_order.order_id, reason, attention))
+        # F4: the notice may only be sent after the terminal write landed.
+        live = stack.store.get(failed_order.order_id)
+        notices.append((failed_order.order_id, reason, attention, live.status))
 
     worker = ShopOrderExecuteWorker(
         store=stack.store, orders=stack.orders, grants=stack.grants,
@@ -298,9 +312,205 @@ async def test_schedule_stale_reaches_terminal_order_and_buyer_notice(
         assert fresh.status is OrderStatus.FAILED
         assert fresh.financial_state is FinancialState.REFUND_PENDING
         assert notices == [
-            (order.order_id, "effect:" + SCHEDULE_STALE, False)]
+            (order.order_id, "effect:" + SCHEDULE_STALE, False,
+             OrderStatus.FAILED)]
         # No directive was created, so nothing can later complete/deliver.
         assert await md.list_by_order(stack.db, order.order_id) == []
+        # A repeated tick and a second queued job must not notify again.
+        assert await worker.tick() == []
+        await queue.enqueue(stack.store.get(order.order_id), grant)
+        second = await worker.tick()
+        assert second and second[0].status == "completed"
+        assert second[0].reason == "order_terminal:failed"
+        assert len(notices) == 1
+    finally:
+        worker.close()
+        await stack.aclose()
+
+
+@pytest.mark.asyncio
+async def test_stale_schedule_does_not_extend_the_grant(tmp_path):
+    """F2: a stale plan must fail before any grant mutation."""
+    from services import action_grants as grants_api
+    from services.shop_execution import (
+        ShopEffectRegistry,
+        ShopOrderExecuteWorker,
+    )
+    from services.shop_runtime import TaskJobExecutionQueue
+
+    stack = await Stack(tmp_path, values=settings_values(task=10)).init()
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "ТИК"}],
+        trigger={"kind": "interval", "every": 60,
+                 "until": NOW_TS + 120, "misfire": "skip"},
+        limits={"max_runs": 3}, expires_at=NOW_TS + 365 * 86400,
+    )
+    plan["starts_at"] = None
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "три раза", "plan": plan},
+        duration=3600)
+    before = await grants_api.get_grant(stack.db, grant)
+    assert before is not None
+
+    queue = TaskJobExecutionQueue(stack.db, stack.grants)
+    effects = ShopEffectRegistry()
+    effect = TaskEffect(
+        db=stack.db,
+        now_fn=lambda: datetime.fromtimestamp(NOW_TS + 1, tz=timezone.utc))
+    effects.register(ProductKey.TASK, effect.handler)
+    worker = ShopOrderExecuteWorker(
+        store=stack.store, orders=stack.orders, grants=stack.grants,
+        effects=effects, db=stack.db, now_fn=lambda: SHOP_NOW)
+    try:
+        await queue.enqueue(stack.store.get(order.order_id), grant)
+        results = await worker.tick()
+        assert results and results[0].status == "failed"
+        after = await grants_api.get_grant(stack.db, grant)
+        assert after is not None
+        assert int(after.expires_at) == int(before.expires_at)
+    finally:
+        worker.close()
+        await stack.aclose()
+
+
+@pytest.mark.asyncio
+async def test_schedule_stale_free_order_cancelled_and_noticed(tmp_path):
+    """F4: the free branch is CANCELLED + notice, without a Stars refund."""
+    from services.shop_execution import (
+        ShopEffectRegistry,
+        ShopOrderExecuteWorker,
+    )
+    from services.shop_runtime import TaskJobExecutionQueue
+
+    stack = await Stack(tmp_path).init()
+    order, grant = await stack.order(
+        ProductKey.TASK,
+        target={"text": "три раза", "plan": _delayed_stale_plan()},
+        duration=3600)
+    queue = TaskJobExecutionQueue(stack.db, stack.grants)
+    effects = ShopEffectRegistry()
+    stale_effect = TaskEffect(
+        db=stack.db,
+        now_fn=lambda: datetime.fromtimestamp(NOW_TS + 1, tz=timezone.utc))
+    effects.register(ProductKey.TASK, stale_effect.handler)
+    notices = []
+
+    async def notifier(failed_order, *, reason, attention):
+        live = stack.store.get(failed_order.order_id)
+        notices.append((reason, attention, live.status))
+
+    worker = ShopOrderExecuteWorker(
+        store=stack.store, orders=stack.orders, grants=stack.grants,
+        effects=effects, db=stack.db, now_fn=lambda: SHOP_NOW,
+        notifier=notifier)
+    try:
+        await queue.enqueue(stack.store.get(order.order_id), grant)
+        results = await worker.tick()
+        assert results and results[0].status == "failed"
+        fresh = stack.store.get(order.order_id)
+        assert fresh.status is OrderStatus.CANCELLED
+        assert fresh.payment is None
+        assert notices == [("effect:" + SCHEDULE_STALE, False,
+                            OrderStatus.CANCELLED)]
+    finally:
+        worker.close()
+        await stack.aclose()
+
+
+@pytest.mark.asyncio
+async def test_cancel_during_compilation_does_not_emit_failure_notice(
+        tmp_path):
+    """F3: a buyer cancel made during compilation is not our failure."""
+    from services.shop_execution import (
+        ShopEffectRegistry,
+        ShopOrderExecuteWorker,
+    )
+    from services.shop_runtime import TaskJobExecutionQueue
+
+    stack = await Stack(tmp_path).init()
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "сделай"}, duration=3600)
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "x"}],
+        trigger={"kind": "at", "at": NOW_TS + 3600}, limits={"max_runs": 1})
+
+    async def compiler(*, order, text):
+        del text
+        live = stack.store.get(order.order_id)
+        stack.orders.cancel(
+            order.order_id, expected_version=live.version,
+            idempotency_key="buyer-cancel", reason="buyer_cancelled",
+            now=SHOP_NOW)
+        return plan
+
+    effect = TaskEffect(
+        db=stack.db, compiler=compiler, order_reader=stack.store.get,
+        now_fn=lambda: SHOP_NOW)
+    queue = TaskJobExecutionQueue(stack.db, stack.grants)
+    effects = ShopEffectRegistry()
+    effects.register(ProductKey.TASK, effect.handler)
+    notices = []
+
+    async def notifier(failed_order, *, reason, attention):
+        notices.append((reason, attention))
+
+    worker = ShopOrderExecuteWorker(
+        store=stack.store, orders=stack.orders, grants=stack.grants,
+        effects=effects, db=stack.db, now_fn=lambda: SHOP_NOW,
+        notifier=notifier)
+    try:
+        await queue.enqueue(stack.store.get(order.order_id), grant)
+        results = await worker.tick()
+        assert results and results[0].status == "failed"
+        assert stack.store.get(order.order_id).status is OrderStatus.CANCELLED
+        assert notices == []
+    finally:
+        worker.close()
+        await stack.aclose()
+
+
+@pytest.mark.asyncio
+async def test_concurrent_delivery_never_sends_failure_notice(tmp_path):
+    """F3/F4: a delivery that won the race must not receive a failure notice."""
+    from services.shop_execution import (
+        ShopEffectFailed,
+        ShopEffectRegistry,
+        ShopOrderExecuteWorker,
+    )
+    from services.shop_runtime import TaskJobExecutionQueue
+
+    stack = await Stack(tmp_path).init()
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "сделай"}, duration=3600)
+
+    async def delivered_then_fail(order, *, grant_id, job_id, action_key,
+                                  resume_cursor="", checkpoint=None):
+        del grant_id, job_id, action_key, resume_cursor, checkpoint
+        live = stack.store.get(order.order_id)
+        stack.orders.mark_delivered(
+            order.order_id, expected_version=live.version,
+            idempotency_key="race-delivered",
+            execution_ref="directive:race", now=SHOP_NOW)
+        raise ShopEffectFailed("provider_race")
+
+    queue = TaskJobExecutionQueue(stack.db, stack.grants)
+    effects = ShopEffectRegistry()
+    effects.register(ProductKey.TASK, delivered_then_fail)
+    notices = []
+
+    async def notifier(failed_order, *, reason, attention):
+        notices.append((reason, attention))
+
+    worker = ShopOrderExecuteWorker(
+        store=stack.store, orders=stack.orders, grants=stack.grants,
+        effects=effects, db=stack.db, now_fn=lambda: SHOP_NOW,
+        notifier=notifier)
+    try:
+        await queue.enqueue(stack.store.get(order.order_id), grant)
+        results = await worker.tick()
+        assert results and results[0].status == "failed"
+        assert stack.store.get(order.order_id).status is OrderStatus.DELIVERED
+        assert notices == []
     finally:
         worker.close()
         await stack.aclose()

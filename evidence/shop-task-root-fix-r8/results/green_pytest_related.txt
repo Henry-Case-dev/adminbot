@@ -10,4 +10,4 @@ tests/test_shop_agentic_execution.py::test_ref_grammar_rejects_unknown_forward_a
     warnings.warn(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-122 passed, 1 warning in 28.12s
+122 passed, 1 warning in 33.20s

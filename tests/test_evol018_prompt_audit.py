@@ -225,12 +225,16 @@ def test_grep_audit_counts_are_stable():
     # DIRECT-CHAT-SEMANTIC/UNIFIED-REPLY (09.12.2026) adds the frozen previous
     # and the new active intent-update editions (same registry block): one more
     # candidate -> 94 / 92 / 2 / 0.
-    assert len(every) == 94, (
+    # SHOP-AGENTIC-EXECUTION-01 R8 registers the semantic event meaning-check
+    # instruction (`managed_directives._SEMANTIC_EVENT_SYSTEM_PROMPT`) as the
+    # factory block `shop.task_event.semantic`: one more candidate, closed by
+    # code_source -> 95 / 93 / 2 / 0.
+    assert len(every) == 95, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (
         "кандидатов в allowlist "
         f"{len(every) - len(after_allowlist)}: обновите §5 и этот пин")
-    assert len(after_allowlist) == 92, (
+    assert len(after_allowlist) == 93, (
         f"закрыто code_source {len(after_allowlist)}: обновите §5 и этот пин")
     assert outside == [], (
         "кандидаты вне реестра: " + repr(outside))
