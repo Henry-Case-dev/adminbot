@@ -28,7 +28,7 @@ import json
 from datetime import datetime, timezone
 
 import pytest
-from aiogram.types import Chat, Message, Update, User
+from aiogram.types import CallbackQuery, Chat, Message, Update, User
 
 from handlers import shop_panel as panel_handler
 from services import shop_panel as panel
@@ -102,6 +102,25 @@ async def _feed(stack, message, update_id):
         stack.bot, Update(update_id=int(update_id), message=message))
 
 
+def _callback(data, user_id, message_id, *, chat_id=DEFAULT_CHAT,
+              thread_id=None) -> CallbackQuery:
+    return CallbackQuery(
+        id=f"cb-{user_id}-{message_id}-{data}"[:60],
+        from_user=User(id=int(user_id), is_bot=False, first_name="U"),
+        chat_instance="shop-pending",
+        data=data,
+        message=Message(
+            message_id=int(message_id), date=NOW,
+            chat=Chat(id=int(chat_id), type="supergroup", title="Тестовая"),
+            from_user=User(id=int(user_id), is_bot=False, first_name="U"),
+            message_thread_id=thread_id, text="panel"))
+
+
+async def _feed_callback(stack, callback, update_id):
+    await stack.dispatcher.feed_update(
+        stack.bot, Update(update_id=int(update_id), callback_query=callback))
+
+
 async def _stack(tmp_path, *, values=None):
     stack = await _acceptance_stack(tmp_path, values=values)
     panel_handler.setup_shop_panel(stack.service)
@@ -142,6 +161,30 @@ def _create_draft(product=ProductKey.TASK, *, chat_id=DEFAULT_CHAT,
         session.intake_session_id = intake_session_id
     panel_handler._sessions.save(session)
     return session
+
+
+def _content_draft(product=ProductKey.PERSONALITY_VOTE, *, thread_id=None,
+                   chat_id=DEFAULT_CHAT, user_id=BUYER):
+    """Open /shop personality-vote draft awaiting the description answer."""
+    session = _create_draft(
+        product=product, chat_id=chat_id, user_id=user_id,
+        stage="awaiting_description", thread_id=thread_id)
+    session.content_required = True
+    session.content_confirmed = False
+    panel_handler._sessions.save(session)
+    return session
+
+
+def _durable_intake(store, *, session_id, product="moderation",
+                    thread_id=None, question="Опишите поручение"):
+    from services import shop_votes as votes
+    now = int(NOW.timestamp())
+    return store.create_session(votes.CheckoutSession(
+        session_id=session_id, user_id=BUYER, chat_id=DEFAULT_CHAT,
+        product_key=product, state=votes.SESSION_COLLECTING,
+        question=question, intent={}, missing=(),
+        expires_at=now + 3600, created_at=now, updated_at=now,
+        thread_id=thread_id))
 
 
 class _FakeL1:
@@ -199,6 +242,15 @@ def _plan(**over) -> dict:
 def _managed_task_continue(text, relation="continue") -> dict:
     return _plan(
         request_kind="managed_service", service_id="task",
+        service_params={"description": text, "duration_seconds": 0,
+                        "relation": relation})
+
+
+def _managed_personality_continue(text, relation="continue") -> dict:
+    # ``personality`` is the natural id the L1 plan may name; the open vote
+    # draft is bound as the continuation target by its state.
+    return _plan(
+        request_kind="managed_service", service_id="personality",
         service_params={"description": text, "duration_seconds": 0,
                         "relation": relation})
 
@@ -622,6 +674,290 @@ async def test_reply_to_live_card_still_continues_without_l1(tmp_path):
         assert fresh is not None and fresh.token == token
         assert fresh.description == text
         assert llm.l1_calls == 0, "an explicit reply is pre-L1 state"
+    finally:
+        await stack.close()
+        _reset_panel()
+
+
+# ---------------------------------------------------------------------------
+# F1: personality vote — plain and reply text share the content confirmation
+# ---------------------------------------------------------------------------
+async def _assert_content_confirmed(stack, token):
+    session = panel_handler._sessions.by_token_any(token)
+    assert session is not None
+    assert session.stage == "awaiting_duration"
+    assert session.content_confirmed is True
+    assert "ТЕСТОВЫЙ" not in str(session.description or "")
+    assert stack.orders.store.list_by_user(BUYER) == [], \
+        "Да must not buy anything"
+    answers = [item.get("text", "") for item in stack.session.callback_answers]
+    assert not any("изменилось" in item or "устарело" in item
+                   for item in answers), answers
+
+
+async def _press_content_yes(stack, token, *, message_id=1002,
+                             thread_id=None, update_id=500):
+    await _feed_callback(
+        stack, _callback(f"sp:cc:{token}", BUYER, message_id,
+                         thread_id=thread_id), update_id)
+
+
+@pytest.mark.asyncio
+async def test_personality_vote_plain_answer_confirms_content_then_yes(
+        tmp_path):
+    stack = await _stack(tmp_path)
+    text = "доброжелательный библиотекарь"
+    llm = _FakeL1(_managed_personality_continue(text))
+    _wire_direct(stack, llm)
+    try:
+        session = _content_draft()
+        token = session.token
+        await _feed(stack, _message(text, BUYER, 401), 401)
+
+        fresh = panel_handler._sessions.by_token_any(token)
+        assert fresh is not None
+        assert fresh.stage == "awaiting_content_confirm"
+        assert fresh.description == text
+        assert fresh.content_required is True
+        assert fresh.content_confirmed is False
+        assert not fresh.intake_session_id, "commerce started before Да"
+        assert llm.l1_calls == 1
+        assert "услуга: personality_vote" in _prompt_text(llm)
+
+        await _press_content_yes(stack, token)
+        await _assert_content_confirmed(stack, token)
+    finally:
+        await stack.close()
+        _reset_panel()
+
+
+@pytest.mark.asyncio
+async def test_personality_vote_plan_label_binds_the_open_vote_draft(tmp_path):
+    """The post-L1 executor binds ``relation=continue`` to the open vote draft.
+
+    The vote way has no separate natural-start id; the existing open draft is
+    the authoritative target, so the same content confirmation is used even
+    when the plan names the product directly.
+    """
+    stack = await _stack(tmp_path)
+    text = "доброжелательный библиотекарь"
+    _wire_direct(stack, _FakeL1(_plan(action="silent")))
+    try:
+        session = _content_draft()
+        plan = L1Plan(
+            action="reply", request_kind=REQUEST_KIND_MANAGED_SERVICE,
+            request_kind_source=REQUEST_KIND_SOURCE_LLM,
+            service_id="personality_vote",
+            service_params=ServiceParams(
+                description=text, duration_seconds=0, relation="continue"))
+        await panel_handler.execute_service_request(
+            plan, _message(text, BUYER, 405))
+        fresh = panel_handler._sessions.by_token_any(session.token)
+        assert fresh is not None
+        assert fresh.stage == "awaiting_content_confirm"
+        assert fresh.description == text
+        assert not fresh.intake_session_id
+    finally:
+        await stack.close()
+        _reset_panel()
+
+
+@pytest.mark.asyncio
+async def test_personality_vote_reply_confirms_content_then_yes(tmp_path):
+    stack = await _stack(tmp_path)
+    text = "доброжелательный библиотекарь"
+    llm = _FakeL1(_managed_personality_continue("не должен вызываться"))
+    _wire_direct(stack, llm)
+    try:
+        session = _content_draft()
+        token = session.token
+        reply = _bot_message(session.session_message_id or 1002,
+                             bot_id=stack.bot.id)
+        await _feed(stack, _message(text, BUYER, 411, reply_to=reply), 411)
+
+        fresh = panel_handler._sessions.by_token_any(token)
+        assert fresh is not None
+        assert fresh.stage == "awaiting_content_confirm"
+        assert fresh.description == text
+        assert not fresh.intake_session_id
+        assert llm.l1_calls == 0, "reply is consumed pre-L1"
+
+        await _press_content_yes(stack, token, update_id=511)
+        await _assert_content_confirmed(stack, token)
+    finally:
+        await stack.close()
+        _reset_panel()
+
+
+# ---------------------------------------------------------------------------
+# F2: forum topics — durable intake recovery and consumers stay in the topic
+# ---------------------------------------------------------------------------
+@pytest.mark.asyncio
+async def test_topic_a_intake_is_not_recovered_from_topic_b(tmp_path):
+    stack = await _stack(tmp_path)
+    intake = make_intake(stack)
+    assert _durable_intake(stack.intake_store, session_id="intake-topic-a",
+                           product="moderation", thread_id=TOPIC_A)
+    source_before = stack.intake_store.session("intake-topic-a")
+    assert source_before is not None
+    assert source_before.thread_id == TOPIC_A
+    original = _create_draft(
+        product=ProductKey.MODERATION, stage="awaiting_description",
+        thread_id=TOPIC_A)
+    original_token = original.token
+    llm = _FakeL1(_admin_plan("mute", relation="continue",
+                              description="мут на час"))
+    _wire_direct(stack, llm)
+    try:
+        assert intake.latest_open_session(
+            user_id=BUYER, chat_id=DEFAULT_CHAT, product_key="moderation",
+            thread_id=TOPIC_B) is None
+        assert intake.latest_open_session(
+            user_id=BUYER, chat_id=DEFAULT_CHAT, product_key="moderation",
+            thread_id=TOPIC_A).session_id == "intake-topic-a"
+        # A different topic still addresses the bot explicitly, so the turn
+        # reaches the real post-L1 executor but must not revive topic A.
+        await _feed(stack, _message(
+            f"@{BOT_USERNAME} продолжи оформление", BUYER, 421,
+            thread_id=TOPIC_B), 421)
+
+        superseded = panel_handler._sessions.by_token_any(original_token)
+        assert superseded is not None and superseded.superseded is True
+        active = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
+        assert active is not None and active.token != original_token
+        assert active.thread_id == TOPIC_B
+        assert active.intake_session_id != "intake-topic-a"
+        recovered = intake.latest_open_session(
+            user_id=BUYER, chat_id=DEFAULT_CHAT, product_key="moderation",
+            thread_id=TOPIC_B)
+        assert recovered is not None
+        assert recovered.session_id != "intake-topic-a"
+        assert recovered.thread_id == TOPIC_B
+
+        source_after = stack.intake_store.session("intake-topic-a")
+        assert source_after.state == source_before.state
+        assert source_after.revision == source_before.revision
+        assert source_after.updated_at == source_before.updated_at
+        assert source_after.thread_id == TOPIC_A
+    finally:
+        await stack.close()
+        _reset_panel()
+
+
+@pytest.mark.asyncio
+async def test_topic_b_draft_does_not_consume_topic_a_intake(tmp_path):
+    stack = await _stack(tmp_path)
+    make_intake(stack, payload=[json.dumps({
+        "capability": "mute", "duration_seconds": None,
+        "target_ref": "reply", "target_mention": "",
+        "needs_clarification": False})])
+    assert _durable_intake(stack.intake_store, session_id="intake-topic-a",
+                           product="moderation", thread_id=TOPIC_A)
+    source_before = stack.intake_store.session("intake-topic-a")
+    session = _create_draft(
+        product=ProductKey.MODERATION, stage="awaiting_description",
+        thread_id=TOPIC_B, intake_session_id="intake-topic-a")
+    session.reply_target = {
+        "user_id": FOREIGN, "username": "target", "name": "Target",
+        "message_id": 300, "is_bot": False}
+    panel_handler._sessions.save(session)
+    token = session.token
+    llm = _FakeL1(_managed_task_continue("не должен вызываться"))
+    _wire_direct(stack, llm)
+    try:
+        reply = _bot_message(session.session_message_id or 1002,
+                             thread_id=TOPIC_B, bot_id=stack.bot.id)
+        await _feed(stack, _message(
+            "мут на час", BUYER, 431, thread_id=TOPIC_B,
+            reply_to=reply), 431)
+
+        current = panel_handler._sessions.by_token_any(token)
+        assert current is not None
+        assert current.intake_session_id != "intake-topic-a"
+        source_after = stack.intake_store.session("intake-topic-a")
+        assert source_after.state == source_before.state
+        assert source_after.revision == source_before.revision
+        assert source_after.updated_at == source_before.updated_at
+        assert source_after.thread_id == TOPIC_A
+        if current.intake_session_id:
+            bound = stack.intake_store.session(current.intake_session_id)
+            assert bound is not None and bound.thread_id == TOPIC_B
+        assert llm.l1_calls == 0, "the reply stayed on the panel consumer"
+    finally:
+        await stack.close()
+        _reset_panel()
+
+
+@pytest.mark.asyncio
+async def test_non_forum_scope_keeps_empty_thread_and_recovers(tmp_path):
+    stack = await _stack(tmp_path)
+    intake = make_intake(stack)
+    try:
+        assert _durable_intake(stack.intake_store, session_id="intake-no-topic",
+                               product="moderation", thread_id=None)
+        found = intake.latest_open_session(
+            user_id=BUYER, chat_id=DEFAULT_CHAT, product_key="moderation",
+            thread_id=None)
+        assert found is not None and found.session_id == "intake-no-topic"
+        assert found.thread_id is None
+        assert intake.latest_open_session(
+            user_id=BUYER, chat_id=DEFAULT_CHAT, product_key="moderation",
+            thread_id=TOPIC_A) is None
+    finally:
+        await stack.close()
+        _reset_panel()
+
+
+# ---------------------------------------------------------------------------
+# F3 regression: TASK and parallel buyers keep their own checkouts
+# ---------------------------------------------------------------------------
+@pytest.mark.asyncio
+async def test_parallel_buyers_continue_only_their_own_drafts(tmp_path):
+    stack = await _stack(tmp_path)
+    second = 8101
+    first_text = "Через две минуты напомни проверить чайник"
+    second_text = "Через две минуты напомни проверить плиту"
+    llm = _FakeL1(plans=[_managed_task_continue(first_text),
+                         _managed_task_continue(second_text)])
+    _wire_direct(stack, llm)
+    try:
+        first = _create_draft(thread_id=TOPIC_A)
+        other = _create_draft(thread_id=TOPIC_A, user_id=second)
+        await _feed(stack, _message(first_text, BUYER, 441,
+                                    thread_id=TOPIC_A), 441)
+        await _feed(stack, _message(second_text, second, 442,
+                                    thread_id=TOPIC_A), 442)
+
+        first_after = panel_handler._sessions.by_token_any(first.token)
+        second_after = panel_handler._sessions.by_token_any(other.token)
+        assert first_after is not None and second_after is not None
+        assert first_after.token == first.token
+        assert second_after.token == other.token
+        assert first_after.description == first_text
+        assert second_after.description == second_text
+        assert first_after.stage == "preview"
+        assert second_after.stage == "preview"
+        assert llm.l1_calls == 2
+    finally:
+        await stack.close()
+        _reset_panel()
+
+
+@pytest.mark.asyncio
+async def test_task_plain_input_still_uses_the_common_consumer(tmp_path):
+    """Products without content_required keep their previous continuation."""
+    stack = await _stack(tmp_path)
+    text = "Через две минуты напомни проверить чайник"
+    llm = _FakeL1(_managed_task_continue(text))
+    _wire_direct(stack, llm)
+    try:
+        session = _create_draft(stage="awaiting_description")
+        await _feed(stack, _message(text, BUYER, 451), 451)
+        fresh = panel_handler._sessions.by_token_any(session.token)
+        assert fresh is not None and fresh.token == session.token
+        assert fresh.stage == "preview"
+        assert fresh.description == text
+        assert llm.l1_calls == 1
     finally:
         await stack.close()
         _reset_panel()

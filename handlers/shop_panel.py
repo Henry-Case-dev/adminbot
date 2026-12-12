@@ -326,7 +326,8 @@ async def _persist_intake_request(message, *, user_id: int, chat_id: int,
             user_id=int(user_id), chat_id=int(chat_id),
             product_key=product.value, text=text,
             reply=_reply_target(message), session_id="",
-            duration_seconds=duration_seconds, established=established)
+            duration_seconds=duration_seconds, established=established,
+            thread_id=_thread_id_of(message))
         return True
     except Exception:      # noqa: BLE001 — persistence is best effort
         logger.warning("[shop-panel] intake persistence after create failure "
@@ -1610,21 +1611,31 @@ async def execute_service_request(plan, message) -> bool:
     else:
         product = _natural_product(
             str(getattr(plan, "service_id", "") or ""))
-    if product is None:
-        return False
     params = getattr(plan, "service_params", None)
     relation = str(getattr(params, "relation", "") or "").strip().lower()
+    relation_continues = relation in (INTAKE_RELATION_CONTINUE,
+                                      INTAKE_RELATION_EDIT)
     raw_seconds = (getattr(params, "duration_seconds", None)
                    if params is not None else None)
     description = (str(getattr(params, "description", "") or "")
                    if params is not None else "")
     body = str(getattr(message, "text", None) or "").strip()
+    previous = _active_session_for_message(message)
+    if (relation_continues and previous is not None
+            and previous.stage in _CONTINUABLE_STAGES):
+        # `relation=continue|edit` names the checkout that is already open,
+        # so its product (not a generic/unknown plan label) is the target.
+        # In particular the vote way has no natural-start id in
+        # ``NATURAL_PRODUCTS``, but its open content-confirmation draft is a
+        # real state the buyer answers in ordinary text.
+        product = previous.product_key
+    if product is None:
+        return False
     if raw_seconds is not None and not duration_is_representable(raw_seconds):
         # Never persist an unrepresentable term in the SQLite panel draft just
         # to fail later at grant/order time. This is a storage/format guard.
         await _reply(message, "Такой срок слишком велик. Назовите реальный срок.")
         return True
-    previous = _active_session_for_message(message)
     if (relation == INTAKE_RELATION_EDIT and previous is not None
             and previous.product_key is product
             and previous.stage in _EDIT_STAGES
@@ -1639,8 +1650,6 @@ async def execute_service_request(plan, message) -> bool:
         if not text:
             return True
         return bool(await _handle_intake_edit_text(message, previous, text))
-    relation_continues = relation in (INTAKE_RELATION_CONTINUE,
-                                      INTAKE_RELATION_EDIT)
     continued = (_continuable_session(previous, product)
                  if relation_continues else None)
     if continued is not None and product not in INTAKE_PRODUCTS \
@@ -1730,9 +1739,25 @@ async def execute_service_request(plan, message) -> bool:
             # verified target/parameters.
             recovered = intake.latest_open_session(
                 user_id=user_id, chat_id=chat_id,
-                product_key=product.value)
+                product_key=product.value, thread_id=_thread_id_of(message))
             if recovered is not None:
                 recovered_intake_id = str(recovered.session_id)
+        if (session is not None and relation_continues
+                and session.stage == "awaiting_description"):
+            # One continuation mechanism for every product and for plain and
+            # reply text alike: the existing consumer owns content
+            # confirmation (`content_required`) before any intake/preview.
+            text = description.strip() or body
+            if text:
+                if await _consume_pending_session(message, session, text):
+                    return True
+                # The same consumer did run; a no-progress clarification must
+                # not fall through to a second describe.  The turn is still
+                # handled while its draft exists (the old direct call reported
+                # the same state), otherwise Direct may answer normally.
+                current = _sessions.get(chat_id, user_id)
+                return bool(current is not None
+                            and current.token == session.token)
         if session is None:
             try:
                 session = await _sessions.run_async("create",
@@ -2307,6 +2332,7 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
         return _delivery_outcome(session, ok)
     before = None
     snapshot = None
+    durable_target_absent = False
     if session.intake_session_id:
         try:
             before = intake.session_view(
@@ -2319,12 +2345,33 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
             logger.warning("[shop-panel] intake pre-read failed | token=%s",
                            session.token, exc_info=True)
             before, snapshot = None, None
+        if snapshot is not None and not _session_thread_scope_ok(
+                session.thread_id, snapshot):
+            # The panel pointer names a durable checkout opened in another
+            # forum topic.  It is not this turn's state: start a fresh session
+            # in this topic instead of reading/restoring the other one.
+            logger.info("[shop-panel] intake topic scope mismatch | token=%s",
+                        session.token)
+            session.intake_session_id = ""
+            before, snapshot = None, None
+        durable_target_absent = bool(
+            snapshot is not None
+            and "target" in set(getattr(snapshot, "missing", ()) or ()))
+        if durable_target_absent:
+            # The durable checkout itself has no established participant.
+            # A saved panel pointer is stale provenance, not an identity.
+            session.reply_target = None
     previous_reply_target = (
         dict(session.reply_target)
         if isinstance(getattr(session, "reply_target", None), Mapping)
         else None)
     previous_description = getattr(session, "description", "")
     reply = _reply_target(message)
+    if durable_target_absent and reply is not None \
+            and getattr(reply, "is_bot", False):
+        # No established participant: replying to a bot message (including
+        # the live question card) is not a new identity.
+        reply = None
     if reply is not None and not getattr(reply, "is_bot", False):
         session.reply_target = {
             "user_id": reply.user_id, "username": reply.username,
@@ -2341,7 +2388,7 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
             product_key=session.product_key.value, text=text,
             reply=reply, session_id=session.intake_session_id or "",
             duration_seconds=session.duration_seconds,
-            established=established)
+            established=established, thread_id=session.thread_id)
     except Exception:      # noqa: BLE001 — a storage/transport failure here
         # is not a parse failure: let the caller classify it (busy vs generic)
         # instead of silently replacing it with "не удалось разобрать
@@ -2835,17 +2882,25 @@ async def _handle_intake_edit_text(message, session: panel.PanelSession,
             "is_bot": bool(reply.is_bot),
         }
     elif reply_is_current_card:
-        # A reply to the live question card is not an identity; keep the
-        # addressee already established for this checkout.
-        if session.reply_target is not None:
+        # A reply to the live question card is not an identity.  For a target
+        # edit it is not even a reason to keep the previous addressee: the
+        # buyer chose "change the target", so only a fresh human identity (a
+        # replied participant or a named person in the text) may become the
+        # new target.  Other fields keep the established addressee.
+        if field != "target" and session.reply_target is not None:
             reply = _session_reply_target(session)
+        else:
+            reply = None
     elif reply is None and session.reply_target is not None:
-        # No fresh reply: an established addressee survives the clarification.
+        # No fresh reply: an established addressee survives a non-target
+        # clarification.  A target edit without a new human identity must ask
+        # for the participant instead of silently reusing the rejected one.
         # A reply to some other bot message is an explicit target choice and is
         # passed through unchanged, so the intake refuses the own bot instead
         # of silently restoring the stored human; a foreign bot remains a
         # clarification under the canonical resolver.
-        reply = _session_reply_target(session)
+        if field != "target":
+            reply = _session_reply_target(session)
     try:
         outcome = await intake.edit_field(
             user_id=session.user_id, chat_id=session.chat_id,
@@ -2897,6 +2952,13 @@ async def _apply_intake_edit(target, session: panel.PanelSession,
         target_scope = ("target" in missing or any(
             str(item).startswith("target") for item in missing)
             or reason.startswith("target"))
+        if "target" in missing:
+            # The durable checkout has no addressee after this clarification.
+            # The panel provenance is the same fact and must not survive as a
+            # hidden fallback for a later term-only continuation.  A typed
+            # resolution status (target_source_unavailable/ambiguous/...)
+            # keeps its pending candidate for the retry and is not this case.
+            session.reply_target = None
         if target_scope or reason == "reply_required":
             session.stage = "awaiting_edit_target"
         elif ("duration" in missing

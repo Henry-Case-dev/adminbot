@@ -63,6 +63,22 @@ logger = logging.getLogger(__name__)
 
 INTAKE_PRODUCTS = frozenset({ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE})
 
+#: Callers that do not supply a forum topic (edit/restart internals) keep the
+#: stored scope; ``describe`` uses this sentinel to distinguish "no topic" from
+#: "topic not enforced".
+_THREAD_UNSPECIFIED = object()
+
+
+def _session_topic_matches(thread_id: int | None, session) -> bool:
+    """True when the durable session belongs to the event's forum topic."""
+    expected = getattr(session, "thread_id", None)
+    try:
+        expected = int(expected) if expected is not None else None
+    except (TypeError, ValueError):
+        return False
+    actual = int(thread_id) if thread_id is not None else None
+    return actual == expected
+
 #: Окно атомарного pre-claim подтверждения: пока оно активно, второй
 #: конкурентный confirm не создаёт второй заказ/счёт.
 PURCHASE_CLAIM_SECONDS = 120
@@ -1212,7 +1228,9 @@ class ShopModerationIntake:
                        reply: moderation.ReplyTarget | None = None,
                        session_id: str = "",
                        duration_seconds: int | None = None,
-                       established: Mapping | None = None) -> IntakeOutcome:
+                       established: Mapping | None = None,
+                       thread_id: int | None | object = _THREAD_UNSPECIFIED
+                       ) -> IntakeOutcome:
         try:
             product = ProductKey(str(product_key))
         except ValueError:
@@ -1229,8 +1247,19 @@ class ShopModerationIntake:
                 STATUS_CLARIFICATION, reason="proposal_empty",
                 question=_REASON_TEXT["proposal_empty"],
                 missing=("proposal",))
+        if thread_id is _THREAD_UNSPECIFIED:
+            scoped_thread = None
+        else:
+            scoped_thread = int(thread_id) if thread_id is not None else None
         session = self._load_session(session_id, user_id=user_id,
                                      chat_id=chat_id)
+        if (thread_id is not _THREAD_UNSPECIFIED and session is not None
+                and not _session_topic_matches(scoped_thread, session)):
+            # A durable checkout opened in another forum topic is not this
+            # turn's state.  Start a fresh session in this topic instead of
+            # continuing (or overwriting) the other one.
+            session = None
+            session_id = ""
         if session is not None and session.state == votes.SESSION_PURCHASED:
             return IntakeOutcome(STATUS_PURCHASED, session_id=session.session_id,
                                  order_id=session.order_id)
@@ -1259,14 +1288,16 @@ class ShopModerationIntake:
                 proposal_text=proposal_text, product=product,
                 existing=session, duration_seconds=duration_seconds,
                 expected_state=expected_state,
-                expected_revision=expected_revision)
+                expected_revision=expected_revision,
+                thread_id=scoped_thread)
         return await self._describe_moderation(
             user_id=user_id, chat_id=chat_id, session_id=session_id,
             proposal_text=proposal_text, product=product, reply=reply,
             existing=session, established_params=established,
             body=body,
             expected_state=expected_state,
-            expected_revision=expected_revision)
+            expected_revision=expected_revision,
+            thread_id=scoped_thread)
 
     async def _describe_moderation(self, *, user_id: int, chat_id: int,
                                    session_id: str, proposal_text: str,
@@ -1276,12 +1307,25 @@ class ShopModerationIntake:
                                    established_params: Mapping | None = None,
                                    body: str = "",
                                    expected_state: str | None = None,
-                                   expected_revision: int | None = None
+                                   expected_revision: int | None = None,
+                                   thread_id: int | None = None
                                    ) -> IntakeOutcome:
         spec = self._catalog.get_spec(product)
         bot = getattr(self._service, "bot", None)
-        established = self._stored_addressee(existing)
+        # ``missing`` containing ``target`` means no addressee is established,
+        # whatever identity an earlier preview kept for the retry editor.  A
+        # later continuation must not resolve it as the answer to a different
+        # (for example term-only) question.
+        stored_target_absent = bool(
+            existing is not None
+            and "target" in set(getattr(existing, "missing", ()) or ()))
+        established = (None if stored_target_absent
+                       else self._stored_addressee(existing))
         carried: dict[str, Any] = self._stored_params(existing)
+        if stored_target_absent:
+            for key in ("target_user_id", "target_username",
+                        "target_message_id", "target_label"):
+                carried.pop(key, None)
         roster = await self._roster(
             chat_id=chat_id, reply=reply, text=proposal_text)
         l1_target = None
@@ -1388,7 +1432,8 @@ class ShopModerationIntake:
                     question=text, missing=(exc.reason_code,),
                     established=established, params=carried,
                     expected_state=expected_state,
-                    expected_revision=expected_revision)
+                    expected_revision=expected_revision,
+                    thread_id=thread_id)
         if l1_target is not None and not _has_explicit_target(parsed):
             # The message parse omitted the participant.  Reuse the identity
             # the first (L1) read of this turn already named, resolving it
@@ -1438,7 +1483,8 @@ class ShopModerationIntake:
                 missing=("capability",), established=established,
                 params=keep_params,
                 expected_state=expected_state,
-                expected_revision=expected_revision)
+                expected_revision=expected_revision,
+                thread_id=thread_id)
         # Resolve once so a target established before a clarification is kept
         # (no re-asking), while every new message can still change it.
         resolved, target_reason = moderation.resolve_target(
@@ -1527,7 +1573,8 @@ class ShopModerationIntake:
                 established=keep, params=keep_params,
                 preview=clarify_preview,
                 expected_state=expected_state,
-                expected_revision=expected_revision)
+                expected_revision=expected_revision,
+                thread_id=thread_id)
         if intent.schedule:
             resolved_schedule = await moderation.resolve_schedule(
                 int(chat_id), intent.schedule)
@@ -1540,7 +1587,8 @@ class ShopModerationIntake:
                     missing=("schedule",), established=keep,
                     params=keep_params,
                     expected_state=expected_state,
-                    expected_revision=expected_revision)
+                    expected_revision=expected_revision,
+                    thread_id=thread_id)
             intent = replace(intent, schedule=resolved_schedule)
         if (intent.duration_seconds is not None
                 and intent.duration_seconds < spec.min_duration_seconds):
@@ -1554,12 +1602,13 @@ class ShopModerationIntake:
                 missing=("duration",), established=keep,
                 params=keep_params,
                 expected_state=expected_state,
-                expected_revision=expected_revision)
+                expected_revision=expected_revision,
+                thread_id=thread_id)
         return await self._finalize_moderation(
             session_id=session_id, user_id=user_id, chat_id=chat_id,
             product=product, proposal_text=proposal_text, intent=intent,
             expected_state=expected_state,
-            expected_revision=expected_revision)
+            expected_revision=expected_revision, thread_id=thread_id)
 
     async def _finalize_moderation(self, *, session_id: str, user_id: int,
                                    chat_id: int, product: ProductKey,
@@ -1567,7 +1616,8 @@ class ShopModerationIntake:
                                    intent: moderation.IntentDraft,
                                    tier_id: str | None = None,
                                    expected_state: str | None = None,
-                                   expected_revision: int | None = None
+                                   expected_revision: int | None = None,
+                                   thread_id: int | None = None
                                    ) -> IntakeOutcome:
         """Re-verify the typed target through the one resolver seam, then
         price the same intent. Both the first description and every later
@@ -1590,7 +1640,8 @@ class ShopModerationIntake:
                                           "Не удалось подтвердить участника."),
                 missing=(facts.reason,), params=intent_params,
                 expected_state=expected_state,
-                expected_revision=expected_revision)
+                expected_revision=expected_revision,
+                thread_id=thread_id)
         if facts.admin_demotion_required and intent.schedule:
             # A periodic obligation would need the administrator rights removed
             # for its whole lifetime, while the current restoration obligation
@@ -1602,7 +1653,8 @@ class ShopModerationIntake:
                 question=_REASON_TEXT["admin_periodic_not_supported"],
                 missing=("admin_periodic_not_supported",), params=intent_params,
                 expected_state=expected_state,
-                expected_revision=expected_revision)
+                expected_revision=expected_revision,
+                thread_id=thread_id)
         if facts.admin_demotion_required:
             intent = replace(intent, admin_demotion_required=True)
         # The resolved member is the only authoritative target identity.  A
@@ -1635,7 +1687,7 @@ class ShopModerationIntake:
             duration_seconds=intent.duration_seconds, intent=intent,
             decision=decision, tier_id=tier_id,
             expected_state=expected_state,
-            expected_revision=expected_revision)
+            expected_revision=expected_revision, thread_id=thread_id)
 
     async def _decision_facts(self, *, chat_id: int, user_id: int):
         bot = getattr(self._service, "bot", None)
@@ -1678,7 +1730,8 @@ class ShopModerationIntake:
                                     duration_seconds: int | None = None,
                                     tier_id: str | None = None,
                                     expected_state: str | None = None,
-                                    expected_revision: int | None = None
+                                    expected_revision: int | None = None,
+                                    thread_id: int | None = None
                                     ) -> IntakeOutcome:
         if len(proposal_text) < 3:
             return await self._clarify(
@@ -1686,7 +1739,7 @@ class ShopModerationIntake:
                 product=product, proposal_text=proposal_text,
                 question=_REASON_TEXT["proposal_missing"],
                 missing=("proposal",), expected_state=expected_state,
-                expected_revision=expected_revision)
+                expected_revision=expected_revision, thread_id=thread_id)
         spec = self._catalog.get_spec(product)
         if duration_seconds is None and existing is not None:
             stored = dict(getattr(existing, "intent", {}) or {})
@@ -1703,7 +1756,7 @@ class ShopModerationIntake:
             product=product, proposal_text=proposal_text,
             duration_seconds=duration, intent=None, decision=decision,
             tier_id=tier_id, expected_state=expected_state,
-            expected_revision=expected_revision)
+            expected_revision=expected_revision, thread_id=thread_id)
 
     def _missing_question(self, missing: tuple[str, ...]) -> str:
         parts: list[str] = []
@@ -1783,7 +1836,8 @@ class ShopModerationIntake:
                        params: Mapping[str, Any] | None = None,
                        preview: Mapping[str, Any] | None = None,
                        expected_state: str | None = None,
-                       expected_revision: int | None = None
+                       expected_revision: int | None = None,
+                       thread_id: int | None = None
                        ) -> IntakeOutcome:
         now = self._now()
         current = self._store.session(session_id) if session_id else None
@@ -1874,9 +1928,10 @@ class ShopModerationIntake:
             stored_intent.pop("vote_policy", None)
         if merged_params:
             stored_intent["params"] = merged_params
-        clear_preview = (current is not None and preview is None
-                         and (address_supplied
-                              or "vote_conditions" in missing))
+        clear_preview = (
+            current is not None and preview is None
+            and (address_supplied or "vote_conditions" in missing
+                 or "target" in set(missing or ())))
         session = votes.CheckoutSession(
             session_id=session_id, user_id=int(user_id),
             chat_id=int(chat_id), product_key=product.value,
@@ -1885,7 +1940,8 @@ class ShopModerationIntake:
             missing=tuple(str(item) for item in missing),
             question=question, preview=dict(preview or {}),
             expires_at=now + (await self._policy(int(chat_id))).session_ttl_seconds,
-            created_at=now, updated_at=now)
+            created_at=now, updated_at=now,
+            thread_id=(int(thread_id) if thread_id is not None else None))
         if current is None:
             if not await self._store.run_async("create_session", session):
                 return self._late_state(self._store.session(session_id),
@@ -1907,6 +1963,7 @@ class ShopModerationIntake:
                 preview=preview_payload,
                 expires_at=now + (await self._policy(int(chat_id))).session_ttl_seconds,
                 revision=expected_rev + 1,
+                thread_id=thread_id,
                 expected_state=expected,
                 expected_revision=expected_rev)
             if not updated:
@@ -2116,7 +2173,8 @@ class ShopModerationIntake:
                        decision=None,
                        tier_id: str | None = None,
                        expected_state: str | None = None,
-                       expected_revision: int | None = None
+                       expected_revision: int | None = None,
+                       thread_id: int | None = None
                        ) -> IntakeOutcome:
         current = self._store.session(session_id)
         if (current is not None and expected_state is not None
@@ -2167,7 +2225,8 @@ class ShopModerationIntake:
                         established=established,
                         preview={"duration_options": options},
                         expected_state=expected_state,
-                        expected_revision=expected_revision)
+                        expected_revision=expected_revision,
+                        thread_id=thread_id)
         offer, reason = await self._offer(
             product_key=product.value, user_id=int(user_id),
             chat_id=int(chat_id),
@@ -2208,7 +2267,8 @@ class ShopModerationIntake:
                         missing=("duration",), intent=pending,
                         established=established, preview=preview,
                         expected_state=expected_state,
-                        expected_revision=expected_revision)
+                        expected_revision=expected_revision,
+                        thread_id=thread_id)
             text = _UNAVAILABLE_TEXT.get(reason, "Услуга временно недоступна.")
             if (product is ProductKey.MODERATION and reason in (
                     UnavailableReason.INVALID_PRICE.value,
@@ -2320,7 +2380,8 @@ class ShopModerationIntake:
                     missing=("vote_conditions",), intent=pending,
                     established=established, params=pending_params,
                     expected_state=expected_state,
-                    expected_revision=expected_revision)
+                    expected_revision=expected_revision,
+                    thread_id=thread_id)
                 if persisted.status != STATUS_CLARIFICATION:
                     return persisted
                 return IntakeOutcome(
@@ -2525,7 +2586,9 @@ class ShopModerationIntake:
                     proposal_text=proposal_text, intent=stored_intent,
                     preview=preview, question="", order_id="",
                     expires_at=now + policy.session_ttl_seconds,
-                    created_at=now, updated_at=now))
+                    created_at=now, updated_at=now,
+                    thread_id=(int(thread_id)
+                               if thread_id is not None else None)))
             if not created:
                 return self._late_state(self._store.session(session_id),
                                         session_id)
@@ -2541,6 +2604,7 @@ class ShopModerationIntake:
                 missing=(), preview=preview, question="",
                 expires_at=now + policy.session_ttl_seconds,
                 revision=expected_rev + 1,
+                thread_id=thread_id,
                 expected_state=expected,
                 expected_revision=expected_rev)
             if not updated:
@@ -4059,14 +4123,20 @@ class ShopModerationIntake:
         return str(self._stored_params(session).get("action") or "")
 
     def latest_open_session(self, *, user_id: int, chat_id: int,
-                            product_key: str) -> Any:
-        """Durable collecting/preview session for this buyer and product."""
+                            product_key: str,
+                            thread_id: int | None = None) -> Any:
+        """Durable collecting/preview session for this buyer and product.
+
+        ``thread_id`` scopes recovery to the event's forum topic; ``None`` is
+        the non-forum/General scope, so a topic-A checkout is never revived
+        from topic B.
+        """
         getter = getattr(self._store, "latest_open_session", None)
         if not callable(getter):
             return None
         try:
             return getter(user_id=int(user_id), chat_id=int(chat_id),
-                          product_key=str(product_key))
+                          product_key=str(product_key), thread_id=thread_id)
         except Exception:      # noqa: BLE001 — recovery is best effort
             logger.info("[shop-intake] durable session lookup failed",
                         exc_info=True)

@@ -861,6 +861,10 @@ class CheckoutSession:
     created_at: int = 0
     updated_at: int = 0
     revision: int = 1
+    #: Telegram forum topic the checkout was opened in.  ``None`` is the real
+    #: non-forum/General scope, so recovery never crosses topics.  Existing
+    #: legacy rows keep NULL; they are not backfilled to a concrete topic.
+    thread_id: int | None = None
 
 
 # ── DDL (v55; additive only) ───────────────────────────────────────────────
@@ -962,7 +966,8 @@ CREATE TABLE IF NOT EXISTS shop_checkout_sessions (
     expires_at    INTEGER NOT NULL,
     created_at    INTEGER NOT NULL,
     updated_at    INTEGER NOT NULL,
-    revision      INTEGER NOT NULL DEFAULT 1
+    revision      INTEGER NOT NULL DEFAULT 1,
+    thread_id     INTEGER
 )
 """
 
@@ -1119,6 +1124,13 @@ SHOP_MODERATION_RULE_ADDITIVE_COLUMNS: tuple[tuple[str, str], ...] = (
     ("match_media", "TEXT NOT NULL DEFAULT ''"),
 )
 
+#: Additive forum-topic scope of a durable checkout session (F2).  Existing
+#: rows stay NULL and are never backfilled to a concrete topic; the same
+#: idempotent ``PRAGMA table_info`` guard upgrades an older database.
+SHOP_CHECKOUT_SESSION_ADDITIVE_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("thread_id", "INTEGER"),
+)
+
 _SHOP_VOTE_POLICY_INDEX_DDL = (
     "CREATE INDEX IF NOT EXISTS idx_shop_votes_valid_until "
     "ON shop_votes(state, valid_until)",
@@ -1145,6 +1157,8 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
                              SHOP_VOTE_BALLOT_ADDITIVE_COLUMNS)
     _ensure_additive_columns(conn, SHOP_MODERATION_RULES_TABLE,
                              SHOP_MODERATION_RULE_ADDITIVE_COLUMNS)
+    _ensure_additive_columns(conn, SHOP_CHECKOUT_SESSIONS_TABLE,
+                             SHOP_CHECKOUT_SESSION_ADDITIVE_COLUMNS)
     for statement in _SHOP_VOTE_POLICY_INDEX_DDL:
         conn.execute(statement)
     for statement in SHOP_VOTE_POLICY_TRIGGERS:
@@ -2171,8 +2185,8 @@ class ShopVoteStore:
                 "(session_id, user_id, chat_id, product_key, state, "
                 "proposal_text, intent_json, missing_json, preview_json, "
                 "question, order_id, prompt_message_id, expires_at, "
-                "created_at, updated_at, revision) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "created_at, updated_at, revision, thread_id) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (session.session_id, int(session.user_id),
                  int(session.chat_id), session.product_key, session.state,
                  session.proposal_text, _json(dict(session.intent)),
@@ -2180,7 +2194,9 @@ class ShopVoteStore:
                  session.question, session.order_id,
                  session.prompt_message_id, int(session.expires_at),
                  int(session.created_at), int(session.updated_at),
-                 int(session.revision)))
+                 int(session.revision),
+                 (int(session.thread_id)
+                  if session.thread_id is not None else None)))
             return int(cursor.rowcount or 0) > 0
 
     def session(self, session_id: str) -> CheckoutSession | None:
@@ -2210,7 +2226,9 @@ class ShopVoteStore:
             expires_at=int(row["expires_at"] or 0),
             created_at=int(row["created_at"] or 0),
             updated_at=int(row["updated_at"] or 0),
-            revision=int(row["revision"] or 1))
+            revision=int(row["revision"] or 1),
+            thread_id=(int(row["thread_id"])
+                       if row["thread_id"] is not None else None))
 
     def update_session(self, session_id: str, *, state: str | None = None,
                        proposal_text: str | None = None,
@@ -2222,6 +2240,7 @@ class ShopVoteStore:
                        prompt_message_id: int | None = None,
                        expires_at: int | None = None,
                        revision: int | None = None,
+                       thread_id: int | None = None,
                        expected_state: str | None = None,
                        expected_revision: int | None = None) -> bool:
         sets = ["updated_at=?"]
@@ -2256,6 +2275,11 @@ class ShopVoteStore:
         if revision is not None:
             sets.append("revision=?")
             params.append(int(revision))
+        if thread_id is not None:
+            # The topic of an existing checkout never changes; omitting the
+            # argument keeps the stored value (legacy rows stay NULL).
+            sets.append("thread_id=?")
+            params.append(int(thread_id))
         where = "session_id=?"
         params.append(str(session_id))
         if expected_state is not None:
@@ -2305,13 +2329,17 @@ class ShopVoteStore:
         return self._session_from_row(row) if row is not None else None
 
     def latest_open_session(self, *, user_id: int, chat_id: int,
-                            product_key: str | None = None
+                            product_key: str | None = None,
+                            thread_id: int | None = None
                             ) -> CheckoutSession | None:
         """Most recent collecting/preview session of this buyer in this chat.
 
         Used to reattach a durable intake after a transient panel-draft write
         failure or a restart.  It is not a second registry: the same
         ``shop_checkout_sessions`` row and the same session id are reused.
+        ``thread_id`` scopes the lookup to one forum topic; ``None`` is the
+        non-forum/General scope (legacy NULL rows belong to it), so a checkout
+        opened in topic A is never recovered from topic B.
         """
         sql = (f"SELECT * FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
                "WHERE user_id=? AND chat_id=? AND state IN (?,?) ")
@@ -2320,6 +2348,11 @@ class ShopVoteStore:
         if product_key:
             sql += "AND product_key=? "
             params.append(str(product_key))
+        if thread_id is None:
+            sql += "AND thread_id IS NULL "
+        else:
+            sql += "AND thread_id=? "
+            params.append(int(thread_id))
         sql += "ORDER BY updated_at DESC LIMIT 1"
         with self._read_ctx() as conn:
             row = conn.execute(sql, params).fetchone()
@@ -2366,6 +2399,7 @@ __all__ = [
     "SHOP_VOTES_SCHEMA_VERSION", "SHOP_VOTES_TABLE", "SHOP_VOTE_BALLOTS_TABLE",
     "SHOP_VOTE_EVENTS_TABLE", "SHOP_VOTE_POLICY_MIGRATION_STEP_NAME",
     "SHOP_VOTE_POLICY_TRIGGERS", "SHOP_VOTES_ADDITIVE_COLUMNS",
+    "SHOP_CHECKOUT_SESSION_ADDITIVE_COLUMNS",
     "SHOP_VOTES_SCHEMA_DDL_ALL", "ShopVoteStore", "TERMINAL_VOTE_STATES",
     "VOTE_APPROVED", "VOTE_CANCELLED", "VOTE_EXECUTED", "VOTE_FAILED",
     "VOTE_FINALIZING", "VOTE_KINDS", "VOTE_OPEN", "VOTE_PUBLISHING",
