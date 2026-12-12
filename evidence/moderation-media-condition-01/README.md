@@ -4,6 +4,7 @@
 - **Assignment token:** 61a79186-f35e-4493-a5bb-daf983d3030c (rev 7)
 - **Worktree:** `/home/node/.local/share/opencode/worktree/76e8b5/virtual-stand`
 - **Branch:** `moderation-media-condition` (created from `integration-semantic-stand` HEAD `65eb4982a`)
+- **Fix candidate:** `42cdb6decb2e4964a8d447c66d3c7fc38f9fc330` (parent `65eb4982a`; see `candidate.txt`)
 - **Code candidate under repair:** `030696fc8`; **product base:** 2.58.344 `c8465e442`
 - **Defect evidence:** independent executor run `evidence/virtual-semantic-executor-030696f` (commit `a00e2fed2`), P2/P3.
 - **Scope:** product fix + deterministic regression only. Not pushed, not deployed. The independent executor re-runs P2/P3 with the real product LLM after review/deploy; full live acceptance is **not** claimed here.
