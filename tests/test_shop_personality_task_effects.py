@@ -2519,8 +2519,10 @@ async def test_personality_cancel_reports_failure_while_overlay_survives(
     assert await overrides.get(CHAT) is not None
     directive = await managed_directives.get_directive(
         stack.db, ref.split(":", 1)[1])
-    assert directive.state == managed_directives.STATE_CANCELLED
-    # Directive терминальна, но overlay жив → повторная отмена разрешена.
+    # The overlay is cleared BEFORE the durable transition, so a refused
+    # removal leaves the session ACTIVE with its Core still applied; a retry
+    # then converges (no terminal directive above a live overlay).
+    assert directive.state == managed_directives.STATE_ACTIVE
     assert await effect.session_live(order) is True
 
     overrides.fail_clear = False

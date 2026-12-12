@@ -179,8 +179,11 @@ function ctx(product, intake) {
     'старая платная цена 50 не остаётся на бесплатном предложении');
   assert.strictEqual(methods.shopCheckoutSummaryLabel.call(c), 'После запуска',
     'бесплатное предложение не обещает оплату');
-  assert.ok(/Бесплатный запуск/.test(methods.shopCheckoutFooterNote.call(c)),
-    'пояснение бесплатного предложения говорит о запуске без Stars');
+  assert.ok(/Результат и статус/.test(methods.shopCheckoutFooterNote.call(c)),
+    'пояснение бесплатного предложения сообщает применимый результат');
+  assert.ok(!/Stars|оплат|звёзд/i.test(
+    methods.shopCheckoutFooterNote.call(c)),
+    'бесплатное предложение не содержит финансового шума');
 }
 
 // ── C. Unchanged 50 stays 50 (no new barrier) ────────────────────────────
@@ -278,6 +281,9 @@ function ctx(product, intake) {
   c2.shopConfirmIntake = methods.shopConfirmIntake;
   c2.shopIntakeCanConfirm = methods.shopIntakeCanConfirm;
   c2.shopIntakeConfirmBody = methods.shopIntakeConfirmBody;
+  c2.shopIsFree = methods.shopIsFree;
+  c2.shopIntakeIsFree = methods.shopIntakeIsFree;
+  c2.shopIntakeStatusMessage = methods.shopIntakeStatusMessage;
   const confirmPending = methods.shopConfirmIntake.call(c2);
   c2.activeChatId = -1000000001;
   release2({ status: 'purchased', message: 'ok' });

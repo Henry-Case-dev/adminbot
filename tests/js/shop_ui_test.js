@@ -1374,7 +1374,10 @@ const refreshCtx = {
   shopIntakeError: '',
   shopIntakeCanConfirm: methods.shopIntakeCanConfirm,
   shopIntakeConfirmBody: methods.shopIntakeConfirmBody,
-  shopSetNotice: function () {},
+  shopIsFree: methods.shopIsFree,
+  shopIntakeIsFree: methods.shopIntakeIsFree,
+  shopIntakeStatusMessage: methods.shopIntakeStatusMessage,
+  shopSetNotice: function (message) { this.notice = message; },
   shopCloseCheckout: function () {},
   api: function (url, opts) {
     this.sentUrl = url;
@@ -1397,7 +1400,7 @@ const refreshCtx = {
     'busy снимается после stale refresh');
   assert.strictEqual(refreshCtx.shopIntake.preview.fingerprint, 'fp-new',
     'UI показывает новые условия и новый fingerprint');
-  assert.ok(/изменились/.test(refreshCtx.shopIntakeError),
+  assert.ok(/изменились/.test(refreshCtx.notice || ''),
     'stale confirm объясняет причину и требует новое подтверждение');
 
   // unknown/unavailable не отправляет запрос и не изобретает успех.

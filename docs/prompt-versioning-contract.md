@@ -65,11 +65,12 @@
   `FACTORY_SET_SHA256_12`.
 
 Фактическое состояние реестра на этом кандидате (сверено кодом, не «на глаз»):
-121 блок, 120 с заводским текстом и печатью, 108 меток, 43 блока с `pg_key`
-(42 ключа: `character.core` — документ из двух блоков-полей), 78 code-only блоков
+122 блока, 121 с заводским текстом и печатью, 109 меток, 43 блока с `pg_key`
+(42 ключа: `character.core` — документ из двух блоков-полей), 79 code-only блоков
 без `pg_key`. LP-REQUEST-KIND-01 удалил legacy-блок
 `shop.natural_purchase.intent`, LP-SHOP-REACTION-01 добавил один code-only
-блок `shop.outcome.reaction`, а LP-VOTING-ENGINE-01 удалил неактивный
+блок `shop.outcome.reaction`, SHOP-TASK semantic event trigger добавил
+code-only `shop.task_event.semantic`, а LP-VOTING-ENGINE-01 удалил неактивный
 planner-блок `shop.vote_policy` (новые голосования решаются сервером).
 
 Отдельная миграция «по имени ключа» запрещена: заводская ревизия новой

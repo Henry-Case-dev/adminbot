@@ -35001,11 +35001,15 @@
         if (!p) return '';
         // Admin runs carry their one explicit note in the summary. A free or
         // owner-free run gets no financial warning at all: there is nothing
-        // to charge, refund or confirm in Stars.
+        // to charge, refund or confirm in Stars. The server preview's own
+        // free flag is authoritative for intake products; the catalog
+        // resolution is the fallback for products without a preview.
+        var preview = shopIntakePreviewOf(this, p);
+        var free = preview ? preview.free === true : this.shopIsFree(p);
         if (this.shopCheckoutKind === 'admin') {
           return 'Результат и статус появятся после ответа сервера.';
         }
-        if (shopOwnerPrivilegeOf(this) || this.shopIsFree(p)) {
+        if (shopOwnerPrivilegeOf(this) || free) {
           return 'Результат и статус появятся после ответа сервера.';
         }
         return 'Оплата проходит в Telegram Stars. Покупка подтверждается ' +

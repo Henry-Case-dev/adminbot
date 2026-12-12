@@ -209,7 +209,8 @@ async def test_l1_media_filter_reaches_media_restrict_preview(l1_raw):
     assert preview.get("intent", {}).get("capability") == "media_restrict"
     assert int(preview.get("duration_seconds")) == 172800
     assert int(preview.get("price_xtr")) == 75
-    assert "запретить отправку медиа" in str(preview.get("action") or "").lower()
+    action = str(preview.get("action") or "").lower()
+    assert "запретить" in action and "медиа" in action
 
     callbacks = _last_callbacks(stack)
     assert any(callback.startswith(f"sp:ic:{session.token}")

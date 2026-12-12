@@ -1676,8 +1676,11 @@ def test_web_free_stale_confirm_refreshes_via_describe(web):
                      json={"session_id": session_id,
                            "fingerprint": "stale-free-token"})
     stale_body = stale.json()
-    assert stale_body["status"] == STATUS_UNAVAILABLE, stale_body
-    assert not stale_body.get("preview"), stale_body
+    # The canonical endpoint refreshes the same durable session; a stale free
+    # token still creates no order/invoice and demands a fresh confirmation.
+    assert stale_body["status"] == STATUS_PREVIEW, stale_body
+    assert stale_body.get("refreshed") is True
+    assert stale_body["preview"]["free"] is True
     assert stack.orders.store.list_by_user(BUYER) == []
     assert stack.bot.invoices == []
 

@@ -548,6 +548,14 @@ def open_checkout_summary(chat_id: int, user_id: int, *,
             lines.append(f"Срок: {int(duration)} с")
         if question:
             lines.append(f"Текущий вопрос: {question}")
+        # The panel's own pending purpose is equally factual data: it names
+        # the currently expected answer (description/target/action/term), so
+        # the model can continue or edit the same draft rather than treating
+        # the reply as a fresh request.
+        purpose = (_PENDING_STAGE_PURPOSE.get(stage, "")
+                   if session is not None else "")
+        if purpose:
+            lines.append(f"Бот ждёт: {purpose}")
         if missing:
             lines.append("Не хватает: " + ", ".join(
                 str(item) for item in missing))

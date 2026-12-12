@@ -117,6 +117,9 @@ function ctx(product, intake) {
     shopCheckoutSummaryTier: methods.shopCheckoutSummaryTier,
     shopCheckoutSummaryLabel: methods.shopCheckoutSummaryLabel,
     shopCheckoutFooterNote: methods.shopCheckoutFooterNote,
+    shopIsFree: methods.shopIsFree,
+    shopIntakeIsFree: methods.shopIntakeIsFree,
+    shopIntakeStatusMessage: methods.shopIntakeStatusMessage,
     shopSelectTier: methods.shopSelectTier,
     shopSelectOfferTier: methods.shopSelectOfferTier,
     shopOpenProduct: methods.shopOpenProduct,
@@ -302,7 +305,9 @@ function options(c) {
     const c = ctx(paidSnapshot, freePreview);
     assert.strictEqual(methods.shopCheckoutSummaryLabel.call(c),
       'После запуска');
-    assert.ok(/Бесплатный запуск/.test(
+    assert.ok(/Результат и статус/.test(
+      methods.shopCheckoutFooterNote.call(c)));
+    assert.ok(!/Stars|оплат|звёзд/i.test(
       methods.shopCheckoutFooterNote.call(c)));
     assert.strictEqual(methods.shopCheckoutPriceLabel.call(c), 'Бесплатно');
   }
