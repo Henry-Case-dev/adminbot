@@ -1,0 +1,5 @@
+# Candidate archive
+command: git -C <candidate-worktree> archive --format=tar 030696fc8 -o candidate.tar
+sha256: 16b7c6c8850b1d8e2dac12ca7e54cf3b0866592ca31bd6dbdae859f484a2ee2b
+vps_extracted_sha256: 16b7c6c8850b1d8e2dac12ca7e54cf3b0866592ca31bd6dbdae859f484a2ee2b
+vps_size: 912M candidate tree; tar 932782080 bytes

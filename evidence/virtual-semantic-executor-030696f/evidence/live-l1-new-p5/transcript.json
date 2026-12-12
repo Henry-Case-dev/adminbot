@@ -1,0 +1,344 @@
+{
+  "cases": [
+    {
+      "buyer": 7003,
+      "checks": [
+        {
+          "actual": true,
+          "expected": true,
+          "name": "ambiguous_not_preview",
+          "ok": true
+        },
+        {
+          "actual": true,
+          "expected": true,
+          "name": "ambiguous_unresolved_target",
+          "ok": true
+        },
+        {
+          "actual": 0,
+          "expected": 0,
+          "name": "ambiguous_no_orders",
+          "ok": true
+        },
+        {
+          "actual": 0,
+          "expected": 0,
+          "name": "ambiguous_no_invoices",
+          "ok": true
+        },
+        {
+          "actual": 0,
+          "expected": 0,
+          "name": "ambiguous_no_balance_change",
+          "ok": true
+        },
+        {
+          "actual": true,
+          "expected": true,
+          "name": "ambiguous_has_question",
+          "ok": true
+        }
+      ],
+      "expected": {
+        "missing": "target_ambiguous"
+      },
+      "name": "ambiguous",
+      "observed": {
+        "balance_xtr": 0,
+        "capability": "mute",
+        "duration_seconds": 600,
+        "free": false,
+        "invoices": 0,
+        "missing": [
+          "target_source_unavailable"
+        ],
+        "orders": 0,
+        "price_xtr": null,
+        "question": "Сейчас не удалось проверить участника. Попробуй позже. Ты назвал: «@u99999». Или ответь на его сообщение.",
+        "session_id": "9f01da6da9234cbcaa7d219a28e05f8c",
+        "state": "collecting",
+        "target_label": "",
+        "target_user_id": null
+      },
+      "phrase": "Бот, замуть @u99999 на десять минут",
+      "replies": [
+        {
+          "has_cancel": true,
+          "has_confirm": false,
+          "message_id": 1001,
+          "text": "Сейчас не удалось проверить участника. Попробуй позже. Ты назвал: «@u99999». Или ответь на его сообщение."
+        }
+      ]
+    }
+  ],
+  "chat_id": -1005778012842,
+  "checks": [
+    {
+      "actual": true,
+      "expected": true,
+      "name": "ambiguous_not_preview",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "ambiguous_unresolved_target",
+      "ok": true
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "name": "ambiguous_no_orders",
+      "ok": true
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "name": "ambiguous_no_invoices",
+      "ok": true
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "name": "ambiguous_no_balance_change",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "ambiguous_has_question",
+      "ok": true
+    }
+  ],
+  "command": "--mode p5 --evidence-dir /tmp/vsem-exec-030696f/evidence/live-l1-new-p5 --commit 030696fc8eab0a359cfa241ba7996f1ef2b79648 --product-commit c8465e442149cbce4c296f84bbc2d05045f873b5 --product-root /var/www/admin_bot --price 0",
+  "commit": "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+  "error": "",
+  "events": [
+    {
+      "data": {
+        "message_id": 5001,
+        "name": "Марина",
+        "text": "Бот, замуть @u99999 на десять минут",
+        "user_id": 7003
+      },
+      "recorded_at": "2026-12-12T03:02:20.150+00:00",
+      "seq": 1,
+      "source": "virtual_participant",
+      "type": "user_message",
+      "virtual_time": 1797044539
+    },
+    {
+      "data": {
+        "action": "typing",
+        "chat_id": -1005778012842
+      },
+      "recorded_at": "2026-12-12T03:02:22.653+00:00",
+      "seq": 2,
+      "source": "virtual_telegram",
+      "type": "chat_action",
+      "virtual_time": 1797044539
+    },
+    {
+      "data": {
+        "chat_id": -1005778012842,
+        "message_id": 1001,
+        "reply_to_message_id": 5001,
+        "text": "Сейчас не удалось проверить участника. Попробуй позже. Ты назвал: «@u99999». Или ответь на его сообщение."
+      },
+      "recorded_at": "2026-12-12T03:02:27.597+00:00",
+      "seq": 3,
+      "source": "virtual_telegram",
+      "type": "message_sent",
+      "virtual_time": 1797044539
+    },
+    {
+      "data": {
+        "actual": true,
+        "expected": true,
+        "name": "ambiguous_not_preview",
+        "ok": true
+      },
+      "recorded_at": "2026-12-12T03:02:27.600+00:00",
+      "seq": 4,
+      "source": "check",
+      "type": "check",
+      "virtual_time": 1797044539
+    },
+    {
+      "data": {
+        "actual": true,
+        "expected": true,
+        "name": "ambiguous_unresolved_target",
+        "ok": true
+      },
+      "recorded_at": "2026-12-12T03:02:27.602+00:00",
+      "seq": 5,
+      "source": "check",
+      "type": "check",
+      "virtual_time": 1797044539
+    },
+    {
+      "data": {
+        "actual": 0,
+        "expected": 0,
+        "name": "ambiguous_no_orders",
+        "ok": true
+      },
+      "recorded_at": "2026-12-12T03:02:27.602+00:00",
+      "seq": 6,
+      "source": "check",
+      "type": "check",
+      "virtual_time": 1797044539
+    },
+    {
+      "data": {
+        "actual": 0,
+        "expected": 0,
+        "name": "ambiguous_no_invoices",
+        "ok": true
+      },
+      "recorded_at": "2026-12-12T03:02:27.603+00:00",
+      "seq": 7,
+      "source": "check",
+      "type": "check",
+      "virtual_time": 1797044539
+    },
+    {
+      "data": {
+        "actual": 0,
+        "expected": 0,
+        "name": "ambiguous_no_balance_change",
+        "ok": true
+      },
+      "recorded_at": "2026-12-12T03:02:27.605+00:00",
+      "seq": 8,
+      "source": "check",
+      "type": "check",
+      "virtual_time": 1797044539
+    },
+    {
+      "data": {
+        "actual": true,
+        "expected": true,
+        "name": "ambiguous_has_question",
+        "ok": true
+      },
+      "recorded_at": "2026-12-12T03:02:27.606+00:00",
+      "seq": 9,
+      "source": "check",
+      "type": "check",
+      "virtual_time": 1797044539
+    },
+    {
+      "data": {
+        "checks": 6,
+        "errors": [],
+        "failed_checks": [],
+        "finished_at": "2026-12-12T03:02:27.615+00:00",
+        "notes": "semantic mode; real product L1/intake",
+        "run_id": "vtsim-20261212T030219Z-semantic-populated-virtual-chat-4f5264",
+        "scenario": "semantic-populated-virtual-chat",
+        "verdict": "PASS"
+      },
+      "recorded_at": "2026-12-12T03:02:27.615+00:00",
+      "seq": 10,
+      "source": "check",
+      "type": "verdict",
+      "virtual_time": 1797044539
+    }
+  ],
+  "failed_checks": [],
+  "finished_at": "2026-12-12T03:02:27.619016+00:00",
+  "mode": "semantic",
+  "model": {
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "provider": "nano-gpt.com"
+  },
+  "participants": [
+    {
+      "first_name": "Владелец",
+      "last_name": "",
+      "role": "owner",
+      "user_id": 9001,
+      "username": "owner"
+    },
+    {
+      "first_name": "Ирина",
+      "last_name": "",
+      "role": "member",
+      "user_id": 7001,
+      "username": "u7001"
+    },
+    {
+      "first_name": "Олег",
+      "last_name": "",
+      "role": "member",
+      "user_id": 7002,
+      "username": "u7002"
+    },
+    {
+      "first_name": "Марина",
+      "last_name": "",
+      "role": "member",
+      "user_id": 7003,
+      "username": "u7003"
+    },
+    {
+      "first_name": "Лёха",
+      "last_name": "Петров",
+      "role": "member",
+      "user_id": 5005,
+      "username": "u5005"
+    },
+    {
+      "first_name": "Сергей",
+      "last_name": "Орлов",
+      "role": "member",
+      "user_id": 6003,
+      "username": "u6003"
+    },
+    {
+      "first_name": "Админ",
+      "last_name": "",
+      "role": "administrator",
+      "user_id": 9002,
+      "username": "admin_chat"
+    },
+    {
+      "first_name": "Бот",
+      "last_name": "",
+      "role": "bot",
+      "user_id": 30000,
+      "username": "adminbot"
+    },
+    {
+      "first_name": "Тони",
+      "last_name": "",
+      "role": "member",
+      "user_id": 6101,
+      "username": "u6101"
+    },
+    {
+      "first_name": "Тони",
+      "last_name": "",
+      "role": "member",
+      "user_id": 6102,
+      "username": "u6102"
+    }
+  ],
+  "phrases": {
+    "alternative": "Бот, запрети @u6003 писать в чат на десять минут",
+    "ambiguous": "Бот, замуть @u99999 на десять минут",
+    "primary": "Бот, замуть @u5005 на две минуты"
+  },
+  "price_xtr": 0,
+  "product_commit": "c8465e442149cbce4c296f84bbc2d05045f873b5",
+  "run_log": {
+    "directory": "/tmp/vsem-exec-030696f/evidence/live-l1-new-p5/replay/vtsim-20261212T030219Z-semantic-populated-virtual-chat-4f5264",
+    "run_id": "vtsim-20261212T030219Z-semantic-populated-virtual-chat-4f5264"
+  },
+  "scenario": "semantic-populated-virtual-chat",
+  "started_at": "2026-12-12T03:02:19.805536+00:00",
+  "verdict": "PASS"
+}

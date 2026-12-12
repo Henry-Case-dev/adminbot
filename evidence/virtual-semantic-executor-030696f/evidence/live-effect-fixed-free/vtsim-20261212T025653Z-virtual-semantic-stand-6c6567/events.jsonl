@@ -1,0 +1,2 @@
+{"data":{"message":"OperationalError: unable to open database file"},"recorded_at":"2026-12-12T02:56:53.875+00:00","seq":1,"source":"scenario","type":"error","virtual_time":null}
+{"data":{"checks":0,"errors":[{"message":"OperationalError: unable to open database file"}],"failed_checks":[],"finished_at":"2026-12-12T02:56:53.880+00:00","notes":"","run_id":"vtsim-20261212T025653Z-virtual-semantic-stand-6c6567","scenario":"virtual-semantic-stand","verdict":"FAIL"},"recorded_at":"2026-12-12T02:56:53.880+00:00","seq":2,"source":"check","type":"verdict","virtual_time":null}

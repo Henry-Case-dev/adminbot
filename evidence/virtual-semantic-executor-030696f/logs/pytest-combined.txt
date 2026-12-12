@@ -1,0 +1,126 @@
+.....................................FF................................. [ 46%]
+........................................................................ [ 92%]
+..........s                                                              [100%]
+=================================== FAILURES ===================================
+_________ test_live_dom_updates_placeholders_and_notes_without_reload __________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-9/test_live_dom_updates_placehol0')
+
+    @pytest.mark.skipif(not _playwright_installed(), reason="playwright недоступен")
+    def test_live_dom_updates_placeholders_and_notes_without_reload(tmp_path):
+        """A running page must leave its start state when real events arrive.
+    
+        Chromium stays on the same document: a page-scoped marker survives every
+        update, so the assertions cover the live JS path, not a fresh request.
+        """
+        from playwright.sync_api import sync_playwright
+    
+        directory = _write_run(
+            tmp_path, "vtsim-live-dom", scenario="semantic-control-moderation",
+            events=[], completed=False, mode="semantic")
+        with _server(tmp_path) as (_server_obj, base):
+            with sync_playwright() as pw:
+>               browser = pw.chromium.launch()
+                          ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_virtual_sim_viewer.py:1036: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/var/www/admin_bot/venv/lib/python3.12/site-packages/playwright/sync_api/_generated.py:16702: in launch
+    self._sync(
+/var/www/admin_bot/venv/lib/python3.12/site-packages/playwright/_impl/_browser_type.py:97: in launch
+    await self._channel.send(
+/var/www/admin_bot/venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x79b1091f9130>
+cb = <function Channel.send.<locals>.<lambda> at 0x79b106eb7560>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.Error: BrowserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell
+E           ╔════════════════════════════════════════════════════════════╗
+E           ║ Looks like Playwright was just installed or updated.       ║
+E           ║ Please run the following command to download new browsers: ║
+E           ║                                                            ║
+E           ║     playwright install                                     ║
+E           ║                                                            ║
+E           ║ <3 Playwright Team                                         ║
+E           ╚════════════════════════════════════════════════════════════╝
+
+/var/www/admin_bot/venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: Error
+_________ test_live_dom_completed_empty_transcript_updates_placeholder _________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-9/test_live_dom_completed_empty_0')
+
+    @pytest.mark.skipif(not _playwright_installed(), reason="playwright недоступен")
+    def test_live_dom_completed_empty_transcript_updates_placeholder(tmp_path):
+        from playwright.sync_api import sync_playwright
+    
+        directory = _write_run(
+            tmp_path, "vtsim-live-empty", scenario="live-run",
+            events=[], completed=False)
+        with _server(tmp_path) as (_server_obj, base):
+            with sync_playwright() as pw:
+>               browser = pw.chromium.launch()
+                          ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_virtual_sim_viewer.py:1085: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/var/www/admin_bot/venv/lib/python3.12/site-packages/playwright/sync_api/_generated.py:16702: in launch
+    self._sync(
+/var/www/admin_bot/venv/lib/python3.12/site-packages/playwright/_impl/_browser_type.py:97: in launch
+    await self._channel.send(
+/var/www/admin_bot/venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x79b109211ac0>
+cb = <function Channel.send.<locals>.<lambda> at 0x79b108abccc0>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.Error: BrowserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell
+E           ╔════════════════════════════════════════════════════════════╗
+E           ║ Looks like Playwright was just installed or updated.       ║
+E           ║ Please run the following command to download new browsers: ║
+E           ║                                                            ║
+E           ║     playwright install                                     ║
+E           ║                                                            ║
+E           ║ <3 Playwright Team                                         ║
+E           ╚════════════════════════════════════════════════════════════╝
+
+/var/www/admin_bot/venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: Error
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_virtual_semantic_live.py:34: set ADMINBOT_VIRTUAL_SEMANTIC_LIVE=1 to spend real model calls
+2 failed, 152 passed, 1 skipped in 36.77s

@@ -1,0 +1,14 @@
+# Product (VPS /var/www/admin_bot)
+hostname: vps159032-gqg
+head: c8465e442149cbce4c296f84bbc2d05045f873b5
+head_subject: release(2.58.344): trustworthy lease identity, leak-free DB re-init; version bump
+tracked_status_porcelain:
+untracked_preexisting:
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+?? pre_migration_20261201_214957.db-journal
+python: Python 3.12.3
+product_paths_diff_against_candidate_base: n/a (base commit absent in shallow product clone)
+candidate_product_path_diff_493a3b0fe..030696fc8: empty (recorded from candidate repo)

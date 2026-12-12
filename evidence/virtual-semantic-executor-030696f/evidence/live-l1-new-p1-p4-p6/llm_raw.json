@@ -1,0 +1,389 @@
+{
+  "calls": [
+    {
+      "case": "",
+      "duration_ms": 6702,
+      "last_user_content": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @admin_chat; источник: реестр; статус: administrator\n- p2: @owner; источник: реестр; статус: creator\n- p3: @u7001; источник: реестр; статус: member\n- p4: @u5005; источник: реестр; статус: member\n- p5: @u7003; источник: реестр; статус: member\n- p6: @u7002; источник: реестр; статус: member\n- p7: @u6003; источник: реестр; статус: member\n- p8: @u6101; источник: реестр; статус: member\n- p9: @u6102; источник: реестр; статус: member\n- p10: участник #42115912; алиас: Макс; источник: алиас\n- p11: участник #134812796; алиас: Ринтаро; источник: алиас\n- p12: участник #138811255; алиас: Леха; источник: алиас\n- p13: участник #146761791; алиас: Инкуфен; источник: алиас\n- p14: уч",
+      "method": "generate_background",
+      "module": "",
+      "out_chars": 269,
+      "purpose": "shop_moderation_intent",
+      "raw": "{\"capability\":\"mute\",\"duration_seconds\":5400,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p4\",\"target_username\":\"u5005\",\"target_mention\":null,\"reason\":null,\"needs_clarification\":false,\"question\":null}",
+      "step": ""
+    },
+    {
+      "case": "",
+      "duration_ms": 1711,
+      "last_user_content": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @admin_chat; источник: реестр; статус: administrator\n- p2: @owner; источник: реестр; статус: creator\n- p3: @u7001; источник: реестр; статус: member\n- p4: @u5005; источник: реестр; статус: member\n- p5: @u7003; источник: реестр; статус: member\n- p6: @u7002; источник: реестр; статус: member\n- p7: @u6003; источник: реестр; статус: member\n- p8: @u6101; источник: реестр; статус: member\n- p9: @u6102; источник: реестр; статус: member\n- p10: участник #42115912; алиас: Макс; источник: алиас\n- p11: участник #134812796; алиас: Ринтаро; источник: алиас\n- p12: участник #138811255; алиас: Леха; источник: алиас\n- p13: участник #146761791; алиас: Инкуфен; источник: алиас\n- p14: уч",
+      "method": "generate_background",
+      "module": "",
+      "out_chars": 268,
+      "purpose": "shop_moderation_intent",
+      "raw": "{\"capability\":\"mute\",\"duration_seconds\":1200,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":null,\"target_username\":null,\"target_mention\":\"Тони\",\"reason\":null,\"needs_clarification\":false,\"question\":null}",
+      "step": ""
+    }
+  ],
+  "cases": [
+    {
+      "buyer": 7001,
+      "checks": [
+        {
+          "actual": "preview",
+          "expected": "preview",
+          "name": "primary_preview",
+          "ok": true
+        },
+        {
+          "actual": "mute",
+          "expected": "mute",
+          "name": "primary_capability",
+          "ok": true
+        },
+        {
+          "actual": 5005,
+          "expected": 5005,
+          "name": "primary_target",
+          "ok": true
+        },
+        {
+          "actual": 5400,
+          "expected": 5400,
+          "name": "primary_duration",
+          "ok": true
+        },
+        {
+          "actual": 0,
+          "expected": 0,
+          "name": "primary_price",
+          "ok": true
+        },
+        {
+          "actual": true,
+          "expected": true,
+          "name": "primary_free",
+          "ok": true
+        },
+        {
+          "actual": true,
+          "expected": true,
+          "name": "primary_card_confirm_button",
+          "ok": true
+        },
+        {
+          "actual": true,
+          "expected": true,
+          "name": "primary_card_cancel_button",
+          "ok": true
+        }
+      ],
+      "expected": {
+        "capability": "mute",
+        "duration_seconds": 5400,
+        "price_xtr": 0,
+        "target_user_id": 5005
+      },
+      "name": "primary",
+      "observed": {
+        "capability": "mute",
+        "duration_seconds": 5400,
+        "free": true,
+        "missing": [],
+        "price_xtr": 0,
+        "question": "",
+        "session_id": "ca56c60e1d66487e8ad636cd3e607812",
+        "state": "preview",
+        "target_label": "Лёха",
+        "target_user_id": 5005
+      },
+      "phrase": "Бот, ограничь @u5005 отправлять сообщения на полтора часа",
+      "replies": [
+        {
+          "has_cancel": true,
+          "has_confirm": true,
+          "message_id": 1001,
+          "text": "Предложение на голосование\nДействие: ограничить отправку сообщений.\nУчастник: Лёха.\nСрок действия: 90 мин.\nСтоимость: Бесплатно.\nУсловия: оплата не списывалась; возврат Stars не требуется.\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 20 мин."
+        }
+      ]
+    },
+    {
+      "buyer": 7003,
+      "checks": [
+        {
+          "actual": true,
+          "expected": true,
+          "name": "ambiguous_not_preview",
+          "ok": true
+        },
+        {
+          "actual": true,
+          "expected": true,
+          "name": "ambiguous_clarification_missing",
+          "ok": true
+        },
+        {
+          "actual": 0,
+          "expected": 0,
+          "name": "ambiguous_no_orders",
+          "ok": true
+        },
+        {
+          "actual": true,
+          "expected": true,
+          "name": "ambiguous_has_question",
+          "ok": true
+        }
+      ],
+      "expected": {
+        "missing": "target_ambiguous"
+      },
+      "name": "ambiguous",
+      "observed": {
+        "capability": "mute",
+        "duration_seconds": 1200,
+        "free": false,
+        "missing": [
+          "target_ambiguous"
+        ],
+        "price_xtr": null,
+        "question": "Под это имя подходят несколько участников. Кого именно ты имеешь в виду? Ты назвал: «Тони». Или ответь на его сообщение.",
+        "session_id": "ee39b7e55c0b460caebc6af0c67064d6",
+        "state": "collecting",
+        "target_label": "",
+        "target_user_id": null
+      },
+      "phrase": "Бот, ограничь Тони в отправке сообщений на двадцать минут",
+      "replies": [
+        {
+          "has_cancel": true,
+          "has_confirm": false,
+          "message_id": 1002,
+          "text": "Под это имя подходят несколько участников. Кого именно ты имеешь в виду? Ты назвал: «Тони». Или ответь на его сообщение."
+        }
+      ]
+    },
+    {
+      "buyer": 7001,
+      "checks": [
+        {
+          "actual": "20ac97e6",
+          "expected": "20ac97e6",
+          "name": "cancel_current_token",
+          "ok": true
+        },
+        {
+          "actual": "cancelled",
+          "expected": "cancelled",
+          "name": "cancel_state",
+          "ok": true
+        },
+        {
+          "actual": 0,
+          "expected": 0,
+          "name": "cancel_no_orders",
+          "ok": true
+        },
+        {
+          "actual": 0,
+          "expected": 0,
+          "name": "cancel_no_invoices",
+          "ok": true
+        },
+        {
+          "actual": 0,
+          "expected": 0,
+          "name": "cancel_no_charge",
+          "ok": true
+        }
+      ],
+      "expected": {
+        "invoices": 0,
+        "orders": 0,
+        "state": "cancelled"
+      },
+      "name": "cancel",
+      "observed": {
+        "balance_xtr": 0,
+        "before_state": "preview",
+        "callback_data_prefix": [
+          "sp",
+          "ix"
+        ],
+        "capability": "mute",
+        "duration_seconds": 5400,
+        "free": true,
+        "invoices": 0,
+        "missing": [],
+        "orders": 0,
+        "panel_stage": "",
+        "price_xtr": 0,
+        "question": "",
+        "session_id": "ca56c60e1d66487e8ad636cd3e607812",
+        "state": "cancelled",
+        "target_label": "Лёха",
+        "target_user_id": 5005
+      },
+      "phrase": "<rendered cancel button>",
+      "replies": []
+    }
+  ],
+  "checks": [
+    {
+      "actual": "preview",
+      "expected": "preview",
+      "name": "primary_preview",
+      "ok": true
+    },
+    {
+      "actual": "mute",
+      "expected": "mute",
+      "name": "primary_capability",
+      "ok": true
+    },
+    {
+      "actual": 5005,
+      "expected": 5005,
+      "name": "primary_target",
+      "ok": true
+    },
+    {
+      "actual": 5400,
+      "expected": 5400,
+      "name": "primary_duration",
+      "ok": true
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "name": "primary_price",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "primary_free",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "primary_card_confirm_button",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "primary_card_cancel_button",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "ambiguous_not_preview",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "ambiguous_clarification_missing",
+      "ok": true
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "name": "ambiguous_no_orders",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "ambiguous_has_question",
+      "ok": true
+    },
+    {
+      "actual": "20ac97e6",
+      "expected": "20ac97e6",
+      "name": "cancel_current_token",
+      "ok": true
+    },
+    {
+      "actual": "cancelled",
+      "expected": "cancelled",
+      "name": "cancel_state",
+      "ok": true
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "name": "cancel_no_orders",
+      "ok": true
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "name": "cancel_no_invoices",
+      "ok": true
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "name": "cancel_no_charge",
+      "ok": true
+    }
+  ],
+  "command": [
+    "--evidence-dir",
+    "/tmp/vsem-exec-030696f/evidence/live-l1-new-p1-p4-p6",
+    "--commit",
+    "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+    "--product-commit",
+    "c8465e442149cbce4c296f84bbc2d05045f873b5",
+    "--product-root",
+    "/var/www/admin_bot",
+    "--price",
+    "0",
+    "--seed",
+    "77",
+    "--timeout",
+    "900.0",
+    "--primary-phrase",
+    "Бот, ограничь @u5005 отправлять сообщения на полтора часа",
+    "--primary-capability",
+    "mute",
+    "--primary-target-id",
+    "5005",
+    "--primary-duration",
+    "5400",
+    "--ambiguous-phrase",
+    "Бот, ограничь Тони в отправке сообщений на двадцать минут",
+    "--ambiguous-target-ids",
+    "6101",
+    "6102",
+    "--case",
+    "primary",
+    "--case",
+    "ambiguous",
+    "--case",
+    "cancel"
+  ],
+  "commit": "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+  "error": "",
+  "failed_checks": [],
+  "mode": "p1-p4-p6",
+  "model": {
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "provider": "nano-gpt.com"
+  },
+  "phrases": {
+    "p1": "Бот, ограничь @u5005 отправлять сообщения на полтора часа",
+    "p4": "Бот, ограничь Тони в отправке сообщений на двадцать минут",
+    "p5": "Бот, замуть @u99999 на десять минут",
+    "p6": "Бот, ограничь @u5005 отправлять сообщения на полтора часа"
+  },
+  "product_commit": "c8465e442149cbce4c296f84bbc2d05045f873b5",
+  "product_root": "/var/www/admin_bot",
+  "run_log": {
+    "directory": "/tmp/vsem-exec-030696f/evidence/live-l1-new-p1-p4-p6/replay/vtsim-20261212T025939Z-semantic-populated-virtual-chat-94e04d",
+    "run_id": "vtsim-20261212T025939Z-semantic-populated-virtual-chat-94e04d"
+  },
+  "verdict": "PASS"
+}

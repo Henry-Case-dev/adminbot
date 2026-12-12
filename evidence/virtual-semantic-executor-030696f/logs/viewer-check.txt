@@ -1,0 +1,39 @@
+healthz:
+200
+{"ok": true, "root": "/tmp/vsem-exec-030696f/viewer-root", "scope": "local-only"}
+index:
+200
+run vtsim-20261212T025705Z-virtual-semantic-stand-4e10b4 http=200 bytes=134058
+  has:СИМУЛЯЦИЯ
+  has:не реальный Telegram
+  has:Семантический прогон: модерация
+  has:виртуально
+  has:Голосование
+  has:Ограничение
+  has:Пройдено
+run vtsim-20261212T025724Z-virtual-semantic-stand-1b3a95 http=200 bytes=148925
+  has:СИМУЛЯЦИЯ
+  has:не реальный Telegram
+  has:Семантический прогон: модерация
+  has:виртуально
+  has:Голосование
+  has:Ограничение
+  has:Пройдено
+run vtsim-20261212T030149Z-semantic-populated-virtual-chat-14fe65 http=200 bytes=49524
+  has:СИМУЛЯЦИЯ
+  has:не реальный Telegram
+  has:Семантический прогон: модерация
+  has:виртуально
+  has:Пройдено
+run vtsim-20261212T030248Z-semantic-populated-virtual-chat-b72272 http=200 bytes=89165
+  has:СИМУЛЯЦИЯ
+  has:не реальный Telegram
+  has:Семантический прогон: модерация
+  has:виртуально
+  has:Голосование
+  has:Ограничение
+  has:Не пройдено
+write-check:
+405
+traversal-check:
+404

@@ -1,0 +1,14 @@
+{
+  "cases": [],
+  "checks": [],
+  "directory": "/tmp/vsem-exec-030696f/evidence/live-effect-fixed-free/vtsim-20261212T025653Z-virtual-semantic-stand-6c6567",
+  "llm_calls": [],
+  "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+  "price_xtr": 0,
+  "product_commit": "c8465e442149cbce4c296f84bbc2d05045f873b5",
+  "product_repo": "/var/www/admin_bot",
+  "run_id": "vtsim-20261212T025653Z-virtual-semantic-stand-6c6567",
+  "runtime_error": "OperationalError: unable to open database file",
+  "source_commit": "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+  "verdict": "FAIL"
+}

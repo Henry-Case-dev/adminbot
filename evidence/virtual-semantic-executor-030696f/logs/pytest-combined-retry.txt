@@ -1,0 +1,6 @@
+........................................................................ [ 46%]
+........................................................................ [ 92%]
+..........s                                                              [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_virtual_semantic_live.py:34: set ADMINBOT_VIRTUAL_SEMANTIC_LIVE=1 to spend real model calls
+154 passed, 1 skipped in 39.27s

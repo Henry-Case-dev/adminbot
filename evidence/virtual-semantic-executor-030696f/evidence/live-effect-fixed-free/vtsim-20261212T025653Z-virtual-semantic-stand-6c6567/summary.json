@@ -1,0 +1,14 @@
+{
+  "checks": 0,
+  "errors": [
+    {
+      "message": "OperationalError: unable to open database file"
+    }
+  ],
+  "failed_checks": [],
+  "finished_at": "2026-12-12T02:56:53.880+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261212T025653Z-virtual-semantic-stand-6c6567",
+  "scenario": "virtual-semantic-stand",
+  "verdict": "FAIL"
+}

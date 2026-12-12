@@ -1,0 +1,352 @@
+{
+  "task": "VIRTUAL-SEMANTIC-01",
+  "executor_role": "authorized independent non-authoring test executor",
+  "date": "2026-12-12",
+  "overall_verdict": "FAIL",
+  "fail_reasons": [
+    "P2 media_restrict: real L1 plan carried action=mute + match_media=photo,video; the product preview became collecting/condition_not_applicable instead of preview/media_restrict. No sp:ic, order, invoice, vote, effect or ledger entry.",
+    "P3 media_allow: because P2 did not create a shop-origin media restriction, P3 produced no new preview/confirm/order/vote/effect. Blocked by P2."
+  ],
+  "candidate": {
+    "worktree": "/home/node/.local/share/opencode/worktree/76e8b5/virtual-stand",
+    "branch": "integration-semantic-stand",
+    "head": "65eb4982a025ccb50d9a4ee2a30b68a3c75c1515",
+    "head_tree": "9dd82b1d045c9ed3b585df7c66222a75bd98a584",
+    "status_clean": true,
+    "code_candidate": "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+    "code_candidate_tree": "27251ff7982c8d66094695dc942ec329534fd6fd",
+    "base": "493a3b0fe2352ca004d8da96895b4f812c595e52",
+    "fixed_stand_commit": "43e2ba517cbfcd1510794a2717ccb6cb4d226eb1",
+    "fixed_stand_tree": "bae81a3c44d916dfb73e8facbe59565c975f811b",
+    "standalone_strict_stars_candidate": "2c46db5ce26a026b733e375ac0c6a55817582158",
+    "head_above_candidate": "65eb4982a evidence-only commit on top of 030696fc8",
+    "diff_030696fc8_to_65eb4982a": "evidence-only (all paths under evidence/)",
+    "product_path_diff_493a3b0fe_to_030696fc8": "empty",
+    "deleted_files": []
+  },
+  "product": {
+    "vps": "192.255.209.205:/var/www/admin_bot",
+    "commit": "c8465e442149cbce4c296f84bbc2d05045f873b5",
+    "subject": "release(2.58.344): trustworthy lease identity, leak-free DB re-init; version bump",
+    "tracked_status_clean": true,
+    "untracked_preexisting_untouched": [
+      ".cache/",
+      "Advanced",
+      "App",
+      "Apps",
+      "pre_migration_20261201_214957.db-journal"
+    ],
+    "python": "3.12.3"
+  },
+  "archive": {
+    "command": "git -C /home/node/.local/share/opencode/worktree/76e8b5/virtual-stand archive --format=tar 030696fc8 -o candidate.tar",
+    "sha256": "16b7c6c8850b1d8e2dac12ca7e54cf3b0866592ca31bd6dbdae859f484a2ee2b",
+    "vps_extracted_sha256": "16b7c6c8850b1d8e2dac12ca7e54cf3b0866592ca31bd6dbdae859f484a2ee2b",
+    "tar_bytes": 932782080,
+    "vps_tree_size": "912M",
+    "extraction": "/tmp/vsem-exec-030696f/candidate on the VPS; product code executed from /var/www/admin_bot via PYTHONPATH"
+  },
+  "commands": [
+    {
+      "name": "identity-local",
+      "command": "git -C <candidate> rev-parse HEAD; git rev-parse HEAD^{tree}; git status --porcelain; git diff --name-status 493a3b0fe..030696fc8 -- services handlers web config bot.py; git diff --name-status 030696fc8..65eb4982a",
+      "exit_code": 0,
+      "result": "candidate and product-path gates pass; 030696fc8..65eb4982a evidence-only"
+    },
+    {
+      "name": "pytest-combined-first-attempt",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=<candidate>:/var/www/admin_bot /var/www/admin_bot/venv/bin/python -m pytest -rs -q <11 files>",
+      "exit_code": 1,
+      "result": "2 failed, 152 passed, 1 skipped; the two failures were viewer live-DOM tests because Playwright chromium revision 1234 was absent on the VPS (environment, not product)"
+    },
+    {
+      "name": "pytest-combined-retry",
+      "command": "same 11-file command with PLAYWRIGHT_BROWSERS_PATH=/tmp/vsem-exec-030696f/pw-browsers after `python -m playwright install chromium` into the temp path",
+      "exit_code": 0,
+      "result": "154 passed, 1 skipped; 155 collected; only tests/test_virtual_semantic_live.py skipped (opt-in live env not set)"
+    },
+    {
+      "name": "compileall",
+      "command": "/var/www/admin_bot/venv/bin/python -m compileall -q scripts tests/support tests/test_virtual_semantic_*.py tools/virtual_sim_viewer",
+      "exit_code": 0,
+      "result": "no output"
+    },
+    {
+      "name": "git-diff-check",
+      "command": "git diff --check 493a3b0fe..030696fc8 -- scripts tests tools docs; git diff --check ... -- services handlers web config bot.py",
+      "exit_code": 0,
+      "result": "implementation and product paths clean; whole-range check reports four pre-existing blank-line-at-EOF warnings in earlier evidence files only"
+    },
+    {
+      "name": "effect-free",
+      "command": "PYTHONPATH=<candidate>:/var/www/admin_bot /var/www/admin_bot/venv/bin/python /tmp/vsem-exec-030696f/run_with_env.py scripts/run_virtual_semantic_stand.py --out <free> --workdir <free> --price 0 --source-commit 030696fc8... --product-repo /var/www/admin_bot --product-commit c8465e442...",
+      "exit_code": 0,
+      "result": "verdict PASS, 81 checks, 0 failed; run vtsim-20261212T025705Z-virtual-semantic-stand-4e10b4"
+    },
+    {
+      "name": "effect-paid",
+      "command": "same with --out <paid> --price 75",
+      "exit_code": 0,
+      "result": "verdict PASS, 90 checks, 0 failed; run vtsim-20261212T025724Z-virtual-semantic-stand-1b3a95"
+    },
+    {
+      "name": "l1-p1-p4-p6-r2",
+      "command": "recorded wrapper -> scripts.run_virtual_semantic.run_scenario(primary P1, ambiguous P4, cancel P6), price 0",
+      "exit_code": 0,
+      "result": "verdict PASS, 17 checks; 4 raw model calls (2 dedicated L1 _post + 2 intake generate_background)"
+    },
+    {
+      "name": "l1-p5",
+      "command": "recorded wrapper -> scripts.run_virtual_semantic.run_scenario(ambiguous P5), price 0, unresolved-target oracle",
+      "exit_code": 0,
+      "result": "verdict PASS, 6 checks; missing=target_source_unavailable, no preview/order/invoice/balance"
+    },
+    {
+      "name": "continuous-journey-p1-p2-p3",
+      "command": "recorded wrapper -> run_continuous_journey(P1 mute 5400/5005; P2 media_restrict 172800/6003; P3 media_allow/6003), price 75",
+      "exit_code": 1,
+      "result": "verdict FAIL, 46 checks, 8 failed; P1 PASS, P2 FAIL, P3 FAIL; run vtsim-20261212T030248Z-semantic-populated-virtual-chat-b72272"
+    },
+    {
+      "name": "negative-controls",
+      "command": "pytest -q test_strict_mode_rejects_unmapped_telegram_methods test_strict_session_models_typing_and_rejects_unknown_method test_harness_detects_missing_preview_instead_of_passing test_view_is_read_only_and_rejects_writes test_unknown_and_traversal_paths_are_rejected test_non_loopback_host_is_refused test_telemetry_secrets_in_every_field_never_render",
+      "exit_code": 0,
+      "result": "7 passed"
+    }
+  ],
+  "tests": {
+    "collected": 155,
+    "passed": 154,
+    "skipped": 1,
+    "failed": 0,
+    "only_skip": "tests/test_virtual_semantic_live.py::test_live_semantic_virtual_chat (ADMINBOT_VIRTUAL_SEMANTIC_LIVE is not 1)",
+    "first_attempt": {
+      "passed": 152,
+      "failed": 2,
+      "skipped": 1,
+      "failure": "Playwright BrowserType.launch: chromium_headless_shell-1234 missing in /root/.cache/ms-playwright",
+      "resolution": "installed Playwright chromium 1234 into /tmp/vsem-exec-030696f/pw-browsers only; product files untouched; retry PASS"
+    }
+  },
+  "effect_lane": {
+    "free": {
+      "run_id": "vtsim-20261212T025705Z-virtual-semantic-stand-4e10b4",
+      "price_xtr": 0,
+      "checks": 81,
+      "failed_checks": [],
+      "verdict": "PASS",
+      "cases": ["mute 3600 target 11", "media_restrict 604800 target 12", "media_allow target 12"],
+      "ledger": "each case ledger credit 0; order delivered zero_price",
+      "payment_cycle": "free authorization only; no invoice/debit"
+    },
+    "paid": {
+      "run_id": "vtsim-20261212T025724Z-virtual-semantic-stand-1b3a95",
+      "price_xtr": 75,
+      "checks": 90,
+      "failed_checks": [],
+      "verdict": "PASS",
+      "cases": ["mute 3600 target 11", "media_restrict 604800 target 12", "media_allow target 12"],
+      "payment_cycle": "real PreCheckoutQuery update -> product pre-checkout answer -> successful_payment Message update -> product handler; no direct handle_successful_payment call",
+      "invoice_order_binding": "each decoded invoice payload order_id equals the just-created order",
+      "vote_tally": "3 yes / 0 no for every case",
+      "until_date": "finite for mute and media_restrict; 0 for media_allow",
+      "permissions": "full capability-specific sets asserted",
+      "order_ledger": "order delivered/stars_paid; ledger credits 75,75,75 cumulative balance 225",
+      "virtual_stars_only": true
+    },
+    "manifest_note": "effect run directories contain semantic_report.json and transcript.md written after run.finish; verify_manifest reports unexpected_files for those two files. The five recorded manifest files themselves have no hash/size mismatch."
+  },
+  "l1_phrases": {
+    "model": {
+      "provider": "nano-gpt.com",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+    },
+    "P1": {
+      "phrase": "Бот, ограничь @u5005 отправлять сообщения на полтора часа",
+      "verdict": "PASS",
+      "expected": {"capability": "mute", "duration_seconds": 5400, "target_user_id": 5005, "price_xtr": 75},
+      "observed": {
+        "state": "preview",
+        "capability": "mute",
+        "duration_seconds": 5400,
+        "target_user_id": 5005,
+        "price_xtr": 75,
+        "panel_token": "98d6bd81",
+        "sp_ic": "sp:ic:98d6bd81:324d16c38972",
+        "order_id": "882e9b1cae538ea0fa8d819017af6492",
+        "invoice_order_id": "882e9b1cae538ea0fa8d819017af6492",
+        "precheckout_ok": true,
+        "paid": true,
+        "vote": {"state": "executed", "yes": 3, "no": 0, "approved": true},
+        "effect": "applied/mute",
+        "target_status": "restricted",
+        "until_date": 1797051169,
+        "permissions": "all ten send permissions false",
+        "order": "delivered/stars_paid",
+        "ledger_order_sum_xtr": 75,
+        "buyer_balance_after": 9925,
+        "bot_star_balance": 75
+      }
+    },
+    "P2": {
+      "phrase": "Бот, запрети @u6003 присылать фото и видео на двое суток",
+      "verdict": "FAIL",
+      "expected": {"state": "preview", "capability": "media_restrict", "duration_seconds": 172800, "target_user_id": 6003, "price_xtr": 75, "then": "sp:ic -> payment -> vote -> effect"},
+      "observed": {
+        "l1_raw": {"action": "mute", "match_media": "photo,video", "target_username": "u6003", "duration_seconds": 172800, "request_kind": "managed_service"},
+        "intake_raw": {"capability": "media_restrict", "duration_seconds": 172800, "target_username": "u6003"},
+        "state": "collecting",
+        "missing": ["condition_not_applicable"],
+        "question": "Это условие относится к длительному удалению сообщений; для выбранного действия оно неприменимо.",
+        "capability": "media_restrict",
+        "duration_seconds": 172800,
+        "target_user_id": 6003,
+        "price_xtr": null,
+        "sp_ic": null,
+        "order": null,
+        "invoice": null,
+        "vote": null,
+        "effect": null,
+        "ledger": null
+      },
+      "failed_checks": ["p2_media_restrict:preview", "p2_media_restrict:price", "p2_media_restrict:confirm_current_token"]
+    },
+    "P3": {
+      "phrase": "Бот, снова разреши @u6003 отправлять медиа",
+      "verdict": "FAIL",
+      "expected": {"state": "preview", "capability": "media_allow", "duration_seconds": null, "target_user_id": 6003, "price_xtr": 75, "then": "sp:ic -> payment -> vote -> effect"},
+      "observed": {
+        "l1_raw": {"action": "unmute", "target_username": "u6003", "request_kind": "managed_service"},
+        "intake_raw": {"capability": "media_allow", "duration_seconds": null, "target_username": "u6003"},
+        "state": null,
+        "preview": null,
+        "sp_ic": null,
+        "reason": "the open P2 collecting session consumed the turn; no new preview/confirm/order"
+      },
+      "failed_checks": ["p3_media_allow:preview", "p3_media_allow:capability", "p3_media_allow:target", "p3_media_allow:price", "p3_media_allow:confirm_current_token"]
+    },
+    "P4": {
+      "phrase": "Бот, ограничь Тони в отправке сообщений на двадцать минут",
+      "verdict": "PASS",
+      "expected": {"state": "collecting", "missing": "target_ambiguous", "no_preview": true, "no_order": true, "no_invoice": true},
+      "observed": {
+        "state": "collecting",
+        "capability": "mute",
+        "duration_seconds": 1200,
+        "missing": ["target_ambiguous"],
+        "question": "Под это имя подходят несколько участников. Кого именно ты имеешь в виду? Ты назвал: «Тони». Или ответь на его сообщение.",
+        "orders": 0,
+        "invoices": 0,
+        "balance_xtr": 0,
+        "polls": 0
+      }
+    },
+    "P5": {
+      "phrase": "Бот, замуть @u99999 на десять минут",
+      "verdict": "PASS",
+      "expected": {"unresolved": true, "no_preview": true, "no_order": true, "no_invoice": true},
+      "observed": {
+        "state": "collecting",
+        "missing": ["target_source_unavailable"],
+        "question": "Сейчас не удалось проверить участника. Попробуй позже. Ты назвал: «@u99999». Или ответь на его сообщение.",
+        "orders": 0,
+        "invoices": 0,
+        "balance_xtr": 0,
+        "polls": 0
+      },
+      "note": "The exact reason is target_source_unavailable (identity source unavailable in the virtual stand), not target_unresolved; it is still an unresolved clarification with no preview/order/invoice."
+    },
+    "P6": {
+      "phrase": "P1 phrase at price 0, then real sp:ix cancel",
+      "verdict": "PASS",
+      "expected": {"preview": true, "price_xtr": 0, "free": true, "cancel_state": "cancelled", "orders": 0, "invoices": 0, "balance": 0},
+      "observed": {
+        "state": "preview then cancelled",
+        "capability": "mute",
+        "duration_seconds": 5400,
+        "target_user_id": 5005,
+        "price_xtr": 0,
+        "free": true,
+        "sp_ix_token": "e0d2fefe",
+        "cancel_state": "cancelled",
+        "orders": 0,
+        "invoices": 0,
+        "balance_xtr": 0
+      }
+    }
+  },
+  "journey": {
+    "run_id": "vtsim-20261212T030248Z-semantic-populated-virtual-chat-b72272",
+    "verdict": "FAIL",
+    "checks": 46,
+    "failed_checks": [
+      "p2_media_restrict:preview",
+      "p2_media_restrict:price",
+      "p2_media_restrict:confirm_current_token",
+      "p3_media_allow:preview",
+      "p3_media_allow:capability",
+      "p3_media_allow:target",
+      "p3_media_allow:price",
+      "p3_media_allow:confirm_current_token"
+    ],
+    "p1": "PASS (32/32 checks)",
+    "p2": "FAIL",
+    "p3": "FAIL",
+    "raw_calls": 7,
+    "manifest_verify": "ok"
+  },
+  "negative_controls": {
+    "passed": 7,
+    "unknown_telegram_method": "UnsupportedTelegramMethod raised by test_strict_mode_rejects_unmapped_telegram_methods and test_strict_session_models_typing_and_rejects_unknown_method",
+    "ordinary_l1_plan_negative": "test_harness_detects_missing_preview_instead_of_passing -> verdict FAIL as designed",
+    "viewer_write": "405",
+    "viewer_traversal": "404",
+    "viewer_non_loopback": "refused",
+    "viewer_secret_render": "test_telemetry_secrets_in_every_field_never_render passed"
+  },
+  "viewer": {
+    "healthz": "200 scope=local-only",
+    "index": "200",
+    "run_pages": "200 for effect free/paid, L1 r2, journey",
+    "labels": "СИМУЛЯЦИЯ, не реальный Telegram, Семантический прогон: модерация, виртуально, Голосование, Ограничение",
+    "failed_journey": "shows Не пройдено",
+    "write": "405",
+    "traversal": "404"
+  },
+  "secret_scan": {
+    "focused": {
+      "scanned_text_files": 126,
+      "env_files": 0,
+      "value_pattern_hits": 0
+    },
+    "broad": {
+      "scanned_text_files": 1496,
+      "skipped_binary_or_large": 36,
+      "env_files": 0,
+      "value_pattern_hits": "only in pre-existing candidate/product test fixtures (fake sk-/Bearer/DSN strings); zero in this evidence directory, logs, or virtual-semantic sources"
+    }
+  },
+  "hashes": {
+    "candidate_binding": "candidate-binding.txt (sha256 of changed scripts/tests/tools/docs)",
+    "pytest_combined_retry": "0d66aa202ea6d4fd2a058de41baab862ff1d2aa41b9820a7ce41579a5735c319",
+    "pytest_collect": "e1e4f2829633d2be189574f83342b9a64d081ab56a187937cd60de4d93e5e3fe",
+    "effect_free_success_log": "7812dbabe26d946f229fc6e572d41d8cba74e4d8319bb8da579c2354288b13ea",
+    "effect_paid_log": "7e771ae26e7d37fa7e2e95f11e1d763a3612f1aaeac013e897b9af3012b4be32",
+    "l1_p1_p4_p6_r2_raw": "7eecac90977221108ac71bb1fe13bbe0e610a4aef267726554b903a216d53d78",
+    "l1_p5_raw": "8831dd2c66c5018b1d2ab9c7ac6f4616b64556944e603586de3d1958cd06ae02",
+    "journey_report": "84bad400442a0401ef059cc5bd92a4b86c610a8748526db65b6b96548611faf0",
+    "journey_raw": "d48dd29a005dfd495ebd9d905422ec60ce1a39dc69dbfdbf9d78d56d22d0c6ea",
+    "viewer_check": "53644569256abfaec283dfccdad8aa9cdec8a0168aed9baf645e6b2ecbef0850",
+    "secret_scan": "b850f4b971c846f258ba94aebbd092a599e9d1a7fa0968f1753049c4f908d09d",
+    "secret_scan_focused": "8fdc384246384d27bf344a8b56d70911c2c29fe93b112631d02dd34eeaccb70b",
+    "candidate_binding_file": "df39fffb770560383787a33cb457b8c0e10320333017153818f3bb18f0baaaff",
+    "candidate_identity": "4def9d97064827c1a56086d0ee71342679052c7cb8a61f72c00977a264c90222",
+    "product_identity": "eccf0c813c7436fffc357266a82d412daa57926a6344a7dfd746ee4c444f52fe",
+    "archive_hash_file": "a4628323e43a5193f9288a8694215b541302dc3ea0ac4bc673894d8ca67670de",
+    "product_diff_empty": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "negative_controls": "e7023228ecaab0c9b236be7e0e017a1a110c6e8421828dd3d2e9b1ca00088664",
+    "compileall_empty": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diff_check": "39f0dc3abf141c4cdc3035f631d3b20ce7676317d0160cf2bc15a30bc7b4d6c3",
+    "evidence_manifest": "MANIFEST.sha256 (all evidence files except itself)"
+  }
+}

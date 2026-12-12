@@ -1,0 +1,8 @@
+llm: case=mute duration_ms=1509 out_chars=268
+llm: case=media_restrict duration_ms=1492 out_chars=279
+llm: case=media_allow duration_ms=1429 out_chars=274
+case=mute ok=True capability=mute duration=3600 target=11 order=delivered
+case=media_restrict ok=True capability=media_restrict duration=604800 target=12 order=delivered
+case=media_allow ok=True capability=media_allow duration=None target=12 order=delivered
+run=vtsim-20261212T025724Z-virtual-semantic-stand-1b3a95 verdict=PASS checks=90 failed=[]
+evidence=/tmp/vsem-exec-030696f/evidence/live-effect-fixed-paid/vtsim-20261212T025724Z-virtual-semantic-stand-1b3a95

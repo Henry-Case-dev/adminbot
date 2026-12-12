@@ -1,0 +1,140 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>Прогоны — виртуальный чат</title><style>
+:root{
+  --bg:#eef1f8; --card:#ffffff; --ink:#16202e; --muted:#67758a;
+  --line:#dbe2ef; --accent:#3b5bdb; --accent-weak:#e8edfd;
+  --ok:#1f8a4c; --ok-bg:#e6f6ec; --bad:#c0392b; --bad-bg:#fdecea;
+  --warn:#a86400; --warn-bg:#fdf1dc; --sim:#6d28d9; --sim-bg:#f1eafe;
+  --real:#4b5563;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);
+  font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  overflow-x:hidden}
+a{color:var(--accent)}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 90px}
+header.top{padding:8px 2px 16px}
+h1{font-size:22px;margin:6px 0 4px;overflow-wrap:anywhere}
+h2{font-size:15px;margin:0 0 10px;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.04em}
+.sub{color:var(--muted);margin:0 0 10px;overflow-wrap:anywhere}
+.chat-note{color:var(--muted);font-size:12.5px;margin:-2px 0 10px}
+.check-tech{margin:4px 0;font-size:12px}
+.telemetry{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.tele-row{border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:#fafbfe}
+.tele-head{font-weight:600;font-size:13.5px}
+.tele-meta{font-size:12.5px;color:#465267;margin-top:2px;overflow-wrap:anywhere}
+.tele-status{font-size:11.5px;border-radius:999px;padding:1px 7px;margin-left:6px}
+.tele-status.ok{background:var(--ok-bg);color:var(--ok)}
+.tele-status.bad{background:var(--bad-bg);color:var(--bad)}
+.mode-badge{margin:6px 0 10px;font-size:13px;color:#39465c}
+.mode-badge strong{color:var(--ink)}
+.mode-badge .warn{color:var(--warn)}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;
+  border-radius:999px;font-size:12.5px;font-weight:600;border:1px solid transparent}
+.badge.sim{background:var(--sim-bg);color:var(--sim);border-color:#d9c9fb}
+.badge.scope{background:#eef2f7;color:#4b5563;border-color:#d7dee9}
+.badge.pass{background:var(--ok-bg);color:var(--ok)}
+.badge.fail{background:var(--bad-bg);color:var(--bad)}
+.badge.partial{background:var(--warn-bg);color:var(--warn)}
+.badge.running{background:var(--accent-weak);color:var(--accent)}
+.sim-banner{border:1px dashed #c9b6f4;background:linear-gradient(180deg,#faf7ff,#f3edff);
+  color:#4c1d95;border-radius:12px;padding:10px 14px;margin:10px 0;font-size:13.5px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px 16px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.chat-card{min-height:320px}
+.transcript{display:flex;flex-direction:column;gap:10px}
+.item{max-width:100%;overflow-wrap:anywhere}
+.item.msg{max-width:min(720px,100%)}
+.item.msg .msg-head{display:flex;gap:8px;align-items:center;font-size:12.5px;
+  color:var(--muted);margin-bottom:4px}
+.item.msg .who{font-weight:600;color:#2b3a55}
+.msg-body{background:#f6f8fc;border:1px solid var(--line);border-radius:12px;
+  padding:9px 12px;white-space:normal}
+.item.msg.incoming .msg-body{background:#fff7ec;border-color:#f5dcc0}
+.msg-raw{margin-top:4px}
+.reply{display:inline-block;font-size:12px;color:var(--accent);
+  margin:0 0 4px 4px}
+.vt{font-size:11.5px;color:#8a94a6;background:#f2f5fa;border-radius:6px;
+  padding:1px 6px;white-space:nowrap}
+.tag.danger{background:var(--bad-bg);color:var(--bad);font-size:11px;
+  border-radius:6px;padding:1px 6px;margin-left:6px}
+.item.system{align-self:center;text-align:center;color:var(--muted);font-size:13px;
+  background:#f3f5fa;border:1px solid var(--line);border-radius:999px;
+  padding:4px 12px;max-width:100%}
+.item.system .sys-text{overflow-wrap:anywhere}
+.item.effect{background:#f5f0ff;border-color:#e2d4ff;color:#4c1d95}
+.item.vote-result{background:#eef8f1;border-color:#cfe9d8;color:#186b3c;font-weight:600}
+.item.error-item{background:var(--bad-bg);border-color:#f6c9c2;color:var(--bad);font-weight:600}
+.item.restart{background:#eef2ff;border-color:#d6dcfb;color:#3730a3}
+.item.poll{align-self:flex-start;background:#fff;border:1px solid var(--line);
+  border-radius:12px;padding:10px 12px;min-width:240px}
+.poll-head{font-size:12.5px;color:var(--muted);margin-bottom:2px}
+.poll-q{font-weight:600;margin-bottom:6px;overflow-wrap:anywhere}
+.poll-opts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.poll-opts li{display:flex;justify-content:space-between;gap:12px;
+  background:#f7f9fc;border-radius:8px;padding:3px 9px}
+.poll-foot{font-size:12.5px;color:var(--muted);margin-top:6px}
+.side{display:flex;flex-direction:column;gap:14px;position:sticky;top:12px}
+.side .card{padding:12px 14px}
+.people{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.person{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;
+  border-left:3px solid var(--line);padding-left:8px}
+.person[data-status="creator"],.person[data-status="administrator"]{border-left-color:#b9a4ff}
+.person[data-status="restricted"]{border-left-color:var(--warn)}
+.person[data-status="kicked"]{border-left-color:var(--bad)}
+.pname{font-weight:600}
+.prole{font-size:12px;color:var(--muted);background:#f1f4fa;border-radius:6px;padding:0 6px}
+.pstatus{font-size:12px;color:#8a5a00}
+.poll-card{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.poll-card .poll-q{font-size:13.5px}
+.poll-card .poll-opts li{font-size:13px}
+.clock-row{display:flex;justify-content:space-between;gap:10px;align-items:center;
+  padding:4px 0}
+.clock-tag{font-size:11.5px;border-radius:999px;padding:1px 8px;font-weight:600}
+.clock-tag.sim{background:var(--sim-bg);color:var(--sim)}
+.clock-tag.real{background:#eef1f6;color:var(--real)}
+.clock-value{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.check{border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.check.ok{background:var(--ok-bg);border-color:#cfe9d8}
+.check.bad{background:var(--bad-bg);border-color:#f6c9c2}
+.check-name{font-weight:600;font-size:13.5px}
+.check .mark{font-weight:700}
+.check.ok .mark{color:var(--ok)}
+.check.bad .mark{color:var(--bad)}
+.check-detail{font-size:12.5px;color:#465267;margin-top:2px;overflow-wrap:anywhere}
+code{background:#eef1f7;border-radius:5px;padding:0 5px;font-size:12.5px}
+.errors-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.errors-list a{overflow-wrap:anywhere}
+details.tech{margin-top:4px}
+details.tech summary{cursor:pointer;color:var(--muted);font-size:13px}
+.tech-grid{display:grid;grid-template-columns:1fr;gap:3px;font-size:12.5px;
+  margin-top:8px;overflow-wrap:anywhere}
+.tech-grid code{font-size:12px}
+.replay{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.97);
+  border-top:1px solid var(--line);padding:8px 14px;z-index:20;
+  display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  backdrop-filter:blur(6px)}
+.replay button{border:1px solid var(--line);background:#fff;border-radius:9px;
+  padding:5px 12px;font:inherit;cursor:pointer;font-weight:600;color:var(--ink)}
+.replay button:hover{background:#f3f6fc}
+.replay input[type=range]{flex:1 1 240px;min-width:140px;accent-color:var(--accent)}
+.replay select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:3px 6px}
+.replay .rp-label{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.is-hidden{display:none !important}
+.run-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.run-row{display:flex;gap:12px;align-items:center;justify-content:space-between;
+  border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card)}
+.run-row:hover{border-color:#c3cff0}
+.run-main{min-width:0}
+.run-title{font-weight:600;font-size:15.5px;text-decoration:none;color:var(--ink);
+  overflow-wrap:anywhere}
+.run-sub{color:var(--muted);font-size:12.5px;margin-top:3px;overflow-wrap:anywhere}
+.empty{color:var(--muted);padding:20px 0}
+.foot{color:var(--muted);font-size:12.5px;margin-top:18px}
+</style></head><body><div class="wrap"><header class="top"><h1>Виртуальный чат: прогоны</h1><p class="sub">Наблюдение за симуляцией населённого Telegram-чата. Это не реальный Telegram.</p><div class="badges"><span class="badge sim">СИМУЛЯЦИЯ</span><span class="badge scope">Только эта машина</span></div></header><div class="sim-banner">Адрес открывается только на этой машине (<code>http://127.0.0.1:8765</code>) и не доступен из интернета. Завершённые прогоны хранятся, пока вы сами их не удалите.</div><section><ul class="run-list"><li class="run-row"><div class="run-main"><a class="run-title" href="/runs/vtsim-20261212T030248Z-semantic-populated-virtual-chat-b72272/">Семантический прогон: модерация</a><div class="run-sub">2026-12-12 03:02:48 UTC · участников: 10 · проверки 38/46 · виртуально 20 минут · режим: семантический</div></div><span class="badge fail">Не пройдено</span></li><li class="run-row"><div class="run-main"><a class="run-title" href="/runs/vtsim-20261212T030149Z-semantic-populated-virtual-chat-14fe65/">Семантический прогон: модерация</a><div class="run-sub">2026-12-12 03:01:49 UTC · участников: 10 · проверки 17/17 · виртуально 0 секунд · режим: семантический</div></div><span class="badge pass">Пройдено</span></li><li class="run-row"><div class="run-main"><a class="run-title" href="/runs/vtsim-20261212T025724Z-virtual-semantic-stand-1b3a95/">Семантический прогон: модерация</a><div class="run-sub">2026-12-12 02:57:24 UTC · участников: 6 · проверки 90/90 · виртуально 1 ч 20 мин · режим: семантический</div></div><span class="badge pass">Пройдено</span></li><li class="run-row"><div class="run-main"><a class="run-title" href="/runs/vtsim-20261212T025705Z-virtual-semantic-stand-4e10b4/">Семантический прогон: модерация</a><div class="run-sub">2026-12-12 02:57:05 UTC · участников: 6 · проверки 81/81 · виртуально 1 ч 20 мин · режим: семантический</div></div><span class="badge pass">Пройдено</span></li></ul></section><p class="foot">Локальный просмотр · http://127.0.0.1:8765</p></div></body></html>

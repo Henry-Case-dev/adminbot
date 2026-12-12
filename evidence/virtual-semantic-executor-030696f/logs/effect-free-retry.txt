@@ -1,0 +1,3 @@
+run=vtsim-20261212T025653Z-virtual-semantic-stand-6c6567 verdict=FAIL checks=0 failed=[]
+evidence=/tmp/vsem-exec-030696f/evidence/live-effect-fixed-free/vtsim-20261212T025653Z-virtual-semantic-stand-6c6567
+runtime_error=OperationalError: unable to open database file

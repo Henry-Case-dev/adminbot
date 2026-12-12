@@ -1,0 +1,32 @@
+{
+  "algorithm": "sha256",
+  "created_at": "2026-12-12T02:57:13.885+00:00",
+  "files": [
+    {
+      "path": "events.jsonl",
+      "sha256": "09758234357845a29705ce256c670360088da68a01d3599053738f886bebf645",
+      "size": 36411
+    },
+    {
+      "path": "final_state.json",
+      "sha256": "fb9fbcc992e67be8b068662ec532e707ec20d8d42dced7bc9c710313a470268c",
+      "size": 9096
+    },
+    {
+      "path": "run.json",
+      "sha256": "b8e8a7c1065dcbc7fb86cb513948a94bc8ddfd65b19396b821b82e1aa31790db",
+      "size": 2449
+    },
+    {
+      "path": "summary.json",
+      "sha256": "5570d166e529595cfb5ebd63380869ef5365210cdb8be820c5d4c36192df7c3f",
+      "size": 252
+    },
+    {
+      "path": "timeline.md",
+      "sha256": "c807cec62bf21ae4be0159171953a303fef596bdbf16b8f9ea875395237b517b",
+      "size": 18491
+    }
+  ],
+  "run_id": "vtsim-20261212T025705Z-virtual-semantic-stand-4e10b4"
+}

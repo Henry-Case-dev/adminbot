@@ -1,0 +1,3 @@
+VTSIM_VIEWER_READY http://127.0.0.1:8765/
+VTSIM_VIEWER_ROOT /tmp/vsem-exec-030696f/viewer-root
+Доступно только на этой машине; закройте Ctrl+C, чтобы остановить.

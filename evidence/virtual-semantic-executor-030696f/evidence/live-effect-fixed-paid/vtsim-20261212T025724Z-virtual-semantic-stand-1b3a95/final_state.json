@@ -1,0 +1,404 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "logs": {
+    "banned": [],
+    "deleted": [
+      [
+        -1005778012842,
+        1005
+      ],
+      [
+        -1005778012842,
+        1011
+      ],
+      [
+        -1005778012842,
+        1017
+      ]
+    ],
+    "restricted": [
+      {
+        "chat_id": -1005778012842,
+        "permissions": "can_send_messages=False can_send_audios=False can_send_documents=False can_send_photos=False can_send_videos=False can_send_video_notes=False can_send_voice_notes=False can_send_polls=False can_send_other_messages=False can_add_web_page_previews=False can_react_to_messages=None can_edit_tag=None can_change_info=False can_invite_users=False can_pin_messages=False can_manage_topics=None",
+        "until_date": 1797048445,
+        "user_id": 11,
+        "virtual_permissions": {
+          "can_add_web_page_previews": false,
+          "can_send_audios": false,
+          "can_send_documents": false,
+          "can_send_messages": false,
+          "can_send_other_messages": false,
+          "can_send_photos": false,
+          "can_send_polls": false,
+          "can_send_video_notes": false,
+          "can_send_videos": false,
+          "can_send_voice_notes": false
+        }
+      },
+      {
+        "chat_id": -1005778012842,
+        "permissions": "can_send_messages=True can_send_audios=False can_send_documents=False can_send_photos=False can_send_videos=False can_send_video_notes=False can_send_voice_notes=False can_send_polls=True can_send_other_messages=False can_add_web_page_previews=True can_react_to_messages=None can_edit_tag=None can_change_info=None can_invite_users=None can_pin_messages=None can_manage_topics=None",
+        "until_date": 1797653246,
+        "user_id": 12,
+        "virtual_permissions": {
+          "can_add_web_page_previews": true,
+          "can_send_audios": false,
+          "can_send_documents": false,
+          "can_send_messages": true,
+          "can_send_other_messages": false,
+          "can_send_photos": false,
+          "can_send_polls": true,
+          "can_send_video_notes": false,
+          "can_send_videos": false,
+          "can_send_voice_notes": false
+        }
+      },
+      {
+        "chat_id": -1005778012842,
+        "permissions": "can_send_messages=True can_send_audios=True can_send_documents=True can_send_photos=True can_send_videos=True can_send_video_notes=True can_send_voice_notes=True can_send_polls=True can_send_other_messages=True can_add_web_page_previews=True can_react_to_messages=None can_edit_tag=None can_change_info=None can_invite_users=None can_pin_messages=None can_manage_topics=None",
+        "until_date": 0,
+        "user_id": 12,
+        "virtual_permissions": {
+          "can_add_web_page_previews": true,
+          "can_send_audios": true,
+          "can_send_documents": true,
+          "can_send_messages": true,
+          "can_send_other_messages": true,
+          "can_send_photos": true,
+          "can_send_polls": true,
+          "can_send_video_notes": true,
+          "can_send_videos": true,
+          "can_send_voice_notes": true
+        }
+      }
+    ],
+    "unbanned": [],
+    "unpins": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1004
+      },
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1010
+      },
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1016
+      }
+    ]
+  },
+  "member_count": 6,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1003,
+      "reply_markup": null,
+      "reply_to_message_id": null,
+      "text": "Оплата получена. Запускаю заказ."
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1006,
+      "reply_markup": null,
+      "reply_to_message_id": 1004,
+      "text": "Голосование прошло: 3 за, 0 против. Действие выполнено. <b>Инициатор:</b> Покупатель (#7001). <b>Покупатель:</b> Покупатель (#7001). <b>Цель:</b> U11 (#11). <b>Действие:</b> Мут. <b>Срок:</b> 1 ч. <b>Окончание:</b> 2026-12-12 04:07 UTC (через 1 ч). <b>Голосование:</b> 3 за, 0 против."
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1009,
+      "reply_markup": null,
+      "reply_to_message_id": null,
+      "text": "Оплата получена. Запускаю заказ."
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1012,
+      "reply_markup": null,
+      "reply_to_message_id": 1010,
+      "text": "Голосование прошло: 3 за, 0 против. Действие выполнено. <b>Инициатор:</b> Покупатель (#7001). <b>Покупатель:</b> Покупатель (#7001). <b>Цель:</b> U12 (#12). <b>Действие:</b> Запрет медиа. <b>Срок:</b> 7 дн. <b>Окончание:</b> 2026-12-19 04:07 UTC (через 7 дн.). <b>Голосование:</b> 3 за, 0 против."
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1015,
+      "reply_markup": null,
+      "reply_to_message_id": null,
+      "text": "Оплата получена. Запускаю заказ."
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1018,
+      "reply_markup": null,
+      "reply_to_message_id": 1016,
+      "text": "Голосование прошло: 3 за, 0 против. Действие выполнено. <b>Инициатор:</b> Покупатель (#7001). <b>Покупатель:</b> Покупатель (#7001). <b>Цель:</b> U12 (#12). <b>Действие:</b> Снятие запрета медиа. <b>Окончание:</b> точное время не зафиксировано. <b>Голосование:</b> 3 за, 0 против."
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [
+    {
+      "ballots": {
+        "12": [
+          0
+        ],
+        "13": [
+          0
+        ],
+        "7001": [
+          0
+        ]
+      },
+      "chat_id": -1005778012842,
+      "closed_at": 1797044845,
+      "closes_at": 1797044844,
+      "deleted": false,
+      "is_closed": true,
+      "message_id": 1004,
+      "poll_id": "poll-1",
+      "question": "Замутить U11 на 1 ч?",
+      "total_voter_count": 3
+    },
+    {
+      "ballots": {
+        "11": [
+          0
+        ],
+        "13": [
+          0
+        ],
+        "7001": [
+          0
+        ]
+      },
+      "chat_id": -1005778012842,
+      "closed_at": 1797048446,
+      "closes_at": 1797048445,
+      "deleted": false,
+      "is_closed": true,
+      "message_id": 1010,
+      "poll_id": "poll-2",
+      "question": "Запретить U12 отправлять медиа на срок 7 дн.?",
+      "total_voter_count": 3
+    },
+    {
+      "ballots": {
+        "11": [
+          0
+        ],
+        "13": [
+          0
+        ],
+        "7001": [
+          0
+        ]
+      },
+      "chat_id": -1005778012842,
+      "closed_at": 1797049047,
+      "closes_at": 1797049046,
+      "deleted": false,
+      "is_closed": true,
+      "message_id": 1016,
+      "poll_id": "poll-3",
+      "question": "Снять запрет медиа с U12?",
+      "total_voter_count": 3
+    }
+  ],
+  "rich_messages": [],
+  "stars": {
+    "balances": {
+      "7001": 9775
+    },
+    "bot_balance": 225,
+    "history": [
+      {
+        "amount": 75,
+        "at": 1797044244,
+        "id": "tgstar-000001",
+        "invoice_payload": "v1|cde06fdb1e6fa8301f1fdffa31543b4d|Um5i-LPNgUvke7ZK|75|H-_WEp2Z-yStfvrpkI3E5w",
+        "kind": "payment",
+        "seq": 1,
+        "user_id": 7001
+      },
+      {
+        "amount": 75,
+        "at": 1797044845,
+        "id": "tgstar-000002",
+        "invoice_payload": "v1|9b3d8fa1503d7dc20902f594f548b4f6|VatxKc7G5Xl6lUMb|75|zCAL1dhXA4iTPv4bIbT0Rw",
+        "kind": "payment",
+        "seq": 2,
+        "user_id": 7001
+      },
+      {
+        "amount": 75,
+        "at": 1797048446,
+        "id": "tgstar-000003",
+        "invoice_payload": "v1|0c4d0fb5e6b29357115616da97f4802d|caCrxh_k4SRH6nqO|75|bhEIdoXv6boTiBDdDOwg9A",
+        "kind": "payment",
+        "seq": 3,
+        "user_id": 7001
+      }
+    ],
+    "invoices": [
+      {
+        "amount_xtr": 75,
+        "charge_id": "tgstar-000001",
+        "created_at": 1797044244,
+        "currency": "XTR",
+        "description": "Модерация: 1 ч.",
+        "invoice_id": "inv-1",
+        "kind": "message",
+        "payload": "v1|cde06fdb1e6fa8301f1fdffa31543b4d|Um5i-LPNgUvke7ZK|75|H-_WEp2Z-yStfvrpkI3E5w",
+        "status": "paid",
+        "title": "Модерация"
+      },
+      {
+        "amount_xtr": 75,
+        "charge_id": "tgstar-000002",
+        "created_at": 1797044845,
+        "currency": "XTR",
+        "description": "Модерация: 168 ч.",
+        "invoice_id": "inv-2",
+        "kind": "message",
+        "payload": "v1|9b3d8fa1503d7dc20902f594f548b4f6|VatxKc7G5Xl6lUMb|75|zCAL1dhXA4iTPv4bIbT0Rw",
+        "status": "paid",
+        "title": "Модерация"
+      },
+      {
+        "amount_xtr": 75,
+        "charge_id": "tgstar-000003",
+        "created_at": 1797048446,
+        "currency": "XTR",
+        "description": "Модерация",
+        "invoice_id": "inv-3",
+        "kind": "message",
+        "payload": "v1|0c4d0fb5e6b29357115616da97f4802d|caCrxh_k4SRH6nqO|75|bhEIdoXv6boTiBDdDOwg9A",
+        "status": "paid",
+        "title": "Модерация"
+      }
+    ],
+    "payments": [
+      {
+        "amount_xtr": 75,
+        "at": 1797044244,
+        "charge_id": "tgstar-000001",
+        "invoice_payload": "v1|cde06fdb1e6fa8301f1fdffa31543b4d|Um5i-LPNgUvke7ZK|75|H-_WEp2Z-yStfvrpkI3E5w",
+        "refund_id": null,
+        "refunded": false,
+        "user_id": 7001
+      },
+      {
+        "amount_xtr": 75,
+        "at": 1797044845,
+        "charge_id": "tgstar-000002",
+        "invoice_payload": "v1|9b3d8fa1503d7dc20902f594f548b4f6|VatxKc7G5Xl6lUMb|75|zCAL1dhXA4iTPv4bIbT0Rw",
+        "refund_id": null,
+        "refunded": false,
+        "user_id": 7001
+      },
+      {
+        "amount_xtr": 75,
+        "at": 1797048446,
+        "charge_id": "tgstar-000003",
+        "invoice_payload": "v1|0c4d0fb5e6b29357115616da97f4802d|caCrxh_k4SRH6nqO|75|bhEIdoXv6boTiBDdDOwg9A",
+        "refund_id": null,
+        "refunded": false,
+        "user_id": 7001
+      }
+    ],
+    "refunds": [],
+    "virtual": true
+  },
+  "users": [
+    {
+      "first_name": "U11",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 11,
+      "username": "u11"
+    },
+    {
+      "first_name": "U12",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {
+        "can_add_web_page_previews": true,
+        "can_send_audios": true,
+        "can_send_documents": true,
+        "can_send_messages": true,
+        "can_send_other_messages": true,
+        "can_send_photos": true,
+        "can_send_polls": true,
+        "can_send_video_notes": true,
+        "can_send_videos": true,
+        "can_send_voice_notes": true
+      },
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 12,
+      "username": "u12"
+    },
+    {
+      "first_name": "U13",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 13,
+      "username": "u13"
+    },
+    {
+      "first_name": "Покупатель",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "buyer"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner"
+    },
+    {
+      "first_name": "Бот",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 30000,
+      "username": "adminbot"
+    }
+  ],
+  "virtual_time": 1797049047
+}

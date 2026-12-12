@@ -1,0 +1,11 @@
+# Candidate git diff --check
+## git diff --check 493a3b0fe..030696fc8 (whole candidate)
+evidence/virtual-semantic-4d71943/free/REPORT.md:66: new blank line at EOF.
+evidence/virtual-semantic-4d71943/paid/REPORT.md:95: new blank line at EOF.
+evidence/virtual-semantic-962a6016c/free/vtsim-20261212T020019Z-virtual-semantic-stand-41ded7/transcript.md:37: new blank line at EOF.
+evidence/virtual-semantic-962a6016c/paid/vtsim-20261212T020043Z-virtual-semantic-stand-84ed86/transcript.md:37: new blank line at EOF.
+EXIT:2
+## git diff --check 493a3b0fe..030696fc8 -- scripts tests tools docs (changed implementation paths)
+EXIT:0
+## git diff --check 493a3b0fe..030696fc8 -- services handlers web config bot.py
+EXIT:0

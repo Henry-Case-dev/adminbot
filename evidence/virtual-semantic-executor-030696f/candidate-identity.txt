@@ -1,0 +1,15 @@
+# Candidate identity
+candidate_head: 65eb4982a025ccb50d9a4ee2a30b68a3c75c1515
+candidate_head_tree: 9dd82b1d045c9ed3b585df7c66222a75bd98a584
+candidate_status_porcelain: 0 lines
+branch: integration-semantic-stand
+code_candidate: 030696fc8eab0a359cfa241ba7996f1ef2b79648
+code_candidate_tree: 27251ff7982c8d66094695dc942ec329534fd6fd
+base: 493a3b0fe2352ca004d8da96895b4f812c595e52
+fixed_stand_43e2ba5: 43e2ba517cbfcd1510794a2717ccb6cb4d226eb1 tree=bae81a3c44d916dfb73e8facbe59565c975f811b
+fixed_stand_2c46db5: 2c46db5ce26a026b733e375ac0c6a55817582158
+head_above_candidate_commits:
+65eb4982a evidence(virtual-semantic): bind fix candidate 030696fc8 and combined suite
+candidate_commits:
+030696fc8 fix(virtual-semantic): strict typed oracle, continuous journey, replay parity
+b4c439a6f evidence(virtual-stand): combined semantic + strict Stars candidate runs
