@@ -1,0 +1,44 @@
+{
+  "task": "MODERATION-PRICING-01 / review finding M1",
+  "date": "2026-12-12",
+  "builder_role": "fix Builder (authoring; live acceptance not claimed)",
+  "base": {
+    "commit": "d9cb8afbd428fc7118957be5d1515d32230c1bcb",
+    "version": "2.58.345"
+  },
+  "worktree": "/home/node/.local/share/opencode/worktree/76e8b5/pricing-m1",
+  "branch": "pricing-media-result-note",
+  "fix_commit": "528243ee8097e90eafdfad3fb2ea5d3f3e0848dd",
+  "defect": "services/shop_vote_lifecycle.py::_admin_rights_result_note() handled CAP_MUTE/CAP_BAN/CAP_KICK only; CAP_MEDIA_RESTRICT fell through to an empty note, so a successful media restriction on an administrator omitted the temporary demotion promised by the preview and recorded in admin_rights_snapshot.",
+  "fix": {
+    "code": "Added a CAP_MEDIA_RESTRICT branch: ' Административные права сняты на время ограничения; после его окончания бот восстановит их.' Execution/restore untouched.",
+    "tests": [
+      "tests/test_moderation_admin_rights_01.py::test_media_restrict_result_note_states_temporary_demotion (new; demoted admin gets the fact; missing/empty snapshot yields no claim)",
+      "tests/test_moderation_admin_rights_01.py::test_media_restrict_admin_is_demoted_and_restored (real execution snapshot produces the note)",
+      "tests/test_moderation_admin_rights_01.py::test_media_restrict_blocks_media_keeps_text_and_allow_restores (ordinary member: admin_rights_snapshot is None and note stays empty)"
+    ]
+  },
+  "changed_files": [
+    "services/shop_vote_lifecycle.py",
+    "tests/test_moderation_admin_rights_01.py"
+  ],
+  "checks": {
+    "compileall": "PASS: python -m compileall -q services/shop_vote_lifecycle.py tests/test_moderation_admin_rights_01.py",
+    "diff_check": "PASS: git diff --check",
+    "admin_rights_suite": {
+      "command": "/home/node/.venvs/adminbot/bin/python -m pytest tests/test_moderation_admin_rights_01.py -q -p no:warnings",
+      "result": "31 passed in 7.54s"
+    },
+    "moderation_and_shop_suites": {
+      "command": "/home/node/.venvs/adminbot/bin/python -m pytest tests/test_moderation* tests/test_shop* -q -p no:warnings",
+      "result": "1890 passed, 1 failed in 170.05s",
+      "unrelated_failure": {
+        "test": "tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window",
+        "reason": "AttributeError: '_Bot' object has no attribute 'get_chat_member' in read_moderation_state; the test's minimal fake bot predates this executor requirement.",
+        "pre_existing_at_base": true,
+        "base_reproduction": "Same failure reproduced in a pristine detached worktree at d9cb8afbd428fc7118957be5d1515d32230c1bcb before applying the fix; temporary worktree removed afterwards."
+      }
+    }
+  },
+  "scope": "Only the M1 post-result note and its focused assertions. No execution/restore, pricing, routing, prompt, version or unrelated behavior changed. No push/deploy. Live acceptance remains for later release 2.58.346 assembly and independent review."
+}
