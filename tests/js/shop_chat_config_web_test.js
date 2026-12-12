@@ -2542,7 +2542,7 @@ const pModerationUiPolish = (async function moderationUiPolish() {
   assert.ok(shopHtml.indexOf('v-if="t.durationLabel"') >= 0,
     'пустая подпись срока не рендерится');
   assert.ok(shopHtml.indexOf(
-    'v-if="shopCheckoutTier && shopCheckoutTier.durationLabel"') >= 0,
+    'v-if="shopCheckoutSummaryTier() && shopCheckoutSummaryTier().durationLabel"') >= 0,
     'пустая строка «Срок» в сводке не рендерится');
 })();
 

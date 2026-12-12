@@ -6828,6 +6828,168 @@
     return !!(c.owner_privilege || c.is_global_admin);
   }
 
+  // COMPOSITION-F1: one reader for the current server offer, usable from
+  // partial test contexts as well as the Vue method layer. A moderation /
+  // personality-vote preview is the sole material-offer authority at consent.
+  function shopIntakeProductKey(product) {
+    return !!(product && (product.key === 'moderation'
+                          || product.key === 'personality_vote'));
+  }
+
+  function shopIntakePreviewOf(self, product) {
+    if (!shopIntakeProductKey(product)) return null;
+    var intake = self && self.shopIntake;
+    if (!intake || intake.status !== 'preview') return null;
+    var preview = intake.preview;
+    return (preview && typeof preview === 'object') ? preview : null;
+  }
+
+  function shopIntakeCurrentOptionOf(preview) {
+    var options = (preview && Array.isArray(preview.duration_options))
+      ? preview.duration_options : [];
+    var tierId = (preview && preview.tier_id != null)
+      ? String(preview.tier_id) : '';
+    var seconds = preview ? preview.duration_seconds : null;
+    for (var i = 0; i < options.length; i++) {
+      var option = options[i] || {};
+      if (tierId && String(option.tier_id == null ? '' : option.tier_id)
+          === tierId) {
+        return option;
+      }
+      if (seconds != null && option.indefinite !== true
+          && Number(option.seconds) === Number(seconds)) {
+        return option;
+      }
+    }
+    return null;
+  }
+
+  // Current, server-priced duration options for the checkout grid. Only the
+  // price/tariff source changes here: the existing tier view shape is reused
+  // so the template keeps one display contract.
+  function shopIntakeTierViewsOf(preview, product) {
+    var options = (preview && Array.isArray(preview.duration_options))
+      ? preview.duration_options.slice() : [];
+    if (!options.length && preview
+        && (preview.duration_seconds != null
+            || (preview.tier_id != null && preview.tier_id !== ''))) {
+      options.push({
+        seconds: preview.duration_seconds,
+        tier_id: preview.tier_id,
+        price_text: preview.price_text,
+        label: '',
+        indefinite: preview.duration_seconds == null,
+      });
+    }
+    var snapshot = shopSelectableTierViews(product);
+    var views = [];
+    for (var i = 0; i < options.length; i++) {
+      var raw = options[i] || {};
+      var seconds = Number(raw.seconds);
+      var indefinite = raw.indefinite === true
+        || !isFinite(seconds) || seconds <= 0;
+      var priceText = String(raw.price_text || '');
+      var free = /^\s*бесплатн/i.test(priceText);
+      var price = null;
+      if (free) {
+        price = 0;
+      } else {
+        var amount = priceText.match(/\d+(?:[.,]\d+)?/);
+        if (amount) price = Number(String(amount[0]).replace(',', '.'));
+      }
+      var tierId = (raw.tier_id != null && raw.tier_id !== '')
+        ? String(raw.tier_id) : '';
+      var label = String(raw.label || '');
+      // Keep the existing, configured tariff name when the snapshot still has
+      // this exact tariff; the price always comes from the preview.
+      var match = null;
+      for (var s = 0; s < snapshot.length; s++) {
+        if ((tierId
+             && String(snapshot[s].serverId == null
+                       ? '' : snapshot[s].serverId) === tierId)
+            || (!indefinite
+                && Number(snapshot[s].duration_seconds) === seconds)) {
+          match = snapshot[s];
+          break;
+        }
+      }
+      var name = (match && match.name) ? match.name : (label || '');
+      var durationLabel = (match && match.durationLabel)
+        ? match.durationLabel
+        : shopTierDisplayDurationText({
+          duration_seconds: indefinite ? null : seconds,
+          indefinite: indefinite, name: name,
+        });
+      views.push({
+        id: tierId || ('intake-' + i),
+        serverId: tierId || null,
+        name: name,
+        nameLabel: name,
+        description: '',
+        duration_seconds: indefinite ? null : seconds,
+        durationLabel: durationLabel,
+        indefinite: indefinite,
+        price_xtr: price,
+        effective_price_xtr: price,
+        effective_free: free,
+        price_label: priceText,
+        free: free,
+        inherit: false,
+        enabled: true,
+        available: true,
+        order: i,
+        label: label,
+        priceLabel: priceText || 'Цена не указана',
+        selectable: true,
+        fromPreview: true,
+        _index: i,
+      });
+    }
+    return views;
+  }
+
+  function shopCheckoutSummaryTierOf(self) {
+    var product = self && self.shopCheckoutProduct;
+    if (!product) return null;
+    var preview = shopIntakePreviewOf(self, product);
+    if (preview) {
+      var option = shopIntakeCurrentOptionOf(preview);
+      var seconds = option
+        ? Number(option.seconds) : Number(preview.duration_seconds);
+      var indefinite = option
+        ? (option.indefinite === true || !isFinite(seconds) || seconds <= 0)
+        : (preview.duration_seconds == null);
+      var label = option ? String(option.label || '') : '';
+      var tiers = shopSelectableTierViews(product);
+      var tierId = preview.tier_id != null ? String(preview.tier_id) : '';
+      var match = null;
+      for (var i = 0; i < tiers.length; i++) {
+        if ((tierId
+             && String(tiers[i].serverId == null
+                       ? '' : tiers[i].serverId) === tierId)
+            || (!indefinite
+                && Number(tiers[i].duration_seconds) === seconds)) {
+          match = tiers[i];
+          break;
+        }
+      }
+      var name = (match && match.name) ? match.name : (label || '');
+      return {
+        fromPreview: true,
+        name: name,
+        durationLabel: (match && match.durationLabel)
+          ? match.durationLabel
+          : shopTierDisplayDurationText({
+            duration_seconds: indefinite ? null : seconds,
+            indefinite: indefinite, name: name,
+          }),
+        priceLabel: String(preview.price_text
+          || (preview.free === true ? 'Бесплатно' : 'Цена не указана')),
+      };
+    }
+    return (self && self.shopCheckoutTier) || null;
+  }
+
   function shopPricingResolution(product, tier, self) {
     if (!product) return { state: 'unresolved', price: null, label: '—' };
     // The moderation product itself is a reference surface for its one shared
@@ -15520,6 +15682,12 @@
         // Перечитываем только когда экран магазина реально открыт.
         if (this.activeTab === 'shop'
             && typeof this.loadShop === 'function') {
+          // COMPOSITION-F1: an open checkout/preview is bound to the previous
+          // chat's server offer. Switch scope => discard it instead of showing
+          // the old chat's price.
+          if (typeof this.shopResetCheckoutOffer === 'function') {
+            this.shopResetCheckoutOffer();
+          }
           this.loadShop();
         }
         // SHOP-CHAT-CONFIG-WEB-01 §5.2: the shop admin overview is scoped too.
@@ -34578,8 +34746,10 @@
       shopCheckoutSummaryLabel: function () {
         var p = this.shopCheckoutProduct;
         if (!p) return 'После запуска';
+        var preview = shopIntakePreviewOf(this, p);
         if (shopOwnerPrivilegeOf(this)
-            || this.shopCheckoutKind === 'admin' || this.shopIsFree(p)) {
+            || this.shopCheckoutKind === 'admin' || this.shopIsFree(p)
+            || (preview && preview.free === true)) {
           return 'После запуска';
         }
         return 'После оплаты';
@@ -34590,7 +34760,9 @@
           return 'Для вас оплата Stars не требуется — привилегия владельца. '
             + 'Кнопка запускает штатное исполнение без перехода к оплате.';
         }
-        if (p && (this.shopCheckoutKind === 'admin' || this.shopIsFree(p))) {
+        var preview = shopIntakePreviewOf(this, p);
+        if (p && (this.shopCheckoutKind === 'admin' || this.shopIsFree(p)
+                  || (preview && preview.free === true))) {
           return 'Бесплатный запуск не требует оплаты Stars. ' +
             'Результат и статус появятся после ответа сервера.';
         }
@@ -34628,6 +34800,26 @@
         var p = this.shopIntake && this.shopIntake.preview;
         return (p && p.conditions) || (this.shopIntake && this.shopIntake.message) || '';
       },
+      // COMPOSITION-F1: the server preview is the one authority for the
+      // material offer at the consent point. The catalog snapshot that opened
+      // the modal may already be stale (an admin changed the price while the
+      // card was open), so every visible price/tariff in the checkout summary
+      // and the duration grid must come from this preview, never from the old
+      // product/tier snapshot.
+      shopIntakeActivePreview: function (product) {
+        return shopIntakePreviewOf(this, product);
+      },
+      shopIntakeCurrentOption: function (preview) {
+        return shopIntakeCurrentOptionOf(preview);
+      },
+      shopIntakeTierViews: function (preview, product) {
+        return shopIntakeTierViewsOf(preview, product);
+      },
+      // The summary row uses one value: the current preview tariff and price
+      // while a consent card is shown, the selected snapshot tier otherwise.
+      shopCheckoutSummaryTier: function () {
+        return shopCheckoutSummaryTierOf(this);
+      },
       shopStartIntake: async function () {
         var product = this.shopCheckoutProduct;
         if (!product || this.shopIntakeBusy) return;
@@ -34642,6 +34834,7 @@
           this.shopIntakeError = 'Опишите действие словами.';
           return;
         }
+        var scopeChat = this.activeChatId;
         this.shopIntakeBusy = true;
         this.shopIntakeError = '';
         try {
@@ -34656,6 +34849,12 @@
             method: 'POST',
             body: JSON.stringify(body),
           });
+          if (String(this.activeChatId == null ? '' : this.activeChatId)
+              !== String(scopeChat == null ? '' : scopeChat)) {
+            // The chat changed while the request was in flight; its preview
+            // belongs to the old scope and must not surface here.
+            return;
+          }
           this.shopIntake = resp || null;
           if (resp && resp.status === 'preview') {
             this.shopSetNotice('', 'info');
@@ -34682,6 +34881,7 @@
       },
       shopConfirmIntake: async function () {
         if (!this.shopIntakeCanConfirm() || this.shopIntakeBusy) return;
+        var scopeChat = this.activeChatId;
         this.shopIntakeBusy = true;
         this.shopIntakeError = '';
         var purchased = false;
@@ -34690,6 +34890,10 @@
             method: 'POST',
             body: JSON.stringify(this.shopIntakeConfirmBody()),
           });
+          if (String(this.activeChatId == null ? '' : this.activeChatId)
+              !== String(scopeChat == null ? '' : scopeChat)) {
+            return;
+          }
           this.shopIntake = resp || null;
           if (resp && resp.status === 'purchased') {
             purchased = true;
@@ -34785,6 +34989,11 @@
       },
       shopCloseCheckout: function () {
         if (this.shopCheckoutBusy || this.shopIntakeBusy) return;
+        this.shopResetCheckoutOffer();
+      },
+      // Scope change invalidates the whole open offer: a preview was priced
+      // for the previous chat, so it must never be shown under the new chat.
+      shopResetCheckoutOffer: function () {
         this.shopCheckoutProduct = null;
         this.shopCheckoutTier = null;
         this.shopAvatarPreview = '';
@@ -34795,6 +35004,13 @@
         var p = this.shopCheckoutProduct;
         if (!p) return '—';
         if (this.shopCheckoutKind === 'admin') return 'Бесплатно';
+        var preview = shopIntakePreviewOf(this, p);
+        if (preview) {
+          // One current server amount for the whole summary, including the
+          // owner-bypass/free case. Never the old snapshot tier price.
+          return String(preview.price_text
+            || (preview.free === true ? 'Бесплатно' : 'Цена не указана'));
+        }
         var res = shopPricingResolution(
           p, this.shopCheckoutTier || null, this);
         if (shopOwnerPrivilegeOf(this)
@@ -37834,6 +38050,11 @@
       // storefront. A disabled/unselectable row never appears with a live
       // price, so "enabled/selectable" stays one shared criterion.
       shopCheckoutTierOptions: function (product) {
+        var preview = shopIntakePreviewOf(this, product);
+        if (preview) {
+          var current = shopIntakeTierViewsOf(preview, product);
+          if (current.length) return current;
+        }
         return shopSelectableTierViews(product);
       },
       shopTierNameLabel: function (tier) {
@@ -37854,6 +38075,21 @@
           + ' · ' + this.shopTierPriceLabel(tier);
       },
       shopTierIsSelected: function (product, tier) {
+        if (tier && tier.fromPreview) {
+          // The consent card fixes one duration; its grid marks only the
+          // server-selected current tariff, not a stale snapshot selection.
+          var preview = shopIntakePreviewOf(this, product);
+          if (preview) {
+            var previewTierId = preview.tier_id != null
+              ? String(preview.tier_id) : '';
+            return (previewTierId
+                    && String(tier.serverId == null ? '' : tier.serverId)
+                       === previewTierId)
+              || (preview.duration_seconds != null
+                  && Number(tier.duration_seconds)
+                     === Number(preview.duration_seconds));
+          }
+        }
         var selected = this.shopSelectedTier(product);
         if (!selected || !tier) return false;
         if (String(selected.id) === String(tier.id)) return true;
@@ -38301,6 +38537,13 @@
       },
       shopSelectTier: function (product, tier) {
         if (!product || !tier || tier.selectable === false) return;
+        if (tier.fromPreview) {
+          // A confirmed card already carries one server-resolved duration;
+          // clicking another snapshot row must not pretend to change it. The
+          // user edits the request text to change the offer, which resets the
+          // preview and asks the server again.
+          return;
+        }
         this.shopSelected[product.key] = tier.serverId != null
           ? tier.serverId : Number(tier.duration_seconds);
         if (this.shopCheckoutProduct

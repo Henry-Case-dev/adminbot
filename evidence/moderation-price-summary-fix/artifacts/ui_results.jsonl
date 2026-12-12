@@ -1,0 +1,56 @@
+{"id": "setup_reset_inherit_50", "pass": true, "expected": 200, "actual": null}
+{"id": "desktop_50_initial_preview_current", "pass": true, "expected": "50 ⭐", "actual": "Замутить @u5005 на 1 день?\n\n50 ⭐. При отклонении голосования — возврат.\nПодтверждение создаёт заказ. Если нужна оплата Stars, счёт придёт в чат — оплатите его там."}
+{"id": "desktop_50_initial_grid_current", "pass": true, "expected": {"tier_prices": ["50 ⭐"]}, "actual": {"tier_names": ["1 день"], "tier_prices": ["50 ⭐"], "tier_amounts": [50]}}
+{"id": "desktop_50_initial_summary_current", "pass": true, "expected": {"tariff": "50 ⭐", "total": "50 ⭐"}, "actual": {"name": "Тариф\n1 день", "duration": "Срок\n1 дн.", "tariff": "Цена тарифа\n50 ⭐", "total": "Стоимость\n50 ⭐"}}
+{"id": "desktop_50_initial_cta_current", "pass": true, "expected": "50 ⭐", "actual": "Оплатить 50 ⭐"}
+{"id": "desktop_50_initial_when_current", "pass": true, "expected": "После оплаты", "actual": "Тариф\n1 день\nСрок\n1 дн.\nЦена тарифа\n50 ⭐\nСтоимость\n50 ⭐\nОбласть\nВ выбранном чате\nПосле оплаты\nЗаказ и статус в «Моих покупках»"}
+{"id": "desktop_50_initial_footer_current", "pass": true, "expected": "Оплата проходит в Telegram Stars.", "actual": "ате\nПосле оплаты\nЗаказ и статус в «Моих покупках»\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nОплатить 50 ⭐"}
+{"id": "desktop_50_initial_no_stale_50", "pass": true, "expected": [], "actual": []}
+{"id": "admin_ui_save_75", "pass": true, "expected": "saved", "actual": {"notice": "Настройки сохранены."}}
+{"id": "stale_75_explains_change", "pass": true, "expected": "terms changed", "actual": "Цена изменилась. Обновите предпросмотр и подтвердите заново — звёзды не списаны."}
+{"id": "stale_75_zero_effect", "pass": true, "expected": {"orders_delta": 0, "invoices_delta": 0}, "actual": {"orders_delta": 0, "invoices_delta": 0}}
+{"id": "desktop_stale_75_preview_current", "pass": true, "expected": "75 ⭐", "actual": "Замутить @u5005 на 1 день?\n\n75 ⭐. При отклонении голосования — возврат.\nПодтверждение создаёт заказ. Если нужна оплата Stars, счёт придёт в чат — оплатите его там."}
+{"id": "desktop_stale_75_grid_current", "pass": true, "expected": {"tier_prices": ["75 ⭐"]}, "actual": {"tier_names": ["1 день"], "tier_prices": ["75 ⭐"], "tier_amounts": [75]}}
+{"id": "desktop_stale_75_summary_current", "pass": true, "expected": {"tariff": "75 ⭐", "total": "75 ⭐"}, "actual": {"name": "Тариф\n1 день", "duration": "Срок\n1 дн.", "tariff": "Цена тарифа\n75 ⭐", "total": "Стоимость\n75 ⭐"}}
+{"id": "desktop_stale_75_cta_current", "pass": true, "expected": "75 ⭐", "actual": "Оплатить 75 ⭐"}
+{"id": "desktop_stale_75_when_current", "pass": true, "expected": "После оплаты", "actual": "Тариф\n1 день\nСрок\n1 дн.\nЦена тарифа\n75 ⭐\nСтоимость\n75 ⭐\nОбласть\nВ выбранном чате\nПосле оплаты\nЗаказ и статус в «Моих покупках»"}
+{"id": "desktop_stale_75_footer_current", "pass": true, "expected": "Оплата проходит в Telegram Stars.", "actual": "ате\nПосле оплаты\nЗаказ и статус в «Моих покупках»\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nОплатить 75 ⭐"}
+{"id": "desktop_stale_75_no_stale_50", "pass": true, "expected": [], "actual": []}
+{"id": "fresh_75_one_order_one_invoice", "pass": true, "expected": {"orders_delta": 1, "invoices_delta": 1, "actual_price_xtr": 75}, "actual": {"orders_delta": 1, "invoices_delta": 1, "actual_price_xtr": 75}}
+{"id": "desktop_paid_initial_preview_current", "pass": true, "expected": "50 ⭐", "actual": "Замутить @u5005 на 1 день?\n\n50 ⭐. При отклонении голосования — возврат.\nПодтверждение создаёт заказ. Если нужна оплата Stars, счёт придёт в чат — оплатите его там."}
+{"id": "desktop_paid_initial_grid_current", "pass": true, "expected": {"tier_prices": ["50 ⭐"]}, "actual": {"tier_names": ["1 день"], "tier_prices": ["50 ⭐"], "tier_amounts": [50]}}
+{"id": "desktop_paid_initial_summary_current", "pass": true, "expected": {"tariff": "50 ⭐", "total": "50 ⭐"}, "actual": {"name": "Тариф\n1 день", "duration": "Срок\n1 дн.", "tariff": "Цена тарифа\n50 ⭐", "total": "Стоимость\n50 ⭐"}}
+{"id": "desktop_paid_initial_cta_current", "pass": true, "expected": "50 ⭐", "actual": "Оплатить 50 ⭐"}
+{"id": "desktop_paid_initial_when_current", "pass": true, "expected": "После оплаты", "actual": "Тариф\n1 день\nСрок\n1 дн.\nЦена тарифа\n50 ⭐\nСтоимость\n50 ⭐\nОбласть\nВ выбранном чате\nПосле оплаты\nЗаказ и статус в «Моих покупках»"}
+{"id": "desktop_paid_initial_footer_current", "pass": true, "expected": "Оплата проходит в Telegram Stars.", "actual": "ате\nПосле оплаты\nЗаказ и статус в «Моих покупках»\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nОплатить 50 ⭐"}
+{"id": "desktop_paid_initial_no_stale_50", "pass": true, "expected": [], "actual": []}
+{"id": "admin_ui_save_0", "pass": true, "expected": "saved", "actual": {"notice": "Настройки сохранены."}}
+{"id": "stale_free_explains_change", "pass": true, "expected": "terms changed", "actual": "Цена изменилась. Обновите предпросмотр и подтвердите заново — звёзды не списаны."}
+{"id": "stale_free_zero_effect", "pass": true, "expected": {"orders_delta": 0, "invoices_delta": 0}, "actual": {"orders_delta": 0, "invoices_delta": 0}}
+{"id": "desktop_stale_free_preview_current", "pass": true, "expected": "Бесплатно", "actual": "Замутить @u5005 на 1 день?\n\nБесплатно. Решает голосование.\nПодтверждение создаёт заказ. Если нужна оплата Stars, счёт придёт в чат — оплатите его там."}
+{"id": "desktop_stale_free_grid_current", "pass": true, "expected": {"tier_prices": ["Бесплатно"]}, "actual": {"tier_names": ["1 день"], "tier_prices": ["Бесплатно"], "tier_amounts": [0]}}
+{"id": "desktop_stale_free_summary_current", "pass": true, "expected": {"tariff": "Бесплатно", "total": "Бесплатно"}, "actual": {"name": "Тариф\n1 день", "duration": "Срок\n1 дн.", "tariff": "Цена тарифа\nБесплатно", "total": "Стоимость\nБесплатно"}}
+{"id": "desktop_stale_free_cta_current", "pass": true, "expected": "Бесплатно", "actual": "Запустить голосование"}
+{"id": "desktop_stale_free_when_current", "pass": true, "expected": "После запуска", "actual": "Тариф\n1 день\nСрок\n1 дн.\nЦена тарифа\nБесплатно\nСтоимость\nБесплатно\nОбласть\nВ выбранном чате\nПосле запуска\nЗаказ и статус в «Моих покупках»"}
+{"id": "desktop_stale_free_footer_current", "pass": true, "expected": "Бесплатный запуск не требует оплаты Stars.", "actual": "платно\nОбласть\nВ выбранном чате\nПосле запуска\nЗаказ и статус в «Моих покупках»\nБесплатный запуск не требует оплаты Stars. Результат и статус появятся после ответа сервера.\nОтмена\nЗапустить голосование"}
+{"id": "desktop_stale_free_no_stale_50", "pass": true, "expected": [], "actual": []}
+{"id": "fresh_free_one_order_zero_invoice", "pass": true, "expected": {"orders_delta": 1, "invoices_delta": 0, "actual_price_xtr": 0}, "actual": {"orders_delta": 1, "invoices_delta": 0, "actual_price_xtr": 0, "payment_json": null}}
+{"id": "desktop_stable_50_preview_current", "pass": true, "expected": "50 ⭐", "actual": "Замутить @u5005 на 1 день?\n\n50 ⭐. При отклонении голосования — возврат.\nПодтверждение создаёт заказ. Если нужна оплата Stars, счёт придёт в чат — оплатите его там."}
+{"id": "desktop_stable_50_grid_current", "pass": true, "expected": {"tier_prices": ["50 ⭐"]}, "actual": {"tier_names": ["1 день"], "tier_prices": ["50 ⭐"], "tier_amounts": [50]}}
+{"id": "desktop_stable_50_summary_current", "pass": true, "expected": {"tariff": "50 ⭐", "total": "50 ⭐"}, "actual": {"name": "Тариф\n1 день", "duration": "Срок\n1 дн.", "tariff": "Цена тарифа\n50 ⭐", "total": "Стоимость\n50 ⭐"}}
+{"id": "desktop_stable_50_cta_current", "pass": true, "expected": "50 ⭐", "actual": "Оплатить 50 ⭐"}
+{"id": "desktop_stable_50_when_current", "pass": true, "expected": "После оплаты", "actual": "Тариф\n1 день\nСрок\n1 дн.\nЦена тарифа\n50 ⭐\nСтоимость\n50 ⭐\nОбласть\nВ выбранном чате\nПосле оплаты\nЗаказ и статус в «Моих покупках»"}
+{"id": "desktop_stable_50_footer_current", "pass": true, "expected": "Оплата проходит в Telegram Stars.", "actual": "ате\nПосле оплаты\nЗаказ и статус в «Моих покупках»\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nОплатить 50 ⭐"}
+{"id": "desktop_stable_50_no_stale_50", "pass": true, "expected": [], "actual": []}
+{"id": "stable_50_one_order_one_invoice", "pass": true, "expected": {"orders_delta": 1, "invoices_delta": 1}, "actual": {"orders_delta": 1, "invoices_delta": 1}}
+{"id": "stable_50_replay_no_extra", "pass": true, "expected": {"orders_delta": 1, "invoices_delta": 1}, "actual": {"orders_delta": 1, "invoices_delta": 1}}
+{"id": "mobile_admin_reopen_75", "pass": true, "expected": "75", "actual": null}
+{"id": "mobile_stale_75_preview_current", "pass": true, "expected": "75 ⭐", "actual": "Замутить @u5005 на 1 день?\n\n75 ⭐. При отклонении голосования — возврат.\nПодтверждение создаёт заказ. Если нужна оплата Stars, счёт придёт в чат — оплатите его там."}
+{"id": "mobile_stale_75_grid_current", "pass": true, "expected": {"tier_prices": ["75 ⭐"]}, "actual": {"tier_names": ["1 день"], "tier_prices": ["75 ⭐"], "tier_amounts": [75]}}
+{"id": "mobile_stale_75_summary_current", "pass": true, "expected": {"tariff": "75 ⭐", "total": "75 ⭐"}, "actual": {"name": "Тариф\n1 день", "duration": "Срок\n1 дн.", "tariff": "Цена тарифа\n75 ⭐", "total": "Стоимость\n75 ⭐"}}
+{"id": "mobile_stale_75_cta_current", "pass": true, "expected": "75 ⭐", "actual": "Оплатить 75 ⭐"}
+{"id": "mobile_stale_75_when_current", "pass": true, "expected": "После оплаты", "actual": "Тариф\n1 день\nСрок\n1 дн.\nЦена тарифа\n75 ⭐\nСтоимость\n75 ⭐\nОбласть\nВ выбранном чате\nПосле оплаты\nЗаказ и статус в «Моих покупках»"}
+{"id": "mobile_stale_75_footer_current", "pass": true, "expected": "Оплата проходит в Telegram Stars.", "actual": "ате\nПосле оплаты\nЗаказ и статус в «Моих покупках»\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nОплатить 75 ⭐"}
+{"id": "mobile_stale_75_no_stale_50", "pass": true, "expected": [], "actual": []}
+{"id": "mobile_no_overflow", "pass": true, "expected": {"iw": 390}, "actual": {"sw": 390, "cw": 390, "iw": 390}}
+{"id": "mobile_fresh_75_one_order_one_invoice", "pass": true, "expected": {"orders_delta": 1, "invoices_delta": 1}, "actual": {"orders_delta": 1, "invoices_delta": 1}}
