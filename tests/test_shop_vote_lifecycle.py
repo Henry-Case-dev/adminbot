@@ -304,7 +304,7 @@ async def test_publish_creates_native_open_poll_and_control_message(tmp_path):
         assert poll["open_period"] == 600
         assert "u5005" in poll["question"]
         assert "@u5005" not in poll["question"]
-        assert "дн." in poll["question"]
+        assert "1 день" in poll["question"]
         row = stack.store.get(result.vote_id)
         assert row.state == votes.VOTE_OPEN
         assert row.poll_id == poll["poll_id"]

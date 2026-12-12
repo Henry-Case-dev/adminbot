@@ -188,7 +188,7 @@ async def _assert_media_restrict_checkout(raw: dict) -> None:
     assert preview.get("intent", {}).get("capability") == "media_restrict"
     assert int(preview.get("duration_seconds")) == 172800
     assert int(preview.get("price_xtr")) == 75
-    assert "запретить отправку медиа" in str(preview.get("action") or "").lower()
+    assert "запретить медиа" in str(preview.get("action") or "").lower()
 
     callbacks = _last_callbacks(stack)
     assert any(callback.startswith(f"sp:ic:{session.token}")

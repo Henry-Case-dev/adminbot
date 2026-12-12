@@ -309,9 +309,9 @@ def test_zero_price_card_uses_a_free_confirm_label():
     # The 2026-12-09 card showed "Бесплатно" with a "Подтвердить и оплатить"
     # button. The button must state the actual charge.
     free = _preview_keyboard("session", free=True)
-    assert free.inline_keyboard[0][0].text == "Подтвердить бесплатно"
-    paid = _preview_keyboard("session", free=False)
-    assert paid.inline_keyboard[0][0].text == "Подтвердить и оплатить"
+    assert free.inline_keyboard[0][0].text == "Запустить голосование"
+    paid = _preview_keyboard("session", free=False, price=200)
+    assert paid.inline_keyboard[0][0].text == "Оплатить 200 ⭐"
 
 
 @pytest.mark.asyncio
@@ -399,7 +399,7 @@ async def test_paid_kick_natural_path_charges_and_executes(tmp_path,
         assert preview.preview["free"] is False
         assert preview.preview["owner_privilege"] is False
         labels = [b["label"] for b in preview.preview["buttons"]]
-        assert labels[0] == "Подтвердить и оплатить"
+        assert labels[0] == f"Оплатить {KICK_PRICE} ⭐"
         assert "На какой срок" not in preview.text
         assert stack.orders.store.list_by_user(DEFAULT_BUYER) == []
 
@@ -490,9 +490,9 @@ async def test_intentionally_free_kick_is_free_and_labelled_free(
         assert preview.status == STATUS_PREVIEW, (preview.reason, preview.text)
         assert preview.preview["free"] is True
         assert preview.preview["price_xtr"] == 0
-        assert "Стоимость: Бесплатно" in preview.text
+        assert "Бесплатно. Решает голосование." in preview.text
         labels = [b["label"] for b in preview.preview["buttons"]]
-        assert labels[0] == "Подтвердить бесплатно"
+        assert labels[0] == "Запустить голосование"
 
         confirmed = await intake.confirm(
             user_id=DEFAULT_BUYER, chat_id=DEFAULT_CHAT,

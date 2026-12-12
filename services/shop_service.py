@@ -972,6 +972,7 @@ class ShopPaymentService:
                              expected_authorization: Sequence[str] | None = None,
                              expected_restriction_revision:
                              int | None = None,
+                             indefinite: bool = False,
                              task_plan=None,
                              vote_policy: Mapping[str, Any] | None = None,
                              claim_guard: Callable[[], bool] | None = None,
@@ -1021,7 +1022,7 @@ class ShopPaymentService:
             context = replace(context, vote_policy=dict(vote_policy))
         offer = catalog.evaluate(
             spec.key, context, duration_seconds=duration_seconds,
-            tier_id=tier_id)
+            tier_id=tier_id, indefinite=bool(indefinite))
         if (expected_restriction_revision is not None
                 and spec.key is ProductKey.MODERATION
                 and offer.restriction_revision is not None
@@ -1081,16 +1082,18 @@ class ShopPaymentService:
                         existing.quote.terms, MappingABC) else {}
                     comparison_tier = tier_id or frozen_terms.get("tier_id")
                     comparison_duration = (
-                        duration_seconds
-                        if duration_seconds is not None
-                        else existing.quote.duration_seconds)
+                        None if indefinite else
+                        (duration_seconds
+                         if duration_seconds is not None
+                         else existing.quote.duration_seconds))
                     try:
                         prospective = catalog.build_quote(
                             spec.key, context, buyer_user_id=int(user_id),
                             duration_seconds=comparison_duration,
                             tier_id=comparison_tier,
                             revision=existing.draft_revision + 1,
-                            quote_id=existing.order_id, now=moment)
+                            quote_id=existing.order_id, now=moment,
+                            indefinite=bool(indefinite))
                     except Exception:      # noqa: BLE001 — unavailable = no resume
                         raise StaleCheckoutMaterial() from None
                     if _quote_material(prospective) \
@@ -1120,7 +1123,8 @@ class ShopPaymentService:
                 draft.order_id, context=context,
                 expected_version=draft.version,
                 idempotency_key=f"shop-quote:{draft.order_id}",
-                duration_seconds=duration_seconds, tier_id=tier_id, now=moment,
+                duration_seconds=duration_seconds, tier_id=tier_id,
+                indefinite=bool(indefinite), now=moment,
                 catalog=catalog)
             self._require_avatar_payload(quoted, context)
             await self._run_checkout_preflight(quoted, context)

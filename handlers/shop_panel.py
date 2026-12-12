@@ -2315,13 +2315,37 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
     return _delivery_outcome(session, ok)
 
 
+def _foreign_session_text(token: str | None, chat_id: int, user_id: int, *,
+                          default: str) -> str:
+    """Distinct, honest answer for a button that belongs to someone else.
+
+    A foreign card is not a changed commercial condition.  The durable draft
+    the user pressed exists, but its initiator/chat does not match the actor.
+    """
+    if not token:
+        return default
+    try:
+        other = _sessions.by_token_any(str(token))
+    except Exception:      # noqa: BLE001 — lookup failure keeps the default
+        return default
+    if other is None:
+        return default
+    if int(other.chat_id) != int(chat_id):
+        return "Это предложение относится к другому чату."
+    if int(other.user_id) != int(user_id):
+        return ("Это предложение создал другой участник. "
+                "Подтвердить его может только автор.")
+    return default
+
+
 async def _handle_intake_confirm(callback, service, user_id: int,
                                  chat_id: int, token: str | None,
                                  fingerprint: str | None = None) -> None:
     session = _sessions.by_token(token or "", chat_id, user_id)
     if session is None:
-        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
-                      alert=True)
+        await _answer(callback, _foreign_session_text(
+            token, chat_id, user_id, default=(
+                "Оформление устарело. Откройте /shop заново.")), alert=True)
         return
     if session.stage in (PANEL_TIER_WAIT_STAGE, PANEL_TIER_RESOLVING_STAGE):
         await _answer(callback, "Сначала выберите срок.", alert=True)
@@ -2434,6 +2458,16 @@ async def _handle_intake_confirm(callback, service, user_id: int,
                 logger.info("[shop-panel] stale intake cancel save ignored | "
                             "token=%s", session.token)
                 return
+        elif outcome.status == INTAKE_NOT_OWNER:
+            # A foreign caller must not turn the initiator's card into an
+            # error state.  Keep the open proposal untouched and explain the
+            # ownership fact.
+            session.stage = "intake_preview"
+            await _sessions.run_async("save", session)
+            await _answer(callback, outcome.text or (
+                "Это предложение создал другой участник. Подтвердить его "
+                "может только автор."), alert=True)
+            return
         elif outcome.status in (INTAKE_UNAVAILABLE, INTAKE_EXPIRED,
                                 INTAKE_NOT_OWNER):
             session.stage = "intake_error"
@@ -2460,13 +2494,14 @@ async def _handle_intake_confirm(callback, service, user_id: int,
             order = None
         await _react_to_purchase(callback.bot, order)
 
-
 async def _handle_intake_edit(callback, service, user_id: int, chat_id: int,
                               token: str | None) -> None:
     session = _sessions.by_token(token or "", chat_id, user_id)
     if session is None:
-        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
-                      alert=True)
+        await _answer(callback, _foreign_session_text(
+            token, chat_id, user_id, default=(
+                "Оформление устарело. Откройте /shop заново.")),
+            alert=True)
         return
     if session.stage == "done":
         await _show_done_order(callback, service, session)
@@ -2498,15 +2533,15 @@ async def _handle_intake_edit(callback, service, user_id: int, chat_id: int,
                                 panel.intake_fields_view(session, outcome))
     await _answer(callback)
 
-
 async def _handle_intake_edit_field(callback, user_id: int, chat_id: int,
                                     token: str | None,
                                     field: str | None) -> None:
-    """Show the editor for one chosen field on the same preview card."""
     session = _sessions.by_token(token or "", chat_id, user_id)
     if session is None:
-        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
-                      alert=True)
+        await _answer(callback, _foreign_session_text(
+            token, chat_id, user_id, default=(
+                "Оформление устарело. Откройте /shop заново.")),
+            alert=True)
         return
     if field not in ("target", "duration", "action", "proposal"):
         await _answer(callback, "Это поле нельзя изменить.", alert=True)
@@ -2538,15 +2573,16 @@ async def _handle_intake_edit_field(callback, user_id: int, chat_id: int,
     await _edit_session_message(callback.bot, session, view)
     await _answer(callback)
 
-
 async def _handle_intake_edit_duration(callback, user_id: int, chat_id: int,
                                        token: str | None,
                                        duration_seconds: int | None,
                                        tier_id: str | None = None) -> None:
     session = _sessions.by_token(token or "", chat_id, user_id)
     if session is None:
-        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
-                      alert=True)
+        await _answer(callback, _foreign_session_text(
+            token, chat_id, user_id, default=(
+                "Оформление устарело. Откройте /shop заново.")),
+            alert=True)
         return
     if session.stage == PANEL_TIER_RESOLVING_STAGE:
         # A timeout/manual CAS that already moved the durable state to
@@ -2601,14 +2637,15 @@ async def _handle_intake_edit_duration(callback, user_id: int, chat_id: int,
     await _apply_intake_edit(callback, session, outcome)
     await _answer(callback)
 
-
 async def _handle_intake_edit_action(callback, user_id: int, chat_id: int,
                                      token: str | None,
                                      capability: str | None) -> None:
     session = _sessions.by_token(token or "", chat_id, user_id)
     if session is None:
-        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
-                      alert=True)
+        await _answer(callback, _foreign_session_text(
+            token, chat_id, user_id, default=(
+                "Оформление устарело. Откройте /shop заново.")),
+            alert=True)
         return
     intake = _get_intake()
     if intake is None or not session.intake_session_id:
@@ -2856,12 +2893,13 @@ async def _cancel_waiting_intake(session: panel.PanelSession, *,
         return "done", fresh
     return "busy", (text or "Подтверждение уже обрабатывается.")
 
-
 async def _handle_intake_cancel(callback, user_id: int, chat_id: int,
                                 token: str | None) -> None:
     session = _sessions.by_token(token or "", chat_id, user_id)
     if session is None:
-        await _answer(callback, "Оформление уже отменено.")
+        await _answer(callback, _foreign_session_text(
+            token, chat_id, user_id,
+            default="Оформление уже отменено."))
         return
     if session.stage == "done":
         await _answer(callback, "Заказ уже оформлен. Откройте «Мои покупки».",
@@ -2905,8 +2943,10 @@ async def _handle_back(callback, service, user_id: int, chat_id: int,
                        token: str | None) -> None:
     session = _sessions.by_token(token or "", chat_id, user_id)
     if session is None:
-        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
-                      alert=True)
+        await _answer(callback, _foreign_session_text(
+            token, chat_id, user_id, default=(
+                "Оформление устарело. Откройте /shop заново.")),
+            alert=True)
         return
     if session.stage == "done":
         await _show_done_order(callback, service, session)

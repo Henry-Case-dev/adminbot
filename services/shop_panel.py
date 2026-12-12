@@ -402,7 +402,13 @@ def confirm_cta_label(product_key: ProductKey, amount: int | None) -> str:
     if amount is None or amount == 0:
         if product_key is ProductKey.TASK:
             return "Запустить поручение"
+        if product_key in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
+            # A free proposal starts the poll; there is no "Получить
+            # бесплатно" step in a vote.
+            return "Запустить голосование"
         return "Получить бесплатно"
+    if product_key in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
+        return f"Оплатить {int(amount)} ⭐"
     return "Подтвердить и оплатить"
 
 
@@ -1899,15 +1905,12 @@ def preview_view(session: PanelSession, offer: Offer, *,
         if free:
             lines += [
                 "",
-                "Условия: оплата не списывалась; возврат Stars не "
-                "требуется. Решение принимается в этой беседе.",
+                "Бесплатно. Решает голосование.",
             ]
         else:
             lines += [
                 "",
-                "Условия: действие выполнится только при положительном "
-                "результате голосования. При отклонении применяется "
-                "предусмотренный возврат.",
+                "При отклонении голосования — возврат оплаты.",
             ]
     elif key is ProductKey.IMAGE_GENERATION:
         lines += [
@@ -2170,37 +2173,27 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
             price = int((outcome.preview or {}).get("price_xtr") or 0)
         except (TypeError, ValueError):
             price = 0
-        owner_free = bool((outcome.preview or {}).get("owner_privilege"))
-        # Any new order is a single-rule poll; a stored pre-deploy preview's
-        # owner_confirmation label must not be rendered.
-        confirm = ("Получить бесплатно" if price <= 0 or owner_free
-                   else "Подтвердить и оплатить")
+        free = bool((outcome.preview or {}).get("free"))
+        if not free:
+            free = price <= 0
+        # The next real action of a free proposal is starting the vote, not
+        # "receiving" a product; the paid label states the exact charge.
+        confirm = ("Запустить голосование" if free
+                   else f"Оплатить {price} ⭐")
         preview = outcome.preview or {}
         fingerprint = str(preview.get("fingerprint") or "")
         confirm_data = f"{PANEL_CALLBACK_PREFIX}:ic:{session.token}"
         if fingerprint:
             confirm_data = f"{confirm_data}:{fingerprint}"
+        # Owner §5: target, action and term are edited through the one
+        # "Изменить" chooser, not three duplicate buttons on the card.
         rows: list[tuple[PanelButton, ...]] = [
-            (PanelButton(confirm, confirm_data),)
+            (PanelButton(confirm, confirm_data),),
+            (PanelButton("Изменить",
+                         f"{PANEL_CALLBACK_PREFIX}:ie:{session.token}"),),
+            (PanelButton("Отмена",
+                         f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),),
         ]
-        fields = [item for item in (preview.get("fields") or ())
-                  if isinstance(item, Mapping) and item.get("id")]
-        row: list[PanelButton] = []
-        for item in fields:
-            row.append(PanelButton(
-                str(item.get("label") or "Изменить"),
-                f"{PANEL_CALLBACK_PREFIX}:if:{session.token}:{item['id']}"))
-            if len(row) == 2:
-                rows.append(tuple(row))
-                row = []
-        if row:
-            rows.append(tuple(row))
-        rows.append((
-            PanelButton("← Назад",
-                        f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
-            PanelButton("Отмена",
-                        f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
-        ))
         deadline_epoch = getattr(session, "tariff_deadline_epoch", None)
         if deadline_epoch:
             formatted = _format_moment(datetime.fromtimestamp(

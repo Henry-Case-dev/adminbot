@@ -1417,7 +1417,7 @@ async def test_media_restrict_admin_preview_states_temporary_demotion(monkeypatc
         assert await panel_handler.execute_service_request(plan, message) is True
 
         preview = stack.bot.sent[0]["text"]
-        assert "Предложение на голосование" in preview
+        assert "Запретить" in preview and "медиа" in preview
         assert "На время ограничения административные права будут сняты" \
             in preview
         # The note is part of the pre-purchase preview, not the execution:

@@ -268,8 +268,9 @@ async def test_reverse_action_preview_names_the_specific_action(
     # vote/reverse-origin gate is unrelated to the label under test, so the
     # plan is stubbed to render the preview card itself.
     import uuid as _uuid
-    for capability, expected in (("unmute", "снять мут"),
-                                 ("unban", "снять бан")):
+    for capability, expected, title in (
+            ("unmute", "снять мут", "Размутить"),
+            ("unban", "разбанить", "Разбанить")):
         stack = _stack(tmp_path / capability)
         try:
             async def _no_plan(**_kwargs):
@@ -283,7 +284,8 @@ async def test_reverse_action_preview_names_the_specific_action(
                 product=ProductKey.MODERATION, proposal_text="reverse",
                 intent=intent)
             assert outcome.status == STATUS_PREVIEW, outcome
-            assert f"Действие: {expected}." in outcome.text
+            assert outcome.text.startswith(f"{title} @u5005?")
+            assert "Действие:" not in outcome.text
             assert "модерационное действие" not in outcome.text
             assert outcome.preview["action"] == expected
         finally:
@@ -298,15 +300,14 @@ async def test_describe_shows_preview_without_creating_payment(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Заткнуть Лёху на день", reply=_reply())
         assert outcome.status == STATUS_PREVIEW
-        assert "ограничить отправку сообщений" in outcome.text
-        assert "У5005" in outcome.text
-        assert "@u5005" not in outcome.text
-        assert "75 ★" in outcome.text
-        assert "только при положительном результате голосования" in outcome.text
+        assert outcome.text.startswith("Замутить @u5005 на 1 день?")
+        assert "Действие:" not in outcome.text
+        assert "Участник:" not in outcome.text
+        assert "75 ⭐. При отклонении голосования — возврат." in outcome.text
+        assert "оплата не списывалась" not in outcome.text
         assert outcome.preview["price_xtr"] == 75
         labels = [b["label"] for b in outcome.preview["buttons"]]
-        assert labels == ["Подтвердить и оплатить", "Изменить действие",
-                          "Отмена"]
+        assert labels == ["Оплатить 75 ⭐", "Изменить", "Отмена"]
         # Ни заказа, ни счёта до подтверждения.
         assert stack.orders.store.list_by_user(BUYER) == []
         assert stack.bot.invoices == []
@@ -688,8 +689,8 @@ async def test_explicit_username_resolves_never_active_member_end_to_end(
         assert outcome.status == STATUS_PREVIEW
         assert outcome.preview["intent"]["target_user_id"] == TARGET
         assert outcome.preview["intent"]["target_username"] == "leha"
-        assert "У5005" in outcome.text
-        assert "@leha" not in outcome.text
+        assert "@leha" in outcome.text
+        assert "У5005" not in outcome.text
     finally:
         pdir.set_runtime(None)
         _close(stack)
@@ -1079,8 +1080,8 @@ async def test_source_unavailable_username_accepts_matching_reply(tmp_path):
                 user_id=TARGET, username="alice", name="Алиса"))
         assert outcome.status == STATUS_PREVIEW
         assert outcome.preview["intent"]["target_user_id"] == TARGET
-        assert "У5005" in outcome.text
-        assert "@alice" not in outcome.text
+        assert "@alice" in outcome.text
+        assert "У5005" not in outcome.text
     finally:
         pdir.set_runtime(None)
         _close(stack)
@@ -1581,10 +1582,10 @@ async def test_edit_addressee_keeps_action_and_term_and_reverifies_target(
                          name="Алина"))
         assert edited.status == STATUS_PREVIEW
         assert edited.session_id == preview.session_id
-        assert "У6006" in edited.text
-        assert "@alina" not in edited.text
-        assert "ограничить отправку сообщений" in edited.text
-        assert "Срок действия: 1 сут." in edited.text
+        assert edited.text.startswith("Замутить @alina на 1 день?")
+        assert "@alina" in edited.text
+        assert "Действие:" not in edited.text
+        assert "Срок действия:" not in edited.text
         assert edited.preview["price_xtr"] == 75
         assert edited.preview["fingerprint"] != preview.preview["fingerprint"]
         assert stack.orders.store.list_by_user(BUYER) == []
@@ -1614,7 +1615,7 @@ async def test_edit_duration_recomputes_price_and_old_fingerprint_is_rejected(
         assert edited.status == STATUS_PREVIEW
         assert edited.preview["price_xtr"] == 90
         assert "2 ч" in edited.text
-        # The card showing 50 ★ can no longer confirm the 90 ★ proposal.
+        # The card showing 50 ⭐ can no longer confirm the 90 ⭐ proposal.
         stale = await stack.intake.confirm(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
             expected_fingerprint=preview.preview["fingerprint"])
@@ -1646,7 +1647,7 @@ async def test_edit_action_revalidates_incompatible_target_and_asks_only_it(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Удали это сообщение", reply=_reply())
         assert preview.status == STATUS_PREVIEW
-        assert "удалить сообщение" in preview.text
+        assert "Удалить сообщение" in preview.text
         # delete_message does not carry a verified target user, so switching
         # to mute must ask for the addressee instead of inventing identity.
         need_target = await stack.intake.edit_field(
@@ -1672,9 +1673,7 @@ async def test_edit_action_revalidates_incompatible_target_and_asks_only_it(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
             field="duration", duration_seconds=3600)
         assert edited.status == STATUS_PREVIEW
-        assert "ограничить отправку сообщений" in edited.text
-        assert "У5005" in edited.text
-        assert "@u5005" not in edited.text
+        assert edited.text.startswith("Замутить @u5005 на 1 час?")
     finally:
         _close(stack)
 
@@ -1872,7 +1871,7 @@ async def test_refresh_preview_reoffers_current_price_and_fingerprint(
         assert refreshed.preview["price_xtr"] == 90
         assert refreshed.preview["fingerprint"] \
             != preview.preview["fingerprint"]
-        assert "90 ★" in refreshed.text
+        assert "90 ⭐" in refreshed.text
         stale = await stack.intake.confirm(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
             expected_fingerprint=preview.preview["fingerprint"])
@@ -1898,7 +1897,7 @@ async def test_personality_vote_uses_selected_tier_and_can_edit_term(
             text="Сделай бота пиратом", duration_seconds=604800)
         assert preview.status == STATUS_PREVIEW
         assert "7 сут" in preview.text
-        assert "300 ★" in preview.text
+        assert "300 ⭐" in preview.text
         field_ids = [item["id"] for item in preview.preview["fields"]]
         assert "duration" in field_ids
         edited = await stack.intake.edit_field(
@@ -1906,7 +1905,7 @@ async def test_personality_vote_uses_selected_tier_and_can_edit_term(
             field="duration", duration_seconds=3600)
         assert edited.status == STATUS_PREVIEW
         assert "1 ч" in edited.text
-        assert "50 ★" in edited.text
+        assert "50 ⭐" in edited.text
         stale = await stack.intake.confirm(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
             expected_fingerprint=preview.preview["fingerprint"])
@@ -2007,7 +2006,7 @@ async def test_missing_exact_tier_warns_with_nearest_and_real_options(tmp_path):
         assert "Тарифа на 2 ч нет." in outcome.question
         # 1h is nearer than 6h; its real single price is named explicitly.
         assert "1 ч" in outcome.question
-        assert "50 ★" in outcome.question
+        assert "50 ⭐" in outcome.question
         options = outcome.preview.get("duration_options") or []
         assert {int(item.get("seconds") or 0) for item in options} >= {
             3600, 6 * 3600}
@@ -2134,10 +2133,8 @@ async def test_clarification_answer_keeps_established_action_and_term(tmp_path):
             text="на час", session_id=first.session_id)
         assert answer.status == STATUS_PREVIEW, (answer.reason, answer.text)
         # Action came from the established parameter, not from "на час".
-        assert "запретить вход в чат" in answer.text
-        assert "У5005" in answer.text
-        assert "@u5005" not in answer.text
-        assert "1 ч" in answer.text
+        assert answer.text.startswith("Забанить @u5005 на 1 час?")
+        assert "Действие:" not in answer.text
         assert stack.orders.store.list_by_user(BUYER) == []
     finally:
         _close(stack)
@@ -2154,7 +2151,7 @@ async def test_kick_does_not_ask_for_a_term_and_is_not_a_mute(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Кикни его из чата", reply=_reply())
         assert outcome.status == STATUS_PREVIEW, (outcome.reason, outcome.text)
-        assert "исключить из чата" in outcome.text
+        assert outcome.text.startswith("Кикнуть @u5005?")
         assert "ограничить отправку" not in outcome.text
         assert "На какой срок" not in outcome.text
         assert outcome.preview["intent"]["capability"] == "kick"
@@ -2460,8 +2457,7 @@ async def test_resolved_target_identity_overrides_wrong_model_username(tmp_path)
         assert outcome.status == STATUS_PREVIEW, (outcome.reason,
                                                   outcome.text)
         assert outcome.preview["intent"]["target_username"] == "u5005"
-        assert "У5005" in outcome.text
-        assert "@u5005" not in outcome.text
+        assert "@u5005" in outcome.text
         assert "wrong_user" not in outcome.text
         assert outcome.preview["intent"]["target_label"] != "Чужое имя"
     finally:
@@ -2487,7 +2483,7 @@ async def test_message_only_target_keeps_user_label(tmp_path):
                                                   outcome.text)
         assert outcome.preview["intent"]["target_username"] == "legit_handle"
         assert outcome.preview["intent"]["target_label"] == "legit_handle"
-        assert "@" not in outcome.text
-        assert "удалить сообщение" in outcome.text
+        assert "@legit_handle" in outcome.text
+        assert "Удалить сообщение" in outcome.text
     finally:
         _close(stack)

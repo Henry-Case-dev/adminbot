@@ -91,7 +91,7 @@ async def test_periodic_intake_timer_uses_the_total_obligation_term(tmp_path):
         # 2h term, not the 10-minute single occurrence.
         assert expected == 1200
         assert outcome.preview["poll_seconds"] == expected
-        assert "Срок действия: 2 ч." in outcome.text
+        assert "в течение 2 ч?" in outcome.text
         assert "одно ограничение — 10 мин" in outcome.text
     finally:
         _close(stack)

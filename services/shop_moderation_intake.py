@@ -46,6 +46,7 @@ from services.shop_catalog import (
     ProductKey,
     UnavailableReason,
     moderation_action_key,
+    moderation_pricing_action,
     nearest_finite_tier,
     owner_bypass_authorized,
 )
@@ -633,7 +634,7 @@ def _price_text(offer) -> str:
         price = int(offer.price_xtr or 0)
     except (TypeError, ValueError):
         price = 0
-    return "Бесплатно" if price <= 0 else f"{price} ★"
+    return "Бесплатно" if price <= 0 else f"{price} ⭐"
 
 
 def _owner_free(offer) -> bool:
@@ -679,27 +680,108 @@ EDIT_FIELDS: dict[ProductKey, tuple[tuple[str, str], ...]] = {
 }
 
 
+def _canonical_fingerprint_params(params: Mapping[str, Any], *,
+                                  indefinite: bool) -> dict[str, Any]:
+    """Canonical typed params for the stable card fingerprint.
+
+    The same proposal must hash identically across the first preview, a
+    durable refresh and the confirm boundary.  Internal aliases for the same
+    action (``ban``/``permanent_ban``) and the two spellings of "no finite
+    term" (``None``/``0``/absent) are therefore normalized.  Only the
+    semantic term is kept: raw remaining seconds are not a card condition.
+    """
+    clean = dict(params or {})
+    raw_capability = (clean.get("capability") or clean.get("action_key")
+                      or clean.get("action"))
+    if raw_capability:
+        canonical = MODERATION_CAPABILITY_ACTION.get(
+            str(raw_capability), str(raw_capability))
+        canonical = moderation_pricing_action(canonical) or canonical
+        clean["capability"] = canonical
+        clean.pop("action_key", None)
+        clean.pop("action", None)
+    if indefinite:
+        clean["indefinite"] = True
+        clean.pop("duration_seconds", None)
+    else:
+        if not clean.get("indefinite"):
+            clean.pop("indefinite", None)
+        try:
+            raw_seconds = clean.get("duration_seconds")
+            seconds = int(raw_seconds) if raw_seconds is not None else 0
+        except (TypeError, ValueError):
+            seconds = 0
+        if seconds > 0:
+            clean["duration_seconds"] = seconds
+        else:
+            clean.pop("duration_seconds", None)
+    return clean
+
+
+def _restriction_state(offer) -> str:
+    """Material target-restriction state, never a ticking raw countdown.
+
+    A live remainder decreases every second; putting the raw value into the
+    card hash made an unchanged proposal look stale.  Whether a restriction
+    exists (and whether it is unknown) is the condition that matters; the
+    actual price effect of the remaining term is already part of the
+    effective price.
+    """
+    active = getattr(offer, "active_restriction_seconds", None)
+    if active is None:
+        return "unknown"
+    try:
+        return "active" if int(active) > 0 else "none"
+    except (TypeError, ValueError):
+        return "unknown"
+
+
 def preview_fingerprint(*, product: ProductKey, proposal_text: str,
                         params: Mapping[str, Any],
                         duration_seconds: int | None,
-                        offer, policy_id: str = "") -> str:
+                        offer, policy_id: str = "",
+                        indefinite: bool | None = None) -> str:
     """Stable fingerprint of every material fact shown on the card.
 
     A confirm callback carries this value. If a later edit changes the typed
     target, capability, duration, tariff/price, or the live conflict holder,
     replaying the old card cannot confirm the new proposal unseen.
+
+    ``indefinite`` must be the canonical term flag of the proposal.  When it
+    is omitted, the offer's own flag is authoritative.  The hash deliberately
+    excludes the ticking ``active_restriction_seconds`` /
+    ``projected_restriction_seconds`` counters: time passing alone is not a
+    change of commercial conditions.  A real change of the effective price,
+    tariff/term, authorization basis, conflict holder or policy still changes
+    the hash and requires a fresh confirmation.
     """
+    offer_indefinite = bool(getattr(offer, "indefinite", False))
+    is_indefinite = offer_indefinite or (
+        bool(indefinite) if indefinite is not None else False)
+    canonical_duration = None
+    if not is_indefinite:
+        try:
+            canonical_duration = (int(duration_seconds)
+                                  if duration_seconds is not None else None)
+        except (TypeError, ValueError):
+            canonical_duration = None
+        if canonical_duration is not None and canonical_duration <= 0:
+            canonical_duration = None
     conflict = getattr(offer, "conflict", None)
+    tier = getattr(offer, "tier", None)
     options = sorted(
         str(getattr(item, "value", item))
         for item in (getattr(offer, "authorization_options", ()) or ()))
     payload = {
         "product": product.value,
         "proposal": str(proposal_text or ""),
-        "params": dict(params or {}),
-        "duration_seconds": (int(duration_seconds)
-                             if duration_seconds is not None else None),
-        "offer_duration": int(getattr(offer, "duration_seconds", 0) or 0),
+        "params": _canonical_fingerprint_params(
+            params, indefinite=is_indefinite),
+        "duration_seconds": canonical_duration,
+        "offer_duration": (0 if offer_indefinite else int(
+            getattr(offer, "duration_seconds", 0) or 0)),
+        "offer_indefinite": offer_indefinite,
+        "offer_tier_id": str(getattr(tier, "tier_id", "") or ""),
         "price_xtr": (int(offer.price_xtr)
                       if getattr(offer, "price_xtr", None) is not None
                       else None),
@@ -707,12 +789,9 @@ def preview_fingerprint(*, product: ProductKey, proposal_text: str,
         "base_price_xtr": getattr(offer, "base_price_xtr", None),
         "free_reason": str(getattr(offer, "free_reason", "") or ""),
         "price_kind": str(getattr(offer, "price_kind", "") or ""),
-        "active_restriction_seconds": getattr(
-            offer, "active_restriction_seconds", None),
+        "restriction_state": _restriction_state(offer),
         "restriction_revision": getattr(
             offer, "restriction_revision", None),
-        "projected_restriction_seconds": getattr(
-            offer, "projected_restriction_seconds", None),
         "authorization": options,
         "pricing_revision": str(
             getattr(getattr(offer, "effective", None), "revision", "") or ""),
@@ -2083,19 +2162,20 @@ class ShopModerationIntake:
         # card and no chat-size alternative.
         owner_mode = False
         if intent is not None:
-            who = moderation.target_label(intent)
-            action = moderation.capability_action_text(intent.capability)
-            lines = [
-                "Предложение на голосование",
-                f"Действие: {action}.",
-                f"Участник: {who}.",
-            ]
+            # Owner §5/§6: one human question, one actual price/vote fact.
+            # No technical "Действие/Участник/Срок действия" lines.  Prefer
+            # the unambiguous @username over an emoji-only display name.
+            who = moderation.preview_target(intent)
+            title = moderation.build_question(intent, who=who)
+            if free:
+                price_line = "Бесплатно. Решает голосование."
+            else:
+                price_line = (f"{_price_text(offer)}. При отклонении "
+                              "голосования — возврат.")
+            lines = [title, "", price_line]
             admin_note = moderation.admin_demotion_note(intent)
             if admin_note:
                 lines.append(admin_note)
-            if intent.duration_seconds:
-                lines.append(
-                    f"Срок действия: {_human(intent.duration_seconds)}.")
             if intent.schedule:
                 lines.append(
                     "Расписание: "
@@ -2120,21 +2200,7 @@ class ShopModerationIntake:
                     f"Ограничение продлится ещё на "
                     f"{_human(intent.duration_seconds)}. Общий оставшийся "
                     f"срок превысит бесплатные "
-                    f"{_human(int(offer.effective.free_upto_seconds))}. "
-                    f"Стоимость: {price_text}.")
-            else:
-                lines.append(f"Стоимость: {price_text}.")
-            lines.append(
-                "Условия: оплата не списывалась; возврат Stars не "
-                "требуется." if free else
-                "Условия: действие будет выполнено только при "
-                "положительном результате голосования; при отклонении "
-                "применяется возврат оплаты.")
-            lines.append(self._decision_line(
-                effective_quorum, quorum_source,
-                (decision.eligible_voters
-                 if decision is not None else None),
-                poll_seconds, approval_text))
+                    f"{_human(int(offer.effective.free_upto_seconds))}.")
             text = "\n".join(lines)
         else:
             lines = [
@@ -2155,15 +2221,12 @@ class ShopModerationIntake:
                  if decision is not None else None),
                 poll_seconds, approval_text))
             text = "\n".join(lines)
-        # The card already names exactly one actual price for this buyer
-        # ("Стоимость: Бесплатно" for a verified owner bypass).  Do not add a
-        # second public-price line or owner-privilege wording here.  The
-        # button must state the same fact as the price line: a zero-price
-        # offer is confirmed for free, not "paid" (the 2026-12-09 card showed
-        # "Бесплатно" and "Подтвердить и оплатить" at once).
-        confirm_label = ("Подтвердить бесплатно" if free
-                         else "Подтвердить и оплатить")
-        edit_label = "Изменить действие"
+        # The button must state the same fact as the card: a free offer starts
+        # the vote (there is no "Получить бесплатно" step in a poll), a paid
+        # one charges the exact shown amount.
+        confirm_label = ("Запустить голосование" if free
+                         else f"Оплатить {int(offer.price_xtr or 0)} ⭐")
+        edit_label = "Изменить"
         fields = [{"id": field_id, "label": label}
                   for field_id, label in EDIT_FIELDS.get(product, ())]
         duration_options = await self._duration_options(
@@ -2176,7 +2239,8 @@ class ShopModerationIntake:
         fingerprint = preview_fingerprint(
             product=product, proposal_text=proposal_text, params=params,
             duration_seconds=duration_seconds, offer=offer,
-            policy_id=str((policy_document or {}).get("policy_id") or ""))
+            policy_id=str((policy_document or {}).get("policy_id") or ""),
+            indefinite=indefinite)
         preview = {
             "action": (moderation.capability_action_text(intent.capability)
                        if intent is not None else "новая личность"),
@@ -3073,8 +3137,13 @@ class ShopModerationIntake:
         session = self._load_session(session_id, user_id=user_id,
                                      chat_id=chat_id)
         if session is None:
-            return IntakeOutcome(STATUS_NOT_OWNER, session_id=session_id,
-                                 text="Сеанс не найден.")
+            owner_mismatch = self._foreign_session(
+                session_id, user_id=user_id, chat_id=chat_id)
+            return IntakeOutcome(
+                STATUS_NOT_OWNER, session_id=session_id,
+                text=("Это предложение создал другой участник. "
+                      "Подтвердить его может только автор."
+                      if owner_mismatch else "Сеанс не найден."))
         if session.state == votes.SESSION_PURCHASED:
             return IntakeOutcome(STATUS_PURCHASED, session_id=session_id,
                                  order_id=session.order_id,
@@ -3153,12 +3222,21 @@ class ShopModerationIntake:
             duration = None
         if product is ProductKey.PERSONALITY_VOTE and duration is None:
             duration = int(spec.default_duration_seconds or 86400)
+        # An indefinite proposal is its own term; re-pricing it as the
+        # default finite tariff would change the material offer and make the
+        # stored card look stale forever (production 2026-12-12: «Забанить
+        # @ghostsofm3 бессрочно» refreshed in a loop).  The typed intent is
+        # the authority: pass the same indefinite flag the preview used.
+        indefinite = bool(stored.get("indefinite")
+                          or params.get("indefinite"))
+        if indefinite:
+            duration = None
         # Повторная проверка доступности/цены непосредственно перед оплатой.
         stored_tier_id = str(stored.get("tier_id") or "") or None
         offer, reason = await self._offer(
             product_key=product.value, user_id=int(user_id),
             chat_id=int(chat_id), duration_seconds=duration, target=params,
-            tier_id=stored_tier_id)
+            indefinite=indefinite, tier_id=stored_tier_id)
         if offer is None:
             return IntakeOutcome(
                 STATUS_UNAVAILABLE, session_id=session_id,
@@ -3259,7 +3337,8 @@ class ShopModerationIntake:
             current_fp = preview_fingerprint(
                 product=product, proposal_text=session.proposal_text,
                 params=params, duration_seconds=duration, offer=offer,
-                policy_id=str(preview_source.get("policy_id") or ""))
+                policy_id=str(preview_source.get("policy_id") or ""),
+                indefinite=indefinite)
             if (not stored_fp
                     or str(expected_fingerprint) != stored_fp
                     or str(expected_fingerprint) != current_fp):
@@ -3394,6 +3473,7 @@ class ShopModerationIntake:
                 expected_price_xtr=int(offer.price_xtr or 0),
                 expected_authorization=current_authorization,
                 expected_restriction_revision=offer.restriction_revision,
+                indefinite=indefinite,
                 vote_policy=(dict(frozen_policy)
                              if isinstance(frozen_policy, Mapping)
                              and frozen_policy else None),
@@ -3746,6 +3826,21 @@ class ShopModerationIntake:
                 or int(session.chat_id) != int(chat_id):
             return None
         return session
+
+    def _foreign_session(self, session_id: str, *, user_id: int,
+                         chat_id: int) -> bool:
+        """The session exists in this chat but belongs to another initiator.
+
+        Distinguishing this from "not found" is a UX/authorization fact: a
+        foreign button must say so, not pretend the commercial conditions
+        changed.
+        """
+        if not session_id:
+            return False
+        session = self._store.session(str(session_id))
+        if session is None or int(session.chat_id) != int(chat_id):
+            return False
+        return int(session.user_id) != int(user_id)
 
 
 def _order_status_text(order, vote=None) -> str:
