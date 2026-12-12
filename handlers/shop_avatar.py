@@ -15,6 +15,7 @@ from aiogram.types import (
     InlineKeyboardMarkup,
 )
 
+from services.shop_avatar import failure_text, order_is_free
 from services.shop_avatar_effect import (
     AvatarPreview,
     AvatarPurchaseError,
@@ -103,8 +104,13 @@ async def avatar_callback(query: types.CallbackQuery) -> None:
     except Exception:      # noqa: BLE001 — no stack trace / ids to chat
         logger.warning("[avatar] callback failed | action=%s", action,
                        exc_info=True)
-        await query.answer("Не получилось. Звёзды не списаны",
-                           show_alert=True)
+        free = False
+        try:
+            order = service.shop.orders.store.get(str(order_id))
+            free = bool(order is not None and order_is_free(order))
+        except Exception:      # noqa: BLE001 — unreadable means paid wording
+            free = False
+        await query.answer(failure_text(free), show_alert=True)
         return
     try:
         await query.answer(short)

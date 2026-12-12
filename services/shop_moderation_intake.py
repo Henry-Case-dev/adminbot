@@ -301,6 +301,28 @@ _VOTE_REASON_TEXT: dict[str, str] = {
         "Не удалось выбрать способ голосования для этой беседы."),
 }
 
+#: The same rights failures, phrased for an operation whose actual price is 0.
+#: A free owner/zero-price run has no payment or refund to promise.
+_FREE_VOTE_REASON_TEXT: dict[str, str] = {
+    "bot_rights_unavailable": (
+        "Не удалось проверить права бота в этой беседе; голосование не "
+        "опубликовано. Это временная проблема — можно повторить."),
+    "bot_cannot_poll": (
+        "У бота нет права создавать опросы в этой беседе."),
+    "bot_cannot_pin": (
+        "У бота нет права закреплять сообщения в этой беседе, а опрос "
+        "должен быть закреплён."),
+}
+
+
+def _vote_reason_text(reason: str, free: bool) -> str:
+    """Typed vote-unavailable text, without payment wording when free."""
+    if free:
+        free_text = _FREE_VOTE_REASON_TEXT.get(reason)
+        if free_text:
+            return free_text
+    return _VOTE_REASON_TEXT.get(reason, "")
+
 #: Failures that can change on a retry without the user re-describing the
 #: request (source outage, transient model/provider error).  The typed intent
 #: and parameters are kept in the durable session.
@@ -767,12 +789,30 @@ def _stale_text(free: bool, *, price: bool = False) -> str:
     return head + ("." if free else _charge_suffix(free))
 
 
+def _conflict_material(offer) -> dict | None:
+    """The material conflict facts the fingerprint hashes (no IDs/time)."""
+    conflict = getattr(offer, "conflict", None)
+    if conflict is None:
+        return None
+    state = getattr(conflict, "state", "")
+    return {
+        "state": str(getattr(state, "value", state) or ""),
+        "revision": int(getattr(conflict, "revision", 0) or 0),
+        "holder": str(getattr(conflict, "holder_order_id", "") or ""),
+        "bid": int(getattr(conflict, "current_bid_xtr", 0) or 0),
+    }
+
+
 def _material_change_note(preview: Mapping, offer) -> str:
     """Short, truthful list of the shown facts that differ now.
 
-    Only fields the stored preview actually froze are compared: term, payable
-    price and the authorization basis.  Nothing is inferred from the clicked
-    (possibly older) card that is no longer stored.
+    Compares exactly the material facts the card fingerprint freezes: term
+    (finite/indefinite + stable tier), payable amount, authorization basis,
+    restriction state/revision and conflict holder/bid.  Public base/effective
+    prices only explain a change when the payable amount itself stayed the
+    same (an owner-free public-price change is not a new payable).  Ticking
+    seconds are never compared.  Nothing is inferred from the clicked (possibly
+    older) card that is no longer stored.
     """
     if not isinstance(preview, Mapping) or offer is None:
         return ""
@@ -786,10 +826,27 @@ def _material_change_note(preview: Mapping, offer) -> str:
             not new_indefinite
             and int(old_duration or 0) != int(new_duration or 0)):
         changed.append("срок")
-    old_price = preview.get("price_xtr")
-    if old_price is not None and int(old_price or 0) != int(
-            getattr(offer, "price_xtr", None) or 0):
+    old_tier = str(preview.get("tier_id") or "")
+    tier = getattr(offer, "tier", None)
+    new_tier = str(getattr(tier, "tier_id", "") or "")
+    if old_tier and new_tier and old_tier != new_tier:
+        changed.append("тариф")
+    old_payable = preview.get("price_xtr")
+    new_payable = getattr(offer, "price_xtr", None)
+    payable_changed = (old_payable is not None
+                       and int(old_payable or 0) != int(new_payable or 0))
+    if payable_changed:
         changed.append("стоимость")
+    else:
+        old_public = (preview.get("effective_price_xtr"),
+                      preview.get("base_price_xtr"))
+        new_public = (getattr(offer, "effective_price_xtr", None),
+                      getattr(offer, "base_price_xtr", None))
+        if any(value is not None for value in old_public) and \
+                old_public != new_public:
+            # Same payable, different public basis: not a new charge, but the
+            # frozen commercial basis changed; name it without a fake amount.
+            changed.append("условия")
     old_authorization = preview.get("authorization")
     new_authorization = sorted(
         str(getattr(item, "value", item))
@@ -797,7 +854,19 @@ def _material_change_note(preview: Mapping, offer) -> str:
     if (isinstance(old_authorization, (list, tuple))
             and list(old_authorization) != new_authorization):
         changed.append("условия" if free else "условия оплаты")
-    return ", ".join(changed)
+    if "restriction_revision" in preview:
+        old_restriction = (preview.get("restriction_state"),
+                          preview.get("restriction_revision"))
+        new_restriction = (_restriction_state(offer),
+                           getattr(offer, "restriction_revision", None))
+        if old_restriction != new_restriction:
+            changed.append("ограничение")
+    if "conflict" in preview:
+        if preview.get("conflict") != _conflict_material(offer):
+            changed.append("конфликт")
+    # Preserve a stable reading order and drop duplicates ("условия" may be
+    # produced by both the public basis and the authorization comparison).
+    return ", ".join(dict.fromkeys(changed))
 
 
 def _stored_session_free(session) -> bool:
@@ -2514,12 +2583,12 @@ class ShopModerationIntake:
             duration_seconds=duration_seconds, decision=decision,
             session=self._store.session(session_id))
         if plan_reason:
-            reason_text = _VOTE_REASON_TEXT.get(plan_reason)
+            reason_text = _vote_reason_text(plan_reason, free)
             if not reason_text:
                 reason_text = _UNAVAILABLE_TEXT.get(
                     plan_reason,
-                    "Не удалось согласовать условия голосования; звёзды не "
-                    "списаны.")
+                    "Не удалось согласовать условия голосования."
+                    + ("" if free else "; звёзды не списаны."))
             if plan_reason in _VOTE_REASON_TRANSIENT:
                 # A source/model outage can clear on its own.  Keep the typed
                 # intent and every established parameter in the durable session
@@ -2684,6 +2753,10 @@ class ShopModerationIntake:
             "authorization": sorted(
                 str(getattr(item, "value", item))
                 for item in (offer.authorization_options or ())),
+            "restriction_state": _restriction_state(offer),
+            "restriction_revision": getattr(
+                offer, "restriction_revision", None),
+            "conflict": _conflict_material(offer),
             "owner_privilege": bool(owner_free),
             "conditions": text,
             "buttons": [
@@ -3810,9 +3883,8 @@ class ShopModerationIntake:
             if pin_reason:
                 return IntakeOutcome(
                     STATUS_UNAVAILABLE, session_id=session_id,
-                    text=_VOTE_REASON_TEXT.get(
-                        pin_reason,
-                        "У бота нет необходимых прав для голосования."),
+                    text=_vote_reason_text(pin_reason, free_now)
+                    or "У бота нет необходимых прав для голосования.",
                     reason=pin_reason)
         if product is ProductKey.MODERATION:
             # The target was verified at preview; verify again right before

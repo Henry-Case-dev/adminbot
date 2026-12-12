@@ -2015,9 +2015,9 @@ def build_owner_confirmation_text(intent: IntentDraft, *, price_text: str,
     else:
         lines.append("Решение подтверждает владелец группы: он может "
                      "подтвердить или отклонить действие в этом чате.")
-    if free:
-        lines.append("Оплата не списывалась.")
-    else:
+    if not free:
+        # The actual price is already on the card («Бесплатно»); a free
+        # operation has no payment/refund sentence.
         lines.append("Оплата уже авторизована; при отклонении вернётся.")
     if intent.reason:
         lines.append(f"Заявленная инициатором причина: {intent.reason}")
@@ -2043,9 +2043,9 @@ def build_personality_owner_confirmation_text(*, proposal_text: str,
     else:
         lines.append("Решение подтверждает владелец группы: он может "
                      "подтвердить или отклонить действие в этом чате.")
-    lines.append("Оплата не списывалась." if free else
-                 "Оплата уже авторизована; при отклонении она не "
-                 "возвращается по условиям товара.")
+    if not free:
+        lines.append("Оплата уже авторизована; при отклонении она не "
+                     "возвращается по условиям товара.")
     return "\n".join(lines)
 
 

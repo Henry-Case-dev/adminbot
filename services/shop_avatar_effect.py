@@ -1070,6 +1070,7 @@ class AvatarPurchaseService:
             return "Это оформление принадлежит другому участнику."
         return status_text(order.status.value, session=session,
                            financial_state=order.financial_state.value,
+                           free=_free_avatar_order(order),
                            now=self._now(now))
 
 

@@ -578,3 +578,253 @@ async def test_service_indefinite_contract_roundtrip(tmp_path):
         assert panel.is_free_order(result.order) is True
     finally:
         _close(stack)
+
+
+# ── r2 review fixes F1–F5 ────────────────────────────────────────────────
+from services.shop_panel_store import PanelSession
+from services.shop_task_plan import TaskPlanUnavailable
+from services.shop_avatar import failure_text as avatar_failure_text
+from services.shop_avatar import order_is_free as avatar_order_is_free
+from tests.test_shop_avatar_effect import (
+    PNG,
+    AvatarSource,
+    close_stack as close_avatar_stack,
+    make_stack as make_avatar_stack,
+)
+
+
+def _session(product=ProductKey.MODERATION, *, description="забань"):
+    return PanelSession(
+        token="t" * 12, chat_id=CHAT_A, user_id=OWNER_ID,
+        product_key=product, duration_seconds=None, stage="preview",
+        description=description)
+
+
+def _owner_offer(catalog, *, indefinite=True, duration=None):
+    return catalog.evaluate(
+        ProductKey.MODERATION,
+        OfferContext(
+            chat_id=CHAT_A,
+            viewer=ViewerContext(user_id=OWNER_ID, is_global_admin=True,
+                                 global_admin_acl=True),
+            target={"action_key": "temp_ban", "target_user_id": TARGET},
+            moderation_remaining_seconds=0),
+        duration_seconds=duration, indefinite=indefinite)
+
+
+def _paid_offer(catalog, *, duration=3600):
+    return catalog.evaluate(
+        ProductKey.MODERATION,
+        OfferContext(
+            chat_id=CHAT_A, viewer=ViewerContext(user_id=MEMBER_ID),
+            target={"action_key": "temp_ban", "target_user_id": TARGET},
+            moderation_remaining_seconds=0),
+        duration_seconds=duration)
+
+
+@pytest.mark.asyncio
+async def test_free_rights_errors_do_not_mention_payment(tmp_path):
+    """F1: rights/timer refusals on a zero-price run are payment-free."""
+    stack = _stack(tmp_path)
+    try:
+        async def no_rights(chat_id):
+            return {"rights_known": False}
+
+        stack.intake._bot_rights = no_rights
+        unknown = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        assert unknown.status == STATUS_UNAVAILABLE
+        assert unknown.reason == "bot_rights_unavailable"
+        _assert_no_payment_words(unknown.text)
+
+        async def cannot_pin(chat_id):
+            return {"rights_known": True, "can_send_polls": True,
+                    "can_pin_messages": False}
+
+        stack.intake._bot_rights = cannot_pin
+        no_pin = await _describe(stack, user_id=OWNER_ID,
+                                 text="забань u5005 навсегда")
+        assert no_pin.status == STATUS_UNAVAILABLE
+        assert no_pin.reason == "bot_cannot_pin"
+        _assert_no_payment_words(no_pin.text)
+
+        # Confirm re-check uses the same free wording.
+        async def ok_rights(chat_id):
+            return {"rights_known": True, "can_send_polls": True,
+                    "can_pin_messages": True}
+
+        stack.intake._bot_rights = ok_rights
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        assert preview.status == STATUS_PREVIEW
+        stack.intake._bot_rights = cannot_pin
+        refused = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert refused.status == STATUS_UNAVAILABLE
+        assert refused.reason == "bot_cannot_pin"
+        _assert_no_payment_words(refused.text)
+        assert _orders(stack, OWNER_ID) == []
+    finally:
+        _close(stack)
+
+    # A paid run keeps the existing payment reassurance.
+    paid_stack = _stack(tmp_path / "paid", owner=False)
+    try:
+        async def cannot_pin_paid(chat_id):
+            return {"rights_known": True, "can_send_polls": True,
+                    "can_pin_messages": False}
+
+        paid_stack.intake._bot_rights = cannot_pin_paid
+        paid = await _describe(paid_stack, user_id=MEMBER_ID,
+                               text="забань u5005 навсегда")
+        assert paid.status == STATUS_UNAVAILABLE
+        assert "оплат" in paid.text.lower()
+    finally:
+        _close(paid_stack)
+
+
+def test_free_task_errors_and_clarification_are_payment_free():
+    """F2: shared/task error surfaces do not promise a charge when free."""
+    task_exc = TaskPlanUnavailable("unavailable")
+    free_text = panel.checkout_error_text(task_exc, free=True)
+    paid_text = panel.checkout_error_text(task_exc, free=False)
+    _assert_no_payment_words(free_text)
+    assert "Звёзды не списаны" in paid_text
+
+    free_stale = panel.stale_material_text(True)
+    paid_stale = panel.stale_material_text(False)
+    _assert_no_payment_words(free_stale)
+    assert "счёт" in paid_stale.lower()
+
+    catalog = ShopCatalog(settings=MappingSettings(_values()))
+    free_offer = _owner_offer(catalog)
+    paid_offer = _paid_offer(catalog)
+    session = _session()
+    assert "Звёзды пока не списаны" not in panel.clarification_view(
+        session, free_offer, "Уточните срок.").text
+    assert "Звёзды пока не списаны" in panel.clarification_view(
+        session, paid_offer, "Уточните срок.").text
+
+
+@pytest.mark.asyncio
+async def test_avatar_free_status_and_failure_text(tmp_path):
+    """F3: free avatar status/fallback never mention Stars."""
+    assert avatar_failure_text(True) == "Не получилось."
+    assert "Звёзды не списаны" in avatar_failure_text(False)
+
+    stack = await make_avatar_stack(tmp_path, price=15, admin=True)
+    try:
+        preview = await stack.avatar.prepare(
+            source=AvatarSource(PNG, "image/png", "sent"),
+            user_id=OWNER_ID, chat_id=CHAT_A, duration_seconds=3600)
+        confirm = await stack.avatar.confirm(
+            preview.order_id, user_id=OWNER_ID, chat_id=CHAT_A)
+        assert confirm.kind == "free", confirm
+        order = confirm.order
+        assert avatar_order_is_free(order) is True
+        executing = stack.orders.start_execution(
+            order.order_id, expected_version=order.version,
+            idempotency_key="avatar-exec", now=VOTE_NOW)
+        stack.orders.mark_failed(
+            executing.order_id, expected_version=executing.version,
+            idempotency_key="avatar-fail", failure_reason="boom",
+            now=VOTE_NOW)
+        status = await stack.avatar.status(order.order_id, user_id=OWNER_ID)
+        assert status == "Не получилось."
+    finally:
+        await close_avatar_stack(stack)
+
+
+@pytest.mark.asyncio
+async def test_owner_free_public_price_change_is_explained(tmp_path):
+    """F4: a public price change with unchanged payable is not generic."""
+    stack = _stack(tmp_path)
+    try:
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        assert preview.status == STATUS_PREVIEW
+        # Owner-free payable stays 0; only the public effective/base price
+        # changes, which the accepted fingerprint includes.
+        stack.service.catalog = ShopCatalog(settings=MappingSettings(
+            _values(ban_tiers=[
+                {"tier_id": "t1", "duration_seconds": 3600, "price_xtr": 100},
+                {"tier_id": "t5", "indefinite": True, "price_xtr": 9000,
+                 "label": "навсегда"},
+            ])))
+        refused = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert refused.status == STATUS_UNAVAILABLE
+        assert refused.reason == "preview_changed"
+        assert "Изменилось:" in refused.text
+        assert "условия" in refused.text
+        _assert_no_payment_words(refused.text)
+        assert _orders(stack, OWNER_ID) == []
+    finally:
+        _close(stack)
+
+
+def test_material_note_covers_restriction_and_conflict():
+    """F4: restriction/conflict material changes are named, not generic."""
+    from types import SimpleNamespace
+
+    def offer(**overrides):
+        state = SimpleNamespace(value="exclusive")
+        conflict = SimpleNamespace(
+            state=state, revision=3, holder_order_id="order-a",
+            current_bid_xtr=100)
+        values = dict(
+            indefinite=True, duration_seconds=0, price_xtr=0,
+            effective_price_xtr=5000, base_price_xtr=5000,
+            authorization_options=("admin_bypass",),
+            active_restriction_seconds=5, restriction_revision=7,
+            conflict=conflict)
+        values.update(overrides)
+        return SimpleNamespace(**values)
+
+    preview = {
+        "indefinite": True, "duration_seconds": None, "tier_id": "t5",
+        "price_xtr": 0, "effective_price_xtr": 5000,
+        "base_price_xtr": 5000, "authorization": ["admin_bypass"],
+        "restriction_state": "active", "restriction_revision": 7,
+        "conflict": {"state": "exclusive", "revision": 3,
+                     "holder": "order-a", "bid": 100},
+    }
+    from services.shop_moderation_intake import _material_change_note
+
+    assert _material_change_note(preview, offer()) == ""
+    # Ticking seconds alone are not material.
+    assert _material_change_note(
+        preview, offer(active_restriction_seconds=999)) == ""
+    restricted = _material_change_note(
+        preview, offer(active_restriction_seconds=5,
+                       restriction_revision=8))
+    assert "ограничение" in restricted
+    conflict = _material_change_note(
+        preview, offer(conflict=SimpleNamespace(
+            state=SimpleNamespace(value="exclusive"), revision=4,
+            holder_order_id="order-b", current_bid_xtr=200)))
+    assert "конфликт" in conflict
+
+
+def test_legacy_owner_confirmation_free_text_is_payment_free():
+    """F5: the still-reachable legacy owner-confirmation card."""
+    intent = mi.IntentDraft(
+        capability="mute", target_user_id=TARGET, target_label="У5005",
+        duration_seconds=3600)
+    free_text = mi.build_owner_confirmation_text(
+        intent, price_text="Бесплатно", free=True, initiator_is_owner=True)
+    paid_text = mi.build_owner_confirmation_text(
+        intent, price_text="100 ⭐", free=False, initiator_is_owner=True)
+    _assert_no_payment_words(free_text)
+    assert "Оплата" in paid_text
+
+    free_personality = mi.build_personality_owner_confirmation_text(
+        proposal_text="спокойный бот", duration_seconds=3600,
+        price_text="Бесплатно", free=True, initiator_is_owner=True)
+    paid_personality = mi.build_personality_owner_confirmation_text(
+        proposal_text="спокойный бот", duration_seconds=3600,
+        price_text="150 ⭐", free=False, initiator_is_owner=True)
+    _assert_no_payment_words(free_personality)
+    assert "Оплата" in paid_personality

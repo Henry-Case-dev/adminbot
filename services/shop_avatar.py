@@ -803,6 +803,22 @@ def price_label(quote, *, admin_mode: bool = False) -> str:
     return f"{int(quote.actual_price_xtr)} ⭐"
 
 
+def failure_text(free: bool) -> str:
+    """Avatar failure alert; a free run has no charge to mention."""
+    return "Не получилось." if free else "Не получилось. Звёзды не списаны"
+
+
+def order_is_free(order) -> bool:
+    """The accepted avatar order's real payable amount is zero."""
+    quote = getattr(order, "quote", None)
+    if quote is None:
+        return False
+    try:
+        return int(getattr(quote, "actual_price_xtr", 1) or 0) == 0
+    except (TypeError, ValueError):
+        return False
+
+
 def status_text(order_status: str, *, session: AvatarSession | None = None,
                 financial_state: str | None = None, free: bool = False,
                 now: datetime | None = None) -> str:

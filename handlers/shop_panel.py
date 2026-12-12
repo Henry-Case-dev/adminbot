@@ -4368,8 +4368,8 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                 await _answer(callback, "Уже оформляю заказ.")
                 return
             session.stage = "preview"
-            message = ("Условия предложения изменились. Старый счёт не "
-                       "используется — начните оформление заново.")
+            message = panel.stale_material_text(
+                panel.is_free_offer(offer))
             retry_view, _, _ = await panel.preview_for_session(
                 service, session,
                 task_plan=panel.session_task_plan(session))

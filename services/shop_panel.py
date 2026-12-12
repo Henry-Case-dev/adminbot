@@ -2182,7 +2182,8 @@ def preview_view(session: PanelSession, offer: Offer, *,
 
 
 def clarification_view(session: PanelSession, offer: Offer | None,
-                       question: str | None) -> PanelView:
+                       question: str | None,
+                       free: bool | None = None) -> PanelView:
     """Ask exactly the parameter the planner named, keeping the proposal.
 
     The same card shows the product, the user's own text, the real price/term
@@ -2191,13 +2192,18 @@ def clarification_view(session: PanelSession, offer: Offer | None,
     """
     prompt = (question or "").strip() or (
         "Уточните, пожалуйста, недостающую деталь поручения.")
+    if free is None and offer is not None:
+        free = is_free_offer(offer)
+    # Payment reassurance only when the operation is actually paid; an
+    # unknown price is not turned into a Stars promise.
+    charge_note = "" if free is not False else " Звёзды пока не списаны."
     if offer is not None:
         view = preview_view(session, offer,
                             viewer_user_id=session.user_id,
                             notice=prompt, allow_confirm=False,
                             task_plan=session_task_plan(session))
         text = (f"{view.text}\n\nОтветьте обычным сообщением — я пересоберу "
-                "поручение и покажу подтверждение. Звёзды пока не списаны.")
+                f"поручение и покажу подтверждение.{charge_note}")
         return PanelView(text, view.rows)
     emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
                                         ("🛒", "Товар", "", ""))
@@ -2210,7 +2216,7 @@ def clarification_view(session: PanelSession, offer: Offer | None,
         f"❓ {escape(prompt)}",
         "",
         "Ответьте обычным сообщением — я пересоберу поручение и покажу "
-        "подтверждение. Звёзды пока не списаны.",
+        f"подтверждение.{charge_note}",
     ]
     return PanelView("\n".join(lines), ((
         PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
@@ -3168,8 +3174,8 @@ def _checkout_error_text_impl(exc: Exception) -> str:
     if isinstance(exc, PaymentConfigError):
         return "Платёжная система не настроена. Звёзды не списаны."
     if isinstance(exc, TaskPlanUnavailable):
-        return ("Не удалось собрать поручение по описанию. Звёзды не "
-                "списаны; измените формулировку и попробуйте снова.")
+        return ("Не удалось собрать поручение по описанию; измените "
+                "формулировку и попробуйте снова. Звёзды не списаны.")
     if isinstance(exc, AdminRequired):
         return "Бесплатный запуск администратора недоступен."
     if isinstance(exc, NoInvoiceRequired):
@@ -3187,6 +3193,17 @@ def _checkout_error_text_impl(exc: Exception) -> str:
     return "Не получилось. Звёзды не списаны."
 
 
+def stale_material_text(free: bool) -> str:
+    """The frozen quote belongs to other material; ask for a fresh checkout.
+
+    A free operation has no invoice to warn about, only the changed terms.
+    """
+    if free:
+        return ("Условия предложения изменились. Начните оформление заново.")
+    return ("Условия предложения изменились. Старый счёт не используется — "
+            "начните оформление заново.")
+
+
 def checkout_error_text(exc: Exception, *, free: bool = False) -> str:
     """User-facing refusal; a free operation never mentions a charge.
 
@@ -3195,7 +3212,9 @@ def checkout_error_text(exc: Exception, *, free: bool = False) -> str:
     """
     text = _checkout_error_text_impl(exc)
     if free:
-        return text.replace(" Звёзды не списаны.", "")
+        text = text.replace(" Звёзды не списаны.", "")
+        text = text.replace(" Звёзды не списаны;", ";")
+        text = text.replace("Звёзды не списаны; ", "")
     return text
 
 
@@ -3441,6 +3460,7 @@ __all__ = [
     "is_cancelled_session",
     "is_free_offer",
     "is_free_order",
+    "stale_material_text",
     "live_state",
     "needs_description",
     "needs_image",
