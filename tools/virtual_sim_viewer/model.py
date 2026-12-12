@@ -452,6 +452,8 @@ def extract_telemetry(metadata: Mapping[str, Any],
 CATEGORY_BY_TYPE = {
     "user_message": "incoming",
     "message_sent": "message",
+    "message_edited": "message",
+    "callback_pressed": "action",
     "poll_created": "poll",
     "poll_closed_by_timer": "poll",
     "poll_stopped": "poll",
@@ -476,6 +478,7 @@ CATEGORY_BY_TYPE = {
 TRANSCRIPT_CATEGORIES = (
     "incoming",
     "message",
+    "action",
     "poll",
     "ballot",
     "effect",
@@ -925,6 +928,32 @@ def _poll_view(poll: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _keyboard(value: Any) -> list[list[dict[str, str]]]:
+    """Normalize the recorded Telegram inline keyboard (labels + action)."""
+    if not isinstance(value, (list, tuple)):
+        return []
+    rows: list[list[dict[str, str]]] = []
+    for row in value:
+        if not isinstance(row, (list, tuple)):
+            continue
+        cells: list[dict[str, str]] = []
+        for cell in row:
+            if not isinstance(cell, Mapping):
+                continue
+            text = str(cell.get("text") or "").strip()
+            if not text:
+                continue
+            entry: dict[str, str] = {"text": text}
+            if cell.get("data"):
+                entry["data"] = str(cell.get("data"))
+            if cell.get("url"):
+                entry["url"] = str(cell.get("url"))
+            cells.append(entry)
+        if cells:
+            rows.append(cells)
+    return rows
+
+
 def _event_item(event: Mapping[str, Any],
                 people: Mapping[int, Mapping[str, Any]]) -> dict[str, Any]:
     kind = str(event.get("type") or "")
@@ -964,6 +993,31 @@ def _event_item(event: Mapping[str, Any],
             "message_id": data.get("message_id"),
             "reply_to": reply,
             "deleted": False,
+            "keyboard": _keyboard(data.get("reply_markup")),
+            "edited": False,
+        })
+    elif kind == "message_edited":
+        raw_text = str(data.get("text") or "")
+        clean_text, ids_redacted = redact_user_ids(raw_text, people)
+        item.update({
+            "author": "Бот",
+            "author_role": "bot",
+            "text": clean_text,
+            "text_raw": raw_text if ids_redacted else "",
+            "ids_redacted": ids_redacted,
+            "message_id": data.get("message_id"),
+            "keyboard": _keyboard(data.get("reply_markup")),
+            "edited": True,
+        })
+    elif kind == "callback_pressed":
+        raw_data = str(data.get("callback_data") or "")
+        item.update({
+            "author": str(data.get("name") or "Участник"),
+            "user_id": data.get("user_id"),
+            "button_text": str(data.get("button_text") or ""),
+            "callback_data": raw_data,
+            "message_id": data.get("message_id"),
+            "result": str(data.get("result") or ""),
         })
     elif kind == "poll_created":
         raw_question = str(data.get("question") or "")

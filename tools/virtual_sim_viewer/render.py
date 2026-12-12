@@ -43,6 +43,35 @@ def _chat_text(value: Any) -> str:
     return _esc(raw).replace("\n", "<br>")
 
 
+def _keyboard_html(keyboard: Any) -> str:
+    """Read-only Telegram inline keyboard, rendered from the sent markup."""
+    if not isinstance(keyboard, (list, tuple)) or not keyboard:
+        return ""
+    rows = []
+    for row in keyboard:
+        if not isinstance(row, (list, tuple)) or not row:
+            continue
+        cells = []
+        for cell in row:
+            if not isinstance(cell, Mapping):
+                continue
+            label = str(cell.get("text") or "")
+            if not label:
+                continue
+            if cell.get("url"):
+                label = f"{label} ↗"
+            title = str(cell.get("data") or cell.get("url") or "")
+            cells.append(
+                f'<span class="kbd-btn" title="{_attr(title)}" '
+                f'data-callback="{_attr(cell.get("data") or "")}">'
+                f'{_esc(label)}</span>')
+        if cells:
+            rows.append(f'<div class="kbd-row">{"".join(cells)}</div>')
+    if not rows:
+        return ""
+    return f'<div class="kbd" role="group">{"".join(rows)}</div>'
+
+
 CHECK_VALUE_LABELS = {
     "restricted": "ограничен",
     "member": "в чате",
@@ -199,7 +228,38 @@ def render_item(item: Mapping[str, Any],
             f'<div class="msg-head"><span class="who">🤖 Бот</span>{head}'
             f'{deleted}</div>{reply}'
             f'<div class="msg-body">{_chat_text(item.get("text"))}</div>'
+            f'{_keyboard_html(item.get("keyboard"))}'
             f'{raw_details}</div>')
+
+    if kind == "message_edited":
+        message_id = item.get("message_id")
+        raw_details = ""
+        if item.get("ids_redacted") and item.get("text_raw"):
+            raw_details = (
+                '<details class="tech msg-raw"><summary>Исходный текст '
+                'сообщения</summary>'
+                f'<code>{_esc(item.get("text_raw"))}</code></details>')
+        return (
+            f'<div class="item msg bot edited" {base} '
+            f'id="msg-{_safe_id(message_id)}-e{seq}" '
+            f'data-message-id="{_attr(message_id)}">'
+            f'<div class="msg-head"><span class="who">🤖 Бот</span>{head}'
+            f'<span class="tag">изменено</span></div>'
+            f'<div class="msg-body">{_chat_text(item.get("text"))}</div>'
+            f'{_keyboard_html(item.get("keyboard"))}'
+            f'{raw_details}</div>')
+
+    if kind == "callback_pressed":
+        who = _esc(item.get("author") or "Участник")
+        button = _esc(item.get("button_text") or "кнопка")
+        result = str(item.get("result") or "")
+        suffix = f" · {_esc(result)}" if result else ""
+        raw = _esc(item.get("callback_data") or "")
+        return (
+            f'<div class="item system action" {base}>'
+            f'<span class="sys-text">👆 {who} нажал «{button}»{suffix}</span>'
+            f'<details class="tech"><summary>callback data</summary>'
+            f'<code>{raw}</code></details></div>')
 
     if kind == "poll_created":
         pid = item.get("poll_id")
@@ -512,6 +572,13 @@ h2{font-size:15px;margin:0 0 10px;color:var(--muted);
 .msg-body{background:#f6f8fc;border:1px solid var(--line);border-radius:12px;
   padding:9px 12px;white-space:normal}
 .item.msg.incoming .msg-body{background:#fff7ec;border-color:#f5dcc0}
+.item.msg.edited .msg-body{box-shadow:inset 2px 0 0 #d7dee9}
+.kbd{display:flex;flex-direction:column;gap:6px;margin-top:6px;max-width:420px}
+.kbd-row{display:flex;gap:6px}
+.kbd-btn{flex:1 1 0;min-width:0;text-align:center;background:#fff;
+  border:1px solid #cbd5e1;border-radius:8px;color:#1d4ed8;
+  font-size:13px;line-height:1.25;padding:7px 9px;overflow-wrap:anywhere}
+.item.system.action .sys-text{color:#2b3a55}
 .msg-raw{margin-top:4px}
 .reply{display:inline-block;font-size:12px;color:var(--accent);
   margin:0 0 4px 4px}

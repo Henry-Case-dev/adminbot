@@ -1,0 +1,135 @@
+"""Build the compact evidence manifest from the actual run directories.
+
+Usage: ``python evidence/shop-visual-now/tools/manifest.py <candidate> <tree>``
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path("/scratch/evidence/virtual-telegram-sim")
+OUT = Path(__file__).resolve().parents[1] / "manifest.json"
+
+#: scenario -> (before run id, after run id, rendered html stem)
+RUNS = {
+    "home_cards_prompts": (
+        "{{BEFORE_HOME}}",
+        "{{AFTER_HOME}}",
+        "home-cards-prompts",
+    ),
+    "personality_checkout": (
+        "{{BEFORE_PERSONALITY}}",
+        "{{AFTER_PERSONALITY}}",
+        "personality-checkout",
+    ),
+    "personality_vote_preview": (
+        "{{BEFORE_VOTE}}",
+        "{{AFTER_VOTE}}",
+        "personality-vote-preview",
+    ),
+    "lists_terminal": (
+        "{{BEFORE_LISTS}}",
+        "{{AFTER_LISTS}}",
+        "lists-terminal",
+    ),
+    "owner_free_moderation_preview": (
+        None,
+        "{{AFTER_OWNER}}",
+        "owner-free-moderation-preview",
+    ),
+}
+
+
+def _run_summary(run_id: str | None) -> dict | None:
+    if not run_id:
+        return None
+    directory = ROOT / run_id
+    summary_path = directory / "summary.json"
+    meta_path = directory / "run.json"
+    events_path = directory / "events.jsonl"
+    if not directory.is_dir():
+        return {"run_id": run_id, "missing": True}
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    summary = (json.loads(summary_path.read_text(encoding="utf-8"))
+               if summary_path.exists() else {})
+    types: dict[str, int] = {}
+    checks: list[dict] = []
+    if events_path.exists():
+        for line in events_path.read_text(encoding="utf-8").splitlines():
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            kind = str(event.get("type") or "")
+            types[kind] = types.get(kind, 0) + 1
+            if kind == "check":
+                checks.append(event.get("data") or {})
+    return {
+        "run_id": run_id,
+        "directory": str(directory),
+        "scenario": meta.get("scenario"),
+        "seed": meta.get("seed"),
+        "version": meta.get("version"),
+        "verdict": summary.get("verdict"),
+        "checks": len(checks),
+        "failed_checks": [c for c in checks if not c.get("ok")],
+        "event_types": dict(sorted(types.items())),
+    }
+
+
+def main() -> int:
+    candidate = sys.argv[1] if len(sys.argv) > 1 else ""
+    tree = sys.argv[2] if len(sys.argv) > 2 else ""
+    scenarios = {}
+    for name, (before, after, stem) in RUNS.items():
+        scenarios[name] = {
+            "before": _run_summary(before),
+            "after": _run_summary(after),
+            "render_html": f"render/after/{stem}.html",
+            "shots": f"shots/after/{stem}",
+        }
+    payload = {
+        "task": "SHOP-NATIVE-PANEL-01",
+        "lane": "visual-revision-telegram",
+        "base_commit": "012e9d9a7d3d590ded8e5444007676f3534d83b2",
+        "base_parent": "05658eb1bd3893fe354ae8c45d9f7213f6a9d743",
+        "candidate_commit": candidate,
+        "candidate_tree": tree,
+        "changed_product_file": "services/shop_panel.py",
+        "observation_extension": [
+            "tests/support/virtual_telegram_sim.py (record edits + keyboards)",
+            "tools/virtual_sim_viewer/model.py (render model)",
+            "tools/virtual_sim_viewer/render.py (read-only keyboard CSS)",
+        ],
+        "probe": "tests/test_shop_visual_now.py",
+        "run_root": str(ROOT),
+        "scenarios": scenarios,
+        "known_rendering_limits": [
+            "Headless Chromium in this container has no emoji font; emoji and "
+            "⭐ appear as tofu boxes (□). The produced strings contain the "
+            "real emoji; a Telegram client renders them.",
+            "The deterministic probe has no product LLM/intake; the vote "
+            "preview is rendered by the real catalog + preview_view after a "
+            "real tariff callback. Natural-language intake is covered by the "
+            "existing semantic stand/tests, not this visual probe.",
+            "The shared viewer process is frozen in memory; the static HTML "
+            "uses the same viewer renderer with the additive keyboard model "
+            "and is used for rendered screenshots.",
+        ],
+        "retained": [
+            "evidence/shop-visual-now/render/before/*.html",
+            "evidence/shop-visual-now/render/after/*.html",
+            "evidence/shop-visual-now/shots/before/**/*.png",
+            "evidence/shop-visual-now/shots/after/**/*.png",
+            "shared run dirs under /scratch/evidence/virtual-telegram-sim",
+        ],
+    }
+    OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+                   encoding="utf-8")
+    print(OUT)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

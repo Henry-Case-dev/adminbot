@@ -71,6 +71,32 @@ _RESTRICTED_SEND_FIELDS = (
 )
 
 
+def _markup_rows(markup: Any) -> list[list[dict[str, str]]]:
+    """Serializable inline keyboard exactly as sent to Telegram.
+
+    Only the visible label, callback data and URL are kept.  A replay can draw
+    the same button grid; it never invokes a callback.
+    """
+    rows = getattr(markup, "inline_keyboard", None) if markup is not None \
+        else None
+    if not rows:
+        return []
+    out: list[list[dict[str, str]]] = []
+    for row in rows:
+        cells: list[dict[str, str]] = []
+        for button in row:
+            cell = {"text": str(getattr(button, "text", "") or "")}
+            data = getattr(button, "callback_data", None)
+            url = getattr(button, "url", None)
+            if data is not None:
+                cell["data"] = str(data)
+            if url is not None:
+                cell["url"] = str(url)
+            cells.append(cell)
+        out.append(cells)
+    return out
+
+
 class UnsupportedTelegramMethod(RuntimeError):
     """Strict mode: the scenario reached Telegram work that is not modelled."""
 
@@ -430,8 +456,37 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
         self._emit("message_sent", chat_id=int(method.chat_id),
                    message_id=message.message_id,
                    text=str(getattr(method, "text", "") or ""),
-                   reply_to_message_id=(int(reply_to) if reply_to else None))
+                   reply_to_message_id=(int(reply_to) if reply_to else None),
+                   reply_markup=_markup_rows(
+                       getattr(method, "reply_markup", None)))
         return message
+
+    async def _virtual_EditMessageText(self, bot, method):
+        """Record an in-place panel edit with the keyboard it actually shows.
+
+        The base fake only keeps ``edited_messages`` in memory, which made the
+        shop menu/submenu navigation invisible to the read-only viewer.  This
+        emits the same real text/markup the handler sent, so a replay shows the
+        rendered Telegram card and its buttons without executing anything.
+        """
+        result = await super().make_request(bot, method)
+        chat_id = getattr(method, "chat_id", None)
+        message_id = getattr(method, "message_id", None)
+        text = str(getattr(method, "text", "") or "")
+        markup = _markup_rows(getattr(method, "reply_markup", None))
+        if message_id is not None:
+            for item in reversed(self.messages):
+                if int(item.get("message_id") or 0) == int(message_id):
+                    item["text"] = text
+                    item["reply_markup"] = getattr(
+                        method, "reply_markup", None)
+                    break
+        self._emit("message_edited",
+                   chat_id=int(chat_id) if chat_id is not None else None,
+                   message_id=int(message_id) if message_id is not None
+                   else None,
+                   text=text, reply_markup=markup)
+        return result
 
     async def _virtual_DeleteMessage(self, bot, method):
         chat_id = int(method.chat_id)

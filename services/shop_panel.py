@@ -104,7 +104,7 @@ PRODUCT_UI: dict[ProductKey, tuple[str, str, str, str]] = {
     ProductKey.TASK: (
         "📋",
         "Поручение",
-        "Могу выполнить разовое, продолжительное или отложенное действие.",
+        "Могу выполнить разовое, продолжительное или отложенное поручение.",
         "Опишите поручение обычным сообщением: что сделать, когда и до "
         "какого момента.",
     ),
@@ -125,8 +125,7 @@ PRODUCT_UI: dict[ProductKey, tuple[str, str, str, str]] = {
     ProductKey.AVATAR: (
         "👤",
         "Аватар",
-        "Изменю фотографию профиля на выбранное время. ⚠️ Затронет все "
-        "чаты, не только эту беседу.",
+        "Изменю фотографию профиля на выбранное время.",
         "После выбора срока пришлите изображение или ответьте на сообщение "
         "с картинкой.",
     ),
@@ -1456,7 +1455,7 @@ def home_view(views: Sequence[ShopProductOffer], *,
     state = live or PanelLive()
     lines = [
         shop_title(bot_name),
-        "Покупки и поручения — прямо в этой беседе.",
+        "Покупки и поручения в этой беседе.",
         "",
     ]
     if state.active:
@@ -1612,21 +1611,34 @@ def product_view(view: ShopProductOffer, *,
             lines += ["", *state_lines, ""]
 
     if view.offers:
-        tariff_heading = (
-            "Выбери срок:" if len(view.offers) > 1
-            and spec.key in (ProductKey.PERSONALITY, ProductKey.AVATAR)
-            else "Тарифы:")
-        lines.append(f"<b>{tariff_heading}</b>")
-        for offer in view.offers:
-            lines.append(
-                f"• {escape(_offer_line(offer, hide_target=hide_target))}")
         owner_free = any(owner_bypass(offer) for offer in view.offers)
-        if owner_free:
+        # A single generation pack needs no one-item tariff list: «Пакет» and
+        # the CTA already state the size and the price.
+        show_tariffs = not (
+            spec.key is ProductKey.IMAGE_GENERATION and len(view.offers) == 1)
+        if show_tariffs:
+            tariff_heading = (
+                "Выбери срок:" if len(view.offers) > 1
+                and spec.key in (ProductKey.PERSONALITY, ProductKey.AVATAR)
+                else "Тарифы:")
+            lines.append(f"<b>{tariff_heading}</b>")
+            for offer in view.offers:
+                lines.append(
+                    f"• {escape(_offer_line(offer, hide_target=hide_target))}")
+        if spec.key is ProductKey.IMAGE_GENERATION and len(view.offers) == 1:
+            # One pack: state the price once instead of repeating the pack
+            # size in a one-item tariff list.  «Пакет» above carries the size.
+            price = ("Бесплатно" if owner_free
+                     else display_price(view.offers[0]))
+            lines.append(f"Цена: {escape(price)}")
+        elif owner_free:
             lines.append("Цена: Бесплатно")
         elif len(view.offers) > 1:
-            lines.append(f"Цена: {escape(_range_label(view.offers))}")
-        else:
-            lines.append(f"Цена: {escape(display_price(view.offers[0]))}")
+            summary = _range_label(view.offers)
+            # Exact per-tariff prices are already on their own lines; only a
+            # real "from" range adds a fact the list does not already show.
+            if summary.startswith("от "):
+                lines.append(f"Цена: {escape(summary)}")
     else:
         lines.append("Тарифы: временно недоступны.")
 
@@ -1637,15 +1649,19 @@ def product_view(view: ShopProductOffer, *,
         lines += conflict_lines
 
 
-    if requirement:
+    if requirement and spec.key is ProductKey.IMAGE_GENERATION:
+        # The pack needs no user input; a "Что нужно" label would read as a
+        # contradiction.
+        lines += ["", escape(requirement)]
+    elif requirement:
         lines += ["", f"<b>Что нужно:</b> {escape(requirement)}"]
     if spec.requires_vote:
         lines += [
             "",
-            "<b>Решение:</b> после таймера. «За» больше «Против» — "
-            "предложение одобрено; при равенстве или отсутствии голосов — "
+            "<b>Решение:</b> голосование идёт по таймеру. «За» больше "
+            "«Против» — одобрено; при равенстве или отсутствии голосов — "
             "отклонено. Одного голоса «За» при отсутствии «Против» "
-            "достаточно. Решение принимается только голосованием.",
+            "достаточно.",
         ]
     if spec.scope is ProductScope.GLOBAL:
         lines += [
@@ -1895,7 +1911,7 @@ def preview_view(session: PanelSession, offer: Offer, *,
     elif key is ProductKey.PERSONALITY:
         lines += [
             "",
-            "После подтверждения личность изменится на выбранное время.",
+            "После подтверждения личность изменится.",
         ]
         if free:
             lines.append("Бесплатно: звёзды не списываются.")
@@ -1931,8 +1947,8 @@ def preview_view(session: PanelSession, offer: Offer, *,
     elif free:
         lines += [
             "",
-            "Бесплатно: звёзды не списываются. Остановить действие можно в "
-            "«Активных действиях».",
+            "Бесплатно: звёзды не списываются. Остановить можно в «Мои "
+            "активные услуги».",
         ]
     else:
         lines += [
@@ -2577,7 +2593,7 @@ def cancellable(order: Order) -> bool:
 def purchases_text(orders: Sequence[Order], *, limit: int = 8) -> str:
     lines = ["🧾 <b>Мои покупки</b>"]
     if not orders:
-        lines.append("Покупок пока нет. Все оформленные заказы появятся здесь.")
+        lines.append("Покупок пока нет.")
         return "\n".join(lines)
     ordered = sorted(orders, key=lambda item: item.created_at, reverse=True)
     for order in ordered[:limit]:
