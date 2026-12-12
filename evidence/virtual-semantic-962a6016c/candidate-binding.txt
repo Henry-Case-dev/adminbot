@@ -1,0 +1,14 @@
+candidate_commit: 962a6016c
+candidate_tree: e068512996132eff0b7f5f08933147655647bdde
+base_commit: a1a465bfb
+product_commit: c8465e442149cbce4c296f84bbc2d05045f873b5
+model: deepseek/deepseek-v4.1-flash-1017-uncensored
+provider: nano-gpt.com
+created_at_utc: 2026-12-12T02:03:25Z
+
+sha256:
+1bc024e2d3b2d9999abacb8ec6ffa402a09e27ce3772865adcbb1c83fe4f39f4  scripts/run_virtual_semantic_stand.py
+ddcbb84c2c4d52c0297b214ef918836c25b597a655d664d831ba901cd610becb  tests/support/virtual_semantic_scenario.py
+a860675056d41d6cefe6505d885fb409fa2c887315caeee565f7dde721f38628  tests/test_virtual_semantic_stand.py
+04e3ed7cfcaf83cc7f336c8ab2db583f2bfc5c058c44058a319347d982222d15  evidence/virtual-semantic-962a6016c/free/vtsim-20261212T020019Z-virtual-semantic-stand-41ded7/run.json
+e365dad6d58602c686d4c12e631e9240f1a94422687d56f92d25bbdeb38ae0db  evidence/virtual-semantic-962a6016c/paid/vtsim-20261212T020043Z-virtual-semantic-stand-84ed86/run.json

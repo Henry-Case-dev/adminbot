@@ -1,0 +1,596 @@
+{
+  "cases": [
+    {
+      "case_id": "mute",
+      "ok": true,
+      "record": {
+        "actor": 7001,
+        "case_id": "mute",
+        "confirm": {
+          "free_authorized": true,
+          "invoice_sent": false,
+          "order_id": "c985b4fd1b5926f193fd2a4a9c59c7ba",
+          "reason": "",
+          "status": "purchased",
+          "text": "Бесплатный запуск подтверждён. Публикую голосование."
+        },
+        "describe": {
+          "missing": [],
+          "question": "",
+          "reason": "",
+          "status": "preview",
+          "text": "Предложение на голосование\nДействие: ограничить отправку сообщений.\nУчастник: U11.\nСрок действия: 1 ч.\nСтоимость: Бесплатно.\nУсловия: оплата не списывалась; возврат Stars не требуется.\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин."
+        },
+        "expected": {
+          "capability": "mute",
+          "duration_seconds": 3600,
+          "final_status": "restricted",
+          "price_xtr": 0,
+          "target_user_id": 11
+        },
+        "ledger": {
+          "balance_xtr": 0,
+          "entries": 0,
+          "order_sum_xtr": 0
+        },
+        "ok": true,
+        "order": {
+          "financial_state": "zero_price",
+          "status": "delivered"
+        },
+        "order_id": "c985b4fd1b5926f193fd2a4a9c59c7ba",
+        "preview": {
+          "buttons": [
+            {
+              "id": "confirm",
+              "label": "Подтвердить бесплатно"
+            },
+            {
+              "id": "edit",
+              "label": "Изменить действие"
+            },
+            {
+              "id": "cancel",
+              "label": "Отмена"
+            }
+          ],
+          "capability": "mute",
+          "duration_seconds": 3600,
+          "fingerprint": "17a9da0dff09",
+          "free": true,
+          "price_xtr": 0,
+          "target_label": "U11",
+          "target_user_id": 11,
+          "text": "Предложение на голосование\nДействие: ограничить отправку сообщений.\nУчастник: U11.\nСрок действия: 1 ч.\nСтоимость: Бесплатно.\nУсловия: оплата не списывалась; возврат Stars не требуется.\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин."
+        },
+        "target_state": {
+          "is_member": true,
+          "permissions": {
+            "can_add_web_page_previews": false,
+            "can_send_audios": false,
+            "can_send_documents": false,
+            "can_send_messages": false,
+            "can_send_other_messages": false,
+            "can_send_photos": false,
+            "can_send_polls": false,
+            "can_send_video_notes": false,
+            "can_send_videos": false,
+            "can_send_voice_notes": false
+          },
+          "status": "restricted",
+          "until_date": 1797045020
+        },
+        "text": "замуть U11 на час",
+        "vote": {
+          "poll_id": "poll-1",
+          "vote_id": "8b428d74a69c45d0961502f844b41f11"
+        },
+        "vote_result": {
+          "approved": true,
+          "effect_capability": "mute",
+          "effect_reason": "",
+          "effect_state": "applied",
+          "no": 0,
+          "state": "executed",
+          "yes": 3
+        }
+      },
+      "text": "замуть U11 на час"
+    },
+    {
+      "case_id": "media_restrict",
+      "ok": true,
+      "record": {
+        "actor": 7001,
+        "case_id": "media_restrict",
+        "confirm": {
+          "free_authorized": true,
+          "invoice_sent": false,
+          "order_id": "31e77474a13335066359403171519502",
+          "reason": "",
+          "status": "purchased",
+          "text": "Бесплатный запуск подтверждён. Публикую голосование."
+        },
+        "describe": {
+          "missing": [],
+          "question": "",
+          "reason": "",
+          "status": "preview",
+          "text": "Предложение на голосование\nДействие: запретить отправку медиа.\nУчастник: U12.\nСрок действия: 7 сут.\nСтоимость: Бесплатно.\nУсловия: оплата не списывалась; возврат Stars не требуется.\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 1 ч."
+        },
+        "expected": {
+          "capability": "media_restrict",
+          "duration_seconds": 604800,
+          "final_status": "restricted",
+          "price_xtr": 0,
+          "target_user_id": 12
+        },
+        "ledger": {
+          "balance_xtr": 0,
+          "entries": 0,
+          "order_sum_xtr": 0
+        },
+        "ok": true,
+        "order": {
+          "financial_state": "zero_price",
+          "status": "delivered"
+        },
+        "order_id": "31e77474a13335066359403171519502",
+        "preview": {
+          "buttons": [
+            {
+              "id": "confirm",
+              "label": "Подтвердить бесплатно"
+            },
+            {
+              "id": "edit",
+              "label": "Изменить действие"
+            },
+            {
+              "id": "cancel",
+              "label": "Отмена"
+            }
+          ],
+          "capability": "media_restrict",
+          "duration_seconds": 604800,
+          "fingerprint": "4bb705964bea",
+          "free": true,
+          "price_xtr": 0,
+          "target_label": "U12",
+          "target_user_id": 12,
+          "text": "Предложение на голосование\nДействие: запретить отправку медиа.\nУчастник: U12.\nСрок действия: 7 сут.\nСтоимость: Бесплатно.\nУсловия: оплата не списывалась; возврат Stars не требуется.\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 1 ч."
+        },
+        "target_state": {
+          "is_member": true,
+          "permissions": {
+            "can_add_web_page_previews": true,
+            "can_send_audios": false,
+            "can_send_documents": false,
+            "can_send_messages": true,
+            "can_send_other_messages": false,
+            "can_send_photos": false,
+            "can_send_polls": true,
+            "can_send_video_notes": false,
+            "can_send_videos": false,
+            "can_send_voice_notes": false
+          },
+          "status": "restricted",
+          "until_date": 1797649821
+        },
+        "text": "запрети U12 отправлять медиа на неделю",
+        "vote": {
+          "poll_id": "poll-2",
+          "vote_id": "f6b4d57aaae74e66801495611e4e8655"
+        },
+        "vote_result": {
+          "approved": true,
+          "effect_capability": "media_restrict",
+          "effect_reason": "",
+          "effect_state": "applied",
+          "no": 0,
+          "state": "executed",
+          "yes": 3
+        }
+      },
+      "text": "запрети U12 отправлять медиа на неделю"
+    },
+    {
+      "case_id": "media_allow",
+      "ok": true,
+      "record": {
+        "actor": 7001,
+        "case_id": "media_allow",
+        "confirm": {
+          "free_authorized": true,
+          "invoice_sent": false,
+          "order_id": "707ed93692f4194cf0a122a1040deb86",
+          "reason": "",
+          "status": "purchased",
+          "text": "Бесплатный запуск подтверждён. Публикую голосование."
+        },
+        "describe": {
+          "missing": [],
+          "question": "",
+          "reason": "",
+          "status": "preview",
+          "text": "Предложение на голосование\nДействие: снять запрет медиа.\nУчастник: U12.\nСтоимость: Бесплатно.\nУсловия: оплата не списывалась; возврат Stars не требуется.\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин."
+        },
+        "expected": {
+          "capability": "media_allow",
+          "duration_seconds": null,
+          "final_status": "member",
+          "price_xtr": 0,
+          "target_user_id": 12
+        },
+        "ledger": {
+          "balance_xtr": 0,
+          "entries": 0,
+          "order_sum_xtr": 0
+        },
+        "ok": true,
+        "order": {
+          "financial_state": "zero_price",
+          "status": "delivered"
+        },
+        "order_id": "707ed93692f4194cf0a122a1040deb86",
+        "preview": {
+          "buttons": [
+            {
+              "id": "confirm",
+              "label": "Подтвердить бесплатно"
+            },
+            {
+              "id": "edit",
+              "label": "Изменить действие"
+            },
+            {
+              "id": "cancel",
+              "label": "Отмена"
+            }
+          ],
+          "capability": "media_allow",
+          "duration_seconds": null,
+          "fingerprint": "de8f52e0b798",
+          "free": true,
+          "price_xtr": 0,
+          "target_label": "U12",
+          "target_user_id": 12,
+          "text": "Предложение на голосование\nДействие: снять запрет медиа.\nУчастник: U12.\nСтоимость: Бесплатно.\nУсловия: оплата не списывалась; возврат Stars не требуется.\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин."
+        },
+        "target_state": {
+          "is_member": true,
+          "permissions": {
+            "can_add_web_page_previews": true,
+            "can_send_audios": true,
+            "can_send_documents": true,
+            "can_send_messages": true,
+            "can_send_other_messages": true,
+            "can_send_photos": true,
+            "can_send_polls": true,
+            "can_send_video_notes": true,
+            "can_send_videos": true,
+            "can_send_voice_notes": true
+          },
+          "status": "member",
+          "until_date": 0
+        },
+        "text": "сними запрет медиа с U12",
+        "vote": {
+          "poll_id": "poll-3",
+          "vote_id": "b1237a0df6d44d3a8b1a252b072b980d"
+        },
+        "vote_result": {
+          "approved": true,
+          "effect_capability": "media_allow",
+          "effect_reason": "",
+          "effect_state": "applied",
+          "no": 0,
+          "state": "executed",
+          "yes": 3
+        }
+      },
+      "text": "сними запрет медиа с U12"
+    }
+  ],
+  "checks": [
+    {
+      "actual": "mute",
+      "expected": "mute",
+      "name": "mute:capability",
+      "ok": true
+    },
+    {
+      "actual": 3600,
+      "expected": 3600,
+      "name": "mute:duration",
+      "ok": true
+    },
+    {
+      "actual": 11,
+      "expected": 11,
+      "name": "mute:target",
+      "ok": true
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "name": "mute:price",
+      "ok": true
+    },
+    {
+      "actual": "Подтвердить бесплатно",
+      "expected": "Подтвердить бесплатно",
+      "name": "mute:confirm_label",
+      "ok": true
+    },
+    {
+      "actual": "purchased",
+      "expected": "purchased",
+      "name": "mute:confirmed",
+      "ok": true
+    },
+    {
+      "actual": "executed",
+      "expected": "executed",
+      "name": "mute:vote_executed",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "mute:vote_approved",
+      "ok": true
+    },
+    {
+      "actual": "mute",
+      "expected": "mute",
+      "name": "mute:effect_capability",
+      "ok": true
+    },
+    {
+      "actual": "applied",
+      "expected": "applied",
+      "name": "mute:effect_applied",
+      "ok": true
+    },
+    {
+      "actual": "restricted",
+      "expected": "restricted",
+      "name": "mute:target_status",
+      "ok": true
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "name": "mute:perm:can_send_messages",
+      "ok": true
+    },
+    {
+      "actual": "delivered",
+      "expected": "delivered",
+      "name": "mute:order_delivered",
+      "ok": true
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "name": "mute:ledger_unchanged",
+      "ok": true
+    },
+    {
+      "actual": "media_restrict",
+      "expected": "media_restrict",
+      "name": "media_restrict:capability",
+      "ok": true
+    },
+    {
+      "actual": 604800,
+      "expected": 604800,
+      "name": "media_restrict:duration",
+      "ok": true
+    },
+    {
+      "actual": 12,
+      "expected": 12,
+      "name": "media_restrict:target",
+      "ok": true
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "name": "media_restrict:price",
+      "ok": true
+    },
+    {
+      "actual": "Подтвердить бесплатно",
+      "expected": "Подтвердить бесплатно",
+      "name": "media_restrict:confirm_label",
+      "ok": true
+    },
+    {
+      "actual": "purchased",
+      "expected": "purchased",
+      "name": "media_restrict:confirmed",
+      "ok": true
+    },
+    {
+      "actual": "executed",
+      "expected": "executed",
+      "name": "media_restrict:vote_executed",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "media_restrict:vote_approved",
+      "ok": true
+    },
+    {
+      "actual": "media_restrict",
+      "expected": "media_restrict",
+      "name": "media_restrict:effect_capability",
+      "ok": true
+    },
+    {
+      "actual": "applied",
+      "expected": "applied",
+      "name": "media_restrict:effect_applied",
+      "ok": true
+    },
+    {
+      "actual": "restricted",
+      "expected": "restricted",
+      "name": "media_restrict:target_status",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "media_restrict:perm:can_send_messages",
+      "ok": true
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "name": "media_restrict:perm:can_send_photos",
+      "ok": true
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "name": "media_restrict:perm:can_send_videos",
+      "ok": true
+    },
+    {
+      "actual": "delivered",
+      "expected": "delivered",
+      "name": "media_restrict:order_delivered",
+      "ok": true
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "name": "media_restrict:ledger_unchanged",
+      "ok": true
+    },
+    {
+      "actual": "media_allow",
+      "expected": "media_allow",
+      "name": "media_allow:capability",
+      "ok": true
+    },
+    {
+      "actual": null,
+      "expected": null,
+      "name": "media_allow:duration",
+      "ok": true
+    },
+    {
+      "actual": 12,
+      "expected": 12,
+      "name": "media_allow:target",
+      "ok": true
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "name": "media_allow:price",
+      "ok": true
+    },
+    {
+      "actual": "Подтвердить бесплатно",
+      "expected": "Подтвердить бесплатно",
+      "name": "media_allow:confirm_label",
+      "ok": true
+    },
+    {
+      "actual": "purchased",
+      "expected": "purchased",
+      "name": "media_allow:confirmed",
+      "ok": true
+    },
+    {
+      "actual": "executed",
+      "expected": "executed",
+      "name": "media_allow:vote_executed",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "media_allow:vote_approved",
+      "ok": true
+    },
+    {
+      "actual": "media_allow",
+      "expected": "media_allow",
+      "name": "media_allow:effect_capability",
+      "ok": true
+    },
+    {
+      "actual": "applied",
+      "expected": "applied",
+      "name": "media_allow:effect_applied",
+      "ok": true
+    },
+    {
+      "actual": "member",
+      "expected": "member",
+      "name": "media_allow:target_status",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "media_allow:perm:can_send_messages",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "media_allow:perm:can_send_photos",
+      "ok": true
+    },
+    {
+      "actual": "delivered",
+      "expected": "delivered",
+      "name": "media_allow:order_delivered",
+      "ok": true
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "name": "media_allow:ledger_unchanged",
+      "ok": true
+    }
+  ],
+  "directory": "/tmp/virtual-semantic-1797040329/evidence-free/vtsim-20261212T020019Z-virtual-semantic-stand-41ded7",
+  "llm_calls": [
+    {
+      "case": "mute",
+      "duration_ms": 8585,
+      "out_chars": 268,
+      "purpose": "shop_moderation_intent"
+    },
+    {
+      "case": "media_restrict",
+      "duration_ms": 2158,
+      "out_chars": 280,
+      "purpose": "shop_moderation_intent"
+    },
+    {
+      "case": "media_allow",
+      "duration_ms": 1680,
+      "out_chars": 274,
+      "purpose": "shop_moderation_intent"
+    }
+  ],
+  "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+  "price_xtr": 0,
+  "product_commit": "c8465e442149cbce4c296f84bbc2d05045f873b5",
+  "product_repo": "/var/www/admin_bot",
+  "run_id": "vtsim-20261212T020019Z-virtual-semantic-stand-41ded7",
+  "runtime_error": "",
+  "source_commit": "962a6016c",
+  "verdict": "PASS"
+}
