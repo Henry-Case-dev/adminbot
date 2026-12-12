@@ -371,6 +371,8 @@ async def test_visual_live_lists_and_terminal_states(tmp_path):
         active = _last_sent(stack)
         run.check("active_surface", expected=True,
                   actual="Личность" in active["text"])
+        run.check("active_heading", expected=True,
+                  actual="⏳ <b>Мои активные услуги</b>" in active["text"])
         await _press(run, dispatcher, stack, home, "sp:mine", DEFAULT_BUYER,
                      home_id)
         purchases = _last_sent(stack)
@@ -379,8 +381,8 @@ async def test_visual_live_lists_and_terminal_states(tmp_path):
         await _press(run, dispatcher, stack, home, "sp:hist", DEFAULT_BUYER,
                      home_id)
         history = _last_edit(stack)
-        run.check("history_surface", expected=True,
-                  actual="История" in history["text"])
+        run.check("history_heading", expected=True,
+                  actual="📜 <b>История услуг</b>" in history["text"])
         verdict = _finish(run, stack)
         assert verdict == "PASS", [c for c in run.checks if not c.get("ok")]
     finally:
@@ -388,7 +390,7 @@ async def test_visual_live_lists_and_terminal_states(tmp_path):
 
     loaded = load_view(run.run_id, root=EVIDENCE_ROOT)
     page = render_run(loaded, "http://127.0.0.1:8760")
-    assert "Активн" in page
+    assert "Мои активные услуги" in page
     assert "kbd" in page
 
 
@@ -397,6 +399,54 @@ async def _send_view(stack, view):
     await stack.bot.send_message(chat_id=DEFAULT_CHAT, text=view.text,
                                  parse_mode="HTML",
                                  reply_markup=_keyboard(view))
+
+
+@pytest.mark.asyncio
+async def test_visual_cancel_leaves_no_charge(tmp_path):
+    """Real cancel callback after the preview: honest terminal text, no money."""
+    run = _start("cancel-state")
+    stack = await make_visual_stack(tmp_path)
+    panel_handler.setup_shop_panel(stack.service)
+    dispatcher = _panel_dispatcher()
+    run.attach_session(stack.session)
+    stack.run_log = run
+    try:
+        await _send_command(dispatcher, stack, "/shop", DEFAULT_BUYER, 500)
+        home = _last_sent(stack)
+        home_id = home["message_id"]
+        await _press(run, dispatcher, stack, home, "sp:per", DEFAULT_BUYER,
+                     home_id)
+        choice = _last_edit(stack)
+        start = next(item for item in _data(choice)
+                     if item.startswith("sp:start:personality:"))
+        await _press(run, dispatcher, stack, choice, start, DEFAULT_BUYER,
+                     home_id)
+        await _send_text(run, stack, "добрый библиотекарь", DEFAULT_BUYER, 501)
+        content = _last_edit(stack)
+        token = panel_handler._sessions.get(DEFAULT_CHAT, DEFAULT_BUYER).token
+        await _press(run, dispatcher, stack, content, f"sp:cc:{token}",
+                     DEFAULT_BUYER, home_id)
+        duration = _last_edit(stack)
+        term = next(item for item in _data(duration)
+                    if item.startswith(f"sp:nd:{token}:"))
+        await _press(run, dispatcher, stack, duration, term, DEFAULT_BUYER,
+                     home_id)
+        preview = _last_edit(stack)
+        await _press(run, dispatcher, stack, preview, f"sp:x:{token}",
+                     DEFAULT_BUYER, home_id)
+        texts = [message.get("text", "")
+                 for message in (*stack.session.messages,
+                                 *stack.session.edited_messages)]
+        run.check("cancel_terminal_text", expected=True,
+                  actual=any("Оформление отменено" in text for text in texts))
+        run.check("cancel_no_invoice", expected=True,
+                  actual=not stack.session.invoices)
+        run.check("cancel_no_order", expected=True,
+                  actual=not stack.orders.store.list_by_user(DEFAULT_BUYER))
+        verdict = _finish(run, stack)
+        assert verdict == "PASS", [c for c in run.checks if not c.get("ok")]
+    finally:
+        await stack.close()
 
 
 @pytest.mark.asyncio
@@ -420,11 +470,31 @@ async def test_visual_owner_free_and_moderation_preview(tmp_path):
                              (owner_offer,)),
             viewer_user_id=DEFAULT_BUYER)
         await _send_view(stack, owner_view)
-        run.check("owner_free_price", expected=True,
-                  actual="Цена: Бесплатно" in owner_view.text)
+        run.check("owner_free_one_price", expected=True,
+                  actual=("Цена: Бесплатно" not in owner_view.text
+                          and owner_view.text.count("Бесплатно") == 1))
         run.check("owner_free_cta", expected=True,
                   actual=any("бесплатно" in button.text.lower()
                              for button in _buttons(_last_sent(stack))))
+
+        # The alternate personality product card must use the entity name,
+        # not the catalog action title, so it matches navigation.
+        personality_offer = catalog.evaluate(
+            ProductKey.PERSONALITY,
+            OfferContext(chat_id=DEFAULT_CHAT,
+                         viewer=ViewerContext(user_id=DEFAULT_BUYER),
+                         target={"text": "Новая личность"}),
+            duration_seconds=3600)
+        personality_view = panel.product_view(
+            ShopProductOffer(personality_offer.product,
+                             personality_offer.effective,
+                             (personality_offer,)),
+            viewer_user_id=DEFAULT_BUYER)
+        await _send_view(stack, personality_view)
+        run.check("personality_card_heading", expected=True,
+                  actual="🧠 <b>Личность</b>" in personality_view.text)
+        run.check("personality_card_no_action_heading", expected=True,
+                  actual="Переписать личность" not in personality_view.text)
 
         moderation = ViewerContext(user_id=DEFAULT_BUYER)
         mod_offer = catalog.evaluate(

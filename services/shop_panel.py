@@ -10,7 +10,7 @@
     превращается в персональную форму конкретного участника;
   * персональное оформление живёт в отдельной сессии, привязанной к
     фактическим ``chat_id``/``user_id`` и токену нажатия;
-  * «Мои покупки» и «Активные действия» — персональные поверхности (личное
+  * «Мои покупки» и «Мои активные услуги» — персональные поверхности (личное
     сообщение или приватный callback-alert), в публичной панели не выводятся;
   * никаких order_id, reason codes, payload secret и внутренних имён в
     пользовательском тексте.
@@ -1578,7 +1578,11 @@ def product_view(view: ShopProductOffer, *,
     spec = view.product
     emoji, label, description, requirement = PRODUCT_UI.get(
         spec.key, ("🛒", spec.title, spec.summary, ""))
-    title = spec.title or label
+    # The navigation and the card use one entity name for personality.  The
+    # catalog action title stays available to outcome facts, not as the panel
+    # heading (owner copy 2026-12-08).
+    title = label if spec.key is ProductKey.PERSONALITY \
+        else (spec.title or label)
     reason = unavailable_reason(view)
     can_act = action_possible(view)
     hide_target = spec.key in SEMANTIC_PRODUCTS
@@ -1631,8 +1635,6 @@ def product_view(view: ShopProductOffer, *,
             price = ("Бесплатно" if owner_free
                      else display_price(view.offers[0]))
             lines.append(f"Цена: {escape(price)}")
-        elif owner_free:
-            lines.append("Цена: Бесплатно")
         elif len(view.offers) > 1:
             summary = _range_label(view.offers)
             # Exact per-tariff prices are already on their own lines; only a
@@ -2618,15 +2620,15 @@ def active_orders(orders: Sequence[Order], *,
 def active_view(orders: Sequence[Order], *, now: datetime | None = None,
                 limit: int = 8,
                 stoppable_order_ids: set[str] | None = None) -> PanelView:
-    """Активные действия.
+    """Мои активные услуги.
 
     ``stoppable_order_ids`` — заказы с подтверждённой живой directive/effect
     (источник истины для доставленных сессий). Без него сохраняется прежняя
     эвристика по сроку заказа для чистых/тестовых вызовов.
     """
-    lines = ["⏳ <b>Активные действия</b>"]
+    lines = ["⏳ <b>Мои активные услуги</b>"]
     if not orders:
-        lines.append("Активных действий пока нет.")
+        lines.append("Активных услуг пока нет.")
         return PanelView("\n".join(lines))
     ordered = sorted(orders, key=lambda item: item.updated_at, reverse=True)
     rows: list[tuple[PanelButton, ...]] = []
@@ -2672,9 +2674,9 @@ def history_view(items: Sequence[CompletionEntry], *, page: int = 0,
                  viewer_user_id: int | None = None,
                  now: datetime | None = None) -> PanelView:
     moment = _as_utc(now) or datetime.now(timezone.utc)
-    lines = ["📜 <b>История</b>"]
+    lines = ["📜 <b>История услуг</b>"]
     if not items:
-        lines.append("Завершённых действий пока нет.")
+        lines.append("Завершённых услуг пока нет.")
     else:
         for entry in items:
             initiator = _initiator_name(

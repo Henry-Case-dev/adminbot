@@ -395,7 +395,7 @@ async def test_history_shows_completed_expired_service(monkeypatch):
         history = FakeCallback("sp:hist", bot=stack.bot)
         await panel_handler.shop_panel_callback(history)
         text = history.message.edited[-1][0]
-        assert "📜 <b>История</b>" in text
+        assert "📜 <b>История услуг</b>" in text
         assert "Выполнено" in text
         assert order.order_id not in text
     finally:
@@ -476,7 +476,7 @@ async def test_replaced_service_in_history_immediately_and_after_term(
         text = history.message.edited[-1][0]
         assert "Заменена новой услугой" in text
         assert "Выполнено" not in text
-        assert "Завершённых действий пока нет." not in text
+        assert "Завершённых услуг пока нет." not in text
         assert old.order_id not in text
 
         # The quote term passes: the displaced order must stay «Заменена»,
@@ -520,7 +520,7 @@ async def test_delivered_effect_without_live_effect_is_terminal_before_term(
         await panel_handler.shop_panel_callback(history)
         text = history.message.edited[-1][0]
         assert "Выполнено" in text
-        assert "Завершённых действий пока нет." not in text
+        assert "Завершённых услуг пока нет." not in text
         assert order.order_id not in text
     finally:
         stack.store.close()
@@ -730,7 +730,7 @@ async def test_history_is_paged_and_never_renders_technical_ids():
         first = FakeCallback("sp:hist", bot=stack.bot)
         await panel_handler.shop_panel_callback(first)
         text = first.message.edited[-1][0]
-        assert "📜 <b>История</b>" in text
+        assert "📜 <b>История услуг</b>" in text
         assert "Отменено" in text and "Vasek" in text
         data = flat_data(first.message)
         assert "sp:hist:1" in data

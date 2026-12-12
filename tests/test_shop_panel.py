@@ -526,7 +526,7 @@ async def test_personality_card_is_catalog_driven_and_edited_in_place():
     await panel_handler.shop_panel_callback(callback)
     assert callback.message.answers == []
     text, _ = callback.message.edited[-1]
-    assert "Переписать личность" in text
+    assert "🧠 <b>Личность</b>" in text
     assert "1 час — 10 ⭐" in text
     assert "6 часов — 25 ⭐" in text
     assert "от 10 ⭐" in text
@@ -1011,7 +1011,7 @@ async def test_session_edit_cancel_and_back_navigation():
     # The checkout message is reused as the product card surface (no spam);
     # the cancelled draft is detached from it.
     assert back.message.edited
-    assert "Переписать личность" in back.message.edited[-1][0]
+    assert "🧠 <b>Личность</b>" in back.message.edited[-1][0]
 
 
 @pytest.mark.asyncio
@@ -1189,7 +1189,7 @@ async def test_active_actions_private_with_cancel_and_foreign_denial():
     await panel_handler.shop_panel_callback(active)
     private = stack.bot.sent[-1]
     assert private["chat_id"] == BUYER
-    assert "Активные действия" in private["text"]
+    assert "Мои активные услуги" in private["text"]
     data = [button.callback_data
             for row in private["reply_markup"].inline_keyboard
             for button in row if button.callback_data]
@@ -1290,7 +1290,7 @@ async def test_active_personality_can_be_stopped_by_owner_and_foreign_denied():
     await panel_handler.shop_panel_callback(active)
     private = stack.bot.sent[-1]
     assert private["chat_id"] == BUYER
-    assert "Активные действия" in private["text"]
+    assert "Мои активные услуги" in private["text"]
     labels = [button.text for row in private["reply_markup"].inline_keyboard
               for button in row]
     data = [button.callback_data
@@ -1323,7 +1323,7 @@ async def test_active_personality_can_be_stopped_by_owner_and_foreign_denied():
     assert panel.is_active(stored) is False
     assert panel.status_text(stored) == "Отменено"
     # Персональная поверхность обновлена на месте, активных больше нет.
-    assert "Активных действий пока нет" in owner.message.edited[-1][0]
+    assert "Активных услуг пока нет" in owner.message.edited[-1][0]
 
 
 @pytest.mark.asyncio

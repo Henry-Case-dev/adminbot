@@ -359,8 +359,15 @@ def test_owner_panel_shows_actual_free_price_and_privilege_label():
         ShopProductOffer(offer.product, offer.effective, (offer,)),
         viewer_user_id=OWNER_ID)
 
-    assert "Цена: Бесплатно" in rendered.text
+    # One honest price: each tariff line carries the actual free amount; a
+    # separate aggregate "Цена: Бесплатно" was a duplicate. The public amount
+    # never leaks.
+    tariff_lines = [line for line in rendered.text.splitlines()
+                    if line.startswith("• ")]
+    assert tariff_lines and all("Бесплатно" in line for line in tariff_lines)
+    assert "Цена: Бесплатно" not in rendered.text
     assert "Цена: 100 ⭐" not in rendered.text
+    assert rendered.text.count("Бесплатно") == len(tariff_lines)
     assert "привилегия владельца" not in rendered.text
     labels = [button.text for row in rendered.rows for button in row]
     assert any("бесплатно" in label.lower() for label in labels)

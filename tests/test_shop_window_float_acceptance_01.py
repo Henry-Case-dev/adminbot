@@ -233,7 +233,7 @@ async def test_b_navigation_in_old_window_floats_and_preserves_section(tmp_path)
     assert window is not None and window.message_id != first.message_id
     assert bot.messages[first.message_id].deleted is True
     new = bot.messages[window.message_id]
-    assert "Переписать личность" in new.text
+    assert "🧠 <b>Личность</b>" in new.text
     assert any(item.startswith("sp:start:personality")
                for item in _keyboard_data(new))
 

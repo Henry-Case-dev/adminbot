@@ -332,7 +332,7 @@ async def test_shop_and_addressed_command_open_one_panel_via_dispatcher(tmp_path
 # 2. Все пять товаров: карточка, серверная цена, кнопки, без заказа
 # ───────────────────────────────────────────────────────────────────────
 PRODUCT_CARDS = [
-    (ProductKey.PERSONALITY, "Переписать личность", "sp:p:personality"),
+    (ProductKey.PERSONALITY, "Личность", "sp:p:personality"),
     (ProductKey.TASK, "Дать поручение", "sp:p:task"),
     (ProductKey.MODERATION, "Модерация", "sp:p:moderation"),
     (ProductKey.PERSONALITY_VOTE, "Личность через голосование",
