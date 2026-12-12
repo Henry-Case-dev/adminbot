@@ -1,0 +1,9 @@
+СИМУЛЯЦИЯ True
+замуть U11 на час True
+media_restrict True
+Ограничение True
+Пройдено True
+Реальные модельные вызовы True
+deepseek True
+run_id vtsim-20261212T020019Z-virtual-semantic-stand-41ded7
+html_chars 100169

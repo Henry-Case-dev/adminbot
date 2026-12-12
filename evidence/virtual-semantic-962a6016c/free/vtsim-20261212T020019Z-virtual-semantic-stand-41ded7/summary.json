@@ -1,0 +1,10 @@
+{
+  "checks": 45,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-12T02:00:32.967+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261212T020019Z-virtual-semantic-stand-41ded7",
+  "scenario": "virtual-semantic-stand",
+  "verdict": "PASS"
+}

@@ -1,0 +1,5 @@
+$ python -m compileall scripts/run_virtual_semantic_stand.py tests/support/virtual_semantic_scenario.py tests/test_virtual_semantic_stand.py
+compileall_ok
+
+$ git diff --check
+diff_check_ok
