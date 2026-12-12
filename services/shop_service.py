@@ -1665,6 +1665,25 @@ class ShopPaymentService:
                     "duplicate_replay", order, durable=True, notify=False,
                     reason="charge_bound_to_another_order")
 
+        # Canonical accepted-charge identity. The same charge id already
+        # accepted for this order is never new money: validate the duplicate
+        # against the durable payment fact and answer idempotently. A
+        # malformed duplicate must produce no ledger/outbox/refund/job/order
+        # change at all; it must never fall into the unmatched-charge path.
+        if self._accepted_charge_identity_mismatch(order, payment, payload):
+            logger.warning(
+                "[shop] malformed duplicate of accepted charge refused | "
+                "order=%s | charge=%s", order.order_id, charge)
+            return PaymentHandlingResult(
+                "duplicate_replay", order, durable=True, notify=False,
+                reason="accepted_charge_identity_mismatch")
+        accepted = order.payment
+        if accepted is not None and accepted.charge_id == charge:
+            # A valid replay preserves the original accepted decision; do not
+            # re-run quote/claim/freshness validation or write a new fact.
+            return await self._enqueue_after_paid(
+                order, PaymentOutcome.REPLAYED.value, notify=False)
+
         existing = self._existing_charge_fact(store, charge)
         if existing is not None and (
                 existing.order_id != order.order_id
@@ -1786,6 +1805,37 @@ class ShopPaymentService:
         except Exception:      # noqa: BLE001 — read failure is not a fact
             return None
 
+    @staticmethod
+    def _accepted_charge_identity_mismatch(
+            order: Order, payment: SuccessfulPaymentData,
+            payload: Any) -> bool:
+        """Whether the update reuses an accepted charge with bad identity.
+
+        A charge already accepted for this order is not new confirmed money.
+        The duplicate must match the durable ``PaymentRecord`` (payer,
+        currency, amount, invoice nonce); anything else is a malformed
+        duplicate to refuse without touching ledger/outbox/order/job.
+        """
+        accepted = order.payment
+        if accepted is None or accepted.charge_id != str(
+                payment.telegram_payment_charge_id or ""):
+            return False
+        return bool(
+            int(payment.payer_user_id) != int(accepted.payer_user_id)
+            or str(payment.currency) != str(accepted.currency)
+            or int(payment.total_amount) != int(accepted.amount_xtr)
+            or int(payload.amount_xtr) != int(accepted.amount_xtr)
+            or str(payload.nonce) != str(accepted.payload_nonce))
+
+    def _charge_already_accepted(self, order: Order | None,
+                                 charge: str) -> bool:
+        """Canonical accepted-charge identity across order + ledger facts."""
+        if (order is not None and order.payment is not None
+                and order.payment.charge_id == charge):
+            return True
+        entry = self._existing_charge_fact(self.orders.store, charge)
+        return entry is not None and entry.kind is LedgerKind.PAYMENT_CREDIT
+
     def _existing_charge_result(self, entry: LedgerEntry,
                                 *, order: Order | None) -> PaymentHandlingResult:
         refundable = bool(entry.requires_refund)
@@ -1834,6 +1884,18 @@ class ShopPaymentService:
             return PaymentHandlingResult(
                 "payment_unrecorded", order, durable=False,
                 reason="invalid_confirmed_payment")
+        # Defense in depth: an accepted charge is never an unmatched new
+        # financial fact, even if a mismatch/integrity error escaped the
+        # normal replay branch. Refuse with zero mutation instead of
+        # fabricating a late credit and refunding the delivered charge.
+        if self._charge_already_accepted(order, charge):
+            logger.warning(
+                "[shop] refused unmatched fact for accepted charge | "
+                "order=%s | charge=%s | reason=%s",
+                getattr(order, "order_id", "-"), charge, reason)
+            return PaymentHandlingResult(
+                "duplicate_replay", order, durable=True, notify=False,
+                reason="accepted_charge_identity_mismatch")
         refundable = (payment.currency == shop_catalog.XTR_CURRENCY
                       and amount > 0)
         order_id = (order.order_id if order is not None
