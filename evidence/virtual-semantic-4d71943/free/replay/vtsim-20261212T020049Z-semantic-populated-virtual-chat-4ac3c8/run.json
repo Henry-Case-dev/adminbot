@@ -1,0 +1,142 @@
+{
+  "config": {
+    "cases": [
+      "primary",
+      "cancel"
+    ],
+    "mode": "semantic",
+    "model": {
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+      "provider": "nano-gpt.com"
+    },
+    "participants": [
+      {
+        "first_name": "Владелец",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "owner",
+        "until_date": 0,
+        "user_id": 9001,
+        "username": "owner"
+      },
+      {
+        "first_name": "Ирина",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7001,
+        "username": "u7001"
+      },
+      {
+        "first_name": "Олег",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7002,
+        "username": "u7002"
+      },
+      {
+        "first_name": "Марина",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7003,
+        "username": "u7003"
+      },
+      {
+        "first_name": "Лёха",
+        "is_bot": false,
+        "last_name": "Петров",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 5005,
+        "username": "u5005"
+      },
+      {
+        "first_name": "Сергей",
+        "is_bot": false,
+        "last_name": "Орлов",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 6003,
+        "username": "u6003"
+      },
+      {
+        "first_name": "Админ",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "administrator",
+        "until_date": 0,
+        "user_id": 9002,
+        "username": "admin_chat"
+      },
+      {
+        "first_name": "Бот",
+        "is_bot": true,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "bot",
+        "until_date": 0,
+        "user_id": 30000,
+        "username": "adminbot"
+      },
+      {
+        "first_name": "Тони",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 6101,
+        "username": "u6101"
+      },
+      {
+        "first_name": "Тони",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 6102,
+        "username": "u6102"
+      }
+    ],
+    "phrases": {
+      "alternative": "Бот, запрети @u6003 писать в чат на десять минут",
+      "ambiguous": "Бот, замуть Тони на пять минут",
+      "primary": "Бот, замуть @u5005 на две минуты"
+    },
+    "price_xtr": 0
+  },
+  "expected": "natural phrase -> real L1 -> intake -> preview/ambiguity -> cancel without charge",
+  "run_id": "vtsim-20261212T020049Z-semantic-populated-virtual-chat-4ac3c8",
+  "scenario": "semantic-populated-virtual-chat",
+  "seed": 77,
+  "started_at": "2026-12-12T02:00:49.125+00:00",
+  "version": {
+    "commit": "4d7194319988296ae8f71a4c04677ad859ccb358",
+    "dirty": null,
+    "product_commit": "c8465e442149cbce4c296f84bbc2d05045f873b5",
+    "repo": "/var/www/admin_bot"
+  }
+}
