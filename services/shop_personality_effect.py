@@ -491,13 +491,25 @@ class PersonalityEffect:
                 f"{CHECKPOINT_EFFECT_PRODUCED_PREFIX}{directive.directive_id}")
             if not saved:
                 try:
-                    await managed_directives.cancel_directive(
-                        self._db, directive.directive_id,
-                        actor_source="shop", reason="checkpoint_unwritable",
-                        now=_now_ts(self._now()))
-                    await self._overrides.clear(
+                    # Same invariant as admin cancel: the live paid Core must
+                    # be removed before the session becomes terminal.  A
+                    # refused removal leaves the directive ACTIVE for a retry
+                    # instead of stranding a CANCELLED session above an
+                    # overlay that readers keep applying until expiry.
+                    cleared = await self._overrides.clear(
                         int(order.chat_id), order_id=order.order_id,
                         directive_id=directive.directive_id)
+                    if cleared:
+                        await managed_directives.cancel_directive(
+                            self._db, directive.directive_id,
+                            actor_source="shop",
+                            reason="checkpoint_unwritable",
+                            now=_now_ts(self._now()))
+                    else:
+                        logger.warning(
+                            "[shop-personality] checkpoint rollback kept "
+                            "session active — overlay clear failed | "
+                            "directive=%s", directive.directive_id)
                 except Exception:      # noqa: BLE001 — best effort
                     logger.warning("[shop-personality] checkpoint rollback "
                                    "failed | directive=%s",
@@ -706,6 +718,27 @@ class PersonalityEffect:
                 stopped = False
             if not expired and not stopped:
                 continue
+            # A stop of a still-unexpired session must remove the live paid
+            # Core BEFORE the directive becomes terminal.  Readers apply the
+            # overlay until its expiry and never consult directive state, so a
+            # failed removal after a CANCELLED transition would keep the
+            # purchased Core in effect with no sweep left to retry it (R6 F1).
+            # Keeping the session ACTIVE is the safe direction: the next
+            # maintenance pass retries and converges once the writer works.
+            # An expired session is different: readers already ignore its
+            # overlay, so the durable transition is safe even if the row
+            # cleanup has to be retried by the existing sweep.
+            live_stop = stopped and not expired
+            if live_stop and directive.chat_id is not None:
+                cleared = await self._overrides.clear(
+                    int(directive.chat_id), order_id=directive.order_id,
+                    directive_id=directive.directive_id)
+                if not cleared:
+                    logger.warning(
+                        "[shop-personality] maintenance clear failed — "
+                        "session kept active | directive=%s",
+                        directive.directive_id)
+                    continue
             try:
                 if stopped:
                     await managed_directives.cancel_directive(
@@ -721,7 +754,9 @@ class PersonalityEffect:
                 logger.warning("[shop-personality] maintenance transition "
                                "failed | directive=%s",
                                directive.directive_id, exc_info=True)
-            if directive.chat_id is not None:
+            # Expired / already-inert overlay: best-effort row cleanup, same
+            # as before (its removal cannot change the effective Core).
+            if not live_stop and directive.chat_id is not None:
                 await self._overrides.clear(
                     int(directive.chat_id), order_id=directive.order_id,
                     directive_id=directive.directive_id)

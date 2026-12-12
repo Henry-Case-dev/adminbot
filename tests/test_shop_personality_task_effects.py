@@ -598,6 +598,57 @@ async def test_personality_cancel_failed_clear_is_truthful_and_keeps_session(
 
 
 @pytest.mark.asyncio
+async def test_personality_checkpoint_rollback_keeps_session_until_clear(
+        tmp_path, monkeypatch):
+    """F1 (compensation): an unwritable checkpoint must not terminalize while
+    the live paid Core is still applied.
+
+    The compensation used to cancel the directive first and ignore a refused
+    overlay removal, leaving a terminal session above an overlay that readers
+    keep applying until expiry.  It must clear first and keep the session
+    ACTIVE when the writer refuses, so a retry converges.
+    """
+    stack = await Stack(tmp_path).init()
+    overrides = RefusingClearOverrides()
+    _on_core_override(monkeypatch, overrides)
+    text = "Говори как строгий библиотекарь и не меняй тему."
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": text}, duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=overrides, now_fn=lambda: NOW)
+
+    async def unwritable(_cursor):
+        return False
+
+    from services.shop_execution import ShopEffectFailed
+    with pytest.raises(ShopEffectFailed) as err:
+        await effect.handler(
+            order, grant_id=grant, job_id="j", action_key="a",
+            checkpoint=unwritable)
+    assert err.value.reason_code == "checkpoint_unwritable"
+    rows = await managed_directives.list_for_chat(stack.db, CHAT)
+    assert len(rows) == 1
+    directive_id = rows[0].directive_id
+    assert rows[0].state == managed_directives.STATE_ACTIVE
+    assert (await overrides.get(CHAT))["core_text"] == text
+    assert (await prompt_composer.resolve_core_ref(CHAT)).source \
+        == "temporary"
+
+    # Writer recovers: the retry removes the overlay, then cancels.
+    overrides.refuse_clear = False
+    with pytest.raises(ShopEffectFailed):
+        await effect.handler(
+            order, grant_id=grant, job_id="j2", action_key="a2",
+            checkpoint=unwritable)
+    directive = await managed_directives.get_directive(stack.db, directive_id)
+    assert directive is not None
+    assert directive.state == managed_directives.STATE_CANCELLED
+    assert await overrides.get(CHAT) is None
+    assert (await prompt_composer.resolve_core_ref(CHAT)).source \
+        != "temporary"
+
+
+@pytest.mark.asyncio
 async def test_personality_rejects_targetless_or_unpaid_order(tmp_path):
     stack = await Stack(tmp_path).init()
     order, grant = await stack.order(
@@ -764,6 +815,54 @@ async def test_personality_maintenance_clears_on_expiry_and_stop(
         db=stack.db, overrides=stack.overrides, now_fn=lambda: future)
     assert await later.maintain()
     assert (await stack.overrides.get(CHAT)) is None
+
+
+@pytest.mark.asyncio
+async def test_maintenance_failed_clear_keeps_live_session_active(
+        tmp_path, monkeypatch):
+    """F1 (maintain): a refused overlay removal must not terminalize a live
+    emergency-stopped session.
+
+    Readers apply the overlay until expiry and never consult directive state,
+    so a CANCELLED/EXPIRED directive above a still-live paid Core would leave
+    the purchased personality in effect with no sweep left to retry.  The
+    session must stay ACTIVE and converge on the next pass.
+    """
+    stack = await Stack(tmp_path).init()
+    overrides = RefusingClearOverrides()
+    _on_core_override(monkeypatch, overrides)
+    text = "Говори как строгий архивариус и не меняй тему."
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": text}, duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=overrides, now_fn=lambda: NOW)
+    ref = await effect.handler(
+        order, grant_id=grant, job_id="j", action_key="a")
+    directive_id = ref.split(":", 1)[1]
+    await engage_emergency_stop(
+        stack.db, scope_key=scope_key_for(CHAT), reason="stop",
+        actor_user_id=1, admin_verified=True, now=NOW.timestamp())
+
+    # The writer refuses removal: the session stays active, the Core stays
+    # applied, and maintenance does not pretend it cleaned anything.
+    assert await effect.maintain() == []
+    directive = await managed_directives.get_directive(stack.db, directive_id)
+    assert directive is not None
+    assert directive.state == managed_directives.STATE_ACTIVE
+    assert (await overrides.get(CHAT))["core_text"] == text
+    still_paid = await prompt_composer.resolve_core_ref(CHAT)
+    assert still_paid.source == "temporary"
+
+    # Writer recovers: the very next pass cancels and restores the Core.
+    overrides.refuse_clear = False
+    cleaned = await effect.maintain()
+    assert directive_id in cleaned
+    assert await overrides.get(CHAT) is None
+    directive = await managed_directives.get_directive(stack.db, directive_id)
+    assert directive is not None
+    assert directive.state == managed_directives.STATE_CANCELLED
+    restored = await prompt_composer.resolve_core_ref(CHAT)
+    assert restored.source != "temporary"
 
 
 @pytest.mark.asyncio
