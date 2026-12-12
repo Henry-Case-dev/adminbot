@@ -226,6 +226,8 @@ class _FakeSendRunner:
         self.records = list(records or [])
         self.sent = []
         self.actions = []
+        self.own_ids = None
+        self.cleanup_raises = False
 
     async def get_messages(self, limit: int = 50):
         return list(self.records)
@@ -258,6 +260,19 @@ class _FakeSendRunner:
         self.sent.append(("album", tuple(str(p) for p in paths), caption))
         return [self._next_record(caption or "[album]", reply_to)]
 
+    async def own_message_ids(self, last):
+        if self.own_ids is not None:
+            return list(self.own_ids)
+        return list(range(1, int(last) + 1))
+
+    async def delete_own_messages(self, ids, full_wipe=False):
+        self.actions.append(("cleanup", list(ids), full_wipe))
+        if self.cleanup_raises:
+            raise BrowserUiError("post-cleanup read failed")
+        return SimpleNamespace(as_dict=lambda: {
+            "deleted": list(ids), "full_wipe": full_wipe,
+        })
+
     async def click_inline_button(self, message_id, index, button_text=None):
         self.actions.append(("click", message_id, index, button_text))
         raise BrowserUiError("post-click read failed")
@@ -269,11 +284,6 @@ class _FakeSendRunner:
     async def retract_vote(self, message_id):
         self.actions.append(("retract", message_id))
         raise BrowserUiError("post-retract read failed")
-
-    async def delete_own_messages(self, ids, full_wipe=False):
-        self.actions.append(("cleanup", list(ids), full_wipe))
-        raise BrowserUiError("post-cleanup read failed")
-
 
 def _runtime_stub(tmp_path, runner, replay=None) -> BrowserRuntime:
     runtime = object.__new__(BrowserRuntime)
@@ -803,6 +813,7 @@ def test_vote_and_cleanup_reserve_before_effect(tmp_path):
     assert runtime.replay.reservation("vote-1") is not None
 
     cleanup_fp = _fp(tmp_path, CLEANUP, {"ids": [1], "full_wipe": False})
+    runner.cleanup_raises = True
     second = _runtime_stub(tmp_path, runner)
     with pytest.raises(BrowserUiError):
         asyncio.run(
@@ -2658,4 +2669,109 @@ def test_reserved_reply_changed_well_typed_target_is_corrupt(tmp_path):
     store = BrowserReplayStore(path)
     assert store.available is False
     assert store.load_error == "invalid_binding"
+    assert path.read_text(encoding="utf-8") == body
+
+
+def test_cleanup_last_signature_replays_with_resolved_ids(tmp_path):
+    path = tmp_path / "replay.json"
+    store = BrowserReplayStore(path)
+    runner = _FakeSendRunner()
+    runner.own_ids = [1, 2, 3]
+    runtime = _runtime_stub(tmp_path, runner, replay=store)
+    service = BrowserGatewayService(_config(tmp_path, path), runtime)
+    request = Request(op=CLEANUP, args={"last": 3}, request_id="cleanup-last")
+    first = asyncio.run(service.dispatch_async(request))
+    assert first.ok is True
+    record = store.completed("cleanup-last")
+    assert record["reservation"]["ids"] == [1, 2, 3]
+    assert record["reservation"]["request_args"] == {"last": 3}
+    assert len(runner.actions) == 1
+
+    good_runner = _FakeSendRunner()
+    good_runtime = _runtime_stub(tmp_path, good_runner, replay=store)
+    good_service = BrowserGatewayService(_config(tmp_path, path), good_runtime)
+    good = asyncio.run(
+        good_service.dispatch_async(
+            Request(op=SEND, args={"kind": "text", "text": "good"},
+                    request_id="good-id")
+        )
+    )
+    assert good.ok is True
+
+    fresh = BrowserReplayStore(path)
+    assert fresh.available is True
+    assert fresh.completed("good-id") is not None
+    replay_runner = _FakeSendRunner()
+    replay_runtime = _runtime_stub(tmp_path, replay_runner, replay=fresh)
+    replay = asyncio.run(
+        BrowserGatewayService(_config(tmp_path, path), replay_runtime)
+        .dispatch_async(request)
+    )
+    assert replay.ok is True
+    assert replay.result == first.result
+    assert replay_runner.actions == []
+
+
+def test_cleanup_ids_and_empty_last_resolved_positive(tmp_path):
+    path = tmp_path / "replay.json"
+    store = BrowserReplayStore(path)
+    runner = _FakeSendRunner()
+    runtime = _runtime_stub(tmp_path, runner, replay=store)
+    service = BrowserGatewayService(_config(tmp_path, path), runtime)
+    ids_request = Request(
+        op=CLEANUP, args={"ids": [1, 2, 3], "full_wipe": False},
+        request_id="cleanup-ids",
+    )
+    assert asyncio.run(service.dispatch_async(ids_request)).ok is True
+    assert store.completed("cleanup-ids")["reservation"]["request_args"] == {
+        "ids": [1, 2, 3], "full_wipe": False,
+    }
+
+    runner.own_ids = []
+    empty_last = Request(op=CLEANUP, args={"last": 3},
+                         request_id="cleanup-empty-last")
+    assert asyncio.run(service.dispatch_async(empty_last)).ok is True
+    assert store.completed("cleanup-empty-last")["reservation"]["ids"] == []
+
+
+def test_cleanup_different_request_still_mismatches(tmp_path):
+    path = tmp_path / "replay.json"
+    store = BrowserReplayStore(path)
+    runner = _FakeSendRunner()
+    runner.own_ids = [1, 2, 3]
+    runtime = _runtime_stub(tmp_path, runner, replay=store)
+    service = BrowserGatewayService(_config(tmp_path, path), runtime)
+    first = Request(op=CLEANUP, args={"last": 3}, request_id="cleanup-diff")
+    assert asyncio.run(service.dispatch_async(first)).ok is True
+    second = Request(op=CLEANUP, args={"last": 4}, request_id="cleanup-diff")
+    response = asyncio.run(service.dispatch_async(second))
+    assert response.ok is False
+    assert response.error["details"]["reason"] == "request_id_mismatch"
+
+
+def test_cleanup_malformed_request_args_preserves_bytes(tmp_path):
+    path = tmp_path / "replay.json"
+    payload = {
+        "version": 2,
+        "requests": {
+            "bad-cleanup": {
+                "state": "completed",
+                "signature": _sig(CLEANUP, {"last": 3}),
+                "fingerprint": "fp",
+                "op": "cleanup",
+                "parts": [],
+                "reservation": {
+                    "ids": [1, 2, 3], "last": 3, "full_wipe": False,
+                    "request_args": {"last": 3, "ids": [1, 2, 3]},
+                },
+                "response": {"ok": True, "op": "cleanup",
+                             "request_id": "bad-cleanup",
+                             "result": {"deleted": [1, 2, 3]}},
+            }
+        },
+    }
+    body = __import__("json").dumps(payload)
+    path.write_text(body, encoding="utf-8")
+    store = BrowserReplayStore(path)
+    assert store.available is False
     assert path.read_text(encoding="utf-8") == body

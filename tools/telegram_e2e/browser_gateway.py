@@ -586,7 +586,33 @@ def _valid_reservation(op: str, reservation: Any) -> bool:
             reservation.get("last"), minimum=1
         ):
             return False
-        return isinstance(reservation.get("full_wipe"), bool)
+        if not isinstance(reservation.get("full_wipe"), bool):
+            return False
+        request_args = reservation.get("request_args")
+        if request_args is not None:
+            if not isinstance(request_args, dict):
+                return False
+            has_ids = (
+                "ids" in request_args and request_args.get("ids") is not None
+            )
+            has_last = (
+                "last" in request_args and request_args.get("last") is not None
+            )
+            if has_ids == has_last:
+                return False
+            if has_ids:
+                requested_ids = request_args.get("ids")
+                if not isinstance(requested_ids, list) or not all(
+                    _valid_int(i, minimum=1) for i in requested_ids
+                ):
+                    return False
+            elif not _valid_int(request_args.get("last"), minimum=1):
+                return False
+            if "full_wipe" in request_args and not isinstance(
+                request_args.get("full_wipe"), bool
+            ):
+                return False
+        return True
     if op == "scenario":
         return reservation.get("kind") == "scenario"
     return False
@@ -650,15 +676,21 @@ def _reservation_signature_matches(
     elif op == "retract":
         candidates.append((op, {"message_id": reservation.get("message_id")}))
     elif op == "cleanup":
-        full_wipe = reservation.get("full_wipe")
-        ids = list(reservation.get("ids") or [])
-        last = reservation.get("last")
-        base_variants = [
-            ({"ids": ids} if ids else {"last": last}),
-        ]
-        candidates.extend((op, dict(args)) for args in base_variants)
-        for args in base_variants:
-            candidates.append((op, {**args, "full_wipe": full_wipe}))
+        request_args = reservation.get("request_args")
+        if isinstance(request_args, dict):
+            candidates.append((op, dict(request_args)))
+        else:
+            full_wipe = reservation.get("full_wipe")
+            ids = list(reservation.get("ids") or [])
+            last = reservation.get("last")
+            base_variants: list[dict[str, Any]] = []
+            if ids:
+                base_variants.append({"ids": ids})
+            if last is not None:
+                base_variants.append({"last": last})
+            for base in base_variants:
+                candidates.append((op, dict(base)))
+                candidates.append((op, {**base, "full_wipe": full_wipe}))
     elif op == "scenario":
         # A scenario reservation does not retain the spec; its completed
         # response is still bound by the stored request signature.
@@ -2668,6 +2700,7 @@ class BrowserRuntime:
                 "ids": list(ids),
                 "last": args.get("last"),
                 "full_wipe": full_wipe,
+                "request_args": dict(args),
             },
         )
         try:

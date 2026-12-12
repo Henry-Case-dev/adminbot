@@ -162,7 +162,10 @@ verify the chat before using a new request id. Two independent requests with
 identical text have different ids and both send. `click`, `vote`, `retract`,
 `cleanup` and `scenario` are reserved as non-resumable effects: a retry after
 an unobserved outcome reports uncertainty and never reruns the prior effect
-(including nested scenario sends/clicks/votes). Staged photo/album inputs stay
+(including nested scenario sends/clicks/votes). A cleanup reservation keeps
+the original formal request (`last` or `ids`, `full_wipe`) separate from the
+resolved message ids; `--last` and explicit `--ids` both reload/replay under
+the same id, while a different cleanup request remains a payload mismatch. Staged photo/album inputs stay
 owned by the request until a durable completion is recorded; a pre-effect
 reservation failure preserves them for the same-id retry, while completed or
 terminal requests release them to the managed artifact cleanup. Completed responses and

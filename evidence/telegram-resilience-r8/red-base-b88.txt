@@ -1,0 +1,4 @@
+# RED on base b88e0b68 (pre-r8)
+## probe_r8_cleanup_last.py (b88 code)
+RED first True None good True cleanup_actions [([1, 2, 3], False)]
+RED fresh_available False error invalid_binding good_present False
