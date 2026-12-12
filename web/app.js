@@ -35161,6 +35161,10 @@
         }
         var epoch = shopOfferNextEpoch(this);
         var scopeChat = this.activeChatId;
+        // A free/owner intake start must not echo the transport no-debit text
+        // from _UNAVAILABLE; a paid session keeps it.
+        var freeIntake = this.shopIsFree(product)
+          || shopOwnerPrivilegeOf(this);
         this.shopIntakeBusy = true;
         this.shopIntakeError = '';
         try {
@@ -35185,13 +35189,32 @@
           this.shopIntake = resp || null;
           if (resp && resp.status === 'preview') {
             this.shopSetNotice('', 'info');
+          } else if (resp && freeIntake
+                     && ['unavailable', 'error', 'not_owner', 'expired']
+                       .indexOf(resp.status) >= 0) {
+            var startMessage = 'Семантическое оформление временно ' +
+              'недоступно. Попробуйте позже.';
+            if (resp.status === 'expired') {
+              startMessage = 'Предложение устарело. Опишите действие заново.';
+            } else if (resp.status === 'not_owner') {
+              startMessage = 'Сеанс не найден.';
+            }
+            this.shopIntake = Object.assign({}, resp, {
+              message: startMessage,
+            });
           }
         } catch (e) {
           if (!shopOfferEpochIsCurrent(this, epoch)) return;
-          this.shopIntakeError = (e && e.status === 404)
-            ? 'Семантическое оформление ещё не подключено на сервере.'
-            : ((e && e.detail) ? String(e.detail)
-              : 'Не удалось проверить описание. Попробуйте ещё раз.');
+          if (freeIntake) {
+            this.shopIntakeError = (e && e.status === 404)
+              ? 'Семантическое оформление ещё не подключено на сервере.'
+              : 'Не удалось начать оформление. Попробуйте ещё раз.';
+          } else {
+            this.shopIntakeError = (e && e.status === 404)
+              ? 'Семантическое оформление ещё не подключено на сервере.'
+              : ((e && e.detail) ? String(e.detail)
+                : 'Не удалось проверить описание. Попробуйте ещё раз.');
+          }
         } finally {
           if (shopOfferEpochIsCurrent(this, epoch)) this.shopIntakeBusy = false;
         }

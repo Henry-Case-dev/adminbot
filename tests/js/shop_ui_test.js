@@ -1134,6 +1134,67 @@ const confirmFingerprint = (async function () {
   const paid409 = paidNotices[paidNotices.length - 1];
   assert.ok(/Оплата не начата/.test(paid409)
     && /Звёзды не списывались/.test(paid409), paid409);
+
+  function startIntakeCtx(product, owner, response) {
+    return {
+      shopCheckoutProduct: product,
+      shopCheckoutKind: 'user',
+      shopIntake: null,
+      shopIntakeBusy: false,
+      shopCatalog: { owner_privilege: !!owner,
+                     checkout: { state: 'open', paid: true, free: true } },
+      shopIsFree: methods.shopIsFree,
+      shopTierPrice: methods.shopTierPrice,
+      shopSelected: {},
+      shopTierOptions: methods.shopTierOptions,
+      shopSelectedTier: methods.shopSelectedTier,
+      shopTargetDraft: function () {
+        return { request: 'заткнуть Лёху', proposal: 'спокойнее' };
+      },
+      shopSetNotice: function () {},
+      api: async function () { return response; },
+    };
+  }
+  const freeIntakeProduct = { key: 'moderation', pricing_mode: 'free',
+                              availability: { state: 'available' } };
+  const paidIntakeProduct = { key: 'personality_vote', pricing_mode: 'fixed',
+                              price_xtr: 25,
+                              availability: { state: 'available' } };
+  const serverUnavailable = {
+    status: 'unavailable', session_id: 's-free',
+    message: 'Магазин временно недоступен. Звёзды не списаны.',
+  };
+  const freeStart = startIntakeCtx(freeIntakeProduct, false,
+    serverUnavailable);
+  await methods.shopStartIntake.call(freeStart, freeIntakeProduct);
+  assert.ok(freeStart.shopIntake && freeStart.shopIntake.message);
+  ['Звёзд', 'звёзд', 'оплат', 'счёт', 'возврат', 'Платная'].forEach(
+    function (word) {
+      assert.ok(freeStart.shopIntake.message.toLowerCase()
+        .indexOf(word.toLowerCase()) < 0,
+        'free intake start must not contain ' + word + ': '
+        + freeStart.shopIntake.message);
+    });
+  const freeErrorStart = startIntakeCtx(freeIntakeProduct, false,
+    { status: 'error', session_id: 's-free',
+      message: 'Магазин временно недоступен. Звёзды не списаны.' });
+  await methods.shopStartIntake.call(freeErrorStart, freeIntakeProduct);
+  assert.ok(freeErrorStart.shopIntake
+    && !/звёзд|оплат|счёт|возврат/i.test(freeErrorStart.shopIntake.message),
+    freeErrorStart.shopIntake.message);
+
+  const ownerStart = startIntakeCtx(paidIntakeProduct, true,
+    serverUnavailable);
+  await methods.shopStartIntake.call(ownerStart, paidIntakeProduct);
+  assert.ok(ownerStart.shopIntake
+    && !/звёзд|оплат|счёт|возврат/i.test(ownerStart.shopIntake.message),
+    ownerStart.shopIntake.message);
+
+  const paidStart = startIntakeCtx(paidIntakeProduct, false,
+    serverUnavailable);
+  await methods.shopStartIntake.call(paidStart, paidIntakeProduct);
+  assert.ok(/Звёзды не списаны/.test(paidStart.shopIntake.message),
+    'paid intake start keeps the server no-debit message');
 })().then(function () {
   console.log('SHOP-UI-OK');
 }).catch(function (err) {
