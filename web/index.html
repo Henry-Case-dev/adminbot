@@ -18521,6 +18521,22 @@
                       </label>
                     </div>
 
+                    <div class="shop-field" data-shop-admin-price-source>
+                      <span class="shop-field__label">Источник цены</span>
+                      <span class="shop-hint" data-shop-admin-price-source-text>
+                        {{ shopAdminPriceSourceText() }}
+                      </span>
+                      <div v-if="shopAdminCanResetPrice()">
+                        <button type="button" class="btn-ghost text-xs"
+                                data-shop-admin-price-reset
+                                :disabled="shopAdminDraft.resetting || shopAdminDraft.saving"
+                                @click="shopAdminResetPrice()">
+                          {{ shopAdminDraft.resetting
+                            ? 'Возвращаем…' : 'Вернуть общую настройку' }}
+                        </button>
+                      </div>
+                    </div>
+
                     <div v-if="shopAdminDraft.modeChoice" class="shop-mode-picker"
                          role="radiogroup" aria-label="Способ цены"
                          data-shop-admin-pricing-mode>
@@ -18543,13 +18559,17 @@
                       <label class="shop-field__label" for="shop-admin-price">Цена в Stars</label>
                       <input id="shop-admin-price" class="field" type="number" min="0"
                              step="1" inputmode="numeric" enterkeyhint="next"
-                             :placeholder="shopAdminDraft.priceUnknown && !shopAdminDraft.priceTouched ? 'Введите цену' : 'Бесплатно'"
+                             :placeholder="(shopAdminDraft.priceUnknown || shopAdminDraft.priceNeedsExplicit) && !shopAdminDraft.priceTouched ? 'Введите цену' : 'Бесплатно'"
                              data-shop-admin-price
                              v-model="shopAdminDraft.priceXtr"
                              @input="shopAdminMarkPriceTouched()">
                       <div v-if="shopAdminDraft.priceUnknown && !shopAdminDraft.priceTouched"
                            class="shop-field__error" data-shop-admin-price-unknown>
                         Цена не прочитана. Введите цену явно (0 — бесплатно).
+                      </div>
+                      <div v-else-if="shopAdminDraft.priceNeedsExplicit && !shopAdminDraft.priceTouched"
+                           class="shop-field__error" data-shop-admin-price-explicit>
+                        Введите цену явно (0 — бесплатно).
                       </div>
                       <div v-if="shopAdminDraft.fieldErrors && shopAdminDraft.fieldErrors.price"
                            class="shop-field__error" data-shop-admin-price-error>
@@ -18883,7 +18903,8 @@
                          v-if="shopAdminDraft.key !== 'moderation'"
                          data-shop-admin-help>
                       <span v-if="shopAdminDraft.pricingMode !== 'fixed'
-                                 || !shopAdminDraft.priceUnknown
+                                 || (!shopAdminDraft.priceUnknown
+                                     && !shopAdminDraft.priceNeedsExplicit)
                                  || shopAdminDraft.priceTouched">
                         0 или пустая цена — бесплатно.
                       </span>

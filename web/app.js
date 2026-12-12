@@ -36290,11 +36290,6 @@
           && !knownPrice
           && (!!priceIssue || rawPriceState === 'unset'
               || rawPriceState === 'invalid');
-        // An inherited fixed price is effective but has no local override yet.
-        // Explicit Save must create that local override even when the shown
-        // value did not change (the no-op guard is only for fully local rows).
-        var inheritedFixed = pricingMode === 'fixed'
-          && String(product.pricing_source || '').indexOf('global_') === 0;
         var owner = this.shopAdminOverview || {};
         var ownerScope = owner.scope || {};
         // CORE distinguishes chat_params CAS (expected_updated_at) from the
@@ -36308,6 +36303,11 @@
           actionKey: product.action_key || null,
           title: product.title,
           chatId: chatId,
+          // A global resource (avatar) has no chat parent. Its editor shows
+          // the global source, never "inherits"; a stray local chat override
+          // is still deletable through the reset action.
+          productScope: String(product.scope || 'chat'),
+          hasLocalPricingOverride: product.local_pricing_override === true,
           scopeEpoch: this.scopeEpoch,
           expectedUpdatedAt: expectedUpdatedAt,
           expectedConfigRevision: expectedConfigRevision,
@@ -36328,7 +36328,9 @@
           priceXtr: priceDraft,
           priceUnknown: priceUnknown,
           priceTouched: false,
-          inheritedFixed: inheritedFixed,
+          // Switching from an inherited tier grid to one fixed price must not
+          // turn an empty input into a silent 0: ask for an explicit value.
+          priceNeedsExplicit: false,
           tiers: tiers,
           fixedActions: fixedActions,
           longActions: longActions,
@@ -36345,6 +36347,7 @@
           stars_enabled: true,
           resume_pending: true,
           saving: false,
+          resetting: false,
           error: '',
           fieldErrors: { price: '', tiers: {}, actions: {} },
           original: '',
@@ -36447,9 +36450,9 @@
       shopAdminCloseEditor: function () {
         var d = this.shopAdminDraft;
         if (!d) return;
-        // Close is always available, even while a save is in flight: cancel
-        // the request instead of trapping the form.
-        if (d.saving) {
+        // Close is always available, even while a save/reset is in flight:
+        // cancel the request instead of trapping the form.
+        if (d.saving || d.resetting) {
           this.shopAdminAbortSave();
           this.shopAdminCloseEditorNow();
           return;
@@ -36562,6 +36565,7 @@
         var d = this.shopAdminDraft;
         if (!d) return;
         d.priceTouched = true;
+        d.priceNeedsExplicit = false;
         d.fieldErrors = { price: '', tiers: {}, actions: {}, general: '' };
       },
       shopAdminSetMode: function (mode) {
@@ -36570,6 +36574,13 @@
         if (d.key === 'moderation') return;   // four-mode action block owns it
         if (mode !== 'fixed' && mode !== 'tiers') return;
         if (mode === 'tiers' && !d.tiersSupported) return;
+        if (mode === 'fixed' && d.pricingMode !== 'fixed'
+            && (d.priceXtr === '' || d.priceXtr == null)) {
+          // The tiers view has no fixed price to carry over. Do not let an
+          // empty field silently become an explicit free 0.
+          d.priceNeedsExplicit = true;
+          d.priceTouched = false;
+        }
         d.pricingMode = mode;
         d.fieldErrors = { price: '', tiers: {}, actions: {}, general: '' };
       },
@@ -37017,6 +37028,8 @@
         } else if (d.pricingMode === 'fixed') {
           if (d.priceUnknown && !d.priceTouched) {
             issues.price = 'Цена не прочитана. Введите цену явно (0 — бесплатно).';
+          } else if (d.priceNeedsExplicit && !d.priceTouched) {
+            issues.price = 'Введите цену явно (0 — бесплатно).';
           } else if (d.priceXtr !== '' && d.priceXtr != null) {
             var fixed = Number(d.priceXtr);
             if (!isFinite(fixed) || fixed < 0
@@ -37120,24 +37133,128 @@
       },
       shopAdminSaveReady: function () {
         var d = this.shopAdminDraft;
-        if (!d || d.saving) return false;
+        if (!d || d.saving || d.resetting) return false;
         // Unknown/read-error price must never silently become 0. The inline
         // field error explains why Save is blocked; typing a price re-enables.
         if (d.pricingMode === 'fixed' && d.priceUnknown && !d.priceTouched) {
           return false;
         }
+        if (d.pricingMode === 'fixed' && d.priceNeedsExplicit && !d.priceTouched) {
+          return false;
+        }
         return true;
+      },
+      shopAdminDraftBaseline: function (d) {
+        try {
+          return d && d.original ? JSON.parse(d.original) : null;
+        } catch (e) {
+          return null;
+        }
+      },
+      shopAdminPricingChanged: function (d) {
+        var base = this.shopAdminDraftBaseline(d);
+        if (!base) return true;
+        // Typing in the single price field is an explicit local choice, even
+        // when the number matches the inherited value (the owner deliberately
+        // pins it for this chat).
+        if (d.priceTouched) return true;
+        var current;
+        try {
+          current = JSON.parse(this.shopAdminDraftSnapshot(d));
+        } catch (e) {
+          return true;
+        }
+        if (String(current.pricingMode || '') !== String(base.pricingMode || '')) {
+          return true;
+        }
+        if (String(current.priceXtr) !== String(base.priceXtr)) return true;
+        if (JSON.stringify(current.tiers || []) !== JSON.stringify(base.tiers || [])) {
+          return true;
+        }
+        return false;
+      },
+      shopAdminPriceSummary: function () {
+        var d = this.shopAdminDraft;
+        if (!d) return '';
+        if (d.key === 'moderation' || d.pricingMode === 'tiers') {
+          var rows = (d.tiers || []).map(function (t) {
+            var raw = t.price_xtr;
+            return (raw === '' || raw == null) ? 0 : Number(raw);
+          }).filter(function (value) { return isFinite(value); });
+          if (!rows.length) return 'тарифы не заданы';
+          var min = Math.min.apply(null, rows);
+          var max = Math.max.apply(null, rows);
+          if (max === 0) return 'бесплатно';
+          return (min === max ? String(min) : (min + '–' + max)) + ' ★';
+        }
+        if (d.priceUnknown && !d.priceTouched) return 'цена не задана';
+        if (d.priceNeedsExplicit && !d.priceTouched) return 'цена не задана';
+        if (d.priceXtr === '' || d.priceXtr == null) return 'бесплатно';
+        var value = Number(d.priceXtr);
+        if (!isFinite(value) || value < 0) return 'цена не задана';
+        return value === 0 ? 'бесплатно' : (value + ' ★');
+      },
+      shopAdminHasChatPrice: function () {
+        var d = this.shopAdminDraft;
+        return !!d && d.chatId != null;
+      },
+      shopAdminPriceSourceText: function () {
+        var d = this.shopAdminDraft;
+        if (!d) return '';
+        var summary = this.shopAdminPriceSummary();
+        var prefix = d.key === 'moderation' ? 'Тарифы: ' : 'Действует: ';
+        var future = d.key === 'moderation' ? 'Тарифы: ' : 'Будет: ';
+        var detail = summary ? prefix + summary + '.' : '';
+        var futureDetail = summary ? future + summary + '.' : '';
+        var pending = this.shopAdminPricingChanged(d);
+        if (!this.shopAdminHasChatPrice()) {
+          // The global scope is the source; it has no parent to inherit from.
+          if (pending) {
+            return 'После сохранения изменятся общие настройки бота.'
+              + (futureDetail ? ' ' + futureDetail : '');
+          }
+          return 'Общие настройки бота.' + (detail ? ' ' + detail : '');
+        }
+        if (pending) {
+          // The saved source is still the old one until the request succeeds;
+          // do not present the unsaved draft as the effective price.
+          return (d.hasLocalPricingOverride
+            ? 'После сохранения изменится настройка этого чата.'
+            : 'После сохранения появится настройка этого чата.')
+            + (futureDetail ? ' ' + futureDetail : '');
+        }
+        if (d.hasLocalPricingOverride) {
+          return 'Настройка этого чата.' + (detail ? ' ' + detail : '');
+        }
+        if (d.productScope === 'global') {
+          // A global resource has no chat parent; do not imply one.
+          return 'Общие настройки бота.' + (detail ? ' ' + detail : '');
+        }
+        return 'Общая настройка (наследуется).' + (detail ? ' ' + detail : '')
+          + ' Изменения общих настроек применяются и к этому чату.';
+      },
+      shopAdminCanResetPrice: function () {
+        var d = this.shopAdminDraft;
+        return !!d && this.shopAdminHasChatPrice()
+          && d.hasLocalPricingOverride === true
+          && !d.saving && !d.resetting;
       },
       shopAdminBuildSaveBody: function (d) {
         var body = {
           mode: 'set',
           enabled: d.enabled !== false,
         };
+        // Writing an unchanged inherited value would silently turn global
+        // defaults into a local override. Only send the price unit when the
+        // owner actually changed it in this scope.
+        var pricingChanged = this.shopAdminPricingChanged(d);
         if (d.key === 'moderation') {
-          body.pricing = {
-            mode: 'tiers',
-            tiers: this.shopAdminCanonicalTiers(d),
-          };
+          if (pricingChanged) {
+            body.pricing = {
+              mode: 'tiers',
+              tiers: this.shopAdminCanonicalTiers(d),
+            };
+          }
           var actionPricing = {};
           var longs = d.longActions || [];
           for (var li = 0; li < longs.length; li++) {
@@ -37198,14 +37315,17 @@
           }
           return body;
         }
-        if (d.pricingMode === 'tiers') {
-          body.pricing = { mode: 'tiers',
-                           tiers: this.shopAdminCanonicalTiers(d) };
-        } else if (!(d.priceUnknown && !d.priceTouched)) {
-          var price = (d.priceXtr === '' || d.priceXtr == null)
-            ? 0 : Math.round(Number(d.priceXtr));
-          // 0 is sent explicitly: the one price field owns free/paid.
-          body.pricing = { mode: 'fixed', price_xtr: price };
+        if (pricingChanged) {
+          if (d.pricingMode === 'tiers') {
+            body.pricing = { mode: 'tiers',
+                             tiers: this.shopAdminCanonicalTiers(d) };
+          } else if (!(d.priceUnknown && !d.priceTouched)
+                     && !(d.priceNeedsExplicit && !d.priceTouched)) {
+            var price = (d.priceXtr === '' || d.priceXtr == null)
+              ? 0 : Math.round(Number(d.priceXtr));
+            // 0 is sent explicitly: the one price field owns free/paid.
+            body.pricing = { mode: 'fixed', price_xtr: price };
+          }
         }
         var fixedActions = d.fixedActions || [];
         if (fixedActions.length) {
@@ -37364,8 +37484,8 @@
       },
       shopAdminSaveProduct: async function () {
         var d = this.shopAdminDraft;
-        if (!d || d.saving) return false;
-        if (!this.shopAdminDraftDirty() && !d.inheritedFixed) {
+        if (!d || d.saving || d.resetting) return false;
+        if (!this.shopAdminDraftDirty()) {
           this.shopAdminCloseEditorNow();
           return true;
         }
@@ -37421,6 +37541,83 @@
           return false;
         } finally {
           if (d) d.saving = false;
+          if (this.shopAdminSaveAbort === controller) {
+            this.shopAdminSaveAbort = null;
+          }
+        }
+      },
+      shopAdminResetPrice: async function () {
+        var d = this.shopAdminDraft;
+        if (!d || d.saving || d.resetting) return false;
+        if (!this.shopAdminCanResetPrice()) return false;
+        var question = d.key === 'moderation'
+          ? 'Вернуть цены к общей настройке? Настройки цен этого чата '
+            + 'будут удалены'
+          : 'Вернуть цену к общей настройке? Настройка цены этого чата '
+            + 'будет удалена';
+        if (this.shopAdminDraftDirty()) {
+          question += ', несохранённые изменения будут потеряны';
+        }
+        question += '.';
+        var ok = false;
+        try { ok = window.confirm(question); } catch (e) { ok = false; }
+        if (!ok) return false;
+        var body = { mode: 'inherit' };
+        // Bind the deletion to the chat whose editor opened, not to a newer
+        // scope selection.
+        if (d.expectedUpdatedAt) body.expected_updated_at = d.expectedUpdatedAt;
+        var controller = (typeof AbortController === 'function')
+          ? new AbortController() : null;
+        this.shopAdminSaveAbort = controller;
+        d.resetting = true;
+        d.error = '';
+        this.shopAdminNotice = '';
+        try {
+          var resp = await this.api(
+            '/api/shop/admin/catalog/' + encodeURIComponent(d.key),
+            {
+              method: 'POST',
+              body: JSON.stringify(body),
+              chatId: d.chatId,
+              signal: controller ? controller.signal : null,
+              timeoutMs: 20000,
+            });
+          if (this.shopAdminDraft !== d) return true;
+          var product = (resp && resp.product) || null;
+          var scope = (resp && resp.scope) || null;
+          var sameScope = !scope || (
+            scope.chat_id != null
+            && String(scope.chat_id) === String(d.chatId));
+          if (!product || product.local_pricing_override !== false
+              || !sameScope) {
+            // Do not announce success until the server proves the local price
+            // unit is gone. Keep the draft and its exact error visible.
+            d.error = 'Настройка цены не удалена: сервер вернул прежнее '
+              + 'состояние. Обновите данные и повторите.';
+            if (typeof this.loadShopAdminOverview === 'function') {
+              await this.loadShopAdminOverview();
+            }
+            return false;
+          }
+          var priceLabel = product.price_label
+            ? String(product.price_label) : '';
+          this.shopAdminCloseEditorNow();
+          this.shopAdminNotice = d.key === 'moderation'
+            ? 'Настройки цен этого чата удалены. Действует общая настройка'
+              + (priceLabel ? ': ' + priceLabel + '.' : '.')
+            : 'Настройка цены этого чата удалена. Действует общая настройка'
+              + (priceLabel ? ': ' + priceLabel + '.' : '.');
+          await this.loadShop();
+          if (typeof this.loadShopAdminOverview === 'function') {
+            await this.loadShopAdminOverview();
+          }
+          return true;
+        } catch (e) {
+          if (this.shopAdminDraft !== d) return false;
+          d.error = this.shopAdminSaveErrorMessage(e);
+          return false;
+        } finally {
+          if (d) d.resetting = false;
           if (this.shopAdminSaveAbort === controller) {
             this.shopAdminSaveAbort = null;
           }
