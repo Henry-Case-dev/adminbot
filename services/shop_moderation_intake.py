@@ -2835,6 +2835,7 @@ class ShopModerationIntake:
     async def edit_field(self, *, user_id: int, chat_id: int,
                          session_id: str, field: str, text: str = "",
                          reply: moderation.ReplyTarget | None = None,
+                         reply_is_current_card: bool = False,
                          duration_seconds: int | None = None,
                          tier_id: str | None = None,
                          capability: str | None = None,
@@ -2851,6 +2852,12 @@ class ShopModerationIntake:
         the action needs one concrete message. A published proposal is
         immutable: corrections after confirmation require a new purchase/vote,
         never a silent change.
+
+        ``reply_is_current_card`` is the caller's real transport provenance:
+        true only when ``reply`` is the exact live interactive card that asked
+        the edit question.  Every genuine Telegram reply carries a message id,
+        so message-id presence cannot distinguish "the question being
+        answered" from "an ordinary bot message selected as the target".
         """
         session = self._load_session(session_id, user_id=user_id,
                                      chat_id=chat_id)
@@ -3047,21 +3054,25 @@ class ShopModerationIntake:
                     target_mention = ""
                     target_username = ""
             if (reply_is_bot and reply is not None
-                    and reply.message_id is None
+                    and not reply_is_current_card
                     and not target_mention and not target_username):
-                # A bare reply carrying the bot's own identity is an explicit
-                # target choice, not the bot's question card.  Refuse through
-                # the same canonical own-bot boundary and cancel the draft; a
-                # human named by the edit text still wins, and a message-id
-                # reply stays the question card ("ask, don't cancel").
+                # A reply carrying the bot's own identity to any message other
+                # than the live question card is an explicit target choice.
+                # Refuse through the same canonical own-bot boundary and
+                # cancel the draft; a human named by the edit text still wins,
+                # and a reply to the current card stays the question card
+                # ("ask, don't cancel").  Provenance is the actual card
+                # identity supplied by the handler, never message-id presence.
                 return await self._refuse_own_bot(
                     session_id=session_id, user_id=user_id, chat_id=chat_id,
                     product=product, proposal_text=session.proposal_text,
                     question=_REASON_TEXT["target_own_bot"],
                     expected_state=session.state,
                     expected_revision=session.revision)
-            # A reply to the bot's own question card is not an identity
-            # source: no named participant means "ask, don't cancel".  An
+            # The bot's own message (the live card, or a non-card reply that
+            # an explicit named human overrode) is never an identity source.
+            # A card reply with no named participant means "ask, don't
+            # cancel"; a non-card bare own-bot reply was refused above.  An
             # explicit own identity (username/name/id) is still refused by the
             # canonical resolution below, and a resolved participant wins over
             # the replied message.

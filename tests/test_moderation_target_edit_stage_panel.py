@@ -14,11 +14,13 @@ intake/handler session path (``shop_panel_callback`` /
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import pytest
 
 from handlers import shop_panel as panel_handler
 from handlers import shop_votes as shop_votes_handler
+from services import shop_votes as votes
 from services.shop_moderation_intake import ShopModerationIntake
 from services.shop_votes import ShopVoteStore
 from tests.test_shop_editable_preview_2026_12_04 import (
@@ -108,7 +110,8 @@ def _wire(stack, *, edit_mention, db=None, aliases=None):
     return intake
 
 
-def _wire_name_started(stack, *, initial_mention, edit_mention, db):
+def _wire_name_started(stack, *, initial_mention, edit_mention,
+                       edit_username="", db):
     """Real intake whose checkout is started by naming a participant."""
 
     def payload(messages):
@@ -118,6 +121,8 @@ def _wire_name_started(stack, *, initial_mention, edit_mention, db):
                     "needs_clarification": False}
             if edit_mention:
                 body["target_mention"] = edit_mention
+            if edit_username:
+                body["target_username"] = edit_username
             return json.dumps(body)
         return json.dumps({"capability": "mute", "duration_seconds": 3600,
                            "target_mention": initial_mention,
@@ -317,3 +322,210 @@ async def test_target_editor_prompt_allows_naming_without_reply():
     assert "@username" in card
     assert "id" in card
     assert "ответьте" in card
+
+
+# ── OWN-BOT-01: real message provenance, not message_id presence ───────────
+# A genuine Telegram reply always carries a message_id.  Only a reply to the
+# exact live checkout card is "the question being answered"; a reply to any
+# other message is an explicit target choice.  These tests drive the real
+# L1 edit route (`execute_service_request` -> `_handle_intake_edit_text` ->
+# real intake), never `edit_field` directly.
+
+def _ordinary_own_bot_message(message_id=9911):
+    return SimpleNamespace(
+        message_id=int(message_id),
+        from_user=SimpleNamespace(id=int(BOT_ID), username="permsoc_bot",
+                                  first_name="Adminbot", last_name="",
+                                  is_bot=True))
+
+
+def _foreign_bot_message(message_id=9912):
+    return SimpleNamespace(
+        message_id=int(message_id),
+        from_user=SimpleNamespace(id=777001, username="otherbot",
+                                  first_name="OtherBot", last_name="",
+                                  is_bot=True))
+
+
+def _human_message(message_id=9913, *, user_id=5006, username="petya",
+                   name="Петя"):
+    return SimpleNamespace(
+        message_id=int(message_id),
+        from_user=SimpleNamespace(id=int(user_id), username=username,
+                                  first_name=name, last_name="",
+                                  is_bot=False))
+
+
+async def _l1_edit(stack, session, text, *, reply_to_message):
+    from tests.test_shop_natural_purchase import make_service_plan
+    message = FakeMessage(text, bot=stack.bot, message_id=9920,
+                          reply_to_message=reply_to_message)
+    plan = make_service_plan("moderation", description=text, relation="edit")
+    await panel_handler.execute_service_request(plan, message)
+    return message
+
+
+def _stored_session(stack, session):
+    return stack.intake._store.session(session.intake_session_id)
+
+
+def _assert_no_financial_effect(stack):
+    assert stack.orders.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+    assert stack.grants.issued == []
+    assert stack.queue.orders == []
+
+
+@pytest.mark.asyncio
+async def test_ordinary_own_bot_reply_without_human_target_is_refused():
+    # Review r4 OWN-BOT-01: a real message_id must not turn an ordinary bot
+    # message into the live question card.  No stored human exists, so the
+    # explicit bot target must be refused, not answered with "whose nick?".
+    petya = _member_named(user_id=5006, first="Петя")
+    db = LightWorkerDb(_filler_rows() + [_member_row(), petya])
+    stack = _stack()
+    _wire_name_started(stack, initial_mention="LightWorker", edit_mention="",
+                       db=db)
+    session = await _start_name_checkout(stack)
+    assert session.reply_target is None
+    ordinary = _ordinary_own_bot_message()
+    card_id = int(session.session_message_id)
+    assert int(ordinary.message_id) != card_id
+
+    message = await _l1_edit(stack, session, "не его",
+                             reply_to_message=ordinary)
+
+    stored = _stored_session(stack, session)
+    assert stored.state == votes.SESSION_CANCELLED, stored.state
+    assert stored.preview == {}
+    # The truthful refusal is delivered as a reply to this turn, not as an
+    # edited card for a draft that no longer exists.
+    assert message.answers, "no visible refusal was sent"
+    assert "бот" in str(message.answers[-1][0]).lower()
+    # The stale interactive card is retired and detached from the session.
+    assert session.stage == "cancelled"
+    assert session.session_message_id is None
+    assert card_id in [int(mid) for _chat, mid in stack.bot.deleted]
+    _assert_no_financial_effect(stack)
+
+
+@pytest.mark.asyncio
+async def test_ordinary_own_bot_reply_with_stored_human_is_refused_not_restored():
+    # The fresh reply to an ordinary own-bot message is an explicit target.
+    # The handler must not replace it with the previously stored human.
+    db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                         _member_named(user_id=5006,
+                                                       first="Петя")])
+    stack = _stack()
+    _wire(stack, edit_mention="", db=db)
+    session = await _open_target_editor(stack)
+    assert session.reply_target is not None
+    ordinary = _ordinary_own_bot_message()
+
+    await _l1_edit(stack, session, "не его", reply_to_message=ordinary)
+
+    stored = _stored_session(stack, session)
+    assert stored.state == votes.SESSION_CANCELLED, stored.state
+    assert not (stored.preview or {}).get("intent")
+    _assert_no_financial_effect(stack)
+
+
+@pytest.mark.asyncio
+async def test_reply_to_exact_current_card_still_asks():
+    # "Ask, don't cancel": replying to the question card is not an identity.
+    db = LightWorkerDb(_filler_rows() + [_member_row()])
+    stack = _stack()
+    _wire_name_started(stack, initial_mention="LightWorker", edit_mention="",
+                       db=db)
+    session = await _start_name_checkout(stack)
+    card = _bot_question_card(session.session_message_id)
+    message = FakeMessage("не его", bot=stack.bot, message_id=740,
+                          reply_to_message=card)
+
+    await panel_handler.shop_panel_pending_input(message)
+
+    stored = _stored_session(stack, session)
+    assert stored.state != votes.SESSION_CANCELLED
+    assert session.stage == "awaiting_edit_target", session.stage
+    assert "самому боту" not in _last_card(stack)["text"].lower()
+    # "Ask, don't cancel": the live card stays, nothing is retired.
+    assert session.session_message_id is not None
+    assert stack.bot.deleted == []
+    _assert_no_financial_effect(stack)
+
+
+@pytest.mark.asyncio
+async def test_named_human_text_wins_over_ordinary_bot_reply():
+    db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                         _member_named(user_id=5006,
+                                                       first="Петя")])
+    stack = _stack()
+    _wire_name_started(stack, initial_mention="LightWorker", edit_mention="Петя",
+                       db=db)
+    session = await _start_name_checkout(stack)
+
+    await _l1_edit(stack, session, "нет, Петя",
+                   reply_to_message=_ordinary_own_bot_message())
+
+    stored = _stored_session(stack, session)
+    assert stored.state != votes.SESSION_CANCELLED
+    assert session.stage == "intake_preview", session.stage
+    intent = (stored.preview or {}).get("intent") or {}
+    assert int(intent.get("target_user_id") or 0) == 5006
+    _assert_no_financial_effect(stack)
+
+
+@pytest.mark.asyncio
+async def test_explicit_own_bot_username_in_edit_is_refused():
+    db = LightWorkerDb(_filler_rows() + [_member_row()])
+    stack = _stack()
+    stack.bot.username = "permsoc_bot"
+    _wire_name_started(stack, initial_mention="LightWorker", edit_mention="",
+                       edit_username="permsoc_bot", db=db)
+    session = await _start_name_checkout(stack)
+
+    await _l1_edit(stack, session, "нет, @permsoc_bot",
+                   reply_to_message=_ordinary_own_bot_message())
+
+    stored = _stored_session(stack, session)
+    assert stored.state == votes.SESSION_CANCELLED, stored.state
+    _assert_no_financial_effect(stack)
+
+
+@pytest.mark.asyncio
+async def test_foreign_bot_reply_asks_instead_of_own_bot_refusal():
+    db = LightWorkerDb(_filler_rows() + [_member_row()])
+    stack = _stack()
+    _wire_name_started(stack, initial_mention="LightWorker", edit_mention="",
+                       db=db)
+    session = await _start_name_checkout(stack)
+
+    await _l1_edit(stack, session, "не его",
+                   reply_to_message=_foreign_bot_message())
+
+    stored = _stored_session(stack, session)
+    assert stored.state != votes.SESSION_CANCELLED
+    assert session.stage == "awaiting_edit_target", session.stage
+    assert "самому боту" not in _last_card(stack)["text"].lower()
+    _assert_no_financial_effect(stack)
+
+
+@pytest.mark.asyncio
+async def test_reply_to_real_human_previews_that_human():
+    db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                         _member_named(user_id=5006,
+                                                       first="Петя")])
+    stack = _stack()
+    _wire_name_started(stack, initial_mention="LightWorker", edit_mention="",
+                       db=db)
+    session = await _start_name_checkout(stack)
+
+    await _l1_edit(stack, session, "это он",
+                   reply_to_message=_human_message())
+
+    stored = _stored_session(stack, session)
+    assert stored.state != votes.SESSION_CANCELLED
+    assert session.stage == "intake_preview", session.stage
+    intent = (stored.preview or {}).get("intent") or {}
+    assert int(intent.get("target_user_id") or 0) == 5006
+    _assert_no_financial_effect(stack)

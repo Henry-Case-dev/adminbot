@@ -2685,25 +2685,55 @@ async def _handle_intake_edit_text(message, session: panel.PanelSession,
             panel.unavailable_session_view(session,
                                            "сервис предложений недоступен")))
     reply = _reply_target(message)
+    # Real transport provenance, not message-id presence: only a reply to the
+    # exact live checkout card is "the question being answered".  Any other
+    # Telegram reply also carries a message id, so it cannot be classified
+    # that way.
+    reply_is_current_card = bool(
+        reply is not None and _is_reply_to_session(message, session))
     if reply is not None and not getattr(reply, "is_bot", False):
         session.reply_target = {
             "user_id": reply.user_id, "username": reply.username,
             "name": reply.name, "message_id": reply.message_id,
             "is_bot": bool(reply.is_bot),
         }
-    elif session.reply_target is not None:
+    elif reply_is_current_card:
+        # A reply to the live question card is not an identity; keep the
+        # addressee already established for this checkout.
+        if session.reply_target is not None:
+            reply = _session_reply_target(session)
+    elif reply is None and session.reply_target is not None:
+        # No fresh reply: an established addressee survives the clarification.
+        # A reply to some other bot message is an explicit target choice and is
+        # passed through unchanged, so the intake refuses the own bot instead
+        # of silently restoring the stored human; a foreign bot remains a
+        # clarification under the canonical resolver.
         reply = _session_reply_target(session)
     try:
         outcome = await intake.edit_field(
             user_id=session.user_id, chat_id=session.chat_id,
             session_id=session.intake_session_id, field=field, text=text,
-            reply=reply)
+            reply=reply, reply_is_current_card=reply_is_current_card)
     except Exception:      # noqa: BLE001 — no stack trace to chat
         logger.warning("[shop-panel] intake field edit failed", exc_info=True)
         return bool(await _edit_session_message(
             message, session,
             panel.unavailable_session_view(session,
                                            "не удалось изменить предложение")))
+    if getattr(outcome, "reason", "") == "target_own_bot":
+        # The target is the bot itself: finish the checkout cleanly, remove
+        # the open window and send one truthful reason.  No order, invoice,
+        # vote or other obligation is created (mirrors the describe path).
+        session.stage = "cancelled"
+        session.tier_wait = None
+        await _sessions.run_async("save", session)
+        await _retire_message(_bot_of(message), session.chat_id,
+                              session.session_message_id)
+        session.session_message_id = None
+        await _reply(message, outcome.text or
+                     "Это действие относится к самому боту: так нельзя. "
+                     "Ничего не исполнено и не списано.")
+        return True
     return await _apply_intake_edit(message, session, outcome)
 
 

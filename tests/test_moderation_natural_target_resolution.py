@@ -1202,7 +1202,7 @@ async def test_name_started_target_edit_replying_to_bot_card_uses_text(
         edited = await stack.intake.edit_field(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
             field="target", text=f"нет, {edit_value}",
-            reply=_bot_card_reply())
+            reply=_bot_card_reply(), reply_is_current_card=True)
         assert edited.status == "preview", edited
         assert edited.preview["intent"]["target_user_id"] == 5006
         assert edited.preview["intent"]["target_user_id"] != BOT_ID
@@ -1233,7 +1233,8 @@ async def test_name_started_target_edit_replying_to_bot_card_without_name(
         assert preview.preview["intent"]["target_user_id"] == 5006
         edited = await stack.intake.edit_field(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
-            field="target", text="не его", reply=_bot_card_reply())
+            field="target", text="не его", reply=_bot_card_reply(),
+            reply_is_current_card=True)
         assert edited.status == "clarification", edited
         assert "target" in tuple(edited.missing or ())
         assert "самому боту" not in (edited.question or "").lower()
