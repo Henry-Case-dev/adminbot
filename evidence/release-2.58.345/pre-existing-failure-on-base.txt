@@ -1,0 +1,47 @@
+Release 2.58.345 — pre-existing failures reproduced on the untouched release base
+================================================================================
+
+Base: c8465e442149cbce4c296f84bbc2d05045f873b5 (2.58.344, production)
+Worktree: /scratch/temp/intelligence/adminbot-3c68d624037f/tmp/base-c8465e442
+Python:   /home/node/.venvs/adminbot/bin/python (3.12.16)
+
+These failures exist on the base commit itself, with none of the release-branch
+changes applied, so they are not regressions of 2.58.345.
+
+1) tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+------------------------------------------------------------------------------
+$ python -m pytest -q tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+AttributeError: '_Bot' object has no attribute 'get_chat_member'. Did you mean: 'restrict_chat_member'?
+FAILED tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+1 failed, 1 warning in 1.68s
+
+Cause: the test's local `_Bot` stub predates the moderation state read; the
+product path calls `bot.get_chat_member` (read_moderation_state), the stub does
+not provide it, so the executor returns `target_unavailable`. Test-fixture debt,
+unrelated to the media-condition fix (which only touches `build_intent`).
+
+2) Stale catalog/registry count pins in the round1025/round1026 snapshots
+------------------------------------------------------------------------------
+$ python -m pytest -q tests/test_round1025_f8_registry.py
+FAILED tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_param_catalog_identity_contract
+FAILED tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_routes_contract_intact
+FAILED tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_counts_frozen
+FAILED tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_registry_keys_match_catalog_baseline
+FAILED tests/test_round1025_f8_registry.py::TestRegistry::test_rows_complete_no_empty
+FAILED tests/test_round1025_f8_registry.py::TestRegistry::test_delta_explicit
+FAILED tests/test_round1025_f8_registry.py::TestScreenMap::test_all_params_have_a_place
+FAILED tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_passes_on_committed
+FAILED tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_subprocess_exit_zero
+9 failed, 20 passed, 1 warning in 2.65s
+
+Representative assertion: `assert len(pc.REGISTRY) == FIXTURE["counts"]["REGISTRY"]
+== pc.EXPECTED_REGISTRY_SIZE` -> `assert 761 == 703`. The frozen round1025
+snapshot expects REGISTRY 703; the shipped catalog has since grown to 761.
+The catalog itself is byte-identical between the base and this release branch
+(no param-catalog edits in 2.58.345).
+
+$ python -m pytest -q tests/test_summary_deploy_round1026.py::TestBounds::test_catalog_delta_zero
+FAILED tests/test_summary_deploy_round1026.py::TestBounds::test_catalog_delta_zero
+1 failed, 1 warning in 1.79s   (same class: round1026 catalog-delta pin)
+
+The release branch reproduces exactly the same sets (no additional failures).
