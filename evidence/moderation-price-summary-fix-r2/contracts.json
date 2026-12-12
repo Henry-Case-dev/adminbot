@@ -1,0 +1,70 @@
+{
+  "revision": 52,
+  "token": "f0a0c823-abe3-4f75-be6b-2ddb75ae8bd9",
+  "outcome": "STOP_SCOPE_CONFLICT",
+  "reason": "A working tariff selection requires a web route to ShopModerationIntake.edit_field(duration_seconds, tier_id); no such route exists and backend writes are outside the authorized scope.",
+  "frozen_product": {
+    "tip_commit": "8277c3b58aeae9f6d447b7fe5d391b8e7ea2442f",
+    "tip_tree": "5143f669b4962ac29e1cd5eb696fd6bc65254040",
+    "product_commit": "587b7e68f050062918441a9040e2d7bde59c3132",
+    "product_tree": "9785832d020a58f45d104b85cf1f782f633e48d8",
+    "app_js_sha256": "433a8ea01137b17d9bddd4fb09047f6159344f1b85ccea181e5182cf6776949b",
+    "index_html_sha256": "301cb9a7593c6a7700ce4f53353c366675e5ac7a90e29dd41e50f880759ca8a3"
+  },
+  "inspected_contracts": [
+    {
+      "file": "web/api/shop_votes.py",
+      "sha256": "a6173164a6e1b1b16fae44b2f76c6ddc812d68a391270ad6c0083dcc325983ec",
+      "findings": [
+        {"line": 41, "name": "DescribeBody", "fields": ["product_key", "text", "session_id"], "selection": false},
+        {"line": 47, "name": "SessionBody", "fields": ["session_id"], "selection": false},
+        {"line": 51, "name": "ConfirmBody", "fields": ["session_id", "fingerprint"], "selection": false},
+        {"line": 103, "route": "POST /describe", "calls": "intake.describe(product_key,text,session_id)"},
+        {"line": 122, "route": "POST /confirm", "calls": "intake.confirm(session_id,expected_fingerprint)"},
+        {"line": 160, "route": "POST /cancel", "calls": "intake.cancel(session_id)"},
+        {"line": 176, "route": "GET /session/{session_id}", "calls": "intake.session_view"}
+      ]
+    },
+    {
+      "file": "web/api/shop.py",
+      "findings": [
+        {"line": 172, "name": "CheckoutRequest", "fields": ["product_key", "duration_seconds", "tier_id", "target", "kind"]},
+        {"line": 1932, "guard": "target-scoped product -> semantic_intake_required before draft", "selection": false}
+      ]
+    },
+    {
+      "file": "services/shop_moderation_intake.py",
+      "sha256": "a6d648890ea0caae9c933fb49318fc8a17fe78a312a549b75b76bc86be21e59b",
+      "findings": [
+        {"line": 2722, "name": "edit_field", "supports": ["EDIT_FIELD_DURATION", "duration_seconds", "tier_id"], "re_finalizes_preview": true},
+        {"line": 2439, "name": "refresh_preview"},
+        {"line": 3702, "name": "begin_edit", "note": "Telegram re-enter-text flow"}
+      ]
+    },
+    {
+      "file": "handlers/shop_votes.py",
+      "sha256": "9f78868447af2ac882583bf30015c17dd252eda0b040610221dd4707b5fa7ce4",
+      "findings": [
+        {"line": 314, "action": "edit", "calls": "intake.begin_edit", "note": "Telegram callback, not a web route"}
+      ]
+    }
+  ],
+  "frontend_faults": {
+    "F2": {"line": "web/app.js:38538-38546", "issue": "preview tariff buttons call shopSelectTier, which returns immediately for fromPreview (clickable no-op)", "blocked_by": "missing web selection route"},
+    "F3": {"line": "web/app.js:6951-6990", "issue": "summary/grid reuse snapshot durationLabel when tier id matches even if server duration changed"},
+    "F4": {"line": "web/app.js:34746-34772", "issue": "free copy uses shopIsFree(snapshot) OR preview.free; stale catalog-free makes paid preview show После запуска/free copy"},
+    "F5": {"line": "web/app.js:34837-34860, 34884-34905", "issue": "scope guard compares activeChatId strings; A->B->A lets a late A response apply"}
+  },
+  "required_backend_extension": {
+    "owner": "sole backend writer coordinated by parent",
+    "minimal_route": "POST /api/shop/duration (or /select)",
+    "body": ["session_id", "duration_seconds", "tier_id", "fingerprint"],
+    "service_call": "ShopModerationIntake.edit_field(user_id, chat_id, session_id, field=EDIT_FIELD_DURATION, duration_seconds=..., tier_id=...)",
+    "response": "standard _payload(preview with new fingerprint)",
+    "semantics": ["session ownership (user, chat)", "state PREVIEW/COLLECTING", "no order/invoice", "renewed consent after new fingerprint"]
+  },
+  "no_changes": ["web/app.js", "web/index.html", "backend", "catalog", "services", "intake", "transactions", "financial", "gateway", "harness", "main/queue/remotes/deploy/version"],
+  "processes": 0,
+  "scratch_retained": "none newly allocated for this STOP; prior F1 scratch /scratch/runs/b09e23f3a1543f6e/MODERATION-PRICING-01-bc1824de100d/probe-52948c5d41 retained",
+  "self_approval": false
+}
