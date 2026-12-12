@@ -819,6 +819,30 @@ def test_admin_result_note_is_compact_and_absent_without_demotion():
         "capability": "delete_message"}) == ""
 
 
+def test_media_restrict_result_note_states_temporary_demotion():
+    """A demoted administrator's media restriction reports the restore fact.
+
+    ``media_restrict`` is in ``ADMIN_DEMOTION_CAPABILITIES``: the preview
+    promises the removal and the executor stores ``admin_rights_snapshot``.
+    The post-result announcement must state it like mute/ban/kick instead of
+    falling through to the generic success only.  A regular member has no
+    snapshot, so no demotion may be claimed.
+    """
+    from services.shop_vote_lifecycle import ShopVoteLifecycle
+
+    snapshot = {"can_manage_chat": True, "can_delete_messages": False}
+    note = ShopVoteLifecycle._admin_rights_result_note({
+        "capability": "media_restrict", "admin_rights_snapshot": snapshot})
+    assert "Административные права сняты" in note
+    assert "ограничения" in note
+    assert "восстановит" in note
+    # Without a recorded snapshot the target was not demoted.
+    assert ShopVoteLifecycle._admin_rights_result_note({
+        "capability": "media_restrict"}) == ""
+    assert ShopVoteLifecycle._admin_rights_result_note({
+        "capability": "media_restrict", "admin_rights_snapshot": {}}) == ""
+
+
 def test_admin_toggle_is_owner_or_explicitly_authorized_only():
     from services import access as access_srv
 
@@ -875,6 +899,14 @@ async def test_media_restrict_blocks_media_keeps_text_and_allow_restores(stack):
                              operation="media-restrict-1"),
         db=stack.db, now=NOW)
     assert outcome.ok, outcome.reason
+    # An ordinary member was not demoted, so the result note must not claim
+    # one; no admin snapshot exists for this execution.
+    from services.shop_vote_lifecycle import ShopVoteLifecycle
+
+    assert outcome.admin_rights_snapshot is None
+    assert ShopVoteLifecycle._admin_rights_result_note({
+        "capability": moderation.CAP_MEDIA_RESTRICT,
+        "admin_rights_snapshot": outcome.admin_rights_snapshot}) == ""
     restrict = [call for call in stack.bot.calls
                 if call[0] == "restrict"][-1][1]
     permissions = restrict["permissions"]
@@ -1304,6 +1336,16 @@ async def test_media_restrict_admin_is_demoted_and_restored(stack):
         db=stack.db, now=NOW)
     assert outcome.ok, outcome.reason
     assert outcome.admin_rights_snapshot == original
+
+    # The real execution snapshot is what the lifecycle puts into the
+    # post-result announcement, so the demotion fact must be present there.
+    from services.shop_vote_lifecycle import ShopVoteLifecycle
+
+    result_note = ShopVoteLifecycle._admin_rights_result_note({
+        "capability": moderation.CAP_MEDIA_RESTRICT,
+        "admin_rights_snapshot": outcome.admin_rights_snapshot})
+    assert "Административные права сняты" in result_note
+    assert "восстановит" in result_note
     calls = [call[0] for call in stack.bot.calls]
     assert calls.index("promote") < calls.index("restrict")
     restrict = [call for call in stack.bot.calls
@@ -1375,7 +1417,7 @@ async def test_media_restrict_admin_preview_states_temporary_demotion(monkeypatc
         assert await panel_handler.execute_service_request(plan, message) is True
 
         preview = stack.bot.sent[0]["text"]
-        assert "Предложение на голосование" in preview
+        assert "Запретить" in preview and "медиа" in preview
         assert "На время ограничения административные права будут сняты" \
             in preview
         # The note is part of the pre-purchase preview, not the execution:

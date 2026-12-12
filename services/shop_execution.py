@@ -1741,7 +1741,13 @@ class ShopOrderExecuteWorker:
                         replacement.replacement_id,
                         expected_state=shop_auction.STATE_SWAPPED,
                         new_state=shop_auction.STATE_APPLIED,
-                        refund_queued=True, now=int(moment.timestamp()))
+                        # Only a displacement that actually carries a Stars
+                        # charge queues a refund. A free→free replacement has
+                        # ``refund_required=False`` and no outbox/ledger event,
+                        # so the audit flag must stay false (owner §18: never
+                        # report a refund that never existed).
+                        refund_queued=bool(replacement.refund_required),
+                        now=int(moment.timestamp()))
             except Exception:      # noqa: BLE001 — reconciliation retries
                 logger.warning("[shop] replacement settlement failed | "
                                "new=%s | old=%s", replacement.new_order_id,

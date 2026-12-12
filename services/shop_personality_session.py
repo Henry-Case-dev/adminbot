@@ -55,24 +55,48 @@ def _as_document(raw: Any) -> dict | None:
     return None
 
 
+def _compose_texts(holders: list[dict]) -> str:
+    """Formal composition of the live holders' approved texts.
+
+    No model call: the purchased texts are authoritative. Distinct texts are
+    kept in holder order so two independently purchased compatible rules are
+    both effective, without inventing wording.
+    """
+    texts: list[str] = []
+    for holder in holders:
+        text = str(holder.get("core_text") or "").strip()
+        if text and text not in texts:
+            texts.append(text)
+    return "\n\n".join(texts)
+
+
 def core_text_of(document: Mapping | None) -> str:
-    """Purchased Core text, verbatim (no rewrite/truncation)."""
+    """Purchased Core text, verbatim (no rewrite/truncation).
+
+    A multi-holder document exposes the formal composition of its holders; a
+    legacy single-holder document keeps its exact text.
+    """
     doc = document if isinstance(document, Mapping) else {}
     for key in ("core_text", "text"):
         value = doc.get(key)
         if isinstance(value, str) and value.strip():
             return value
+    holders = doc.get("holders")
+    if isinstance(holders, (list, tuple)):
+        return _compose_texts([dict(item) for item in holders
+                               if isinstance(item, Mapping)])
     return ""
 
 
 def active_personality(raw: Any, *, now: float | int | None = None
                        ) -> dict | None:
-    """Return the overlay if it is active at ``now``, else ``None``.
+    """Return the active overlay at ``now``, else ``None``.
 
-    Expiry, not a timer, is the authority: an expired document is ignored by
-    every reader even before cleanup removes it. A temporary personality
-    without a finite, valid ``expires_at`` is never active — the unbounded
-    overlay is invalid state, not an eternal session.
+    Expiry, not a timer, is the authority. For a multi-holder overlay the
+    effective text is the composition of **live** holders only, so an expired
+    or removed holder never supplies the reader's text while another purchase
+    is still active. A temporary personality without a finite, valid
+    ``expires_at`` is never active.
     """
     doc = _as_document(raw)
     if doc is None:
@@ -81,6 +105,19 @@ def active_personality(raw: Any, *, now: float | int | None = None
         return None
     if not bool(doc.get("enabled", True)):
         return None
+    if isinstance(doc.get("holders"), (list, tuple)) and doc.get("holders"):
+        holders = overlay_holders(doc, now=now)
+        if not holders:
+            return None
+        derived = dict(doc)
+        derived["holders"] = holders
+        derived["core_text"] = _compose_texts(holders)
+        try:
+            derived["expires_at"] = max(float(h.get("expires_at"))
+                                        for h in holders)
+        except (TypeError, ValueError):
+            return None
+        return derived
     if not core_text_of(doc):
         return None
     expires_at = doc.get("expires_at")
@@ -93,6 +130,137 @@ def active_personality(raw: Any, *, now: float | int | None = None
     except (TypeError, ValueError):
         return None
     return doc
+
+
+def _holder_from_document(doc: Mapping) -> dict:
+    return {
+        "order_id": str(doc.get("order_id") or ""),
+        "directive_id": str(doc.get("directive_id") or ""),
+        "core_text": core_text_of(doc),
+        "expires_at": doc.get("expires_at"),
+        "revision": int(doc.get("revision") or 1),
+        "target_user_id": doc.get("target_user_id"),
+        "source": str(doc.get("source") or ""),
+    }
+
+
+def overlay_holders(raw: Any, *, now: float | int | None = None) -> list[dict]:
+    """Normalized independent holders of one shared overlay document.
+
+    A legacy single-holder document is synthesized into a one-element list, so
+    old rows keep working. Expired holders are dropped; the remaining holders
+    keep their own order/directive provenance and lifetime.
+    """
+    doc = _as_document(raw)
+    if doc is None or str(doc.get("status") or STATUS_ACTIVE) != STATUS_ACTIVE:
+        return []
+    moment = time.time() if now is None else float(now)
+    raw_holders = doc.get("holders")
+    if isinstance(raw_holders, (list, tuple)):
+        holders = [dict(item) for item in raw_holders
+                   if isinstance(item, Mapping) and core_text_of(item)]
+    else:
+        holder = _holder_from_document(doc)
+        holders = [holder] if holder["core_text"] else []
+    live: list[dict] = []
+    for holder in holders:
+        expires_at = holder.get("expires_at")
+        try:
+            if expires_at is None or moment >= float(expires_at):
+                continue
+        except (TypeError, ValueError):
+            continue
+        holder.setdefault("order_id", "")
+        holder.setdefault("directive_id", "")
+        holder.setdefault("revision", 1)
+        holder.setdefault("target_user_id", None)
+        holder.setdefault("source", "")
+        live.append(holder)
+    return live
+
+
+def compose_overlay(holders: list[dict], *, now: float | int | None = None,
+                    chat_id: int | None = None, source: str | None = None,
+                    target_user_id: int | None = None) -> dict | None:
+    """One document representing several independently owned holders.
+
+    The first live holder is the representative text; the document expires
+    only when the *last* holder does. Removing/expiring one holder therefore
+    preserves the others' effect instead of tearing the overlay down.
+    """
+    live = [dict(h) for h in holders if core_text_of(h)]
+    if not live:
+        return None
+    moment = time.time() if now is None else float(now)
+    kept: list[dict] = []
+    for holder in live:
+        try:
+            if now is not None and float(holder.get("expires_at")) <= moment:
+                continue
+        except (TypeError, ValueError):
+            continue
+        kept.append(holder)
+    if not kept:
+        return None
+    representative = kept[0]
+    expires = []
+    for holder in kept:
+        try:
+            expires.append(float(holder.get("expires_at")))
+        except (TypeError, ValueError):
+            continue
+    document = build_override(
+        order_id=str(representative.get("order_id") or ""),
+        directive_id=str(representative.get("directive_id") or ""),
+        core_text=core_text_of(representative),
+        expires_at=(max(expires) if expires else 0),
+        revision=int(representative.get("revision") or 1),
+        chat_id=chat_id)
+    if source is not None:
+        document["source"] = str(source)
+    elif representative.get("source"):
+        document["source"] = str(representative["source"])
+    target = (target_user_id if target_user_id is not None
+              else representative.get("target_user_id"))
+    if target is not None:
+        document["target_user_id"] = int(target)
+    # The effective reader text is the composition of ALL live holders, not a
+    # representative label; expiry remains the last holder's.
+    document["core_text"] = _compose_texts(kept)
+    document["expires_at"] = (max(expires) if expires else 0)
+    document["holders"] = kept
+    return document
+
+
+def remove_overlay_holder(raw: Any, *, order_id: str = "",
+                          directive_id: str = "",
+                          now: float | int | None = None
+                          ) -> tuple[dict | None, bool]:
+    """Remove one order/directive holder; return ``(document_or_None, hit)``.
+
+    ``hit`` is False when the caller does not own the overlay, so a stale
+    session never clears a newer purchase.
+    """
+    holders = overlay_holders(raw, now=now)
+    if not holders:
+        return None, False
+    kept: list[dict] = []
+    hit = False
+    for holder in holders:
+        holder_order = str(holder.get("order_id") or "")
+        holder_directive = str(holder.get("directive_id") or "")
+        order_ok = (not order_id) or holder_order == str(order_id)
+        directive_ok = (not directive_id) or not holder_directive \
+            or holder_directive == str(directive_id)
+        if order_ok and directive_ok:
+            hit = True
+            continue
+        kept.append(holder)
+    if not hit:
+        return _as_document(raw), False
+    if not kept:
+        return None, True
+    return compose_overlay(kept, now=now), True
 
 
 def build_override(*, order_id: str, directive_id: str, core_text: str,
@@ -125,5 +293,8 @@ __all__ = [
     "STATUS_CLEARED",
     "active_personality",
     "build_override",
+    "compose_overlay",
     "core_text_of",
+    "overlay_holders",
+    "remove_overlay_holder",
 ]

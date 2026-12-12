@@ -403,7 +403,7 @@ def test_question_states_action_target_and_term():
     question = mi.build_question(intent)
     assert "target" in question
     assert "@target" not in question
-    assert "дн." in question or "24" in question or "ч" in question
+    assert "1 день" in question
     assert len(question) <= 300
     # Compact terms: one rule, no repeated question/quorum/timer noise.
     terms = mi.build_terms_text(
@@ -427,7 +427,7 @@ def test_media_question_states_action_target_and_term():
         target_username="target", duration_seconds=86400)
     question = mi.build_question(restrict)
     assert "Запретить target отправлять медиа" in question
-    assert "дн." in question or "24" in question or "ч" in question
+    assert "1 день" in question
     assert "@target" not in question
     indefinite = mi.IntentDraft(
         capability=mi.CAP_MEDIA_RESTRICT, target_user_id=TARGET,

@@ -511,8 +511,8 @@ async def test_owner_natural_language_intake_is_free_with_public_price(
         assert preview["price_xtr"] == 0
         assert preview["free"] is True
         assert [b["label"] for b in preview["buttons"]][0] == \
-            "Подтвердить бесплатно"
-        assert "Стоимость: Бесплатно" in outcome.text
+            "Запустить голосование"
+        assert "Бесплатно. Решает голосование." in outcome.text
         assert "Публичная цена чата" not in outcome.text
         assert "привилегия владельца" not in outcome.text
 

@@ -235,7 +235,7 @@ async def test_same_action_duration_answer_completes_open_order():
     assert same is not None and same.token == first.token
     assert same.stage == "intake_preview"
     preview_text = stack.bot.edited[-1]["text"]
-    assert "Срок действия: 1 ч" in preview_text
+    assert "на 1 час" in preview_text
     assert "тарифа нет" not in preview_text
 
 
@@ -316,8 +316,8 @@ async def test_clicked_duration_option_reprices_and_keeps_action_and_target():
         user_id=BUYER, chat_id=CHAT, session_id=outcome.session_id,
         field="duration", duration_seconds=3600)
     assert edited.status == STATUS_PREVIEW
-    assert "Срок действия: 1 ч" in edited.text
-    assert "10 ★" in edited.text
+    assert "на 1 час" in edited.text
+    assert "10 ⭐" in edited.text
     # The goal (action) and the verified addressee are retained.
     stored = stack.intake_store.session(outcome.session_id)
     assert stored.intent["capability"] == "mute"
@@ -607,7 +607,7 @@ async def test_explicit_edit_changes_action_and_keeps_verified_target():
     assert stored.intent["params"]["target_username"] == "light34"
     preview = stack.bot.edited[-1]["text"]
     assert "Кого именно" not in preview
-    assert "исключить из чата" in preview
+    assert "Кикнуть" in preview
 
 
 @pytest.mark.asyncio
@@ -716,8 +716,8 @@ async def test_bot_mention_with_reply_target_uses_named_participant():
               label="PERMsoc_bot", relation="new"), message) is True
     assert stack.bot.sent, "no moderation answer rendered"
     sent = stack.bot.sent[-1]["text"]
-    assert "У5005" in sent
-    assert "@light34" not in sent
+    assert "@light34" in sent
+    assert "@PERMsoc_bot" not in sent
     assert "Не нашёл участника @PERMsoc_bot" not in sent
 
 

@@ -119,6 +119,12 @@ async def _open_intake_preview(stack) -> object:
     return session
 
 
+def _intake_fingerprint(stack, session) -> str:
+    """The material fingerprint actually rendered on the intake card."""
+    stored = stack.intake_store.session(session.intake_session_id)
+    return str((stored.preview or {}).get("fingerprint") or "")
+
+
 def _cancelled_edits(bot) -> list[dict]:
     return [item for item in bot.edited
             if CANCELLED_TEXT in str(item.get("text") or "")]
@@ -148,7 +154,8 @@ async def test_cancel_after_purchase_claim_keeps_card_and_reports_busy(
             return await original(*args, **kwargs)
 
         stack.service.start_purchase = gated_start
-        confirm_cb = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        confirm_cb = FakeCallback(f"sp:ic:{token}:{_intake_fingerprint(stack, session)}",
+                bot=stack.bot)
         confirm = asyncio.create_task(
             panel_handler.shop_panel_callback(confirm_cb))
         await asyncio.wait_for(entered.wait(), timeout=3)
@@ -210,7 +217,8 @@ async def test_cancel_first_then_confirm_cannot_purchase(tmp_path):
         assert stack.store.list_by_user(BUYER) == []
         assert stack.bot.invoices == []
 
-        confirm_cb = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        confirm_cb = FakeCallback(f"sp:ic:{token}:{_intake_fingerprint(stack, session)}",
+                bot=stack.bot)
         await panel_handler.shop_panel_callback(confirm_cb)
 
         assert stack.store.list_by_user(BUYER) == []
@@ -344,11 +352,13 @@ async def test_live_intake_worker_is_not_stolen_by_age(tmp_path):
 
         stack.service.start_purchase = gated_start
         confirm = asyncio.create_task(panel_handler.shop_panel_callback(
-            FakeCallback(f"sp:ic:{token}", bot=stack.bot)))
+            FakeCallback(f"sp:ic:{token}:{_intake_fingerprint(stack, session)}",
+                bot=stack.bot)))
         await asyncio.wait_for(entered.wait(), timeout=3)
         clock[0] = NOW + timedelta(seconds=121)
 
-        repeat = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        repeat = FakeCallback(f"sp:ic:{token}:{_intake_fingerprint(stack, session)}",
+                bot=stack.bot)
         await panel_handler.shop_panel_callback(repeat)
         assert "Уже оформляю" in str(repeat.answers[-1]["text"] or "")
         row = store.by_token_any(token)
@@ -464,14 +474,16 @@ async def test_stale_intake_executor_cannot_create_after_cancel(tmp_path):
         stack.service.start_purchase = gated_start
         original_task = asyncio.create_task(
             panel_handler.shop_panel_callback(
-                FakeCallback(f"sp:ic:{token}", bot=stack.bot)))
+                FakeCallback(f"sp:ic:{token}:{_intake_fingerprint(stack, session)}",
+                bot=stack.bot)))
         await asyncio.wait_for(first_entered.wait(), timeout=3)
 
         # Simulate a restart / different process: no in-process executor and
         # an old claim.  The repeat confirm releases the stale generation.
         checkout_claim.reset()
         clock[0] = NOW + timedelta(seconds=121)
-        repeat = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        repeat = FakeCallback(f"sp:ic:{token}:{_intake_fingerprint(stack, session)}",
+                bot=stack.bot)
         await panel_handler.shop_panel_callback(repeat)
         assert stack.store.list_by_user(BUYER) == []
         assert stack.bot.invoices == []
@@ -575,7 +587,8 @@ async def test_orphan_intake_claim_recovers_after_restart(tmp_path):
         assert store.by_token_any(token).stage == "submitting"
         clock[0] = NOW + timedelta(seconds=121)
 
-        confirm = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        confirm = FakeCallback(f"sp:ic:{token}:{_intake_fingerprint(stack, session)}",
+                bot=stack.bot)
         await panel_handler.shop_panel_callback(confirm)
 
         row = store.by_token_any(token)
@@ -616,7 +629,8 @@ async def test_interrupted_intake_reuses_quoted_order_on_repeat(tmp_path):
             return original_begin(*args, **kwargs)
 
         stack.service.orders.begin_checkout = interrupted_begin
-        first = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        first = FakeCallback(f"sp:ic:{token}:{_intake_fingerprint(stack, session)}",
+                bot=stack.bot)
         with pytest.raises(asyncio.CancelledError):
             await panel_handler.shop_panel_callback(first)
 
@@ -631,7 +645,8 @@ async def test_interrupted_intake_reuses_quoted_order_on_repeat(tmp_path):
             == votes.SESSION_PURCHASING
         clock[0] = NOW + timedelta(seconds=121)
 
-        second = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        second = FakeCallback(f"sp:ic:{token}:{_intake_fingerprint(stack, session)}",
+                bot=stack.bot)
         await panel_handler.shop_panel_callback(second)
 
         orders = stack.store.list_by_user(BUYER)
@@ -726,7 +741,8 @@ async def test_interrupted_intake_after_invoice_returns_same_order(tmp_path):
             return result
 
         stack.service.start_purchase = interrupted
-        first = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        first = FakeCallback(f"sp:ic:{token}:{_intake_fingerprint(stack, session)}",
+                bot=stack.bot)
         with pytest.raises(asyncio.CancelledError):
             await panel_handler.shop_panel_callback(first)
 
@@ -737,7 +753,8 @@ async def test_interrupted_intake_after_invoice_returns_same_order(tmp_path):
         assert store.by_token_any(token).stage == "submitting"
         clock[0] = NOW + timedelta(seconds=121)
 
-        second = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        second = FakeCallback(f"sp:ic:{token}:{_intake_fingerprint(stack, session)}",
+                bot=stack.bot)
         await panel_handler.shop_panel_callback(second)
 
         orders = stack.store.list_by_user(BUYER)
@@ -972,7 +989,8 @@ async def test_intake_awaiting_without_invoice_is_explicitly_non_payable(
             return await original_invoice(*args, **kwargs)
 
         stack.service.create_invoice = interrupted_invoice
-        first = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        first = FakeCallback(f"sp:ic:{token}:{_intake_fingerprint(stack, session)}",
+                bot=stack.bot)
         with pytest.raises(asyncio.CancelledError):
             await panel_handler.shop_panel_callback(first)
 
@@ -983,7 +1001,8 @@ async def test_intake_awaiting_without_invoice_is_explicitly_non_payable(
         assert store.by_token_any(token).stage == "submitting"
         clock[0] = NOW + timedelta(seconds=121)
 
-        second = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        second = FakeCallback(f"sp:ic:{token}:{_intake_fingerprint(stack, session)}",
+                bot=stack.bot)
         await panel_handler.shop_panel_callback(second)
 
         orders = stack.store.list_by_user(BUYER)

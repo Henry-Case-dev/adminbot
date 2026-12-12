@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Iterable, Mapping, Sequence
 
+from services import schedule_calendar
 from services import shop_catalog
 from services.shop_catalog import (
     AuthorizationSource,
@@ -402,7 +403,13 @@ def confirm_cta_label(product_key: ProductKey, amount: int | None) -> str:
     if amount is None or amount == 0:
         if product_key is ProductKey.TASK:
             return "Запустить поручение"
+        if product_key in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
+            # A free proposal starts the poll; there is no "Получить
+            # бесплатно" step in a vote.
+            return "Запустить голосование"
         return "Получить бесплатно"
+    if product_key in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
+        return f"Оплатить {int(amount)} ⭐"
     return "Подтвердить и оплатить"
 
 
@@ -513,6 +520,11 @@ def _until_label(moment: int) -> str:
 
 
 def _plan_bound_label(plan: Mapping, trigger: Mapping) -> str:
+    if bool(plan.get("indefinite")):
+        # A truly open-ended plan is durable (no sentinel far-future date).
+        # Kept forward-compatible with the planner contract; the panel only
+        # renders what the validated plan carries.
+        return "бессрочно до отмены"
     limits = plan.get("limits")
     max_runs = _plan_int(limits.get("max_runs")) \
         if isinstance(limits, Mapping) else None
@@ -521,6 +533,52 @@ def _plan_bound_label(plan: Mapping, trigger: Mapping) -> str:
     until = _plan_int(trigger.get("until")) \
         or _plan_int(plan.get("expires_at"))
     return _until_label(until) if until is not None else ""
+
+
+def _task_scale_text(offer: Offer, plan) -> str | None:
+    """Pre-purchase scale estimate (§7), computed by the canonical calendar.
+
+    Presentation only: it never caps a purchase/run, never changes a price and
+    is derived from the same frozen plan the buyer is confirming.  The count is
+    the local-calendar/interval estimate for the shown term; the leading ``≈``
+    is honest because the durable anchor is activation (payment), not the
+    preview instant.  A one-off or an indefinite plan has no finite count, so
+    neither invents one.
+    """
+    if not isinstance(plan, Mapping) or not plan:
+        return None
+    trigger = plan.get("trigger")
+    if not isinstance(trigger, Mapping):
+        return None
+    if bool(plan.get("indefinite")):
+        return None
+    starts = _plan_int(plan.get("starts_at"))
+    if starts is None:
+        starts = int(datetime.now(timezone.utc).timestamp())
+    expires = _plan_int(plan.get("expires_at")) \
+        or _plan_int(trigger.get("until"))
+    if expires is None:
+        duration = int(getattr(offer, "duration_seconds", 0) or 0)
+        if duration > 0:
+            expires = starts + duration
+    try:
+        limits = plan.get("limits") if isinstance(plan.get("limits"),
+                                                   Mapping) else {}
+        estimate = schedule_calendar.estimate_runs(
+            trigger, starts_at=starts, expires_at=expires,
+            max_runs=limits.get("max_runs"))
+    except Exception:      # noqa: BLE001 — never block the card on a label
+        logger.info("[shop-panel] scale estimate unavailable", exc_info=True)
+        return None
+    count = int(estimate.get("count") or 0)
+    if count <= 1:
+        return None
+    runs = f"{count} {_plural(count, 'запуск', 'запуска', 'запусков')}"
+    if str(trigger.get("kind") or "") == "calendar":
+        basis = "по календарю чата"
+    else:
+        basis = "по расписанию"
+    return (f"≈ {runs} {basis}; точное число зависит от момента запуска")
 
 
 def task_plan_term(plan) -> str | None:
@@ -811,6 +869,23 @@ def _conflict_lines(offer: Offer, *,
     conflict = getattr(offer, "conflict", None)
     if conflict is None:
         return []
+    agreement = getattr(conflict, "agreement", None)
+    if isinstance(agreement, Mapping) \
+            and str(agreement.get("kind") or "") == "moderation_reverse":
+        affected = (agreement.get("affected")
+                    or agreement.get("moderation_contributions") or ())
+        amount = (conflict.required_xtr
+                  if conflict.required_xtr is not None else offer.price_xtr)
+        count = len([item for item in affected
+                     if isinstance(item, Mapping)])
+        lines = [
+            "",
+            f"Снятие ограничения затронет оплаченные вклады: {count}.",
+            f"Стоимость снятия: {escape(price_label(amount))}.",
+            "После подтверждения и голосования ограничение будет снято; "
+            "каждому прежнему покупателю вернутся Stars.",
+        ]
+        return lines
     if conflict.state.value == "blocked" or conflict.protected:
         reason = conflict.protected_reason or "protected_claim"
         text = ("Сейчас услуга защищена: " + (
@@ -1055,8 +1130,34 @@ def _terminal_status(order: Order, *, now: datetime | None = None,
     return not is_active(order, now=now)
 
 
+#: Financial outcomes that must be composed with a formally proven
+#: replacement. They come from the canonical ``status_text`` renderer, never
+#: from a second money source or label table.
+_REPLACEMENT_FINANCIAL_LABELS = frozenset({
+    "Возвращаю звёзды",
+    "Проверяю состояние платежа",
+    "Звёзды возвращены",
+})
+
+
+def _replacement_status(order: Order, *,
+                        late_refund_state: str | None,
+                        now: datetime | None) -> str:
+    """Compose the formally proven replacement with the canonical financial
+    status. A paid order's REFUND_PENDING/REFUNDED lives on the order/payment
+    fact, not on the late-payment projection (which deliberately skips paid
+    orders); ``status_text`` is the one owning precedence rule for both.
+    """
+    financial = status_text(
+        order, now=now, late_refund_state=late_refund_state)
+    if financial in _REPLACEMENT_FINANCIAL_LABELS:
+        return f"{REPLACED_STATUS} · {financial}"
+    return REPLACED_STATUS
+
+
 def _completion_status(order: Order, *, is_live: bool = False,
-                       now: datetime | None = None) -> str:
+                       now: datetime | None = None,
+                       late_refund_state: str | None = None) -> str:
     """Honest terminal label for delivered effect sessions.
 
     A delivered personality/task whose confirmed effect is gone has actually
@@ -1070,7 +1171,8 @@ def _completion_status(order: Order, *, is_live: bool = False,
     """
     if order.financial_state in (FinancialState.REFUND_ATTENTION,
                                  FinancialState.REFUND_PENDING):
-        return status_text(order, now=now)
+        return status_text(order, now=now,
+                           late_refund_state=late_refund_state)
     if (order.status is OrderStatus.REFUNDED
             or order.financial_state is FinancialState.REFUNDED):
         return "Звёзды возвращены"
@@ -1079,7 +1181,7 @@ def _completion_status(order: Order, *, is_live: bool = False,
     if order.status is OrderStatus.DELIVERED \
             and order.product_key in EFFECT_SESSION_PRODUCTS and not is_live:
         return "Выполнено"
-    return status_text(order, now=now)
+    return status_text(order, now=now, late_refund_state=late_refund_state)
 
 
 def _replaced_moment(value: datetime | None,
@@ -1101,6 +1203,7 @@ def live_state(orders: Sequence[Order], *,
                viewer_user_id: int | None = None,
                slot_holders: Mapping[str, str] | None = None,
                replaced_at: Mapping[str, datetime | None] | None = None,
+               late_refund_states: Mapping[str, str] | None = None,
                now: datetime | None = None,
                limit: int = 8,
                recent_limit: int = RECENT_SAMPLE_LIMIT) -> PanelLive:
@@ -1118,6 +1221,8 @@ def live_state(orders: Sequence[Order], *,
                for key, value in (slot_holders or {}).items() if value}
     replaced = {str(key): value
                 for key, value in (replaced_at or {}).items()}
+    late_refunds = {str(key): str(value)
+                    for key, value in (late_refund_states or {}).items()}
     vote_products = {_vote_product(record) for record in votes}
     vote_order_ids = {str(getattr(record, "order_id", "") or "")
                       for record in votes}
@@ -1138,7 +1243,9 @@ def live_state(orders: Sequence[Order], *,
             # alive or the old quote term has already passed.
             recent_all.append(CompletionEntry(
                 product_key=key,
-                status=REPLACED_STATUS,
+                status=_replacement_status(
+                    order, late_refund_state=late_refunds.get(order_id),
+                    now=moment),
                 user_id=order.buyer_user_id,
                 initiator=_initiator_name(
                     order.buyer_user_id, names, viewer_user_id),
@@ -1147,16 +1254,30 @@ def live_state(orders: Sequence[Order], *,
         if key in SLOT_PANEL_PRODUCTS:
             holder = holders.get(key.value)
             if holder and order_id != holder:
-                # Displaced by a newer holder: show it as completed history.
-                if order.status is OrderStatus.DELIVERED \
-                        or _terminal_status(order, now=moment):
-                    recent_all.append(CompletionEntry(
-                        product_key=key,
-                        status=REPLACED_STATUS,
-                        user_id=order.buyer_user_id,
-                        initiator=_initiator_name(
-                            order.buyer_user_id, names, viewer_user_id),
-                        at=_as_utc(order.updated_at)))
+                # Another holder proves only that the slot is occupied; it does
+                # NOT prove this order was executed or replaced. Show the
+                # canonical financial/lifecycle fact, not a fictional
+                # replacement. A formal ``replaced_at`` row is handled above
+                # and may compose the real replacement with a real refund.
+                late_state = late_refunds.get(order_id)
+                if late_state:
+                    status = status_text(
+                        order, now=moment, late_refund_state=late_state)
+                elif order.status is OrderStatus.DELIVERED:
+                    status = _completion_status(
+                        order, is_live=False, now=moment,
+                        late_refund_state=None)
+                elif _terminal_status(order, now=moment):
+                    status = status_text(order, now=moment)
+                else:
+                    continue
+                recent_all.append(CompletionEntry(
+                    product_key=key,
+                    status=status,
+                    user_id=order.buyer_user_id,
+                    initiator=_initiator_name(
+                        order.buyer_user_id, names, viewer_user_id),
+                    at=_as_utc(order.updated_at)))
                 continue
         if order.status is OrderStatus.DELIVERED:
             if active_session_cancelled(order):
@@ -1184,8 +1305,9 @@ def live_state(orders: Sequence[Order], *,
             else:
                 recent_all.append(CompletionEntry(
                     product_key=key,
-                    status=_completion_status(order, is_live=False,
-                                              now=moment),
+                    status=_completion_status(
+                        order, is_live=False, now=moment,
+                        late_refund_state=late_refunds.get(order_id)),
                     user_id=order.buyer_user_id,
                     initiator=_initiator_name(
                         order.buyer_user_id, names, viewer_user_id),
@@ -1196,7 +1318,9 @@ def live_state(orders: Sequence[Order], *,
             if order.order_id in vote_order_ids and key in vote_products:
                 continue
             process_all.append(ProcessEntry(
-                product_key=key, status=status_text(order, now=moment),
+                product_key=key, status=status_text(
+                    order, now=moment,
+                    late_refund_state=late_refunds.get(order_id)),
                 user_id=order.buyer_user_id,
                 initiator=_initiator_name(
                     order.buyer_user_id, names, viewer_user_id),
@@ -1206,13 +1330,17 @@ def live_state(orders: Sequence[Order], *,
             if viewer_user_id is not None \
                     and int(order.buyer_user_id) == int(viewer_user_id):
                 process_all.append(ProcessEntry(
-                    product_key=key, status=status_text(order, now=moment),
+                    product_key=key, status=status_text(
+                        order, now=moment,
+                        late_refund_state=late_refunds.get(order_id)),
                     user_id=order.buyer_user_id,
                     initiator="Вы"))
             continue
         if _terminal_status(order, now=moment, live_order_ids=live_ids):
             recent_all.append(CompletionEntry(
-                product_key=key, status=status_text(order, now=moment),
+                product_key=key, status=status_text(
+                    order, now=moment,
+                    late_refund_state=late_refunds.get(order_id)),
                 user_id=order.buyer_user_id,
                 initiator=_initiator_name(
                     order.buyer_user_id, names, viewer_user_id),
@@ -1260,12 +1388,15 @@ def history_entries(orders: Sequence[Order], *,
                     names: Mapping[int, str] | None = None,
                     viewer_user_id: int | None = None,
                     replaced_at: Mapping[str, datetime | None] | None = None,
+                    late_refund_states: Mapping[str, str] | None = None,
                     now: datetime | None = None) -> tuple[CompletionEntry, ...]:
     """Public-safe terminal history (no prices, no task text, no prompts)."""
     moment = _as_utc(now) or datetime.now(timezone.utc)
     live_ids = {str(value) for value in (live_order_ids or ())}
     replaced = {str(key): value
                 for key, value in (replaced_at or {}).items()}
+    late_refunds = {str(key): str(value)
+                    for key, value in (late_refund_states or {}).items()}
     entries: list[CompletionEntry] = []
     for order in orders:
         if order.product_key in PRIVATE_HISTORY_PRODUCTS:
@@ -1274,7 +1405,9 @@ def history_entries(orders: Sequence[Order], *,
         if order_id in replaced:
             entries.append(CompletionEntry(
                 product_key=order.product_key,
-                status=REPLACED_STATUS,
+                status=_replacement_status(
+                    order, late_refund_state=late_refunds.get(order_id),
+                    now=moment),
                 user_id=order.buyer_user_id,
                 initiator=_initiator_name(
                     order.buyer_user_id, names, viewer_user_id),
@@ -1287,7 +1420,9 @@ def history_entries(orders: Sequence[Order], *,
             product_key=order.product_key,
             status=_completion_status(order,
                                       is_live=order_id in live_ids,
-                                      now=moment),
+                                      now=moment,
+                                      late_refund_state=late_refunds.get(
+                                          order_id)),
             user_id=order.buyer_user_id,
             initiator=_initiator_name(
                 order.buyer_user_id, names, viewer_user_id),
@@ -1756,6 +1891,11 @@ def confirmation_fingerprint(session: PanelSession, offer: Offer) -> str:
             "revision": int(getattr(conflict, "revision", 0) or 0),
             "holder": str(getattr(conflict, "holder_order_id", "") or ""),
             "bid": int(getattr(conflict, "current_bid_xtr", 0) or 0),
+            "required": getattr(conflict, "required_xtr", None),
+            "agreement": (
+                dict(conflict.agreement)
+                if isinstance(getattr(conflict, "agreement", None), Mapping)
+                else None),
         },
     }
     raw = json.dumps(payload, sort_keys=True, default=str,
@@ -1844,6 +1984,7 @@ def preview_view(session: PanelSession, offer: Offer, *,
                                 ProductKey.PERSONALITY_VOTE):
         lines.append(f"Личность для {escape(target_label)}")
     lines.append(f"Область действия: {_scope_text(offer.scope)}")
+    task_scale: str | None = None
     if key is not ProductKey.IMAGE_GENERATION:
         # Для модерации это тариф, а не запрошенный срок действия: точный
         # срок действия показывается в предпросмотре после описания.
@@ -1854,6 +1995,9 @@ def preview_view(session: PanelSession, offer: Offer, *,
             lines.append(f"Тариф услуги: {escape(term_text)}")
         elif key is ProductKey.TASK:
             lines.append(f"Срок: {escape(_task_term_text(offer, task_plan))}")
+            task_scale = _task_scale_text(offer, task_plan)
+            if task_scale:
+                lines.append(f"Масштаб: {escape(task_scale)}")
         else:
             lines.append(f"Срок: {escape(term_text)}")
     amount = offer.price_xtr
@@ -1899,15 +2043,12 @@ def preview_view(session: PanelSession, offer: Offer, *,
         if free:
             lines += [
                 "",
-                "Условия: оплата не списывалась; возврат Stars не "
-                "требуется. Решение принимается в этой беседе.",
+                "Бесплатно. Решает голосование.",
             ]
         else:
             lines += [
                 "",
-                "Условия: действие выполнится только при положительном "
-                "результате голосования. При отклонении применяется "
-                "предусмотренный возврат.",
+                "При отклонении голосования — возврат оплаты.",
             ]
     elif key is ProductKey.IMAGE_GENERATION:
         lines += [
@@ -1920,11 +2061,21 @@ def preview_view(session: PanelSession, offer: Offer, *,
             "⚠️ Изменение затронет все чаты, а не только эту беседу.",
         ]
     elif free and key is ProductKey.TASK:
+        indefinite = bool(isinstance(task_plan, Mapping)
+                          and task_plan.get("indefinite"))
         lines += [
             "",
-            "Поручение запустится сразу после подтверждения и работает "
-            "до указанного момента.",
+            ("Поручение запустится сразу после подтверждения и работает "
+             "бессрочно — до вашей отмены или аварийной остановки."
+             if indefinite else
+             "Поручение запустится сразу после подтверждения и работает "
+             "до указанного момента."),
         ]
+        if task_scale:
+            # §7: the buyer confirms the exact shown heavy plan, not a hidden
+            # or later-recomputed scale.  The estimate is presentation only.
+            lines.append("Подтвердите запуск: оценка масштаба выше относится "
+                         "к этому плану.")
     elif free:
         lines += [
             "",
@@ -2170,37 +2321,27 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
             price = int((outcome.preview or {}).get("price_xtr") or 0)
         except (TypeError, ValueError):
             price = 0
-        owner_free = bool((outcome.preview or {}).get("owner_privilege"))
-        # Any new order is a single-rule poll; a stored pre-deploy preview's
-        # owner_confirmation label must not be rendered.
-        confirm = ("Получить бесплатно" if price <= 0 or owner_free
-                   else "Подтвердить и оплатить")
+        free = bool((outcome.preview or {}).get("free"))
+        if not free:
+            free = price <= 0
+        # The next real action of a free proposal is starting the vote, not
+        # "receiving" a product; the paid label states the exact charge.
+        confirm = ("Запустить голосование" if free
+                   else f"Оплатить {price} ⭐")
         preview = outcome.preview or {}
         fingerprint = str(preview.get("fingerprint") or "")
         confirm_data = f"{PANEL_CALLBACK_PREFIX}:ic:{session.token}"
         if fingerprint:
             confirm_data = f"{confirm_data}:{fingerprint}"
+        # Owner §5: target, action and term are edited through the one
+        # "Изменить" chooser, not three duplicate buttons on the card.
         rows: list[tuple[PanelButton, ...]] = [
-            (PanelButton(confirm, confirm_data),)
+            (PanelButton(confirm, confirm_data),),
+            (PanelButton("Изменить",
+                         f"{PANEL_CALLBACK_PREFIX}:ie:{session.token}"),),
+            (PanelButton("Отмена",
+                         f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),),
         ]
-        fields = [item for item in (preview.get("fields") or ())
-                  if isinstance(item, Mapping) and item.get("id")]
-        row: list[PanelButton] = []
-        for item in fields:
-            row.append(PanelButton(
-                str(item.get("label") or "Изменить"),
-                f"{PANEL_CALLBACK_PREFIX}:if:{session.token}:{item['id']}"))
-            if len(row) == 2:
-                rows.append(tuple(row))
-                row = []
-        if row:
-            rows.append(tuple(row))
-        rows.append((
-            PanelButton("← Назад",
-                        f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
-            PanelButton("Отмена",
-                        f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
-        ))
         deadline_epoch = getattr(session, "tariff_deadline_epoch", None)
         if deadline_epoch:
             formatted = _format_moment(datetime.fromtimestamp(
@@ -2410,6 +2551,9 @@ async def preview_for_session(
     if builder is None:
         return None, None, "Не удалось проверить условия. Попробуйте позже."
     target = session_target(session)
+    plan = task_plan if isinstance(task_plan, Mapping) \
+        else session_task_plan(session)
+    indefinite = bool(isinstance(plan, Mapping) and plan.get("indefinite"))
     try:
         context = builder(
             session.product_key, user_id=session.user_id,
@@ -2423,10 +2567,16 @@ async def preview_for_session(
         getter = getattr(service, "catalog_for", None)
         catalog = (await getter(session.chat_id)
                    if callable(getter) else service.catalog)
+        adjust = getattr(service, "reverse_adjusted_context", None)
+        if callable(adjust):
+            context = adjust(
+                context, product_key=session.product_key,
+                user_id=session.user_id, target=target, catalog=catalog)
         offer = catalog.evaluate(
             session.product_key, context,
             duration_seconds=session.duration_seconds,
-            tier_id=session.tier_id)
+            tier_id=session.tier_id,
+            indefinite=indefinite)
     except Exception:      # noqa: BLE001 — честный отказ без stack trace
         logger.warning("[shop-panel] preview context failed", exc_info=True)
         return None, None, "Не удалось проверить условия. Попробуйте позже."
@@ -2477,8 +2627,55 @@ def _task_scheduled(order: Order) -> bool:
     return ref.startswith("directive:") or ref.startswith("pending:directive:")
 
 
-def status_text(order: Order, *, now: datetime | None = None) -> str:
-    """Понятный пользовательский статус из контракта §11."""
+def late_refund_states_for(store: object,
+                           orders: Sequence[Order]) -> dict[str, str]:
+    """Canonical ``order_id → late-payment refund state`` map from the ledger.
+
+    The store owns the single money source (``late_payment_refund_state``);
+    this helper only reads it for orders without a valid payment fact. An
+    ordinary paid/refunded order keeps its ordinary precedence. A failed
+    ledger read is **not** absence: it is recorded as ``unknown`` so the
+    presentation can say it is checking the payment instead of inviting a
+    second payment. A store without the projection honestly yields an empty
+    map (legacy surface).
+    """
+    reader = getattr(store, "late_payment_refund_state", None)
+    if not callable(reader):
+        return {}
+    states: dict[str, str] = {}
+    for order in orders:
+        if getattr(order, "payment", None) is not None:
+            continue
+        try:
+            state = reader(order.order_id)
+        except Exception:      # noqa: BLE001 — presentation must not crash
+            states[str(order.order_id)] = "unknown"
+            continue
+        if state in ("pending", "attention", "confirmed"):
+            states[str(order.order_id)] = str(state)
+    return states
+
+
+def status_text(order: Order, *, now: datetime | None = None,
+                late_refund_state: str | None = None) -> str:
+    """Понятный пользовательский статус из контракта §11.
+
+    ``late_refund_state`` is the optional canonical projection of an
+    **uncredited** late payment (ledger/refund outbox). It never turns such an
+    order into a paid one; it only replaces the misleading «Ожидаю оплату»
+    with the real refund stage. Without it the pure order contract is
+    unchanged (honest for a store-less caller).
+    """
+    if (late_refund_state in ("pending", "attention", "confirmed")
+            and order.payment is None):
+        # The ledger/outbox is the canonical money fact. It stays visible
+        # after a real expiry/cancel; a valid paid order is excluded by the
+        # payment fact above and keeps its ordinary precedence.
+        if late_refund_state == "confirmed":
+            return "Звёзды возвращены"
+        if late_refund_state == "attention":
+            return "Проверяю состояние платежа"
+        return "Возвращаю звёзды"
     moment = now or datetime.now(timezone.utc)
     quote = order.quote
     spec = shop_catalog.PRODUCT_SPECS.get(order.product_key)
@@ -2489,6 +2686,11 @@ def status_text(order: Order, *, now: datetime | None = None) -> str:
         return "Возвращаю звёзды"
     if order.status is OrderStatus.REFUNDED:
         return "Звёзды возвращены"
+    if late_refund_state == "unknown" and order.payment is None:
+        # The ledger read failed: never present this as "unpaid, pay again"
+        # and never coerce it to a confirmed refund. The real money state is
+        # unknown until the canonical store answers.
+        return "Проверяю состояние платежа"
     if order.status is OrderStatus.CANCELLED:
         return "Отменено"
     if order.status is OrderStatus.FAILED:
@@ -2520,6 +2722,34 @@ def status_text(order: Order, *, now: datetime | None = None) -> str:
     if order.status in (OrderStatus.DRAFT, OrderStatus.QUOTED):
         return "Ожидаю подтверждение"
     return "Проверяю состояние заказа"
+
+
+def replacement_aware_status(order: Order, *,
+                             replaced_at: datetime | None = None,
+                             late_refund_state: str | None = None,
+                             now: datetime | None = None) -> str:
+    """Personal read status: a proven formal replacement never hides money.
+
+    ``replaced_at`` is the exact displacement moment of the durable
+    ``shop_replacements`` row supplied by the owning reader (never inferred
+    from the current slot holder, the payment or the refund alone).  When it
+    is present the service is shown as ended by the replacement together with
+    the canonical financial truth; otherwise this is exactly ``status_text``,
+    the single order/payment/refund precedence rule.
+    """
+    if replaced_at is not None:
+        return _replacement_status(
+            order, late_refund_state=late_refund_state, now=now)
+    return status_text(order, now=now, late_refund_state=late_refund_state)
+
+
+def financial_status(order: Order, *, late_refund_state: str | None = None,
+                     now: datetime | None = None,
+                     replaced_at: datetime | None = None) -> str:
+    """Canonical presentation renderer: order status + ledger refund truth."""
+    return replacement_aware_status(
+        order, replaced_at=replaced_at,
+        late_refund_state=late_refund_state, now=now)
 
 
 def order_price_text(order: Order) -> str:
@@ -2581,7 +2811,14 @@ def cancellable(order: Order) -> bool:
     )
 
 
-def purchases_text(orders: Sequence[Order], *, limit: int = 8) -> str:
+def purchases_text(orders: Sequence[Order], *, limit: int = 8,
+                   late_refund_states: Mapping[str, str] | None = None,
+                   replaced_at: Mapping[str, datetime | None] | None = None
+                   ) -> str:
+    late_refunds = {str(key): str(value)
+                    for key, value in (late_refund_states or {}).items()}
+    replaced = {str(key): value
+                for key, value in (replaced_at or {}).items()}
     lines = ["🧾 <b>Мои покупки</b>"]
     if not orders:
         lines.append("Покупок пока нет. Все оформленные заказы появятся здесь.")
@@ -2590,8 +2827,12 @@ def purchases_text(orders: Sequence[Order], *, limit: int = 8) -> str:
     for order in ordered[:limit]:
         label = product_label(order.product_key)
         date = order.created_at.strftime("%d.%m")
+        order_id = str(order.order_id)
+        status = replacement_aware_status(
+            order, replaced_at=replaced.get(order_id),
+            late_refund_state=late_refunds.get(order_id))
         lines.append(
-            f"• {escape(label)} — {escape(status_text(order))} — "
+            f"• {escape(label)} — {escape(status)} — "
             f"{escape(order_price_text(order))} — {date}")
     if len(ordered) > limit:
         lines.append(f"…и ещё {len(ordered) - limit}")
@@ -2606,7 +2847,9 @@ def active_orders(orders: Sequence[Order], *,
 
 def active_view(orders: Sequence[Order], *, now: datetime | None = None,
                 limit: int = 8,
-                stoppable_order_ids: set[str] | None = None) -> PanelView:
+                stoppable_order_ids: set[str] | None = None,
+                late_refund_states: Mapping[str, str] | None = None
+                ) -> PanelView:
     """Активные действия.
 
     ``stoppable_order_ids`` — заказы с подтверждённой живой directive/effect
@@ -2617,13 +2860,17 @@ def active_view(orders: Sequence[Order], *, now: datetime | None = None,
     if not orders:
         lines.append("Активных действий пока нет.")
         return PanelView("\n".join(lines))
+    late_refunds = {str(key): str(value)
+                    for key, value in (late_refund_states or {}).items()}
     ordered = sorted(orders, key=lambda item: item.updated_at, reverse=True)
     rows: list[tuple[PanelButton, ...]] = []
     for order in ordered[:limit]:
         label = product_label(order.product_key)
         live = (order.order_id in stoppable_order_ids
                 if stoppable_order_ids is not None else False)
-        status = status_text(order, now=now)
+        status = status_text(
+            order, now=now,
+            late_refund_state=late_refunds.get(str(order.order_id)))
         active = _active_until(order, now)
         if live and order.status is OrderStatus.DELIVERED and active is None \
                 and status == "Выполнено":
@@ -2706,7 +2953,8 @@ def _task_accepted_note(order: Order) -> str | None:
     return None
 
 
-def purchase_view(result: PurchaseResult) -> PanelView:
+def purchase_view(result: PurchaseResult, *,
+                  late_refund_state: str | None = None) -> PanelView:
     key = result.order.product_key
     emoji, label, _, _ = PRODUCT_UI.get(key, ("🛒", "Товар", "", ""))
     lines = [f"{emoji} <b>{escape(label)}</b>"]
@@ -2721,7 +2969,8 @@ def purchase_view(result: PurchaseResult) -> PanelView:
             note = _task_accepted_note(result.order)
             if note:
                 lines.append(escape(note))
-            lines.append(escape(status_text(result.order)))
+            lines.append(escape(status_text(
+                result.order, late_refund_state=late_refund_state)))
         else:
             lines.append("Не получилось запустить исполнение. "
                          "Звёзды не списаны.")
@@ -2738,7 +2987,9 @@ def purchase_view(result: PurchaseResult) -> PanelView:
     return PanelView("\n".join(lines), rows)
 
 
-def order_card_view(order: Order) -> PanelView:
+def order_card_view(order: Order, *,
+                    late_refund_state: str | None = None,
+                    replaced_at: datetime | None = None) -> PanelView:
     """Read-only same-message status card; never creates or mutates an order."""
     key = order.product_key
     emoji, label, _, _ = PRODUCT_UI.get(key, ("🛒", "Товар", "", ""))
@@ -2746,7 +2997,9 @@ def order_card_view(order: Order) -> PanelView:
     note = _task_accepted_note(order)
     if note:
         lines.append(escape(note))
-    lines.append(escape(status_text(order)))
+    lines.append(escape(replacement_aware_status(
+        order, replaced_at=replaced_at,
+        late_refund_state=late_refund_state)))
     rows = (
         (PanelButton("Обновить",
                      f"{PANEL_CALLBACK_PREFIX}:o:{order.order_id}"),),
@@ -3137,6 +3390,7 @@ __all__ = [
     "prompt_view",
     "purchase_view",
     "purchases_text",
+    "replacement_aware_status",
     "session_target",
     "session_task_plan",
     "session_task_plan_error",

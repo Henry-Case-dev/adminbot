@@ -114,8 +114,8 @@ async def test_offered_intake_alternative_resolves_on_click(tmp_path):
         current = store.get(CHAT, BUYER)
         assert current is not None and current.stage == "intake_preview"
         text = stack.bot.edited[-1]["text"]
-        assert "Срок действия: 6 ч" in text
-        assert "Стоимость: Бесплатно" in text
+        assert "на 6 часов?" in text
+        assert "Бесплатно. Решает голосование." in text
     finally:
         store.close()
         if getattr(stack, "intake_store", None) is not None:

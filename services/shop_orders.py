@@ -801,6 +801,7 @@ class OrderService:
                      duration_seconds: int | None = None,
                      tier_id: str | None = None,
                      directives: Sequence = (),
+                     indefinite: bool = False,
                      catalog: ShopCatalog | None = None,
                      now: datetime | None = None) -> Order:
         order = self._get(order_id)
@@ -829,6 +830,7 @@ class OrderService:
             revision=order.draft_revision + 1,
             quote_id=order.order_id,
             now=moment,
+            indefinite=bool(indefinite),
         )
         target = OrderStatus.QUOTED
         changes = {

@@ -4804,9 +4804,10 @@ async def _execute_behavior(step, ctx, *, overrides, now_fn=None) -> dict:
         return {"ok": False, "reason": REASON_BEHAVIOR_EXPIRED}
     try:
         from services.shop_personality_session import (
-            active_personality, build_override)
+            active_personality, compose_overlay, overlay_holders)
         current = await _get()
         active = active_personality(current, now=now)
+        holders = overlay_holders(current, now=now)
         if active is not None:
             other = str(active.get("directive_id") or "")
             other_order = str(active.get("order_id") or "")
@@ -4814,23 +4815,82 @@ async def _execute_behavior(step, ctx, *, overrides, now_fn=None) -> dict:
                 not other and other_order
                 and other_order == str(ctx.order_id or ""))
             if not ours:
-                # Never silently replace another active paid personality or
-                # behavior overlay in the same resolution scope.
-                return {"ok": False, "reason": REASON_BEHAVIOR_CONFLICT}
-        document = build_override(
-            order_id=ctx.order_id or "",
-            directive_id=ctx.directive_id,
-            core_text=text,
-            expires_at=expires_at,
-            revision=ctx.revision,
-            chat_id=chat_id)
-        document["source"] = "managed_directive_behavior"
-        if target_user_id is not None:
-            document["target_user_id"] = int(target_user_id)
-            applied = await overrides.apply_for_user(
-                chat_id, target_user_id, document)
-        else:
-            applied = await overrides.apply(chat_id, document)
+                # Only a *compatible shared behavior* overlay may coexist with
+                # another order. The typed claim model already rejected
+                # contradictory values before payment, so every order that
+                # reaches execution is compatible; a paid personality overlay
+                # is a different effect and is still never silently replaced.
+                if str(active.get("source") or "") \
+                        != "managed_directive_behavior":
+                    return {"ok": False, "reason": REASON_BEHAVIOR_CONFLICT}
+        holder = {
+            "order_id": str(ctx.order_id or ""),
+            "directive_id": str(ctx.directive_id or ""),
+            "core_text": text,
+            "expires_at": float(expires_at),
+            "revision": int(ctx.revision or 1),
+            "target_user_id": target_user_id,
+            "source": "managed_directive_behavior",
+        }
+        class _OverlayConflict(Exception):
+            pass
+
+        class _OverlayExpired(Exception):
+            pass
+
+        # Refresh our own holder in place; keep every other independent
+        # holder so one purchase's expiry/cancel cannot remove another's
+        # still-purchased effect. The mutator is executed on every CAS retry
+        # from the FRESH durable document, so an apply/apply or apply/clear
+        # race neither drops a concurrent holder nor resurrects a cleared one.
+        def mutate(current_raw):
+            fresh_active = active_personality(current_raw, now=now)
+            if fresh_active is not None:
+                other = str(fresh_active.get("directive_id") or "")
+                other_order = str(fresh_active.get("order_id") or "")
+                ours = (other == ctx.directive_id) or (
+                    not other and other_order
+                    and other_order == str(ctx.order_id or ""))
+                if not ours and str(fresh_active.get("source") or "") \
+                        != "managed_directive_behavior":
+                    raise _OverlayConflict()
+            fresh_holders = [
+                item for item in overlay_holders(current_raw, now=now)
+                if not (str(item.get("order_id") or "") == holder["order_id"]
+                        and str(item.get("directive_id") or "")
+                        == holder["directive_id"])]
+            fresh_holders.append(holder)
+            document = compose_overlay(
+                fresh_holders, now=now, chat_id=chat_id,
+                source="managed_directive_behavior",
+                target_user_id=target_user_id)
+            if document is None:
+                raise _OverlayExpired()
+            return document
+
+        mutated = (getattr(overrides, "apply_mutated_for_user", None)
+                   if target_user_id is not None
+                   else getattr(overrides, "apply_mutated", None))
+        try:
+            if callable(mutated):
+                # Production CAS store: recompute on every fresh re-read.
+                if target_user_id is not None:
+                    applied = await mutated(chat_id, target_user_id, mutate)
+                else:
+                    applied = await mutated(chat_id, mutate)
+            else:
+                # Legacy/test double with a Mapping-only Protocol: compose
+                # from the current read and apply the fixed document.
+                document = mutate(current)
+                if target_user_id is not None:
+                    applied = await overrides.apply_for_user(
+                        chat_id, target_user_id, document)
+                else:
+                    applied = await overrides.apply(chat_id, document)
+        except _OverlayConflict:
+            return {"ok": False, "reason": REASON_BEHAVIOR_CONFLICT}
+        except _OverlayExpired:
+            return {"ok": False, "reason": REASON_BEHAVIOR_EXPIRED}
         if not applied:
             return {"ok": False,
                     "reason": REASON_BEHAVIOR_STORE_UNAVAILABLE}

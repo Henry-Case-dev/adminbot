@@ -79,10 +79,18 @@ function baseCtx(extra) {
     shopAdminTierError: methods.shopAdminTierError,
     shopAdminDurationText: methods.shopAdminDurationText,
     shopAdminMarkPriceTouched: methods.shopAdminMarkPriceTouched,
+    shopAdminMarkPricingIntent: methods.shopAdminMarkPricingIntent,
     shopAdminShowFreePrice: methods.shopAdminShowFreePrice,
     shopAdminSetTierEnabled: methods.shopAdminSetTierEnabled,
     shopAdminSaveReady: methods.shopAdminSaveReady,
     shopAdminBuildSaveBody: methods.shopAdminBuildSaveBody,
+    shopAdminDraftBaseline: methods.shopAdminDraftBaseline,
+    shopAdminPricingChanged: methods.shopAdminPricingChanged,
+    shopAdminPriceSummary: methods.shopAdminPriceSummary,
+    shopAdminHasChatPrice: methods.shopAdminHasChatPrice,
+    shopAdminPriceSourceText: methods.shopAdminPriceSourceText,
+    shopAdminCanResetPrice: methods.shopAdminCanResetPrice,
+    shopAdminResetPrice: methods.shopAdminResetPrice,
     shopAdminCanonicalTiers: methods.shopAdminCanonicalTiers,
     shopAdminTierSeconds: methods.shopAdminTierSeconds,
     shopAdminTierDurationLabel: methods.shopAdminTierDurationLabel,
@@ -319,21 +327,46 @@ function tieredProduct() {
     'typing an explicit 0 is the only free write');
 
   // R1B: an inherited effective fixed price is known even when this chat has
-  // no local raw override; Save must remain enabled and send that price.
+  // no local raw override. Saving an unrelated setting must not freeze that
+  // inherited value into a local override.
   const inheritedFixed = baseCtx();
   methods.shopAdminOpenEditor.call(inheritedFixed, {
     key: 'personality_vote', title: 'Решение конфы', enabled: true,
     pricing_mode: 'fixed', price_xtr: 100, price_state: 'configured',
     pricing_source: 'global_product', pricing_issue: null,
     price_state_raw: 'unset', tiers_supported: false,
+    local_pricing_override: false,
   });
   assert.strictEqual(inheritedFixed.shopAdminDraft.priceUnknown, false);
   assert.strictEqual(inheritedFixed.shopAdminDraft.priceXtr, 100);
-  assert.strictEqual(inheritedFixed.shopAdminDraft.inheritedFixed, true);
+  assert.strictEqual(
+    inheritedFixed.shopAdminDraft.hasLocalPricingOverride, false);
   assert.strictEqual(methods.shopAdminSaveReady.call(inheritedFixed), true);
   assert.strictEqual(
     methods.shopAdminBuildSaveBody.call(
-      inheritedFixed, inheritedFixed.shopAdminDraft).pricing.price_xtr, 100);
+      inheritedFixed, inheritedFixed.shopAdminDraft).pricing, undefined,
+    'unchanged inherited price is not copied into this chat');
+  assert.strictEqual(
+    methods.shopAdminCanResetPrice.call(inheritedFixed), false,
+    'no local price means nothing to reset');
+  // Editing the single price field is the explicit local override, even when
+  // the owner pins the inherited number as a deliberate local value.
+  inheritedFixed.shopAdminDraft.priceXtr = 100;
+  methods.shopAdminMarkPriceTouched.call(inheritedFixed);
+  assert.strictEqual(
+    methods.shopAdminBuildSaveBody.call(
+      inheritedFixed, inheritedFixed.shopAdminDraft).pricing.price_xtr, 100,
+    'a typed same-value price can be pinned locally');
+  inheritedFixed.shopAdminDraft.priceXtr = 101;
+  methods.shopAdminMarkPriceTouched.call(inheritedFixed);
+  assert.strictEqual(
+    methods.shopAdminBuildSaveBody.call(
+      inheritedFixed, inheritedFixed.shopAdminDraft).pricing.price_xtr, 101);
+  const pendingText = methods.shopAdminPriceSourceText.call(inheritedFixed);
+  assert.ok(/после сохранения появится настройка/i.test(pendingText),
+    'an unsaved local override is not reported as already effective');
+  assert.ok(/будет: 101/i.test(pendingText),
+    'the future value is labelled as future, not as effective now');
 
   // R7: inherited tier grids show effective duration/price, not the internal
   // "Наследует" marker.
@@ -412,6 +445,389 @@ function tieredProduct() {
     described, described.shopAdminDraft);
   assert.strictEqual(describedRows[0].description, 'legacy-desc');
 }
+
+// ── 2c. Return to global: exact inheritance/free distinction ────────────
+{
+  // Global scope has no parent row: never show "inherit" semantics there.
+  const globalScope = baseCtx({ activeChatId: null });
+  methods.shopAdminOpenEditor.call(globalScope, {
+    key: 'task', title: 'Поручение', enabled: true, scope: 'chat',
+    pricing_mode: 'fixed', price_xtr: 10, pricing_source: 'global_product',
+    local_pricing_override: false, tiers_supported: false,
+  });
+  assert.strictEqual(
+    methods.shopAdminCanResetPrice.call(globalScope), false);
+  assert.ok(/общие настройки бота/i.test(
+    methods.shopAdminPriceSourceText.call(globalScope)));
+  assert.ok(!/наследу/i.test(
+    methods.shopAdminPriceSourceText.call(globalScope)));
+  globalScope.shopAdminDraft.priceXtr = 12;
+  methods.shopAdminMarkPriceTouched.call(globalScope);
+  const globalPending = methods.shopAdminPriceSourceText.call(globalScope);
+  assert.ok(/после сохранения изменятся общие настройки бота/i.test(
+    globalPending), 'a global draft is not reported as already effective');
+  assert.ok(/будет: 12/i.test(globalPending));
+
+  // A global product (avatar) has no chat parent even in chat scope.
+  const globalProduct = baseCtx();
+  methods.shopAdminOpenEditor.call(globalProduct, {
+    key: 'avatar', title: 'Аватар', enabled: true, scope: 'global',
+    pricing_mode: 'fixed', price_xtr: 15, pricing_source: 'global_product',
+    local_pricing_override: false, tiers_supported: false,
+  });
+  assert.strictEqual(
+    methods.shopAdminCanResetPrice.call(globalProduct), false);
+  assert.ok(/общие настройки бота/i.test(
+    methods.shopAdminPriceSourceText.call(globalProduct)));
+  assert.ok(!/наследу/i.test(
+    methods.shopAdminPriceSourceText.call(globalProduct)));
+  // A stray chat override for that global product is still deletable.
+  globalProduct.shopAdminDraft.hasLocalPricingOverride = true;
+  globalProduct.shopAdminDraft.pricing_source = 'chat_product';
+  assert.strictEqual(
+    methods.shopAdminCanResetPrice.call(globalProduct), true);
+  assert.ok(/настройка этого чата/i.test(
+    methods.shopAdminPriceSourceText.call(globalProduct)));
+
+  // A chat that uses the global explicit free value says so; it does not
+  // pretend to own the free price and offers no deletion.
+  const inheritedFree = baseCtx();
+  methods.shopAdminOpenEditor.call(inheritedFree, {
+    key: 'task', title: 'Поручение', enabled: true, scope: 'chat',
+    pricing_mode: 'free', price_xtr: 0, pricing_source: 'global_product',
+    local_pricing_override: false, price_state: 'configured',
+    price_state_raw: 'unset', tiers_supported: false,
+  });
+  assert.ok(/общая настройка/i.test(
+    methods.shopAdminPriceSourceText.call(inheritedFree)));
+  assert.ok(/бесплатно/i.test(
+    methods.shopAdminPriceSourceText.call(inheritedFree)));
+  assert.strictEqual(
+    methods.shopAdminCanResetPrice.call(inheritedFree), false);
+
+  // An explicit local free price is a different state: it is own and can be
+  // returned to the global value.
+  const localFree = baseCtx();
+  methods.shopAdminOpenEditor.call(localFree, {
+    key: 'task', title: 'Поручение', enabled: true, scope: 'chat',
+    pricing_mode: 'free', price_xtr: 0, pricing_source: 'chat_product',
+    local_pricing_override: true, price_state: 'configured',
+    price_state_raw: 'zero', tiers_supported: false,
+  });
+  assert.ok(/настройка этого чата/i.test(
+    methods.shopAdminPriceSourceText.call(localFree)));
+  assert.ok(/бесплатно/i.test(
+    methods.shopAdminPriceSourceText.call(localFree)));
+  assert.strictEqual(
+    methods.shopAdminCanResetPrice.call(localFree), true);
+
+  // Switching from an inherited tier grid to one fixed price cannot turn an
+  // empty input into a silent 0.
+  const switched = baseCtx();
+  methods.shopAdminOpenEditor.call(switched, {
+    key: 'personality', title: 'Личность', enabled: true, scope: 'chat',
+    pricing_mode: 'tiers', has_tiers: true, tiers_raw_present: true,
+    tiers_supported: true, local_pricing_override: true,
+    tiers: [{ id: 'h', name: 'Час', duration_seconds: 3600,
+              price_xtr: 10, order: 0 }],
+  });
+  methods.shopAdminSetMode.call(switched, 'fixed');
+  assert.strictEqual(
+    switched.shopAdminDraft.priceNeedsExplicit, true);
+  assert.strictEqual(
+    methods.shopAdminSaveReady.call(switched), false,
+    'empty fixed price after a mode switch is not silently free');
+  assert.strictEqual(
+    methods.shopAdminBuildSaveBody.call(
+      switched, switched.shopAdminDraft).pricing, undefined);
+  switched.shopAdminDraft.priceXtr = 0;
+  methods.shopAdminMarkPriceTouched.call(switched);
+  assert.strictEqual(
+    methods.shopAdminBuildSaveBody.call(
+      switched, switched.shopAdminDraft).pricing.price_xtr, 0,
+    'typing 0 is the explicit free choice');
+}
+
+// ── 2d. Reset removes the chat price unit and reports the real result ────
+const pPriceReset = (async function priceReset() {
+  const ctx = baseCtx();
+  methods.shopAdminOpenEditor.call(ctx, {
+    key: 'personality', title: 'Личность', enabled: true, scope: 'chat',
+    pricing_mode: 'fixed', price_xtr: 100, pricing_source: 'chat_product',
+    local_pricing_override: true, price_state: 'configured',
+    price_state_raw: 'paid', tiers_supported: false,
+    chat_updated_at: '2026-12-12T10:00:00+00:00',
+  });
+  const calls = [];
+  ctx.api = async function (path, opts) {
+    calls.push({ path: path, opts: opts });
+    return {
+      ok: true,
+      scope: { kind: 'chat', chat_id: -100 },
+      product: {
+        key: 'personality', local_pricing_override: false,
+        pricing_source: 'global_product', price_label: '10 ★',
+        price_state: 'configured', price_xtr: 10,
+      },
+    };
+  };
+  const resetOk = await methods.shopAdminResetPrice.call(ctx);
+  assert.strictEqual(resetOk, true);
+  assert.strictEqual(calls.length, 1);
+  assert.strictEqual(calls[0].opts.chatId, -100);
+  const body = JSON.parse(calls[0].opts.body);
+  assert.strictEqual(body.mode, 'inherit');
+  assert.strictEqual(body.pricing, undefined,
+    'reset never invents a local price');
+  assert.strictEqual(body.expected_updated_at,
+    '2026-12-12T10:00:00+00:00');
+  assert.strictEqual(ctx.shopAdminDraft, null);
+  assert.ok(/удалена/.test(ctx.shopAdminNotice));
+  assert.ok(/общая настройка: 10 ★/.test(ctx.shopAdminNotice));
+
+  // A failed request keeps the draft and never shows a success notice.
+  const failed = baseCtx();
+  methods.shopAdminOpenEditor.call(failed, {
+    key: 'personality', title: 'Личность', enabled: true, scope: 'chat',
+    pricing_mode: 'fixed', price_xtr: 100, pricing_source: 'chat_product',
+    local_pricing_override: true, price_state: 'configured',
+    price_state_raw: 'paid', tiers_supported: false,
+  });
+  const failedDraft = failed.shopAdminDraft;
+  failed.api = async function () {
+    const err = new Error('unavailable');
+    err.status = 503;
+    throw err;
+  };
+  const resetFailed = await methods.shopAdminResetPrice.call(failed);
+  assert.strictEqual(resetFailed, false);
+  assert.strictEqual(failed.shopAdminDraft, failedDraft,
+    'a failed reset keeps the editor and draft');
+  assert.strictEqual(failedDraft.resetting, false,
+    'the reset lock is released');
+  assert.strictEqual(failed.shopAdminNotice, '',
+    'no false success after a failed reset');
+  assert.ok(/Черновик сохранён/.test(failedDraft.error));
+
+  // If the server did not actually delete the override, do not claim
+  // success even though the HTTP request returned 200.
+  const stale = baseCtx();
+  methods.shopAdminOpenEditor.call(stale, {
+    key: 'personality', title: 'Личность', enabled: true, scope: 'chat',
+    pricing_mode: 'fixed', price_xtr: 100, pricing_source: 'chat_product',
+    local_pricing_override: true, price_state: 'configured',
+    price_state_raw: 'paid', tiers_supported: false,
+  });
+  const staleDraft = stale.shopAdminDraft;
+  stale.api = async function () {
+    return {
+      ok: true,
+      scope: { kind: 'chat', chat_id: -100 },
+      product: { local_pricing_override: true, price_label: '100 ★' },
+    };
+  };
+  const resetStale = await methods.shopAdminResetPrice.call(stale);
+  assert.strictEqual(resetStale, false);
+  assert.strictEqual(stale.shopAdminDraft, staleDraft);
+  assert.ok(/не удалена/i.test(staleDraft.error));
+  assert.strictEqual(stale.shopAdminNotice, '');
+})();
+
+// ── 2e. Unchanged inherited moderation grid is not frozen locally ───────
+{
+  const mod = baseCtx();
+  methods.shopAdminOpenEditor.call(mod, {
+    key: 'moderation', title: 'Модерация', enabled: true, scope: 'chat',
+    pricing_mode: 'tiers', pricing_source: 'global_product',
+    local_pricing_override: false, has_tiers: true,
+    default_duration_seconds: 3600, tiers_supported: true,
+    tiers: [{ id: 'h', name: 'Час', duration_seconds: 3600,
+              price_xtr: 100, order: 0 }],
+    actions: [
+      { key: 'unban', title: 'Разбан', kind: 'one_shot',
+        duration_policy: 'fixed_only', pricing_source: 'global_action',
+        pricing_mode: 'fixed', price_state: 'configured', price_xtr: 300,
+        enabled: true, needs_action_price: false },
+      { key: 'mute', title: 'Мут', kind: 'duration',
+        duration_policy: 'tiers', pricing_source: 'global_action',
+        pricing_mode: 'tiers', price_state: 'configured' },
+    ],
+  });
+  const unban = methods.shopAdminOneShot.call(mod, 'unban');
+  unban.price_xtr = 250;
+  let body = methods.shopAdminBuildSaveBody.call(mod, mod.shopAdminDraft);
+  assert.strictEqual(body.pricing, undefined,
+    'editing one action does not copy the inherited tier grid into the chat');
+  assert.strictEqual(body.action_pricing.unban.price_xtr, 250);
+
+  mod.shopAdminDraft.tiers[0].price_xtr = 120;
+  body = methods.shopAdminBuildSaveBody.call(mod, mod.shopAdminDraft);
+  assert.strictEqual(body.pricing.mode, 'tiers',
+    'an actually changed tier grid is written');
+  assert.strictEqual(body.pricing.tiers[0].price_xtr, 120);
+}
+
+// ── 2f. Same-value price intent owns dirty/save (ADM03) ─────────────────
+const pSameValueIntent = (async function sameValueIntent() {
+  function inheritedFixed() {
+    return {
+      key: 'personality', title: 'Личность', enabled: true, scope: 'chat',
+      pricing_mode: 'fixed', price_xtr: 21, pricing_source: 'global_product',
+      local_pricing_override: false, price_state: 'configured',
+      price_state_raw: 'unset', tiers_supported: false,
+    };
+  }
+
+  // RED regression: open inherited 21, clear the field and type 21 again.
+  // The value equals the inherited snapshot, but the owner explicitly chose
+  // it; Save must POST a local fixed price instead of early-closing.
+  const ctx = baseCtx();
+  methods.shopAdminOpenEditor.call(ctx, inheritedFixed());
+  assert.strictEqual(methods.shopAdminDraftDirty.call(ctx), false,
+    'opening an inherited price is clean');
+  ctx.shopAdminDraft.priceXtr = '';
+  methods.shopAdminMarkPriceTouched.call(ctx);
+  ctx.shopAdminDraft.priceXtr = '21';
+  methods.shopAdminMarkPriceTouched.call(ctx);
+  const calls = [];
+  ctx.api = async function (path, opts) {
+    calls.push({ path: path, opts: opts });
+    return { ok: true };
+  };
+  const saved = await methods.shopAdminSaveProduct.call(ctx);
+  assert.strictEqual(saved, true);
+  assert.strictEqual(calls.length, 1,
+    'Save posts the same-value local price instead of early-closing');
+  const body = JSON.parse(calls[0].opts.body);
+  assert.strictEqual(calls[0].opts.chatId, -100,
+    'the write stays bound to the chat captured at open');
+  assert.strictEqual(body.pricing.mode, 'fixed');
+  assert.strictEqual(body.pricing.price_xtr, 21);
+  assert.strictEqual(ctx.shopAdminDraft, null,
+    'only a confirmed server success closes the editor');
+
+  // The same intent must also be visible as unsaved before Save, so the
+  // leave guard and close prompt do not silently discard it.
+  const intent = baseCtx();
+  methods.shopAdminOpenEditor.call(intent, inheritedFixed());
+  intent.shopAdminDraft.priceXtr = '21';
+  methods.shopAdminMarkPriceTouched.call(intent);
+  assert.strictEqual(methods.shopAdminDraftDirty.call(intent), true,
+    'typed same-value price is a real unsaved local intent');
+
+  // Negative: open inherited and Save with no input must stay inherited.
+  const clean = baseCtx();
+  methods.shopAdminOpenEditor.call(clean, inheritedFixed());
+  const cleanCalls = [];
+  clean.api = async function (path, opts) {
+    cleanCalls.push({ path: path, opts: opts });
+    return { ok: true };
+  };
+  const cleanSaved = await methods.shopAdminSaveProduct.call(clean);
+  assert.strictEqual(cleanSaved, true);
+  assert.strictEqual(cleanCalls.length, 0,
+    'no owner input means no local price write');
+  assert.strictEqual(clean.shopAdminDraft, null);
+
+  // Explicit 0 / NULL still become an explicit free local value.
+  const zero = baseCtx();
+  methods.shopAdminOpenEditor.call(zero, inheritedFixed());
+  zero.shopAdminDraft.priceXtr = '';
+  methods.shopAdminMarkPriceTouched.call(zero);
+  zero.shopAdminDraft.priceXtr = '0';
+  methods.shopAdminMarkPriceTouched.call(zero);
+  const zeroCalls = [];
+  zero.api = async function (path, opts) {
+    zeroCalls.push({ path: path, opts: opts });
+    return { ok: true };
+  };
+  await methods.shopAdminSaveProduct.call(zero);
+  const zeroBody = JSON.parse(zeroCalls[0].opts.body);
+  assert.strictEqual(zeroBody.pricing.mode, 'fixed');
+  assert.strictEqual(zeroBody.pricing.price_xtr, 0,
+    'explicit 0 is an explicit free local value');
+
+  // Same-value tier intent follows the same rule.
+  const tiers = baseCtx();
+  methods.shopAdminOpenEditor.call(tiers, {
+    key: 'personality', title: 'Личность', enabled: true, scope: 'chat',
+    pricing_mode: 'tiers', has_tiers: true, tiers_raw_present: false,
+    pricing_source: 'global_product', local_pricing_override: false,
+    tiers_supported: true,
+    tiers: [{ id: 't1', name: 'Час', duration_seconds: 3600,
+              price_xtr: 10, order: 0 }],
+  });
+  assert.strictEqual(methods.shopAdminDraftDirty.call(tiers), false);
+  methods.shopAdminMarkPricingIntent.call(tiers);
+  assert.strictEqual(methods.shopAdminDraftDirty.call(tiers), true,
+    'a tier input is an explicit local intent even without value change');
+  const tierBody = methods.shopAdminBuildSaveBody.call(
+    tiers, tiers.shopAdminDraft);
+  assert.strictEqual(tierBody.pricing.mode, 'tiers');
+  assert.strictEqual(tierBody.pricing.tiers[0].price_xtr, 10);
+
+  // A network error keeps the changed same-value draft and allows retry.
+  const net = baseCtx();
+  methods.shopAdminOpenEditor.call(net, inheritedFixed());
+  net.shopAdminDraft.priceXtr = '21';
+  methods.shopAdminMarkPriceTouched.call(net);
+  const netDraft = net.shopAdminDraft;
+  const netCalls = [];
+  let fail = true;
+  net.api = async function (path, opts) {
+    netCalls.push({ path: path, opts: opts });
+    if (fail) {
+      const err = new Error('database down');
+      err.status = 503;
+      throw err;
+    }
+    return { ok: true };
+  };
+  const first = await methods.shopAdminSaveProduct.call(net);
+  assert.strictEqual(first, false);
+  assert.strictEqual(net.shopAdminDraft, netDraft,
+    'the changed same-value draft is retained');
+  assert.strictEqual(net.shopAdminDraft.saving, false);
+  assert.strictEqual(netCalls.length, 1);
+  fail = false;
+  const second = await methods.shopAdminSaveProduct.call(net);
+  assert.strictEqual(second, true, 'retry after a network error succeeds');
+  assert.strictEqual(net.shopAdminDraft, null);
+
+  // Scope switch while Save is in flight: the old response must not close
+  // the new editor, and its write stays bound to the old chat.
+  const race = baseCtx();
+  methods.shopAdminOpenEditor.call(race, {
+    key: 'task', title: 'Поручение', enabled: true, scope: 'chat',
+    pricing_mode: 'fixed', price_xtr: 10, pricing_source: 'chat_product',
+    local_pricing_override: true, price_state: 'configured',
+    tiers_supported: false,
+  });
+  race.shopAdminDraft.priceXtr = '11';
+  methods.shopAdminMarkPriceTouched.call(race);
+  let release;
+  const raceCalls = [];
+  race.api = function (path, opts) {
+    raceCalls.push({ path: path, opts: opts });
+    return new Promise(function (resolve) { release = resolve; });
+  };
+  const pending = methods.shopAdminSaveProduct.call(race);
+  assert.strictEqual(race.shopAdminDraft.saving, true);
+  race.activeChatId = -200;
+  methods.shopAdminOpenEditor.call(race, {
+    key: 'personality', title: 'Личность', enabled: true, scope: 'chat',
+    pricing_mode: 'fixed', price_xtr: 5, pricing_source: 'global_product',
+    local_pricing_override: false, tiers_supported: false,
+  });
+  const newDraft = race.shopAdminDraft;
+  release({ ok: true });
+  await pending;
+  assert.strictEqual(JSON.parse(raceCalls[0].opts.body).pricing.price_xtr, 11);
+  assert.strictEqual(raceCalls[0].opts.chatId, -100,
+    'the in-flight save is bound to the chat captured at open');
+  assert.strictEqual(race.shopAdminDraft, newDraft,
+    'a late save response never closes/replaces the new scope editor');
+})();
 
 // ── 3. Dirty draft includes chat_id ─────────────────────────────────────
 {
@@ -2134,7 +2550,8 @@ Promise.all([
   pEpochRace, pSaveRecovery, p422SaveKeepsDraft, pSaveOnSwitch, pApiTimeout,
   pTimers, pB3LeaveErrors, pR1LeaveRace, pP0CheckoutCas,
   pLiveFiniteGate, pFixedActionPricing, pFixedActionScope,
-  pConflictAndInherit, pModerationUiPolish,
+  pConflictAndInherit, pModerationUiPolish, pPriceReset,
+  pSameValueIntent,
 ]).then(function () {
   console.log('SHOP-CHAT-CONFIG-WEB-OK');
 }).catch(function (err) {

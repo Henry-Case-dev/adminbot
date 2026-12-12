@@ -120,6 +120,17 @@ def _field_data(message, field: str) -> str:
     raise AssertionError(f"no field {field} button on the card")
 
 
+async def _open_field(stack, field: str) -> str:
+    """Owner §5: all three editors open through the single "Изменить"."""
+    from tests.test_shop_panel import FakeCallback
+    for data in _callbacks(stack.bot.edited[-1]):
+        if str(data).startswith("sp:ie:"):
+            await panel_handler.shop_panel_callback(
+                FakeCallback(str(data), bot=stack.bot))
+            return _field_data(stack.bot, field)
+    raise AssertionError("no Изменить button on the card")
+
+
 def _target_message(user_id=5005, username="u5005", name="Лёха",
                     message_id=77):
     from tests.test_shop_panel import FakeMessage
@@ -184,15 +195,10 @@ async def test_preview_card_offers_confirm_per_field_edit_and_cancel():
                         reply_to_message=_target_message())
     await panel_handler.shop_panel_pending_input(reply)
     card = stack.bot.edited[-1]
-    assert "ограничить отправку сообщений" in card["text"]
-    assert "У5005" in card["text"]
-    assert "@u5005" not in card["text"]
-    assert "50 ⭐" in card["text"]
-    assert "Подтвердить и оплатить" in _labels(stack.bot)
-    assert "Изменить адресата" in _labels(stack.bot)
-    assert "Изменить срок" in _labels(stack.bot)
-    assert "Изменить действие" in _labels(stack.bot)
-    assert "Отмена" in _labels(stack.bot)
+    assert card["text"].startswith("Замутить @u5005 на 1 час?")
+    assert "Действие:" not in card["text"]
+    assert "50 ⭐. При отклонении голосования — возврат." in card["text"]
+    assert _labels(stack.bot) == ["Оплатить 50 ⭐", "Изменить", "Отмена"]
     # The confirm callback pins both the shown price and the material state.
     data = _confirm_data(stack.bot)
     assert len(data.split(":")) == 4
@@ -214,16 +220,16 @@ async def test_edit_duration_updates_same_card_and_rejects_stale_confirm():
     card_message_id = session.session_message_id
     old_confirm = _confirm_data(stack.bot)
 
-    field = FakeCallback(_field_data(stack.bot, "duration"), bot=stack.bot)
+    field = FakeCallback(await _open_field(stack, "duration"), bot=stack.bot)
     await panel_handler.shop_panel_callback(field)
-    assert session.stage == "intake_preview"
+    assert session.stage == "intake_fields"
     assert "Выберите новый срок" in stack.bot.edited[-1]["text"]
 
     choose = FakeCallback(_duration_data(stack.bot, 7200), bot=stack.bot)
     await panel_handler.shop_panel_callback(choose)
     assert session.session_message_id == card_message_id
     latest = stack.bot.edited[-1]
-    assert "2 ч" in latest["text"]
+    assert latest["text"].startswith("Замутить @u5005 на 2 часа?")
     assert "90 ⭐" in latest["text"]
     new_confirm = _confirm_data(stack.bot)
     assert new_confirm != old_confirm
@@ -265,7 +271,7 @@ async def test_edit_addressee_button_uses_reply_identity_and_edits_in_place():
     session = panel_handler._sessions.get(CHAT, BUYER)
     card_message_id = session.session_message_id
 
-    choose_field = FakeCallback(_field_data(stack.bot, "target"),
+    choose_field = FakeCallback(await _open_field(stack, "target"),
                                 bot=stack.bot)
     await panel_handler.shop_panel_callback(choose_field)
     assert session.stage == "awaiting_edit_target"
@@ -282,10 +288,7 @@ async def test_edit_addressee_button_uses_reply_identity_and_edits_in_place():
     assert session.stage == "intake_preview"
     assert session.session_message_id == card_message_id
     latest = stack.bot.edited[-1]
-    assert "У6006" in latest["text"]
-    assert "@alina" not in latest["text"]
-    assert "ограничить отправку сообщений" in latest["text"]
-    assert "1 ч" in latest["text"]
+    assert latest["text"].startswith("Замутить @u6006 на 1 час?")
     assert stack.store.list_by_user(BUYER) == []
 
 
@@ -310,7 +313,7 @@ async def test_edit_action_button_keeps_choice_and_asks_only_missing_fields():
                         reply_to_message=_target_message())
     await panel_handler.shop_panel_pending_input(reply)
     session = panel_handler._sessions.get(CHAT, BUYER)
-    assert "удалить сообщение" in stack.bot.edited[-1]["text"]
+    assert "Удалить сообщение" in stack.bot.edited[-1]["text"]
 
     # Formal capability button, not a phrase matcher.
     action = FakeCallback(f"sp:ifa:{session.token}:mute", bot=stack.bot)
@@ -340,10 +343,7 @@ async def test_edit_action_button_keeps_choice_and_asks_only_missing_fields():
         edit_duration) is True
     assert session.stage == "intake_preview"
     latest = stack.bot.edited[-1]
-    assert "ограничить отправку сообщений" in latest["text"]
-    assert "У5005" in latest["text"]
-    assert "@u5005" not in latest["text"]
-    assert "1 ч" in latest["text"]
+    assert latest["text"].startswith("Замутить @u5005 на 1 час?")
     assert stack.store.list_by_user(BUYER) == []
 
 
@@ -359,7 +359,7 @@ async def test_cancel_after_edits_creates_no_order_or_invoice():
     await panel_handler.shop_panel_pending_input(reply)
     session = panel_handler._sessions.get(CHAT, BUYER)
 
-    field = FakeCallback(_field_data(stack.bot, "duration"), bot=stack.bot)
+    field = FakeCallback(await _open_field(stack, "duration"), bot=stack.bot)
     await panel_handler.shop_panel_callback(field)
     choose = FakeCallback(_duration_data(stack.bot, 7200), bot=stack.bot)
     await panel_handler.shop_panel_callback(choose)
@@ -446,7 +446,7 @@ async def test_preview_changed_reoffers_fresh_card_not_the_stale_one():
     assert "изменились" in stale.answers[-1]["text"].lower()
     fresh_confirm = _confirm_data(stack.bot)
     assert fresh_confirm != f"sp:ic:{panel_session.token}:{stale_fp}"
-    assert "ограничить отправку сообщений" in stack.bot.edited[-1]["text"]
+    assert "Замутить @u5005 на 1 час?" in stack.bot.edited[-1]["text"]
 
     confirm = FakeCallback(fresh_confirm, bot=stack.bot)
     await panel_handler.shop_panel_callback(confirm)
@@ -476,7 +476,7 @@ async def test_personality_vote_card_uses_selected_term_and_offers_edit():
     assert "7 сут" in latest["text"]
     assert "7 ч (сут.)" not in latest["text"]
     assert "300 ⭐" in latest["text"]
-    assert "Изменить срок" in _labels(stack.bot)
+    assert "Изменить" in _labels(stack.bot)
 
 
 def test_editable_callback_formats_are_parsed_strictly():

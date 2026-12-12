@@ -617,10 +617,19 @@ def describe_trigger(trigger: Mapping) -> str:
 
 
 def estimate_runs(trigger: Mapping, *, starts_at: int | None,
-                  expires_at: int | None) -> dict:
+                  expires_at: int | None, indefinite: bool = False,
+                  max_runs: int | None = None) -> dict:
     """Expected number of runs for the frozen schedule and term (§7).
 
     Presentation only: it never caps a purchase, a run or a term.
+
+    An ``indefinite`` schedule has no finite count by definition (it lasts
+    until the user cancels).  It returns ``indefinite=True`` and a human label
+    instead of guessing a huge number or treating "no end" as one run.  The
+    durable directive itself stores ``NULL`` expiry, not a sentinel date.
+
+    A plan bounded only by ``limits.max_runs`` (no date bound) is finite and is
+    counted as that many runs, not as indefinite.
     """
     kind = str(trigger.get("kind") or "")
     until = _until(trigger) if isinstance(trigger, Mapping) else None
@@ -628,6 +637,22 @@ def estimate_runs(trigger: Mapping, *, starts_at: int | None,
                       if value is not None]
     end = min(int(value) for value in end_candidates) \
         if end_candidates else None
+    run_cap = None
+    try:
+        if max_runs is not None and int(max_runs) > 0:
+            run_cap = int(max_runs)
+    except (TypeError, ValueError):
+        run_cap = None
+    if not indefinite and kind in ("interval", "calendar") \
+            and end is None and run_cap is None:
+        indefinite = True
+    if indefinite:
+        label = describe_trigger(trigger) if kind else ""
+        if label:
+            label = "%s, бессрочно до отмены" % label
+        else:
+            label = "бессрочно до отмены"
+        return {"count": 0, "label": label, "indefinite": True}
     if kind == "at":
         at = None
         try:
@@ -646,11 +671,15 @@ def estimate_runs(trigger: Mapping, *, starts_at: int | None,
             return {"count": 0, "label": _cadence_label(trigger)}
         if end is not None and end < first:
             count = 0
+        elif end is None and run_cap is not None:
+            count = int(run_cap)
         else:
             count = _count_interval_slots(
                 trigger, first, end if end is not None else first, anchor)
             if end is None:
                 count = 1
+            if run_cap is not None:
+                count = min(int(count), int(run_cap))
         label = _cadence_label(trigger)
         if count > 1:
             label = "%s, ожидаемо %d запусков" % (label, count)
@@ -661,8 +690,10 @@ def estimate_runs(trigger: Mapping, *, starts_at: int | None,
         count = 0
         while slot is not None and (end is None or slot <= end):
             count += 1
+            if run_cap is not None and count >= int(run_cap):
+                break
             slot = next_occurrence(trigger, slot)
-            if end is None:
+            if end is None and run_cap is None:
                 break       # unbounded calendar schedules are not offered
         label = describe_trigger(trigger)
         if count > 1:

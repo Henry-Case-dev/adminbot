@@ -147,16 +147,50 @@ MATCH_MEDIA_VALUES = frozenset({
 _MEDIA_RESTRICT_FILTER_KINDS = frozenset(MATCH_MEDIA_VALUES - {"text"})
 
 
-def _media_filter_tokens(raw: object) -> tuple[str, ...]:
+#: Structural separators a model may use to join formal media kinds.  The
+#: enum itself contains ``_`` (``video_note``), so a plain split is not enough:
+#: the tokenizer matches the longest known kind first.
+_MEDIA_FILTER_SEPARATORS = frozenset({
+    ",", ";", "|", "+", "/", "-", "_", "&", " ", "\t", "\n", "\r",
+})
+
+#: Longest first so ``video_note`` wins over ``video``.
+_MEDIA_KIND_MATCH_ORDER = tuple(
+    sorted(MATCH_MEDIA_VALUES, key=len, reverse=True))
+
+
+def _media_filter_tokens(raw: object) -> tuple[str, ...] | None:
     """Formal message-kind tokens of a model-supplied media filter.
 
     The specialized intent parser accepts exactly one enum value, while the
-    L1 structured plan may join several (for example ``"photo,video"``).
-    Splitting on separators is a formal protocol normalisation, not phrase
-    matching: only enum members are meaningful to the caller.
+    L1 structured plan may join several (for example ``"photo,video"`` or the
+    canonical compound form ``"photo_video"``).  Tokenising on structural
+    separators and matching the longest known enum kind is a formal protocol
+    normalisation, not phrase matching: only enum members are meaningful, and
+    an unknown token makes the whole filter unparseable (``None``).
+
+    ``video_note`` is a single enum member containing ``_``, so the longest
+    match wins over splitting it into ``video`` + ``note``.
     """
-    return tuple(token for token in re.split(
-        r"[,\s]+", str(raw or "").strip().lower()) if token)
+    text = str(raw or "").strip().lower()
+    if not text:
+        return ()
+    tokens: list[str] = []
+    index = 0
+    while index < len(text):
+        if text[index] in _MEDIA_FILTER_SEPARATORS:
+            index += 1
+            continue
+        for kind in _MEDIA_KIND_MATCH_ORDER:
+            end = index + len(kind)
+            if text.startswith(kind, index) and (
+                    end == len(text) or text[end] in _MEDIA_FILTER_SEPARATORS):
+                tokens.append(kind)
+                index = end
+                break
+        else:
+            return None
+    return tuple(tokens)
 
 
 def _media_restrict_covers_filter(raw: object) -> bool:
@@ -1667,6 +1701,36 @@ def _human_duration(seconds: int | None) -> str:
     return f"{value} с"
 
 
+def _plural(value: int, one: str, few: str, many: str) -> str:
+    number = abs(int(value))
+    if number % 10 == 1 and number % 100 != 11:
+        return one
+    if 2 <= number % 10 <= 4 and not 12 <= number % 100 <= 14:
+        return few
+    return many
+
+
+def natural_duration(seconds: int | None) -> str:
+    """Human term with the owner's wording ("1 день", "2 часа", "5 минут").
+
+    Kept separate from the compact ``_human_duration`` used in result texts:
+    the pre-confirmation question is read as a sentence, not as metadata.
+    """
+    if not seconds:
+        return "без срока"
+    value = int(seconds)
+    if value % 86400 == 0:
+        days = value // 86400
+        return f"{days} {_plural(days, 'день', 'дня', 'дней')}"
+    if value % 3600 == 0:
+        hours = value // 3600
+        return f"{hours} {_plural(hours, 'час', 'часа', 'часов')}"
+    if value % 60 == 0:
+        minutes = value // 60
+        return f"{minutes} {_plural(minutes, 'минуту', 'минуты', 'минут')}"
+    return f"{value} с"
+
+
 def sanitize_target_label(value: Any) -> str:
     """Plain target text for every vote path; never a Telegram ping.
 
@@ -1702,8 +1766,21 @@ def target_label(intent: IntentDraft) -> str:
     return "участник"
 
 
+def preview_target(intent: IntentDraft) -> str:
+    """Target label for the confirmation card (not the poll question).
+
+    The card is not a Telegram poll, so a verified @username may be used when
+    it disambiguates an emoji-only display name.  The poll keeps the
+    ping-free ``target_label``.
+    """
+    username = sanitize_target_label(intent.target_username)
+    if username:
+        return f"@{username}"
+    return target_label(intent)
+
+
 def _term_phrase(intent: IntentDraft) -> str:
-    return "бессрочно" if intent.indefinite else _human_duration(
+    return "бессрочно" if intent.indefinite else natural_duration(
         intent.duration_seconds)
 
 
@@ -1736,9 +1813,13 @@ def schedule_phrase(intent: IntentDraft) -> str:
     return ""
 
 
-def build_question(intent: IntentDraft) -> str:
-    """Вопрос опроса строится backend'ом из проверенного контракта."""
-    who = target_label(intent)
+def build_question(intent: IntentDraft, *, who: str | None = None) -> str:
+    """Вопрос опроса строится backend'ом из проверенного контракта.
+
+    ``who`` lets the confirmation card use a verified @username; the poll
+    itself always calls this without it and keeps the ping-free display label.
+    """
+    who = who or target_label(intent)
     capability = intent.capability
     term = _term_phrase(intent)
     recurring = schedule_phrase(intent)
@@ -1746,7 +1827,7 @@ def build_question(intent: IntentDraft) -> str:
     if capability == CAP_MUTE:
         if recurring:
             return (f"Мутить {who} {recurring} на {effect} "
-                    f"в течение {term}?")
+                    f"в течение {_human_duration(intent.duration_seconds)}?")
         return (f"Замутить {who} бессрочно?" if intent.indefinite
                 else f"Замутить {who} на {term}?")
     if capability == CAP_KICK:
@@ -1754,7 +1835,7 @@ def build_question(intent: IntentDraft) -> str:
     if capability == CAP_BAN:
         if recurring:
             return (f"Банить {who} {recurring} на {effect} "
-                    f"в течение {term}?")
+                    f"в течение {_human_duration(intent.duration_seconds)}?")
         return (f"Забанить {who} бессрочно?" if intent.indefinite
                 else f"Забанить {who} на {term}?")
     if capability == CAP_DELETE_MESSAGE:
@@ -1768,10 +1849,10 @@ def build_question(intent: IntentDraft) -> str:
     if capability == CAP_MEDIA_RESTRICT:
         if recurring:
             return (f"Запретить {who} отправлять медиа {recurring} на {effect} "
-                    f"в течение {term}?")
+                    f"в течение {_human_duration(intent.duration_seconds)}?")
         return (f"Запретить {who} отправлять медиа бессрочно?"
                 if intent.indefinite
-                else f"Запретить {who} отправлять медиа на срок {term}?")
+                else f"Запретить {who} отправлять медиа на {term}?")
     if capability == CAP_MEDIA_ALLOW:
         return f"Снять запрет медиа с {who}?"
     if capability == CAP_UNMUTE:
@@ -1784,25 +1865,30 @@ def build_question(intent: IntentDraft) -> str:
 
 
 def capability_action_text(capability: str) -> str:
-    """Human action label for one capability (single source, no duplicates)."""
+    """Human action label for one capability (single source, no duplicates).
+
+    Infinitive, sentence-ready wording.  The old refusals ("исключить из чата
+    с возможностью вернуться", "запретить вход в чат") were technical and no
+    longer appear in any moderation preview.
+    """
     if capability == CAP_MUTE:
-        return "ограничить отправку сообщений"
+        return "замутить"
     if capability == CAP_KICK:
-        return "исключить из чата с возможностью вернуться"
+        return "кикнуть"
     if capability == CAP_BAN:
-        return "запретить вход в чат"
+        return "забанить"
     if capability == CAP_DELETE_MESSAGE:
         return "удалить сообщение"
     if capability == CAP_DELETE_NEW:
         return "удалять новые сообщения"
     if capability == CAP_MEDIA_RESTRICT:
-        return "запретить отправку медиа"
+        return "запретить медиа"
     if capability == CAP_MEDIA_ALLOW:
-        return "снять запрет медиа"
+        return "разрешить медиа"
     if capability == CAP_UNMUTE:
         return "снять мут"
     if capability == CAP_UNBAN:
-        return "снять бан"
+        return "разбанить"
     if capability == CAP_WARN:
         return "предупредить"
     return "модерационное действие"
@@ -5231,6 +5317,7 @@ __all__ = [
     "build_intent",
     "build_owner_confirmation_text", "build_personality_owner_confirmation_text",
     "build_question", "build_terms_text", "capability_needs", "media_phrase",
+    "natural_duration", "preview_target",
     "resolve_schedule", "schedule_phrase",
     "capability_duration", "count_eligible_voters", "execute_capability",
     "execute_admin_restore_step", "inspect_admin_removal",

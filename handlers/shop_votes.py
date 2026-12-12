@@ -100,22 +100,21 @@ def _reply_target(message: types.Message) -> moderation.ReplyTarget | None:
 
 
 def _preview_keyboard(session_id: str, *, fingerprint: str = "",
-                      free: bool = False):
+                      free: bool = False, price: int = 0):
     # A new order is always a single-rule poll: the retired owner-confirmation
     # label must never be rendered, including for a stored pre-deploy preview.
-    # The confirm label states the actual charge for this buyer: any real
-    # zero-price offer is confirmed for free, not "paid".
+    # The confirm label states the actual next action and exact charge.
     confirm = f"shopmod:ok:{session_id}"
     if fingerprint:
         confirm = f"{confirm}:{fingerprint}"
-    confirm_label = ("Подтвердить бесплатно" if free
-                     else "Подтвердить и оплатить")
+    confirm_label = ("Запустить голосование" if free
+                     else f"Оплатить {int(price)} ⭐")
     return types.InlineKeyboardMarkup(inline_keyboard=[[
         types.InlineKeyboardButton(
             text=confirm_label,
             callback_data=confirm)], [
         types.InlineKeyboardButton(
-            text="Изменить действие",
+            text="Изменить",
             callback_data=f"shopmod:edit:{session_id}")], [
         types.InlineKeyboardButton(
             text="Отмена",
@@ -164,12 +163,16 @@ async def _send_outcome(message: types.Message, outcome) -> None:
                 is_free = int(preview.get("price_xtr") or 0) <= 0
             except (TypeError, ValueError):
                 is_free = False
+        try:
+            shown_price = int(preview.get("price_xtr") or 0)
+        except (TypeError, ValueError):
+            shown_price = 0
         await message.reply(
             outcome.text,
             reply_markup=_preview_keyboard(
                 outcome.session_id,
                 fingerprint=str(preview.get("fingerprint") or ""),
-                free=is_free))
+                free=is_free, price=shown_price))
         return
     if outcome.status == STATUS_CLARIFICATION:
         sent = await message.reply(outcome.question or outcome.text)
@@ -264,13 +267,27 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
         outcome = await intake.confirm(
             user_id=int(actor.id), chat_id=chat_id, session_id=target_id,
             expected_fingerprint=fingerprint)
+        if outcome.status == STATUS_NOT_OWNER:
+            # A foreign click must not alter the initiator's card: removing its
+            # keyboard would let any participant block the real buyer.  Refuse
+            # with an alert and leave the shared card exactly as it was.
+            await callback.answer(
+                outcome.text[:180] or "Подтвердить может только автор "
+                                      "предложения.", show_alert=True)
+            return
         if (outcome.status == STATUS_UNAVAILABLE
                 and outcome.reason in _MATERIAL_CHANGE_REASONS):
-            # The clicked card no longer matches the server offer. Do not
-            # confirm/charge it: show the actual current offer with a fresh
-            # fingerprint and require a new confirmation.
+            # The clicked card no longer matches the server offer (or was an
+            # unbound legacy button with no fingerprint). Do not confirm/charge
+            # it: show the actual current offer with a fresh fingerprint and
+            # require a new confirmation.
             fresh = await intake.refresh_preview(
                 user_id=int(actor.id), chat_id=chat_id, session_id=target_id)
+            if fresh.status == STATUS_NOT_OWNER:
+                await callback.answer(
+                    fresh.text[:180] or "Подтвердить может только автор "
+                                        "предложения.", show_alert=True)
+                return
             await _strip_buttons(callback)
             await _send_outcome(callback.message, fresh)
             await callback.answer(outcome.text[:180] or "Условия изменились.",
@@ -278,15 +295,20 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
             return
         await callback.answer(outcome.text[:180] or "Обрабатываю.")
         if outcome.status in (STATUS_PURCHASED, STATUS_UNAVAILABLE,
-                              STATUS_EXPIRED, STATUS_NOT_OWNER):
+                              STATUS_EXPIRED):
             await _strip_buttons(callback)
         return
     if action == "no":
         outcome = await intake.cancel(
             user_id=int(actor.id), chat_id=chat_id, session_id=target_id)
+        if outcome.status == STATUS_NOT_OWNER:
+            # Same ownership boundary for cancel: keep the author's card.
+            await callback.answer(
+                outcome.text[:180] or "Отменить может только автор "
+                                      "предложения.", show_alert=True)
+            return
         await callback.answer(outcome.text[:180] or "Отменено.")
-        if outcome.status in (STATUS_CANCELLED, STATUS_PURCHASED,
-                              STATUS_NOT_OWNER):
+        if outcome.status in (STATUS_CANCELLED, STATUS_PURCHASED):
             await _strip_buttons(callback)
         return
     if action == "edit":

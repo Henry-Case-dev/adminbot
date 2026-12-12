@@ -751,4 +751,55 @@ assert.ok(html.indexOf('<script src="https://') < 0,
 assert.ok(/shopMode === 'store'/.test(html) && /data-shop-admin/.test(html),
   'витрина и управление должны быть раздельными поверхностями');
 
-console.log('SHOP-UI-OK');
+// ── 4d. Mini App confirm: показанный material fingerprint и refresh ──────
+const confirmBodyCtx = {
+  shopIntake: { status: 'preview', session_id: 'sess-4',
+                preview: { fingerprint: 'fp-4',
+                           conditions: 'Условия карточки' } },
+};
+assert.deepStrictEqual(methods.shopIntakeConfirmBody.call(confirmBodyCtx),
+  { session_id: 'sess-4', fingerprint: 'fp-4' },
+  'confirm отправляет fingerprint показанной карточки');
+confirmBodyCtx.shopIntake = { status: 'preview', session_id: 'sess-5',
+                              preview: { conditions: 'legacy card' } };
+assert.deepStrictEqual(methods.shopIntakeConfirmBody.call(confirmBodyCtx),
+  { session_id: 'sess-5', fingerprint: '' },
+  'legacy preview отправляет пустой fingerprint: сервер вернёт свежую карточку');
+
+const refreshCtx = {
+  shopIntake: { status: 'preview', session_id: 'sess-6',
+                preview: { fingerprint: 'fp-old',
+                           conditions: 'Старые условия' } },
+  shopIntakeBusy: false,
+  shopIntakeError: '',
+  shopIntakeCanConfirm: methods.shopIntakeCanConfirm,
+  shopIntakeConfirmBody: methods.shopIntakeConfirmBody,
+  shopSetNotice: function () {},
+  shopCloseCheckout: function () {},
+  api: function (url, opts) {
+    this.sentUrl = url;
+    this.sentBody = JSON.parse(opts.body);
+    return Promise.resolve({
+      status: 'preview',
+      session_id: 'sess-6',
+      refreshed: true,
+      message: 'Условия предложения изменились. Проверьте обновлённую карточку.',
+      preview: { fingerprint: 'fp-new', conditions: 'Новые условия' },
+    });
+  },
+};
+methods.shopConfirmIntake.call(refreshCtx).then(function () {
+  assert.strictEqual(refreshCtx.sentUrl, '/api/shop/confirm');
+  assert.deepStrictEqual(refreshCtx.sentBody,
+    { session_id: 'sess-6', fingerprint: 'fp-old' });
+  assert.strictEqual(refreshCtx.shopIntakeBusy, false,
+    'busy снимается после stale refresh');
+  assert.strictEqual(refreshCtx.shopIntake.preview.fingerprint, 'fp-new',
+    'UI показывает новые условия и новый fingerprint');
+  assert.ok(/изменились/.test(refreshCtx.shopIntakeError),
+    'stale confirm объясняет причину и требует новое подтверждение');
+  console.log('SHOP-UI-OK');
+}).catch(function (err) {
+  console.error(err);
+  process.exit(1);
+});

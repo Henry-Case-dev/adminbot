@@ -642,6 +642,10 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         max_duration_seconds=None,
         default_duration_seconds=0,
         tiers_supported=False,
+        # The task executor persists an explicit indefinite plan as a durable
+        # NULL-expiry directive (no sentinel). A no-tier task keeps its single
+        # canonical price setting; indefiniteness is a plan term, not a tariff.
+        supports_indefinite=True,
     ),
     ProductKey.MODERATION: ProductSpec(
         key=ProductKey.MODERATION,
@@ -1107,6 +1111,14 @@ class Quote:
     tier_label: str | None = None
     #: Explicitly frozen indefinite term (``duration_seconds`` is then 0).
     indefinite: bool = False
+
+    def __post_init__(self) -> None:
+        # The durable source of truth is ``terms["indefinite"]``: the store
+        # serializes terms, not this convenience field. Reconstruct it here so
+        # a reloaded quote keeps the exact frozen open-ended term (no sentinel).
+        if not self.indefinite and isinstance(self.terms, Mapping):
+            if bool(self.terms.get("indefinite")):
+                object.__setattr__(self, "indefinite", True)
 
     @property
     def is_free(self) -> bool:
@@ -2777,6 +2789,22 @@ class ShopCatalog:
             elif not action_supports_indefinite(effective.spec,
                                                 effective.action_key):
                 reasons.append(UnavailableReason.INVALID_DURATION)
+            elif not spec.tiers_supported and not effective.has_tiers:
+                # A no-tier product with a real unbounded executor (task) keeps
+                # its single canonical fixed price basis. There is no tariff
+                # to invent, no premium and no forced free: the same
+                # ``price_xtr`` setting is used, and 0/NULL keeps its existing
+                # free/missing semantics.
+                if effective.indefinite_blocked:
+                    reasons.append(UnavailableReason.INDEFINITE_UNSUPPORTED)
+                else:
+                    base_price = effective.price_xtr
+                    effective_price = base_price
+                    if effective.pricing_mode is PricingMode.FREE:
+                        effective_price = 0
+                        free_reason = "action_free"
+                    elif base_price == 0:
+                        free_reason = "zero_price"
             else:
                 candidate = (effective.tier_by_id(tier_id) if tier_id
                              else effective.indefinite_tier)
@@ -3357,9 +3385,15 @@ class ShopCatalog:
                         (UnavailableReason.SLOT_OCCUPIED,))
                 # The accepted replacement agreement is the accepted bid: a
                 # later change of holder/revision/bid/price makes this quote
-                # stale.  ``tier_price_xtr`` lets the payment path recompute
-                # the server price without trusting the offer object.
-                replace_terms = shop_claims.replacement_terms(conflict)
+                # stale.  A reverse-moderation agreement (owner §5) is the
+                # claims owner's full frozen agreement (all affected
+                # contribution ids/revisions + policy/factor/tariff); keep it
+                # intact instead of reducing it to one holder.
+                agreement = getattr(conflict, "agreement", None)
+                if isinstance(agreement, Mapping):
+                    replace_terms = dict(agreement)
+                else:
+                    replace_terms = shop_claims.replacement_terms(conflict)
                 replace_terms["required_xtr"] = conflict.required_xtr
                 replace_terms["factor_millis"] = int(conflict.factor_millis)
                 replace_terms["tier_price_xtr"] = conflict.tier_price_xtr

@@ -113,10 +113,15 @@ class ChatParamsPersonalityStore:
         for _ in range(3):
             root, updated_at = await cache.get_chat_params_full(int(chat_id))
             overrides = dict((root or {}).get("overrides") or {})
-            if document is None:
+            # A CAS retry must recompute from the freshly read durable holders,
+            # not replay a document precomputed before the concurrent write
+            # (that would drop a new holder or resurrect a cleared one).
+            current = overrides.get(key)
+            target = document(current) if callable(document) else document
+            if target is None:
                 overrides.pop(key, None)
             else:
-                overrides[key] = dict(document)
+                overrides[key] = dict(target)
             try:
                 await chat_params.set_chat_params(
                     int(chat_id), {"overrides": overrides}, pg=pg,
@@ -147,41 +152,57 @@ class ChatParamsPersonalityStore:
         return await self._write_key(
             int(chat_id), PERSONALITY_OVERRIDE_KEY, document)
 
-    async def apply(self, chat_id: int, document: Mapping) -> bool:
-        return await self._write(int(chat_id), dict(document))
+    async def apply(self, chat_id: int, document) -> bool:
+        return await self._write(int(chat_id), document)
 
     async def apply_for_user(self, chat_id: int, user_id: int,
-                             document: Mapping) -> bool:
+                             document) -> bool:
         return await self._write_key(
-            int(chat_id), personality_user_key(user_id), dict(document))
+            int(chat_id), personality_user_key(user_id), document)
+
+    async def apply_mutated(self, chat_id: int, mutate) -> bool:
+        """CAS-write the chat overlay, recomputing from fresh durable state."""
+        return await self._write(int(chat_id), mutate)
+
+    async def apply_mutated_for_user(self, chat_id: int, user_id: int,
+                                     mutate) -> bool:
+        return await self._write_key(
+            int(chat_id), personality_user_key(user_id), mutate)
 
     async def clear(self, chat_id: int, *, order_id: str = "",
                     directive_id: str = "") -> bool:
+        # Shared compatible behavior overlays keep one document with several
+        # independent holders. Clearing one order/directive must remove only
+        # its holder; only the last holder removes the document. A newer /
+        # unrelated session is still never ours to clear. The mutator runs on
+        # the fresh CAS re-read, so a concurrent apply/clear is not lost.
+        from services.shop_personality_session import remove_overlay_holder
         current = await self.get(chat_id)
         if current is None:
             return True
-        current = dict(current)
-        if order_id and str(current.get("order_id") or "") != str(order_id):
-            return True        # a newer purchased session is not ours to clear
-        if directive_id and current.get("directive_id") \
-                and str(current.get("directive_id")) != str(directive_id):
-            return True
-        return await self._write(int(chat_id), None)
+
+        def mutate(fresh):
+            document, hit = remove_overlay_holder(
+                fresh, order_id=order_id, directive_id=directive_id)
+            return fresh if not hit else document
+
+        return await self._write(int(chat_id), mutate)
 
     async def clear_for_user(self, chat_id: int, user_id: int, *,
                              order_id: str = "",
                              directive_id: str = "") -> bool:
+        from services.shop_personality_session import remove_overlay_holder
         current = await self.get_for_user(chat_id, user_id)
         if current is None:
             return True
-        current = dict(current)
-        if order_id and str(current.get("order_id") or "") != str(order_id):
-            return True
-        if directive_id and current.get("directive_id") \
-                and str(current.get("directive_id")) != str(directive_id):
-            return True
+
+        def mutate(fresh):
+            document, hit = remove_overlay_holder(
+                fresh, order_id=order_id, directive_id=directive_id)
+            return fresh if not hit else document
+
         return await self._write_key(
-            int(chat_id), personality_user_key(user_id), None)
+            int(chat_id), personality_user_key(user_id), mutate)
 
 
 def _now_ts(now: datetime | None = None) -> float:

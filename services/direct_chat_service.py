@@ -6168,6 +6168,27 @@ def _trace_selection_dropped(selection) -> tuple:
     return tuple(agg.values())
 
 
+# ── MODERATION-INDEPENDENT-REQUEST-01 ─────────────────────────────────────
+async def _open_checkout_summary(chat_id: int, user_id: int) -> str:
+    """Scoped read-only open-checkout data for L1.
+
+    The canonical panel draft + durable intake summary is owned by
+    ``handlers.shop_panel.open_checkout_summary`` (same store, no second
+    registry).  The read runs off the event loop and any failure keeps the L1
+    payload byte-identical instead of inventing state.
+    """
+    try:
+        from handlers import shop_panel as _shop_panel
+        reader = getattr(_shop_panel, "open_checkout_summary", None)
+        if not callable(reader):
+            return ""
+        return await asyncio.to_thread(reader, int(chat_id), int(user_id))
+    except Exception:      # noqa: BLE001 — context must never break the turn
+        logger.warning("[l1] open checkout summary failed | chat=%s",
+                       chat_id, exc_info=True)
+        return ""
+
+
 class DirectChatService:
     """Контекст-партишн (58.6) + ответ строго Reply-ом (58.4) + memorize-hook."""
 
@@ -10642,6 +10663,10 @@ class DirectChatService:
                         owner_user_id=user_id))
         except Exception:
             _active_obligations = ""
+        _open_checkout = ""
+        if getattr(self, "service_request", None) is not None:
+            _open_checkout = await _open_checkout_summary(chat_id, user_id)
+        meta["l1_open_checkout_chars"] = int(len(_open_checkout))
         context_text = _l1.build_l1_context(
             query=query,
             # SXR-C2-01: L1 получает ПОЛНЫЙ текст вопроса — тот же, что
@@ -10680,6 +10705,7 @@ class DirectChatService:
                              is not None else ""),
             active_obligations=_active_obligations,
             current_state=str(state_block or ""),
+            open_checkout=_open_checkout,
             history_partial=history_partial,
             history_range_note=history_range_note,
             alias_resolver=self.aliases,

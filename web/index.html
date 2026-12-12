@@ -18521,6 +18521,22 @@
                       </label>
                     </div>
 
+                    <div class="shop-field" data-shop-admin-price-source>
+                      <span class="shop-field__label">Источник цены</span>
+                      <span class="shop-hint" data-shop-admin-price-source-text>
+                        {{ shopAdminPriceSourceText() }}
+                      </span>
+                      <div v-if="shopAdminCanResetPrice()">
+                        <button type="button" class="btn-ghost text-xs"
+                                data-shop-admin-price-reset
+                                :disabled="shopAdminDraft.resetting || shopAdminDraft.saving"
+                                @click="shopAdminResetPrice()">
+                          {{ shopAdminDraft.resetting
+                            ? 'Возвращаем…' : 'Вернуть общую настройку' }}
+                        </button>
+                      </div>
+                    </div>
+
                     <div v-if="shopAdminDraft.modeChoice" class="shop-mode-picker"
                          role="radiogroup" aria-label="Способ цены"
                          data-shop-admin-pricing-mode>
@@ -18543,13 +18559,17 @@
                       <label class="shop-field__label" for="shop-admin-price">Цена в Stars</label>
                       <input id="shop-admin-price" class="field" type="number" min="0"
                              step="1" inputmode="numeric" enterkeyhint="next"
-                             :placeholder="shopAdminDraft.priceUnknown && !shopAdminDraft.priceTouched ? 'Введите цену' : 'Бесплатно'"
+                             :placeholder="(shopAdminDraft.priceUnknown || shopAdminDraft.priceNeedsExplicit) && !shopAdminDraft.priceTouched ? 'Введите цену' : 'Бесплатно'"
                              data-shop-admin-price
                              v-model="shopAdminDraft.priceXtr"
                              @input="shopAdminMarkPriceTouched()">
                       <div v-if="shopAdminDraft.priceUnknown && !shopAdminDraft.priceTouched"
                            class="shop-field__error" data-shop-admin-price-unknown>
                         Цена не прочитана. Введите цену явно (0 — бесплатно).
+                      </div>
+                      <div v-else-if="shopAdminDraft.priceNeedsExplicit && !shopAdminDraft.priceTouched"
+                           class="shop-field__error" data-shop-admin-price-explicit>
+                        Введите цену явно (0 — бесплатно).
                       </div>
                       <div v-if="shopAdminDraft.fieldErrors && shopAdminDraft.fieldErrors.price"
                            class="shop-field__error" data-shop-admin-price-error>
@@ -18578,7 +18598,8 @@
                             <input class="field" type="text" maxlength="64"
                                    aria-label="Название тарифа" placeholder="Название"
                                    data-shop-tier-name
-                                   v-model="t.name">
+                                   v-model="t.name"
+                                   @input="shopAdminMarkPricingIntent()">
                             <div v-if="shopAdminTierError(t.id, 'name')"
                                  class="shop-field__error">
                               {{ shopAdminTierError(t.id, 'name') }}
@@ -18593,12 +18614,14 @@
                                      data-shop-tier-duration
                                      :placeholder="shopAdminDraft.supportsIndefinite ? 'Бессрочно' : 'Срок'"
                                      v-model="t.duration_value"
+                                     @input="shopAdminMarkPricingIntent()"
                                      @compositionstart="shopAdminComposition(true)"
                                      @compositionend="shopAdminComposition(false)">
                               <select class="field shop-tier-unit"
                                       aria-label="Единица срока"
                                       v-if="t.duration_value !== '' && t.duration_value != null"
-                                      v-model="t.duration_unit">
+                                      v-model="t.duration_unit"
+                                      @change="shopAdminMarkPricingIntent()">
                                 <option value="minutes">мин</option>
                                 <option value="hours">ч</option>
                                 <option value="days">дн</option>
@@ -18623,7 +18646,8 @@
                                      aria-label="Цена тарифа"
                                      data-shop-tier-price
                                      placeholder="Бесплатно"
-                                     v-model="t.price_xtr">
+                                     v-model="t.price_xtr"
+                                     @input="shopAdminMarkPricingIntent()">
                               <span class="shop-tier-edit__unit" aria-hidden="true">★</span>
                             </div>
                             <div v-if="shopAdminTierPriceFree(t)" class="shop-hint">Бесплатно</div>
@@ -18883,7 +18907,8 @@
                          v-if="shopAdminDraft.key !== 'moderation'"
                          data-shop-admin-help>
                       <span v-if="shopAdminDraft.pricingMode !== 'fixed'
-                                 || !shopAdminDraft.priceUnknown
+                                 || (!shopAdminDraft.priceUnknown
+                                     && !shopAdminDraft.priceNeedsExplicit)
                                  || shopAdminDraft.priceTouched">
                         0 или пустая цена — бесплатно.
                       </span>

@@ -275,7 +275,7 @@ async def test_a_natural_paid_kick_full_journey(tmp_path, monkeypatch):
         assert preview.preview["free"] is False
         assert preview.preview["owner_privilege"] is False
         labels = [b["label"] for b in preview.preview["buttons"]]
-        assert labels[0] == "Подтвердить и оплатить"
+        assert labels[0] == f"Оплатить {KICK_PRICE} ⭐"
         assert preview.preview["action_options"]
         assert stack.orders.store.list_by_user(BUYER) == []
         assert stack.session.invoices == []
@@ -412,12 +412,12 @@ async def test_b_paid_kick_through_shop_panel(tmp_path, monkeypatch):
         assert stored is not None
         assert stored.preview["price_xtr"] == KICK_PRICE
         confirm_label = [b["label"] for b in stored.preview["buttons"]][0]
-        assert confirm_label == "Подтвердить и оплатить"
+        assert confirm_label == f"Оплатить {KICK_PRICE} ⭐"
         confirm_data = _panel_confirm_data(edits)
         confirm_button = next(
             button for button in _markup_buttons(edits[-1])
             if str(button.callback_data or "") == confirm_data)
-        assert confirm_button.text == "Подтвердить и оплатить"
+        assert confirm_button.text == f"Оплатить {KICK_PRICE} ⭐"
 
         confirm = FakeCallback(confirm_data, bot=stack.bot)
         await panel_handler.shop_panel_callback(confirm)
@@ -506,7 +506,9 @@ async def test_c_mini_app_api_matches_the_same_kick_checkout(
         assert stack.orders.store.list_by_user(BUYER) == []
 
         confirmed = await web_votes.shop_confirm(
-            web_votes.SessionBody(session_id=described["session_id"]),
+            web_votes.ConfirmBody(
+                session_id=described["session_id"],
+                fingerprint=described["preview"]["fingerprint"]),
             user, str(DEFAULT_CHAT))
         assert confirmed["status"] == STATUS_PURCHASED, confirmed
         assert confirmed["invoice_sent"] is True
@@ -552,7 +554,7 @@ async def test_d_owner_bypass_waives_payment_not_vote_or_checks(
         assert preview.preview["price_xtr"] == 0
         assert preview.preview["effective_price_xtr"] == KICK_PRICE
         labels = [b["label"] for b in preview.preview["buttons"]]
-        assert labels[0] == "Подтвердить бесплатно"
+        assert labels[0] == "Запустить голосование"
 
         confirmed = await _confirm(stack, intake, preview, user_id=OWNER_ID)
         assert confirmed.status == STATUS_PURCHASED, (confirmed.reason,
@@ -606,7 +608,7 @@ async def test_e_chat_admin_pays_the_same_contract(tmp_path, monkeypatch):
         assert preview.preview["owner_privilege"] is False
         assert preview.preview["price_xtr"] == KICK_PRICE
         assert [b["label"] for b in preview.preview["buttons"]][0] == \
-            "Подтвердить и оплатить"
+            f"Оплатить {KICK_PRICE} ⭐"
 
         confirmed = await _confirm(stack, intake, preview)
         assert confirmed.status == STATUS_PURCHASED, confirmed.text
@@ -640,9 +642,9 @@ async def test_f_intentionally_free_kick_still_requires_the_vote(
         assert preview.status == STATUS_PREVIEW, preview.text
         assert preview.preview["free"] is True
         assert preview.preview["price_xtr"] == 0
-        assert "Стоимость: Бесплатно" in preview.text
+        assert "Бесплатно. Решает голосование." in preview.text
         assert [b["label"] for b in preview.preview["buttons"]][0] == \
-            "Подтвердить бесплатно"
+            "Запустить голосование"
 
         confirmed = await _confirm(stack, intake, preview)
         assert confirmed.status == STATUS_PURCHASED, confirmed.text

@@ -275,13 +275,15 @@ async def test_expired_intake_draft_with_tiers_resumes_intake_preview(tmp_path):
                 for row in view["reply_markup"].inline_keyboard
                 for button in row if button.callback_data]
         assert not any(str(item).startswith("sp:nd:") for item in data)
-        assert "Предложение на голосование" in view["text"]
+        assert "Замутить @u5005 на 1 день?" in view["text"]
         assert stack.bot.invoices == []
         assert stack.store.list_by_user(BUYER) == []
 
         # Recovery keeps the genuine intake confirmation; only that valid
         # intake flow may invoice, and it does so exactly once.
-        confirm = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        fingerprint = str((stack.intake_store.session(
+            session.intake_session_id).preview or {}).get("fingerprint") or "")
+        confirm = FakeCallback(f"sp:ic:{token}:{fingerprint}", bot=stack.bot)
         await panel_handler.shop_panel_callback(confirm)
         assert len(stack.bot.invoices) == 1
         assert stack.bot.invoices[0]["prices"][0].amount == 75

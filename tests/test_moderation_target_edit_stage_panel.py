@@ -22,6 +22,7 @@ from handlers import shop_votes as shop_votes_handler
 from services.shop_moderation_intake import ShopModerationIntake
 from services.shop_votes import ShopVoteStore
 from tests.test_shop_editable_preview_2026_12_04 import (
+    _callbacks,
     _field_data,
     _stack,
     _target_message,
@@ -146,6 +147,19 @@ def _last_card(stack):
     return stack.bot.edited[-1] if stack.bot.edited else stack.bot.sent[-1]
 
 
+async def _choose_edit_field(stack, field: str) -> None:
+    """Owner §5: the card has one "Изменить" entry, then the field chooser."""
+    for data in _callbacks(_last_card(stack)):
+        if str(data).startswith("sp:ie:"):
+            await panel_handler.shop_panel_callback(
+                FakeCallback(str(data), bot=stack.bot))
+            break
+    else:
+        raise AssertionError("no Изменить button on the card")
+    choose = FakeCallback(_field_data(_last_card(stack), field), bot=stack.bot)
+    await panel_handler.shop_panel_callback(choose)
+
+
 async def _start_name_checkout(stack, *, text="замуть Петю на час"):
     from tests.test_shop_natural_purchase import make_service_plan
     message = FakeMessage(text, bot=stack.bot, message_id=730)
@@ -155,9 +169,7 @@ async def _start_name_checkout(stack, *, text="замуть Петю на час
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "intake_preview", session
     assert session.reply_target is None, session.reply_target
-    choose = FakeCallback(_field_data(_last_card(stack), "target"),
-                          bot=stack.bot)
-    await panel_handler.shop_panel_callback(choose)
+    await _choose_edit_field(stack, "target")
     assert session.stage == "awaiting_edit_target", session.stage
     return session
 
@@ -185,7 +197,7 @@ async def test_name_started_target_edit_replying_to_bot_card_keeps_checkout():
     card = _last_card(stack)["text"]
     # The resolved participant (id 5006) is rendered on the preview, not the
     # bot that asked the question.
-    assert "У5006" in card
+    assert "@u5006" in card
     assert "самому боту" not in card.lower()
 
 
@@ -215,8 +227,7 @@ async def _open_target_editor(stack):
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "intake_preview", session
 
-    choose = FakeCallback(_field_data(stack.bot, "target"), bot=stack.bot)
-    await panel_handler.shop_panel_callback(choose)
+    await _choose_edit_field(stack, "target")
     assert session.stage == "awaiting_edit_target", session.stage
     return session
 
@@ -234,7 +245,7 @@ async def _send_edit(stack, text: str, *, user_id: int = OTHER,
 async def _answer_with_reply_and_expect_preview(stack, session):
     await _send_edit(stack, "это она")
     assert session.stage == "intake_preview", session.stage
-    assert f"У{OTHER}" in stack.bot.edited[-1]["text"]
+    assert f"@u{OTHER}" in stack.bot.edited[-1]["text"]
 
 
 @pytest.mark.asyncio

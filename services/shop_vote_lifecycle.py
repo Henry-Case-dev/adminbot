@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import time
 import uuid
@@ -42,6 +43,7 @@ from services.shop_orders import (
     FinancialState,
     Order,
     OrderStatus,
+    RefundNotAllowed,
     RefundReason,
     RefundRecord,
     RefundScenario,
@@ -73,7 +75,11 @@ from services.shop_votes import (
     decision_mode_of,
     vote_policy,
 )
-from services.stars_payments import LedgerEntry, LedgerKind
+from services.stars_payments import (
+    LedgerConflict,
+    LedgerEntry,
+    LedgerKind,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -400,6 +406,179 @@ class ShopVoteLifecycle:
             before_send=before_send, target_facts=None,
             policy_document=policy_document, on_published=on_published)
 
+    # ── protected collective-vote claim (owner §13/§15) ────────────────
+    def _claim_store(self):
+        """The shop claim DAO on the order store, or ``None`` for legacy."""
+        store = getattr(self._orders, "store", None)
+        if store is None:
+            return None
+        if (callable(getattr(store, "insert_claim", None))
+                and callable(getattr(store, "transition_claim", None))
+                and callable(getattr(store, "claims_for_order", None))):
+            return store
+        return None
+
+    @staticmethod
+    def _vote_claim_resource(kind: str, *, chat_id: int,
+                             intent: Mapping[str, Any]) -> str:
+        from services import shop_claims
+        if kind == KIND_PERSONALITY:
+            return shop_claims.personality_key(chat_id)
+        if kind == KIND_MODERATION:
+            target = _int_or_none(intent.get("target_user_id"))
+            if target is None:
+                return ""
+            return shop_claims.moderation_key(chat_id, int(target))
+        return ""
+
+    def acquire_vote_claim(self, *, vote: VoteRecord, order: Order,
+                           intent: Mapping[str, Any], now: int,
+                           active_until: int | None = None) -> str:
+        """Acquire the protected pending claim that owns a running vote.
+
+        Returns ``"ok"`` (also for an idempotent replay), ``"held"`` when an
+        existing exclusive holder (e.g. a just-paid personality) owns the
+        resource, ``"failed"`` when the claim store exists but the write/CAS
+        outcome is unconfirmed (fail closed — the poll must not be exposed
+        unprotected), ``"legacy"`` only when the store has no claim DAO at all
+        (pre-v59 schema; the legacy slot stays authoritative), or ``"skipped"``
+        when the vote kind has no claimable resource.  The row is durable
+        before the poll is exposed (``send_poll``), so no purchase/payment can
+        slip past an open collective decision; every terminal path releases it.
+        """
+        store = self._claim_store()
+        if store is None:
+            return "legacy"
+        state_probe = getattr(store, "claim_store_state", None)
+        bool_probe = getattr(store, "claim_store_available", None)
+        has_probe = callable(state_probe) or callable(bool_probe)
+        if callable(state_probe):
+            try:
+                store_state = str(state_probe())
+            except Exception:      # noqa: BLE001 — unprovable = fail closed
+                logger.warning("[shop-vote] claim store probe failed | "
+                               "vote=%s", vote.vote_id, exc_info=True)
+                return "failed"
+            if store_state == "missing":
+                return "legacy"    # confirmed pre-v59 database
+            if store_state != "present":
+                # Schema exists but is incompatible; the protection cannot be
+                # trusted. Never publish unprotected.
+                logger.warning("[shop-vote] claim schema %s | vote=%s",
+                               store_state, vote.vote_id)
+                return "failed"
+        elif callable(bool_probe):
+            try:
+                if not bool_probe():
+                    return "legacy"   # confirmed pre-v59 database
+            except Exception:      # noqa: BLE001 — unprovable = fail closed
+                logger.warning("[shop-vote] claim store probe failed | "
+                               "vote=%s", vote.vote_id, exc_info=True)
+                return "failed"
+        resource_key = self._vote_claim_resource(
+            str(vote.kind), chat_id=int(vote.chat_id), intent=intent)
+        if not resource_key:
+            return "skipped"
+        from services import shop_claims
+        moment = int(now)
+        # A personality vote owns one exclusive core resource. A moderation
+        # vote protects its target but must still coexist with the product's
+        # legitimate parallel/accumulating moderation votes and settlements,
+        # so it uses the same shared mode as ``moderation_contribution``.
+        mode = (shop_claims.ClaimMode.EXCLUSIVE
+                if str(vote.kind) == KIND_PERSONALITY
+                else shop_claims.ClaimMode.SHARED)
+        claim = shop_claims.Claim(
+            resource_key=resource_key,
+            holder_order_id=str(order.order_id),
+            holder_user_id=int(order.buyer_user_id),
+            mode=mode,
+            state=shop_claims.ClaimState.PENDING,
+            protected=True,
+            holder_ref=f"{VOTE_REF_PREFIX}{vote.vote_id}",
+            value={"kind": "collective_vote", "vote_kind": str(vote.kind),
+                   "vote_id": str(vote.vote_id)},
+            bid_xtr=0,
+            bid_source="zero",
+            revision=1,
+            active_until=int(active_until) if active_until is not None else 0,
+            created_at=moment,
+            updated_at=moment,
+        )
+        try:
+            store.insert_claim(claim)
+        except shop_claims.ClaimAlreadyExists:
+            return "ok"          # replayed publish: our row is already there
+        except shop_claims.ExclusiveClaimHeld:
+            # SQLite may report the partial unique index before the PK, so a
+            # same-order replay can surface as ``ExclusiveClaimHeld`` too.
+            # If the live holder is this very order, the protection is already
+            # confirmed: idempotent success, never a false slot_occupied.
+            try:
+                own = store.claims_for_order(str(order.order_id))
+            except Exception:      # noqa: BLE001 — cannot prove own = refuse
+                own = ()
+            if any(c.resource_key == resource_key
+                   and str(getattr(c.state, "value", c.state))
+                   in ("pending", "held") for c in own):
+                return "ok"
+            return "held"        # a real exclusive holder keeps its service
+        except shop_claims.ClaimStoreUnavailable:
+            if not has_probe:
+                # A test double / plain store with no schema probe: keep the
+                # documented legacy fallback.
+                logger.info("[shop-vote] claim schema absent — legacy slot | "
+                            "vote=%s", vote.vote_id)
+                return "legacy"
+            # The table was proven present, so this is a real persistence
+            # failure: the protection is unconfirmed and the poll must not be
+            # exposed (fail closed).
+            logger.warning("[shop-vote] claim write unconfirmed | vote=%s",
+                           vote.vote_id, exc_info=True)
+            return "failed"
+        except Exception:        # noqa: BLE001 — never open without a reason
+            logger.warning("[shop-vote] vote claim acquire failed | vote=%s",
+                           vote.vote_id, exc_info=True)
+            return "failed"
+        logger.info("[shop-vote] protected pending claim | vote=%s | "
+                    "resource=%s", vote.vote_id, resource_key)
+        return "ok"
+
+    def release_vote_claim(self, vote: VoteRecord, reason: str) -> None:
+        """Release this vote's pending/held claim exactly once.
+
+        Idempotent and restart-safe: only rows held by this vote's order are
+        transitioned, and a CAS on an already-released row is skipped.
+        """
+        store = self._claim_store()
+        if store is None:
+            return
+        try:
+            rows = store.claims_for_order(str(vote.order_id))
+        except Exception:        # noqa: BLE001 — a tick must not crash
+            return
+        moment = int(self._now())
+        for claim in rows:
+            state = str(getattr(claim.state, "value", claim.state))
+            if state not in ("pending", "held"):
+                continue
+            # Only the *acquisition guard* row is released on terminal. Once a
+            # paid moderation vote has promoted its row into the authoritative
+            # ``moderation_contribution`` it must stay held for reverse/refund
+            # pricing; releasing it would erase the paid effect.
+            if claim.value.get("kind") != "collective_vote":
+                continue
+            try:
+                store.transition_claim(
+                    claim.resource_key, str(vote.order_id),
+                    expected_revision=int(claim.revision),
+                    expected_state=state, new_state="released",
+                    release_reason=str(reason)[:120], now=moment)
+            except Exception:    # noqa: BLE001 — expiry/next tick settles
+                logger.info("[shop-vote] vote claim release skipped | "
+                            "vote=%s | resource=%s", vote.vote_id,
+                            claim.resource_key)
+
     async def _publish(self, *, order: Order, grant_id: str, kind: str,
                        intent: Mapping[str, Any], question: str,
                        proposal_text: str, question_fallback: str,
@@ -565,11 +744,37 @@ class ShopVoteLifecycle:
                 True, vote_id=again.vote_id,
                 ref=f"{VOTE_REF_PREFIX}{again.vote_id}", duplicate=True)
 
+        # Owner §13/§15: an open collective decision is a protected effect.
+        # Acquire the pending protected claim BEFORE the poll is exposed so a
+        # concurrent purchase/pre-checkout/payment cannot slip past the vote.
+        # The poll deadline (``closes_at``) is not ownership release: the
+        # protected claim is held with no expiry until the *actual* terminal
+        # vote transition (result applied/rejected/cancelled/failed), so a
+        # paid competitor cannot slip in between poll close and processing.
+        claim_status = self.acquire_vote_claim(
+            vote=row, order=order, intent=stored_intent, now=int(moment),
+            active_until=0)
+        if claim_status in ("held", "failed"):
+            # "held": an existing exclusive holder (e.g. a just-paid
+            # personality) keeps its service; a free/collective vote never
+            # silently overrides a paid term.
+            # "failed": the protection write/CAS outcome is unconfirmed, so the
+            # poll must not be exposed unprotected. Either way the vote row is
+            # terminal before send_poll and the paid effect handler fails the
+            # order through the existing refund path (no lost paid commit).
+            reason = ("slot_occupied" if claim_status == "held"
+                      else "protection_unconfirmed")
+            self._store.transition(
+                vote_id, expected=(VOTE_PUBLISHING,), state=VOTE_FAILED,
+                failure_reason=reason)
+            return PublishResult(False, vote_id=vote_id, reason=reason)
+
         if before_send is not None:
             if not await before_send(f"{vote_id}"):
                 self._store.transition(
                     vote_id, expected=(VOTE_PUBLISHING,), state=VOTE_FAILED,
                     failure_reason="checkpoint_unwritable")
+                self.release_vote_claim(row, "publish_failed")
                 return PublishResult(False, vote_id=vote_id,
                                      reason="checkpoint_unwritable")
 
@@ -593,6 +798,7 @@ class ShopVoteLifecycle:
             self._store.record_event(vote_id, "publish_failed",
                                      actor="system",
                                      detail=exc.__class__.__name__)
+            self.release_vote_claim(row, "publish_failed")
             return PublishResult(False, vote_id=vote_id,
                                  reason="publish_failed")
 
@@ -602,6 +808,7 @@ class ShopVoteLifecycle:
             self._store.transition(
                 vote_id, expected=(VOTE_PUBLISHING,), state=VOTE_FAILED,
                 failure_reason="delivery_unknown")
+            self.release_vote_claim(row, "publish_failed")
             return PublishResult(False, vote_id=vote_id,
                                  reason="delivery_unknown")
         closes_at = int(moment) + int(policy.poll_seconds)
@@ -615,6 +822,7 @@ class ShopVoteLifecycle:
             await self._delete_message(chat_id, message_id)
             winner = self._store.find_by_order(
                 order.order_id, int(quote.revision), kind)
+            self.release_vote_claim(row, "duplicate_poll")
             return PublishResult(
                 False, vote_id=winner.vote_id if winner else vote_id,
                 reason="duplicate_poll", duplicate=True)
@@ -2093,6 +2301,7 @@ class ShopVoteLifecycle:
                 self._store.record_event(
                     vote.vote_id, "settlement_deferred", actor="system",
                     detail="claim_store_unavailable")
+                self._mark_settlement_pending(vote.vote_id)
         logger.info("[shop-vote] moderation executed | vote=%s | ref=%s",
                     vote.vote_id, outcome.ref)
         # Delivery is the actual action, not the poll publication.
@@ -2131,6 +2340,9 @@ class ShopVoteLifecycle:
         if capability == moderation.CAP_KICK:
             return (" Административные права сняты; после возвращения "
                     "участника бот восстановит их.")
+        if capability == moderation.CAP_MEDIA_RESTRICT:
+            return (" Административные права сняты на время ограничения; "
+                    "после его окончания бот восстановит их.")
         return ""
 
     async def _hold_unknown_moderation(self, vote: VoteRecord) -> None:
@@ -2641,6 +2853,7 @@ class ShopVoteLifecycle:
                 logger.warning("[shop-vote] periodic recovery failed | "
                                "vote=%s", vote.vote_id, exc_info=True)
         settled = self.reconcile_orders(limit=limit)
+        guards = self._reconcile_acquisition_guards(limit=limit)
         # Expiry/purge are writes: run them off the event loop and give each
         # tick the same bounded batch as the rest of recovery.  A long backlog
         # drains over subsequent ticks instead of holding one write lock.
@@ -2651,9 +2864,59 @@ class ShopVoteLifecycle:
         return {"expired": expired, "finalizing": finalizing,
                 "approved": approved,
                 "executing": executing, "periodic_pending": periodic_pending,
-                "settled": settled,
+                "settled": settled, "guards": guards,
                 "sessions_expired": expired_sessions,
                 "sessions_purged": purged}
+
+    def _reconcile_acquisition_guards(self, *, limit: int = 10) -> list[str]:
+        """Release orphaned vote guards and retry deferred settlement.
+
+        Covers a crash between a terminal vote state (including DELIVERED
+        orders) and cleanup: the guard is released for a personality or a
+        settled moderation vote, while an executed moderation vote with a
+        failed settlement keeps its transient protection and is retried here
+        (promotion only — the native mute is never repeated). Active
+        contributions are never deleted.
+        """
+        store = self._claim_store()
+        reader = getattr(store, "acquisition_claims", None) if store else None
+        if not callable(reader):
+            return []
+        try:
+            guards = tuple(reader(limit=int(limit)))
+        except Exception:      # noqa: BLE001 — next tick retries
+            logger.warning("[shop-vote] acquisition guard scan failed",
+                           exc_info=True)
+            return []
+        terminal = {VOTE_EXECUTED, VOTE_EXPIRED, VOTE_REJECTED,
+                    VOTE_FAILED, VOTE_CANCELLED}
+        reconciled: list[str] = []
+        for claim in guards:
+            order_id = str(claim.holder_order_id)
+            try:
+                votes = self._store.list_for_order(order_id)
+            except Exception:      # noqa: BLE001
+                continue
+            if not votes:
+                continue
+            vote = votes[-1]
+            state = str(getattr(vote.state, "value", vote.state))
+            if state not in terminal:
+                continue
+            order = _order_of(self._orders, order_id)
+            if (str(vote.kind) == KIND_MODERATION and state == VOTE_EXECUTED
+                    and order is not None):
+                try:
+                    self._settle_moderation_commerce(vote, order)
+                except Exception:      # noqa: BLE001 — keep guard, retry
+                    logger.warning("[shop-vote] deferred settlement retry "
+                                   "failed | vote=%s", vote.vote_id,
+                                   exc_info=True)
+                    continue
+                self._clear_settlement_pending(vote.vote_id)
+            self.release_vote_claim(vote, f"reconciled_{state}")
+            reconciled.append(vote.vote_id)
+        return reconciled
 
     def _periodic_recovery_view(self, vote: VoteRecord, result: Mapping):
         from services import moderation_interaction as interaction
@@ -2747,6 +3010,7 @@ class ShopVoteLifecycle:
                     self._store.record_event(
                         vote.vote_id, "execution_recovered", actor="system")
                     self._complete_delivery(vote, f"persona:{vote.chat_id}")
+                    self.release_vote_claim(vote, "execution_recovered")
                 return
         await self._fail_execution(
             vote, "outcome_unknown", dict(vote.result or {}),
@@ -2782,6 +3046,10 @@ class ShopVoteLifecycle:
             if not terminal:
                 continue
             vote = terminal[-1]
+            # The acquisition guard is released by the dedicated
+            # ``_reconcile_acquisition_guards`` pass AFTER any deferred
+            # settlement retry. Releasing it here (before settlement) would
+            # lose the only retry row for an executed moderation vote.
             financial = str(getattr(order.financial_state, "value",
                                     order.financial_state or ""))
             if vote.kind == KIND_MODERATION and vote.state == VOTE_EXECUTED:
@@ -2864,6 +3132,7 @@ class ShopVoteLifecycle:
                         vote.vote_id, expected=(VOTE_EXECUTED,),
                         state=VOTE_EXPIRED,
                         failure_reason="role_restore_conflict")
+                    self.release_vote_claim(vote, "role_expired")
                     expired.append(vote.vote_id)
                 continue
             if self._store.transition(
@@ -2871,6 +3140,7 @@ class ShopVoteLifecycle:
                     state=VOTE_EXPIRED):
                 self._store.record_event(vote.vote_id, "role_expired",
                                          actor="system")
+                self.release_vote_claim(vote, "role_expired")
                 expired.append(vote.vote_id)
         return expired
 
@@ -3035,6 +3305,31 @@ class ShopVoteLifecycle:
         return deleted
 
     # ── cleanup ────────────────────────────────────────────────────────
+    def _mark_settlement_pending(self, vote_id: str) -> None:
+        """Persist a durable retry obligation after a failed settlement."""
+        fresh = self._store.get(str(vote_id))
+        if fresh is None or fresh.state != VOTE_EXECUTED:
+            return
+        result = dict(fresh.result or {})
+        if result.get("settlement_pending"):
+            return
+        result["settlement_pending"] = True
+        self._store.transition(
+            fresh.vote_id, expected=(VOTE_EXECUTED,),
+            state=VOTE_EXECUTED, result=result)
+
+    def _clear_settlement_pending(self, vote_id: str) -> None:
+        fresh = self._store.get(str(vote_id))
+        if fresh is None or fresh.state != VOTE_EXECUTED:
+            return
+        result = dict(fresh.result or {})
+        if "settlement_pending" not in result:
+            return
+        result.pop("settlement_pending", None)
+        self._store.transition(
+            fresh.vote_id, expected=(VOTE_EXECUTED,),
+            state=VOTE_EXECUTED, result=result)
+
     async def _cleanup_poll(self, vote: VoteRecord) -> None:
         """Remove temporary controls and unpin exactly this finished poll.
 
@@ -3044,6 +3339,20 @@ class ShopVoteLifecycle:
         are never touched.  Explicitly legacy rows keep their historical delete
         behaviour.
         """
+        # Release the protected pending claim on every terminal outcome
+        # (executed/rejected/cancelled/expired/failed) and on restart recovery.
+        # A failed moderation settlement keeps its transient guard until the
+        # durable retry promotes it (never release a paid effect unaccounted).
+        fresh = self._store.get(vote.vote_id) or vote
+        pending_settlement = bool(
+            str(getattr(fresh.state, "value", fresh.state))
+            == VOTE_EXECUTED
+            and str(fresh.kind) == KIND_MODERATION
+            and (fresh.result or {}).get("settlement_pending"))
+        if not pending_settlement:
+            self.release_vote_claim(
+                fresh, str(getattr(fresh.state, "value", fresh.state))
+                or "vote_closed")
         if vote.message_id and not conditions.is_v60(vote):
             try:
                 await self._bot.delete_message(
@@ -4035,16 +4344,24 @@ class ShopVoteLifecycle:
                            order.order_id, exc_info=True)
 
     def _record_pending(self, order: Order, reason: str,
-                        amount_xtr: int) -> None:
+                        amount_xtr: int) -> bool:
+        """Durably record the full-refund obligation exactly once.
+
+        A duplicate is only the *same consistent* obligation (same key,
+        payer, charge, amount, requires_refund) already in the ledger. A
+        genuine write error, a conflicting reuse, an unreadable/unknown row or
+        a non-idempotent order transition propagates so the caller's
+        transaction rolls back all releases/replacement together.
+        """
         payment = order.payment
         if payment is None:
-            return
+            return False
         moment = datetime.now(timezone.utc)
         append = getattr(self._orders.store, "append", None)
         if append is None:
             logger.warning("[shop-vote] ledger append unavailable | order=%s",
                            order.order_id)
-            return
+            return False
         entry = LedgerEntry(
             entry_id=uuid.uuid4().hex, kind=LedgerKind.ADJUSTMENT,
             order_id=order.order_id, charge_id=payment.charge_id,
@@ -4054,11 +4371,26 @@ class ShopVoteLifecycle:
             created_at=moment, requires_refund=True,
             note=f"vote outcome: {reason}"[:200],
             payer_user_id=int(payment.payer_user_id))
-        try:
-            append(entry)
-        except Exception:      # noqa: BLE001 — idempotent replay
-            logger.info("[shop-vote] refund entry already exists | order=%s",
-                        order.order_id)
+        result = append(entry)
+        inserted = True
+        existing = None
+        if isinstance(result, tuple) and len(result) == 2:
+            existing, inserted = result
+        if not inserted:
+            if existing is None:
+                raise LedgerConflict(
+                    "idempotent refund row could not be read")
+            if (str(getattr(existing, "order_id", "")) != entry.order_id
+                    or str(getattr(existing, "charge_id", ""))
+                    != entry.charge_id
+                    or int(getattr(existing, "amount_xtr", -1))
+                    != entry.amount_xtr
+                    or bool(getattr(existing, "requires_refund", False))
+                    != True
+                    or int(getattr(existing, "payer_user_id", 0) or 0)
+                    != int(entry.payer_user_id or 0)):
+                raise LedgerConflict(
+                    "existing refund obligation is inconsistent")
         refund = RefundRecord(
             refund_id=f"shop-vote:{order.order_id}:{payment.charge_id}",
             amount_xtr=int(amount_xtr), reason_code=str(reason)[:64],
@@ -4068,9 +4400,17 @@ class ShopVoteLifecycle:
                 order.order_id, refund, expected_version=order.version,
                 idempotency_key=f"shop-vote-refund-pending:{order.order_id}",
                 now=moment)
-        except Exception:      # noqa: BLE001 — уже возвращён/терминален
-            logger.info("[shop-vote] refund pending not applied | order=%s",
-                        order.order_id)
+        except RefundNotAllowed as exc:
+            # Only a genuinely terminal/already-refunded order is an expected
+            # duplicate. A write/version/unknown failure must propagate.
+            if exc.reason in ("confirmed_refund_exists", "status_refunded",
+                              "status_cancelled"):
+                logger.info(
+                    "[shop-vote] refund pending already terminal | order=%s "
+                    "| reason=%s", order.order_id, exc.reason)
+                return True
+            raise
+        return True
 
     def _record_attention(self, order: Order, reason: str) -> None:
         payment = order.payment
@@ -4129,6 +4469,7 @@ class ShopVoteLifecycle:
                 continue
             self._store.record_event(vote.vote_id, "publish_unconfirmed",
                                      actor="system")
+            self.release_vote_claim(vote, "publish_unconfirmed")
             order = _order_of(self._orders, vote.order_id)
             if order is not None:
                 release = getattr(self._orders.store,
@@ -4309,18 +4650,35 @@ class ShopVoteLifecycle:
         moment = int(self._now())
         current_vote = self._store.get(vote.vote_id) or vote
         until = (current_vote.baseline or {}).get("moderation_until")
-        probe = getattr(store, "claim_store_available", None)
-        if callable(probe) and not probe():
-            return  # pre-v59 schema: the legacy delivery contract is intact
+        state_probe = getattr(store, "claim_store_state", None)
+        if callable(state_probe):
+            store_state = str(state_probe())   # raises on unknown/error
+            if store_state == "missing":
+                return  # confirmed pre-v59: legacy delivery contract intact
+            if store_state != "present":
+                raise claims.ClaimStoreUnavailable(
+                    f"claim schema {store_state}")
+        else:
+            probe = getattr(store, "claim_store_available", None)
+            if callable(probe) and not probe():
+                return
         try:
             live = tuple(store.live_claims((key,), now=moment))
         except claims.ClaimStoreUnavailable:
-            return
+            # A read failure is not "settled": the native effect already ran,
+            # so the acquisition guard must stay and the durable retry must
+            # see settlement_pending rather than a fake success.
+            raise
         source = (auction.BID_SOURCE_STARS if order.payment is not None
                   else auction.BID_SOURCE_ZERO)
         if capability in ("mute", "ban"):
-            if any(c.holder_order_id == order.order_id for c in
-                   store.claims_for_order(order.order_id)):
+            order_claims = list(store.claims_for_order(order.order_id))
+            # Only the *authoritative* settled contribution is an idempotency
+            # replay. The acquisition guard row created before poll exposure
+            # (``collective_vote``) is NOT the paid effect, so it must be
+            # promoted below, never treated as "already settled".
+            if any(c.value.get("kind") == "moderation_contribution"
+                   for c in order_claims):
                 return
             for c in live:
                 if c.value.get("kind") != "moderation_contribution":
@@ -4336,16 +4694,52 @@ class ShopVoteLifecycle:
                     new_state="held" if compatible else "released",
                     active_until=int(until or 0), now=moment,
                     **({} if compatible else {"release_reason": "ban_dominates_mute"}))
-            store.insert_claim(claims.Claim(
-                resource_key=key, holder_order_id=order.order_id,
-                holder_user_id=order.buyer_user_id,
-                mode=claims.ClaimMode.SHARED, state=claims.ClaimState.HELD,
-                protected=True, holder_ref=vote.execution_ref,
-                value={"kind": "moderation_contribution", "capability": capability,
-                       "vote_id": vote.vote_id},
-                bid_xtr=int(order.payment.amount_xtr if order.payment else 0),
-                bid_source=source, revision=1, active_until=int(until or 0),
-                created_at=moment, updated_at=moment))
+            contribution_value = {
+                "kind": "moderation_contribution", "capability": capability,
+                "vote_id": vote.vote_id}
+            pending = next(
+                (c for c in order_claims
+                 if c.resource_key == key
+                 and c.value.get("kind") == "collective_vote"
+                 and str(getattr(c.state, "value", c.state))
+                 in ("pending", "held")), None)
+            if pending is not None:
+                # Transition the acquisition guard row in place into the paid
+                # contribution: same durable row/provenance and financial
+                # source, no duplicate (the PK is resource+order), idempotent
+                # CAS so a replay sees the already-held contribution above.
+                promote = getattr(store, "promote_claim", None)
+                if not callable(promote):
+                    return
+                promote(
+                    key, order.order_id,
+                    expected_revision=int(pending.revision),
+                    expected_state=str(getattr(pending.state, "value",
+                                               pending.state)),
+                    mode=claims.ClaimMode.SHARED,
+                    state=claims.ClaimState.HELD,
+                    protected=True,
+                    value=contribution_value,
+                    bid_xtr=int(order.payment.amount_xtr
+                                if order.payment else 0),
+                    bid_source=source, active_until=int(until or 0),
+                    holder_ref=vote.execution_ref or "", now=moment)
+            else:
+                try:
+                    store.insert_claim(claims.Claim(
+                        resource_key=key, holder_order_id=order.order_id,
+                        holder_user_id=order.buyer_user_id,
+                        mode=claims.ClaimMode.SHARED,
+                        state=claims.ClaimState.HELD,
+                        protected=True, holder_ref=vote.execution_ref,
+                        value=contribution_value,
+                        bid_xtr=int(order.payment.amount_xtr
+                                    if order.payment else 0),
+                        bid_source=source, revision=1,
+                        active_until=int(until or 0),
+                        created_at=moment, updated_at=moment))
+                except claims.ClaimAlreadyExists:
+                    pass      # a concurrent replay already promoted it
         elif capability == "media_restrict":
             # Media is deliberately outside the paid contribution/auction
             # replacement contour.  It is a different permission action on
@@ -4355,46 +4749,94 @@ class ShopVoteLifecycle:
             # own native/effect provenance; no contribution row is fabricated.
             return
         elif lifted:
-            if store.replacements_for_new(order.order_id):
-                return
             agreement = terms.get("replace")
             if not isinstance(agreement, Mapping):
                 return
-            old = claims.moderation_contributions(live, lifted)
-            if claims.moderation_contribution_terms(old) != agreement.get("moderation_contributions"):
-                raise claims.ReplaceStale(claims.REASON_HOLDER_CHANGED)
-            refunded = []
-            for c in old:
-                store.transition_claim(
-                    key, c.holder_order_id, expected_revision=c.revision,
-                    expected_state=c.state.value, new_state="released",
-                    release_reason="authorized_reverse", now=moment)
-                displaced = store.get(c.holder_order_id)
-                release = getattr(store, "release_moderation_reservation", None)
-                if callable(release):
-                    release(c.holder_order_id)
-                if (displaced is not None and displaced.payment is not None
-                        and displaced.financial_state is FinancialState.STARS_PAID):
-                    self._record_pending(displaced, "superseded_by_bid",
-                                         displaced.payment.amount_xtr)
-                    refunded.append(displaced.order_id)
-            first = old[0]
-            store.insert_replacement(auction.Replacement(
-                replacement_id=auction.replacement_id_for(order.order_id, key),
-                resource_key=key, kind=auction.KIND_REPLACE,
-                new_order_id=order.order_id, new_user_id=order.buyer_user_id,
-                new_bid_xtr=order.quote.actual_price_xtr,
-                replaced_order_id=first.holder_order_id,
-                replaced_user_id=first.holder_user_id,
-                replaced_bid_xtr=sum(c.bid_xtr for c in old),
-                replaced_revision=first.revision,
-                factor_millis=int(agreement.get("factor_millis") or 0),
-                refund_required=bool(refunded), refund_queued=bool(refunded),
-                state=auction.STATE_APPLIED,
-                snapshot={"moderation_contributions":
-                          claims.moderation_contribution_terms(old),
-                          "refunded_order_ids": refunded},
-                reason="authorized_reverse", created_at=moment, updated_at=moment))
+            frozen = [dict(item) for item in (
+                agreement.get("moderation_contributions") or ())
+                if isinstance(item, Mapping)]
+            if not frozen:
+                raise claims.ReplaceStale(
+                    claims.REASON_LIVE_CLAIM_MISSING)
+            frozen_ids = {str(item.get("holder_order_id") or "")
+                          for item in frozen}
+            # One transaction for release + refund obligation + replacement.
+            # A failure on the second contribution rolls the whole reverse
+            # back, so the frozen agreement never becomes stale/partial. A
+            # retry after a crash finishes any already-released rows
+            # idempotently and refunds every original payer exactly once.
+            atomic = getattr(store, "atomic", None)
+            context = (atomic() if callable(atomic)
+                       else contextlib.nullcontext())
+            with context:
+                if store.replacements_for_new(order.order_id):
+                    return
+                live_inner = tuple(store.live_claims((key,), now=moment))
+                live_lifted = {
+                    c.holder_order_id for c in
+                    claims.moderation_contributions(live_inner, lifted)}
+                if not live_lifted <= frozen_ids:
+                    raise claims.ReplaceStale(
+                        claims.REASON_HOLDER_CHANGED)
+                refunded: list[str] = []
+                for item in frozen:
+                    holder = str(item.get("holder_order_id") or "")
+                    rows = [c for c in store.claims_for_order(holder)
+                            if c.resource_key == key]
+                    if not rows:
+                        raise claims.ReplaceStale(
+                            claims.REASON_LIVE_CLAIM_MISSING)
+                    claim = rows[0]
+                    if claim.state is claims.ClaimState.HELD:
+                        if int(claim.revision) != int(
+                                item.get("revision") or 0):
+                            raise claims.ReplaceStale(
+                                claims.REASON_CLAIM_REVISION_STALE)
+                        store.transition_claim(
+                            key, holder,
+                            expected_revision=int(claim.revision),
+                            expected_state="held", new_state="released",
+                            release_reason="authorized_reverse",
+                            now=moment)
+                    elif claim.state is not claims.ClaimState.RELEASED:
+                        raise claims.ReplaceStale(
+                            claims.REASON_HOLDER_CHANGED)
+                    displaced = store.get(holder)
+                    release = getattr(
+                        store, "release_moderation_reservation", None)
+                    if callable(release):
+                        release(holder)
+                    if (displaced is not None
+                            and displaced.payment is not None
+                            and displaced.financial_state
+                            is FinancialState.STARS_PAID):
+                        self._record_pending(
+                            displaced, "superseded_by_bid",
+                            displaced.payment.amount_xtr)
+                        refunded.append(displaced.order_id)
+                first = frozen[0]
+                store.insert_replacement(auction.Replacement(
+                    replacement_id=auction.replacement_id_for(
+                        order.order_id, key),
+                    resource_key=key, kind=auction.KIND_REPLACE,
+                    new_order_id=order.order_id,
+                    new_user_id=order.buyer_user_id,
+                    new_bid_xtr=order.quote.actual_price_xtr,
+                    replaced_order_id=str(
+                        first.get("holder_order_id") or ""),
+                    replaced_user_id=int(first.get("holder_user_id") or 0),
+                    replaced_bid_xtr=sum(
+                        int(item.get("bid_xtr") or 0) for item in frozen),
+                    replaced_revision=int(first.get("revision") or 0),
+                    factor_millis=int(
+                        agreement.get("factor_millis") or 0),
+                    refund_required=bool(refunded),
+                    refund_queued=bool(refunded),
+                    state=auction.STATE_APPLIED,
+                    snapshot={"moderation_contributions": frozen,
+                              "refunded_order_ids": refunded},
+                    reason="authorized_reverse", created_at=moment,
+                    updated_at=moment))
 
 
     def record_ballot_outcome(self, poll_id: str, *, user_id: int,

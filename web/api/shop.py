@@ -930,6 +930,43 @@ def _executor_available(service: Any, product_key: str) -> bool | None:
     return None
 
 
+def _moderation_price_reset_keys(spec: Any) -> tuple[str, ...]:
+    """Every local moderation key that "return to global" must delete.
+
+    Availability switches (product/action ``enabled``) are a separate owner
+    choice and stay untouched; only the price unit of the scope is removed.
+    """
+    keys = [
+        f"shop.products.{spec.key.value}.pricing_mode",
+        spec.price_setting_key,
+        spec.tiers_setting_key,
+    ]
+    for action in (*MODERATION_DURATION_ACTIONS,
+                   *MODERATION_ONESHOT_ACTIONS):
+        keys.extend([
+            moderation_mode_key(action),
+            moderation_free_upto_key(action),
+            moderation_price_key(action),
+            f"shop.moderation.actions.{action}.tiers",
+        ])
+    return tuple(keys)
+
+
+def _local_pricing_keys(spec: Any) -> tuple[str, ...]:
+    """The price keys whose presence means this scope owns its price."""
+    if getattr(spec, "key", None) is ProductKey.MODERATION:
+        return _moderation_price_reset_keys(spec)
+    keys = [
+        f"shop.products.{spec.key.value}.pricing_mode",
+        spec.price_setting_key,
+        spec.tiers_setting_key,
+    ]
+    if getattr(spec, "key", None) is ProductKey.IMAGE_GENERATION \
+            or str(getattr(spec, "key", "")) == "image_generation":
+        keys.insert(1, "billing.image_pack_price_xtr")
+    return tuple(keys)
+
+
 def _raw_price_view(request: Request, spec: Any,
                     chat_id: int | None = None) -> dict[str, Any]:
     """Raw saved price/tier state for the admin editor in the same scope."""
@@ -941,6 +978,12 @@ def _raw_price_view(request: Request, spec: Any,
     scope = (resolver.cached_scope(chat_id)
              if resolver is not None and chat_id is not None else None)
     overrides = scope.overrides if scope is not None else {}
+    # Explicit 0/NULL free and "no local value (inherit)" must never be
+    # conflated: presence of any price key in this chat's overrides is the
+    # only truthful signal that the chat owns its price.
+    local_pricing_override = bool(
+        chat_id is not None and overrides
+        and any(key in overrides for key in _local_pricing_keys(spec)))
 
     def raw_get(key: str) -> Any:
         if scope is not None and key in overrides:
@@ -1006,6 +1049,7 @@ def _raw_price_view(request: Request, spec: Any,
         "price_state_raw": state,
         "price_xtr_raw": raw_value,
         "tiers_raw_present": bool(tiers_present),
+        "local_pricing_override": local_pricing_override,
     }
 
 
@@ -4874,6 +4918,19 @@ def _moderation_write_plan(
     """One atomic save of the shared grid + action rules (no second source)."""
     items: list[tuple[str, Any, str]] = []
     removed: list[str] = []
+    if body.mode == "inherit" or (body.reset and chat_id is not None):
+        # Chat scope only: delete this chat's whole moderation price unit so
+        # the actions and shared grid resolve from global defaults again.
+        if chat_id is None:
+            raise HTTPException(
+                status_code=422,
+                detail="Общие настройки нельзя вернуть к наследованию: "
+                       "у них нет родительской области.")
+        removed.extend(_moderation_price_reset_keys(spec))
+        if "enabled" in body.model_fields_set and body.enabled is not None:
+            items.append((spec.enabled_setting_key, bool(body.enabled),
+                          CATEGORY_LIMITS))
+        return items, removed
     if "enabled" in body.model_fields_set and body.enabled is not None:
         items.append((spec.enabled_setting_key, bool(body.enabled),
                       CATEGORY_LIMITS))

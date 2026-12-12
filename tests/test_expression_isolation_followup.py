@@ -269,7 +269,11 @@ def test_fingerprint_constant_matches_recomputed_registry():
     # MODERATION-MEDIA-01 (11.12.2026): the moderation capability catalogue
     # gains the media restriction/allow rows, so both factory moderation
     # prompts change (intent-07 / edit-intent-05) -> set pin recomputed.
-    assert pr.FACTORY_SET_SHA256_12 == "a2142f7b565c"
+    # SHOP-CONFLICT-MODEL-01 / SHOP-SCHEDULE-CALENDAR-01 (12.12.2026): the
+    # shop.task_plan prompt gains typed claims scope and the indefinite marker
+    # (plan-09), so the composed factory set is recomputed once for the final
+    # text; this is a deliberate canonical pin, not a weakened guard.
+    assert pr.FACTORY_SET_SHA256_12 == "338f1ff9871b"
     # Пин — литерал сторожевой функции; вторая проверка сверяет его с
     # фактической печатью набора (неучтённая правка канона не пройдёт молча).
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

@@ -255,6 +255,12 @@ SLOT_CLAIM_PRODUCTS: frozenset[str] = frozenset({
 
 _BEHAVIOR_KEY_RE = re.compile(
     r"^behavior\.rule:chat:(-?\d+):user:(\d+):([a-z_]+)$")
+#: A rule that applies to the whole chat has the same typed resource identity
+#: minus the participant segment.  The owner's example is participant-scoped,
+#: but §13 explicitly allows other conflict scopes; the model may only pick the
+#: *scope*, never the chat itself.
+_BEHAVIOR_CHAT_KEY_RE = re.compile(
+    r"^behavior\.rule:chat:(-?\d+):([a-z_]+)$")
 _MODERATION_KEY_RE = re.compile(
     r"^moderation\.decision:chat:(-?\d+):target:(\d+)$")
 _PERSONALITY_KEY_RE = re.compile(r"^personality\.core:chat:(-?\d+)$")
@@ -289,6 +295,16 @@ def behavior_key(chat_id: int, user_id: int, dimension: str) -> str:
     return f"behavior.rule:chat:{value}:user:{user}:{dim}"
 
 
+def behavior_chat_key(chat_id: int, dimension: str) -> str:
+    """Whole-chat behavior rule identity (owner §13 scope, no participant)."""
+    value = _int_id(chat_id)
+    dim = str(dimension or "").strip()
+    if value is None or dim not in BEHAVIOR_DIMENSIONS:
+        raise InvalidResourceKey(
+            f"behavior chat={chat_id!r} dim={dimension!r}")
+    return f"behavior.rule:chat:{value}:{dim}"
+
+
 def moderation_key(chat_id: int, target_user_id: int) -> str:
     value = _int_id(chat_id)
     target = _int_id(target_user_id)
@@ -311,6 +327,9 @@ def is_valid_resource_key(resource_key: Any) -> bool:
     match = _BEHAVIOR_KEY_RE.match(text)
     if match is not None:
         return match.group(3) in BEHAVIOR_DIMENSIONS
+    chat_match = _BEHAVIOR_CHAT_KEY_RE.match(text)
+    if chat_match is not None:
+        return chat_match.group(2) in BEHAVIOR_DIMENSIONS
     return bool(_PERSONALITY_KEY_RE.match(text)
                 or _MODERATION_KEY_RE.match(text))
 
@@ -536,6 +555,10 @@ class ConflictView:
     revision: int = 0
     mode: ClaimMode = ClaimMode.EXCLUSIVE
     value: Mapping[str, Any] = field(default_factory=dict)
+    #: Frozen reverse-moderation agreement (owner §5): affected contribution
+    #: ids/revisions + server price.  Present only for a reverse quote; the
+    #: reader still treats the protected contributions as the real holders.
+    agreement: Mapping[str, Any] | None = None
 
     @property
     def blocks_purchase(self) -> bool:
@@ -560,6 +583,8 @@ class ConflictView:
             "revision": int(self.revision),
             "mode": self.mode.value,
             "value": dict(self.value or {}),
+            "agreement": (dict(self.agreement)
+                          if isinstance(self.agreement, Mapping) else None),
         }
 
 
@@ -643,24 +668,45 @@ def claims_from_plan(plan: Any, *, chat_id: int | None,
     moment = int(now if now is not None else time.time())
     active_until = _plan_expiry(plan, target, moment)
     addressed_user = _target_user_id(target)
+    if addressed_user is None:
+        # The compiled plan's own ``targets`` block is server-produced by
+        # ``validate_plan`` (roster/known-id resolution), never raw model
+        # output.  A behavior rule needs that trusted participant key.
+        plan_targets = plan.get("targets")
+        if isinstance(plan_targets, Mapping):
+            addressed_user = _target_user_id(plan_targets)
     claims: list[ClaimSpec] = []
     for entry in raw_claims:
         if not isinstance(entry, Mapping):
             raise InvalidClaim("plan claim must be an object")
         resource = str(entry.get("resource") or "").strip()
         dimension = str(entry.get("dimension") or "").strip()
+        scope = str(entry.get("scope") or "user").strip().lower()
         value = entry.get("value")
         if value is not None and not isinstance(value, Mapping):
             value = {"value": value}
         payload = dict(value or {})
         if resource == "behavior":
-            if addressed_user is None:
-                raise InvalidClaim("behavior claim requires a trusted target")
-            try:
-                key = behavior_key(chat_id, addressed_user, dimension)
-            except InvalidResourceKey as exc:
-                raise InvalidClaim(
-                    f"unknown behavior dimension {dimension!r}") from exc
+            if scope in ("chat", "global", "whole_chat"):
+                if chat_id is None:
+                    raise InvalidClaim(
+                        "chat-wide behavior claim requires a chat")
+                try:
+                    key = behavior_chat_key(chat_id, dimension)
+                except InvalidResourceKey as exc:
+                    raise InvalidClaim(
+                        f"unknown behavior dimension {dimension!r}") from exc
+            elif scope in ("user", "participant", "target"):
+                if addressed_user is None:
+                    raise InvalidClaim(
+                        "behavior claim requires a trusted target")
+                try:
+                    key = behavior_key(chat_id, addressed_user, dimension)
+                except InvalidResourceKey as exc:
+                    raise InvalidClaim(
+                        f"unknown behavior dimension {dimension!r}") from exc
+            else:
+                raise InvalidClaim(f"unknown behavior claim scope {scope!r}")
             payload.setdefault("dimension", dimension)
             claims.append(ClaimSpec(
                 resource_key=key, mode=ClaimMode.SHARED, value=payload,
@@ -929,12 +975,36 @@ def build_conflict_view(specs: Sequence[ClaimSpec],
                         factor_millis: int = 0,
                         tier_price_xtr: int | None = None,
                         holder_label: str = "",
+                        reverse_terms: Mapping[str, Any] | None = None,
                         now: int | None = None) -> ConflictView | None:
-    """Read-only view of the strongest live claim for these specs."""
+    """Read-only view of the strongest live claim for these specs.
+
+    ``reverse_terms`` (owner §5) is the frozen reverse agreement built by
+    ``moderation_reverse_terms``; when every live blocker is an affected
+    settled contribution it returns the authorized reverse view instead of the
+    generic protected block. Any pending vote / foreign protected claim still
+    blocks.
+    """
     moment = int(now if now is not None else time.time())
     live = tuple(c for c in live if c.live(moment))
     if not specs or not live:
         return None
+    if reverse_terms is not None:
+        affected = {str(item.get("holder_order_id") or "")
+                    for item in (reverse_terms.get("affected") or ())
+                    if isinstance(item, Mapping)}
+        relevant = [c for c in live
+                    if c.resource_key in {spec.resource_key for spec in specs}]
+        blockers = [
+            c for c in relevant
+            if not (c.holder_order_id in affected
+                    and c.value.get("kind") == "moderation_contribution")]
+        if not blockers and any(c.holder_order_id in affected
+                                for c in relevant):
+            return reverse_conflict_view(
+                specs, live, reverse_terms=reverse_terms,
+                required_xtr=required_xtr, holder_label=holder_label,
+                now=moment)
     grouped = _group_live(live)
     worst: ConflictView | None = None
     rank = {ConflictState.COMPATIBLE: 1, ConflictState.EXCLUSIVE: 2,
@@ -1148,6 +1218,220 @@ def claim_resource_keys(terms: Mapping[str, Any]) -> tuple[str, ...]:
     return tuple(dict.fromkeys(keys))
 
 
+#: Owner §5 reverse moderation capabilities (lift an existing paid effect).
+REVERSE_CAPABILITIES: Mapping[str, str] = {
+    "unmute": "mute",
+    "unban": "ban",
+    "media_allow": "media_restrict",
+}
+
+
+def reverse_moderation_capability(capability: Any) -> str | None:
+    return REVERSE_CAPABILITIES.get(str(capability or "").strip())
+
+
+def moderation_reverse_terms(
+        live: Sequence[Claim], *, chat_id: int, target_user_id: int,
+        capability: Any, requester_user_id: int,
+        base_price_xtr: int | None, factor_millis: int,
+        admin: bool = False, now: int | None = None) -> dict[str, Any]:
+    """Pure server builder for the frozen reverse-moderation agreement.
+
+    Owner §5: a reverse action has its own fixed base price; for different
+    buyers the price is ``max(base, ceil(sum(ACTIVE affected contributions) ×
+    factor))``. It freezes every affected contribution id/revision so the
+    payment/effect path can re-assert exactly the same set (no double refund,
+    no late contribution change). Only settled **shop** contributions are
+    affected; manual admin restrictions are not invented into the agreement.
+    """
+    lifted = reverse_moderation_capability(capability)
+    if lifted is None:
+        raise InvalidClaim(f"not a reverse moderation capability: {capability!r}")
+    key = moderation_key(chat_id, target_user_id)
+    moment = int(now if now is not None else time.time())
+    contributions = tuple(
+        c for c in live
+        if c.resource_key == key
+        and c.state is ClaimState.HELD
+        and c.mode is ClaimMode.SHARED
+        and c.value.get("kind") == "moderation_contribution"
+        and c.value.get("capability") == lifted
+        and c.live(moment))
+    if not contributions:
+        raise InvalidClaim("no settled shop contribution to reverse")
+    affected = moderation_contribution_terms(contributions)
+    sum_bid = sum(int(c.bid_xtr) for c in contributions)
+    same_buyer = all(int(c.holder_user_id) == int(requester_user_id)
+                     for c in contributions)
+    from services import shop_auction
+    quoted = shop_auction.required_price(
+        tier_price_xtr=base_price_xtr, active_bid_xtr=sum_bid,
+        factor_millis=int(factor_millis), holder_is_buyer=same_buyer,
+        admin=bool(admin))
+    return {
+        "kind": "moderation_reverse",
+        "resource_key": key,
+        "capability": str(capability),
+        "lifted": lifted,
+        "requester_user_id": int(requester_user_id),
+        "affected": list(affected),
+        "moderation_contributions": list(affected),
+        "base_price_xtr": max(0, int(base_price_xtr or 0)),
+        # One frozen authoritative tariff field for every stage (quote,
+        # payment, effect). ``frozen_tier_price`` reads this key.
+        "tier_price_xtr": max(0, int(base_price_xtr or 0)),
+        "sum_bid_xtr": int(sum_bid),
+        "factor_millis": int(factor_millis),
+        "quoted_price_xtr": int(quoted),
+        "holder_is_buyer": bool(same_buyer),
+        "admin": bool(admin),
+    }
+
+
+def reverse_agreement_matches(terms: Mapping[str, Any],
+                              frozen: Mapping[str, Any]) -> tuple[bool, str]:
+    """Compare a frozen reverse agreement with the current server agreement."""
+    def _normal(value: Any) -> list[dict[str, Any]]:
+        rows = value if isinstance(value, (list, tuple)) else ()
+        out = []
+        for row in rows:
+            if not isinstance(row, Mapping):
+                continue
+            out.append({
+                "holder_order_id": str(row.get("holder_order_id") or ""),
+                "holder_user_id": int(row.get("holder_user_id") or 0),
+                "revision": int(row.get("revision") or 0),
+                "bid_xtr": int(row.get("bid_xtr") or 0),
+                "active_until": int(row.get("active_until") or 0),
+            })
+        return sorted(out, key=lambda item: item["holder_order_id"])
+
+    expected = _normal(terms.get("moderation_contributions"))
+    actual = _normal(frozen.get("moderation_contributions"))
+    if not expected or expected != actual:
+        return False, REASON_HOLDER_CHANGED
+    for field_name, reason in (
+            ("quoted_price_xtr", REASON_BID_PRICE_STALE),
+            ("base_price_xtr", REASON_BID_PRICE_STALE),
+            ("factor_millis", REASON_BID_PRICE_STALE)):
+        if int(terms.get(field_name) or 0) != int(frozen.get(field_name) or 0):
+            return False, reason
+    return True, ""
+
+
+def reverse_conflict_view(specs: Sequence[ClaimSpec],
+                          live: Sequence[Claim],
+                          *, reverse_terms: Mapping[str, Any],
+                          required_xtr: int | None = None,
+                          holder_label: str = "",
+                          now: int | None = None) -> ConflictView:
+    """Read model for an authorized reverse quote (owner §5).
+
+    The affected contributions stay the real protected holders; the reverse
+    offer is biddable at the frozen server price and carries the agreement.
+    """
+    agreement = dict(reverse_terms)
+    affected_ids = {str(item.get("holder_order_id") or "")
+                    for item in (agreement.get("affected") or ())
+                    if isinstance(item, Mapping)}
+    moment = int(now if now is not None else time.time())
+    first = next((c for c in live
+                  if c.holder_order_id in affected_ids and c.live(moment)), None)
+    required = (agreement.get("quoted_price_xtr")
+                if required_xtr is None else required_xtr)
+    resource_key = str(agreement.get("resource_key") or "")
+    if not resource_key and specs:
+        resource_key = specs[0].resource_key
+    return ConflictView(
+        state=ConflictState.EXCLUSIVE,
+        resource_key=resource_key,
+        holder_order_id=(first.holder_order_id if first else ""),
+        holder_user_id=(int(first.holder_user_id) if first else None),
+        holder_label=holder_label,
+        active_until=(int(first.active_until) if first else None),
+        current_bid_xtr=int(agreement.get("sum_bid_xtr") or 0),
+        required_xtr=(int(required) if required is not None else None),
+        factor_millis=int(agreement.get("factor_millis") or 0),
+        tier_price_xtr=agreement.get("base_price_xtr"),
+        biddable=True,
+        protected=False,
+        revision=(int(first.revision) if first else 0),
+        mode=ClaimMode.EXCLUSIVE,
+        value={},
+        agreement=agreement)
+
+
+def _assert_reverse_order_claims(order: Any, store: Any,
+                                 replace: Mapping[str, Any],
+                                 *, now: int) -> None:
+    """Re-assert a frozen reverse agreement at payment (same transaction)."""
+    key = str(replace.get("resource_key") or "")
+    if not key:
+        raise ReplaceStale(REASON_LIVE_CLAIM_MISSING)
+    reader = getattr(store, "live_claims", None)
+    if not callable(reader):
+        raise ClaimStoreUnavailable("claim DAO unavailable for reverse")
+    try:
+        live = tuple(reader((key,), now=now))
+    except ClaimStoreUnavailable:
+        raise
+    except Exception as exc:      # noqa: BLE001 — unknown = fail closed
+        raise ClaimStoreUnavailable(str(exc)) from exc
+    lifted = str(replace.get("lifted") or "")
+    live_contrib = {
+        c.holder_order_id: c for c in live
+        if c.resource_key == key
+        and c.state is ClaimState.HELD
+        and c.mode is ClaimMode.SHARED
+        and c.value.get("kind") == "moderation_contribution"
+        and c.value.get("capability") == lifted}
+    frozen = [item for item in (replace.get("moderation_contributions") or ())
+              if isinstance(item, Mapping)]
+    frozen_ids = {str(item.get("holder_order_id") or "") for item in frozen}
+    if not frozen or set(live_contrib) != frozen_ids:
+        raise ReplaceStale(REASON_HOLDER_CHANGED)
+    # A changed frozen contribution is stale before any foreign-guard class is
+    # reported, so the caller gets the precise reason.
+    for item in frozen:
+        claim = live_contrib.get(str(item.get("holder_order_id") or ""))
+        if claim is None:
+            raise ReplaceStale(REASON_LIVE_CLAIM_MISSING)
+        if int(claim.revision) != int(item.get("revision") or 0):
+            raise ReplaceStale(REASON_CLAIM_REVISION_STALE)
+        if int(claim.active_until) != int(item.get("active_until") or 0):
+            raise ReplaceStale(REASON_HOLDER_CHANGED)
+    # A new pending vote / foreign protected claim that appeared after the
+    # reverse consent must block payment, not only quote/effect. The frozen
+    # affected contributions are the only allowed live blockers.
+    for claim in live:
+        if (claim.holder_order_id in frozen_ids
+                and claim.value.get("kind") == "moderation_contribution"
+                and claim.state is ClaimState.HELD):
+            continue
+        if claim.state is ClaimState.PENDING:
+            raise ProtectedClaim(key, REASON_VOTE_IN_PROGRESS)
+        if claim.protected:
+            raise ProtectedClaim(key, REASON_PROTECTED_CLAIM)
+        raise ReplaceStale(REASON_HOLDER_CHANGED)
+    from services import shop_auction
+    contributions = tuple(live_contrib.values())
+    tier = replace.get("tier_price_xtr")
+    if tier is None:
+        tier = replace.get("base_price_xtr")
+    quoted = shop_auction.required_price(
+        tier_price_xtr=tier,
+        active_bid_xtr=sum(int(c.bid_xtr) for c in contributions),
+        factor_millis=int(replace.get("factor_millis") or 0),
+        holder_is_buyer=bool(replace.get("holder_is_buyer")),
+        admin=bool(replace.get("admin")))
+    frozen_quoted = replace.get("quoted_price_xtr")
+    if frozen_quoted is None or int(quoted) != int(frozen_quoted):
+        raise ReplaceStale(REASON_BID_PRICE_STALE)
+    if int(replace.get("sum_bid_xtr") or 0) != sum(
+            int(c.bid_xtr) for c in contributions):
+        raise ReplaceStale(REASON_BID_PRICE_STALE)
+
+
 def assert_order_claims(order: Any, store: Any, *,
                         now: int | None = None) -> None:
     """Re-assert the frozen claim/replace agreement against live rows.
@@ -1164,6 +1448,11 @@ def assert_order_claims(order: Any, store: Any, *,
         return
     specs = claim_specs_from_terms(terms)
     replace = terms.get("replace")
+    if isinstance(replace, Mapping) \
+            and str(replace.get("kind") or "") == "moderation_reverse":
+        moment = int(now if now is not None else time.time())
+        _assert_reverse_order_claims(order, store, replace, now=moment)
+        return
     if not specs and not isinstance(replace, Mapping):
         # Quotes frozen before v59 have no claim terms.  Derive the static
         # effect scope so an in-flight 2.58.298 quote still cannot be paid
@@ -1254,6 +1543,16 @@ def assert_context_claims(terms: Mapping[str, Any],
     if not isinstance(terms, Mapping):
         return
     replace = terms.get("replace")
+    if isinstance(replace, Mapping) \
+            and str(replace.get("kind") or "") == "moderation_reverse":
+        if conflict is None or not isinstance(conflict.agreement, Mapping):
+            raise ReplaceStale(REASON_LIVE_CLAIM_MISSING)
+        ok, reason = reverse_agreement_matches(replace, conflict.agreement)
+        if not ok:
+            if reason in (REASON_PROTECTED_CLAIM, REASON_VOTE_IN_PROGRESS):
+                raise ProtectedClaim(conflict.resource_key, reason)
+            raise ReplaceStale(reason)
+        return
     if isinstance(replace, Mapping):
         if conflict is None:
             raise ReplaceStale(REASON_LIVE_CLAIM_MISSING)
@@ -1343,6 +1642,7 @@ __all__ = [
     "assert_order_claims",
     "assert_replace_terms",
     "avatar_key",
+    "behavior_chat_key",
     "behavior_key",
     "build_conflict_view",
     "canonical_value",
@@ -1353,10 +1653,15 @@ __all__ = [
     "classify_claims",
     "is_valid_resource_key",
     "moderation_key",
+    "moderation_reverse_terms",
     "personality_key",
+    "REVERSE_CAPABILITIES",
     "replace_matches",
     "replace_view_matches",
     "replacement_terms",
+    "reverse_agreement_matches",
+    "reverse_conflict_view",
+    "reverse_moderation_capability",
     "require_resource_key",
     "resolve_conflict",
     "slot_resource_keys",
@@ -1394,7 +1699,13 @@ def assert_moderation_agreement(order, store, *, now: int) -> None:
     if uid is None:
         return
     key = moderation_key(order.chat_id, uid)
-    live = tuple(store.live_claims((key,), now=now))
+    order_id = str(getattr(order, "order_id", "") or "")
+    # A running collective vote owns a protected *pending* claim on this same
+    # resource (created before poll exposure). It is this order's own claim and
+    # must never count as an unauthorized competing holder: the moderation
+    # agreement is about previously settled contributions only.
+    live = tuple(c for c in store.live_claims((key,), now=now)
+                 if c.holder_order_id != order_id)
     candidates = moderation_contributions(live, lifted or capability)
     agreement = terms.get("replace")
     if not lifted:
@@ -1412,6 +1723,25 @@ def assert_moderation_agreement(order, store, *, now: int) -> None:
             != moderation_contribution_terms(candidates)):
         raise ReplaceStale(REASON_HOLDER_CHANGED)
     from services import shop_auction
+    if str(agreement.get("kind") or "") == "moderation_reverse":
+        # The frozen agreement is authoritative for the effect price as well:
+        # use the same tier/base/factor/holder/admin the quote and payment
+        # validated, not a separately re-read order field.
+        tier = agreement.get("tier_price_xtr")
+        if tier is None:
+            tier = agreement.get("base_price_xtr")
+        expected = shop_auction.required_price(
+            tier_price_xtr=tier,
+            active_bid_xtr=sum(c.bid_xtr for c in candidates),
+            factor_millis=int(agreement.get("factor_millis") or 0),
+            admin=bool(agreement.get("admin")),
+            holder_is_buyer=bool(agreement.get("holder_is_buyer")))
+        frozen_quoted = agreement.get("quoted_price_xtr")
+        if frozen_quoted is None or expected != int(frozen_quoted):
+            raise ReplaceStale(REASON_BID_PRICE_STALE)
+        if int(frozen_quoted) != int(quote.actual_price_xtr):
+            raise ReplaceStale(REASON_BID_PRICE_STALE)
+        return
     admin = str(getattr(quote.authorization_source, "value", "")) == "admin_bypass"
     expected = shop_auction.required_price(
         tier_price_xtr=shop_auction.frozen_tier_price(terms),

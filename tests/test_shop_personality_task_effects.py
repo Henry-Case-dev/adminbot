@@ -2080,6 +2080,49 @@ async def test_personality_overlay_uses_chat_params_single_writer(
 
 
 @pytest.mark.asyncio
+async def test_overlay_clear_keeps_other_compatible_holder(
+        tmp_path, monkeypatch):
+    """One holder's cancel must not erase another purchase's shared effect."""
+    from services import chat_params
+    from services.shop_personality_effect import ChatParamsPersonalityStore
+    from services.shop_personality_session import compose_overlay
+
+    stack = await Stack(tmp_path).init()
+    cache = FakeChatParamsCache({"overrides": {}})
+    prev = chat_params.get_chat_params_cache()
+    chat_params.set_chat_params_cache(cache)
+
+    async def fake_set_chat_params(chat_id, patch, *, changed_by=None,
+                                   pg=None, expected_updated_at=None):
+        root = dict(cache.root)
+        for key, value in (patch or {}).items():
+            root[key] = value
+        cache.root = root
+
+    monkeypatch.setattr(chat_params, "set_chat_params", fake_set_chat_params)
+    try:
+        store = ChatParamsPersonalityStore(FakePG())
+        document = compose_overlay([
+            {"order_id": "o1", "directive_id": "d1", "core_text": "latin A",
+             "expires_at": 2 ** 40, "revision": 1, "source":
+             "managed_directive_behavior"},
+            {"order_id": "o2", "directive_id": "d2", "core_text": "latin B",
+             "expires_at": 2 ** 40, "revision": 1, "source":
+             "managed_directive_behavior"},
+        ], chat_id=CHAT, source="managed_directive_behavior")
+        assert await store.apply(CHAT, document)
+        assert await store.clear(CHAT, order_id="o1", directive_id="d1")
+        remaining = await store.get(CHAT)
+        assert remaining is not None
+        assert [h["order_id"] for h in remaining["holders"]] == ["o2"]
+        assert remaining["core_text"] == "latin B"
+        assert await store.clear(CHAT, order_id="o2", directive_id="d2")
+        assert await store.get(CHAT) is None
+    finally:
+        chat_params.set_chat_params_cache(prev)
+
+
+@pytest.mark.asyncio
 async def test_personality_overlay_creates_missing_profile_once(
         tmp_path, monkeypatch):
     """A chat without a profile row is provisioned via the canonical helper."""

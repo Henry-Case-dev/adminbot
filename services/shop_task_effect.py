@@ -201,19 +201,29 @@ def preview(order: Order, plan: Mapping | None = None) -> dict:
     starts = _int_ts(chosen.get("starts_at"))
     if starts is None and quote is not None:
         starts = _int_ts(getattr(quote, "frozen_at", None))
+    indefinite = bool(chosen.get("indefinite") or trigger.get("indefinite"))
+    if indefinite:
+        # A truly open-ended task has no end date/sentinel; its term is the
+        # user's own cancellation. The directive engine persists this as an
+        # indefinite row (NULL expiry), never as a huge fake date.
+        term_end = None
+        end_condition = "Бессрочно, до отмены"
+    else:
+        end_condition = str(
+            plan_preview.get("end")
+            or (f"До {datetime.fromtimestamp(term_end, tz=timezone.utc):%d.%m.%Y %H:%M UTC}"
+                if term_end else
+                (f"Не более {limits.get('max_runs')} запусков"
+                 if limits.get("max_runs") else "По завершении шагов")))
     estimate = schedule_calendar.estimate_runs(
-        trigger, starts_at=starts, expires_at=term_end)
+        trigger, starts_at=starts, expires_at=term_end, indefinite=indefinite,
+        max_runs=limits.get("max_runs"))
     view = {
         "product": ProductKey.TASK.value,
         "what": str(plan_preview.get("what") or source),
         "who": str(who),
         "when": str(plan_preview.get("when") or trigger_label(trigger)),
-        "end_condition": str(
-            plan_preview.get("end")
-            or (f"До {datetime.fromtimestamp(term_end, tz=timezone.utc):%d.%m.%Y %H:%M UTC}"
-                if term_end else
-                (f"Не более {limits.get('max_runs')} запусков"
-                 if limits.get("max_runs") else "По завершении шагов"))),
+        "end_condition": end_condition,
         "price_xtr": price,
         "term_seconds": duration,
         "conditions": (
@@ -364,10 +374,25 @@ class TaskEffect:
         starts_at = _int_ts(plan.get("starts_at"))
         if starts_at is None:
             starts_at = _int_ts(target.get("starts_at"))
+        indefinite = bool(plan.get("indefinite")
+                          or trigger.get("indefinite"))
+        if indefinite:
+            # An explicit open-ended plan is durable (NULL expiry), never a
+            # huge sentinel date and never a finite term. Contradictory
+            # finite bounds are not silently converted into an indefinite
+            # obligation; the planner must not emit both.
+            if expires_at is not None or _int_ts(trigger.get("until")) \
+                    or _int_ts(limits.get("max_runs")):
+                raise ShopEffectFailed(PLAN_INVALID)
+            if str(trigger.get("kind") or "") not in (
+                    managed_directives.TRIGGER_INTERVAL,
+                    managed_directives.TRIGGER_CALENDAR):
+                raise ShopEffectFailed(PLAN_INVALID)
+            expires_at = None
         # P2: an ``at`` directive must stay valid past its own due instant.  A
         # frozen/legacy plan may carry no bound (or a colliding one), so the
         # execution window is applied here too, not only in the compiler.
-        if str(trigger.get("kind") or "") == managed_directives.TRIGGER_AT:
+        elif str(trigger.get("kind") or "") == managed_directives.TRIGGER_AT:
             at = _int_ts(trigger.get("at"))
             if at is not None:
                 floor = at + int(
@@ -411,6 +436,7 @@ class TaskEffect:
             targets=targets,
             starts_at=starts_at,
             expires_at=expires_at,
+            indefinite=indefinite,
             idempotency_key=(
                 f"shop-task:{order.order_id}:"
                 f"{quote.revision if quote is not None else 1}"),

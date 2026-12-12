@@ -908,15 +908,16 @@ async def test_moderation_uses_shared_semantic_intake_and_paid_checkout():
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "intake_preview"
     preview = stack.bot.edited[-1]["text"]
-    assert "ограничить отправку сообщений" in preview
+    assert preview.startswith("Замутить @u5005 на 1 день?")
     assert "75 ⭐" in preview
-    assert "У5005" in preview
-    assert "@u5005" not in preview
-    assert "Подтвердить и оплатить" in [
+    assert "Действие:" not in preview
+    assert "Оплатить 75 ⭐" in [
         button.text for row in stack.bot.edited[-1]["reply_markup"].inline_keyboard
         for button in row]
 
-    confirm = FakeCallback(f"sp:ic:{session.token}", bot=stack.bot)
+    fingerprint = str((stack.intake._store.session(
+        session.intake_session_id).preview or {}).get("fingerprint") or "")
+    confirm = FakeCallback(f"sp:ic:{session.token}:{fingerprint}", bot=stack.bot)
     await panel_handler.shop_panel_callback(confirm)
     assert len(stack.bot.invoices) == 1
     assert stack.bot.invoices[0]["prices"][0].amount == 75
@@ -954,8 +955,7 @@ async def test_moderation_clarification_keeps_original_reply_target():
     second = pending_answer("на день", bot=stack.bot)
     await panel_handler.shop_panel_pending_input(second)
     assert session.stage == "intake_preview"
-    assert "У5005" in stack.bot.edited[-1]["text"]
-    assert "@u5005" not in stack.bot.edited[-1]["text"]
+    assert "@u5005" in stack.bot.edited[-1]["text"]
 
 
 @pytest.mark.asyncio
@@ -976,7 +976,9 @@ async def test_personality_vote_uses_shared_intake_and_free_checkout():
     preview = stack.bot.edited[-1]["text"]
     assert "Предложение новой личности" in preview
     assert "Бесплатно" in preview
-    confirm = FakeCallback(f"sp:ic:{session.token}", bot=stack.bot)
+    fingerprint = str((stack.intake._store.session(
+        session.intake_session_id).preview or {}).get("fingerprint") or "")
+    confirm = FakeCallback(f"sp:ic:{session.token}:{fingerprint}", bot=stack.bot)
     await panel_handler.shop_panel_callback(confirm)
     assert stack.bot.invoices == []
     order = stack.store.list_by_user(BUYER)[0]
@@ -1642,8 +1644,8 @@ def test_legacy_owner_preview_panel_uses_poll_label():
     view = panel.intake_view(session, outcome)
     labels = [button.text for row in view.rows for button in row]
     assert "Подтвердить действие" not in labels
-    assert any("Подтвердить" in label or "Получить" in label
-               for label in labels)
+    assert "Получить бесплатно" not in labels
+    assert "Запустить голосование" in labels
 
 # ---------------------------------------------------------------------------
 # SHOP-DYNAMIC-CATALOG-CORE-01: name + actual duration/indefinite + price/free
