@@ -55,6 +55,14 @@ DIRECTIVE_FAILED = "directive_failed"
 OVERRIDE_FAILED = "personality_store_unavailable"
 SESSION_TERMINAL = "personality_session_terminal"
 EFFECT_REF_PREFIX = "directive:"
+#: Durable retry marker in the existing directive's ``last_error`` slot.  It
+#: records that the compensation for a failed execution still has to be
+#: finished by the ordinary maintenance cycle (no second queue/table).  It is
+#: deliberately outside the idempotent-creation identity (owner/chat/revision/
+#: steps/trigger/limits/targets/expiry), so a retried ``create_directive``
+#: still recognises the same session.
+COMPENSATION_MARKER_PREFIX = "compensation:"
+COMPENSATION_REASON_CHECKPOINT = "checkpoint_unwritable"
 
 
 class PersonalityOverrideStore(Protocol):
@@ -401,6 +409,40 @@ class PersonalityEffect:
                            "failed | directive=%s",
                            directive.directive_id, exc_info=True)
 
+    async def _set_compensation(self, directive, reason: str | None) -> bool:
+        """Record/remove the durable retry intent on the existing directive.
+
+        ``reason=None`` removes the marker (a later retried execution that
+        produced a durable checkpoint owns the healthy session again).  Any
+        other value records why the ordinary maintenance pass must finish the
+        rollback.  The marker lives in the existing directive's ``last_error``
+        and is written by the directive engine's transactional helper, so it
+        survives a restart without changing the session's creation identity.
+        """
+        if reason is None:
+            marker = directive.last_error or ""
+            if not marker.startswith(COMPENSATION_MARKER_PREFIX):
+                return True
+            try:
+                return await managed_directives.set_retry_marker(
+                    self._db, directive.directive_id, "",
+                    expected_marker=marker, now=_now_ts(self._now()))
+            except Exception:      # noqa: BLE001 — honest store failure
+                logger.warning(
+                    "[shop-personality] compensation intent clear failed | "
+                    "directive=%s", directive.directive_id, exc_info=True)
+                return False
+        marker = f"{COMPENSATION_MARKER_PREFIX}{reason}"
+        try:
+            return await managed_directives.set_retry_marker(
+                self._db, directive.directive_id, marker,
+                now=_now_ts(self._now()))
+        except Exception:      # noqa: BLE001 — honest store failure
+            logger.warning(
+                "[shop-personality] compensation intent write failed | "
+                "directive=%s", directive.directive_id, exc_info=True)
+            return False
+
     async def handler(self, order: Order, *, grant_id: str, job_id: str,
                       action_key: str, resume_cursor: str = "",
                       checkpoint=None) -> str:
@@ -489,7 +531,16 @@ class PersonalityEffect:
         if checkpoint is not None:
             saved = await checkpoint(
                 f"{CHECKPOINT_EFFECT_PRODUCED_PREFIX}{directive.directive_id}")
+            if saved and (directive.last_error or "").startswith(
+                    COMPENSATION_MARKER_PREFIX):
+                # A retried execution produced a durable result after an
+                # earlier failed rollback.  Drop the stale retry intent; if it
+                # cannot be removed the session must fail closed, otherwise
+                # maintenance would later cancel a legitimately delivered one.
+                if not await self._set_compensation(directive, None):
+                    raise ShopEffectFailed(COMPENSATION_REASON_CHECKPOINT)
             if not saved:
+                settled = False
                 try:
                     # Same invariant as admin cancel: the live paid Core must
                     # be removed before the session becomes terminal.  A
@@ -499,22 +550,45 @@ class PersonalityEffect:
                     cleared = await self._overrides.clear(
                         int(order.chat_id), order_id=order.order_id,
                         directive_id=directive.directive_id)
-                    if cleared:
-                        await managed_directives.cancel_directive(
+                except Exception:      # noqa: BLE001 — honest store failure
+                    cleared = False
+                    logger.warning(
+                        "[shop-personality] checkpoint rollback clear failed | "
+                        "directive=%s", directive.directive_id, exc_info=True)
+                if cleared:
+                    try:
+                        result = await managed_directives.cancel_directive(
                             self._db, directive.directive_id,
                             actor_source="shop",
-                            reason="checkpoint_unwritable",
+                            reason=COMPENSATION_REASON_CHECKPOINT,
                             now=_now_ts(self._now()))
-                    else:
+                        state = getattr(result.directive, "state", "")
+                        settled = bool(result.ok) or state in \
+                            managed_directives.TERMINAL_STATES
+                        if not settled:
+                            logger.warning(
+                                "[shop-personality] checkpoint rollback "
+                                "cancel refused | directive=%s | reason=%s",
+                                directive.directive_id, result.reason_code)
+                    except Exception:      # noqa: BLE001 — retry via maintain
                         logger.warning(
-                            "[shop-personality] checkpoint rollback kept "
-                            "session active — overlay clear failed | "
-                            "directive=%s", directive.directive_id)
-                except Exception:      # noqa: BLE001 — best effort
-                    logger.warning("[shop-personality] checkpoint rollback "
-                                   "failed | directive=%s",
-                                   directive.directive_id, exc_info=True)
-                raise ShopEffectFailed("checkpoint_unwritable")
+                            "[shop-personality] checkpoint rollback cancel "
+                            "failed | directive=%s", directive.directive_id,
+                            exc_info=True)
+                else:
+                    logger.warning(
+                        "[shop-personality] checkpoint rollback kept session "
+                        "active — overlay clear failed | directive=%s",
+                        directive.directive_id)
+                if not settled:
+                    # Keep the retry intent on the session itself so the
+                    # ordinary maintain/worker cycle finishes the rollback
+                    # after the store recovers or the process restarts.  A
+                    # best-effort write here never hides the failure: the
+                    # session is still ACTIVE with the live Core applied.
+                    await self._set_compensation(
+                        directive, COMPENSATION_REASON_CHECKPOINT)
+                raise ShopEffectFailed(COMPENSATION_REASON_CHECKPOINT)
         # Post-effect fence: if the buyer cancelled while create/apply/checkpoint
         # ran, the just-created effect must be stopped instead of firing later
         # on a CANCELLED order (the worker cannot record delivery for it).
@@ -705,6 +779,56 @@ class PersonalityEffect:
                 for step in directive.steps or ())
             if str(targets.get("kind") or "") != "shop_personality" \
                     and not has_behavior:
+                continue
+            compensation = (directive.last_error or "")
+            if compensation.startswith(COMPENSATION_MARKER_PREFIX):
+                # A checkpoint rollback could not finish before (overlay
+                # writer unavailable and/or directive transition refused).
+                # The intent is durable on the session, so this ordinary pass
+                # owns the retry regardless of expiry/emergency stop: an
+                # ACTIVE session must never keep applying a Core whose
+                # execution failed.  A repeated failure keeps the marker.
+                if directive.chat_id is not None:
+                    try:
+                        cleared = await self._overrides.clear(
+                            int(directive.chat_id),
+                            order_id=directive.order_id,
+                            directive_id=directive.directive_id)
+                    except Exception:      # noqa: BLE001 — retry next pass
+                        cleared = False
+                        logger.warning(
+                            "[shop-personality] maintenance compensation "
+                            "clear failed | directive=%s",
+                            directive.directive_id, exc_info=True)
+                    if not cleared:
+                        logger.warning(
+                            "[shop-personality] maintenance compensation kept "
+                            "session active — overlay clear failed | "
+                            "directive=%s", directive.directive_id)
+                        continue
+                reason = compensation[len(COMPENSATION_MARKER_PREFIX):] \
+                    or COMPENSATION_REASON_CHECKPOINT
+                try:
+                    result = await managed_directives.cancel_directive(
+                        self._db, directive.directive_id,
+                        actor_source="system", reason=reason, now=now_ts)
+                except Exception:      # noqa: BLE001 — retry next pass
+                    logger.warning(
+                        "[shop-personality] maintenance compensation "
+                        "transition failed | directive=%s",
+                        directive.directive_id, exc_info=True)
+                    continue
+                state = getattr(result.directive, "state", "")
+                if result.ok or state in managed_directives.TERMINAL_STATES:
+                    logger.info(
+                        "[shop-personality] maintenance compensation "
+                        "completed | directive=%s", directive.directive_id)
+                    cleaned.append(directive.directive_id)
+                else:
+                    logger.warning(
+                        "[shop-personality] maintenance compensation "
+                        "transition refused | directive=%s | reason=%s",
+                        directive.directive_id, result.reason_code)
                 continue
             expired = (directive.expires_at is not None
                        and now_ts >= int(directive.expires_at))

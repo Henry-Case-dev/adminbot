@@ -11,6 +11,7 @@ and only replace Telegram/LLM edges.  They are contract tests:
 """
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
@@ -173,6 +174,58 @@ class RefusingClearOverrides(MemoryOverrides):
             return False
         return await super().clear(
             chat_id, order_id=order_id, directive_id=directive_id)
+
+
+class FileOverrides:
+    """Durable stand-in for the chat_params single writer.
+
+    The real overlay lives in Postgres/``chat_params``; this file-backed
+    double keeps the same contract and survives a product restart, so a test
+    can prove the compensation intent outlives the process rather than an
+    in-memory object.  ``refuse_clear`` models the external writer being
+    unavailable; a new instance is the post-restart writer.
+    """
+
+    def __init__(self, path, *, refuse_clear: bool = False):
+        self.path = path
+        self.refuse_clear = refuse_clear
+
+    def _load(self) -> dict:
+        try:
+            raw = self.path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            return {}
+        return json.loads(raw) if raw else {}
+
+    def _store(self, data: dict) -> None:
+        self.path.write_text(json.dumps(data), encoding="utf-8")
+
+    async def get(self, chat_id: int):
+        return self._load().get(str(int(chat_id)))
+
+    async def apply(self, chat_id: int, document):
+        data = self._load()
+        data[str(int(chat_id))] = dict(document)
+        self._store(data)
+        return True
+
+    async def clear(self, chat_id: int, *, order_id: str = "",
+                    directive_id: str = ""):
+        if self.refuse_clear:
+            return False
+        data = self._load()
+        key = str(int(chat_id))
+        current = data.get(key)
+        if current is None:
+            return True
+        if order_id and str(current.get("order_id") or "") != str(order_id):
+            return True
+        if directive_id and current.get("directive_id") \
+                and str(current.get("directive_id")) != str(directive_id):
+            return True
+        data.pop(key, None)
+        self._store(data)
+        return True
 
 
 class Stack:
@@ -646,6 +699,200 @@ async def test_personality_checkpoint_rollback_keeps_session_until_clear(
     assert await overrides.get(CHAT) is None
     assert (await prompt_composer.resolve_core_ref(CHAT)).source \
         != "temporary"
+
+
+@pytest.mark.asyncio
+async def test_checkpoint_rollback_failure_records_durable_compensation_intent(
+        tmp_path):
+    """F1 (r7): the failed checkpoint rollback must leave a durable intent.
+
+    Keeping the session ACTIVE is only safe if the retry survives a restart.
+    The compensation marker lives on the existing directive (no second queue)
+    so ``maintain`` on the ordinary worker cycle can finish the rollback even
+    when the HTTP/worker process is replaced.
+    """
+    stack = await Stack(tmp_path).init()
+    overrides = RefusingClearOverrides()
+    text = "Говори как строгий библиотекарь и не меняй тему."
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": text}, duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=overrides, now_fn=lambda: NOW)
+
+    async def unwritable(_cursor):
+        return False
+
+    from services.shop_execution import ShopEffectFailed
+    with pytest.raises(ShopEffectFailed) as err:
+        await effect.handler(
+            order, grant_id=grant, job_id="j", action_key="a",
+            checkpoint=unwritable)
+    assert err.value.reason_code == "checkpoint_unwritable"
+
+    rows = await managed_directives.list_for_chat(stack.db, CHAT)
+    assert len(rows) == 1
+    directive = rows[0]
+    assert directive.state == managed_directives.STATE_ACTIVE
+    # The intent is part of the existing directive, not a parallel store.
+    assert directive.last_error == "compensation:checkpoint_unwritable"
+    assert (await overrides.get(CHAT))["core_text"] == text
+
+    # A repeated failed maintenance pass must keep the intent, not lose it.
+    assert await effect.maintain() == []
+    directive = await managed_directives.get_directive(
+        stack.db, directive.directive_id)
+    assert directive is not None
+    assert directive.state == managed_directives.STATE_ACTIVE
+    assert directive.last_error == "compensation:checkpoint_unwritable"
+    assert (await overrides.get(CHAT))["core_text"] == text
+
+
+@pytest.mark.asyncio
+async def test_checkpoint_compensation_completes_on_worker_maintenance(
+        tmp_path, monkeypatch):
+    """F1 (r7a): the ordinary worker maintenance finishes a failed rollback.
+
+    The checkpoint fails inside the real ``ShopOrderExecuteWorker`` path, the
+    overlay writer refuses the removal, and then no handler is called by hand.
+    The registered extra maintainer must retry and, once the writer recovers,
+    clear the overlay and terminalize the session.
+    """
+    from services.shop_execution import CHECKPOINT_EFFECT_PRODUCED_PREFIX
+
+    stack = await Stack(tmp_path).init()
+    overrides = RefusingClearOverrides()
+    _on_core_override(monkeypatch, overrides)
+    text = "Говори как строгий архивариус и не меняй тему."
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": text}, duration=3600)
+    queue, effects, worker = await _worker_stack(stack)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=overrides, now_fn=lambda: NOW)
+    effects.register(ProductKey.PERSONALITY, effect.handler)
+    worker._extra_maintainers = (effect.maintain,)
+    real_save = worker._save_checkpoint
+
+    async def unwritable_produced(job_id, cursor, fencing_token):
+        if str(cursor).startswith(CHECKPOINT_EFFECT_PRODUCED_PREFIX):
+            return False
+        return await real_save(job_id, cursor, fencing_token)
+
+    monkeypatch.setattr(worker, "_save_checkpoint", unwritable_produced)
+    try:
+        await queue.enqueue(stack.store.get(order.order_id), grant)
+        results = await worker.tick()
+        assert results and results[0].status == "failed"
+        assert "checkpoint_unwritable" in results[0].reason
+
+        rows = await managed_directives.list_for_chat(stack.db, CHAT)
+        assert len(rows) == 1
+        directive_id = rows[0].directive_id
+        assert rows[0].state == managed_directives.STATE_ACTIVE
+        assert (await overrides.get(CHAT))["core_text"] == text
+        assert (await prompt_composer.resolve_core_ref(CHAT)).source \
+            == "temporary"
+
+        # Writer still down: maintenance must keep the session and the intent.
+        outcome = await worker.maintain()
+        assert outcome["extra_0"] == []
+        directive = await managed_directives.get_directive(
+            stack.db, directive_id)
+        assert directive is not None
+        assert directive.state == managed_directives.STATE_ACTIVE
+        assert (await overrides.get(CHAT))["core_text"] == text
+
+        # Writer recovered: the very same maintenance cycle converges.
+        overrides.refuse_clear = False
+        outcome = await worker.maintain()
+        assert directive_id in outcome["extra_0"]
+        assert await overrides.get(CHAT) is None
+        directive = await managed_directives.get_directive(
+            stack.db, directive_id)
+        assert directive is not None
+        assert directive.state == managed_directives.STATE_CANCELLED
+        restored = await prompt_composer.resolve_core_ref(CHAT)
+        assert restored.source != "temporary"
+    finally:
+        worker.close()
+
+
+@pytest.mark.asyncio
+async def test_checkpoint_compensation_survives_worker_and_store_restart(
+        tmp_path, monkeypatch):
+    """F1 (r7b): the durable intent drives a post-restart worker.
+
+    The failed rollback is recorded on the directive, then the directive DB
+    connection, the overlay store and the worker are replaced.  While the
+    writer is still unavailable the intent is kept; after recovery the new
+    worker's maintenance completes the compensation without any handler call.
+    """
+    from services.shop_execution import (
+        ShopEffectRegistry, ShopOrderExecuteWorker, ShopEffectFailed,
+    )
+
+    stack = await Stack(tmp_path).init()
+    db_path = tmp_path / "db.sqlite"
+    overlay_path = tmp_path / "overrides.json"
+    overrides = FileOverrides(overlay_path, refuse_clear=True)
+    _on_core_override(monkeypatch, overrides)
+    text = "Говори как невозмутимый смотритель архива."
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": text}, duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=overrides, now_fn=lambda: NOW)
+
+    async def unwritable(_cursor):
+        return False
+
+    with pytest.raises(ShopEffectFailed) as err:
+        await effect.handler(
+            order, grant_id=grant, job_id="j", action_key="a",
+            checkpoint=unwritable)
+    assert err.value.reason_code == "checkpoint_unwritable"
+    rows = await managed_directives.list_for_chat(stack.db, CHAT)
+    assert len(rows) == 1
+    directive_id = rows[0].directive_id
+    assert rows[0].state == managed_directives.STATE_ACTIVE
+    assert (await overrides.get(CHAT))["core_text"] == text
+
+    # Restart: close the directive DB and replace the overlay store + worker.
+    await stack.db.close()
+    db2 = DatabaseService(str(db_path))
+    await db2.initialize()
+    store2 = FileOverrides(overlay_path, refuse_clear=True)
+    _on_core_override(monkeypatch, store2)
+    effect2 = PersonalityEffect(db=db2, overrides=store2, now_fn=lambda: NOW)
+    worker = ShopOrderExecuteWorker(
+        store=stack.store, orders=stack.orders, grants=stack.grants,
+        effects=ShopEffectRegistry(), db=db2, now_fn=lambda: NOW)
+    worker._extra_maintainers = (effect2.maintain,)
+    try:
+        # Writer still unavailable after restart: keep intent + live session.
+        outcome = await worker.maintain()
+        assert outcome["extra_0"] == []
+        directive = await managed_directives.get_directive(db2, directive_id)
+        assert directive is not None
+        assert directive.state == managed_directives.STATE_ACTIVE
+        assert (await store2.get(CHAT))["core_text"] == text
+
+        # Writer recovers; the restarted worker finishes the compensation.
+        store3 = FileOverrides(overlay_path)
+        _on_core_override(monkeypatch, store3)
+        effect3 = PersonalityEffect(
+            db=db2, overrides=store3, now_fn=lambda: NOW)
+        worker._extra_maintainers = (effect3.maintain,)
+        outcome = await worker.maintain()
+        assert directive_id in outcome["extra_0"]
+        assert await store3.get(CHAT) is None
+        directive = await managed_directives.get_directive(db2, directive_id)
+        assert directive is not None
+        assert directive.state == managed_directives.STATE_CANCELLED
+        restored = await prompt_composer.resolve_core_ref(CHAT)
+        assert restored.source != "temporary"
+    finally:
+        worker.close()
+        await db2.close()
+        stack.store.close()
 
 
 @pytest.mark.asyncio

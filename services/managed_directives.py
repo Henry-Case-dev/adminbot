@@ -2300,6 +2300,41 @@ async def update_directive(
     return DirectiveResult(True, directive=directive)
 
 
+async def set_retry_marker(
+        db, directive_id, marker, *, expected_marker: str | None = None,
+        now: float | int | None = None) -> bool:
+    """Record an in-session recovery marker in the existing ``last_error``.
+
+    A retry marker must not change the directive's creation identity: an
+    idempotent ``create_directive`` compares owner/chat/revision/steps/trigger/
+    limits/targets/expiry, so a runtime compensation flag stored there would
+    make a legitimate retry look like a conflicting create.  ``last_error`` is
+    the durable diagnostic slot outside that identity and is preserved by
+    ``update_directive``/state transitions.  Only a live row is touched;
+    ``expected_marker`` makes a clear conditional so it never erases a
+    different concurrent error.
+    """
+    clean_marker = _clean(marker, 128)
+    ts = _now(now)
+    sql = ("UPDATE %s SET last_error=?, updated_at=? WHERE directive_id=? "
+           "AND state IN (?,?)" % ACTION_DIRECTIVES_TABLE)
+    params = [clean_marker, ts, _clean(directive_id),
+              STATE_ACTIVE, STATE_PAUSED]
+    if expected_marker is not None:
+        sql = ("UPDATE %s SET last_error=?, updated_at=? WHERE directive_id=? "
+               "AND state IN (?,?) AND last_error=?" % ACTION_DIRECTIVES_TABLE)
+        params.append(_clean(expected_marker, 128))
+
+    async def op(conn):
+        cursor = await conn.execute(sql, tuple(params))
+        return int(cursor.rowcount or 0) == 1
+
+    try:
+        return bool(await _write(db, op, op_name="directive_retry_marker"))
+    except DirectiveStoreUnavailable:
+        return False
+
+
 async def _transition(
         db, directive_id, *, expected_generation: int | None,
         from_states, to_state: str, reason: str,
@@ -6163,7 +6198,7 @@ __all__ = [
     "ManagedDirective", "DirectiveResult", "DirectiveRunResult",
     "EventNotifyResult", "DirectiveStepContext", "init_schema",
     "get_directive", "create_directive", "create_free_directive",
-    "update_directive",
+    "update_directive", "set_retry_marker",
     "delivery_confirmed", "outcome_unknown", "requested_run_shortfall",
     "pause_directive", "resume_directive", "cancel_directive",
     "expire_directive", "list_directives", "list_for_chat", "list_by_order",
