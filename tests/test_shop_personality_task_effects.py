@@ -1502,6 +1502,168 @@ async def test_order_lookup_unavailable_defers_stale_marker_on_delivered_session
 
 
 @pytest.mark.asyncio
+async def test_expired_marker_with_unavailable_lookup_defers_then_serves_actual_order_state(
+        tmp_path, monkeypatch):
+    """E2: expired session + old marker + order lookup UNAVAILABLE.
+
+    While the lookup is unreadable, maintenance defers: ACTIVE, marker and
+    overlay stay in place (the effective Core is already ordinary because the
+    paid term ended).  After recovery it serves the actual order state:
+    DELIVERED only loses the stale marker, and the pre-existing expiry branch
+    then expires/cleans the inert overlay (never CANCELLED); FAILED is
+    compensated/cancelled and keeps its pending refund.
+    """
+    from services.shop_execution import CHECKPOINT_EFFECT_PRODUCED_PREFIX
+
+    stack = await Stack(
+        tmp_path, values=settings_values(personality=50, task=0)).init()
+    overrides = RefusingClearOverrides()
+    _on_core_override(monkeypatch, overrides)
+    past = NOW - timedelta(hours=2)
+    text_d = "Говори как капитан старого корабля."
+    text_f = "Говори как капитан нового корабля."
+    effect = _compensating_effect(stack, overrides, now_fn=lambda: past)
+    queue, effects, worker = await _worker_stack(stack)
+    effects.register(ProductKey.PERSONALITY, effect.handler)
+
+    real_save = worker._save_checkpoint
+    fail_next = {"value": False}
+
+    async def flaky_produced(job_id, cursor, fencing_token):
+        if fail_next["value"] and str(cursor).startswith(
+                CHECKPOINT_EFFECT_PRODUCED_PREFIX):
+            fail_next["value"] = False
+            return False
+        return await real_save(job_id, cursor, fencing_token)
+
+    monkeypatch.setattr(worker, "_save_checkpoint", flaky_produced)
+    try:
+        # D: paid order delivered; activation two hours ago means the session
+        # is already expired when maintenance runs.
+        order_d, grant_d = await stack.order(
+            ProductKey.PERSONALITY, target={"text": text_d}, buyer=BUYER,
+            chat=CHAT, duration=3600)
+        await queue.enqueue(stack.store.get(order_d.order_id), grant_d)
+        results = await worker.tick()
+        assert results and results[0].status == "completed"
+        delivered = stack.store.get(order_d.order_id)
+        assert delivered.status is OrderStatus.DELIVERED
+        assert delivered.refund is None
+        directive_d_id = str(delivered.execution_ref).split(":", 1)[1]
+        await managed_directives.set_retry_marker(
+            stack.db, directive_d_id, "compensation:checkpoint_unwritable")
+
+        # F: paid order fails checkpoint+clear; its marker is durable too.
+        order_f, grant_f = await stack.order(
+            ProductKey.PERSONALITY, target={"text": text_f}, buyer=BUYER2,
+            chat=CHAT2, duration=3600)
+        fail_next["value"] = True
+        await queue.enqueue(stack.store.get(order_f.order_id), grant_f)
+        results = await worker.tick()
+        assert results and results[0].status == "failed"
+        failed = stack.store.get(order_f.order_id)
+        assert failed.status is OrderStatus.FAILED
+        assert failed.refund is not None
+        assert failed.refund.status == "pending"
+        rows_f = await managed_directives.list_for_chat(stack.db, CHAT2)
+        assert len(rows_f) == 1
+        directive_f_id = rows_f[0].directive_id
+        assert rows_f[0].last_error == "compensation:checkpoint_unwritable"
+
+        for chat_id, text, directive_id in (
+                (CHAT, text_d, directive_d_id),
+                (CHAT2, text_f, directive_f_id)):
+            directive = await managed_directives.get_directive(
+                stack.db, directive_id)
+            assert directive is not None
+            assert directive.state == managed_directives.STATE_ACTIVE
+            assert int(directive.expires_at) < NOW.timestamp()
+            assert (await overrides.get(chat_id))["core_text"] == text
+            # The term is over, so the effective Core is already ordinary.
+            assert (await prompt_composer.resolve_core_ref(
+                chat_id)).source != "temporary"
+
+        # Lookup configured but failing on both decisions per directive:
+        # maintenance must defer, not compensate on the stale marker.
+        overrides.refuse_clear = False
+        maintain = _compensating_effect(stack, overrides, now_fn=lambda: NOW)
+        calls = {"count": 0}
+
+        def failing_lookup(_order_id):
+            calls["count"] += 1
+            raise RuntimeError("order store unavailable")
+
+        maintain.order_lookup = failing_lookup
+        worker._extra_maintainers = (maintain.maintain,)
+        outcome = await worker.maintain()
+        assert outcome["extra_0"] == []
+        assert calls["count"] >= 4
+        for chat_id, text, directive_id in (
+                (CHAT, text_d, directive_d_id),
+                (CHAT2, text_f, directive_f_id)):
+            directive = await managed_directives.get_directive(
+                stack.db, directive_id)
+            assert directive is not None
+            assert directive.state == managed_directives.STATE_ACTIVE
+            assert directive.last_error == "compensation:checkpoint_unwritable"
+            assert (await overrides.get(chat_id))["core_text"] == text
+            assert (await prompt_composer.resolve_core_ref(
+                chat_id)).source != "temporary"
+
+        # Recovery.  The delivered session's stale marker must be gone before
+        # expiry; the marker branch itself must not clear the overlay or
+        # cancel.  The pre-existing expiry branch then performs normal
+        # cleanup, so the final state is EXPIRED, never CANCELLED.
+        maintain.order_lookup = stack.store.get
+        real_expire = managed_directives.expire_directive
+        seen = {}
+
+        async def recording_expire(db, directive_id, **kwargs):
+            if directive_id == directive_d_id:
+                current = await managed_directives.get_directive(
+                    db, directive_id)
+                seen["last_error"] = current.last_error if current else None
+                seen["overlay"] = await overrides.get(CHAT)
+            return await real_expire(db, directive_id, **kwargs)
+
+        monkeypatch.setattr(
+            managed_directives, "expire_directive", recording_expire)
+        outcome = await worker.maintain()
+        assert directive_d_id in outcome["extra_0"]
+        assert directive_f_id in outcome["extra_0"]
+
+        assert seen["last_error"] == ""
+        assert seen["overlay"] is not None
+        directive_d = await managed_directives.get_directive(
+            stack.db, directive_d_id)
+        assert directive_d is not None
+        assert directive_d.state == managed_directives.STATE_EXPIRED
+        assert directive_d.reason == "expired"
+        assert directive_d.last_error == ""
+        assert await overrides.get(CHAT) is None
+        assert (await prompt_composer.resolve_core_ref(CHAT)).source \
+            != "temporary"
+        delivered = stack.store.get(order_d.order_id)
+        assert delivered.status is OrderStatus.DELIVERED
+        assert delivered.refund is None
+
+        directive_f = await managed_directives.get_directive(
+            stack.db, directive_f_id)
+        assert directive_f is not None
+        assert directive_f.state == managed_directives.STATE_CANCELLED
+        assert directive_f.reason == "checkpoint_unwritable"
+        assert await overrides.get(CHAT2) is None
+        assert (await prompt_composer.resolve_core_ref(CHAT2)).source \
+            != "temporary"
+        failed = stack.store.get(order_f.order_id)
+        assert failed.status is OrderStatus.FAILED
+        assert failed.refund is not None
+        assert failed.refund.status == "pending"
+    finally:
+        worker.close()
+
+
+@pytest.mark.asyncio
 async def test_emergency_stop_applies_while_order_lookup_unavailable(
         tmp_path, monkeypatch):
     """An explicit stop is independent evidence and must not be deferred."""
