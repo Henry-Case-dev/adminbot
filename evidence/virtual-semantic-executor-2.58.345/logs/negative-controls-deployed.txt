@@ -1,0 +1,107 @@
+{
+  "cases": [
+    {
+      "actual": {
+        "intent": null,
+        "missing": [],
+        "reason": "condition_not_applicable"
+      },
+      "expected": "see predicate",
+      "name": "media_restrict_text_filter_condition_not_applicable",
+      "ok": true
+    },
+    {
+      "actual": {
+        "intent": null,
+        "missing": [],
+        "reason": "condition_not_applicable"
+      },
+      "expected": "see predicate",
+      "name": "media_restrict_unknown_filter_condition_not_applicable",
+      "ok": true
+    },
+    {
+      "actual": {
+        "intent": {
+          "cadence": 1,
+          "capability": "mute",
+          "duration_seconds": 3600,
+          "match_media": "",
+          "target_user_id": 5005
+        },
+        "missing": [],
+        "reason": ""
+      },
+      "expected": "see predicate",
+      "name": "plain_mute_unchanged",
+      "ok": true
+    },
+    {
+      "actual": {
+        "intent": {
+          "cadence": 2,
+          "capability": "delete_new_messages",
+          "duration_seconds": 3600,
+          "match_media": "photo",
+          "target_user_id": 6003
+        },
+        "missing": [],
+        "reason": ""
+      },
+      "expected": "see predicate",
+      "name": "delete_new_keeps_match_media",
+      "ok": true
+    },
+    {
+      "actual": {
+        "intent": {
+          "cadence": 1,
+          "capability": "media_restrict",
+          "duration_seconds": 172800,
+          "match_media": "",
+          "target_user_id": 6003
+        },
+        "missing": [],
+        "reason": ""
+      },
+      "expected": "see predicate",
+      "name": "media_restrict_absorbs_comma_photo_video",
+      "ok": true
+    },
+    {
+      "actual": {
+        "intent": {
+          "cadence": 1,
+          "capability": "media_restrict",
+          "duration_seconds": 172800,
+          "match_media": "",
+          "target_user_id": 6003
+        },
+        "missing": [],
+        "reason": ""
+      },
+      "expected": "see predicate",
+      "name": "finite_mute_photo_video_normalizes_to_media_restrict",
+      "ok": true
+    },
+    {
+      "actual": {
+        "intent": null,
+        "missing": [],
+        "reason": "condition_not_applicable"
+      },
+      "expected": "see predicate",
+      "name": "media_restrict_underscore_photo_video_still_rejected",
+      "ok": true
+    }
+  ],
+  "passed": 7,
+  "product_binding": {
+    "app_version": "2.58.345",
+    "product_root": "/var/www/admin_bot",
+    "shop_moderation_intent_file": "/var/www/admin_bot/services/shop_moderation_intent.py",
+    "shop_moderation_intent_sha256": "648fc7a2d82879126c16667e6ea274ed148c8abfbb5496597edc65397f3eed9d"
+  },
+  "total": 7,
+  "verdict": "PASS"
+}

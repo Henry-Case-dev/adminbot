@@ -1,0 +1,3 @@
+vtsim-20261212T055207Z-semantic-populated-virtual-chat-d50fbf manifest_ok= True verdict= PASS checks= 17 failed= []
+vtsim-20261212T055233Z-semantic-populated-virtual-chat-d3aaf2 manifest_ok= True verdict= PASS checks= 6 failed= []
+vtsim-20261212T055251Z-semantic-populated-virtual-chat-2ad5de manifest_ok= True verdict= FAIL checks= 46 failed= ['p2_media_restrict:preview', 'p2_media_restrict:price', 'p2_media_restrict:confirm_current_token', 'p3_media_allow:preview', 'p3_media_allow:capability', 'p3_media_allow:target', 'p3_media_allow:price', 'p3_media_allow:confirm_current_token']

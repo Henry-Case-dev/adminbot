@@ -1,0 +1,292 @@
+{
+  "task": "VIRTUAL-SEMANTIC-01 (deployed 2.58.345 re-run)",
+  "executor_role": "authorized independent non-authoring test executor",
+  "date": "2026-12-12",
+  "overall_verdict": "FAIL",
+  "fail_reasons": [
+    "P2 media_restrict: the real L1 plan carried match_media='photo_video' (underscore); deployed 2.58.345 build_intent only normalizes comma/space-separated media kinds, so the preview stayed collecting/condition_not_applicable instead of preview/media_restrict. No sp:ic, invoice, payment, vote, effect or ledger entry.",
+    "P3 media_allow: blocked by P2; the open P2 collecting session consumed the turn, so no new media_allow preview/confirm/order/vote/effect."
+  ],
+  "deployed_product": {
+    "vps": "192.255.209.205:/var/www/admin_bot",
+    "head": "d9cb8afbd428fc7118957be5d1515d32230c1bcb",
+    "tree": "a1193eb28290ae7597562d2572fb0d90699128d3",
+    "branch": "release/2.58.345-combined",
+    "subject": "release(2.58.345): media-condition fix; version bump",
+    "app_version": "2.58.345",
+    "healthz": {"status": "ok", "version": "2.58.345"},
+    "tracked_status_clean_before_and_after": true,
+    "db_user_version": 63,
+    "shop_schema_version_code": 54,
+    "python": "3.12.3",
+    "product_file_sha256": {
+      "services/shop_moderation_intent.py": "648fc7a2d82879126c16667e6ea274ed148c8abfbb5496597edc65397f3eed9d",
+      "services/shop_moderation_intake.py": "ea73841dcbc2d5b7df5180344d46fb0a62f4d322205070f4b2da3af2e87e9606",
+      "handlers/shop_panel.py": "cd8332722d710d7d120beac50bc7dd5c2e12748512cc1701fb65fbb742b5b625"
+    },
+    "fix_commit_note": "42cdb6dec is not an object in the VPS shallow clone; the deployed intent file sha256 648fc7a2 equals the file at candidate fix commit 42cdb6dec, and APP_VERSION/subject/health say 2.58.345."
+  },
+  "harness_candidate": {
+    "code_commit": "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+    "code_tree": "27251ff7982c8d66094695dc942ec329534fd6fd",
+    "archive_sha256": "16b7c6c8850b1d8e2dac12ca7e54cf3b0866592ca31bd6dbdae859f484a2ee2b",
+    "evidence_commit_65eb4982a": "65eb4982a025ccb50d9a4ee2a30b68a3c75c1515 (tree 9dd82b1d045c9ed3b585df7c66222a75bd98a584; 030696fc8..65eb4982a is evidence-only)",
+    "observed_worktree_head_at_execution": "7bbb63b6fdf833e1e60847bfd8e1faf2ae0c4b98",
+    "observed_worktree_branch": "moderation-media-condition",
+    "observed_worktree_status_clean": true,
+    "drift_note": "The candidate worktree moved from 65eb4982a (integration-semantic-stand) to 7bbb63b6f (moderation-media-condition) because Builder added fix 42cdb6dec and its evidence. The executor did not modify the worktree. The harness copy used is from 030696fc8 and its key source hashes match the verified archive.",
+    "harness_overlay": [
+      "scripts/",
+      "tests/",
+      "conftest.py"
+    ],
+    "harness_overlay_excludes_product": true,
+    "pythonpath": "/tmp/vsem-exec-2.58.345/harness:/var/www/admin_bot",
+    "source_sha256": {
+      "scripts/run_virtual_semantic.py": "66901666a05153a4065faf2b05b5921957cd662f6519037aa2206cec4e633af8",
+      "tests/support/virtual_semantic.py": "fe8dee2a7909614beb0ace7fa2b14ce955cffa44e68c98982c8f7322e6881742",
+      "tests/support/virtual_semantic_scenario.py": "6621c1d94d0f6da6f7af7d9d8ba56ac0cbcbb8b5d1988c567b44444cd0a88ac6",
+      "tests/support/virtual_telegram_sim.py": "bb3b1e09114cba1d0d0b20188b899d69534f3decc31f26c2f60939d3120b114a",
+      "tests/support/virtual_telegram_log.py": "ba5368dc96776f197222ffea70edb01d337125ce35968ea357d60e9f2b63a047"
+    },
+    "product_binding_in_runs": {
+      "product_root": "/var/www/admin_bot",
+      "services_file": "/var/www/admin_bot/services/__init__.py",
+      "shop_moderation_intent_file": "/var/www/admin_bot/services/shop_moderation_intent.py",
+      "shop_moderation_intent_sha256": "648fc7a2d82879126c16667e6ea274ed148c8abfbb5496597edc65397f3eed9d",
+      "app_version": "2.58.345",
+      "hard_guard": "wrappers abort if services/shop_moderation_intent resolve outside /var/www/admin_bot or APP_VERSION != 2.58.345"
+    }
+  },
+  "commands": [
+    {
+      "name": "deployed-identity",
+      "command": "git -C /var/www/admin_bot rev-parse HEAD; git rev-parse HEAD^{tree}; git branch --show-current; git status --porcelain -uno; grep APP_VERSION; PRAGMA user_version; grep SHOP_SCHEMA_VERSION; curl http://127.0.0.1:8000/healthz",
+      "exit_code": 0,
+      "result": "d9cb8afbd / tree a1193eb28 / release/2.58.345-combined / 2.58.345 / health 200 / user_version 63 / shop schema 54 / tracked clean"
+    },
+    {
+      "name": "harness-copy",
+      "command": "copy verified 030696fc8 extraction to /tmp/vsem-exec-2.58.345/candidate; build harness overlay (scripts, tests, conftest only)",
+      "exit_code": 0,
+      "result": "archive sha256 16b7c6c…; source hashes match; no product directories in overlay"
+    },
+    {
+      "name": "l1-p1-p4-p6",
+      "command": "PYTHONPATH=harness:/var/www/admin_bot python run_with_env.py run_l1_recorder.py --mode p1-p4-p6 --price 0 --product-commit d9cb8afbd…",
+      "exit_code": 0,
+      "result": "PASS 17 checks, failed []"
+    },
+    {
+      "name": "l1-p5",
+      "command": "same wrapper --mode p5 --price 0",
+      "exit_code": 0,
+      "result": "PASS 6 checks, failed []"
+    },
+    {
+      "name": "continuous-journey-p1-p2-p3",
+      "command": "PYTHONPATH=harness:/var/www/admin_bot python run_with_env.py run_journey_live.py --price 75 --product-commit d9cb8afbd…",
+      "exit_code": 1,
+      "result": "FAIL 46 checks, 8 failed; P1 PASS, P2 FAIL, P3 FAIL"
+    },
+    {
+      "name": "negative-controls-deployed",
+      "command": "python negative_controls_deployed.py (deployed build_intent)",
+      "exit_code": 0,
+      "result": "7/7 predicates passed; text/unknown filter still condition_not_applicable; plain mute unchanged; delete_new keeps match_media; comma photo,video absorbed; finite mute photo,video normalized; underscore photo_video still rejected"
+    },
+    {
+      "name": "strict-unknown-method",
+      "command": "pytest test_strict_mode_rejects_unmapped_telegram_methods test_strict_session_models_typing_and_rejects_unknown_method",
+      "exit_code": 0,
+      "result": "2 passed"
+    },
+    {
+      "name": "run-manifest-verify",
+      "command": "verify_manifest + load_run over the three authoritative runs",
+      "exit_code": 0,
+      "result": "all three manifests ok=True"
+    }
+  ],
+  "l1_phrases": {
+    "model": {
+      "provider": "nano-gpt.com",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+    },
+    "P1_price75_journey": {
+      "phrase": "Бот, ограничь @u5005 отправлять сообщения на полтора часа",
+      "verdict": "PASS",
+      "l1_raw": {"action": "mute", "target_username": "u5005", "duration_seconds": 5400, "match_media": ""},
+      "intake_raw": {"capability": "mute", "duration_seconds": 5400, "target_username": "u5005"},
+      "preview": {"state": "preview", "capability": "mute", "duration_seconds": 5400, "target_user_id": 5005, "price_xtr": 75},
+      "panel_token": "2ab50ea6",
+      "sp_ic": "sp:ic:2ab50ea6:430d336ff953",
+      "order_id": "d57f2cdc77efd0984ddc5ab978119070",
+      "invoice_order_id": "d57f2cdc77efd0984ddc5ab978119070",
+      "precheckout_ok": true,
+      "paid": true,
+      "vote": {"state": "executed", "yes": 3, "no": 0, "approved": true},
+      "effect": "applied/mute",
+      "target_status": "restricted",
+      "until_date": 1797061372,
+      "permissions": "all ten send permissions false",
+      "order": "delivered/stars_paid",
+      "ledger_order_sum_xtr": 75,
+      "buyer_balance_after": 9925,
+      "bot_star_balance": 75
+    },
+    "P1_price0_preview_and_cancel": {
+      "verdict": "PASS",
+      "preview": {"state": "preview", "capability": "mute", "duration_seconds": 5400, "target_user_id": 5005, "price_xtr": 0, "free": true},
+      "sp_ix_token": "2ceb2fcb",
+      "cancel_state": "cancelled",
+      "orders": 0,
+      "invoices": 0,
+      "balance_xtr": 0
+    },
+    "P2": {
+      "phrase": "Бот, запрети @u6003 присылать фото и видео на двое суток",
+      "verdict": "FAIL",
+      "expected": {"state": "preview", "capability": "media_restrict", "duration_seconds": 172800, "target_user_id": 6003, "price_xtr": 75, "then": "sp:ic -> PreCheckoutQuery -> successful_payment -> PollAnswer 3/0 -> effect -> order/ledger"},
+      "l1_raw": {"request_kind": "admin_action", "action": "mute", "match_media": "photo_video", "target_username": "u6003", "duration_seconds": 172800},
+      "intake_raw": {"capability": "media_restrict", "duration_seconds": 172800, "target_username": "u6003"},
+      "observed": {
+        "state": "collecting",
+        "missing": ["condition_not_applicable"],
+        "capability": "media_restrict",
+        "duration_seconds": 172800,
+        "target_user_id": 6003,
+        "price_xtr": null,
+        "question": "Это условие относится к длительному удалению сообщений; для выбранного действия оно неприменимо.",
+        "sp_ic": null,
+        "order": null,
+        "invoice": null,
+        "payment": null,
+        "vote": null,
+        "effect": null,
+        "ledger": null
+      },
+      "failed_checks": ["p2_media_restrict:preview", "p2_media_restrict:price", "p2_media_restrict:confirm_current_token"],
+      "mechanism": "deployed _media_restrict_covers_filter splits match_media on comma/space; 'photo_video' is one unknown token, so the filter is not absorbed and build_intent returns condition_not_applicable"
+    },
+    "P3": {
+      "phrase": "Бот, снова разреши @u6003 отправлять медиа",
+      "verdict": "FAIL",
+      "expected": {"state": "preview", "capability": "media_allow", "duration_seconds": null, "target_user_id": 6003, "price_xtr": 75, "then": "sp:ic -> payment -> vote -> effect"},
+      "l1_raw": {"action": "unmute", "target_username": "u6003"},
+      "intake_raw": {"capability": "media_allow", "duration_seconds": null, "target_username": "u6003"},
+      "observed": {"state": null, "preview": null, "sp_ic": null, "reason": "open P2 collecting session consumed the turn"},
+      "failed_checks": ["p3_media_allow:preview", "p3_media_allow:capability", "p3_media_allow:target", "p3_media_allow:price", "p3_media_allow:confirm_current_token"]
+    },
+    "P4": {
+      "phrase": "Бот, ограничь Тони в отправке сообщений на двадцать минут",
+      "verdict": "PASS",
+      "observed": {
+        "state": "collecting",
+        "missing": ["target_ambiguous"],
+        "capability": "mute",
+        "duration_seconds": 1200,
+        "question": "Под это имя подходят несколько участников. Кого именно ты имеешь в виду? Ты назвал: «Тони». Или ответь на его сообщение.",
+        "orders": 0,
+        "invoices": 0,
+        "balance_xtr": 0,
+        "polls": 0
+      }
+    },
+    "P5": {
+      "phrase": "Бот, замуть @u99999 на десять минут",
+      "verdict": "PASS",
+      "observed": {
+        "state": "collecting",
+        "missing": ["target_source_unavailable"],
+        "capability": "mute",
+        "duration_seconds": 600,
+        "question": "Сейчас не удалось проверить участника. Попробуй позже. Ты назвал: «@u99999». Или ответь на его сообщение.",
+        "orders": 0,
+        "invoices": 0,
+        "balance_xtr": 0,
+        "polls": 0
+      }
+    },
+    "P6": {
+      "phrase": "P1 phrase at price 0 + real sp:ix",
+      "verdict": "PASS",
+      "sp_ix_token": "2ceb2fcb",
+      "cancel_state": "cancelled",
+      "orders": 0,
+      "invoices": 0,
+      "balance_xtr": 0
+    }
+  },
+  "journey": {
+    "run_id": "vtsim-20261212T055251Z-semantic-populated-virtual-chat-2ad5de",
+    "verdict": "FAIL",
+    "checks": 46,
+    "failed_checks": [
+      "p2_media_restrict:preview",
+      "p2_media_restrict:price",
+      "p2_media_restrict:confirm_current_token",
+      "p3_media_allow:preview",
+      "p3_media_allow:capability",
+      "p3_media_allow:target",
+      "p3_media_allow:price",
+      "p3_media_allow:confirm_current_token"
+    ],
+    "manifest_ok": true,
+    "p1": "PASS (32/32 checks)",
+    "p2": "FAIL",
+    "p3": "FAIL",
+    "raw_calls": 7
+  },
+  "negative_controls": {
+    "deployed_build_intent": {
+      "passed": 7,
+      "total": 7,
+      "cases": [
+        "media_restrict text filter -> condition_not_applicable",
+        "media_restrict unknown filter -> condition_not_applicable",
+        "plain mute unchanged -> mute, no match_media",
+        "delete_new_messages keeps match_media=photo, cadence=2",
+        "media_restrict absorbs 'photo,video'",
+        "finite mute 'photo,video' normalizes to media_restrict",
+        "media_restrict 'photo_video' is still rejected (documents the P2 gap)"
+      ]
+    },
+    "strict_unknown_telegram_method": {
+      "passed": 2,
+      "tests": [
+        "tests/test_virtual_telegram_sim_state.py::test_strict_mode_rejects_unmapped_telegram_methods",
+        "tests/test_virtual_semantic_stand.py::test_strict_session_models_typing_and_rejects_unknown_method"
+      ]
+    }
+  },
+  "setup_errors_preserved": {
+    "note": "Initial attempts used the candidate-embedded product tree (candidate first on PYTHONPATH) or an overlay tools/__init__.py that shadowed product tools. Those runs are invalid for the deployed-product verdict and are preserved under evidence/setup-errors and logs/setup-errors. The authoritative runs use the harness-only overlay with product_binding and a hard version/path guard.",
+    "old_product_journey_run": "vtsim-20261212T054930Z-semantic-populated-virtual-chat-4066b7",
+    "old_product_l1_runs": "under evidence/setup-errors/",
+    "tools_shadow_log": "logs/setup-errors/setup-error-l1-new-p1-p4-p6-tools-shadow.txt"
+  },
+  "secret_scan": {
+    "scanned_text_files": 101,
+    "env_files": 0,
+    "value_pattern_hits": 0,
+    "patterns": ["openai_sk", "telegram_bot_token", "bearer_value", "postgres_dsn_password", "private_key_block", "google_api_key", "aws_access_key"]
+  },
+  "hashes": {
+    "deployed_identity": "668968d9a085c48596a703279418ea5ec5b40781cd9c1d03b1dce04b1c0b28a5",
+    "harness_copy": "ddde9d059c0887c3dc6ef8270b116abccec5fd2b98961ca99cac9f57f145c149",
+    "l1_p1_p4_p6_log": "a517f824fc82060625fb75a77411506f76c263f6280d7ac8e01da0882d58a913",
+    "l1_p5_log": "c84db321d4e125b9007726c38d20b1606c8907cfcaceeecac5b24b65fdfa6e03",
+    "journey_log": "c522de25794383bfdcf52f213193decf353e69138407bbb6799c6402e41a832d",
+    "negative_controls_log": "c86c9218b6df0172bde602f9f71c78c142c102a7c5041586e8f660b68533825a",
+    "strict_methods_log": "dca83e9de72b001067ceb0e0fb834819ed85ee10867279b2a5909e3ca66203d2",
+    "manifest_verify_log": "dd50572f441644befb3da28b645d1b9350615ea1742a9de5a08f5af55de2002e",
+    "secret_scan_log": "44fde7d4aaa58ef8376db787dc177369117be6136cc0c4f95695475951e89eb3",
+    "l1_p1_p4_p6_raw": "67fd9ca48621bb79d4e949f98cbab732a013c6e6e85893606b3258028d50a2f6",
+    "l1_p5_raw": "df880b83d4852f77cc587f4ef3b45e3b0fefb89b60621d48c09a42d5f5757709",
+    "journey_report": "b737408c8d8e120f6d418d9ef06022f8775916689629e20cd4952f7a51325105",
+    "journey_raw": "1371e44d36ee1b41fbb7ce52e4800fb7a62455041bdbbc207b5812f7b58d3f05",
+    "harness_archive": "16b7c6c8850b1d8e2dac12ca7e54cf3b0866592ca31bd6dbdae859f484a2ee2b",
+    "evidence_manifest": "MANIFEST.sha256 (all evidence files except itself)"
+  }
+}

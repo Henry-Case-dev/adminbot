@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "/tmp/vsem-exec-2.58.345/run_with_env.py", line 15, in <module>
+    runpy.run_path(script, run_name="__main__")
+  File "<frozen runpy>", line 286, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/tmp/vsem-exec-2.58.345/run_l1_recorder.py", line 23, in <module>
+    from scripts import run_virtual_semantic as driver
+  File "/tmp/vsem-exec-2.58.345/harness/scripts/run_virtual_semantic.py", line 46, in <module>
+    from tests.support.virtual_semantic import (
+  File "/tmp/vsem-exec-2.58.345/harness/tests/support/virtual_semantic.py", line 39, in <module>
+    from services.direct_chat_service import DirectChatService, DirectChatThrottle
+  File "/var/www/admin_bot/services/direct_chat_service.py", line 256, in <module>
+    from services.tool_router import (
+  File "/var/www/admin_bot/services/tool_router.py", line 104, in <module>
+    from services.tool_schemas import _memory_lookup_enabled
+  File "/var/www/admin_bot/services/tool_schemas.py", line 87, in <module>
+    from tools.video_downloader import QUALITY_ENUM
+ModuleNotFoundError: No module named 'tools.video_downloader'

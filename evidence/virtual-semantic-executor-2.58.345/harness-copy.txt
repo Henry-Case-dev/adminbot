@@ -1,0 +1,18 @@
+# Harness copy for deployed product 2.58.345
+candidate_commit: 030696fc8eab0a359cfa241ba7996f1ef2b79648
+candidate_worktree_head: 65eb4982a025ccb50d9a4ee2a30b68a3c75c1515
+candidate_worktree_branch: integration-semantic-stand
+harness_dir: /tmp/vsem-exec-2.58.345/harness
+overlay_components: scripts/ tests/ conftest.py (NO product services/handlers/config/web/bot.py; NO tools/ to avoid shadowing product tools)
+pythonpath: /tmp/vsem-exec-2.58.345/harness:/var/www/admin_bot
+python: Python 3.12.3
+source_sha256:
+66901666a05153a4065faf2b05b5921957cd662f6519037aa2206cec4e633af8  harness/scripts/run_virtual_semantic.py
+fe8dee2a7909614beb0ace7fa2b14ce955cffa44e68c98982c8f7322e6881742  harness/tests/support/virtual_semantic.py
+6621c1d94d0f6da6f7af7d9d8ba56ac0cbcbb8b5d1988c567b44444cd0a88ac6  harness/tests/support/virtual_semantic_scenario.py
+bb3b1e09114cba1d0d0b20188b899d69534f3decc31f26c2f60939d3120b114a  harness/tests/support/virtual_telegram_sim.py
+ba5368dc96776f197222ffea70edb01d337125ce35968ea357d60e9f2b63a047  harness/tests/support/virtual_telegram_log.py
+product_binding:
+services /var/www/admin_bot/services/__init__.py
+intent /var/www/admin_bot/services/shop_moderation_intent.py
+app_version 2.58.345

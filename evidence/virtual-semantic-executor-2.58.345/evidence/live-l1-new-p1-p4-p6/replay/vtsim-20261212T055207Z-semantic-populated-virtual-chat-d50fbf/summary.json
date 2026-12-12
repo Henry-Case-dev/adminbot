@@ -1,0 +1,10 @@
+{
+  "checks": 17,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-12T05:52:23.203+00:00",
+  "notes": "semantic mode; real product L1/intake",
+  "run_id": "vtsim-20261212T055207Z-semantic-populated-virtual-chat-d50fbf",
+  "scenario": "semantic-populated-virtual-chat",
+  "verdict": "PASS"
+}

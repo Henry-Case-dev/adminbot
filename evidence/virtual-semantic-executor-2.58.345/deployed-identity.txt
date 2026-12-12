@@ -1,0 +1,15 @@
+# Deployed product identity — VPS 192.255.209.205:/var/www/admin_bot
+hostname: vps159032-gqg
+head: d9cb8afbd428fc7118957be5d1515d32230c1bcb
+tree: a1193eb28290ae7597562d2572fb0d90699128d3
+branch: release/2.58.345-combined
+subject: release(2.58.345): media-condition fix; version bump
+tracked_status:
+app_version: APP_VERSION = "2.58.345"   # (12.12.2026): 2.58.345 - combined release: real mer
+shop_schema_version_code: SHOP_SCHEMA_VERSION = 54
+db_user_version: 63
+healthz: {"status":"ok","version":"2.58.345"}
+sha256_shop_moderation_intent: 648fc7a2d82879126c16667e6ea274ed148c8abfbb5496597edc65397f3eed9d
+sha256_shop_moderation_intake: ea73841dcbc2d5b7df5180344d46fb0a62f4d322205070f4b2da3af2e87e9606
+sha256_shop_panel_handler: cd8332722d710d7d120beac50bc7dd5c2e12748512cc1701fb65fbb742b5b625
+fix_commit_object: fatal: Not a valid object name 42cdb6dec

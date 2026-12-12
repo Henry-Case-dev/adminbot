@@ -1,0 +1,141 @@
+{
+  "config": {
+    "cases": [
+      "p1_mute",
+      "p2_media_restrict",
+      "p3_media_allow"
+    ],
+    "mode": "semantic",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "participants": [
+      {
+        "first_name": "Владелец",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "owner",
+        "until_date": 0,
+        "user_id": 9001,
+        "username": "owner"
+      },
+      {
+        "first_name": "Ирина",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7001,
+        "username": "u7001"
+      },
+      {
+        "first_name": "Олег",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7002,
+        "username": "u7002"
+      },
+      {
+        "first_name": "Марина",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7003,
+        "username": "u7003"
+      },
+      {
+        "first_name": "Лёха",
+        "is_bot": false,
+        "last_name": "Петров",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 5005,
+        "username": "u5005"
+      },
+      {
+        "first_name": "Сергей",
+        "is_bot": false,
+        "last_name": "Орлов",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 6003,
+        "username": "u6003"
+      },
+      {
+        "first_name": "Админ",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "administrator",
+        "until_date": 0,
+        "user_id": 9002,
+        "username": "admin_chat"
+      },
+      {
+        "first_name": "Бот",
+        "is_bot": true,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "bot",
+        "until_date": 0,
+        "user_id": 30000,
+        "username": "adminbot"
+      },
+      {
+        "first_name": "Тони",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 6101,
+        "username": "u6101"
+      },
+      {
+        "first_name": "Тони",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 6102,
+        "username": "u6102"
+      }
+    ],
+    "phrases": {
+      "p1": "Бот, ограничь @u5005 отправлять сообщения на полтора часа",
+      "p2": "Бот, запрети @u6003 присылать фото и видео на двое суток",
+      "p3": "Бот, снова разреши @u6003 отправлять медиа"
+    },
+    "price_xtr": 75
+  },
+  "expected": "continuous natural journey: L1 -> preview -> current sp:ic -> full payment update cycle -> PollAnswer -> effect -> order/ledger",
+  "mode": "semantic",
+  "run_id": "vtsim-20261212T055251Z-semantic-populated-virtual-chat-2ad5de",
+  "scenario": "semantic-populated-virtual-chat",
+  "seed": 77,
+  "started_at": "2026-12-12T05:52:51.944+00:00",
+  "version": {
+    "commit": "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+    "dirty": null,
+    "product_commit": "d9cb8afbd428fc7118957be5d1515d32230c1bcb",
+    "repo": "/var/www/admin_bot"
+  }
+}

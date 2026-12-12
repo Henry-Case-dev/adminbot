@@ -1,0 +1,19 @@
+{
+  "checks": 46,
+  "errors": [],
+  "failed_checks": [
+    "p2_media_restrict:preview",
+    "p2_media_restrict:price",
+    "p2_media_restrict:confirm_current_token",
+    "p3_media_allow:preview",
+    "p3_media_allow:capability",
+    "p3_media_allow:target",
+    "p3_media_allow:price",
+    "p3_media_allow:confirm_current_token"
+  ],
+  "finished_at": "2026-12-12T05:53:12.421+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261212T055251Z-semantic-populated-virtual-chat-2ad5de",
+  "scenario": "semantic-populated-virtual-chat",
+  "verdict": "FAIL"
+}

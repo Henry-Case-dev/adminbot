@@ -1,0 +1,32 @@
+{
+  "algorithm": "sha256",
+  "created_at": "2026-12-12T05:50:03.890+00:00",
+  "files": [
+    {
+      "path": "events.jsonl",
+      "sha256": "c0bfcc4ca1459d0fa644950f275a4cd64704b6f8e53094ee6b1d7083d9ab4bd3",
+      "size": 21729
+    },
+    {
+      "path": "final_state.json",
+      "sha256": "bbcc041b5576f0ac293c574096032800f0c433029f0fcb581836ed58e91cb925",
+      "size": 11268
+    },
+    {
+      "path": "run.json",
+      "sha256": "33251065be7b7b455876ebe271c956057be9e56795d1cc11066abc214189da1c",
+      "size": 3746
+    },
+    {
+      "path": "summary.json",
+      "sha256": "8ccbf50910c5824d2d1bf61318f13ce853c173fce10b1683118727a5bd272526",
+      "size": 547
+    },
+    {
+      "path": "timeline.md",
+      "sha256": "55a22aa3a5909ff2724f5771916bee40fda1adecc02a1c76495bf27c8735384a",
+      "size": 10974
+    }
+  ],
+  "run_id": "vtsim-20261212T054930Z-semantic-populated-virtual-chat-4066b7"
+}
