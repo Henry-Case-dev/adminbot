@@ -1,0 +1,1 @@
+{"delayed": {"directive_state": "completed", "expires_at": 1797087962, "order_status": "delivered", "runs": 3, "starts_at": 1797087842}, "event_preview": {"end_condition": "через 10 минут", "estimate": "ожидаемо 3 запусков", "has_zero": false}, "long_grid": {"calls": 3, "capped": false, "elapsed_s": 0.0, "problem": ""}}

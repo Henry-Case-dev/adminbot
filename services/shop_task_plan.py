@@ -655,6 +655,15 @@ def count_scheduled_runs(trigger: Mapping, *, starts_at: int | None,
     is the single formal count shared by the plan consistency check and the
     human preview, so "promised N" and "delivers N" cannot drift apart. It is
     presentation/validation only: it never caps a purchase or a run.
+
+    ``max_runs`` also bounds the *work*: reachability is proven in at most
+    ``max_runs`` grid steps, never by walking a potentially huge
+    one-second-for-a-year grid (R5-F2).
+
+    An ``event`` trigger has no wall-clock grid: each matching event is one
+    run, so its volume is exactly the requested ``max_runs`` (0 when none was
+    requested). Applying the calendar counter here returned 0 and produced a
+    false "Не более 0 запусков" preview (R5-F1).
     """
     kind = str(trigger.get("kind") or "")
     cap = _positive_int(max_runs)
@@ -664,6 +673,10 @@ def count_scheduled_runs(trigger: Mapping, *, starts_at: int | None,
         if at is None:
             return 0
         return 1 if (limit is None or at <= int(limit)) else 0
+    if kind == managed_directives.TRIGGER_EVENT:
+        # No calendar grid: the event contract is "up to max_runs matching
+        # events" (or unbounded until the expiry when no count is requested).
+        return int(cap) if cap is not None else 0
     if kind == managed_directives.TRIGGER_INTERVAL:
         anchor = int(starts_at) if starts_at is not None else int(now)
         not_before = (int(starts_at)
@@ -719,7 +732,7 @@ def _schedule_volume_problem(trigger: Mapping, limits: Mapping, *,
     if max_runs is None or until is None:
         return ""
     slots = count_scheduled_runs(trigger, starts_at=starts_at, now=int(now),
-                                 until=until)
+                                 until=until, max_runs=max_runs)
     if slots < int(max_runs):
         return (f"limits.max_runs={max_runs}, но trigger.until допускает "
                 f"только {slots} запуск(ов). Для {max_runs} запусков убери "

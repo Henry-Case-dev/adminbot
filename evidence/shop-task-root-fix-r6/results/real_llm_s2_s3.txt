@@ -1,0 +1,8 @@
+===== S2 natural interval | reason= OK | attempts= 1 | repaired= False
+trigger: {"kind": "interval", "every": 120, "misfire": "skip"}
+limits: {"max_runs": 3} | expires: None | starts: 1797087627
+targets: {"addressed_user_id": 7001}
+===== S3 event author | reason= OK | attempts= 2 | repaired= True
+trigger: {"kind": "event", "event": "message", "user_id": 7001}
+limits: {} | expires: 1797088107 | starts: None
+targets: {"addressed_user_id": 7001}
