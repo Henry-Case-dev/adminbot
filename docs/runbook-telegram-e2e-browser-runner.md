@@ -134,9 +134,11 @@ A malformed, partial, unreadable, unknown-schema or invalid-record ledger
 fails closed before any effect and is never treated as empty or overwritten.
 Every v2 record is validated at load (state, signature, fingerprint, op,
 parts/response/reservation). Reservations are checked against the actual
-producer contract for their op: a text reservation must carry text, reply,
-target and a non-negative baseline; a missing baseline is corruption, never
-defaulted to 0. One invalid used id blocks the whole ledger.
+producer contract for their op: a text reservation must carry text, reply
+flag, target and a non-negative baseline; a reply reservation must carry its
+exact target, and the stored signature must agree with the reservation fields.
+A missing baseline or missing/changed reply target is corruption, never
+defaulted to 0 or a guessed ordinary text. One invalid used id blocks the whole ledger.
 The 31df v2 text/reply shape without a `parts` field is accepted as a
 no-attachment binding only when it has no attachment-like `path`/`paths`
 fields; an attachment-shaped text record stays unbound. Old media without
@@ -160,7 +162,10 @@ verify the chat before using a new request id. Two independent requests with
 identical text have different ids and both send. `click`, `vote`, `retract`,
 `cleanup` and `scenario` are reserved as non-resumable effects: a retry after
 an unobserved outcome reports uncertainty and never reruns the prior effect
-(including nested scenario sends/clicks/votes). Completed responses and
+(including nested scenario sends/clicks/votes). Staged photo/album inputs stay
+owned by the request until a durable completion is recorded; a pre-effect
+reservation failure preserves them for the same-id retry, while completed or
+terminal requests release them to the managed artifact cleanup. Completed responses and
 reservations are retained for the life of the ledger; no count/time limit may
 forget an id that can still be retried.
 

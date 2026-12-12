@@ -168,7 +168,11 @@ from tools.telegram_e2e.browser_gateway import (
     request_fingerprint,
     request_signature,
 )
-from tools.telegram_e2e.errors import BrowserUiError, BrowserUnknownEffect
+from tools.telegram_e2e.errors import (
+    BrowserUiError,
+    BrowserUnknownEffect,
+    ProtocolError,
+)
 from tools.telegram_e2e.gateway_client import GatewayClient
 from tools.telegram_e2e.protocol import (
     CLICK,
@@ -246,6 +250,14 @@ class _FakeSendRunner:
         self.sent.append(("reply", message_id, text))
         return self._next_record(text or "", message_id)
 
+    async def send_photo(self, path, caption=None, reply_to=None):
+        self.sent.append(("photo", str(path), caption, reply_to))
+        return self._next_record(caption or "[photo]", reply_to)
+
+    async def send_album(self, paths, caption=None, reply_to=None):
+        self.sent.append(("album", tuple(str(p) for p in paths), caption))
+        return [self._next_record(caption or "[album]", reply_to)]
+
     async def click_inline_button(self, message_id, index, button_text=None):
         self.actions.append(("click", message_id, index, button_text))
         raise BrowserUiError("post-click read failed")
@@ -268,6 +280,7 @@ def _runtime_stub(tmp_path, runner, replay=None) -> BrowserRuntime:
     runtime.config = SimpleNamespace(uploads_dir=tmp_path / "uploads")
     runtime.replay = replay or BrowserReplayStore(tmp_path / "replay.json")
     runtime._runner = runner
+    runtime._uploads_by_request = {}
 
     async def ensure_ready(*, require_identity):
         return runner, None
@@ -1537,11 +1550,13 @@ def test_transient_save_failure_does_not_block_a_later_reservation(tmp_path):
     store._save = lambda: False
     meta = {"kind": "text", "text": "x", "message_id": None,
             "reply": False, "baseline": 0}
+    sig = _sig(SEND, {"kind": "text", "text": "x"})
+    fp = _fp(tmp_path, SEND, {"kind": "text", "text": "x"})
     with pytest.raises(BrowserReservationError):
-        store.reserve("first", "sig", "fp", "send", meta, [])
+        store.reserve("first", sig, fp, "send", meta, [])
     assert store.available is True
     store._save = original.__get__(store, BrowserReplayStore)
-    store.reserve("second", "sig2", "fp2", "send", meta, [])
+    store.reserve("second", sig, fp, "send", meta, [])
     assert store.reservation("second") is not None
     reloaded = BrowserReplayStore(path)
     assert reloaded.available is True
@@ -2143,7 +2158,7 @@ def test_v2_text_missing_parts_is_compatible_but_parts_null_is_not(
 ):
     text_record = {
         "state": "completed",
-        "signature": "sig",
+        "signature": _sig(SEND, {"kind": "text", "text": "old"}),
         "fingerprint": "fp",
         "op": "send",
         "reservation": {"kind": "text", "text": "old", "baseline": 0,
@@ -2189,7 +2204,10 @@ def test_legacy_media_without_parts_survives_a_ledger_round_trip(tmp_path):
     assert store.available is True
     assert "parts" not in store.completed("old-photo")
     store.reserve(
-        "new-text", "sig", "fp", "send",
+        "new-text",
+        _sig(SEND, {"kind": "text", "text": "new"}),
+        _fp(tmp_path, SEND, {"kind": "text", "text": "new"}),
+        "send",
         {"kind": "text", "text": "new", "baseline": 0,
          "message_id": None, "reply": False},
         [],
@@ -2484,3 +2502,160 @@ def test_actual_31df_reserved_missing_baseline_fails_closed(tmp_path):
     assert response.error["details"]["reason"] == "ledger_unavailable"
     assert runtime.calls == 0
     assert path.read_bytes() == original
+
+
+class _UnknownReplyRunner(_FakeSendRunner):
+    async def reply_to(self, message_id, text=None, photo=None, caption=None):
+        self.sent.append(("reply", message_id, text))
+        raise BrowserUiError("post-reply read failed")
+
+
+def test_reserved_reply_binds_target_and_rejects_ordinary_same_text(tmp_path):
+    runner = _UnknownReplyRunner()
+    runtime = _runtime_stub(tmp_path, runner)
+    args = {"kind": "text", "text": "ok", "message_id": 42}
+    with pytest.raises(BrowserUiError):
+        asyncio.run(
+            runtime._send(args, reply=True, request_id="reply-bind")
+        )
+    record = runtime.replay.reservation("reply-bind")
+    assert record["op"] == "send"
+    assert record["reservation"]["reply"] is True
+    assert record["reservation"]["message_id"] == 42
+    assert isinstance(record["reservation"]["baseline"], int)
+
+    reloaded = BrowserReplayStore(tmp_path / "replay.json")
+    assert reloaded.available is True
+    ordinary = _FakeSendRunner([_record(1, "ok", reply_to=None)])
+    runtime2 = _runtime_stub(tmp_path, ordinary, replay=reloaded)
+    with pytest.raises(BrowserUnknownEffect):
+        asyncio.run(runtime2._send(args, reply=True, request_id="reply-bind"))
+    assert ordinary.sent == []
+
+    correct = _FakeSendRunner([_record(7, "ok", reply_to=42)])
+    runtime3 = _runtime_stub(tmp_path, correct, replay=reloaded)
+    result = asyncio.run(
+        runtime3._send(args, reply=True, request_id="reply-bind")
+    )
+    assert result["message_id"] == 7
+    assert correct.sent == []
+
+    wrong = _runtime_stub(tmp_path, _FakeSendRunner(), replay=reloaded)
+    with pytest.raises(ProtocolError):
+        asyncio.run(
+            wrong._send(
+                {"kind": "text", "text": "ok", "message_id": 43},
+                reply=True,
+                request_id="reply-bind",
+            )
+        )
+
+
+def test_reserved_reply_missing_target_is_corrupt(tmp_path):
+    runner = _UnknownReplyRunner()
+    runtime = _runtime_stub(tmp_path, runner)
+    with pytest.raises(BrowserUiError):
+        asyncio.run(
+            runtime._send(
+                {"kind": "text", "text": "ok", "message_id": 42},
+                reply=True,
+                request_id="reply-missing",
+            )
+        )
+    path = tmp_path / "replay.json"
+    data = __import__("json").loads(path.read_text(encoding="utf-8"))
+    data["requests"]["reply-missing"]["reservation"].pop("message_id", None)
+    body = __import__("json").dumps(data)
+    path.write_text(body, encoding="utf-8")
+    store = BrowserReplayStore(path)
+    assert store.available is False
+    assert store.load_error == "invalid_reservation"
+    assert path.read_text(encoding="utf-8") == body
+
+
+@pytest.mark.parametrize("kind", ["photo", "album"])
+def test_media_reservation_save_failure_preserves_inputs_then_retries(
+    tmp_path, kind
+):
+    uploads = tmp_path / "uploads"
+    uploads.mkdir()
+    if kind == "photo":
+        media = uploads / "photo.jpg"
+        media.write_bytes(b"photo-bytes")
+        args = {"kind": "photo", "path": str(media)}
+    else:
+        first = uploads / "a.bin"
+        second = uploads / "b.bin"
+        first.write_bytes(b"a")
+        second.write_bytes(b"b")
+        media = [first, second]
+        args = {"kind": "album", "paths": [str(first), str(second)]}
+    path = tmp_path / "replay.json"
+    store = BrowserReplayStore(path)
+    runner = _FakeSendRunner()
+    runtime = _runtime_stub(tmp_path, runner, replay=store)
+    service = BrowserGatewayService(_config(tmp_path, path), runtime)
+    original_save = store._save
+    calls = {"n": 0}
+
+    def flaky_save():
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return False
+        return original_save()
+
+    store._save = flaky_save
+    request = Request(op=SEND, args=args, request_id=f"media-{kind}")
+    first = asyncio.run(service.dispatch_async(request))
+    assert first.ok is False
+    assert first.error["details"]["reason"] == "reservation_failed"
+    assert runner.sent == []
+    if kind == "photo":
+        assert media.exists()
+    else:
+        assert all(item.exists() for item in media)
+
+    store._save = original_save
+    runtime2 = _runtime_stub(tmp_path, runner, replay=store)
+    service2 = BrowserGatewayService(_config(tmp_path, path), runtime2)
+    second = asyncio.run(service2.dispatch_async(request))
+    assert second.ok is True
+    assert len(runner.sent) == 1
+    if kind == "photo":
+        assert not media.exists()
+    else:
+        assert all(not item.exists() for item in media)
+
+    reloaded = BrowserReplayStore(path)
+    assert reloaded.available is True
+    assert reloaded.completed(f"media-{kind}") is not None
+    replay_runner = _FakeSendRunner()
+    replay_runtime = _runtime_stub(tmp_path, replay_runner, replay=reloaded)
+    replay = asyncio.run(
+        BrowserGatewayService(_config(tmp_path, path), replay_runtime)
+        .dispatch_async(request)
+    )
+    assert replay.ok is True
+    assert replay_runner.sent == []
+
+
+def test_reserved_reply_changed_well_typed_target_is_corrupt(tmp_path):
+    runner = _UnknownReplyRunner()
+    runtime = _runtime_stub(tmp_path, runner)
+    with pytest.raises(BrowserUiError):
+        asyncio.run(
+            runtime._send(
+                {"kind": "text", "text": "ok", "message_id": 42},
+                reply=True,
+                request_id="reply-target",
+            )
+        )
+    path = tmp_path / "replay.json"
+    data = __import__("json").loads(path.read_text(encoding="utf-8"))
+    data["requests"]["reply-target"]["reservation"]["message_id"] = 43
+    body = __import__("json").dumps(data)
+    path.write_text(body, encoding="utf-8")
+    store = BrowserReplayStore(path)
+    assert store.available is False
+    assert store.load_error == "invalid_binding"
+    assert path.read_text(encoding="utf-8") == body

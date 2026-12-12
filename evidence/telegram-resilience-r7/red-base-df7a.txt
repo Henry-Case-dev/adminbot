@@ -1,0 +1,9 @@
+# RED on base df7a2d5f (pre-r7)
+## probe_r7_reply.py
+RED missing_target FALSE COMPLETE {'message_id': 1, 'date': None, 'media_kind': 'text', 'text': 'ok', 'sender_id': None, 'chat_id': -1005778012842} sent []
+RED changed_target CROSS-BOUND {'message_id': 2, 'date': None, 'media_kind': 'text', 'text': 'ok', 'sender_id': None, 'chat_id': -1005778012842} sent []
+## probe_r7_media.py
+RED save_fail_raised BrowserReservationError
+RED input_exists_after_save_fail False effects []
+RED healthy_retry_raised ProtocolError staged upload does not exist
+RED effects_total []

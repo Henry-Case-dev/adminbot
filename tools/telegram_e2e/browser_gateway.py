@@ -539,9 +539,12 @@ def _valid_reservation(op: str, reservation: Any) -> bool:
         if kind == "text":
             if not isinstance(reservation.get("text"), str) or not reservation["text"]:
                 return False
-            if not isinstance(reservation.get("reply"), bool):
+            reply_flag = reservation.get("reply")
+            if not isinstance(reply_flag, bool):
                 return False
-            if op == REPLY and target is None:
+            if reply_flag and target is None:
+                return False
+            if op == REPLY and (not reply_flag or target is None):
                 return False
             return _valid_int(reservation.get("baseline"), minimum=0)
         if kind == "photo":
@@ -587,6 +590,85 @@ def _valid_reservation(op: str, reservation: Any) -> bool:
     if op == "scenario":
         return reservation.get("kind") == "scenario"
     return False
+
+
+def _reservation_signature_matches(
+    op: str, signature: str, reservation: dict[str, Any]
+) -> bool:
+    """Bind the stored reservation fields to the stored request signature."""
+    candidates: list[tuple[str, dict[str, Any]]] = []
+    if op in {SEND, REPLY}:
+        kind = reservation.get("kind")
+        target = reservation.get("message_id")
+        reply_flag = reservation.get("reply")
+        if kind == "text":
+            if reply_flag is True:
+                if target is None:
+                    return False
+                candidates.append((REPLY, {
+                    "kind": "text", "text": reservation.get("text"),
+                    "message_id": target,
+                }))
+            else:
+                args = {"kind": "text", "text": reservation.get("text")}
+                if target is not None:
+                    args["reply_to"] = target
+                candidates.append((SEND, args))
+        elif kind == "photo":
+            args = {"kind": "photo", "path": reservation.get("path")}
+            caption = reservation.get("caption")
+            if caption is not None:
+                args["caption"] = caption
+            if target is None:
+                candidates.append((SEND, args))
+            else:
+                candidates.append((SEND, {**args, "reply_to": target}))
+                candidates.append((REPLY, {**args, "message_id": target}))
+        elif kind == "album":
+            args = {"kind": "album", "paths": list(reservation.get("paths") or [])}
+            caption = reservation.get("caption")
+            if caption is not None:
+                args["caption"] = caption
+            if target is not None:
+                args["reply_to"] = target
+            candidates.append((SEND, args))
+        else:
+            return False
+    elif op == "click":
+        args = {
+            "message_id": reservation.get("message_id"),
+            "button_index": reservation.get("button_index"),
+        }
+        if reservation.get("button_text") is not None:
+            args["button_text"] = reservation.get("button_text")
+        candidates.append((op, args))
+    elif op == "vote":
+        candidates.append((op, {
+            "message_id": reservation.get("message_id"),
+            "options": list(reservation.get("options") or []),
+        }))
+    elif op == "retract":
+        candidates.append((op, {"message_id": reservation.get("message_id")}))
+    elif op == "cleanup":
+        full_wipe = reservation.get("full_wipe")
+        ids = list(reservation.get("ids") or [])
+        last = reservation.get("last")
+        base_variants = [
+            ({"ids": ids} if ids else {"last": last}),
+        ]
+        candidates.extend((op, dict(args)) for args in base_variants)
+        for args in base_variants:
+            candidates.append((op, {**args, "full_wipe": full_wipe}))
+    elif op == "scenario":
+        # A scenario reservation does not retain the spec; its completed
+        # response is still bound by the stored request signature.
+        return True
+    else:
+        return False
+    return any(
+        request_signature(candidate_op, candidate_args) == signature
+        for candidate_op, candidate_args in candidates
+    )
 
 
 def _normalize_v2_record(
@@ -673,14 +755,19 @@ def _normalize_v2_record(
         if response_op is not None and response_op != op:
             return None, "invalid_record"
         reservation = record.get("reservation")
-        if reservation is not None and not _valid_reservation(op, reservation):
-            return None, "invalid_reservation"
+        if reservation is not None:
+            if not _valid_reservation(op, reservation):
+                return None, "invalid_reservation"
+            if not _reservation_signature_matches(op, signature, reservation):
+                return None, "invalid_binding"
     else:
         reservation = record.get("reservation")
         if not isinstance(reservation, dict) or not _valid_reservation(
             op, reservation
         ):
             return None, "invalid_reservation"
+        if not _reservation_signature_matches(op, signature, reservation):
+            return None, "invalid_binding"
     normalized = dict(record)
     if normalized_parts is not None:
         normalized["parts"] = normalized_parts
@@ -1229,6 +1316,7 @@ class BrowserRuntime:
         self.replay = replay_store_for(
             getattr(config, "replay_path", DEFAULT_REPLAY_PATH)
         )
+        self._uploads_by_request: dict[str, list[str]] = {}
 
     # -- lifecycle ---------------------------------------------------------
 
@@ -2140,69 +2228,69 @@ class BrowserRuntime:
             if fingerprint is None:
                 fingerprint = bound_fingerprint
 
-        uploads: list[str] = []
         if kind == "album":
+            paths = [
+                self._resolve_upload(path) for path in args["paths"]
+            ]
+            self._reserve_effect(
+                request_id,
+                signature,
+                fingerprint,
+                parts,
+                "send",
+                {
+                    "kind": "album",
+                    "paths": list(paths),
+                    "caption": caption,
+                    "message_id": message_id,
+                },
+            )
+            if request_id:
+                self._uploads_by_request[request_id] = list(paths)
             try:
-                paths = [
-                    self._resolve_upload(path) for path in args["paths"]
-                ]
-                uploads.extend(paths)
-                self._reserve_effect(
-                    request_id,
-                    signature,
-                    fingerprint,
-                    parts,
-                    "send",
-                    {
-                        "kind": "album",
-                        "paths": list(paths),
-                        "caption": caption,
-                        "message_id": message_id,
-                    },
+                result = await runner.send_album(
+                    paths, caption=caption, reply_to=message_id
                 )
-                try:
-                    result = await runner.send_album(
-                        paths, caption=caption, reply_to=message_id
-                    )
-                except Exception as exc:  # noqa: BLE001 - mark unknown, re-raise
-                    self._mark_unknown_effect(exc)
-                    raise
+            except Exception as exc:  # noqa: BLE001 - mark unknown, re-raise
+                self._mark_unknown_effect(exc)
+                raise
             finally:
-                for path in uploads:
-                    self._drop_upload(path)
+                if not request_id:
+                    for path in paths:
+                        self._drop_upload(path)
             return self._records(result)
         if kind == "photo":
             path = self._resolve_upload(args["path"])
-            uploads.append(path)
+            self._reserve_effect(
+                request_id,
+                signature,
+                fingerprint,
+                parts,
+                "send",
+                {
+                    "kind": "photo",
+                    "path": path,
+                    "caption": caption,
+                    "message_id": message_id,
+                },
+            )
+            if request_id:
+                self._uploads_by_request[request_id] = [path]
             try:
-                self._reserve_effect(
-                    request_id,
-                    signature,
-                    fingerprint,
-                    parts,
-                    "send",
-                    {
-                        "kind": "photo",
-                        "path": path,
-                        "caption": caption,
-                        "message_id": message_id,
-                    },
-                )
-                try:
-                    if reply:
-                        result = await runner.reply_to(
-                            message_id, photo=path, caption=caption
-                        )
-                    else:
-                        result = await runner.send_photo(
-                            path, caption=caption, reply_to=message_id
-                        )
-                except Exception as exc:  # noqa: BLE001 - mark unknown, re-raise
-                    self._mark_unknown_effect(exc)
-                    raise
+                if reply:
+                    result = await runner.reply_to(
+                        message_id, photo=path, caption=caption
+                    )
+                else:
+                    result = await runner.send_photo(
+                        path, caption=caption, reply_to=message_id
+                    )
+            except Exception as exc:  # noqa: BLE001 - mark unknown, re-raise
+                self._mark_unknown_effect(exc)
+                raise
             finally:
-                for upload in uploads:
-                    self._drop_upload(upload)
+                if not request_id:
+                    self._drop_upload(path)
             return self._record(result)
 
         text = args["text"]
@@ -2259,6 +2347,12 @@ class BrowserRuntime:
             request_id, signature, fingerprint, op, meta, parts
         )
 
+    def settle_request(self, request_id: str) -> None:
+        """Release staged inputs only after a durably recorded completion."""
+        uploads = self._uploads_by_request.pop(request_id, [])
+        for path in uploads:
+            self._drop_upload(path)
+
     @staticmethod
     def _mark_unknown_effect(exc: BaseException) -> None:
         # The Enter/click may have reached Telegram even though the DOM read
@@ -2278,15 +2372,18 @@ class BrowserRuntime:
         text = reservation.get("text")
         baseline = reservation.get("baseline")
         reply_to = reservation.get("message_id")
+        reply_flag = reservation.get("reply")
         if (
             not isinstance(text, str)
             or not text
+            or not isinstance(reply_flag, bool)
             or not _valid_int(baseline, minimum=0)
             or (reply_to is not None and not _valid_int(reply_to, minimum=1))
+            or (reply_flag and reply_to is None)
         ):
             raise BrowserUnknownEffect(
-                "the previous send reservation is incomplete; the message was "
-                "not resent"
+                "the previous send reservation is incomplete or not bound to "
+                "the requested reply target; the message was not resent"
             )
         found = await self.reconcile_text_send(
             str(text),
@@ -3249,12 +3346,17 @@ class BrowserGatewayService:
         if signature is None or fingerprint is None:
             return
         try:
-            self._replay.complete(
+            saved = self._replay.complete(
                 request_id, signature, fingerprint, response.as_dict(),
                 parts,
             )
         except Exception:  # noqa: BLE001 - completion must not break delivery
             logger.exception("could not record the completed request")
+            return
+        if saved:
+            settle = getattr(self.runtime, "settle_request", None)
+            if callable(settle):
+                settle(request_id)
 
     async def _dispatch_op(
         self,
