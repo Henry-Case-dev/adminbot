@@ -1,0 +1,33 @@
+{
+  "revision": 61,
+  "token": "08aa69f8-766f-4eb9-827f-6d387fcc1c90",
+  "base_commit": "a68a9ff537e21d1b6f849aa12ad17acdf57aad24",
+  "base_tree": "c0f592c8560d67275210a4109d84b22440753d19",
+  "base_app_js_sha256": "c3a7433efd2b8a6fd8f3ac14cbff4aba7d96b6110f09528d4bf67912028559cd",
+  "product_commit": "cf304683aca6e4599c0d3749425c005ec82d15cd",
+  "product_tree": "0c3aaaf2ff723149be49e9b8e20bd0fa40e40fcf",
+  "product_app_js_sha256": "51db35794acb6350bdb82da174191c462ff10a0cab322ef9b65ebfea0c51f011",
+  "product_index_html_sha256": "039cf6ea4b749c4eca4be8ed455d9106e3584d8fcd337a9c020c01b94dcfc9ac",
+  "product_shop_votes_sha256": "d00bff7eb98017c55c79eb3d95bee1bd101334686ea5580cf105b3f9cfa3e93c",
+  "product_intake_sha256": "be59e7a9716eb7075980f4dbfc5e8e958b4157a33563234e934945bd91da2dcc",
+  "acceptance_sha256": "34815bb50660634ad30b947cd25313110618a9d9950b5662187bd80a16c65c1b",
+  "ui_summary_sha256": "7ea4b9b5f9e1747d61f1551fc601ddaad41b6849004cad378ba9e562c3823cff",
+  "changed_scope": [
+    "web/app.js",
+    "services/shop_moderation_intake.py",
+    "tests/js/shop_duration_selection_test.js",
+    "tests/test_shop_duration_selection_01.py",
+    "evidence/moderation-price-summary-fix-r4/**"
+  ],
+  "red_a68": {
+    "f3_params": "86400 != 259200",
+    "own_bot_edit": "clarification instead of target_own_bot",
+    "f5_second_await": "new card reset by old confirm completion"
+  },
+  "green_r4": {
+    "pytest_affected": 408,
+    "probe": {"total": 134, "passed": 134, "failed": 0},
+    "js": ["SHOP-DURATION-SELECTION-OK", "SHOP-CHECKOUT-OFFER-SUMMARY-OK", "SHOP-UI-OK", "SHOP-CHAT-CONFIG-WEB-OK", "METHODS-DUP-KEYS-OK"]
+  },
+  "next": "independent Reviewer and separate UI executor rerun the frozen r4 candidate"
+}
