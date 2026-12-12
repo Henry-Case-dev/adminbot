@@ -9041,6 +9041,9 @@
         shopTimersRestoreArmed: false,
         shopTimersPreview: null,
         shopTimersPreviewBusy: false,
+        // ID монотонного запроса preview: поздний ответ применяется только
+        // к тому же действию/черновику/чату, иначе отбрасывается.
+        shopTimersPreviewSeq: 0,
         shopTimersPreviewAction: 'mute',
         shopTimersPreviewEffectValue: '1',
         shopTimersPreviewEffectUnit: 3600,
@@ -15685,13 +15688,35 @@
       logLevel: function () {
         this.loadLogs();
       },
-      // The effective-timer preview must not outlive a draft edit: it would
-      // claim a timer for values that are no longer on screen.
+      // The effective-timer preview must not outlive a draft/action/scope
+      // change: a late answer would claim a timer for values that are no
+      // longer on screen. Invalidation also releases the loading state so a
+      // stale request cannot block the next preview forever.
       shopTimersDraft: {
         deep: true,
         handler: function () {
-          if (this.shopTimersPreview) this.shopTimersPreview = null;
+          this.shopTimersPreviewInvalidate();
         },
+      },
+      shopTimersPreviewAction: function () {
+        this.shopTimersPreviewInvalidate();
+      },
+      shopTimersPreviewIndefinite: function () {
+        this.shopTimersPreviewInvalidate();
+      },
+      shopTimersPreviewEffectValue: function () {
+        this.shopTimersPreviewInvalidate();
+      },
+      shopTimersPreviewEffectUnit: function () {
+        this.shopTimersPreviewInvalidate();
+      },
+      // The preview panel is not rendered outside the settings tab or outside
+      // the admin view; an in-flight answer must not revive it on return.
+      shopAdminTab: function (tab) {
+        if (tab !== 'settings') this.shopTimersPreviewInvalidate();
+      },
+      shopMode: function (mode) {
+        if (mode !== 'admin') this.shopTimersPreviewInvalidate();
       },
       // The inline effective-price preview belongs to the edited conditions.
       // A changed draft hides its old values at once and recalcs through the
@@ -15733,6 +15758,11 @@
       // чата), а прямая ссылка на вкладку получает их сразу после того, как
       // контекст чата стал известен при загрузке страницы.
       activeChatId: function () {
+        // Preview таймеров принадлежит выбранной области: поздний ответ
+        // прежнего чата не должен появиться в новом.
+        if (typeof this.shopTimersPreviewInvalidate === 'function') {
+          this.shopTimersPreviewInvalidate();
+        }
         // v0.6 §3: витрина магазина зависит от выбранного чата (scope/target).
         // Перечитываем только когда экран магазина реально открыт.
         if (this.activeTab === 'shop'
@@ -15829,6 +15859,12 @@
       // F8 (ADR-1023-8): при переходе на «Промпты» синхронизируем режим и
       // подтягиваем блок анти-клише (идемпотентно, fail-open).
       activeTab: function (id) {
+        // Уход с вкладки магазина закрывает и панель таймеров: ожидающий
+        // ответ не должен всплыть при возврате.
+        if (id !== 'shop'
+            && typeof this.shopTimersPreviewInvalidate === 'function') {
+          this.shopTimersPreviewInvalidate();
+        }
         if (id === 'prompts') {
           this._syncPromptModeFromConfig();
           this.maybeLoadCliche();
@@ -35968,6 +36004,16 @@
         var chatId = this.activeChatId;
         var epoch = Number(this.shopTimersEpoch || 0) + 1;
         this.shopTimersEpoch = epoch;
+        // A reload for another chat must not leave a pending preview from the
+        // previous scope (the watcher covers UI switches; this covers direct
+        // reload paths such as entering the settings tab).
+        var draftChatId = this.shopTimersDraft
+          && this.shopTimersDraft.chatId;
+        if (!this.shopTimersDraft
+            || String(draftChatId == null ? '' : draftChatId)
+               !== String(chatId == null ? '' : chatId)) {
+          this.shopTimersPreviewInvalidate();
+        }
         this.shopTimersLoading = true;
         this.shopTimersError = '';
         try {
@@ -36115,11 +36161,13 @@
         var d = this.shopTimersDraft;
         return !!(d && d.actions[this.shopTimersPreviewAction]);
       },
-      shopTimersRunPreview: async function () {
-        var d = this.shopTimersDraft;
-        if (!d || this.shopTimersPreviewBusy) return;
-        var action = this.shopTimersPreviewAction;
+      // Точное тело проверки по текущему черновику и действию. Используется
+      // и для запроса, и для проверки актуальности перед применением ответа:
+      // изменение любого значимого поля меняет тело, а значит ответ устарел.
+      shopTimersPreviewBody: function (draft, action) {
+        var d = draft || this.shopTimersDraft;
         var body = { action: action, indefinite: false };
+        if (!d) return body;
         if (d.actions[action]) {
           var a = d.actions[action];
           body.indefinite = !!this.shopTimersPreviewIndefinite;
@@ -36140,21 +36188,60 @@
           body.vote_seconds = this.shopTimerParse(
             d.oneOff[action].value, d.oneOff[action].unit);
         }
+        return body;
+      },
+      // Любое изменение контекста проверки делает ожидающий ответ чужим:
+      // увеличиваем seq, убираем результат и снимаем loading, чтобы старый
+      // запрос не блокировал новый.
+      shopTimersPreviewInvalidate: function () {
+        this.shopTimersPreviewSeq = Number(this.shopTimersPreviewSeq || 0) + 1;
+        this.shopTimersPreview = null;
+        this.shopTimersPreviewBusy = false;
+      },
+      shopTimersRunPreview: async function () {
+        var d = this.shopTimersDraft;
+        if (!d) return;
+        var action = this.shopTimersPreviewAction;
+        var body = this.shopTimersPreviewBody(d, action);
+        // Монотонный id: ответ применяется, только пока он принадлежит тому
+        // же действию, черновику, чату и значимым полям.
+        var seq = Number(this.shopTimersPreviewSeq || 0) + 1;
+        var self = this;
+        this.shopTimersPreviewSeq = seq;
         this.shopTimersPreviewBusy = true;
         this.shopTimersError = '';
+        function isCurrent() {
+          if (self.shopTimersPreviewSeq !== seq
+              || self.shopTimersPreviewAction !== action
+              || self.shopTimersDraft !== d) return false;
+          if (String(d.chatId == null ? '' : d.chatId)
+              !== String(self.activeChatId == null ? ''
+                : self.activeChatId)) return false;
+          try {
+            return JSON.stringify(self.shopTimersPreviewBody(d, action))
+              === JSON.stringify(body);
+          } catch (e) {
+            return false;
+          }
+        }
         try {
-          this.shopTimersPreview = await this.api(
+          var data = await this.api(
             '/api/shop/admin/vote-timers/preview', {
               method: 'POST',
               body: JSON.stringify(body),
               chatId: d.chatId,
               timeoutMs: 20000,
             });
+          if (!isCurrent()) return;
+          this.shopTimersPreview = data;
         } catch (e) {
+          if (!isCurrent()) return;
           this.shopTimersPreview = null;
           this.shopTimersError = this.shopAdminSaveErrorMessage(e);
         } finally {
-          this.shopTimersPreviewBusy = false;
+          if (this.shopTimersPreviewSeq === seq) {
+            this.shopTimersPreviewBusy = false;
+          }
         }
       },
       shopTimersPreviewRangeLabel: function () {

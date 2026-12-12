@@ -18232,7 +18232,7 @@
                             <div class="shop-filters">
                               <select class="field text-xs" aria-label="Действие для проверки"
                                       v-model="shopTimersPreviewAction"
-                                      @change="shopTimersPreview = null"
+                                      @change="shopTimersPreviewInvalidate()"
                                       data-shop-preview-action>
                                 <option v-for="a in shopTimersPreviewActionOptions()"
                                         :key="'shop-prev-' + a.value"
