@@ -538,6 +538,24 @@ def test_js_unit_shop_chat_config_web():
             ok_marker="SHOP-CHAT-CONFIG-WEB-OK")
 
 
+def test_js_unit_shop_checkout_offer_summary():
+    """COMPOSITION-F1: сводка согласия показывает текущее серверное
+    предложение (75/Бесплатно), а не устаревший снимок 50; правка текста,
+    смена товара и области сбрасывают старый оффер."""
+    _run_js(os.path.join("tests", "js",
+                         "shop_checkout_offer_summary_test.js"),
+            ok_marker="SHOP-CHECKOUT-OFFER-SUMMARY-OK")
+
+
+def test_js_unit_shop_duration_selection():
+    """COMPOSITION-F1-r3: выбор тарифа — реальный серверный round-trip с
+    opaque fingerprint; F3 текущий срок/preview; F4 free-copy только из
+    preview; F5 A→B→A поздний ответ не восстанавливает карточку."""
+    _run_js(os.path.join("tests", "js",
+                         "shop_duration_selection_test.js"),
+            ok_marker="SHOP-DURATION-SELECTION-OK")
+
+
 def test_js_unit_speech_core_scope_ctx():
     """SAC-REV-R1-F1 (28.11.2026): первый вход в чат — Core не грузится до
     применения chat-контекста, дефолт «Куда сохранить» = этот чат, первый Save

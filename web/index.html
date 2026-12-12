@@ -18337,6 +18337,7 @@
                                 type="button" class="shop-tier"
                                 :class="{ 'is-active': shopTierIsSelected(shopCheckoutProduct, t) }"
                                 :aria-pressed="shopTierIsSelected(shopCheckoutProduct, t)"
+                                :disabled="shopIntakeBusy"
                                 :data-shop-tier="t.id"
                                 @click="shopSelectTier(shopCheckoutProduct, t)">
                           <span class="shop-tier__name">{{ t.name }}</span>
@@ -18445,17 +18446,17 @@
                     </div>
 
                     <div class="shop-summary" data-shop-summary>
-                      <div v-if="shopCheckoutTier" data-shop-summary-tier-name>
-                        <span>Тариф</span><strong>{{ shopCheckoutTier.name }}</strong>
+                      <div v-if="shopCheckoutSummaryTier()" data-shop-summary-tier-name>
+                        <span>Тариф</span><strong>{{ shopCheckoutSummaryTier().name }}</strong>
                       </div>
-                      <div v-if="shopCheckoutTier && shopCheckoutTier.durationLabel"
+                      <div v-if="shopCheckoutSummaryTier() && shopCheckoutSummaryTier().durationLabel"
                            data-shop-summary-tier-duration>
-                        <span>Срок</span><strong>{{ shopCheckoutTier.durationLabel }}</strong>
+                        <span>Срок</span><strong>{{ shopCheckoutSummaryTier().durationLabel }}</strong>
                       </div>
-                      <div v-if="shopCheckoutTier" data-shop-summary-tier-price>
-                        <span>Цена тарифа</span><strong>{{ shopCheckoutTier.priceLabel }}</strong>
+                      <div v-if="shopCheckoutSummaryTier()" data-shop-summary-tier-price>
+                        <span>Цена тарифа</span><strong>{{ shopCheckoutSummaryTier().priceLabel }}</strong>
                       </div>
-                      <div><span>Стоимость</span><strong>{{ shopCheckoutPriceLabel() }}</strong></div>
+                      <div data-shop-summary-total><span>Стоимость</span><strong>{{ shopCheckoutPriceLabel() }}</strong></div>
                       <div v-if="shopOwnerPrivilege() && !shopCheckoutBlockedReason()"
                            data-shop-owner-privilege>
                         <span>Для вас</span><strong>{{ shopOwnerFreeLabel() }}</strong>

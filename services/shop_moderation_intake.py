@@ -893,6 +893,89 @@ def preview_fingerprint(*, product: ProductKey, proposal_text: str,
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12]
 
 
+def _canonical_duration_selection(
+        preview: Mapping[str, Any], *, tier_id: str | None,
+        duration_seconds: int | None, indefinite: bool
+) -> tuple[str | None, int | None, bool] | None:
+    """Resolve a formal duration button against the *shown* server card.
+
+    The preview's ``duration_options`` are the only selectable set: each item
+    was priced by the same scoped catalog as the card.  A valid ``tier_id`` is
+    canonical, so a contradictory client duration is replaced by the tier's
+    server duration instead of becoming a second authority.  Returns
+    ``(tier_id, seconds, indefinite)`` or ``None`` when the shown card does not
+    contain the requested option (then the route returns the current card and
+    requires a new confirmation).
+    """
+    raw_options = preview.get("duration_options") if isinstance(
+        preview, Mapping) else None
+    options = raw_options if isinstance(raw_options, (list, tuple)) else []
+
+    def _seconds(item: Mapping[str, Any]) -> int | None:
+        try:
+            value = item.get("seconds")
+            return int(value) if value is not None else None
+        except (TypeError, ValueError):
+            return None
+
+    def _is_indefinite(item: Mapping[str, Any]) -> bool:
+        return bool(item.get("indefinite"))
+
+    def _item_tier(item: Mapping[str, Any]) -> str:
+        return str(item.get("tier_id") or "")
+
+    selected: Mapping[str, Any] | None = None
+    if indefinite:
+        if tier_id:
+            selected = next(
+                (item for item in options
+                 if _is_indefinite(item)
+                 and _item_tier(item) == str(tier_id)), None)
+        if selected is None and not tier_id:
+            selected = next(
+                (item for item in options if _is_indefinite(item)), None)
+        if selected is None and not options:
+            if preview.get("duration_seconds") is None:
+                selected = {"tier_id": preview.get("tier_id"),
+                            "indefinite": True}
+    elif tier_id:
+        selected = next(
+            (item for item in options
+             if not _is_indefinite(item)
+             and _item_tier(item) == str(tier_id)), None)
+        if selected is None and not options:
+            if str(preview.get("tier_id") or "") == str(tier_id):
+                selected = {"tier_id": tier_id,
+                            "seconds": preview.get("duration_seconds")}
+    elif duration_seconds is not None:
+        try:
+            requested = int(duration_seconds)
+        except (TypeError, ValueError):
+            requested = None
+        if requested is not None:
+            selected = next(
+                (item for item in options
+                 if not _is_indefinite(item)
+                 and _seconds(item) == requested), None)
+            if selected is None and not options:
+                shown = preview.get("duration_seconds")
+                try:
+                    shown_seconds = (int(shown) if shown is not None else None)
+                except (TypeError, ValueError):
+                    shown_seconds = None
+                if shown_seconds is not None and shown_seconds == requested:
+                    selected = {"tier_id": preview.get("tier_id"),
+                                "seconds": shown_seconds}
+    if selected is None:
+        return None
+    if _is_indefinite(selected):
+        return (str(selected.get("tier_id") or "") or None, None, True)
+    seconds = _seconds(selected)
+    if seconds is None or seconds <= 0:
+        return None
+    return (str(selected.get("tier_id") or "") or None, seconds, False)
+
+
 class ShopModerationIntake:
     """Durable семантический сеанс покупки модерации/решения конфы."""
 
@@ -2227,6 +2310,28 @@ class ShopModerationIntake:
                 return self._late_state(stored, session_id)
             return IntakeOutcome(STATUS_UNAVAILABLE, session_id=session_id,
                                  text=text, reason=reason)
+        # A selected stable tier id is canonical: the live catalog owns the
+        # meaningful duration even when the shown client card was built before
+        # an admin changed that tier.  Keep the preview text, stored intent and
+        # fingerprint on the server's actual term instead of the old label.
+        if intent is not None and getattr(offer, "tier", None) is not None:
+            canonical_indefinite = bool(
+                getattr(offer, "indefinite", False))
+            canonical_seconds = (None if canonical_indefinite else
+                                 int(getattr(offer, "duration_seconds", 0) or 0))
+            if (bool(intent.indefinite) != canonical_indefinite
+                    or (not canonical_indefinite
+                        and canonical_seconds
+                        and intent.duration_seconds != canonical_seconds)):
+                intent = replace(
+                    intent, indefinite=canonical_indefinite,
+                    duration_seconds=canonical_seconds)
+                if canonical_indefinite:
+                    indefinite = True
+                    duration_seconds = None
+                else:
+                    indefinite = False
+                    duration_seconds = canonical_seconds
         policy = await self._policy(int(chat_id))
         price_text = _price_text(offer)
         owner_free = _owner_free(offer)
@@ -2797,7 +2902,8 @@ class ShopModerationIntake:
                          duration_seconds: int | None = None,
                          tier_id: str | None = None,
                          capability: str | None = None,
-                         indefinite: bool = False) -> IntakeOutcome:
+                         indefinite: bool = False,
+                         expected_fingerprint: str = "") -> IntakeOutcome:
         """Edit one field of the shown preview, keeping valid parameters.
 
         Meaning of a natural-language correction is produced by the same
@@ -2828,6 +2934,32 @@ class ShopModerationIntake:
             # state other than PREVIEW, so nothing can be charged meanwhile.
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Предложение уже нельзя изменить.")
+        if expected_fingerprint:
+            # The web duration button is bound to the exact opaque card the
+            # user saw.  Compare it on the SAME session row this edit will use,
+            # before any async planner/roster/offer work.  The final
+            # ``expected_revision`` CAS in ``_preview`` then guards a writer
+            # that wins between this check and the write (TOCTOU).
+            shown = dict(getattr(session, "preview", None) or {})
+            shown_fp = str(shown.get("fingerprint") or "")
+            if not shown_fp or shown_fp != str(expected_fingerprint):
+                return IntakeOutcome(
+                    STATUS_UNAVAILABLE, session_id=session_id,
+                    text=("Условия предложения изменились. Проверьте "
+                          "обновлённую карточку и подтвердите заново."),
+                    reason="preview_changed")
+            if field == EDIT_FIELD_DURATION:
+                chosen = _canonical_duration_selection(
+                    shown, tier_id=tier_id,
+                    duration_seconds=duration_seconds,
+                    indefinite=indefinite)
+                if chosen is None:
+                    return IntakeOutcome(
+                        STATUS_UNAVAILABLE, session_id=session_id,
+                        text=("Этот тариф больше недоступен. Проверьте "
+                              "обновлённую карточку."),
+                        reason="offer_changed")
+                tier_id, duration_seconds, indefinite = chosen
         product = ProductKey(session.product_key)
         if product not in INTAKE_PRODUCTS:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,

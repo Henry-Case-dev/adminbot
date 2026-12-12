@@ -17,6 +17,8 @@ from pydantic import BaseModel, Field
 from handlers.shop import get_shop_service
 from handlers.shop_votes import get_shop_intake
 from services.shop_moderation_intake import (
+    EDIT_FIELD_DURATION,
+    STATUS_ERROR,
     STATUS_PREVIEW,
     STATUS_UNAVAILABLE,
 )
@@ -57,6 +59,22 @@ class ConfirmBody(SessionBody):
     """
 
     fingerprint: str | None = Field(default=None, max_length=64)
+
+
+class DurationBody(SessionBody):
+    """Formal duration/tier button selection bound to the shown card.
+
+    ``fingerprint`` is mandatory for this new button: selecting a term is a
+    material change of the shown offer and must present the same opaque card
+    version as confirm.  A stale/missing card never mutates the proposal and
+    never creates an order; the canonical intake returns the current preview
+    (with a new fingerprint) for an explicit re-confirmation.
+    """
+
+    fingerprint: str = Field(min_length=1, max_length=64)
+    tier_id: str | None = Field(default=None, max_length=64)
+    duration_seconds: int | None = Field(default=None, ge=0)
+    indefinite: bool = False
 
 
 def _chat_id(raw: str | None) -> int | None:
@@ -154,6 +172,62 @@ async def shop_confirm(
             payload["refreshed"] = True
             return payload
         return _payload(fresh)
+    return _payload(outcome)
+
+
+@shop_votes_router.post("/duration")
+async def shop_duration(
+    body: DurationBody,
+    user: Annotated[Any, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Select a duration/tier of the shown card; never pays by itself.
+
+    The submitted ``fingerprint`` is compared by the canonical intake on the
+    SAME loaded session that the edit uses, before any async work; the
+    existing ``expected_revision`` CAS then guards a concurrent writer.  The
+    selected tier id is canonical and the server resolves its live duration,
+    price and availability.  A stale/missing card returns the current honest
+    preview with a new fingerprint (no order/invoice/effect); corrected terms
+    still require the normal explicit ``/confirm``.
+    """
+    ready = _require(user, x_chat_id)
+    if isinstance(ready, dict):
+        return ready
+    intake, chat_id = ready
+    if not (body.indefinite or body.duration_seconds is not None
+            or body.tier_id):
+        return {"status": "selection_required",
+                "message": "Выберите тариф или срок."}
+    outcome = await intake.edit_field(
+        user_id=int(user.id), chat_id=int(chat_id),
+        session_id=body.session_id, field=EDIT_FIELD_DURATION,
+        duration_seconds=body.duration_seconds, tier_id=body.tier_id,
+        indefinite=bool(body.indefinite),
+        expected_fingerprint=str(body.fingerprint))
+    if (outcome.status == STATUS_UNAVAILABLE
+            and outcome.reason in _MATERIAL_CHANGE_REASONS):
+        fresh = await intake.refresh_preview(
+            user_id=int(user.id), chat_id=int(chat_id),
+            session_id=body.session_id)
+        if fresh.status == STATUS_PREVIEW:
+            payload = _payload(fresh)
+            payload["message"] = outcome.text or payload.get("message") or ""
+            payload["refreshed"] = True
+            return payload
+        return _payload(fresh)
+    if (outcome.status == STATUS_ERROR
+            and getattr(outcome, "reason", "") == "state_changed"):
+        # The final expected_revision CAS lost to another writer.  Return
+        # that writer's current card without mutating it again.
+        view = intake.session_view(
+            user_id=int(user.id), chat_id=int(chat_id),
+            session_id=body.session_id)
+        if view is not None:
+            payload = _payload(view)
+            payload["message"] = outcome.text or payload.get("message") or ""
+            payload["refreshed"] = True
+            return payload
     return _payload(outcome)
 
 
