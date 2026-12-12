@@ -40,6 +40,10 @@ def personality_user_key(user_id: int) -> str:
 STATUS_ACTIVE = "active"
 STATUS_CLEARED = "cleared"
 
+#: Provenance carried into the prompt manifest for a paid temporary Core.
+SOURCE_TEMPORARY = "temporary"
+ORIGIN_SHOP_PURCHASE = "shop_purchase"
+
 
 def _as_document(raw: Any) -> dict | None:
     if isinstance(raw, Mapping):
@@ -122,6 +126,9 @@ def active_personality(raw: Any, *, now: float | int | None = None
         return None
     expires_at = doc.get("expires_at")
     if expires_at is None:
+        # A temporary personality is bounded by definition. A stale/crafted
+        # overlay without a finite expiry is invalid state, never an eternal
+        # session; restore is a read-time fact.
         return None
     try:
         moment = time.time() if now is None else float(now)
@@ -263,19 +270,49 @@ def remove_overlay_holder(raw: Any, *, order_id: str = "",
     return compose_overlay(kept, now=now), True
 
 
+def lineage_of(document: Mapping | None, *, chat_id: int | None = None
+               ) -> dict:
+    """Provenance of an overlay for the prompt manifest (no prompt text)."""
+    doc = document if isinstance(document, Mapping) else {}
+    default_chat = int(chat_id) if chat_id is not None else 0
+    try:
+        document_chat = int(doc.get("chat_id") or default_chat)
+    except (TypeError, ValueError):
+        document_chat = default_chat
+    try:
+        expires_at = float(doc.get("expires_at"))
+    except (TypeError, ValueError):
+        expires_at = 0.0
+    try:
+        revision = int(doc.get("revision") or 1)
+    except (TypeError, ValueError):
+        revision = 1
+    return {
+        "chat_id": document_chat,
+        "order_id": str(doc.get("order_id") or ""),
+        "directive_id": str(doc.get("directive_id") or ""),
+        "expires_at": expires_at,
+        "revision": revision,
+        "source": str(doc.get("source") or SOURCE_TEMPORARY),
+        "origin": str(doc.get("origin") or ORIGIN_SHOP_PURCHASE),
+    }
+
+
 def build_override(*, order_id: str, directive_id: str, core_text: str,
                    expires_at: float | int, revision: int = 1,
                    chat_id: int | None = None) -> dict:
     """Canonical overlay document written into ``chat_params.overrides``.
 
-    A bought personality is always temporary, so ``expires_at`` is required and
-    must be a positive timestamp. There is no indefinite overlay form.
+    A bought personality is always temporary, so ``expires_at`` is required
+    and must be a positive timestamp. There is no indefinite overlay form.
     """
     if expires_at is None or float(expires_at) <= 0:
         raise ValueError("personality override requires a finite expires_at")
     return {
         "status": STATUS_ACTIVE,
         "enabled": True,
+        "source": SOURCE_TEMPORARY,
+        "origin": ORIGIN_SHOP_PURCHASE,
         "order_id": str(order_id),
         "directive_id": str(directive_id or ""),
         "chat_id": int(chat_id) if chat_id is not None else None,
@@ -291,10 +328,13 @@ __all__ = [
     "personality_user_key",
     "STATUS_ACTIVE",
     "STATUS_CLEARED",
+    "SOURCE_TEMPORARY",
+    "ORIGIN_SHOP_PURCHASE",
     "active_personality",
     "build_override",
     "compose_overlay",
     "core_text_of",
     "overlay_holders",
     "remove_overlay_holder",
+    "lineage_of",
 ]

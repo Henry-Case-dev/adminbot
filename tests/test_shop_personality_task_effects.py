@@ -341,6 +341,168 @@ async def test_personality_purchase_applies_effective_core_and_restores(
 
 
 @pytest.mark.asyncio
+async def test_purchased_core_reaches_writer_payload_with_lineage(
+        tmp_path, monkeypatch):
+    """The real Writer assembly gets the purchased Core with exact lineage.
+
+    ``resolve_core_ref`` alone is not the product outcome: the composer is the
+    owner of the final system payload.  This proves the paid text reaches that
+    payload exactly once, the base ``character.core`` cannot conflict with it,
+    and the payload manifest carries chat/order/directive/expiry/revision
+    provenance.  The machine profile is checked in the same test so the
+    temporary Core cannot leak into authorization/semantic stages.
+    """
+    stack = await Stack(tmp_path).init()
+    text = "Говори как чопорный библиотекарь и спорь о каталогах."
+    base_core = "БАЗОВЫЙ CORE НЕ ДОЛЖЕН ПОПАСТЬ В ОПЛАЧЕННЫЙ ОТВЕТ"
+    async def _override(chat_id, key):
+        if key == "shop.personality":
+            return await stack.overrides.get(int(chat_id))
+        if key == "character.core":
+            return {"enabled": True, "detail_level": "full",
+                    "full_text": base_core, "compact_text": base_core}
+        return None
+    monkeypatch.setattr(prompt_composer, "_chat_override", _override)
+
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": text}, duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    ref = await effect.handler(
+        order, grant_id=grant, job_id="job", action_key="act")
+    directive_id = ref.split(":", 1)[1]
+    overlay = await stack.overrides.get(CHAT)
+    assert overlay is not None
+    expires_at = int(overlay["expires_at"])
+
+    gates = prompt_composer.GateState(
+        unified_composer_enabled=True,
+        character_core_enabled=True,
+        speech_style_policy_enabled=False,
+        persona_enabled=True,
+        character_layers_enabled=True,
+        humor_library_enabled=False,
+        humor_feedback_enabled=False,
+        humor_craft_enabled=False,
+        expression_examples_enabled=False,
+        smart_verbalizer_modes_enabled=True,
+        response_plan_enabled=True,
+    )
+    system, manifest = await prompt_composer.compose_speech_system(
+        chat_id=CHAT, writer="direct_answer", run_id="payload-lineage",
+        base_prompt="CHANNEL CONTRACT", gates=gates,
+        identity_text="<Persona>identity</Persona>",
+        user_parts=("привет",))
+    assert manifest is not None
+    assert text in system
+    assert system.count(text) == 1
+    assert base_core not in system
+    core_layers = [t for t in manifest.layers if t.layer == "core"]
+    assert len(core_layers) == 1 and core_layers[0].rendered
+    layer = core_layers[0]
+    assert layer.source == "temporary"
+    assert layer.revision.startswith("shop:")
+    assert manifest.core_lineage == {
+        "chat_id": CHAT,
+        "order_id": order.order_id,
+        "directive_id": directive_id,
+        "expires_at": float(expires_at),
+        "revision": overlay["revision"],
+        "source": "temporary",
+        "origin": "shop_purchase",
+    }
+
+    # The machine stages never receive the purchased persona or its lineage.
+    machine_manifest = prompt_composer.compose_machine_system(
+        "MACHINE STAGE", writer="l1_plan", chat_id=CHAT,
+        run_id="machine-lineage")
+    assert text not in machine_manifest.system
+    assert base_core not in machine_manifest.system
+    assert dict(machine_manifest.core_lineage) == {}
+
+    # Expiry is a payload fact, not only a DB cleanup: an expired overlay
+    # restores the base Core in the same Writer assembly.
+    stack.overrides.docs[CHAT]["expires_at"] = 1
+    base_ref = await prompt_composer.resolve_core_ref(CHAT)
+    assert base_ref.text == base_core, (base_ref, stack.overrides.docs)
+    restored_system, restored_manifest = \
+        await prompt_composer.compose_speech_system(
+            chat_id=CHAT, writer="direct_answer", run_id="payload-expired",
+            base_prompt="CHANNEL CONTRACT", gates=gates,
+            identity_text="<Persona>identity</Persona>",
+            user_parts=("привет",))
+    assert text not in restored_system
+    assert base_core in restored_system, (
+        restored_manifest.layers if restored_manifest else None,
+        restored_manifest.versions if restored_manifest else None)
+    assert restored_manifest is not None
+    assert dict(restored_manifest.core_lineage) == {}
+
+
+@pytest.mark.asyncio
+async def test_real_l2_writer_messages_carry_purchased_core(tmp_path,
+                                                            monkeypatch):
+    """The actual L2 Writer call receives the purchased Core in `messages`.
+
+    The composer test above proves the assembly owner.  This crosses the real
+    ``DirectChatService._l2_write_answer`` seam and inspects the messages the
+    configured Writer client is called with, so the paid text is not merely a
+    resolver result.
+    """
+    from services import direct_chat_service as dcs
+    from services.shop_personality_session import build_override
+    from tests.test_direct_chat import FakeLLM, _make_service
+
+    text = "Отвечай как невозмутимый смотритель архива."
+    base_core = "БАЗОВЫЙ CORE ДОЛЖЕН БЫТЬ ЗАМЕНЁН ОПЛАЧЕННЫМ"
+    doc = build_override(
+        order_id="order-writer", directive_id="directive-writer",
+        core_text=text, expires_at=NOW.timestamp() + 3600, revision=7,
+        chat_id=CHAT)
+
+    async def _override(chat_id, key):
+        if key == "shop.personality":
+            return doc if int(chat_id) == CHAT else None
+        if key == "character.core":
+            return {"enabled": True, "detail_level": "full",
+                    "full_text": base_core, "compact_text": base_core}
+        return None
+    monkeypatch.setattr(prompt_composer, "_chat_override", _override)
+
+    gates = prompt_composer.GateState(
+        unified_composer_enabled=True, character_core_enabled=True,
+        speech_style_policy_enabled=False, persona_enabled=True,
+        character_layers_enabled=True, humor_library_enabled=False,
+        humor_feedback_enabled=False, humor_craft_enabled=False,
+        expression_examples_enabled=False,
+        smart_verbalizer_modes_enabled=True, response_plan_enabled=True)
+
+    async def _gates(_chat_id):
+        return gates
+    monkeypatch.setattr(dcs, "_composer_resolve_gates", _gates)
+
+    llm = FakeLLM(text="ok")
+    svc = _make_service(llm=llm)
+    result = await svc._l2_write_answer(
+        CHAT, "привет", temperature=0.5,
+        user_blocks=["<Global_Context>\nфон\n</Global_Context>"])
+    assert result is not None
+    assert llm.messages, "Writer client received no messages"
+    system = next(str(m.get("content") or "") for m in llm.messages
+                  if isinstance(m, dict) and m.get("role") == "system")
+    assert text in system and system.count(text) == 1
+    assert base_core not in system
+    # The same exact real payload is also visible as the turn manifest.
+    manifest = prompt_composer.get_manifest(CHAT, writer="l2_writer")
+    assert manifest is not None
+    assert manifest.core_lineage["order_id"] == "order-writer"
+    assert manifest.core_lineage["directive_id"] == "directive-writer"
+    assert manifest.core_lineage["revision"] == 7
+    assert manifest.core_lineage["source"] == "temporary"
+    assert manifest.core_lineage["origin"] == "shop_purchase"
+
+
+@pytest.mark.asyncio
 async def test_personality_admin_cancel_restores_and_restart_is_idempotent(
         tmp_path, monkeypatch):
     stack = await Stack(tmp_path).init()
@@ -2238,3 +2400,39 @@ async def test_directive_executor_exposes_user_instruction_as_turn(tmp_path):
     assert seen
     _, _, ctx = seen[0]
     assert ctx.query == "Сделай картинку кота"
+
+
+def test_personality_overlay_without_expiry_is_never_active():
+    """A temporary overlay is bounded by definition.
+
+    A stale/crafted document with no ``expires_at`` must not become an
+    eternal personality; the reader treats it as invalid state.
+    """
+    from services.shop_personality_session import active_personality
+
+    assert active_personality({
+        "status": "active", "core_text": "Говори как пират."}) is None
+    assert active_personality({
+        "status": "active", "core_text": "Говори как пират.",
+        "expires_at": "not-a-number"}) is None
+    assert active_personality({
+        "status": "active", "core_text": "Говори как пират.",
+        "expires_at": 1}) is None
+    assert active_personality({
+        "status": "active", "core_text": "Говори как пират.",
+        "expires_at": 4102444800}) is not None
+
+
+def test_personality_override_requires_a_finite_positive_expiry():
+    from services.shop_personality_session import build_override
+
+    for value in (None, 0, -1):
+        with pytest.raises(ValueError):
+            build_override(order_id="o1", directive_id="d1",
+                           core_text="x", expires_at=value)
+    doc = build_override(order_id="o1", directive_id="d1", core_text="x",
+                         expires_at=4102444800, revision=2, chat_id=CHAT)
+    assert doc["expires_at"] == 4102444800.0
+    assert doc["chat_id"] == CHAT
+    assert doc["source"] == "temporary"
+    assert doc["origin"] == "shop_purchase"

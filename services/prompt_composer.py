@@ -76,7 +76,7 @@ OWNERS = frozenset({
 # Провенанс значения (откуда эффективное значение взялось).
 SOURCES = frozenset({
     "global", "chat", "participant", "topic", "default", "code", "migrated",
-    "legacy_mode", "legacy_persona",
+    "legacy_mode", "legacy_persona", "temporary",
 })
 
 # Закрытый набор причин деградации/пропуска (§2 LayerTrace.
@@ -384,6 +384,13 @@ class CoreRef:
     #: ``prompt_registry.CORE_DETAIL_REASONS``): выбор владельца, заводской
     #: дефолт или бюджет контекста. Видно в манифесте слоя ``core``.
     detail_reason: str = ""
+    #: Провенанс оплаченной временной личности: чат/заказ/директива/срок.
+    #: Только для ``source="temporary"``; не участвует в тексте промпта и не
+    #: даёт никаких полномочий.
+    chat_id: int = 0
+    order_id: str = ""
+    directive_id: str = ""
+    expires_at: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -661,6 +668,10 @@ class PromptManifest:
     #: (как установлен предмет, чьи слова, наличие первоисточника, единицы
     #: счёта) — защищённая трасса прогона, без текстов.
     self_correction: Mapping = field(default_factory=dict)
+    #: Провенанс фактически включённого Core, когда действует оплаченная
+    #: временная личность: chat/order/directive/expiry/revision/source/origin.
+    #: Пусто для обычного Core и для машинных стадий (Core там не рендерится).
+    core_lineage: Mapping = field(default_factory=dict)
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -840,9 +851,12 @@ async def resolve_core_ref(chat_id: int, *,
     try:
         from services.shop_personality_session import (
             PERSONALITY_OVERRIDE_KEY,
+            ORIGIN_SHOP_PURCHASE,
+            SOURCE_TEMPORARY,
             active_personality,
             core_text_of,
             personality_user_key,
+            lineage_of,
         )
         temporary = None
         if speaker_user_id is not None:
@@ -859,17 +873,21 @@ async def resolve_core_ref(chat_id: int, *,
             text = core_text_of(temporary)
             if text.strip():
                 from services import prompt_registry as _pr
-                document_revision = str(temporary.get("revision") or "")
+                lineage = lineage_of(temporary, chat_id=int(chat_id))
                 return CoreRef(
                     text=text,
                     revision=("shop:" + _pr.sha12(text)),
-                    source="temporary",
-                    document_revision=document_revision,
+                    source=str(lineage.get("source") or SOURCE_TEMPORARY),
+                    document_revision=str(lineage.get("revision") or ""),
                     detail_level="full",
                     compact_words=len(text.split()),
-                    origin="shop_purchase",
+                    origin=str(lineage.get("origin") or ORIGIN_SHOP_PURCHASE),
                     enabled=True,
                     detail_reason="shop_temporary",
+                    chat_id=int(lineage.get("chat_id") or int(chat_id)),
+                    order_id=str(lineage.get("order_id") or ""),
+                    directive_id=str(lineage.get("directive_id") or ""),
+                    expires_at=float(lineage.get("expires_at") or 0.0),
                 )
     except Exception:      # pragma: no cover — overlay must not break replies
         logger.warning("[composer] temporary personality unreadable",
@@ -1229,11 +1247,35 @@ def core_detail_label(core_ref: CoreRef | None) -> str:
     """Короткая метка выбора Core для трассы/Inspector (без текста промпта)."""
     if core_ref is None:
         return ""
-    return (f"level={core_ref.detail_level} "
-            f"reason={core_ref.detail_reason or 'n/a'} "
-            f"origin={core_ref.origin or 'n/a'} "
-            f"words={int(core_ref.compact_words or 0)} "
-            f"doc={core_ref.document_revision or 'factory'}")
+    detail = (f"level={core_ref.detail_level} "
+              f"reason={core_ref.detail_reason or 'n/a'} "
+              f"origin={core_ref.origin or 'n/a'} "
+              f"words={int(core_ref.compact_words or 0)} "
+              f"doc={core_ref.document_revision or 'factory'}")
+    if core_ref.source == "temporary" or core_ref.order_id:
+        # Paid personality provenance: IDs/timestamps only, never prompt text.
+        detail += (f" chat={int(core_ref.chat_id or 0)} "
+                   f"order={core_ref.order_id or '-'} "
+                   f"directive={core_ref.directive_id or '-'} "
+                   f"expires={int(core_ref.expires_at or 0)} "
+                   f"source={core_ref.source or '-'}")
+    return detail
+
+
+def core_lineage(core_ref: CoreRef | None) -> dict:
+    """Payload provenance of a paid temporary Core (empty for ordinary Core)."""
+    if core_ref is None or core_ref.source != "temporary":
+        return {}
+    return {
+        "chat_id": int(core_ref.chat_id or 0),
+        "order_id": str(core_ref.order_id or ""),
+        "directive_id": str(core_ref.directive_id or ""),
+        "expires_at": float(core_ref.expires_at or 0.0),
+        "revision": int(core_ref.document_revision or 1)
+        if str(core_ref.document_revision or "").isdigit() else 1,
+        "source": str(core_ref.source or ""),
+        "origin": str(core_ref.origin or ""),
+    }
 
 
 async def core_inspection(chat_id: int) -> dict:
@@ -2148,6 +2190,7 @@ def _compose(plan: PromptPlan) -> PromptManifest:
         context_representation=str(plan.context_representation or ""),
         speech_projection=dict(plan.speech_projection or {}),
         self_correction=dict(plan.self_correction or {}),
+        core_lineage=(core_lineage(plan.core) if core_text else {}),
     )
     _remember(manifest)
     return manifest
@@ -2643,6 +2686,7 @@ def render_effective_layers(manifest: PromptManifest) -> dict:
                                         and grouped),
         "layers": layers,
         "tokens_total": int(manifest.tokens_total or 0),
+        "core_lineage": dict(manifest.core_lineage or {}),
         "context_representation": str(manifest.context_representation or ""),
         "speech_manifest": {
             "representation": (manifest.speech_projection or {}).get(
@@ -2697,6 +2741,7 @@ def manifest_for_events(manifest: PromptManifest) -> dict:
         "chat_id": int(manifest.chat_id or 0),
         "run_id": manifest.run_id,
         "tokens_total": int(manifest.tokens_total or 0),
+        "core_lineage": dict(manifest.core_lineage or {}),
         "context_representation": str(manifest.context_representation or ""),
         "speech_manifest": speech_summary,
         "self_correction": dict(manifest.self_correction or {}),
