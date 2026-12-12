@@ -1,0 +1,12 @@
+task: MODERATION-FINAL-ACCEPT-01
+assignment_token: 61a79186-f35e-4493-a5bb-daf983d3030c
+revision: 7
+worktree: /home/node/.local/share/opencode/worktree/76e8b5/virtual-stand
+branch: moderation-media-condition
+fix_commit: 42cdb6decb2e4964a8d447c66d3c7fc38f9fc330
+fix_commit_parent: 65eb4982a025ccb50d9a4ee2a30b68a3c75c1515
+code_candidate_repaired: 030696fc8eab0a359cfa241ba7996f1ef2b79648
+product_base: c8465e442149cbce4c296f84bbc2d05045f873b5
+defect_evidence: evidence/virtual-semantic-executor-030696f (commit a00e2fed2)
+pushed: false
+deployed: false
