@@ -1,0 +1,41 @@
+{
+ "session": {
+  "session_id": "2f498b0af8684ec0a46ef00c50c16fea",
+  "user_id": 5885953495,
+  "chat_id": -1002661910336,
+  "product_key": "moderation",
+  "state": "cancelled",
+  "proposal_text": "бан навсегда",
+  "intent_json": "{\"addressee\":{\"is_bot\":false,\"message_id\":null,\"name\":\"🌄🏞🌌\",\"ref\":\"\",\"source\":\"\",\"user_id\":479167456,\"username\":\"ghostsofm3\"},\"capability\":\"ban\",\"indefinite\":true,\"params\":{\"capability\":\"ban\",\"chat_id\":-1002661910336,\"indefinite\":true,\"proposal_ref\":\"2f498b0af8684ec0a46ef00c50c16fea\",\"proposal_revision\":\"sha256:9b2fc4d08031426d4d80752946d3b4f6\",\"target_label\":\"🌄🏞🌌\",\"target_user_id\":479167456,\"target_username\":\"ghostsofm3\"},\"proposal_revision\":\"sha256:9b2fc4d08031426d4d80752946d3b4f6\",\"proposal_text\":\"бан навсегда\",\"target_label\":\"🌄🏞🌌\",\"target_user_id\":479167456,\"target_username\":\"ghostsofm3\",\"vote_policy\":{\"approval\":{\"comparison\":\"strictly_greater\",\"denominator\":2,\"numerator\":1},\"decision_mode\":\"poll\",\"effect\":{\"cadence\":1,\"capability\":\"ban\",\"completion_condition\":\"permanent\",\"duration_seconds\":null,\"indefinite\":true,\"starts_at\":\"on_apply\",\"target_scope\":\"member\"},\"initiator_user_id\":5885953495,\"participation\":{\"bots_included\":false,\"initiator_can_vote\":true,\"target_can_vote\":true},\"planner\":{\"attempts\":0,\"fallback_used\":false,\"issues\":[],\"mode\":\"server_deterministic\",\"repaired\":false},\"policy_id\":\"sha256:053079b2f1148fd9eab2e4286f0a3e6602b568ebec606815b4ea9bce563209e8\",\"poll\":{\"duration_seconds\":43200,\"early_completion\":false,\"minimum_open_seconds\":0},\"proposal_id\":\"\",\"quorum\":0,\"rationale\":\"\",\"required_quorum\":0,\"revision\":1,\"schema\":\"vote_policy/v1\",\"small_chat\":{\"applied\":false,\"reason\":\"\"},\"target\":{\"label\":\"🌄🏞🌌\",\"message_id\":null,\"scope\":\"member\",\"user_id\":479167456,\"username\":\"ghostsofm3\"},\"validity_seconds\":0}}",
+  "missing_json": "[]",
+  "preview_json": "{\"action\":\"запретить вход в чат\",\"action_options\":[{\"id\":\"mute\",\"label\":\"Мут\"},{\"id\":\"kick\",\"label\":\"Кик\"},{\"id\":\"ban\",\"label\":\"Бан\"},{\"id\":\"delete_message\",\"label\":\"Удалить одно сообщение\"},{\"id\":\"delete_new_messages\",\"label\":\"Удалять новые сообщения\"},{\"id\":\"media_restrict\",\"label\":\"Запрет медиа\"},{\"id\":\"media_allow\",\"label\":\"Снять запрет медиа\"},{\"id\":\"unmute\",\"label\":\"Снять мут\"},{\"id\":\"unban\",\"label\":\"Разбанить\"}],\"approval\":{\"comparison\":\"strictly_greater\",\"denominator\":2,\"numerator\":1},\"authorization\":[\"admin_bypass\"],\"base_price_xtr\":5000,\"buttons\":[{\"id\":\"confirm\",\"label\":\"Подтвердить бесплатно\"},{\"id\":\"edit\",\"label\":\"Изменить действие\"},{\"id\":\"cancel\",\"label\":\"Отмена\"}],\"conditions\":\"Предложение на голосование\\nДействие: запретить вход в чат.\\nУчастник: 🌄🏞🌌.\\nСтоимость: Бесплатно.\\nУсловия: оплата не списывалась; возврат Stars не требуется.\\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 12 ч.\",\"decision_mode\":\"poll\",\"duration_options\":[{\"label\":\"1 ч\",\"price_text\":\"Бесплатно\",\"seconds\":3600,\"tier_id\":\"te6823e0c498e\"},{\"label\":\"6 ч\",\"price_text\":\"Бесплатно\",\"seconds\":21600,\"tier_id\":\"t8cf00e1138dc\"},{\"label\":\"1 сут\",\"price_text\":\"Бесплатно\",\"seconds\":86400,\"tier_id\":\"tc5a877e2f17f\"},{\"label\":\"7 сут\",\"price_text\":\"Бесплатно\",\"seconds\":604800,\"tier_id\":\"t20bc8a3281b3\"},{\"indefinite\":true,\"label\":\"бессрочно\",\"price_text\":\"Бесплатно\",\"seconds\":0,\"tier_id\":\"tier-1-mxc11mkn\"}],\"duration_seconds\":null,\"effective_price_xtr\":5000,\"fields\":[{\"id\":\"target\",\"label\":\"Изменить адресата\"},{\"id\":\"duration\",\"label\":\"Изменить срок\"},{\"id\":\"action\",\"label\":\"Изменить действие\"}],\"fingerprint\":\"2a8ca32f7c8f\",\"free\":true,\"free_reason\":\"\",\"initiator_is_owner\":false,\"intent\":{\"capability\":\"ban\",\"indefinite\":true,\"proposal_revision\":\"sha256:9b2fc4d08031426d4d80752946d3b4f6\",\"proposal_text\":\"бан навсегда\",\"target_label\":\"🌄🏞🌌\",\"target_user_id\":479167456,\"target_username\":\"ghostsofm3\"},\"owner_privilege\":true,\"owner_user_id\":468142125,\"policy_id\":\"sha256:053079b2f1148fd9eab2e4286f0a3e6602b568ebec606815b4ea9bce563209e8\",\"policy_mode\":\"deterministic\",\"poll_seconds\":43200,\"price_text\":\"Бесплатно\",\"price_xtr\":0,\"target\":\"🌄🏞🌌\"}",
+  "question": "",
+  "order_id": "",
+  "prompt_message_id": null,
+  "expires_at": 1797055866,
+  "created_at": 1797054945,
+  "updated_at": 1797055032,
+  "revision": 3
+ },
+ "draft": {
+  "token": "0f8bf9c7",
+  "chat_id": -1002661910336,
+  "user_id": 5885953495,
+  "product_key": "moderation",
+  "duration_seconds": null,
+  "stage": "cancelled",
+  "description": "бан навсегда",
+  "image_file_id": null,
+  "reply_target_json": "{\"_window_lost\": true}",
+  "preview_text": "",
+  "order_id": "",
+  "intake_session_id": "2f498b0af8684ec0a46ef00c50c16fea",
+  "panel_message_id": null,
+  "session_message_id": null,
+  "revision": 9,
+  "superseded": 1,
+  "expires_at": 1797141366,
+  "created_at": 1797054942,
+  "updated_at": 1797055032
+ }
+}

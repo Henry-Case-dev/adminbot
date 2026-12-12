@@ -1,0 +1,93 @@
+{
+  "config": {
+    "chat_size": 6,
+    "mode": "semantic",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "participants": [
+      {
+        "first_name": "Владелец",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "owner",
+        "until_date": 0,
+        "user_id": 9001,
+        "username": "owner"
+      },
+      {
+        "first_name": "Покупатель",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7001,
+        "username": "buyer"
+      },
+      {
+        "first_name": "U11",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 11,
+        "username": "u11"
+      },
+      {
+        "first_name": "U12",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 12,
+        "username": "u12"
+      },
+      {
+        "first_name": "U13",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 13,
+        "username": "u13"
+      },
+      {
+        "first_name": "Бот",
+        "is_bot": true,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "bot",
+        "until_date": 0,
+        "user_id": 30000,
+        "username": "adminbot"
+      }
+    ],
+    "phrases": [
+      "замуть U11 на час",
+      "запрети U12 отправлять медиа на неделю",
+      "сними запрет медиа с U12"
+    ],
+    "poll_seconds": 600,
+    "price_xtr": 0
+  },
+  "expected": "natural phrase -> real LLM capability/duration/target -> checkout -> native vote -> moderation effect -> order/ledger",
+  "run_id": "vtsim-20261212T071814Z-virtual-semantic-stand-f81fbc",
+  "scenario": "virtual-semantic-stand",
+  "seed": 2026,
+  "started_at": "2026-12-12T07:18:14.089+00:00",
+  "version": {
+    "commit": "candidate",
+    "dirty": null,
+    "product_commit": "",
+    "product_repo": "/tmp/cc"
+  }
+}

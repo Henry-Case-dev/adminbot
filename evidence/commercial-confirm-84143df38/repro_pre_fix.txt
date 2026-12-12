@@ -1,0 +1,4 @@
+stored_fp 2a8ca32f7c8f
+preview_offer {'duration': 0, 'indefinite': True, 'tier': 'tier-1-mxc11mkn', 'base': 5000, 'effective': 5000, 'payable': 0, 'projected': None, 'fp': '2a8ca32f7c8f'}
+confirm_offer_pre_fix {'duration': 3600, 'indefinite': False, 'tier': 'te6823e0c498e', 'base': 100, 'effective': 100, 'payable': 0, 'projected': 3600, 'fp': '941653519696'}
+match True confirm_matches False
