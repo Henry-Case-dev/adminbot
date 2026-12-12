@@ -40,6 +40,7 @@ from services.shop_context import (
 from services.shop_execution import ShopEffectRegistry
 from services.shop_moderation_intake import (
     STATUS_CANCELLED,
+    STATUS_CLARIFICATION,
     STATUS_PREVIEW,
     STATUS_PURCHASED,
     STATUS_UNAVAILABLE,
@@ -89,11 +90,13 @@ def _payload(capability="ban", **extra):
 
 def _values(*, ban_mode="tiers", ban_tiers=None, mute_mode="tiers",
             mute_tiers=None, free_upto=None, vote_price=150,
-            vote_poll_seconds=None):
+            vote_poll_seconds=None, vote_timers=None):
     values = {
         "shop.products.personality_vote.price_xtr": vote_price,
         **({"shop.votes.poll_seconds": int(vote_poll_seconds)}
            if vote_poll_seconds is not None else {}),
+        **({"shop.votes.timers": dict(vote_timers)}
+           if vote_timers is not None else {}),
         "shop.moderation.actions.temp_ban.pricing_mode": ban_mode,
         "shop.moderation.actions.mute.pricing_mode": mute_mode,
     }
@@ -303,7 +306,7 @@ async def test_real_term_change_requires_reconfirm_and_names_it(tmp_path):
         stale = await stack.intake.confirm(
             user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
             expected_fingerprint=preview.preview["fingerprint"])
-        assert stale.status == STATUS_UNAVAILABLE
+        assert stale.status == STATUS_UNAVAILABLE, (stale.status, stale.text)
         assert stale.reason == "preview_changed"
         assert "Изменилось:" in stale.text
         assert "срок" in stale.text
@@ -1029,17 +1032,20 @@ def _conflict(holder="order-a", *, revision=1, bid=100):
 
 
 @pytest.mark.asyncio
-async def test_policy_change_between_preview_and_confirm_requires_reconfirm(
-        tmp_path):
-    """Actual confirm: a vote-policy save invalidates the shown card."""
-    stack = _stack(tmp_path, values=_values(vote_poll_seconds=43200))
+async def test_selected_ban_timer_change_requires_reconfirm(tmp_path):
+    """Actual confirm: the selected ban timer is material."""
+    ban_timer = {
+        "ranges": [[3600, 1800], [21600, 3600], [86400, 7200],
+                   [604800, 14400], [None, 28800]],
+        "indefinite": 50000,
+    }
+    stack = _stack(tmp_path, values=_values())
     try:
         preview = await _describe(stack, user_id=OWNER_ID,
                                   text="забань u5005 навсегда")
         assert preview.status == STATUS_PREVIEW, (preview.reason, preview.text)
-        # Same offer, different current vote policy.
         stack.service.catalog = ShopCatalog(settings=MappingSettings(
-            _values(vote_poll_seconds=3600)))
+            _values(vote_timers={"ban": ban_timer})))
         refused = await stack.intake.confirm(
             user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
             expected_fingerprint=preview.preview["fingerprint"])
@@ -1049,6 +1055,143 @@ async def test_policy_change_between_preview_and_confirm_requires_reconfirm(
         _assert_no_payment_words(refused.text)
         assert _orders(stack, OWNER_ID) == []
         assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_unrelated_poll_or_other_action_timer_is_not_material(tmp_path):
+    """A global poll/other action timer does not stale a ban card."""
+    other = {
+        "ranges": [[3600, 600], [21600, 1200], [86400, 1800],
+                   [604800, 3600], [None, 10800]],
+        "indefinite": 60000,
+    }
+    stack = _stack(tmp_path, values=_values())
+    try:
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        assert preview.status == STATUS_PREVIEW
+        stack.service.catalog = ShopCatalog(settings=MappingSettings(
+            _values(vote_poll_seconds=3600,
+                    vote_timers={"mute": other})))
+        confirmed = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert confirmed.status == STATUS_PURCHASED, (
+            confirmed.reason, confirmed.text)
+        assert len(_orders(stack, OWNER_ID)) == 1
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_personality_poll_seconds_change_requires_reconfirm(tmp_path):
+    """Personality votes use the real scoped poll timer as material."""
+    stack = _stack(tmp_path)
+    try:
+        preview = await stack.intake.describe(
+            user_id=OWNER_ID, chat_id=CHAT_A,
+            product_key="personality_vote",
+            text="сделай бота спокойным")
+        assert preview.status == STATUS_PREVIEW
+        stack.service.catalog = ShopCatalog(settings=MappingSettings(
+            _values(vote_poll_seconds=3600)))
+        refused = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert refused.status == STATUS_UNAVAILABLE
+        assert refused.reason == "preview_changed"
+        assert "условия голосования" in refused.text
+        assert _orders(stack, OWNER_ID) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_preview_uses_one_policy_snapshot(tmp_path, monkeypatch):
+    """Card/document/material share one scoped policy read."""
+    stack = _stack(tmp_path)
+    try:
+        original = stack.intake._checked_scoped_vote_policy
+        calls = []
+
+        async def counted(chat_id):
+            calls.append(int(chat_id))
+            return await original(chat_id)
+
+        monkeypatch.setattr(
+            stack.intake, "_checked_scoped_vote_policy", counted)
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        assert preview.status == STATUS_PREVIEW
+        assert len(calls) == 1, calls
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_preview_client_payload_has_no_internal_material(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        assert preview.status == STATUS_PREVIEW
+        for key in ("material", "previous", "vote_rules"):
+            assert key not in preview.preview, key
+        assert preview.preview.get("fingerprint")
+        assert preview.preview.get("policy_material_id")
+        stored = stack.vote_store.session(preview.session_id)
+        assert isinstance(stored.preview.get("material"), dict)
+        assert isinstance(stored.preview.get("vote_rules"), dict)
+    finally:
+        _close(stack)
+
+
+class _DynamicLLM:
+    def __init__(self, payloads):
+        self.payloads = list(payloads)
+        self.calls = 0
+
+    async def generate_background(self, messages, *, purpose, deadline,
+                                  max_attempts):
+        payload = self.payloads[min(self.calls, len(self.payloads) - 1)]
+        self.calls += 1
+        return payload
+
+
+@pytest.mark.asyncio
+async def test_legacy_begin_edit_old_click_names_the_change(tmp_path):
+    """Legacy /shop edit (begin_edit -> COLLECTING) keeps previous material."""
+    stack = _stack(tmp_path, llm_payload=_payload(
+        "ban", indefinite=True, target_mention="u5005"))
+    try:
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        assert preview.status == STATUS_PREVIEW
+        # Legacy edit: state leaves PREVIEW before the new card is parsed.
+        began = await stack.intake.begin_edit(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id)
+        assert began.status == STATUS_CLARIFICATION
+        stack.intake._llm = _DynamicLLM([_payload(
+            "ban", duration_seconds=3600, target_mention="u5005")])
+        edited = await stack.intake.describe(
+            user_id=OWNER_ID, chat_id=CHAT_A, product_key="moderation",
+            text="забань u5005 на час", reply=_reply(),
+            session_id=preview.session_id)
+        assert edited.status == STATUS_PREVIEW, (edited.reason, edited.text)
+        stale = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert stale.status == STATUS_UNAVAILABLE, (stale.status, stale.text)
+        assert stale.reason == "preview_changed"
+        assert "Изменилось:" in stale.text
+        assert any(token in stale.text for token in
+                   ("срок", "предложение", "цель и условия"))
+        assert "карточка обновлена" not in stale.text.lower()
+        _assert_no_payment_words(stale.text)
+        assert _orders(stack, OWNER_ID) == []
     finally:
         _close(stack)
 

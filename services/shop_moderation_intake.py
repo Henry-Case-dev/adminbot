@@ -803,6 +803,10 @@ def _conflict_material(offer) -> dict | None:
     }
 
 
+#: Durable-only preview keys: they drive the fingerprint/diff but must never be
+#: part of an API/client response (raw params, timers, previous material).
+_INTERNAL_PREVIEW_KEYS = frozenset({"material", "previous", "vote_rules"})
+
 _MATERIAL_LABELS: tuple[tuple[str, str], ...] = (
     ("product", "условия"),
     ("proposal", "предложение"),
@@ -985,24 +989,33 @@ def _restriction_state(offer) -> str:
         return "unknown"
 
 
-def _vote_rules_material(policy) -> dict[str, Any]:
-    """Stable vote-rule material from the *scoped* policy authority.
+def _vote_rules_material(policy, *, capability: str,
+                        effect_seconds: int | None,
+                        indefinite: bool) -> dict[str, Any]:
+    """Material vote rules: the *effective selected* timer, not raw config.
 
-    Only the poll rule itself (duration/timers/threshold) is hashed here.
-    Target display fields, capability/term (material in their own payload
-    keys), the sealed document's linkage id and any time-derived projected
-    seconds are excluded: a rename or a ticking countdown is not a rule change,
-    and a term edit must not be reported twice.  A real poll-config save still
-    changes this id and invalidates the card.
+    ``resolve_vote_timer_detail`` is the same resolver the checkout uses, so
+    this material follows the actual action range/default (including a default
+    change) and ignores global ``poll_seconds`` or other actions' timers that
+    do not affect this card.  Personality votes use the scoped poll timer,
+    which is their real rule.
     """
-    timers = getattr(policy, "timers", None)
-    timers = dict(timers) if isinstance(timers, Mapping) else {}
+    capability = str(capability or "")
+    if capability == "personality_change":
+        timer = {"kind": "poll",
+                 "vote_seconds": int(getattr(policy, "poll_seconds", 0) or 0)}
+    else:
+        detail = votes.resolve_vote_timer_detail(
+            policy, capability, effect_seconds=effect_seconds,
+            indefinite=bool(indefinite))
+        timer = {key: detail.get(key) for key in
+                 ("action", "kind", "vote_seconds", "range_index",
+                  "max_effect_seconds", "indefinite_rule")}
     return {
         "decision_mode": "poll",
-        "poll_seconds": int(getattr(policy, "poll_seconds", 0) or 0),
-        "timers": json.loads(json.dumps(timers, sort_keys=True, default=str)),
         "threshold": {"numerator": 1, "denominator": 2,
                       "comparison": "strictly_greater"},
+        "timer": timer,
     }
 
 
@@ -2305,6 +2318,7 @@ class ShopModerationIntake:
     async def _plan_vote(
         self, *, chat_id: int, user_id: int, intent,
         duration_seconds: int | None, decision=None, session=None,
+        scoped_policy=None,
     ) -> tuple[vote_policy.VotePlan | None, dict[str, Any] | None, str]:
         """Deterministic plan for a new quorum-free vote.
 
@@ -2365,10 +2379,13 @@ class ShopModerationIntake:
                         0, int(interaction_decision.effective_until) - moment)
         indefinite = bool(getattr(intent, "indefinite", False)) \
             if intent is not None else False
-        scoped_policy, policy_reason = await self._checked_scoped_vote_policy(
-            int(chat_id))
         if scoped_policy is None:
-            return None, None, policy_reason or "chat_facts_unavailable"
+            # Direct/legacy callers may not pass a snapshot; the preview path
+            # always does, so its card/document/material share one read.
+            scoped_policy, policy_reason = \
+                await self._checked_scoped_vote_policy(int(chat_id))
+            if scoped_policy is None:
+                return None, None, (policy_reason or "policy_unavailable")
         # One deterministic rule for every chat size: a native poll decided by
         # «За» > «Против» after the timer. Chat size, participant count,
         # turnout and owner status never select another route.
@@ -2622,15 +2639,25 @@ class ShopModerationIntake:
                     product_key=product.value, session_id=session_id,
                     intent=intent, proposal_text=proposal_text,
                     chat_id=int(chat_id))
-        policy = await self._policy(int(chat_id))
         price_text = _price_text(offer)
         owner_free = _owner_free(offer)
         price_value = _offer_price_xtr(offer)
         free = bool(owner_free or (price_value is not None and price_value <= 0))
+        # One scoped-policy snapshot for the plan/document, card text and
+        # material rules.  A concurrent save cannot split them.
+        policy, policy_reason = await self._checked_scoped_vote_policy(
+            int(chat_id))
+        if policy is None:
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text=_VOTE_REASON_TEXT["chat_facts_unavailable"],
+                reason=(policy_reason or "chat_facts_unavailable"),
+                retryable=True)
         plan, policy_document, plan_reason = await self._plan_vote(
             chat_id=int(chat_id), user_id=int(user_id), intent=intent,
             duration_seconds=duration_seconds, decision=decision,
-            session=self._store.session(session_id))
+            session=self._store.session(session_id),
+            scoped_policy=policy)
         if plan_reason:
             reason_text = _vote_reason_text(plan_reason, free)
             if not reason_text:
@@ -2781,18 +2808,15 @@ class ShopModerationIntake:
                           if product is ProductKey.MODERATION else [])
         document_policy_id = str(
             (policy_document or {}).get("policy_id") or "")
-        # The policy used by the card is the *current* scoped authority, not
-        # the sealed document's display id.  A later policy save must change
-        # this material id so confirm cannot run under the old rules.
-        scoped_policy, scoped_reason = \
-            await self._checked_scoped_vote_policy(int(chat_id))
-        if scoped_policy is None:
-            return IntakeOutcome(
-                STATUS_UNAVAILABLE, session_id=session_id,
-                text=_VOTE_REASON_TEXT["chat_facts_unavailable"],
-                reason=(scoped_reason or "chat_facts_unavailable"),
-                retryable=True)
-        vote_rules = _vote_rules_material(scoped_policy)
+        # The same snapshot used for the plan/document (no second read).
+        scoped_policy = policy
+        rules_capability = (str(getattr(intent, "capability", "") or "")
+                            if intent is not None else "personality_change")
+        rules_effect = (getattr(intent, "duration_seconds", None)
+                        if intent is not None else duration_seconds)
+        vote_rules = _vote_rules_material(
+            scoped_policy, capability=rules_capability,
+            effect_seconds=rules_effect, indefinite=indefinite)
         policy_material_id = _vote_rules_id(vote_rules)
         material = _material_payload(
             product=product, proposal_text=proposal_text, params=params,
@@ -2860,7 +2884,8 @@ class ShopModerationIntake:
             "fingerprint": fingerprint,
         }
         if (current is not None
-                and current.state == votes.SESSION_PREVIEW):
+                and current.state in (votes.SESSION_PREVIEW,
+                                      votes.SESSION_COLLECTING)):
             old_preview = dict(current.preview or {})
             if (old_preview.get("fingerprint")
                     and isinstance(old_preview.get("material"), Mapping)):
@@ -2943,8 +2968,11 @@ class ShopModerationIntake:
             if not updated:
                 return self._late_state(self._store.session(session_id),
                                         session_id)
+        client_preview = {
+            key: value for key, value in preview.items()
+            if key not in _INTERNAL_PREVIEW_KEYS}
         return IntakeOutcome(STATUS_PREVIEW, session_id=session_id,
-                             text=text, preview=preview)
+                             text=text, preview=client_preview)
 
     async def refresh_preview(self, *, user_id: int, chat_id: int,
                               session_id: str) -> IntakeOutcome:
@@ -4001,7 +4029,15 @@ class ShopModerationIntake:
             (preview_source.get("material") or {}).get("policy_id") or "")
         if (isinstance(frozen_intent, Mapping) and frozen_intent
                 and scoped_policy is not None):
-            current_rules = _vote_rules_material(scoped_policy)
+            rules_capability = str(
+                stored.get("capability") or params.get("capability")
+                or params.get("action")
+                or ("personality_change"
+                    if product is ProductKey.PERSONALITY_VOTE else ""))
+            current_rules = _vote_rules_material(
+                scoped_policy, capability=rules_capability,
+                effect_seconds=(None if indefinite else duration),
+                indefinite=indefinite)
             current_policy_id = _vote_rules_id(current_rules)
         current_material = _material_payload(
             product=product, proposal_text=session.proposal_text,
