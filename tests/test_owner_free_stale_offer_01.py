@@ -24,7 +24,9 @@ from types import SimpleNamespace
 import pytest
 
 from config.settings import settings
+import services.shop_moderation_intake as intake_module
 from services import shop_moderation_intent as mi
+from services import shop_votes as votes_module
 from services import shop_panel as panel
 from services.shop_catalog import (
     MappingSettings,
@@ -1342,5 +1344,163 @@ async def test_policy_unavailable_at_confirm_fails_closed(tmp_path, monkeypatch)
         _assert_no_payment_words(refused.text)
         assert _orders(stack, OWNER_ID) == []
         assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+# ── r6: projected timer, range width, malformed timer, session_view ──────
+@pytest.mark.asyncio
+async def test_projected_active_restriction_selects_material_timer(
+        tmp_path, monkeypatch):
+    """A finite ban with an active restriction uses the projected timer."""
+    remaining = {"seconds": 20 * 3600}
+
+    async def fake_assess(bot, db, *, chat_id, intent, now):
+        decision = SimpleNamespace(
+            effective_until=int(now) + int(remaining["seconds"]))
+        state = SimpleNamespace(
+            mute_until=int(now) + int(remaining["seconds"]),
+            ban_until=int(now) + int(remaining["seconds"]))
+        return decision, state, ""
+
+    monkeypatch.setattr(intake_module.moderation, "assess_intent",
+                        fake_assess)
+    stack = _stack(tmp_path, llm_payload=_payload(
+        "ban", duration_seconds=3600, target_mention="u5005"))
+    try:
+        preview = await stack.intake.describe(
+            user_id=OWNER_ID, chat_id=CHAT_A, product_key="moderation",
+            text="забань u5005 на час", reply=_reply())
+        assert preview.status == STATUS_PREVIEW, (preview.reason, preview.text)
+        # The projection shrinks (restriction ended): another timer range.
+        remaining["seconds"] = 0
+        refused = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert refused.status == STATUS_UNAVAILABLE
+        assert refused.reason == "preview_changed"
+        assert "условия голосования" in refused.text
+        _assert_no_payment_words(refused.text)
+        assert _orders(stack, OWNER_ID) == []
+    finally:
+        _close(stack)
+
+    # Unchanged projected state still confirms once.
+    unchanged = {"seconds": 20 * 3600}
+
+    async def same_assess(bot, db, *, chat_id, intent, now):
+        decision = SimpleNamespace(
+            effective_until=int(now) + int(unchanged["seconds"]))
+        state = SimpleNamespace(
+            mute_until=int(now) + int(unchanged["seconds"]),
+            ban_until=int(now) + int(unchanged["seconds"]))
+        return decision, state, ""
+
+    monkeypatch.setattr(intake_module.moderation, "assess_intent",
+                        same_assess)
+    stack2 = _stack(tmp_path / "same", llm_payload=_payload(
+        "ban", duration_seconds=3600, target_mention="u5005"))
+    try:
+        preview = await stack2.intake.describe(
+            user_id=OWNER_ID, chat_id=CHAT_A, product_key="moderation",
+            text="забань u5005 на час", reply=_reply())
+        assert preview.status == STATUS_PREVIEW
+        confirmed = await stack2.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert confirmed.status == STATUS_PURCHASED, (
+            confirmed.reason, confirmed.text)
+        assert len(_orders(stack2, OWNER_ID)) == 1
+    finally:
+        _close(stack2)
+
+
+@pytest.mark.asyncio
+async def test_range_boundary_change_with_same_timer_is_not_material(
+        tmp_path):
+    """A wider range row with the same selected vote timer needs one click."""
+    stack = _stack(tmp_path, llm_payload=_payload(
+        "ban", duration_seconds=3600, target_mention="u5005"))
+    try:
+        preview = await stack.intake.describe(
+            user_id=OWNER_ID, chat_id=CHAT_A, product_key="moderation",
+            text="забань u5005 на час", reply=_reply())
+        assert preview.status == STATUS_PREVIEW
+        stack.service.catalog = ShopCatalog(settings=MappingSettings(
+            _values(vote_timers={"ban": {
+                "ranges": [[7200, 1800], [21600, 3600], [86400, 7200],
+                           [604800, 14400], [None, 28800]],
+                "indefinite": 43200}})))
+        confirmed = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert confirmed.status == STATUS_PURCHASED, (
+            confirmed.reason, confirmed.text)
+        assert len(_orders(stack, OWNER_ID)) == 1
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_malformed_timer_at_confirm_is_typed_fail_closed(tmp_path):
+    stack = _stack(tmp_path, llm_payload=_payload(
+        "ban", duration_seconds=3600, target_mention="u5005"))
+    try:
+        preview = await stack.intake.describe(
+            user_id=OWNER_ID, chat_id=CHAT_A, product_key="moderation",
+            text="забань u5005 на час", reply=_reply())
+        assert preview.status == STATUS_PREVIEW
+        stack.service.catalog = ShopCatalog(settings=MappingSettings(
+            _values(vote_timers={"ban": {"ranges": [[3600, 0]],
+                                         "indefinite": 100}})))
+        refused = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert refused.status == STATUS_UNAVAILABLE
+        assert refused.reason == "timer_config_invalid"
+        assert _orders(stack, OWNER_ID) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_default_timer_change_is_material(tmp_path, monkeypatch):
+    stack = _stack(tmp_path, llm_payload=_payload(
+        "ban", indefinite=True, target_mention="u5005"))
+    try:
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        assert preview.status == STATUS_PREVIEW
+        default = dict(votes_module.DEFAULT_TIMER_RANGES["ban"])
+        monkeypatch.setitem(
+            votes_module.DEFAULT_TIMER_RANGES, "ban",
+            {**default, "indefinite": 60000})
+        refused = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert refused.status == STATUS_UNAVAILABLE
+        assert refused.reason == "preview_changed"
+        assert "условия голосования" in refused.text
+        assert _orders(stack, OWNER_ID) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_session_view_hides_internal_material(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        assert preview.status == STATUS_PREVIEW
+        view = stack.intake.session_view(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id)
+        assert view is not None
+        for key in ("material", "previous", "vote_rules"):
+            assert key not in view.preview, key
+        stored = stack.vote_store.session(preview.session_id)
+        assert isinstance(stored.preview.get("material"), dict)
+        assert isinstance(stored.preview.get("vote_rules"), dict)
     finally:
         _close(stack)

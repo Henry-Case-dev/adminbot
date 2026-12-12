@@ -1008,9 +1008,11 @@ def _vote_rules_material(policy, *, capability: str,
         detail = votes.resolve_vote_timer_detail(
             policy, capability, effect_seconds=effect_seconds,
             indefinite=bool(indefinite))
+        # Only the actually selected timer is material.  The range index and
+        # its boundary describe how the same timer was found, not a different
+        # user condition.
         timer = {key: detail.get(key) for key in
-                 ("action", "kind", "vote_seconds", "range_index",
-                  "max_effect_seconds", "indefinite_rule")}
+                 ("kind", "vote_seconds", "indefinite_rule")}
     return {
         "decision_mode": "poll",
         "threshold": {"numerator": 1, "denominator": 2,
@@ -2315,10 +2317,52 @@ class ShopModerationIntake:
             member, chat_permissions=chat_permissions,
             chat_permissions_known=permissions_known)
 
+    async def _effect_for_timer(
+            self, *, chat_id: int, intent_params: Mapping | None,
+            capability: str, target_user_id: int | None,
+            effect_seconds: int | None, moment: int) -> tuple[int | None, str]:
+        """Projected effect used to select the vote timer (same as plan).
+
+        An active restriction extends the effective term, so the timer range
+        must be resolved from ``projected_total`` (or the purchased term when
+        there is no projection), exactly as ``_plan_vote`` does.  Returning it
+        lets the material rules hash the *selected* timer rather than a raw
+        config or the unprojected term.
+        """
+        if not isinstance(intent_params, Mapping) or target_user_id is None:
+            return effect_seconds, ""
+        bot = getattr(self._service, "bot", None)
+        if bot is None:
+            return effect_seconds, ""
+        interaction_decision, state, applicability = \
+            await moderation.assess_intent(
+                bot, self._db, chat_id=int(chat_id),
+                intent=dict(intent_params), now=moment)
+        if applicability:
+            return None, applicability
+        projected_total: int | None = None
+        if capability in (moderation.CAP_MUTE, moderation.CAP_BAN,
+                          moderation.CAP_UNMUTE, moderation.CAP_UNBAN):
+            affected = {moderation.CAP_UNMUTE: moderation.CAP_MUTE,
+                        moderation.CAP_UNBAN: moderation.CAP_BAN}.get(
+                            capability, capability)
+            current_until = None
+            if state is not None:
+                current_until = (state.mute_until
+                                 if affected == moderation.CAP_MUTE
+                                 else state.ban_until)
+            if (interaction_decision is not None
+                    and interaction_decision.effective_until is not None):
+                projected_total = max(
+                    0, int(interaction_decision.effective_until) - moment)
+        return (projected_total if projected_total is not None
+                else effect_seconds), ""
+
     async def _plan_vote(
         self, *, chat_id: int, user_id: int, intent,
         duration_seconds: int | None, decision=None, session=None,
-        scoped_policy=None,
+        scoped_policy=None, effect_for_timer: int | None = None,
+        timer_sink: dict | None = None,
     ) -> tuple[vote_policy.VotePlan | None, dict[str, Any] | None, str]:
         """Deterministic plan for a new quorum-free vote.
 
@@ -2355,28 +2399,17 @@ class ShopModerationIntake:
             target_scope = "chat"
         rights = await self._bot_rights(chat_id)
         moment = int(self._now())
-        projected_total: int | None = None
-        if intent is not None and target_user_id is not None:
-            interaction_decision, state, applicability = \
-                await moderation.assess_intent(
-                    bot, self._db, chat_id=int(chat_id),
-                    intent=intent.as_params(), now=moment)
-            if applicability:
-                return None, None, applicability
-            if capability in (moderation.CAP_MUTE, moderation.CAP_BAN,
-                              moderation.CAP_UNMUTE, moderation.CAP_UNBAN):
-                affected = {moderation.CAP_UNMUTE: moderation.CAP_MUTE,
-                            moderation.CAP_UNBAN: moderation.CAP_BAN}.get(
-                                capability, capability)
-                current_until = None
-                if state is not None:
-                    current_until = (state.mute_until
-                                     if affected == moderation.CAP_MUTE
-                                     else state.ban_until)
-                if (interaction_decision is not None
-                        and interaction_decision.effective_until is not None):
-                    projected_total = max(
-                        0, int(interaction_decision.effective_until) - moment)
+        if effect_for_timer is None:
+            effect_for_timer, timer_reason = await self._effect_for_timer(
+                chat_id=int(chat_id),
+                intent_params=(intent.as_params()
+                               if intent is not None else None),
+                capability=capability, target_user_id=target_user_id,
+                effect_seconds=effect_seconds, moment=moment)
+            if timer_reason:
+                return None, None, timer_reason
+        if timer_sink is not None:
+            timer_sink["effect"] = effect_for_timer
         indefinite = bool(getattr(intent, "indefinite", False)) \
             if intent is not None else False
         if scoped_policy is None:
@@ -2400,8 +2433,6 @@ class ShopModerationIntake:
             return None, None, "bot_cannot_poll"
         if rights.get("can_pin_messages") is not True:
             return None, None, "bot_cannot_pin"
-        effect_for_timer = (projected_total
-                            if projected_total is not None else effect_seconds)
         if capability == "personality_change":
             # Collective personality change uses the same subsystem and has
             # no moderation-action timer row; the global configured poll
@@ -2653,11 +2684,13 @@ class ShopModerationIntake:
                 text=_VOTE_REASON_TEXT["chat_facts_unavailable"],
                 reason=(policy_reason or "chat_facts_unavailable"),
                 retryable=True)
+        timer_sink: dict = {}
         plan, policy_document, plan_reason = await self._plan_vote(
             chat_id=int(chat_id), user_id=int(user_id), intent=intent,
             duration_seconds=duration_seconds, decision=decision,
             session=self._store.session(session_id),
-            scoped_policy=policy)
+            scoped_policy=policy, timer_sink=timer_sink)
+        timer_effect = timer_sink.get("effect")
         if plan_reason:
             reason_text = _vote_reason_text(plan_reason, free)
             if not reason_text:
@@ -2812,11 +2845,9 @@ class ShopModerationIntake:
         scoped_policy = policy
         rules_capability = (str(getattr(intent, "capability", "") or "")
                             if intent is not None else "personality_change")
-        rules_effect = (getattr(intent, "duration_seconds", None)
-                        if intent is not None else duration_seconds)
         vote_rules = _vote_rules_material(
             scoped_policy, capability=rules_capability,
-            effect_seconds=rules_effect, indefinite=indefinite)
+            effect_seconds=timer_effect, indefinite=indefinite)
         policy_material_id = _vote_rules_id(vote_rules)
         material = _material_payload(
             product=product, proposal_text=proposal_text, params=params,
@@ -4022,6 +4053,31 @@ class ShopModerationIntake:
                         facts.reason, "Не удалось подтвердить участника."),
                     missing=(facts.reason,))
         preview_source = fresh.preview or {}
+        # The same projected-effect path as preview: an active restriction can
+        # select a different timer range, and that must be material.
+        rules_capability = str(
+            stored.get("capability") or params.get("capability")
+            or params.get("action")
+            or ("personality_change"
+                if product is ProductKey.PERSONALITY_VOTE else ""))
+        try:
+            timer_effect, timer_reason = await self._effect_for_timer(
+                chat_id=int(chat_id), intent_params=params,
+                capability=rules_capability,
+                target_user_id=params.get("target_user_id"),
+                effect_seconds=(None if indefinite else duration),
+                moment=int(self._now()))
+        except Exception:      # noqa: BLE001 — unknown timer basis
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text=_VOTE_REASON_TEXT["chat_facts_unavailable"],
+                reason="chat_facts_unavailable", retryable=True)
+        if timer_reason:
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text=_vote_reason_text(timer_reason, free_now)
+                or _VOTE_REASON_TEXT["chat_facts_unavailable"],
+                reason=timer_reason)
         # Current vote rules from the same scoped authority the preview used.
         # The stored preview id is only a fallback for a legacy session with
         # no frozen vote policy; a normal preview always has one.
@@ -4029,15 +4085,15 @@ class ShopModerationIntake:
             (preview_source.get("material") or {}).get("policy_id") or "")
         if (isinstance(frozen_intent, Mapping) and frozen_intent
                 and scoped_policy is not None):
-            rules_capability = str(
-                stored.get("capability") or params.get("capability")
-                or params.get("action")
-                or ("personality_change"
-                    if product is ProductKey.PERSONALITY_VOTE else ""))
-            current_rules = _vote_rules_material(
-                scoped_policy, capability=rules_capability,
-                effect_seconds=(None if indefinite else duration),
-                indefinite=indefinite)
+            try:
+                current_rules = _vote_rules_material(
+                    scoped_policy, capability=rules_capability,
+                    effect_seconds=timer_effect, indefinite=indefinite)
+            except votes.TimerConfigError:
+                return IntakeOutcome(
+                    STATUS_UNAVAILABLE, session_id=session_id,
+                    text=_VOTE_REASON_TEXT["chat_facts_unavailable"],
+                    reason="timer_config_invalid")
             current_policy_id = _vote_rules_id(current_rules)
         current_material = _material_payload(
             product=product, proposal_text=session.proposal_text,
@@ -4481,13 +4537,16 @@ class ShopModerationIntake:
                 "state": str(session.state or ""),
             },
             sort_keys=True, ensure_ascii=False, default=str)
+        client_preview = {
+            key: value for key, value in (session.preview or {}).items()
+            if key not in _INTERNAL_PREVIEW_KEYS}
         return IntakeOutcome(
             session.state, session_id=session.session_id,
             text=str(session.preview.get("conditions")
                      if session.state == votes.SESSION_PREVIEW
                      else session.question),
             question=session.question,
-            preview=dict(session.preview or {}),
+            preview=client_preview,
             missing=tuple(session.missing or ()),
             progress_key=progress_key)
 
