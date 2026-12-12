@@ -40,7 +40,10 @@ from services.shop_execution import (
     ShopEffectFailed,
 )
 from services.shop_orders import Order, OrderStatus
-from services.shop_task_plan import PlanClarificationRequired
+from services.shop_task_plan import (
+    PlanClarificationRequired,
+    count_scheduled_runs,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -202,22 +205,47 @@ def preview(order: Order, plan: Mapping | None = None) -> dict:
     if starts is None and quote is not None:
         starts = _int_ts(getattr(quote, "frozen_at", None))
     indefinite = bool(chosen.get("indefinite") or trigger.get("indefinite"))
+    max_runs = limits.get("max_runs")
+    effective = None
+    if max_runs and not indefinite:
+        # The effective volume is the runs the frozen schedule will actually
+        # execute (bounded by the trigger's own ``until`` and ``max_runs``),
+        # never the bare requested count. This is the same formal count the
+        # planner validates, so "promised N" and "delivers N" cannot drift.
+        effective = count_scheduled_runs(
+            trigger, starts_at=starts,
+            now=int(datetime.now(timezone.utc).timestamp()),
+            until=until, max_runs=max_runs)
     if indefinite:
         # A truly open-ended task has no end date/sentinel; its term is the
         # user's own cancellation. The directive engine persists this as an
         # indefinite row (NULL expiry), never as a huge fake date.
         term_end = None
         end_condition = "Бессрочно, до отмены"
+    elif effective is not None and int(effective) < int(max_runs):
+        # The schedule's own ``until`` ends before the requested count; show
+        # the real number, never the unachievable promise.
+        end_condition = f"Не более {effective} запусков (срок)"
     else:
         end_condition = str(
             plan_preview.get("end")
             or (f"До {datetime.fromtimestamp(term_end, tz=timezone.utc):%d.%m.%Y %H:%M UTC}"
                 if term_end else
-                (f"Не более {limits.get('max_runs')} запусков"
-                 if limits.get("max_runs") else "По завершении шагов")))
-    estimate = schedule_calendar.estimate_runs(
-        trigger, starts_at=starts, expires_at=term_end, indefinite=indefinite,
-        max_runs=limits.get("max_runs"))
+                (f"Не более {max_runs} запусков"
+                 if max_runs else "По завершении шагов")))
+    if effective is not None:
+        count = int(effective)
+        if count > 1:
+            cadence = schedule_calendar.describe_trigger(trigger)
+            label = (f"{cadence}, ожидаемо {count} запусков"
+                     if cadence else f"ожидаемо {count} запусков")
+        else:
+            label = ""
+        estimate = {"count": count, "label": label}
+    else:
+        estimate = schedule_calendar.estimate_runs(
+            trigger, starts_at=starts, expires_at=term_end,
+            indefinite=indefinite, max_runs=max_runs)
     view = {
         "product": ProductKey.TASK.value,
         "what": str(plan_preview.get("what") or source),

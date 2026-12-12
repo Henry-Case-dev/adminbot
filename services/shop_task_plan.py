@@ -91,6 +91,7 @@ REASON_AT_IN_PAST = "at_in_past"
 REASON_UNBOUNDED = "unbounded"
 REASON_BEHAVIOR_UNBOUNDED = "behavior_unbounded"
 REASON_STARTS_AFTER_EXPIRY = "starts_after_expiry"
+REASON_SCHEDULE_INCONSISTENT = "schedule_inconsistent"
 REASON_PROVIDER_ERROR = "provider_error"
 
 #: Closed set of parameters a plan may ask the user for. The model returns one
@@ -110,6 +111,26 @@ ADDRESSEE_QUESTION = (
 CONTENT_QUESTION = (
     "Опишите, пожалуйста, что именно нужно сделать: без описания я не могу "
     "собрать поручение.")
+
+#: Per-call semantic scope appended to the user turn (not the registered
+#: system prompt, whose revision/seal must stay byte-identical). It names
+#: the two schema fields the base contract lists only by name: the interval
+#: count/deadline relationship and the event *author* filter, which is
+#: independent from the delivery recipient. The model still interprets the
+#: natural request; code only resolves the chosen author scope to an id.
+PLAN_SCOPE_GUIDANCE = (
+    "\n\nПравила этого плана:\n"
+    "- interval: для «N раз» без явного срока окончания ставь "
+    "limits.max_runs=N и НЕ ставь trigger.until (число запусков задаёт "
+    "повтор). trigger.until — только при явном сроке от пользователя; "
+    "тогда max_runs должен совпадать с числом запусков до этого срока "
+    "(или не указывай max_runs).\n"
+    "- event.author: \"buyer\", если реагировать только на сообщения "
+    "покупателя («когда я напишу», «на сообщения остальных это не "
+    "распространяется»); \"all\" или не указывай — для всех участников. "
+    "author — фильтр автора события, НЕ адресат ответа "
+    "(targets.addressed_user_id задаётся отдельно).\n"
+)
 
 #: Request-shaped stand-in used when a plan is compiled *before* an order
 #: exists (panel preview/confirm). It carries only the server-known facts the
@@ -579,6 +600,135 @@ def _resolve_addressee(raw_targets: Any, roster: Any
     return None, None
 
 
+# ── semantic scope → concrete ids (author vs recipient) ────────────────────
+_AUTHOR_BUYER_ALIASES = frozenset({"buyer", "self", "requester", "author",
+                                   "me", "owner"})
+_AUTHOR_ALL_ALIASES = frozenset({"all", "any", "everyone", "*", "anyone"})
+
+
+def _resolve_trigger_author(trigger: Any, author_user_id: int | None
+                            ) -> tuple[Any, str]:
+    """Resolve the semantic ``trigger.author`` to a concrete event-author id.
+
+    ``trigger.user_id`` is the *event author* filter (whose message triggers
+    the task). It is independent from ``targets.addressed_user_id`` (the
+    recipient of the result): a task can react to one participant and answer
+    another. The model names the *semantic* author scope ("buyer"/"all"/an
+    explicit id) and code resolves the identity, so the model never has to
+    copy a numeric id and the two concepts cannot be conflated. A trigger
+    without ``author`` is returned unchanged (the model may still set
+    ``user_id`` directly; an omitted author means "any participant").
+    """
+    if not isinstance(trigger, Mapping) or "author" not in trigger:
+        return trigger, ""
+    trig = dict(trigger)
+    raw = trig.pop("author")
+    if str(trig.get("kind") or "") != managed_directives.TRIGGER_EVENT:
+        return None, ("trigger.author допустим только для event-триггера; "
+                      "для остальных убери author.")
+    token = raw.strip().lower() if isinstance(raw, str) else ""
+    if token in _AUTHOR_BUYER_ALIASES:
+        if author_user_id is None:
+            return None, ("trigger.author='buyer' требует известного автора "
+                          "(покупателя), но он не передан в этом контексте.")
+        trig["user_id"] = int(author_user_id)
+        return trig, ""
+    if token in _AUTHOR_ALL_ALIASES:
+        trig.pop("user_id", None)
+        return trig, ""
+    number = _positive_int(raw)
+    if number is None:
+        return None, ("trigger.author должен быть 'buyer', 'all' или "
+                      "конкретный user id.")
+    trig["user_id"] = number
+    return trig, ""
+
+
+def count_scheduled_runs(trigger: Mapping, *, starts_at: int | None,
+                         now: int, until: int | None = None,
+                         max_runs: int | None = None) -> int:
+    """Runs the durable runtime grid will actually execute.
+
+    This mirrors ``DirectiveRunner``'s grid exactly (the first interval slot is
+    ``starts_at`` when it is in the future, else the next slot after ``now``;
+    ``trigger.until`` is the hard schedule bound) and caps by ``max_runs``. It
+    is the single formal count shared by the plan consistency check and the
+    human preview, so "promised N" and "delivers N" cannot drift apart. It is
+    presentation/validation only: it never caps a purchase or a run.
+    """
+    kind = str(trigger.get("kind") or "")
+    cap = _positive_int(max_runs)
+    limit = _to_epoch(until) if until is not None else None
+    if kind == managed_directives.TRIGGER_AT:
+        at = _to_epoch(trigger.get("at"))
+        if at is None:
+            return 0
+        return 1 if (limit is None or at <= int(limit)) else 0
+    if kind == managed_directives.TRIGGER_INTERVAL:
+        anchor = int(starts_at) if starts_at is not None else int(now)
+        not_before = (int(starts_at)
+                      if starts_at is not None and int(starts_at) > int(now)
+                      else int(now) + 1)
+        slot = schedule_calendar.first_interval_slot(
+            trigger, not_before=not_before, anchor=anchor)
+
+        def _advance(moment):
+            return schedule_calendar.next_interval_slot(
+                trigger, after=int(moment), anchor=anchor)
+    elif kind == managed_directives.TRIGGER_CALENDAR:
+        not_before = int(now)
+        if starts_at is not None:
+            not_before = max(not_before, int(starts_at))
+        slot = schedule_calendar.first_occurrence(
+            trigger, not_before=not_before)
+
+        def _advance(moment):
+            return schedule_calendar.next_occurrence(trigger, int(moment))
+    else:
+        return 0
+    count = 0
+    while slot is not None and (limit is None or int(slot) <= int(limit)):
+        if cap is not None and count >= int(cap):
+            break
+        count += 1
+        slot = _advance(slot)
+    return count
+
+
+def _schedule_volume_problem(trigger: Mapping, limits: Mapping, *,
+                             starts_at: int | None, now: int) -> str:
+    """Reconcile ``limits.max_runs`` with the trigger's own ``until``.
+
+    A bounded regular plan that requests ``max_runs=N`` must be able to fire N
+    occurrences inside its own ``trigger.until``. If ``until`` is earlier than
+    the N-th slot the directive completes with fewer runs while the preview
+    promises N (the R4-F3 defect: promise 3, deliver 2). Only ``trigger.until``
+    truncates: the plan-level ``expires_at`` is extended by the engine to cover
+    the last requested slot (``_scheduled_term_floor``), so it is not a hard
+    bound here. The contradiction is reported as a repairable validation error
+    so the semantic layer recompiles one coherent plan — it never silently
+    hides a requested run, deletes ``max_runs`` or runs past an explicit
+    ``until``.
+    """
+    kind = str(trigger.get("kind") or "")
+    if kind not in (managed_directives.TRIGGER_INTERVAL,
+                    managed_directives.TRIGGER_CALENDAR):
+        return ""
+    max_runs = _positive_int((limits or {}).get("max_runs"))
+    until = _to_epoch(trigger.get("until"))
+    if max_runs is None or until is None:
+        return ""
+    slots = count_scheduled_runs(trigger, starts_at=starts_at, now=int(now),
+                                 until=until)
+    if slots < int(max_runs):
+        return (f"limits.max_runs={max_runs}, но trigger.until допускает "
+                f"только {slots} запуск(ов). Для {max_runs} запусков убери "
+                "или увеличь trigger.until (число запусков задаёт max_runs); "
+                f"если пользователь явно ограничил срок — поставь "
+                f"max_runs={slots}.")
+    return ""
+
+
 # ── deterministic validation with repair feedback ─────────────────────────
 def _step_schema_detail(steps: Any) -> str:
     """First obvious step-schema problem, in model-facing protocol terms."""
@@ -814,7 +964,8 @@ def _normalize_claims(raw: Any, *, addressed_user_id: int | None,
 
 def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
                   now: int, default_expires_at: int | None = None,
-                  timezone: str = "", roster: Any = None) -> PlanValidation:
+                  timezone: str = "", roster: Any = None,
+                  author_user_id: int | None = None) -> PlanValidation:
     """Validate a model plan against the v54 contract.  Never throws.
 
     ``timezone`` is the *resolved chat zone* supplied by server code. The
@@ -847,6 +998,11 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
         return PlanValidation(reason=REASON_CLARIFICATION,
                               clarification=clarification)
     trigger = payload.get("trigger")
+    trigger, author_error = _resolve_trigger_author(trigger, author_user_id)
+    if author_error:
+        logger.info("[shop-task-plan] event author scope rejected")
+        return PlanValidation(reason=REASON_TRIGGER_INVALID,
+                              detail=author_error, repairable=True)
     if isinstance(trigger, Mapping):
         kind = str(trigger.get("kind") or "")
         needs_zone = kind == managed_directives.TRIGGER_CALENDAR \
@@ -990,6 +1146,14 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
             detail=(f"starts_at={starts_at} должен быть раньше "
                     f"expires_at={expires_at}."),
             repairable=True)
+    if not indefinite:
+        volume_problem = _schedule_volume_problem(
+            clean_trigger, clean_limits, starts_at=starts_at, now=int(now))
+        if volume_problem:
+            logger.info("[shop-task-plan] schedule volume is inconsistent")
+            return PlanValidation(
+                reason=REASON_SCHEDULE_INCONSISTENT,
+                detail=volume_problem, repairable=True)
     if not managed_directives._bounded(clean_trigger, clean_limits,
                                        expires_at, indefinite=indefinite):
         logger.info("[shop-task-plan] plan is unbounded")
@@ -1124,6 +1288,7 @@ def _messages(*, catalog: Mapping[str, tuple[str, ...]], order, text: str,
             "targets.addressed_ref — ровно ref из этого списка; если нужного "
             "человека в списке нет — needs с parameter=addressee; числовой id "
             "не подставляй.")
+    user += PLAN_SCOPE_GUIDANCE
     return [{"role": "system", "content": system},
             {"role": "user", "content": user}]
 
@@ -1186,7 +1351,9 @@ async def compile_plan_outcome(*, llm, order, text: str,
         validation = validate_plan(
             raw, allowed_tools=allowed, now=int(now),
             default_expires_at=default_expires, timezone=timezone,
-            roster=roster)
+            roster=roster,
+            author_user_id=_positive_int(
+                getattr(order, "buyer_user_id", None)))
         if validation.plan is not None:
             return PlanOutcome(plan=validation.plan, attempts=attempts,
                                repaired=repaired)
@@ -1319,6 +1486,7 @@ __all__ = [
     "REASON_LIMITS_INVALID",
     "REASON_PROVIDER_ERROR",
     "REASON_REFUSED",
+    "REASON_SCHEDULE_INCONSISTENT",
     "REASON_STARTS_AFTER_EXPIRY",
     "REASON_STEPS_INVALID",
     "REASON_TIMEZONE_MISSING",
@@ -1330,6 +1498,7 @@ __all__ = [
     "build_llm_compiler",
     "compile_plan",
     "compile_plan_outcome",
+    "count_scheduled_runs",
     "parse_plan",
     "tool_catalog",
     "validate_plan",
