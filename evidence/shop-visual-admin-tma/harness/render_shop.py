@@ -211,14 +211,16 @@ ORDERS = [
      "indefinite": False, "status": "executing", "display_status": "executing",
      "status_tone": "ok", "status_label": "Выполняется", "amount_xtr": 25,
      "financial_state": "stars_paid", "refund_state": "none",
-     "scope_label": "Тестовая", "buyer_user_id": 5885953495},
+     "scope_label": "Тестовая", "buyer_user_id": 5885953495,
+     "buyer_label": "@owner"},
     {"order_id": "o-1002", "product_key": "moderation", "product_title": "Модерация",
      "created_at": "2026-12-10T19:05:00+00:00", "duration_seconds": 86400,
      "indefinite": False, "status": "refund_pending",
      "display_status": "refund_pending", "status_tone": "warn",
      "status_label": "Возврат ожидает", "amount_xtr": 75,
      "financial_state": "stars_paid", "refund_state": "pending",
-     "scope_label": "Тестовая", "buyer_user_id": 5885953495},
+     "scope_label": "Тестовая", "buyer_user_id": 777777777,
+     "buyer_label": "@buyer_maria"},
     {"order_id": "o-1003", "product_key": "image_generation",
      "product_title": "Генерация изображений",
      "created_at": "2026-12-09T12:40:00+00:00", "duration_seconds": None,
@@ -233,18 +235,21 @@ ORDERS = [
      "display_status": "refund_confirmed", "status_tone": "muted",
      "status_label": "Возврат подтверждён", "amount_xtr": 15,
      "financial_state": "stars_paid", "refund_state": "confirmed",
-     "scope_label": "Тестовая", "buyer_user_id": 5885953495},
+     "scope_label": "Тестовая", "buyer_user_id": 777777777,
+     "buyer_label": "Мария"},
 ]
 
 
 def _overview(chat_id, products=None):
     if products is None:
         products = _products(chat_id)
+    scope_title = ("Второй чат" if chat_id == OTHER_CHAT
+                   else ("Тестовая" if chat_id else "Весь бот"))
     return {
         "ok": True, "currency": "XTR", "chat_id": chat_id,
         "catalog_version": "v-2026-12-12", "updated_at": "2026-12-12T10:00:00Z",
         "scope": {"kind": "chat" if chat_id else "global",
-                  "chat_id": chat_id, "label": "Тестовая" if chat_id else "Весь бот",
+                  "chat_id": chat_id, "label": scope_title,
                   "can_edit": True, "can_access_chat": True,
                   "source": "chat" if chat_id else "global",
                   "updated_at": "2026-12-12T10:00:00Z", "revision": "rev-1"},
@@ -255,7 +260,8 @@ def _overview(chat_id, products=None):
         "actions": [{
             "id": "a-1", "title": "paid_directive", "kind": "task",
             "cancel_kind": "obligation", "state": "active",
-            "scope_label": "Тестовая", "owner_user_id": 5885953495,
+            "scope_label": "Тестовая", "owner_user_id": 777777777,
+            "owner_label": "@initiator",
             "can_cancel": True, "summary": "Отвечать Лёхе на латинском",
             "run_count": 3,
         }],
@@ -273,7 +279,7 @@ def _overview(chat_id, products=None):
                 "admin_runs": 2, "active_actions": 2, "refunds_xtr": 75,
                 "note": ""},
         "emergency": {"scope_key": f"chat:{chat_id}" if chat_id else "global",
-                      "scope_label": "Тестовая" if chat_id else "Весь бот",
+                      "scope_label": scope_title,
                       "global": {"available": True, "stopped": False,
                                  "generation": 2},
                       "chat": {"available": True, "stopped": False,
@@ -283,7 +289,7 @@ def _overview(chat_id, products=None):
             "payment_secret_configured": True,
             "context_provider_configured": True,
             "scope_mode": "chat" if chat_id else "global",
-            "scope_label": "Тестовая" if chat_id else "Весь бот",
+            "scope_label": scope_title,
             "native_panel": {"available": False},
             "voting": None,
             "image": {"pack_size": 12, "price_label": "50 ★", "free_daily": 2},
@@ -510,6 +516,21 @@ def _api_payload(method, url, headers, post_data):
     if path.endswith("/api/shop/admin/orders"):
         return 200, {"ok": True, "orders": copy.deepcopy(ORDERS),
                      "count": len(ORDERS)}
+    if "/api/shop/admin/orders/" in path:
+        order_id = path.rsplit("/", 1)[-1]
+        row = next((item for item in ORDERS
+                    if item["order_id"] == order_id), None)
+        if row is None:
+            return 404, {"detail": "order not found"}
+        detail = copy.deepcopy(row)
+        detail.update({
+            "has_payment": detail.get("financial_state") == "stars_paid",
+            "can_refund": False,
+            "history": [], "ledger": [], "quote": None,
+            "refund": {"state": detail.get("refund_state", "none"),
+                       "amount_xtr": None},
+        })
+        return 200, {"ok": True, "order": detail}
     if path.endswith("/api/shop/admin/votes"):
         return 200, _votes(chat_id)
     if path.endswith("/api/shop/admin/votes/history"):
@@ -820,6 +841,22 @@ def _scenario_admin(page, result, name):
     page.wait_for_timeout(400)
     _state(page, result, "admin_orders")
     _shot(page, name + "-admin-orders")
+    orders_text = page.inner_text("[data-shop-admin-orders]")
+    if "покупатель @buyer_maria" not in orders_text:
+        result["failures"].append(
+            "admin orders: another buyer label missing in %r" % orders_text)
+    if "покупатель вы" not in orders_text:
+        result["failures"].append(
+            "admin orders: own buyer label missing in %r" % orders_text)
+    page.click("[data-shop-admin-order='o-1002']")
+    page.wait_for_selector("[data-shop-admin-order-detail='o-1002']")
+    page.wait_for_timeout(200)
+    detail_text = page.inner_text("[data-shop-admin-order-detail='o-1002']")
+    if "@buyer_maria" not in detail_text:
+        result["failures"].append(
+            "admin order detail: buyer label missing in %r" % detail_text)
+    _state(page, result, "admin_order_detail")
+    _shot(page, name + "-admin-order-detail")
     page.click("[data-shop-admin-tab='votes']")
     page.wait_for_timeout(400)
     _state(page, result, "admin_votes")
@@ -829,6 +866,10 @@ def _scenario_admin(page, result, name):
     page.wait_for_timeout(250)
     _state(page, result, "admin_actions")
     _shot(page, name + "-admin-actions")
+    actions_text = page.inner_text("[data-shop-admin-actions]")
+    if "@initiator" not in actions_text:
+        result["failures"].append(
+            "admin actions: initiator label missing in %r" % actions_text)
     # settings (chat/global inheritance)
     page.click("[data-shop-admin-tab='settings']")
     page.wait_for_selector("[data-shop-menu-behavior]")
@@ -959,6 +1000,83 @@ def _scenario_emergency(page, result, name):
 
 
 DEEP_DONE = [False]
+
+
+def _scenario_scope_switch(page, result, name):
+    """A chat switch must not present the old chat's emergency switch as new."""
+    page.click("[data-shop-admin-open]")
+    page.wait_for_selector("[data-shop-admin-tab='actions']", timeout=15000)
+    page.click("[data-shop-admin-tab='actions']")
+    page.wait_for_selector("[data-shop-admin-emergency]", timeout=15000)
+    page.wait_for_timeout(250)
+    # Hold only the second chat's overview response so the transient state is
+    # observable, then release it and verify the new chat's state arrives.
+    page.evaluate(
+        """() => {
+          const real = window.fetch;
+          window.__releaseOverview = null;
+          window.fetch = function(input, init) {
+            init = init || {};
+            const url = (typeof input === 'string') ? input
+              : ((input && input.url) || '');
+            const headers = init.headers || {};
+            const chat = headers['X-Chat-Id'];
+            if (url.indexOf('/api/shop/admin/overview') >= 0
+                && String(chat) === String(window.__otherChatId)) {
+              return new Promise(function(resolve, reject) {
+                window.__releaseOverview = function() {
+                  real.call(window, input, init).then(resolve, reject);
+                };
+              });
+            }
+            return real.call(window, input, init);
+          };
+        }""")
+    page.evaluate(
+        "(id) => { window.__otherChatId = id; }",
+        OTHER_CHAT)
+    page.click(".scope-trigger")
+    page.wait_for_selector("#scope-panel")
+    clicked = False
+    for option in page.query_selector_all("#scope-panel .scope-option"):
+        if "Второй чат" in (option.inner_text() or ""):
+            option.click()
+            clicked = True
+            break
+    if not clicked:
+        result["failures"].append("second chat option missing")
+        return
+    page.wait_for_function(
+        "() => (document.querySelector('.scope-trigger') || {innerText: ''})"
+        ".innerText.indexOf('Второй чат') >= 0", timeout=8000)
+    page.wait_for_timeout(200)
+    text = page.inner_text("[data-shop-admin-emergency]")
+    if "ещё не загружено" not in text:
+        result["failures"].append(
+            "scope switch: old emergency state shown as new chat: %r" % text)
+    if "Второй чат" not in text:
+        result["failures"].append(
+            "scope switch: new scope label missing while loading: %r" % text)
+    stop = page.query_selector("[data-shop-admin-stop]")
+    resume = page.query_selector("[data-shop-admin-resume]")
+    if stop is not None and not stop.is_disabled():
+        result["failures"].append("scope switch: stale stop is enabled")
+    if resume is not None and not resume.is_disabled():
+        result["failures"].append("scope switch: stale resume is enabled")
+    _state(page, result, "scope_switch_pending")
+    _shot(page, name + "-emergency-scope-pending")
+    page.evaluate("() => { if (window.__releaseOverview) "
+                  "window.__releaseOverview(); }")
+    page.wait_for_timeout(800)
+    text = page.inner_text("[data-shop-admin-emergency]")
+    if "работает" not in text:
+        result["failures"].append(
+            "scope switch: fresh chat state did not arrive: %r" % text)
+    if "Второй чат" not in text:
+        result["failures"].append(
+            "scope switch: fresh scope label missing: %r" % text)
+    _state(page, result, "scope_switch_loaded")
+    _shot(page, name + "-emergency-scope-loaded")
 
 
 def _deep_admin_roundtrip(page, result, name):
@@ -1100,6 +1218,9 @@ def main():
                         results.append(_run(browser, name + "-emergency",
                                             width, height, mobile,
                                             _scenario_emergency))
+                        results.append(_run(browser, name + "-scope-switch",
+                                            width, height, mobile,
+                                            _scenario_scope_switch))
             finally:
                 browser.close()
     finally:

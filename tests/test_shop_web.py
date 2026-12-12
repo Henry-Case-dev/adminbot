@@ -1050,6 +1050,9 @@ def _admin_client(monkeypatch, h: _Harness, cache=None) -> TestClient:
 
 
 def test_admin_orders_journal_filters_and_detail(monkeypatch):
+    async def _names(ids):
+        return {int(USER_ID): "@buyer"}
+    monkeypatch.setattr("web.api.shop._identity_labels", _names)
     h = _Harness()
     h.service.set_task_planner(_TaskPlannerStub([WEB_TASK_PLAN]))
     with _admin_client(monkeypatch, h) as client:
@@ -1069,6 +1072,7 @@ def test_admin_orders_journal_filters_and_detail(monkeypatch):
         for order in body["orders"]:
             assert order["scope_label"].startswith("Чат")
             assert order["buyer_user_id"] == USER_ID
+            assert order["buyer_label"] == "@buyer"
 
         by_product = client.get(
             "/api/shop/admin/orders?product=task",
@@ -1097,6 +1101,7 @@ def test_admin_orders_journal_filters_and_detail(monkeypatch):
             headers=headers(ADMIN_ID))
         assert detail.status_code == 200, detail.text
         order = detail.json()["order"]
+        assert order["buyer_label"] == "@buyer"
         assert order["has_payment"] is False
         assert order["can_refund"] is False
         assert order["history"]
@@ -1386,6 +1391,38 @@ def test_local_admin_overview_hides_foreign_global_orders_and_actions(
     # Global grants are not in a chat-scoped admin's action list.
     assert body["actions"], body.get("actions_note")
     assert all(action["scope_key"] != "global" for action in body["actions"])
+
+
+def test_admin_overview_labels_action_initiator_by_user_not_chat(
+        monkeypatch):
+    h = _Harness()
+    monkeypatch.setattr("web.api.shop.grants.get_control_db",
+                        lambda: _ActionDb())
+
+    async def _no_directives(*_args, **_kwargs):
+        return []
+
+    monkeypatch.setattr(
+        "services.managed_directives.list_directives", _no_directives)
+    monkeypatch.setattr(
+        "services.managed_directives.list_for_chat", _no_directives)
+    monkeypatch.setattr(
+        "handlers.shop_votes.get_shop_lifecycle", lambda: None)
+
+    async def _names(ids):
+        return {1: "@global_owner", 2: "@chat_owner"}
+
+    monkeypatch.setattr("web.api.shop._identity_labels", _names)
+    with _admin_client(monkeypatch, h) as client:
+        body = client.get("/api/shop/admin/overview",
+                          headers=headers(ADMIN_ID)).json()
+
+    by_id = {action["id"]: action for action in body["actions"]}
+    assert by_id["global-grant"]["owner_label"] == "@global_owner"
+    assert by_id["chat-grant"]["owner_label"] == "@chat_owner"
+    # The owner is a user id; a chat title must never become the initiator.
+    for action in body["actions"]:
+        assert action["owner_label"] != action.get("chat_id")
 
 
 def test_admin_overview_allows_local_chat_admin_and_denies_foreign_or_global(

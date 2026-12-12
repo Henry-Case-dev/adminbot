@@ -599,6 +599,47 @@ assert.strictEqual(methods.shopOrderShowsAmount.call({},
 assert.strictEqual(methods.shopOrderAmountLabel.call({},
   { amount_xtr: null, is_free_authorization: true }), 'Без оплаты Stars');
 
+// ── 6a. Покупатель и инициатор: точная атрибуция в админке ───────────────
+assert.strictEqual(
+  methods.shopBuyerLabel.call({ me: { telegram_id: 111 } },
+    { buyer_user_id: 111, buyer_label: '@self' }),
+  'вы', 'свой заказ: «вы» важнее серверной подписи');
+assert.strictEqual(
+  methods.shopBuyerLabel.call({ me: { telegram_id: 111 } },
+    { buyer_user_id: 222, buyer_label: '@buyer' }),
+  '@buyer', 'чужой заказ: показывается серверная подпись покупателя');
+assert.strictEqual(
+  methods.shopBuyerLabel.call({ me: { telegram_id: 111 } },
+    { buyer_user_id: 222 }),
+  'ID 222', 'без подписи чужой покупатель не скрывается');
+assert.strictEqual(
+  methods.shopBuyerLabel.call({ me: { telegram_id: 111 } }, {}),
+  '', 'без покупателя подпись пустая');
+
+assert.strictEqual(
+  methods.shopActionOwnerLabel.call({ me: { telegram_id: 111 } },
+    { owner_user_id: 111, owner_label: '@self' }),
+  'вы', 'свой инициатор: «вы» важнее серверной подписи');
+assert.strictEqual(
+  methods.shopActionOwnerLabel.call({ me: { telegram_id: 111 } },
+    { owner_user_id: 222, owner_label: '@initiator' }),
+  '@initiator', 'чужой инициатор: показывается серверная подпись');
+assert.strictEqual(
+  methods.shopActionOwnerLabel.call({ me: { telegram_id: 111 } },
+    { owner_user_id: 222 }),
+  'ID 222', 'без подписи чужой инициатор не скрывается');
+assert.strictEqual(
+  methods.shopActionOwnerLabel.call({
+    me: { telegram_id: 111 },
+    accessChats: [{ chat_id: 222, title: 'Чужой чат' }],
+  }, { owner_user_id: 222 }),
+  'ID 222',
+  'owner_user_id — пользователь, а не chat_id: чужой чат не подставляется');
+assert.strictEqual(
+  methods.shopActionOwnerLabel.call({ me: { telegram_id: 111 } },
+    { owner_user_id: null }),
+  '', 'без инициатора подпись пустая');
+
 // ── 6b. Ошибка чтения покупок ≠ «покупок нет» ───────────────────────────
 const okOrders = methods.shopOrdersState.call({},
   { ok: true, shop_available: true, orders: [] });
@@ -783,9 +824,10 @@ assert.deepStrictEqual(methods.shopIntakeConfirmBody.call(confirmBodyCtx),
 
 // ── 6g. Аварийная остановка: честное unknown и server generation ─────────
 function emergencyCtx(chatState, chatId) {
+  var id = chatId === undefined ? 111 : chatId;
   return {
-    activeChatId: chatId === undefined ? 111 : chatId,
-    shopAdminOverview: { emergency: {
+    activeChatId: id,
+    shopAdminOverview: { chat_id: id, emergency: {
       scope_label: 'Тестовая',
       global: { available: true, stopped: false, generation: 1 },
       chat: chatState,
@@ -836,7 +878,7 @@ assert.ok(/не подтвердил/.test(ev.note),
 // Chat scope без собственного состояния не наследует глобальный ответ.
 ev = methods.shopEmergencyView.call({
   activeChatId: 111,
-  shopAdminOverview: { emergency: {
+  shopAdminOverview: { chat_id: 111, emergency: {
     global: { available: true, stopped: false, generation: 8 },
     chat: null,
   } },
@@ -846,6 +888,34 @@ assert.strictEqual(ev.label, 'состояние недоступно',
   'отсутствующее состояние чата не подменяется глобальным');
 assert.strictEqual(ev.canStop, false, 'чат без состояния: stop недоступен');
 assert.strictEqual(ev.canResume, false, 'чат без состояния: resume недоступен');
+
+// Смена области: старая overview-область не выдаётся за новый чат.
+const staleEmergencyCtx = {
+  activeChatId: 222,
+  shopAdminOverview: {
+    chat_id: 111,
+    emergency: {
+      scope_label: 'Старый чат',
+      global: { available: true, stopped: false, generation: 1 },
+      chat: { available: true, stopped: false, generation: 9 },
+    },
+  },
+  shopEmergencyState: methods.shopEmergencyState,
+  shopEmergencyScopeLabel: methods.shopEmergencyScopeLabel,
+  shopScopeLabel: function () { return 'Новый чат'; },
+};
+ev = methods.shopEmergencyView.call(staleEmergencyCtx);
+assert.strictEqual(ev.label, 'состояние недоступно',
+  'старая область не показывается как состояние нового чата');
+assert.strictEqual(ev.canStop, false,
+  'старая область: stop нового чата заблокирован');
+assert.strictEqual(ev.canResume, false,
+  'старая область: resume нового чата заблокирован');
+assert.ok(/не загружено/.test(ev.note),
+  'старая область объясняет, что состояние ещё не загружено');
+assert.strictEqual(
+  methods.shopEmergencyScopeLabel.call(staleEmergencyCtx), 'Новый чат',
+  'подпись области не берётся из старой overview');
 
 const refreshCtx = {
   shopIntake: { status: 'preview', session_id: 'sess-6',
@@ -885,7 +955,7 @@ const refreshCtx = {
   let emergencyCalls = 0;
   const blockedEmergencyCtx = {
     activeChatId: 111,
-    shopAdminOverview: { emergency: {
+    shopAdminOverview: { chat_id: 111, emergency: {
       global: { available: true, stopped: false, generation: 1 },
       chat: { available: false, stopped: null, generation: null,
               note: 'Хранилище управления не подключено.' },
@@ -910,7 +980,7 @@ const refreshCtx = {
   let sent = null;
   const runningEmergencyCtx = {
     activeChatId: 111,
-    shopAdminOverview: { emergency: {
+    shopAdminOverview: { chat_id: 111, emergency: {
       chat: { available: true, stopped: false, generation: 3 },
     } },
     shopAdminStopBusy: false,
@@ -936,7 +1006,7 @@ const refreshCtx = {
   // Server error: честная ошибка, без поддельного успеха и зависшего busy.
   const errorEmergencyCtx = {
     activeChatId: 111,
-    shopAdminOverview: { emergency: {
+    shopAdminOverview: { chat_id: 111, emergency: {
       chat: { available: true, stopped: true, generation: 5 },
     } },
     shopAdminStopBusy: false,

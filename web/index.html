@@ -17727,7 +17727,7 @@
                                    && shopAdminOrderDetail.order_id === shopAdminSelectedOrder"
                              class="shop-details" :data-shop-admin-order-detail="shopAdminOrderDetail.order_id">
                           <div><span>Заказ</span><code>{{ shopAdminOrderDetail.order_id }}</code></div>
-                          <div><span>Покупатель</span><strong>{{ shopAdminOrderDetail.buyer_user_id }}</strong></div>
+                          <div><span>Покупатель</span><strong>{{ shopBuyerLabel(shopAdminOrderDetail) || 'неизвестен' }}</strong></div>
                           <div><span>Область</span><strong>{{ shopAdminOrderDetail.scope_label || 'Весь бот' }}</strong></div>
                           <div><span>Финансовое состояние</span><strong>{{ shopAdminOrderDetail.financial_state }}</strong></div>
                           <div><span>Возврат</span><strong>{{ shopAdminOrderDetail.refund && shopAdminOrderDetail.refund.state !== 'none' ? shopAdminOrderDetail.refund.state : 'нет' }}</strong></div>

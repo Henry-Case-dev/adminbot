@@ -34511,10 +34511,17 @@
       },
       shopBuyerLabel: function (order) {
         if (!order) return '';
-        if (order.buyer_label) return String(order.buyer_label);
         var me = (this.me && this.me.telegram_id) || null;
         if (order.buyer_user_id != null && me != null
             && String(order.buyer_user_id) === String(me)) return 'вы';
+        // The server resolves the buyer identity from the canonical identity
+        // store. Never hide another buyer just because the label was absent
+        // in an older payload: keep the exact user id as an honest fallback.
+        if (order.buyer_label) return String(order.buyer_label);
+        if (order.buyer_user_id != null
+            && Number(order.buyer_user_id) > 0) {
+          return 'ID ' + order.buyer_user_id;
+        }
         return '';
       },
       shopAdminProductModeLabel: function (product) {
@@ -34724,15 +34731,16 @@
       },
       shopActionOwnerLabel: function (action) {
         if (!action) return '';
-        if (action.owner_label) return String(action.owner_label);
         var owner = action.owner_user_id;
         var me = (this.me && this.me.telegram_id) || null;
-        if (owner == null) return '';
+        if (owner == null) {
+          return action.owner_label ? String(action.owner_label) : '';
+        }
         if (me != null && String(owner) === String(me)) return 'вы';
-        var found = (this.accessChats || []).filter(function (c) {
-          return String(c.chat_id) === String(owner);
-        })[0];
-        return (found && found.title) || '';
+        // owner_user_id is a Telegram user, never a chat id. Resolving it
+        // against accessChats mislabelled the initiator or hid it entirely.
+        if (action.owner_label) return String(action.owner_label);
+        return Number(owner) > 0 ? ('ID ' + owner) : '';
       },
       shopActionTimeLabel: function (action) {
         if (!action) return '';
@@ -38139,7 +38147,24 @@
         }
       },
       shopEmergencyState: function () {
-        var e = (this.shopAdminOverview && this.shopAdminOverview.emergency) || {};
+        var overview = this.shopAdminOverview || null;
+        var e = (overview && overview.emergency) || {};
+        var active = this.activeChatId == null ? '' : String(this.activeChatId);
+        // The loaded overview is bound to the chat it was requested for. After
+        // a scope switch the previous answer is still in memory until the new
+        // request returns; reading it as the new chat's switch (and sending
+        // its generation to the new scope) would act on stale state.
+        if (overview) {
+          var loaded = overview.chat_id == null
+            ? '' : String(overview.chat_id);
+          if (loaded !== active) {
+            return {
+              available: false, stopped: null, generation: null,
+              note: 'Состояние аварийной остановки ещё не загружено '
+                + 'для выбранного чата.',
+            };
+          }
+        }
         // Scope authority: a chat view reads only the chat state. Falling back
         // to the global state would present another scope's switch as this
         // chat's answer, so a missing state stays unknown.
@@ -38150,8 +38175,15 @@
         };
       },
       shopEmergencyScopeLabel: function () {
-        var e = (this.shopAdminOverview && this.shopAdminOverview.emergency) || {};
-        return e.scope_label || this.shopScopeLabel();
+        var overview = this.shopAdminOverview || null;
+        var e = (overview && overview.emergency) || {};
+        var active = this.activeChatId == null ? '' : String(this.activeChatId);
+        var loaded = overview && overview.chat_id != null
+          ? String(overview.chat_id) : '';
+        if (overview && loaded === active) {
+          return e.scope_label || this.shopScopeLabel();
+        }
+        return this.shopScopeLabel();
       },
       // One honest view of the durable switch. Actions require an available
       // state, a confirmed stopped flag and a server generation (fencing
