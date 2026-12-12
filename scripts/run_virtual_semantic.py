@@ -417,6 +417,9 @@ async def run_scenario(args: argparse.Namespace,
         "cases": [json_safe(case.__dict__) for case in cases],
         "checks": json_safe(checks),
         "failed_checks": [item["name"] for item in checks if not item["ok"]],
+        # Full actual transcript with per-event virtual/recorded times: the
+        # participant messages, product replies, checks and state changes.
+        "events": json_safe(run_log.events),
         "run_log": {"run_id": run_log.run_id,
                     "directory": str(run_log.directory)},
         "error": error,
