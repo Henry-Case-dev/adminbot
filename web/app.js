@@ -36328,6 +36328,10 @@
           priceXtr: priceDraft,
           priceUnknown: priceUnknown,
           priceTouched: false,
+          // A real input/mode/tier edit is an explicit local pricing intent,
+          // even when the typed value equals the inherited one. It makes the
+          // draft dirty so Save posts instead of early-closing.
+          pricingIntent: false,
           // Switching from an inherited tier grid to one fixed price must not
           // turn an empty input into a silent 0: ask for an explicit value.
           priceNeedsExplicit: false,
@@ -36427,9 +36431,18 @@
       },
       shopAdminDraftDirty: function () {
         if (!this.shopAdminDraft) return false;
+        // Explicit pricing intent is a real unsaved change even when the
+        // normalized values happen to equal the inherited snapshot.
+        if (this.shopAdminDraft.pricingIntent === true) return true;
         var baseline = this.shopAdminDraft.original
           || this.shopAdminDraftOriginal || '';
         return this.shopAdminDraftSnapshot(this.shopAdminDraft) !== baseline;
+      },
+      shopAdminMarkPricingIntent: function () {
+        var d = this.shopAdminDraft;
+        if (!d) return;
+        d.pricingIntent = true;
+        d.fieldErrors = { price: '', tiers: {}, actions: {}, general: '' };
       },
       shopAdminAbortSave: function () {
         if (this.shopAdminSaveAbort) {
@@ -36566,6 +36579,7 @@
         if (!d) return;
         d.priceTouched = true;
         d.priceNeedsExplicit = false;
+        d.pricingIntent = true;
         d.fieldErrors = { price: '', tiers: {}, actions: {}, general: '' };
       },
       shopAdminSetMode: function (mode) {
@@ -36574,6 +36588,7 @@
         if (d.key === 'moderation') return;   // four-mode action block owns it
         if (mode !== 'fixed' && mode !== 'tiers') return;
         if (mode === 'tiers' && !d.tiersSupported) return;
+        if (mode !== d.pricingMode) d.pricingIntent = true;
         if (mode === 'fixed' && d.pricingMode !== 'fixed'
             && (d.priceXtr === '' || d.priceXtr == null)) {
           // The tiers view has no fixed price to carry over. Do not let an
@@ -36905,6 +36920,7 @@
           return;
         }
         if (d.pricingMode !== 'tiers') d.pricingMode = 'tiers';
+        d.pricingIntent = true;
         d.fieldErrors = { price: '', tiers: {}, actions: {}, general: '' };
         d.tiers = d.tiers || [];
         var nextOrder = d.tiers.length;
@@ -36939,6 +36955,7 @@
         var d = this.shopAdminDraft;
         if (!d || !d.tiers) return;
         d.tiers.splice(index, 1);
+        d.pricingIntent = true;
         d.fieldErrors = { price: '', tiers: {}, actions: {}, general: '' };
         if (!d.tiers.length && d.pricingMode === 'tiers') {
           d.fieldErrors.general = 'Добавьте хотя бы один тариф.';
@@ -36948,6 +36965,7 @@
         var d = this.shopAdminDraft;
         if (!d || !d.tiers || !d.tiers[index]) return;
         d.tiers[index].enabled = enabled !== false;
+        d.pricingIntent = true;
       },
       shopAdminMoveTier: function (index, direction) {
         var d = this.shopAdminDraft;
@@ -36957,6 +36975,7 @@
         d._orderDirty = true;
         var moved = d.tiers.splice(index, 1)[0];
         d.tiers.splice(target, 0, moved);
+        d.pricingIntent = true;
       },
       shopAdminComposition: function (active) {
         // Keeps tier rows keyed by stable id; IME composition never recreates
@@ -37154,10 +37173,10 @@
       shopAdminPricingChanged: function (d) {
         var base = this.shopAdminDraftBaseline(d);
         if (!base) return true;
-        // Typing in the single price field is an explicit local choice, even
-        // when the number matches the inherited value (the owner deliberately
-        // pins it for this chat).
-        if (d.priceTouched) return true;
+        // Typing in the single price field or editing the tier grid is an
+        // explicit local choice, even when the values match the inherited
+        // snapshot (the owner deliberately pins them for this chat).
+        if (d.pricingIntent === true || d.priceTouched) return true;
         var current;
         try {
           current = JSON.parse(this.shopAdminDraftSnapshot(d));

@@ -18598,7 +18598,8 @@
                             <input class="field" type="text" maxlength="64"
                                    aria-label="Название тарифа" placeholder="Название"
                                    data-shop-tier-name
-                                   v-model="t.name">
+                                   v-model="t.name"
+                                   @input="shopAdminMarkPricingIntent()">
                             <div v-if="shopAdminTierError(t.id, 'name')"
                                  class="shop-field__error">
                               {{ shopAdminTierError(t.id, 'name') }}
@@ -18613,12 +18614,14 @@
                                      data-shop-tier-duration
                                      :placeholder="shopAdminDraft.supportsIndefinite ? 'Бессрочно' : 'Срок'"
                                      v-model="t.duration_value"
+                                     @input="shopAdminMarkPricingIntent()"
                                      @compositionstart="shopAdminComposition(true)"
                                      @compositionend="shopAdminComposition(false)">
                               <select class="field shop-tier-unit"
                                       aria-label="Единица срока"
                                       v-if="t.duration_value !== '' && t.duration_value != null"
-                                      v-model="t.duration_unit">
+                                      v-model="t.duration_unit"
+                                      @change="shopAdminMarkPricingIntent()">
                                 <option value="minutes">мин</option>
                                 <option value="hours">ч</option>
                                 <option value="days">дн</option>
@@ -18643,7 +18646,8 @@
                                      aria-label="Цена тарифа"
                                      data-shop-tier-price
                                      placeholder="Бесплатно"
-                                     v-model="t.price_xtr">
+                                     v-model="t.price_xtr"
+                                     @input="shopAdminMarkPricingIntent()">
                               <span class="shop-tier-edit__unit" aria-hidden="true">★</span>
                             </div>
                             <div v-if="shopAdminTierPriceFree(t)" class="shop-hint">Бесплатно</div>

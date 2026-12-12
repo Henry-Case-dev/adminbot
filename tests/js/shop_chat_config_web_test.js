@@ -79,6 +79,7 @@ function baseCtx(extra) {
     shopAdminTierError: methods.shopAdminTierError,
     shopAdminDurationText: methods.shopAdminDurationText,
     shopAdminMarkPriceTouched: methods.shopAdminMarkPriceTouched,
+    shopAdminMarkPricingIntent: methods.shopAdminMarkPricingIntent,
     shopAdminShowFreePrice: methods.shopAdminShowFreePrice,
     shopAdminSetTierEnabled: methods.shopAdminSetTierEnabled,
     shopAdminSaveReady: methods.shopAdminSaveReady,
@@ -665,6 +666,168 @@ const pPriceReset = (async function priceReset() {
     'an actually changed tier grid is written');
   assert.strictEqual(body.pricing.tiers[0].price_xtr, 120);
 }
+
+// ── 2f. Same-value price intent owns dirty/save (ADM03) ─────────────────
+const pSameValueIntent = (async function sameValueIntent() {
+  function inheritedFixed() {
+    return {
+      key: 'personality', title: 'Личность', enabled: true, scope: 'chat',
+      pricing_mode: 'fixed', price_xtr: 21, pricing_source: 'global_product',
+      local_pricing_override: false, price_state: 'configured',
+      price_state_raw: 'unset', tiers_supported: false,
+    };
+  }
+
+  // RED regression: open inherited 21, clear the field and type 21 again.
+  // The value equals the inherited snapshot, but the owner explicitly chose
+  // it; Save must POST a local fixed price instead of early-closing.
+  const ctx = baseCtx();
+  methods.shopAdminOpenEditor.call(ctx, inheritedFixed());
+  assert.strictEqual(methods.shopAdminDraftDirty.call(ctx), false,
+    'opening an inherited price is clean');
+  ctx.shopAdminDraft.priceXtr = '';
+  methods.shopAdminMarkPriceTouched.call(ctx);
+  ctx.shopAdminDraft.priceXtr = '21';
+  methods.shopAdminMarkPriceTouched.call(ctx);
+  const calls = [];
+  ctx.api = async function (path, opts) {
+    calls.push({ path: path, opts: opts });
+    return { ok: true };
+  };
+  const saved = await methods.shopAdminSaveProduct.call(ctx);
+  assert.strictEqual(saved, true);
+  assert.strictEqual(calls.length, 1,
+    'Save posts the same-value local price instead of early-closing');
+  const body = JSON.parse(calls[0].opts.body);
+  assert.strictEqual(calls[0].opts.chatId, -100,
+    'the write stays bound to the chat captured at open');
+  assert.strictEqual(body.pricing.mode, 'fixed');
+  assert.strictEqual(body.pricing.price_xtr, 21);
+  assert.strictEqual(ctx.shopAdminDraft, null,
+    'only a confirmed server success closes the editor');
+
+  // The same intent must also be visible as unsaved before Save, so the
+  // leave guard and close prompt do not silently discard it.
+  const intent = baseCtx();
+  methods.shopAdminOpenEditor.call(intent, inheritedFixed());
+  intent.shopAdminDraft.priceXtr = '21';
+  methods.shopAdminMarkPriceTouched.call(intent);
+  assert.strictEqual(methods.shopAdminDraftDirty.call(intent), true,
+    'typed same-value price is a real unsaved local intent');
+
+  // Negative: open inherited and Save with no input must stay inherited.
+  const clean = baseCtx();
+  methods.shopAdminOpenEditor.call(clean, inheritedFixed());
+  const cleanCalls = [];
+  clean.api = async function (path, opts) {
+    cleanCalls.push({ path: path, opts: opts });
+    return { ok: true };
+  };
+  const cleanSaved = await methods.shopAdminSaveProduct.call(clean);
+  assert.strictEqual(cleanSaved, true);
+  assert.strictEqual(cleanCalls.length, 0,
+    'no owner input means no local price write');
+  assert.strictEqual(clean.shopAdminDraft, null);
+
+  // Explicit 0 / NULL still become an explicit free local value.
+  const zero = baseCtx();
+  methods.shopAdminOpenEditor.call(zero, inheritedFixed());
+  zero.shopAdminDraft.priceXtr = '';
+  methods.shopAdminMarkPriceTouched.call(zero);
+  zero.shopAdminDraft.priceXtr = '0';
+  methods.shopAdminMarkPriceTouched.call(zero);
+  const zeroCalls = [];
+  zero.api = async function (path, opts) {
+    zeroCalls.push({ path: path, opts: opts });
+    return { ok: true };
+  };
+  await methods.shopAdminSaveProduct.call(zero);
+  const zeroBody = JSON.parse(zeroCalls[0].opts.body);
+  assert.strictEqual(zeroBody.pricing.mode, 'fixed');
+  assert.strictEqual(zeroBody.pricing.price_xtr, 0,
+    'explicit 0 is an explicit free local value');
+
+  // Same-value tier intent follows the same rule.
+  const tiers = baseCtx();
+  methods.shopAdminOpenEditor.call(tiers, {
+    key: 'personality', title: 'Личность', enabled: true, scope: 'chat',
+    pricing_mode: 'tiers', has_tiers: true, tiers_raw_present: false,
+    pricing_source: 'global_product', local_pricing_override: false,
+    tiers_supported: true,
+    tiers: [{ id: 't1', name: 'Час', duration_seconds: 3600,
+              price_xtr: 10, order: 0 }],
+  });
+  assert.strictEqual(methods.shopAdminDraftDirty.call(tiers), false);
+  methods.shopAdminMarkPricingIntent.call(tiers);
+  assert.strictEqual(methods.shopAdminDraftDirty.call(tiers), true,
+    'a tier input is an explicit local intent even without value change');
+  const tierBody = methods.shopAdminBuildSaveBody.call(
+    tiers, tiers.shopAdminDraft);
+  assert.strictEqual(tierBody.pricing.mode, 'tiers');
+  assert.strictEqual(tierBody.pricing.tiers[0].price_xtr, 10);
+
+  // A network error keeps the changed same-value draft and allows retry.
+  const net = baseCtx();
+  methods.shopAdminOpenEditor.call(net, inheritedFixed());
+  net.shopAdminDraft.priceXtr = '21';
+  methods.shopAdminMarkPriceTouched.call(net);
+  const netDraft = net.shopAdminDraft;
+  const netCalls = [];
+  let fail = true;
+  net.api = async function (path, opts) {
+    netCalls.push({ path: path, opts: opts });
+    if (fail) {
+      const err = new Error('database down');
+      err.status = 503;
+      throw err;
+    }
+    return { ok: true };
+  };
+  const first = await methods.shopAdminSaveProduct.call(net);
+  assert.strictEqual(first, false);
+  assert.strictEqual(net.shopAdminDraft, netDraft,
+    'the changed same-value draft is retained');
+  assert.strictEqual(net.shopAdminDraft.saving, false);
+  assert.strictEqual(netCalls.length, 1);
+  fail = false;
+  const second = await methods.shopAdminSaveProduct.call(net);
+  assert.strictEqual(second, true, 'retry after a network error succeeds');
+  assert.strictEqual(net.shopAdminDraft, null);
+
+  // Scope switch while Save is in flight: the old response must not close
+  // the new editor, and its write stays bound to the old chat.
+  const race = baseCtx();
+  methods.shopAdminOpenEditor.call(race, {
+    key: 'task', title: 'Поручение', enabled: true, scope: 'chat',
+    pricing_mode: 'fixed', price_xtr: 10, pricing_source: 'chat_product',
+    local_pricing_override: true, price_state: 'configured',
+    tiers_supported: false,
+  });
+  race.shopAdminDraft.priceXtr = '11';
+  methods.shopAdminMarkPriceTouched.call(race);
+  let release;
+  const raceCalls = [];
+  race.api = function (path, opts) {
+    raceCalls.push({ path: path, opts: opts });
+    return new Promise(function (resolve) { release = resolve; });
+  };
+  const pending = methods.shopAdminSaveProduct.call(race);
+  assert.strictEqual(race.shopAdminDraft.saving, true);
+  race.activeChatId = -200;
+  methods.shopAdminOpenEditor.call(race, {
+    key: 'personality', title: 'Личность', enabled: true, scope: 'chat',
+    pricing_mode: 'fixed', price_xtr: 5, pricing_source: 'global_product',
+    local_pricing_override: false, tiers_supported: false,
+  });
+  const newDraft = race.shopAdminDraft;
+  release({ ok: true });
+  await pending;
+  assert.strictEqual(JSON.parse(raceCalls[0].opts.body).pricing.price_xtr, 11);
+  assert.strictEqual(raceCalls[0].opts.chatId, -100,
+    'the in-flight save is bound to the chat captured at open');
+  assert.strictEqual(race.shopAdminDraft, newDraft,
+    'a late save response never closes/replaces the new scope editor');
+})();
 
 // ── 3. Dirty draft includes chat_id ─────────────────────────────────────
 {
@@ -2388,6 +2551,7 @@ Promise.all([
   pTimers, pB3LeaveErrors, pR1LeaveRace, pP0CheckoutCas,
   pLiveFiniteGate, pFixedActionPricing, pFixedActionScope,
   pConflictAndInherit, pModerationUiPolish, pPriceReset,
+  pSameValueIntent,
 ]).then(function () {
   console.log('SHOP-CHAT-CONFIG-WEB-OK');
 }).catch(function (err) {
