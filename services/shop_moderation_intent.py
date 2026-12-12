@@ -141,6 +141,37 @@ MATCH_MEDIA_VALUES = frozenset({
     "video_note", "sticker", "text",
 })
 
+#: Message kinds the whole-media restriction actually blocks.  ``text`` is
+#: excluded on purpose: ``media_restrict`` keeps ordinary text allowed, so a
+#: text-only filter is a different request and must not be silently widened.
+_MEDIA_RESTRICT_FILTER_KINDS = frozenset(MATCH_MEDIA_VALUES - {"text"})
+
+
+def _media_filter_tokens(raw: object) -> tuple[str, ...]:
+    """Formal message-kind tokens of a model-supplied media filter.
+
+    The specialized intent parser accepts exactly one enum value, while the
+    L1 structured plan may join several (for example ``"photo,video"``).
+    Splitting on separators is a formal protocol normalisation, not phrase
+    matching: only enum members are meaningful to the caller.
+    """
+    return tuple(token for token in re.split(
+        r"[,\s]+", str(raw or "").strip().lower()) if token)
+
+
+def _media_restrict_covers_filter(raw: object) -> bool:
+    """True when the whole-media restriction already blocks every named kind.
+
+    A ``media_restrict`` effect blocks the complete media set while keeping
+    ordinary text allowed.  A filter naming only blocked kinds is therefore
+    already honoured; a filter that includes ``text`` (or an unknown token) is
+    a different request and is not covered.
+    """
+    tokens = _media_filter_tokens(raw)
+    return bool(tokens) and all(
+        token in _MEDIA_RESTRICT_FILTER_KINDS for token in tokens)
+
+
 #: Шаг удаления хранится в ``shop_moderation_rules.cadence INTEGER``.
 #: SQLite INTEGER — знаковое 64-битное значение; большее число не сохраняется
 #: (``OverflowError`` уже после оплаты). Это технический предел хранилища,
@@ -1526,9 +1557,32 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
                 return None, "condition_invalid", ()
             match_media = raw_media
     elif parsed.match_media:
-        # A media filter on a capability that cannot honour it would silently
-        # broaden a conditional request into an unconditional effect.
-        return None, "condition_not_applicable", ()
+        # A media filter belongs to the standing delete rule, but the L1
+        # structured plan also expresses "restrict these media kinds" as
+        # ``action=mute`` + ``match_media`` (its action vocabulary has no
+        # media-restriction value).  The specialized parse names
+        # ``media_restrict``; that capability blocks the whole media set and
+        # keeps text, so the filter is already honoured and has no field to
+        # store.  A filter the capability cannot honour (for example text)
+        # still ends the turn instead of silently broadening the request.
+        if capability.key == CAP_MEDIA_RESTRICT:
+            if not _media_restrict_covers_filter(parsed.match_media):
+                return None, "condition_not_applicable", ()
+            match_media = ""
+        elif (capability.key == CAP_MUTE
+              and not parsed.schedule
+              and _media_restrict_covers_filter(parsed.match_media)):
+            # A finite mute narrowed to media kinds is a media restriction,
+            # not a plain mute: applying the mute would also block text while
+            # dropping the filter would silently widen the request.
+            capability = MODERATION_CAPABILITIES[CAP_MEDIA_RESTRICT]
+            parsed = replace(parsed, capability=CAP_MEDIA_RESTRICT)
+            match_media = ""
+        else:
+            # A media filter on a capability that cannot honour it would
+            # silently broaden a conditional request into an unconditional
+            # effect.
+            return None, "condition_not_applicable", ()
     schedule = None
     effect_duration = None
     if parsed.schedule:
