@@ -5,6 +5,13 @@ description: Permanent Telegram E2E runner for Adminbot's canonical test chat «
 
 # Adminbot Telegram E2E
 
+> **Transport choice (canonical `AGENTS.md` §6):** for interactive owner
+> authorization, visible observation and live checks use the native OpenCode
+> Desktop browser (top-level session). This gateway/CDP harness is for
+> reproducible Telegram E2E when an authorized transport is actually attached.
+> `attach` is not a prerequisite for the native browser, and a successful
+> native-browser login is not proof that the separate CDP profile is logged in.
+
 Use this skill when a change needs a **real Telegram chat** interaction that
 cannot be proven by unit/integration tests: text/photo/album delivery, replies
 to a specific message, inline-button presses, native poll votes, asynchronous

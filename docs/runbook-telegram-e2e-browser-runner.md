@@ -1,5 +1,12 @@
 # Telegram Web runner — owner setup and agent runbook
 
+> **Transport choice (canonical `AGENTS.md` §6):** for interactive owner
+> authorization, visible observation and live checks use the native OpenCode
+> Desktop browser (top-level session). This gateway/CDP runner is for
+> reproducible Telegram E2E when an authorized transport is actually attached.
+> `attach` is not a prerequisite for the native browser, and a successful
+> native-browser login is not proof that the separate CDP profile is logged in.
+
 This is the canonical Telegram E2E executor for Adminbot's «Тестовая» group.
 Telethon is retired: the runner is a **standalone local process** that drives
 Telegram Web through Playwright with one durable Chromium profile, and agents
