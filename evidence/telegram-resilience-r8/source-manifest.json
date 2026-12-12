@@ -1,0 +1,168 @@
+{
+  "base_candidate": "b88e0b68f0fcf5b6761af8fc36de01dc8e7cd137",
+  "original_base": "775cabb80281ce0cdc3041914e2d96a6fe882513",
+  "candidate": "1d4c65150413a41aed7ac5fb90f760f9c5680df4",
+  "diff_paths": [
+    "tools/telegram_e2e/browser_gateway.py",
+    "tests/test_telegram_e2e_browser_resilience.py",
+    "docs/runbook-telegram-e2e-browser-runner.md"
+  ],
+  "diff_sha256": "43244c9f00db61d7b7798360a69b121df09c2d4868e4fa57f8029280b8586b43",
+  "diff_bytes": 11531,
+  "files": [
+    {
+      "path": "tools/telegram_e2e/browser_gateway.py",
+      "role": "service/runtime, cleanup original request provenance, reply-target binding, reservation-signature agreement, media upload ownership/settlement, ledger validation",
+      "bytes": 146899,
+      "sha256": "3a08617647ea8c175b8bb237b966f12abfa1316effb27f94c5c49d83e28fb04b"
+    },
+    {
+      "path": "tools/telegram_e2e/browser.py",
+      "role": "BrowserSession/BrowserRunner, actual DOM reply target, live tab rebind, survivor-first session",
+      "bytes": 65340,
+      "sha256": "87718e6d0b02b7d26d32ff58cf1c252499ff95038dd1cb88dc67a77965fad143"
+    },
+    {
+      "path": "tools/telegram_e2e/gateway_client.py",
+      "role": "local client and stable request_id",
+      "bytes": 11240,
+      "sha256": "44f43b369cf44713b5dbf76b209491843b60448b63eba8ada86e44e8ea44fd84"
+    },
+    {
+      "path": "tools/telegram_e2e/gateway_cli.py",
+      "role": "--request-id caller contract",
+      "bytes": 17993,
+      "sha256": "d0dce955e0ac976adb3a299904cafba48a18e80f76a394e86ae5057f2e899bc4"
+    },
+    {
+      "path": "tools/telegram_e2e/gateway.py",
+      "role": "ProcessLock, ScenarioLock, legacy gateway types",
+      "bytes": 49091,
+      "sha256": "c0e18abd7aaaee1da05d2a48913241b713d415a9c95a517d06727149aab413e7"
+    },
+    {
+      "path": "tools/telegram_e2e/runner.py",
+      "role": "MessageRecord, run_scenario_spec and scenario execution primitives",
+      "bytes": 30008,
+      "sha256": "4dae91e11f7518160aa8e4e15a4e88f05c338b7691110dd392a62cfdce616e9f"
+    },
+    {
+      "path": "tools/telegram_e2e/browser_guards.py",
+      "role": "assert_scenario_allowed, scenario safety",
+      "bytes": 18429,
+      "sha256": "5458f101c5d60191cddae298a427e6a84303c3a017b32b85b63af00812d3f82a"
+    },
+    {
+      "path": "tools/telegram_e2e/protocol.py",
+      "role": "Request/Response, mutating op set, validated args",
+      "bytes": 22974,
+      "sha256": "608df47a761950eceda2a6a82d0d3c5332d98807cd2079f67c2354f086cdab5b"
+    },
+    {
+      "path": "tools/telegram_e2e/errors.py",
+      "role": "typed harness errors",
+      "bytes": 8874,
+      "sha256": "59a13124afe444f1e56dde4574937ef6200e413228a1fadfcd29c4169db3cfbe"
+    },
+    {
+      "path": "tools/telegram_e2e/telegram_web.py",
+      "role": "DOM parse/MESSAGE_EXTRACTION_JS, replyTo normalization, chat URL",
+      "bytes": 88436,
+      "sha256": "89156b63d05cbe6028b9ac4bcd1091f71c23b4943a1e9b550870cd15b6a63a90"
+    },
+    {
+      "path": "tools/telegram_e2e/browser_auth.py",
+      "role": "PageState/classification",
+      "bytes": 11004,
+      "sha256": "4f0a2b480f9c6b8b9a5f51eccf5a683e05077cf2c3769d692b44b5e5d44b91eb"
+    },
+    {
+      "path": "tools/telegram_e2e/browser_identity.py",
+      "role": "canonical account/bot identity",
+      "bytes": 14873,
+      "sha256": "c9aba9872e4e177b68609f3c4d097a948e88e0b7b13d08ac8dd31badbc0275b5"
+    },
+    {
+      "path": "tools/telegram_e2e/live_viewer.py",
+      "role": "viewer/owned CDP, current-launch command-line identity, startup cleanup",
+      "bytes": 23415,
+      "sha256": "aa7d54db083641ab296cbfb1322a9b8afa23ab736ac2b38fe07f42be3b551b44"
+    },
+    {
+      "path": "tools/telegram_e2e/attach.py",
+      "role": "attach mode validation",
+      "bytes": 7051,
+      "sha256": "583f1ba9b58ad2910d292879573b54cea581bc29494bc927415c73bb643e0008"
+    },
+    {
+      "path": "tools/telegram_e2e/safety.py",
+      "role": "canonical chat guard",
+      "bytes": 1574,
+      "sha256": "f1cb3ff6049f3d0cfbd1c1a08e240ca5d65b29d489403f5c4d78bd3dd85cbfba"
+    },
+    {
+      "path": "tools/telegram_e2e/endpoint.py",
+      "role": "loopback endpoint publication",
+      "bytes": 5862,
+      "sha256": "7b199829e7226a0258120b9c3edeebc34619af43ff6a02c071c724909d322603"
+    },
+    {
+      "path": "tools/telegram_e2e/adminbot_checks.py",
+      "role": "read-only correlation checks",
+      "bytes": 7308,
+      "sha256": "7e36fc9f99e301bf65a001836b6ca5f026d4c3f0d7a32cf129fcebdc628bd36e"
+    },
+    {
+      "path": "tools/telegram_e2e/paths.py",
+      "role": "profile/state path guards",
+      "bytes": 4494,
+      "sha256": "09d5a403160136c8c339d5dd860da45ae9bb30c5e0e95dd5b51bb373e459cd60"
+    },
+    {
+      "path": "config/test_environment.py",
+      "role": "canonical chat/bot/account registry",
+      "bytes": 2827,
+      "sha256": "918e976ea632909d6974e5e8ce7b23937a2f13aa0c4fec16836c892a38110bf8"
+    },
+    {
+      "path": "tests/test_telegram_e2e_browser_resilience.py",
+      "role": "RED/GREEN resilience tests",
+      "bytes": 95675,
+      "sha256": "585ea0dcd82658e3e8ee123643668bffedc1ce18ea6db9b0aba047d2fea65b27"
+    },
+    {
+      "path": "tests/test_test_environment_registry.py",
+      "role": "registry tests",
+      "bytes": 3534,
+      "sha256": "5df90a79be1b667afa8acfe1703883d43f0ca022b19fa5d9e57aa797f8b1a28e"
+    },
+    {
+      "path": "docs/runbook-telegram-e2e-browser-runner.md",
+      "role": "operator/executor contract",
+      "bytes": 35639,
+      "sha256": "2ad9bec632c27726c7cfad7055788b25d96e0c380d8458cf1eaf214ad92b33e5"
+    }
+  ],
+  "dependencies": {
+    "process_lock": "tools/telegram_e2e/gateway.py::ProcessLock",
+    "scenario_lock": "tools/telegram_e2e/gateway.py::ScenarioLock",
+    "scenario_runner": "tools/telegram_e2e/runner.py::run_scenario_spec",
+    "scenario_safety": "tools/telegram_e2e/browser_guards.py::assert_scenario_allowed",
+    "service_op_lock": "tools/telegram_e2e/browser_gateway.py::shared_service_lock",
+    "replay_store": "tools/telegram_e2e/browser_gateway.py::BrowserReplayStore/replay_store_for",
+    "ledger_validation": "tools/telegram_e2e/browser_gateway.py::_normalize_v2_record/_valid_reservation/_reservation_signature_matches",
+    "cleanup_provenance": "tools/telegram_e2e/browser_gateway.py::_cleanup request_args",
+    "media_binding": "tools/telegram_e2e/browser_gateway.py::request_binding/verify_media_parts",
+    "upload_lifecycle": "tools/telegram_e2e/browser_gateway.py::_uploads_by_request/settle_request",
+    "viewer_identity": "tools/telegram_e2e/live_viewer.py::_owned_browser_identity/_browser_command_line",
+    "scenario_call_chain": [
+      "BrowserGatewayService.dispatch_async",
+      "BrowserGatewayService._dispatch_op",
+      "BrowserRuntime.execute",
+      "BrowserRuntime._scenario",
+      "assert_scenario_allowed",
+      "run_scenario_spec",
+      "BrowserRunner primitives"
+    ]
+  }
+}
