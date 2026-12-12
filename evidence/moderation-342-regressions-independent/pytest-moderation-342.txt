@@ -1,0 +1,34 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/node/.venvs/adminbot/bin/python
+rootdir: /scratch/worktrees/b09e23f3a1543f6e/MODERATION-342-REGRESSIONS-01-857fa1a494f5-9841fce8
+configfile: pytest.ini
+plugins: aiogram-3.34.0, anyio-4.16.0, asyncio-1.5.0, timeout-2.4.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 60.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 11 items
+
+tests/test_moderation_342_regressions.py::test_owner_grid_saved_via_server_api_and_effective_prices PASSED [  9%]
+tests/test_moderation_342_regressions.py::test_free_upto_boundary_is_inclusive_and_never_invents_a_tier PASSED [ 18%]
+tests/test_moderation_342_regressions.py::test_accumulation_20h_plus_6h_pays_the_6h_tariff PASSED [ 27%]
+tests/test_moderation_342_regressions.py::test_indefinite_terms_use_the_shared_indefinite_tariff PASSED [ 36%]
+tests/test_moderation_342_regressions.py::test_second_chat_override_and_disable_do_not_leak PASSED [ 45%]
+tests/test_moderation_342_regressions.py::test_resaving_keeps_the_whole_grid_and_updates_one_tariff PASSED [ 54%]
+tests/test_moderation_342_regressions.py::test_zero_and_positive_one_shot_prices_are_configured_not_invalid PASSED [ 63%]
+tests/test_moderation_342_regressions.py::test_storefront_payload_has_shared_grid_and_effective_action_prices PASSED [ 72%]
+tests/test_moderation_342_regressions.py::test_storefront_without_grid_is_not_free PASSED [ 81%]
+tests/test_moderation_342_regressions.py::test_js_save_422_keeps_draft_and_input PASSED [ 90%]
+tests/test_moderation_342_regressions.py::test_checkout_and_effect_use_the_effective_scenario_prices PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/test_moderation_342_regressions.py::test_owner_grid_saved_via_server_api_and_effective_prices
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 11 passed, 1 warning in 3.15s =========================

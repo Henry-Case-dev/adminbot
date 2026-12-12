@@ -1,0 +1,43 @@
+# candidate-bound identity (git content hashes)
+collected_utc=2026-12-12T07:10:05Z
+repo=/workspace/adminbot
+candidate_commit=ae1db59db67e676d2c5600259e14c29a6612173d
+candidate_tree=58cb9301c763a07f8bd8da171344d88327b369ac
+candidate_parent=86136f49a737c0850932c0bef356e7e4fbaab7aa
+candidate_base_product=758f221c5
+approved_for_this_task=ae1db59db67e676d2c5600259e14c29a6612173d
+main_head=1acd6e408ad8161a791c5e5894df15ba413f3e78
+main_tree=8ef8710d1bb9184277c607701daf9cfdea330585
+worktree=/scratch/worktrees/b09e23f3a1543f6e/MODERATION-342-REGRESSIONS-01-857fa1a494f5-9841fce8
+worktree_head=ae1db59db67e676d2c5600259e14c29a6612173d
+worktree_dirty_lines=0
+
+## per-file blob hashes: candidate vs main HEAD
+# path | candidate | HEAD | same?
+tests/test_moderation_342_regressions.py | f3c307f03d4abc1095e8a412ed8d9768d9442572 | f3c307f03d4abc1095e8a412ed8d9768d9442572 | yes
+tests/js/shop_chat_config_web_test.js | 8bb5f36fd8b56830f427668d0a882cc7e8c08415 | 93bae50a0910a97d7d2de8dfadadccf38366d844 | no
+services/shop_catalog.py | 35631bc765fd7f9402d08bab4911c4beaf4d08b7 | 35631bc765fd7f9402d08bab4911c4beaf4d08b7 | yes
+services/shop_config.py | d42a2a9000cb28a28f385f0e0cb2f373b08bf4a9 | d42a2a9000cb28a28f385f0e0cb2f373b08bf4a9 | yes
+services/shop_context.py | 87a4eaf3ed864c892c39b6601f9dd7464c5a83bb | 7498e1b6b5ec5de4ea967fe83b663a07f84b70af | no
+services/shop_service.py | 9f365cb848800fc8954af87355bdc1c3d5ad16a4 | afbab667f01a18a237c4f76222f76a12d0a23576 | no
+services/shop_execution.py | 06ce39c6cce4c46ecb5841f1a490b7183f1a98de | 33059bc1272458ff58d7d4dd23a2f76cd3e730f2 | no
+web/api/shop.py | 2d498d44992e5914f4a6ac70f732dd728b6a36be | 1e378d6307fa55560558b3507cd07693d2901588 | no
+web/app.js | d1c0251ce16a04591705e82770690174ab0ae9c8 | 92e5f89d953afe816688739ad7f5dbbdcacc97a9 | no
+web/index.html | d560168bfb6bbbe64362d5f4e4740de6b0bf3db0 | 405e4193d04c3e503bebff441eab012c32ba3aed | no
+tests/support/vote_simulation.py | 0ed17213d37cca9cbce884f97b95c08d799834e4 | ff345e306c96fa35e6842ca680223147dda4f674 | no
+
+## selected product diffstat candidate -> main HEAD
+ services/moderation_interaction.py | 176 ++++++++++++++-
+ services/shop_context.py           | 183 +++++++++++-----
+ services/shop_execution.py         |  82 +++++--
+ services/shop_moderation_intent.py | 436 ++++++++++++++++++++++++++++++++++---
+ services/shop_service.py           |   3 +-
+ tests/support/vote_simulation.py   |  69 +++++-
+ web/api/shop.py                    |  18 +-
+ web/app.js                         | 119 ++++++++--
+ web/index.html                     |  18 +-
+ 9 files changed, 958 insertions(+), 146 deletions(-)
+
+## test-file diffstat candidate -> main HEAD
+ tests/js/shop_chat_config_web_test.js | 103 +++++++++++++++++++++++++++++++++-
+ 1 file changed, 102 insertions(+), 1 deletion(-)
