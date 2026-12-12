@@ -897,35 +897,66 @@ assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaFreeCtx),
     'generic label must not be used: ' + banned);
 });
 
-// ── 6i. Mini App confirm sends the displayed material fingerprint ────────
-(async function confirmFingerprint() {
-  let posted = null;
+// ── 6i. Stale confirm refreshes through the real server response shape ──
+const confirmFingerprint = (async function () {
+  let confirmPosted = null;
+  let describePosted = null;
+  const notices = [];
   const fpCtx = {
     shopIntake: { status: 'preview', session_id: 'sess-fp',
                   preview: { fingerprint: 'fp-shown', free: false,
-                             price_xtr: 4 } },
+                             price_xtr: 4,
+                             conditions: 'Предложение. Стоимость: 4 ★.' } },
     shopCheckoutProduct: { key: 'personality_vote' },
     shopIntakeBusy: false,
     shopIntakeCanConfirm: methods.shopIntakeCanConfirm,
     shopIntakeIsFree: methods.shopIntakeIsFree,
     shopIntakeStartedNotice: methods.shopIntakeStartedNotice,
-    shopSetNotice: function () {},
+    shopIntakeStatusMessage: methods.shopIntakeStatusMessage,
+    shopRefreshIntakePreview: methods.shopRefreshIntakePreview,
+    shopTargetDraft: function () {
+      return { proposal: 'Более спокойная и ироничная личность' };
+    },
+    shopSetNotice: function (text, kind) { notices.push({ text, kind }); },
     loadShopOrders: async function () {},
     shopCloseCheckout: function () {},
     api: async function (url, opts) {
-      posted = JSON.parse(opts.body);
+      const body = JSON.parse(opts.body);
+      if (url.endsWith('/api/shop/confirm')) {
+        confirmPosted = body;
+        // The real server returns unavailable with an empty preview when the
+        // shown material token no longer matches.
+        return { status: 'unavailable', session_id: 'sess-fp',
+                 preview: {}, message: 'Условия предложения изменились — ' +
+                   'звёзды не списаны.' };
+      }
+      assert.ok(url.endsWith('/api/shop/describe'), url);
+      describePosted = body;
       return { status: 'preview', session_id: 'sess-fp',
                preview: { fingerprint: 'fp-fresh', free: false,
-                          price_xtr: 4 } };
+                          price_xtr: 4, conditions: 'Обновлённое предложение.' } };
     },
   };
   await methods.shopConfirmIntake.call(fpCtx);
-  assert.strictEqual(posted.session_id, 'sess-fp');
-  assert.strictEqual(posted.fingerprint, 'fp-shown',
+  assert.strictEqual(confirmPosted.session_id, 'sess-fp');
+  assert.strictEqual(confirmPosted.fingerprint, 'fp-shown',
     'confirm request carries the material token shown to the user');
+  assert.strictEqual(describePosted.session_id, 'sess-fp',
+    'stale confirm refreshes the same durable session');
+  assert.strictEqual(describePosted.product_key, 'personality_vote');
+  assert.strictEqual(describePosted.text,
+    'Более спокойная и ироничная личность');
   assert.strictEqual(fpCtx.shopIntake.preview.fingerprint, 'fp-fresh',
-    'a refreshed preview replaces the stale card instead of creating an order');
-})();
+    'a fresh server preview replaces the stale card without a new order');
+  assert.strictEqual(fpCtx.shopIntakeError, '');
+  assert.ok(notices.length && /Условия предложения изменились/.test(
+    notices[notices.length - 1].text), 'the user sees the refresh state');
+})().then(function () {
+  console.log('SHOP-UI-OK');
+}).catch(function (err) {
+  console.error(err);
+  process.exitCode = 1;
+});
 
 // ── 7. Разметка: витрина, отдельное управление, модальный checkout ───────
 const html = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
@@ -1199,6 +1230,12 @@ const refreshCtx = {
   assert.strictEqual(errorEmergencyCtx.reloaded, undefined,
     'server error: состояние не выдаётся за перечитанное');
 
+  assert.ok(html.indexOf('data-shop-admin-free-note') < 0,
+    'admin note is not duplicated below the checkout banner');
+  assert.ok(html.indexOf('data-shop-admin-banner') >= 0,
+    'the single admin-run note stays in the banner');
+  assert.ok(html.indexOf('shopCheckoutSummaryLabel()') < 0,
+    'checkout summary does not repeat the post-launch/post-payment status');
   console.log('SHOP-UI-OK');
 })().catch(function (err) {
   console.error(err);

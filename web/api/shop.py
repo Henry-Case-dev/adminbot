@@ -185,6 +185,18 @@ class CheckoutRequest(BaseModel):
     kind: str = Field(default="user", pattern="^(user|admin)$")
 
 
+def _no_debit(message: str, free_request: bool) -> str:
+    """Append the factual no-debit confirmation only for a paid checkout.
+
+    A actually free (zero-price/owner-free) checkout must not mention Stars;
+    a paid checkout that failed before an invoice still needs the truthful
+    "Stars не списывались" statement.
+    """
+    if free_request or not message:
+        return message
+    return message.rstrip() + " Stars не списывались."
+
+
 async def _catalog_for(service: Any, chat_id: int | None = None) -> ShopCatalog:
     """Scoped catalog for a real service; no unscoped production fallback."""
     if service is None:
@@ -1413,9 +1425,18 @@ def _order_display_status(order: Order, entries: list[Any]) -> str:
         return "refunded"
     if order.payment is not None or order.financial_state is FinancialState.STARS_PAID:
         return "paid"
-    if order.financial_state in (FinancialState.ZERO_PRICE,
-                                 FinancialState.ADMIN_BYPASS) \
-            or order.status is OrderStatus.AUTHORIZED_UNPAID:
+    free_authorized = (
+        order.financial_state in (FinancialState.ZERO_PRICE,
+                                  FinancialState.ADMIN_BYPASS)
+        or order.status is OrderStatus.AUTHORIZED_UNPAID)
+    # Execution is a real subsequent state, not a permanent "launched" flag.
+    # A free delivered/executing order must show «Выполнено»/«Выполняется»
+    # instead of collapsing back to «Запущено» forever.
+    if free_authorized and order.status is OrderStatus.DELIVERED:
+        return "delivered"
+    if free_authorized and order.status is OrderStatus.EXECUTING:
+        return "executing"
+    if free_authorized:
         return "authorized_unpaid"
     if order.status is OrderStatus.DELIVERED:
         return "paid" if order.payment is not None else "authorized_unpaid"
@@ -1859,7 +1880,7 @@ async def _checkout_response(service: Any, order: Order,
                 "message": ("Счёт не создан: "
                             + (", ".join(labels) if labels
                                else "товар сейчас недоступен.")
-                            + "."),
+                            + ". Stars не списывались."),
                 "reasons": reasons,
             }
         invoice = result.invoice if isinstance(result.invoice, str) else None
@@ -1941,17 +1962,22 @@ async def shop_checkout(
                             detail="привилегия владельца доступна только "
                                    "владельцу/глобальному администратору")
     explicit_admin = bool(body.kind == "admin" and admin_flag)
-    if admin_bypass and not state["admin_bypass"]:
-        return {"status": "closed", "reason": state["reason"],
-                "message": state["message"]}
-    if not admin_bypass and not state["paid"] and not state["free"]:
-        return {"status": "closed", "reason": state["reason"],
-                "message": state["message"]}
     chat_id = _chat_id_or_none(x_chat_id)
     try:
         checkout_catalog = await _catalog_for(service, chat_id)
     except HTTPException:
         checkout_catalog = None
+    # One fact for the no-debit wording: a verified owner or a resolved
+    # zero/NULL price is actually free, everything else is a paid request.
+    free_request = bool(admin_bypass) or not _configured_price_is_paid(
+        checkout_catalog, body.product_key, body.duration_seconds,
+        body.tier_id)
+    if admin_bypass and not state["admin_bypass"]:
+        return {"status": "closed", "reason": state["reason"],
+                "message": _no_debit(state["message"], free_request)}
+    if not admin_bypass and not state["paid"] and not state["free"]:
+        return {"status": "closed", "reason": state["reason"],
+                "message": _no_debit(state["message"], free_request)}
     if checkout_catalog is not None:
         # One authoritative snapshot for CAS + quote freeze. A stale/forged
         # catalog_version/tier_id/revision fails closed before any draft.
@@ -1968,7 +1994,9 @@ async def shop_checkout(
             # чтобы не оставлять draft/quote-строк и не изображать частичный
             # путь.
             return {"status": "closed", "reason": "secret_missing",
-                    "message": _CHECKOUT_CLOSED_MESSAGES["secret_missing"]}
+                    "message": _no_debit(
+                        _CHECKOUT_CLOSED_MESSAGES["secret_missing"],
+                        free_request)}
 
     task_plan, plan_error = await _prepare_task_plan(
         service,
@@ -1998,7 +2026,9 @@ async def shop_checkout(
     )
     if error == "context_provider_missing":
         return {"status": "closed", "reason": "context_provider_missing",
-                "message": _CHECKOUT_CLOSED_MESSAGES["context_provider_missing"]}
+                "message": _no_debit(
+                    _CHECKOUT_CLOSED_MESSAGES["context_provider_missing"],
+                    free_request)}
     if error == "price_missing":
         return {"status": "not_configured", "reason": "price_missing",
                 "message": _CHECKOUT_CLOSED_MESSAGES["no_price"]}
@@ -2030,23 +2060,28 @@ async def shop_checkout(
         return {"status": "unknown_product", "message": "Товар не найден."}
     if error == "context_scope_mismatch":
         return {"status": "closed", "reason": "context_scope_mismatch",
-                "message": "Сервер не подтвердил область заказа."}
+                "message": _no_debit(
+                    "Сервер не подтвердил область заказа.", free_request)}
     if error == "offer_unavailable":
         reasons = (extra or {}).get("reasons") or []
         labels = [_REASON_LABELS.get(r, r) for r in reasons]
         return {
             "status": "offer_unavailable",
-            "message": ("Товар сейчас недоступен"
-                        + (": " + ", ".join(labels) if labels else ".")),
+            "message": _no_debit(
+                ("Товар сейчас недоступен"
+                 + (": " + ", ".join(labels) if labels else ".")),
+                free_request),
             "reasons": reasons,
         }
     if error is not None or order is None:
         return {"status": "offer_unavailable",
-                "message": "Не удалось начать покупку."}
+                "message": _no_debit("Не удалось начать покупку.",
+                                     free_request)}
     context = (extra or {}).get("context")
     if context is None:
         return {"status": "offer_unavailable",
-                "message": "Сервер не передал контекст доступности."}
+                "message": _no_debit(
+                    "Сервер не передал контекст доступности.", free_request)}
 
     quote = order.quote
     price = quote.actual_price_xtr if quote is not None else None
@@ -2057,7 +2092,8 @@ async def shop_checkout(
         # закрываем платный путь и убираем уже созданный draft/quote.
         _cancel_draft(service, order, "secret_missing")
         return {"status": "closed", "reason": "secret_missing",
-                "message": _CHECKOUT_CLOSED_MESSAGES["secret_missing"]}
+                "message": _no_debit(
+                    _CHECKOUT_CLOSED_MESSAGES["secret_missing"], False)}
     response = await _checkout_response(service, order, context=context,
                                         admin_bypass=admin_bypass)
     response["list_price_xtr"] = (quote.list_price_xtr

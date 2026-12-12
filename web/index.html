@@ -17138,6 +17138,11 @@
 
                 <div v-if="shopError" class="shop-note shop-note--err"
                      data-shop-error>{{ shopError }}</div>
+                <div v-if="shopNotice && !shopCheckoutProduct" class="shop-note"
+                     :class="shopNoticeKind === 'err' ? 'shop-note--err'
+                       : (shopNoticeKind === 'warn' ? 'shop-note--warn'
+                         : 'shop-note--info')"
+                     data-shop-notice role="status">{{ shopNotice }}</div>
 
                 <section class="shop-balance" data-shop-balance>
                   <span class="shop-balance__icon msr" aria-hidden="true">{{ iconGlyph('grid_view') }}</span>
@@ -18326,6 +18331,11 @@
                          data-shop-checkout-blocked>
                       {{ shopCheckoutBlockedReason() }}
                     </div>
+                    <div v-if="shopNotice" class="shop-note"
+                         :class="shopNoticeKind === 'err' ? 'shop-note--err'
+                           : (shopNoticeKind === 'warn' ? 'shop-note--warn'
+                             : 'shop-note--info')"
+                         data-shop-checkout-notice role="status">{{ shopNotice }}</div>
 
                     <div v-if="shopCheckoutTierOptions(shopCheckoutProduct).length"
                          class="shop-field">
@@ -18461,12 +18471,7 @@
                            data-shop-summary-price>
                         <span>Стоимость</span><strong>{{ shopCheckoutPriceLabel() }}</strong>
                       </div>
-                      <div v-if="shopCheckoutKind === 'admin'" data-shop-admin-free-note>
-                        <span>Административный запуск</span><strong>Stars не списываются</strong>
-                      </div>
                       <div><span>Область</span><strong>{{ shopCheckoutProduct.scope_label }}</strong></div>
-                      <div v-if="!shopCheckoutBlockedReason()"><span>{{ shopCheckoutSummaryLabel() }}</span><strong>{{ shopCheckoutKind === 'admin'
-                        ? 'Реальное исполнение без списания' : 'Заказ и статус в «Моих покупках»' }}</strong></div>
                     </div>
                     <div v-if="!shopCheckoutBlockedReason()" class="shop-note shop-note--muted">
                       {{ shopCheckoutFooterNote() }}

@@ -35103,6 +35103,48 @@
       shopCheckoutSummaryTier: function () {
         return shopCheckoutSummaryTierOf(this);
       },
+      shopRefreshIntakePreview: async function () {
+        // The server can refuse a stale confirm with STATUS_UNAVAILABLE and an
+        // empty preview. Re-run describe for the same durable session/text so
+        // the user sees current server conditions instead of re-typing the
+        // whole request.
+        var product = this.shopCheckoutProduct;
+        if (!product) {
+          this.shopIntakeError = 'Не удалось обновить предложение. ' +
+            'Вернитесь в магазин и выберите действие заново.';
+          return false;
+        }
+        var draft = this.shopTargetDraft(product);
+        var text = String(draft.request || draft.proposal || '').trim();
+        if (!text) {
+          this.shopIntakeError = 'Опишите действие ещё раз.';
+          return false;
+        }
+        try {
+          var body = { product_key: product.key, text: text };
+          if (this.shopIntake && this.shopIntake.session_id) {
+            body.session_id = this.shopIntake.session_id;
+          }
+          var resp = await this.api('/api/shop/describe', {
+            method: 'POST',
+            body: JSON.stringify(body),
+          });
+          this.shopIntake = resp || null;
+          if (resp && resp.status === 'preview') {
+            this.shopSetNotice('Условия предложения изменились. Проверьте ' +
+              'обновлённое предложение и подтвердите ещё раз.', 'warn');
+            return true;
+          }
+          this.shopIntakeError = this.shopIntakeStatusMessage(
+            resp, this.shopIntakeIsFree());
+          return false;
+        } catch (e) {
+          this.shopIntakeError = (e && e.status === 404)
+            ? 'Семантическое оформление ещё не подключено на сервере.'
+            : 'Не удалось обновить предложение. Попробуйте ещё раз.';
+          return false;
+        }
+      },
       shopStartIntake: async function () {
         var product = this.shopCheckoutProduct;
         if (!product || this.shopIntakeBusy) return;
@@ -35203,6 +35245,14 @@
             };
             this.shopSetNotice('Условия предложения изменились. Проверьте ' +
               'обновлённое предложение и подтвердите ещё раз.', 'warn');
+            return;
+          }
+          if (resp && resp.status === 'unavailable'
+              && !(resp.preview && resp.preview.fingerprint)) {
+            // Real server response on a stale fingerprint: unavailable with
+            // an empty preview. Refresh the same durable session through
+            // describe; never force the user to re-describe unchanged text.
+            await this.shopRefreshIntakePreview();
             return;
           }
           this.shopIntake = resp || null;

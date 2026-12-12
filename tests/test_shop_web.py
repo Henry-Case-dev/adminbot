@@ -440,7 +440,28 @@ def test_checkout_without_provider_is_closed_and_never_invoices(monkeypatch):
     body = resp.json()
     assert body["status"] == "closed"
     assert body["reason"] == "context_provider_missing"
+    # A paid checkout that failed before any invoice still states the real
+    # no-debit fact.
+    assert "Stars не списывались" in body["message"]
+    assert h.bot.invoices == []
+    assert h.store.list_by_user(USER_ID) == []
+
+
+def test_free_checkout_without_provider_has_no_stars_warning(monkeypatch):
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    h = _Harness(with_provider=False)
+    monkeypatch.setattr(handlers_shop, "_shop_service", h.service)
+    with TestClient(h.app()) as client:
+        resp = client.post("/api/shop/checkout", headers=headers(USER_ID),
+                           json={"product_key": "image_generation"})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["status"] == "closed"
+    assert body["reason"] == "context_provider_missing"
+    # Actually free (zero price): no financial warning at all.
     assert "Stars" not in body["message"]
+    assert "звёзд" not in body["message"].lower()
     assert h.bot.invoices == []
     assert h.store.list_by_user(USER_ID) == []
 
@@ -808,6 +829,38 @@ def test_zero_price_product_is_free_without_invoice(monkeypatch):
     orders = h.store.list_by_user(USER_ID)
     assert len(orders) == 1
     assert orders[0].quote.authorization_source.value == "zero_price"
+
+
+def test_free_order_execution_status_is_not_collapsed_to_launched(monkeypatch):
+    """A free order must show Выполняется/Выполнено, not forever Запущено."""
+    values = {
+        "shop.products.personality.price_xtr": 0,
+        "shop.products.personality.enabled": True,
+    }
+    h = _Harness(catalog=ShopCatalog(settings=MappingSettings(values)))
+    with _client_for(monkeypatch, h) as client:
+        body = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "personality",
+                  "duration_seconds": 3600}).json()
+        order = h.orders.store.get(body["order_id"])
+        h.orders.start_execution(
+            order.order_id, expected_version=order.version,
+            idempotency_key="free-status-start")
+        row = client.get("/api/shop/orders",
+                         headers=headers(USER_ID)).json()["orders"][0]
+        assert row["display_status"] == "executing"
+        assert row["status_label"] == "Выполняется"
+
+        current = h.orders.store.get(order.order_id)
+        h.orders.mark_delivered(
+            order.order_id, expected_version=current.version,
+            idempotency_key="free-status-delivered",
+            execution_ref="free-exec-1")
+        row = client.get("/api/shop/orders",
+                         headers=headers(USER_ID)).json()["orders"][0]
+        assert row["display_status"] == "delivered"
+        assert row["status_label"] == "Выполнено"
 
 
 def test_personality_long_payload_257_and_1700_is_not_rejected(harness):

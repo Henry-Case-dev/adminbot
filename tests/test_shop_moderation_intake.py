@@ -1600,6 +1600,56 @@ def test_web_confirm_foreign_session_cannot_use_the_fingerprint(web_targets):
     assert confirmed["status"] == STATUS_PURCHASED, confirmed
     assert len(stack.orders.store.list_by_user(BUYER)) == 1
     assert len(stack.bot.invoices) == 1
+def test_web_stale_confirm_refreshes_via_describe_with_current_price(web):
+    """Real server path: a stale token never buys and shows current terms."""
+    stack = web.stack
+    text = "Более спокойная и ироничная личность"
+    described = web.post(
+        "/api/shop/describe", headers=_headers(BUYER),
+        json={"product_key": "personality_vote", "text": text})
+    first = described.json()
+    assert first["status"] == STATUS_PREVIEW, first
+    session_id = first["session_id"]
+    old_fp = first["preview"]["fingerprint"]
+    old_price = first["preview"]["price_xtr"]
+    assert old_price > 0
+
+    # A real material change between the shown card and confirm.
+    stack.catalog._settings.values[
+        "shop.products.personality_vote.price_xtr"] = old_price + 25
+
+    stale = web.post("/api/shop/confirm", headers=_headers(BUYER),
+                     json={"session_id": session_id,
+                           "fingerprint": old_fp})
+    stale_body = stale.json()
+    # The canonical endpoint returns the current preview with a new token and
+    # creates no order/invoice; the shown material must never be charged as-is.
+    assert stale_body["status"] == STATUS_PREVIEW, stale_body
+    assert stale_body.get("refreshed") is True
+    assert stale_body["preview"]["price_xtr"] == old_price + 25
+    assert stack.orders.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+
+    # Re-running the same durable session through describe returns the same
+    # current server preview and token (the web client refresh path).
+    refreshed = web.post(
+        "/api/shop/describe", headers=_headers(BUYER),
+        json={"product_key": "personality_vote", "text": text,
+              "session_id": session_id})
+    fresh = refreshed.json()
+    assert fresh["status"] == STATUS_PREVIEW, fresh
+    assert fresh["preview"]["price_xtr"] == old_price + 25
+    new_fp = fresh["preview"]["fingerprint"]
+    assert new_fp and new_fp != old_fp
+
+    confirmed = web.post("/api/shop/confirm", headers=_headers(BUYER),
+                         json={"session_id": session_id,
+                               "fingerprint": new_fp})
+    confirmed_body = confirmed.json()
+    assert confirmed_body["status"] == STATUS_PURCHASED, confirmed_body
+    assert confirmed_body["invoice_sent"] is True
+    assert len(stack.bot.invoices) == 1
+    assert stack.bot.invoices[-1]["prices"][0].amount == old_price + 25
 
 
 def test_web_confirm_uses_the_displayed_material_fingerprint(web):
