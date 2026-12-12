@@ -1314,8 +1314,13 @@ async def on_startup():
             return await _build_addressee_roster(
                 chat_id=int(chat_id), db=db, bot=bot)
 
+        # Durable order state is the independent compensation signal: even
+        # when the checkpoint rollback cannot persist its marker, a failed
+        # order keeps the ACTIVE session selectable by maintenance.  The same
+        # store also backs the post-effect order re-read.
         _personality_effect = _build_personality_effect(
-            db=db, pg=_shop_pg, order_reader=_shop_orders.store.get)
+            db=db, pg=_shop_pg, order_reader=_shop_orders.store.get,
+            order_lookup=_shop_store.get)
         # One planner seat: the paid effect and the pre-payment panel ask
         # compile through the exact same compiler/prompt/tool catalogue.
         _task_compiler = _build_task_compiler(

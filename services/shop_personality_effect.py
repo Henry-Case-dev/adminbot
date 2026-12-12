@@ -360,13 +360,21 @@ class PersonalityEffect:
     """Effect handler + admin cancellation for ``ProductKey.PERSONALITY``."""
 
     def __init__(self, *, db, overrides: PersonalityOverrideStore,
-                 now_fn=None, order_reader=None):
+                 now_fn=None, order_reader=None, order_lookup=None):
         self._db = db
         self._overrides = overrides
         self._now = now_fn or (lambda: datetime.now(timezone.utc))
         # Re-read the durable order around the long part of the handler so a
         # panel cancellation cannot be outrun by a stale EXECUTING snapshot.
         self._order_reader = order_reader
+        #: Durable order lookup (``order_id -> Order``), wired from the shop
+        #: store in production.  Maintenance uses the terminal order state as
+        #: an independent recovery signal: when the checkpoint rollback could
+        #: not even persist its marker, a failed/cancelled order still makes
+        #: the ACTIVE session selectable for compensation after the store
+        #: recovers.  ``None`` keeps the marker-only behaviour for callers
+        #: that do not own the order store.
+        self.order_lookup = order_lookup
 
     async def _fresh_order(self, order: Order) -> Order:
         reader = self._order_reader
@@ -408,6 +416,39 @@ class PersonalityEffect:
             logger.warning("[shop-personality] post-effect overlay clear "
                            "failed | directive=%s",
                            directive.directive_id, exc_info=True)
+
+    def _order_state(self, order_id):
+        """Best-effort durable order status; unknown is not a stop/failure."""
+        if self.order_lookup is None or not order_id:
+            return None
+        try:
+            order = self.order_lookup(str(order_id))
+        except Exception:      # noqa: BLE001 — unknown ≠ terminal order
+            logger.warning(
+                "[shop-personality] order state read failed | order=%s",
+                order_id, exc_info=True)
+            return None
+        return getattr(order, "status", None)
+
+    async def _compensation_reason(self, directive) -> str | None:
+        """Why this ACTIVE session must be compensated, if at all.
+
+        The marker is checked first, but a terminal failed/cancelled order is
+        an equally durable signal that does not depend on the last marker
+        write.  A delivered order is healthy: a stale marker above it must
+        never cancel the purchased session.
+        """
+        marker = directive.last_error or ""
+        state = self._order_state(directive.order_id)
+        if marker.startswith(COMPENSATION_MARKER_PREFIX):
+            if state is OrderStatus.DELIVERED:
+                return None
+            return marker[len(COMPENSATION_MARKER_PREFIX):] \
+                or COMPENSATION_REASON_CHECKPOINT
+        if state in (OrderStatus.FAILED, OrderStatus.CANCELLED,
+                     OrderStatus.REFUNDED):
+            return COMPENSATION_REASON_CHECKPOINT
+        return None
 
     async def _set_compensation(self, directive, reason: str | None) -> bool:
         """Record/remove the durable retry intent on the existing directive.
@@ -583,11 +624,20 @@ class PersonalityEffect:
                 if not settled:
                     # Keep the retry intent on the session itself so the
                     # ordinary maintain/worker cycle finishes the rollback
-                    # after the store recovers or the process restarts.  A
-                    # best-effort write here never hides the failure: the
-                    # session is still ACTIVE with the live Core applied.
-                    await self._set_compensation(
+                    # after the store recovers or the process restarts.  The
+                    # write is not the only durable signal: the worker marks
+                    # the order failed/cancelled, and maintenance treats that
+                    # terminal order state as compensation evidence even when
+                    # no marker could be persisted.
+                    recorded = await self._set_compensation(
                         directive, COMPENSATION_REASON_CHECKPOINT)
+                    if not recorded:
+                        logger.error(
+                            "[shop-personality] compensation marker not "
+                            "durable — falling back to terminal order state | "
+                            "directive=%s | order=%s | chat=%s",
+                            directive.directive_id, order.order_id,
+                            order.chat_id)
                 raise ShopEffectFailed(COMPENSATION_REASON_CHECKPOINT)
         # Post-effect fence: if the buyer cancelled while create/apply/checkpoint
         # ran, the just-created effect must be stopped instead of firing later
@@ -780,14 +830,27 @@ class PersonalityEffect:
             if str(targets.get("kind") or "") != "shop_personality" \
                     and not has_behavior:
                 continue
-            compensation = (directive.last_error or "")
-            if compensation.startswith(COMPENSATION_MARKER_PREFIX):
+            reason = await self._compensation_reason(directive)
+            if reason is not None:
+                # Re-read immediately before touching the overlay.  The list
+                # snapshot is not authoritative: a concurrent successful
+                # retry removes the marker, and a delivered order must never
+                # be cancelled from a stale ACTIVE/marker snapshot.
+                fresh = await managed_directives.get_directive(
+                    self._db, directive.directive_id)
+                if fresh is None or fresh.state != \
+                        managed_directives.STATE_ACTIVE:
+                    continue
+                directive = fresh
+                reason = await self._compensation_reason(directive)
+            if reason is not None:
                 # A checkpoint rollback could not finish before (overlay
-                # writer unavailable and/or directive transition refused).
-                # The intent is durable on the session, so this ordinary pass
-                # owns the retry regardless of expiry/emergency stop: an
+                # writer unavailable and/or directive transition refused), or
+                # the order is already terminal-failed so the marker write
+                # itself was not the only durable evidence.  This ordinary
+                # pass owns the retry regardless of expiry/emergency stop: an
                 # ACTIVE session must never keep applying a Core whose
-                # execution failed.  A repeated failure keeps the marker.
+                # execution failed.  A repeated failure keeps the intent.
                 if directive.chat_id is not None:
                     try:
                         cleared = await self._overrides.clear(
@@ -806,8 +869,6 @@ class PersonalityEffect:
                             "session active — overlay clear failed | "
                             "directive=%s", directive.directive_id)
                         continue
-                reason = compensation[len(COMPENSATION_MARKER_PREFIX):] \
-                    or COMPENSATION_REASON_CHECKPOINT
                 try:
                     result = await managed_directives.cancel_directive(
                         self._db, directive.directive_id,
@@ -830,6 +891,13 @@ class PersonalityEffect:
                         "transition refused | directive=%s | reason=%s",
                         directive.directive_id, result.reason_code)
                 continue
+            if (directive.last_error or "").startswith(
+                    COMPENSATION_MARKER_PREFIX) and self._order_state(
+                        directive.order_id) is OrderStatus.DELIVERED:
+                # A stale marker above a delivered session is not a rollback
+                # intent: the paid delivery is healthy.  Drop it best-effort
+                # and leave the overlay/term alone.
+                await self._set_compensation(directive, None)
             expired = (directive.expires_at is not None
                        and now_ts >= int(directive.expires_at))
             try:
@@ -962,10 +1030,11 @@ class PersonalityEffect:
 
 
 def build_personality_effect(*, db, pg=None, now_fn=None,
-                             order_reader=None) -> PersonalityEffect:
+                             order_reader=None,
+                             order_lookup=None) -> PersonalityEffect:
     return PersonalityEffect(
         db=db, overrides=ChatParamsPersonalityStore(pg), now_fn=now_fn,
-        order_reader=order_reader)
+        order_reader=order_reader, order_lookup=order_lookup)
 
 
 _DEFAULT_EFFECT: PersonalityEffect | None = None
