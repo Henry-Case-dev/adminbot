@@ -15,27 +15,27 @@ OUT = Path(__file__).resolve().parents[1] / "manifest.json"
 RUNS = {
     "home_cards_prompts": (
         "vtsim-20261212T140309Z-shop-visual-home-cards-prompts-9c80f8",
-        "vtsim-20261212T140348Z-shop-visual-home-cards-prompts-6219d4",
+        "vtsim-20261212T140823Z-shop-visual-home-cards-prompts-a1f698",
         "home-cards-prompts",
     ),
     "personality_checkout": (
         "vtsim-20261212T140309Z-shop-visual-personality-checkout-982ac5",
-        "vtsim-20261212T140349Z-shop-visual-personality-checkout-29c3dd",
+        "vtsim-20261212T140824Z-shop-visual-personality-checkout-10f14d",
         "personality-checkout",
     ),
     "personality_vote_preview": (
         "vtsim-20261212T140310Z-shop-visual-personality-vote-preview-7ddda9",
-        "vtsim-20261212T140350Z-shop-visual-personality-vote-preview-7b8ff4",
+        "vtsim-20261212T140825Z-shop-visual-personality-vote-preview-eed0fc",
         "personality-vote-preview",
     ),
     "lists_terminal": (
         "vtsim-20261212T140310Z-shop-visual-lists-terminal-686fb1",
-        "vtsim-20261212T140350Z-shop-visual-lists-terminal-93b494",
+        "vtsim-20261212T140825Z-shop-visual-lists-terminal-f852de",
         "lists-terminal",
     ),
     "owner_free_moderation_preview": (
         "vtsim-20261212T140310Z-shop-visual-owner-free-moderation-preview-ae8683",
-        "vtsim-20261212T140350Z-shop-visual-owner-free-moderation-preview-219d79",
+        "vtsim-20261212T140825Z-shop-visual-owner-free-moderation-preview-d941af",
         "owner-free-moderation-preview",
     ),
 }

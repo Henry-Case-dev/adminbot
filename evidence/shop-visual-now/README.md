@@ -9,8 +9,8 @@ not independent acceptance and it does not claim production delivery.
 
 - Base commit: `012e9d9a7d3d590ded8e5444007676f3534d83b2`
   (parent `05658eb1bd3893fe354ae8c45d9f7213f6a9d743`).
-- Candidate commit: `793ba6fb85ba52f2ca1a05da52dfd984accf4e8d`
-- Candidate tree: `7837584868c472ec0401560c112927a9244689cd`
+- Candidate commit: `1e6eb1a792e309c081c2d8dcabeaadf10c3d7f26`
+- Candidate tree: `6aa1e9dcd0bc2f4aa2967a763a2003d360d34e9b`
 - Product file changed: `services/shop_panel.py` only.
 - `handlers/shop_panel.py` and `services/shop_moderation_intake.py` were read
   but not edited (their moderation semantic fixes remain with the owning
@@ -97,11 +97,11 @@ second viewer, server or lifecycle was created.
 
 | Scenario | Before run | After run |
 |---|---|---|
-| home, all cards, prompts | `vtsim-20261212T140309Z-shop-visual-home-cards-prompts-9c80f8` | `vtsim-20261212T140348Z-shop-visual-home-cards-prompts-6219d4` |
-| personality checkout + payment | `vtsim-20261212T140309Z-shop-visual-personality-checkout-982ac5` | `vtsim-20261212T140349Z-shop-visual-personality-checkout-29c3dd` |
-| personality vote preview | `vtsim-20261212T140310Z-shop-visual-personality-vote-preview-7ddda9` | `vtsim-20261212T140350Z-shop-visual-personality-vote-preview-7b8ff4` |
-| purchases / active / history | `vtsim-20261212T140310Z-shop-visual-lists-terminal-686fb1` | `vtsim-20261212T140350Z-shop-visual-lists-terminal-93b494` |
-| owner-free + moderation preview | `vtsim-20261212T140310Z-shop-visual-owner-free-moderation-preview-ae8683` | `vtsim-20261212T140350Z-shop-visual-owner-free-moderation-preview-219d79` |
+| home, all cards, prompts | `vtsim-20261212T140309Z-shop-visual-home-cards-prompts-9c80f8` | `vtsim-20261212T140823Z-shop-visual-home-cards-prompts-a1f698` |
+| personality checkout + payment | `vtsim-20261212T140309Z-shop-visual-personality-checkout-982ac5` | `vtsim-20261212T140824Z-shop-visual-personality-checkout-10f14d` |
+| personality vote preview | `vtsim-20261212T140310Z-shop-visual-personality-vote-preview-7ddda9` | `vtsim-20261212T140825Z-shop-visual-personality-vote-preview-eed0fc` |
+| purchases / active / history | `vtsim-20261212T140310Z-shop-visual-lists-terminal-686fb1` | `vtsim-20261212T140825Z-shop-visual-lists-terminal-f852de` |
+| owner-free + moderation preview | `vtsim-20261212T140310Z-shop-visual-owner-free-moderation-preview-ae8683` | `vtsim-20261212T140825Z-shop-visual-owner-free-moderation-preview-d941af` |
 
 All runs live under `/scratch/evidence/virtual-telegram-sim/<run_id>/` and are
 preserved. `manifest.json` contains the exact scenario metadata, event counts,
@@ -136,20 +136,16 @@ checks and verdicts.
 ## Commands and results
 
 ```
-pytest tests/test_shop_panel.py tests/test_shop_dynamic_panel.py \
-  tests/test_shop_acceptance_virtual_e2e.py \
+pytest tests/test_shop_panel.py tests/test_shop_acceptance_virtual_e2e.py \
   tests/test_shop_owner_free_privilege_01.py \
-  tests/test_shop_ux_overhaul_01.py tests/test_shop_ui_backend.py \
-  tests/test_shop_window_cleanup_03.py \
-  tests/test_virtual_sim_viewer.py \
-  tests/test_virtual_telegram_sim_populated.py
-# 253 passed, 1 skipped
+  tests/test_shop_dynamic_panel.py tests/test_shop_visual_now.py
+# 155 passed, 2 warnings (post-layout-fix focused set)
 
 pytest tests/test_shop*.py
-# 1638 passed, 19 warnings in 235.57s (0:03:55)
+# 1638 passed, 19 warnings in 214.22s (0:03:34), candidate 1e6eb1a7
 
 pytest tests/test_shop_visual_now.py
-# 5 passed, 1 warning in 5.28s (candidate 793ba6fb, clean tree)
+# 5 passed, 1 warning in 5.13s (candidate 1e6eb1a7, clean tree)
 ```
 
 ## Retained artifacts

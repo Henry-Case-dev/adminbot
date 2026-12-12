@@ -3,8 +3,8 @@
   "lane": "visual-revision-telegram",
   "base_commit": "012e9d9a7d3d590ded8e5444007676f3534d83b2",
   "base_parent": "05658eb1bd3893fe354ae8c45d9f7213f6a9d743",
-  "candidate_commit": "793ba6fb85ba52f2ca1a05da52dfd984accf4e8d",
-  "candidate_tree": "7837584868c472ec0401560c112927a9244689cd",
+  "candidate_commit": "1e6eb1a792e309c081c2d8dcabeaadf10c3d7f26",
+  "candidate_tree": "6aa1e9dcd0bc2f4aa2967a763a2003d360d34e9b",
   "changed_product_file": "services/shop_panel.py",
   "observation_extension": [
     "tests/support/virtual_telegram_sim.py (record edits + keyboards)",
@@ -38,12 +38,12 @@
         }
       },
       "after": {
-        "run_id": "vtsim-20261212T140348Z-shop-visual-home-cards-prompts-6219d4",
-        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140348Z-shop-visual-home-cards-prompts-6219d4",
+        "run_id": "vtsim-20261212T140823Z-shop-visual-home-cards-prompts-a1f698",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140823Z-shop-visual-home-cards-prompts-a1f698",
         "scenario": "shop-visual-home-cards-prompts",
         "seed": 12,
         "version": {
-          "commit": "793ba6fb85ba52f2ca1a05da52dfd984accf4e8d",
+          "commit": "1e6eb1a792e309c081c2d8dcabeaadf10c3d7f26",
           "dirty": false,
           "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
         },
@@ -89,12 +89,12 @@
         }
       },
       "after": {
-        "run_id": "vtsim-20261212T140349Z-shop-visual-personality-checkout-29c3dd",
-        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140349Z-shop-visual-personality-checkout-29c3dd",
+        "run_id": "vtsim-20261212T140824Z-shop-visual-personality-checkout-10f14d",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140824Z-shop-visual-personality-checkout-10f14d",
         "scenario": "shop-visual-personality-checkout",
         "seed": 12,
         "version": {
-          "commit": "793ba6fb85ba52f2ca1a05da52dfd984accf4e8d",
+          "commit": "1e6eb1a792e309c081c2d8dcabeaadf10c3d7f26",
           "dirty": false,
           "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
         },
@@ -141,12 +141,12 @@
         }
       },
       "after": {
-        "run_id": "vtsim-20261212T140350Z-shop-visual-personality-vote-preview-7b8ff4",
-        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140350Z-shop-visual-personality-vote-preview-7b8ff4",
+        "run_id": "vtsim-20261212T140825Z-shop-visual-personality-vote-preview-eed0fc",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140825Z-shop-visual-personality-vote-preview-eed0fc",
         "scenario": "shop-visual-personality-vote-preview",
         "seed": 12,
         "version": {
-          "commit": "793ba6fb85ba52f2ca1a05da52dfd984accf4e8d",
+          "commit": "1e6eb1a792e309c081c2d8dcabeaadf10c3d7f26",
           "dirty": false,
           "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
         },
@@ -191,12 +191,12 @@
         }
       },
       "after": {
-        "run_id": "vtsim-20261212T140350Z-shop-visual-lists-terminal-93b494",
-        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140350Z-shop-visual-lists-terminal-93b494",
+        "run_id": "vtsim-20261212T140825Z-shop-visual-lists-terminal-f852de",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140825Z-shop-visual-lists-terminal-f852de",
         "scenario": "shop-visual-lists-terminal",
         "seed": 12,
         "version": {
-          "commit": "793ba6fb85ba52f2ca1a05da52dfd984accf4e8d",
+          "commit": "1e6eb1a792e309c081c2d8dcabeaadf10c3d7f26",
           "dirty": false,
           "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
         },
@@ -237,12 +237,12 @@
         }
       },
       "after": {
-        "run_id": "vtsim-20261212T140350Z-shop-visual-owner-free-moderation-preview-219d79",
-        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140350Z-shop-visual-owner-free-moderation-preview-219d79",
+        "run_id": "vtsim-20261212T140825Z-shop-visual-owner-free-moderation-preview-d941af",
+        "directory": "/scratch/evidence/virtual-telegram-sim/vtsim-20261212T140825Z-shop-visual-owner-free-moderation-preview-d941af",
         "scenario": "shop-visual-owner-free-moderation-preview",
         "seed": 12,
         "version": {
-          "commit": "793ba6fb85ba52f2ca1a05da52dfd984accf4e8d",
+          "commit": "1e6eb1a792e309c081c2d8dcabeaadf10c3d7f26",
           "dirty": false,
           "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-NATIVE-PANEL-01-375063a2eb04-e1f15716"
         },
@@ -272,6 +272,5 @@
     "evidence/shop-visual-now/shots/before/**/*.png",
     "evidence/shop-visual-now/shots/after/**/*.png",
     "shared run dirs under /scratch/evidence/virtual-telegram-sim"
-  ],
-  "paths_relative_to": "evidence/shop-visual-now"
+  ]
 }
