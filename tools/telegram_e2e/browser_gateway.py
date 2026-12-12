@@ -498,6 +498,88 @@ def verify_media_parts(
     return "match"
 
 
+def _valid_media_parts(parts: Any) -> bool:
+    if not isinstance(parts, list):
+        return False
+    for part in parts:
+        if not isinstance(part, dict):
+            return False
+        key = part.get("key")
+        name = part.get("name")
+        digest = part.get("sha256")
+        size = part.get("size")
+        if not isinstance(key, str) or not key:
+            return False
+        if not isinstance(name, str) or not name:
+            return False
+        if (
+            not isinstance(digest, str)
+            or len(digest) != 64
+            or any(ch not in "0123456789abcdef" for ch in digest)
+        ):
+            return False
+        if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+            return False
+    return True
+
+
+def _normalize_v2_record(
+    record: Any,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Validate/normalize one v2 record; never silently drop it.
+
+    A 31df v2 text/reply record has signature/fingerprint but no ``parts``
+    field at all.  That exact legacy shape is accepted as a no-attachment
+    binding.  A present but null/invalid ``parts`` is corruption.  Media
+    records without parts are accepted only as unbound (never invented).
+    """
+    if not isinstance(record, dict):
+        return None, "invalid_record"
+    state = record.get("state")
+    if state not in {"reserved", "completed"}:
+        return None, "invalid_state"
+    signature = record.get("signature")
+    fingerprint = record.get("fingerprint")
+    op = record.get("op")
+    if not isinstance(signature, str) or not signature:
+        return None, "invalid_binding"
+    if not isinstance(fingerprint, str) or not fingerprint:
+        return None, "invalid_binding"
+    if not isinstance(op, str) or not op:
+        return None, "invalid_binding"
+    if "parts" in record:
+        parts = record.get("parts")
+        if not _valid_media_parts(parts):
+            return None, "invalid_binding"
+        normalized_parts: list[dict[str, Any]] | None = parts
+    else:
+        reservation = record.get("reservation")
+        kind = reservation.get("kind") if isinstance(reservation, dict) else None
+        if op in {SEND, REPLY}:
+            # Exact 31df text/reply shape.  Media lacking parts stays unbound.
+            normalized_parts = [] if kind == "text" else None
+        else:
+            normalized_parts = []
+    if state == "completed":
+        response = record.get("response")
+        if not isinstance(response, dict):
+            return None, "invalid_record"
+        if not isinstance(response.get("ok"), bool):
+            return None, "invalid_record"
+        response_op = response.get("op")
+        if response_op is not None and response_op != op:
+            return None, "invalid_record"
+    else:
+        if not isinstance(record.get("reservation"), dict):
+            return None, "invalid_record"
+    normalized = dict(record)
+    if normalized_parts is not None:
+        normalized["parts"] = normalized_parts
+    else:
+        normalized.pop("parts", None)
+    return normalized, None
+
+
 class BrowserReplayStore:
     """Durable request/effect ledger for mutating gateway requests.
 
@@ -560,7 +642,7 @@ class BrowserReplayStore:
         records = payload.get("requests")
         if "requests" in payload:
             version = payload.get("version")
-            if version not in {None, 2}:
+            if version != 2:
                 self.available = False
                 self.load_error = "unsupported_schema"
                 return
@@ -568,41 +650,78 @@ class BrowserReplayStore:
                 self.available = False
                 self.load_error = "malformed"
                 return
-            self.requests = {
-                str(key): value
-                for key, value in records.items()
-                if isinstance(value, dict)
-            }
+            normalized: dict[str, dict[str, Any]] = {}
+            for key, value in records.items():
+                if not isinstance(key, str) or not key:
+                    self.available = False
+                    self.load_error = "invalid_record"
+                    return
+                record, error = _normalize_v2_record(value)
+                if error is not None or record is None:
+                    self.available = False
+                    self.load_error = error or "invalid_record"
+                    return
+                normalized[key] = record
+            self.requests = normalized
             return
-        # Conservative migration from the short-lived v1 candidate format.
-        # Its records have no payload fingerprint, so a later request can
-        # never be falsely confirmed; it is rejected instead.
+        # Permitted v1 migration: its records have no payload binding and are
+        # therefore never replayed/confirmed; the legacy shape itself is
+        # validated before it becomes available.
         completed = payload.get("completed")
         pending = payload.get("pending")
+        if completed is not None and not isinstance(completed, dict):
+            self.available = False
+            self.load_error = "invalid_record"
+            return
+        if pending is not None and not isinstance(pending, dict):
+            self.available = False
+            self.load_error = "invalid_record"
+            return
         if not isinstance(completed, dict) and not isinstance(pending, dict):
             self.available = False
             self.load_error = "unknown_schema"
             return
+        migrated: dict[str, dict[str, Any]] = {}
         if isinstance(completed, dict):
             for key, value in completed.items():
-                if isinstance(value, dict):
-                    self.requests[str(key)] = {
-                        "state": "completed",
-                        "fingerprint": None,
-                        "op": value.get("op"),
-                        "reservation": None,
-                        "response": value,
-                    }
+                if (
+                    not isinstance(key, str)
+                    or not key
+                    or not isinstance(value, dict)
+                    or not isinstance(value.get("ok"), bool)
+                ):
+                    self.available = False
+                    self.load_error = "invalid_record"
+                    return
+                migrated[key] = {
+                    "state": "completed",
+                    "signature": None,
+                    "fingerprint": None,
+                    "op": value.get("op"),
+                    "parts": None,
+                    "reservation": None,
+                    "response": value,
+                }
         if isinstance(pending, dict):
             for key, value in pending.items():
-                if isinstance(value, dict):
-                    self.requests[str(key)] = {
-                        "state": "reserved",
-                        "fingerprint": None,
-                        "op": None,
-                        "reservation": value,
-                        "response": None,
-                    }
+                if (
+                    not isinstance(key, str)
+                    or not key
+                    or not isinstance(value, dict)
+                ):
+                    self.available = False
+                    self.load_error = "invalid_record"
+                    return
+                migrated[key] = {
+                    "state": "reserved",
+                    "signature": None,
+                    "fingerprint": None,
+                    "op": None,
+                    "parts": None,
+                    "reservation": value,
+                    "response": None,
+                }
+        self.requests = migrated
 
     def _save(self) -> bool:
         if not self.available:

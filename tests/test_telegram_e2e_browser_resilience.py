@@ -1958,3 +1958,230 @@ def test_viewer_rejects_occupied_fixed_cdp_without_adopting_it(
         foreign.shutdown()
         foreign.server_close()
         thread.join(timeout=5)
+
+
+_FIXTURE_31DF = (
+    Path(__file__).resolve().parents[1]
+    / "evidence/telegram-resilience-r5/31df-produced-ledger.json"
+)
+
+
+def _copy_31df_fixture(tmp_path):
+    import shutil
+
+    target = tmp_path / "31df-ledger.json"
+    shutil.copyfile(_FIXTURE_31DF, target)
+    return target
+
+
+def test_31df_v2_text_completed_replays_without_parts(tmp_path):
+    fixture = _copy_31df_fixture(tmp_path)
+    store = BrowserReplayStore(fixture)
+    assert store.available is True
+    assert store.completed("completed-text")["parts"] == []
+
+    class Runtime:
+        def __init__(self):
+            self.replay = store
+            self.calls = 0
+
+        async def execute(self, op, args, *, request_id=None, signature=None,
+                          fingerprint=None, parts=None):
+            self.calls += 1
+            return {"message_id": 99}
+
+        def prune_artifacts(self, hours):
+            return {}
+
+    runtime = Runtime()
+    service = BrowserGatewayService(_config(tmp_path, fixture), runtime)
+    response = asyncio.run(
+        service.dispatch_async(
+            Request(op=SEND, args={"kind": "text", "text": "completed-text"},
+                    request_id="completed-text")
+        )
+    )
+    assert response.ok is True
+    assert response.result["message_id"] == 1
+    assert runtime.calls == 0
+
+
+def test_31df_v2_text_and_reply_reserved_recover_without_resend(tmp_path):
+    fixture = _copy_31df_fixture(tmp_path)
+    store = BrowserReplayStore(fixture)
+    assert store.available is True
+    assert store.reservation("reserved-text")["parts"] == []
+    assert store.reservation("reserved-reply")["parts"] == []
+
+    runner = _FakeSendRunner([
+        _record(1, "completed-text"),
+        _record(2, "reserved-text"),
+        _record(3, "reserved-reply", reply_to=42),
+    ])
+    runtime = _runtime_stub(tmp_path, runner)
+    runtime.replay = store
+
+    text_result = asyncio.run(
+        runtime._send(
+            {"kind": "text", "text": "reserved-text"},
+            reply=False,
+            request_id="reserved-text",
+        )
+    )
+    assert text_result["message_id"] == 2
+    reply_result = asyncio.run(
+        runtime._send(
+            {"kind": "text", "text": "reserved-reply", "message_id": 42},
+            reply=True,
+            request_id="reserved-reply",
+        )
+    )
+    assert reply_result["message_id"] == 3
+    assert runner.sent == []
+
+
+def test_31df_v2_media_without_parts_is_unbound_not_replayed(tmp_path):
+    path = tmp_path / "replay.json"
+    payload = {
+        "version": 2,
+        "requests": {
+            "old-photo": {
+                "state": "completed",
+                "signature": _sig(SEND, {"kind": "photo", "path": "/gone.jpg"}),
+                "fingerprint": "fp",
+                "op": "send",
+                "reservation": {"kind": "photo", "path": "/gone.jpg"},
+                "response": {"ok": True, "op": "send",
+                             "request_id": "old-photo",
+                             "result": {"message_id": 5}},
+            }
+        },
+    }
+    path.write_text(__import__("json").dumps(payload), encoding="utf-8")
+    store = BrowserReplayStore(path)
+    assert store.available is True
+    assert store.completed("old-photo").get("parts") is None
+
+    class Runtime:
+        def __init__(self):
+            self.replay = store
+            self.calls = 0
+
+        async def execute(self, op, args, **kwargs):
+            self.calls += 1
+            return {"message_id": 99}
+
+        def prune_artifacts(self, hours):
+            return {}
+
+    runtime = Runtime()
+    service = BrowserGatewayService(_config(tmp_path, path), runtime)
+    response = asyncio.run(
+        service.dispatch_async(
+            Request(op=SEND, args={"kind": "photo", "path": "/gone.jpg"},
+                    request_id="old-photo")
+        )
+    )
+    assert response.ok is False
+    assert response.error["details"]["reason"] == "request_id_unbound"
+    assert runtime.calls == 0
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        "null_entry",
+        "invalid_state",
+        "parts_null",
+        "missing_signature",
+        "response_missing",
+    ],
+)
+def test_invalid_v2_record_blocks_the_entire_ledger(tmp_path, mutation):
+    valid = {
+        "state": "completed",
+        "signature": "sig",
+        "fingerprint": "fp",
+        "op": "send",
+        "parts": [],
+        "reservation": {"kind": "text"},
+        "response": {"ok": True, "op": "send", "request_id": "ok",
+                     "result": {"message_id": 1}},
+    }
+    record = dict(valid)
+    if mutation == "null_entry":
+        record = None
+    elif mutation == "invalid_state":
+        record["state"] = "bogus"
+    elif mutation == "parts_null":
+        record["parts"] = None
+    elif mutation == "missing_signature":
+        record.pop("signature")
+    elif mutation == "response_missing":
+        record.pop("response")
+    path = tmp_path / f"{mutation}.json"
+    body = __import__("json").dumps(
+        {"version": 2, "requests": {"used-id": record}}
+    )
+    path.write_text(body, encoding="utf-8")
+    store = BrowserReplayStore(path)
+    assert store.available is False, mutation
+    with pytest.raises(BrowserReplayUnavailable):
+        store.reserve("new", "sig", "fp", "send", {"kind": "text"}, [])
+    assert path.read_text(encoding="utf-8") == body
+
+
+def test_v2_text_missing_parts_is_compatible_but_parts_null_is_not(
+    tmp_path,
+):
+    text_record = {
+        "state": "completed",
+        "signature": "sig",
+        "fingerprint": "fp",
+        "op": "send",
+        "reservation": {"kind": "text"},
+        "response": {"ok": True, "op": "send", "request_id": "text",
+                     "result": {"message_id": 1}},
+    }
+    good = tmp_path / "good.json"
+    good.write_text(__import__("json").dumps(
+        {"version": 2, "requests": {"text": text_record}}
+    ), encoding="utf-8")
+    assert BrowserReplayStore(good).available is True
+    assert BrowserReplayStore(good).completed("text")["parts"] == []
+
+    bad_record = dict(text_record)
+    bad_record["parts"] = None
+    bad = tmp_path / "bad.json"
+    bad.write_text(__import__("json").dumps(
+        {"version": 2, "requests": {"text": bad_record}}
+    ), encoding="utf-8")
+    assert BrowserReplayStore(bad).available is False
+
+
+def test_legacy_media_without_parts_survives_a_ledger_round_trip(tmp_path):
+    path = tmp_path / "replay.json"
+    payload = {
+        "version": 2,
+        "requests": {
+            "old-photo": {
+                "state": "completed",
+                "signature": _sig(SEND, {"kind": "photo", "path": "/gone.jpg"}),
+                "fingerprint": "fp",
+                "op": "send",
+                "reservation": {"kind": "photo", "path": "/gone.jpg"},
+                "response": {"ok": True, "op": "send",
+                             "request_id": "old-photo",
+                             "result": {"message_id": 5}},
+            }
+        },
+    }
+    path.write_text(__import__("json").dumps(payload), encoding="utf-8")
+    store = BrowserReplayStore(path)
+    assert store.available is True
+    assert "parts" not in store.completed("old-photo")
+    store.reserve("new-text", "sig", "fp", "send", {"kind": "text"}, [])
+    reloaded = BrowserReplayStore(path)
+    assert reloaded.available is True
+    assert "parts" not in reloaded.completed("old-photo")
+    assert reloaded.reservation("new-text")["parts"] == []

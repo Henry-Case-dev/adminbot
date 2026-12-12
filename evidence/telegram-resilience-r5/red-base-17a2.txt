@@ -1,0 +1,12 @@
+# RED on base 17a2d61c (pre-r5)
+## probe_r5_1_invalid.py
+RED null_entry available True record None
+RED effects 1 ledger_has_id True
+## probe_r5_1b_invalid_state.py
+RED invalid_state available True
+RED invalid_state effect 1 ok True result {'message_id': 99}
+## probe_r5_2_legacy.py
+RED legacy available True completed_parts MISSING
+RED completed_replay False {'code': 'bad_request', 'message': 'request_id has no complete media binding; use a new request id', 'retryable': False, 'details': {'reason': 'request_id_unbound', 'effect_performed': False}} calls 0
+RED reserved_recovery raised ProtocolError request_id media binding is incomplete; use a new request id
+RED reserved_effects []

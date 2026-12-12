@@ -130,8 +130,13 @@ the side effect. The ledger binds the id to a deterministic signature of the
 validated payload (operation, canonical chat/bot target, text/media content,
 reply target, options). Media is bound per artifact (SHA-256/size); on replay
 every still-available part is checked, while a disposed staged file is allowed.
-A malformed, partial, unreadable or unknown-schema ledger fails closed before
-any effect and is never treated as empty or overwritten. Reusing the id with a
+A malformed, partial, unreadable, unknown-schema or invalid-record ledger
+fails closed before any effect and is never treated as empty or overwritten.
+Every v2 record is validated at load (state, signature, fingerprint, op,
+parts/response/reservation); one invalid used id blocks the whole ledger.
+The 31df v2 text/reply shape without a `parts` field is accepted as a
+no-attachment binding, while old media without parts stays unbound and is
+never invented. Reusing the id with a
 different payload is rejected before any effect instead of returning the old
 result. The CLI accepts `--request-id`; a caller that may retry must reuse the
 same value.
