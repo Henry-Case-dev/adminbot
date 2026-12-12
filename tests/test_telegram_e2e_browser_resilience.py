@@ -350,7 +350,8 @@ def test_completion_persistence_failure_keeps_prior_reservation(tmp_path):
         sig,
         fp,
         "send",
-        {"kind": "text", "text": "x", "baseline": 0, "message_id": None},
+        {"kind": "text", "text": "x", "baseline": 0,
+         "message_id": None, "reply": False},
         [],
     )
     store._save = lambda: False
@@ -1534,12 +1535,17 @@ def test_transient_save_failure_does_not_block_a_later_reservation(tmp_path):
     store = BrowserReplayStore(path)
     original = BrowserReplayStore._save
     store._save = lambda: False
+    meta = {"kind": "text", "text": "x", "message_id": None,
+            "reply": False, "baseline": 0}
     with pytest.raises(BrowserReservationError):
-        store.reserve("first", "sig", "fp", "send", {"kind": "text"}, [])
+        store.reserve("first", "sig", "fp", "send", meta, [])
     assert store.available is True
     store._save = original.__get__(store, BrowserReplayStore)
-    store.reserve("second", "sig2", "fp2", "send", {"kind": "text"}, [])
+    store.reserve("second", "sig2", "fp2", "send", meta, [])
     assert store.reservation("second") is not None
+    reloaded = BrowserReplayStore(path)
+    assert reloaded.available is True
+    assert reloaded.reservation("second") is not None
 
 
 def test_service_refuses_corrupt_ledger_before_dispatch(tmp_path):
@@ -2104,7 +2110,8 @@ def test_invalid_v2_record_blocks_the_entire_ledger(tmp_path, mutation):
         "fingerprint": "fp",
         "op": "send",
         "parts": [],
-        "reservation": {"kind": "text"},
+        "reservation": {"kind": "text", "text": "ok", "baseline": 0,
+                        "message_id": None, "reply": False},
         "response": {"ok": True, "op": "send", "request_id": "ok",
                      "result": {"message_id": 1}},
     }
@@ -2139,7 +2146,8 @@ def test_v2_text_missing_parts_is_compatible_but_parts_null_is_not(
         "signature": "sig",
         "fingerprint": "fp",
         "op": "send",
-        "reservation": {"kind": "text"},
+        "reservation": {"kind": "text", "text": "old", "baseline": 0,
+                        "message_id": None, "reply": False},
         "response": {"ok": True, "op": "send", "request_id": "text",
                      "result": {"message_id": 1}},
     }
@@ -2180,8 +2188,299 @@ def test_legacy_media_without_parts_survives_a_ledger_round_trip(tmp_path):
     store = BrowserReplayStore(path)
     assert store.available is True
     assert "parts" not in store.completed("old-photo")
-    store.reserve("new-text", "sig", "fp", "send", {"kind": "text"}, [])
+    store.reserve(
+        "new-text", "sig", "fp", "send",
+        {"kind": "text", "text": "new", "baseline": 0,
+         "message_id": None, "reply": False},
+        [],
+    )
     reloaded = BrowserReplayStore(path)
     assert reloaded.available is True
     assert "parts" not in reloaded.completed("old-photo")
     assert reloaded.reservation("new-text")["parts"] == []
+
+
+_V1_FIXTURE = (
+    Path(__file__).resolve().parents[1]
+    / "evidence/telegram-resilience-r6/775cabb-v1-ledger.json"
+)
+
+
+def test_v1_migration_roundtrip_keeps_new_requests_usable(tmp_path):
+    import shutil
+
+    fixture = tmp_path / "v1-ledger.json"
+    shutil.copyfile(_V1_FIXTURE, fixture)
+    store = BrowserReplayStore(fixture)
+    assert store.available is True
+    assert store.completed("v1-completed")["binding"] == "legacy_unbound"
+    assert store.reservation("v1-reserved")["binding"] == "legacy_unbound"
+    assert store.completed("v1-completed").get("parts") is None
+
+    class Runtime:
+        def __init__(self):
+            self.replay = store
+            self.calls = 0
+
+        async def execute(self, op, args, *, request_id=None, signature=None,
+                          fingerprint=None, parts=None):
+            self.calls += 1
+            return {"message_id": 99}
+
+        def prune_artifacts(self, hours):
+            return {}
+
+    runtime = Runtime()
+    service = BrowserGatewayService(_config(tmp_path, fixture), runtime)
+    old = asyncio.run(
+        service.dispatch_async(
+            Request(op=SEND, args={"kind": "text", "text": "v1-completed"},
+                    request_id="v1-completed")
+        )
+    )
+    assert old.ok is False
+    assert old.error["details"]["reason"] == "request_id_unbound"
+    assert runtime.calls == 0
+
+    runner = _FakeSendRunner()
+    reserved_runtime = _runtime_stub(tmp_path, runner)
+    reserved_runtime.replay = store
+    with pytest.raises(BrowserUnknownEffect):
+        asyncio.run(
+            reserved_runtime._send(
+                {"kind": "text", "text": "v1-reserved"},
+                reply=False,
+                request_id="v1-reserved",
+            )
+        )
+    assert runner.sent == []
+
+    # A fresh valid request in the same ledger completes, is saved and is
+    # usable after a fresh reload; old ids stay unknown/no-repeat.
+    new_runtime = Runtime()
+    new_service = BrowserGatewayService(_config(tmp_path, fixture), new_runtime)
+    new_response = asyncio.run(
+        new_service.dispatch_async(
+            Request(op=SEND, args={"kind": "text", "text": "new-valid"},
+                    request_id="new-valid")
+        )
+    )
+    assert new_response.ok is True
+
+    reloaded = BrowserReplayStore(fixture)
+    assert reloaded.available is True
+    assert reloaded.completed("new-valid")["parts"] == []
+    assert reloaded.completed("v1-completed")["binding"] == "legacy_unbound"
+
+    replay_runtime = Runtime()
+    replay_runtime.replay = reloaded
+    replay = asyncio.run(
+        BrowserGatewayService(_config(tmp_path, fixture), replay_runtime)
+        .dispatch_async(
+            Request(op=SEND, args={"kind": "text", "text": "new-valid"},
+                    request_id="new-valid")
+        )
+    )
+    assert replay.ok is True
+    assert replay_runtime.calls == 0
+
+    old_again = asyncio.run(
+        BrowserGatewayService(_config(tmp_path, fixture), Runtime())
+        .dispatch_async(
+            Request(op=SEND, args={"kind": "text", "text": "v1-completed"},
+                    request_id="v1-completed")
+        )
+    )
+    assert old_again.ok is False
+    assert old_again.error["details"]["reason"] == "request_id_unbound"
+
+
+def test_already_v2_migrated_null_binding_shape_is_accepted(tmp_path):
+    path = tmp_path / "migrated-v2.json"
+    payload = {
+        "version": 2,
+        "requests": {
+            "old-null": {
+                "state": "completed",
+                "signature": None,
+                "fingerprint": None,
+                "op": "send",
+                "parts": None,
+                "reservation": None,
+                "response": {"ok": True, "op": "send",
+                             "request_id": "old-null",
+                             "result": {"message_id": 1}},
+            },
+            "new-valid": {
+                "state": "completed",
+                "signature": "sig",
+                "fingerprint": "fp",
+                "op": "send",
+                "parts": [],
+                "reservation": None,
+                "response": {"ok": True, "op": "send",
+                             "request_id": "new-valid",
+                             "result": {"message_id": 2}},
+            },
+        },
+    }
+    path.write_text(__import__("json").dumps(payload), encoding="utf-8")
+    store = BrowserReplayStore(path)
+    assert store.available is True
+    assert store.completed("old-null")["binding"] == "legacy_unbound"
+    assert "parts" not in store.completed("new-valid") or (
+        store.completed("new-valid")["parts"] == []
+    )
+
+
+def test_v2_text_reservation_missing_baseline_is_corruption(tmp_path):
+    args = {"kind": "text", "text": "x"}
+    path = tmp_path / "missing-baseline.json"
+    payload = {
+        "version": 2,
+        "requests": {
+            "old-id": {
+                "state": "reserved",
+                "signature": _sig(SEND, args),
+                "fingerprint": "fp",
+                "op": "send",
+                "parts": [],
+                "reservation": {"kind": "text", "text": "x",
+                                "message_id": None, "reply": False},
+                "response": None,
+            }
+        },
+    }
+    body = __import__("json").dumps(payload)
+    path.write_text(body, encoding="utf-8")
+    store = BrowserReplayStore(path)
+    assert store.available is False
+    assert store.load_error == "invalid_reservation"
+
+    class Runtime:
+        def __init__(self):
+            self.replay = store
+            self.calls = 0
+
+        async def execute(self, op, args, **kwargs):
+            self.calls += 1
+            return {"message_id": 1}
+
+        def prune_artifacts(self, hours):
+            return {}
+
+    runtime = Runtime()
+    response = asyncio.run(
+        BrowserGatewayService(_config(tmp_path, path), runtime).dispatch_async(
+            Request(op=SEND, args=args, request_id="old-id")
+        )
+    )
+    assert response.ok is False
+    assert response.error["details"]["reason"] == "ledger_unavailable"
+    assert runtime.calls == 0
+    assert path.read_text(encoding="utf-8") == body
+
+
+def test_missing_baseline_is_not_manufactured_as_zero(tmp_path):
+    runtime = _runtime_stub(tmp_path, _FakeSendRunner())
+    record = {
+        "state": "reserved",
+        "op": "send",
+        "reservation": {"kind": "text", "text": "x",
+                        "message_id": None, "reply": False},
+    }
+    with pytest.raises(BrowserUnknownEffect):
+        asyncio.run(runtime._resolve_pending_text_send(record, "id"))
+
+
+_FAKE_ATTACH_FIXTURE = (
+    Path(__file__).resolve().parents[1]
+    / "evidence/telegram-resilience-r6/31df-fake-attachment-ledger.json"
+)
+
+
+def test_31df_text_with_attachment_shape_is_unbound_not_text_only(tmp_path):
+    import shutil
+
+    path = tmp_path / "fake-attach.json"
+    shutil.copyfile(_FAKE_ATTACH_FIXTURE, path)
+    store = BrowserReplayStore(path)
+    assert store.available is True
+    record = store.completed("fake-attach")
+    assert record.get("parts") is None
+
+    class Runtime:
+        def __init__(self):
+            self.replay = store
+            self.calls = 0
+
+        async def execute(self, op, args, **kwargs):
+            self.calls += 1
+            return {"message_id": 99}
+
+        def prune_artifacts(self, hours):
+            return {}
+
+    runtime = Runtime()
+    response = asyncio.run(
+        BrowserGatewayService(_config(tmp_path, path), runtime).dispatch_async(
+            Request(op=SEND, args={"kind": "text", "text": "fake-text"},
+                    request_id="fake-attach")
+        )
+    )
+    assert response.ok is False
+    assert response.error["details"]["reason"] == "request_id_unbound"
+    assert runtime.calls == 0
+    assert response.result is None
+
+    # Even an explicit empty parts list must not erase the attachment-shaped
+    # reservation into a text-only replay.
+    record = store.completed("fake-attach")
+    record["parts"] = []
+    store.requests["fake-attach"] = record
+    assert store._save()
+    reloaded = BrowserReplayStore(path)
+    assert reloaded.available is True
+    assert reloaded.completed("fake-attach").get("parts") is None
+
+
+_MISSING_BASELINE_FIXTURE = (
+    Path(__file__).resolve().parents[1]
+    / "evidence/telegram-resilience-r6/31df-reserved-missing-baseline.json"
+)
+
+
+def test_actual_31df_reserved_missing_baseline_fails_closed(tmp_path):
+    import shutil
+
+    path = tmp_path / "missing-baseline.json"
+    shutil.copyfile(_MISSING_BASELINE_FIXTURE, path)
+    original = path.read_bytes()
+    store = BrowserReplayStore(path)
+    assert store.available is False
+    assert store.load_error == "invalid_reservation"
+    assert path.read_bytes() == original
+
+    class Runtime:
+        def __init__(self):
+            self.replay = store
+            self.calls = 0
+
+        async def execute(self, op, args, **kwargs):
+            self.calls += 1
+            return {"message_id": 1}
+
+        def prune_artifacts(self, hours):
+            return {}
+
+    runtime = Runtime()
+    response = asyncio.run(
+        BrowserGatewayService(_config(tmp_path, path), runtime).dispatch_async(
+            Request(op=SEND, args={"kind": "text", "text": "reserved-text"},
+                    request_id="reserved-text")
+        )
+    )
+    assert response.ok is False
+    assert response.error["details"]["reason"] == "ledger_unavailable"
+    assert runtime.calls == 0
+    assert path.read_bytes() == original

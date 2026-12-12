@@ -523,6 +523,72 @@ def _valid_media_parts(parts: Any) -> bool:
     return True
 
 
+def _valid_int(value: Any, *, minimum: int = 0) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= minimum
+
+
+def _valid_reservation(op: str, reservation: Any) -> bool:
+    """Validate the actual producer reservation contract for one op."""
+    if not isinstance(reservation, dict):
+        return False
+    if op in {SEND, REPLY}:
+        kind = reservation.get("kind")
+        target = reservation.get("message_id")
+        if target is not None and not _valid_int(target, minimum=1):
+            return False
+        if kind == "text":
+            if not isinstance(reservation.get("text"), str) or not reservation["text"]:
+                return False
+            if not isinstance(reservation.get("reply"), bool):
+                return False
+            if op == REPLY and target is None:
+                return False
+            return _valid_int(reservation.get("baseline"), minimum=0)
+        if kind == "photo":
+            if not isinstance(reservation.get("path"), str) or not reservation["path"]:
+                return False
+            caption = reservation.get("caption")
+            return caption is None or isinstance(caption, str)
+        if kind == "album":
+            paths = reservation.get("paths")
+            if not isinstance(paths, list) or not 2 <= len(paths) <= 10:
+                return False
+            if not all(isinstance(item, str) and item for item in paths):
+                return False
+            caption = reservation.get("caption")
+            return caption is None or isinstance(caption, str)
+        return False
+    if op == "click":
+        return (
+            _valid_int(reservation.get("message_id"), minimum=1)
+            and _valid_int(reservation.get("button_index"), minimum=0)
+            and (
+                reservation.get("button_text") is None
+                or isinstance(reservation.get("button_text"), str)
+            )
+        )
+    if op == "vote":
+        return (
+            _valid_int(reservation.get("message_id"), minimum=1)
+            and isinstance(reservation.get("options"), list)
+            and bool(reservation.get("options"))
+        )
+    if op == "retract":
+        return _valid_int(reservation.get("message_id"), minimum=1)
+    if op == "cleanup":
+        ids = reservation.get("ids")
+        if not isinstance(ids, list) or not all(_valid_int(i, minimum=1) for i in ids):
+            return False
+        if reservation.get("last") is not None and not _valid_int(
+            reservation.get("last"), minimum=1
+        ):
+            return False
+        return isinstance(reservation.get("full_wipe"), bool)
+    if op == "scenario":
+        return reservation.get("kind") == "scenario"
+    return False
+
+
 def _normalize_v2_record(
     record: Any,
 ) -> tuple[dict[str, Any] | None, str | None]:
@@ -541,23 +607,60 @@ def _normalize_v2_record(
     signature = record.get("signature")
     fingerprint = record.get("fingerprint")
     op = record.get("op")
+    marked_legacy = record.get("binding") == "legacy_unbound"
+    # The old v1 migrator persisted this exact v2 shape: both binding hashes
+    # null and no media parts.  It is historically unbound, not corruption.
+    null_binding = signature is None and fingerprint is None
+    if marked_legacy or null_binding:
+        if not marked_legacy and record.get("parts") is not None:
+            return None, "invalid_binding"
+        if signature is not None or fingerprint is not None:
+            return None, "invalid_binding"
+        if op is not None and not isinstance(op, str):
+            return None, "invalid_binding"
+        if state == "completed":
+            response = record.get("response")
+            if not isinstance(response, dict) or not isinstance(
+                response.get("ok"), bool
+            ):
+                return None, "invalid_record"
+        elif not isinstance(record.get("reservation"), dict):
+            return None, "invalid_record"
+        normalized = dict(record)
+        normalized["binding"] = "legacy_unbound"
+        normalized["parts"] = None
+        normalized.pop("signature", None)
+        normalized.pop("fingerprint", None)
+        return normalized, None
     if not isinstance(signature, str) or not signature:
         return None, "invalid_binding"
     if not isinstance(fingerprint, str) or not fingerprint:
         return None, "invalid_binding"
-    if not isinstance(op, str) or not op:
+    if not isinstance(op, str) or not op or op not in MUTATING_OPS:
         return None, "invalid_binding"
+    reservation = record.get("reservation")
+    kind = reservation.get("kind") if isinstance(reservation, dict) else None
+    attachment_shape = isinstance(reservation, dict) and (
+        "path" in reservation or "paths" in reservation
+    )
     if "parts" in record:
         parts = record.get("parts")
         if not _valid_media_parts(parts):
             return None, "invalid_binding"
         normalized_parts: list[dict[str, Any]] | None = parts
+        if op in {SEND, REPLY} and normalized_parts == [] and attachment_shape:
+            # Do not let an empty parts list erase an attachment-shaped text
+            # reservation into a text-only binding.
+            normalized_parts = None
     else:
-        reservation = record.get("reservation")
-        kind = reservation.get("kind") if isinstance(reservation, dict) else None
         if op in {SEND, REPLY}:
-            # Exact 31df text/reply shape.  Media lacking parts stays unbound.
-            normalized_parts = [] if kind == "text" else None
+            # Exact 31df text/reply shape.  A text record that also carries
+            # attachment-like path/paths fields must not be normalized to a
+            # text-only binding; it stays unbound.  Media lacking parts also
+            # stays unbound (never invented).
+            normalized_parts = (
+                [] if kind == "text" and not attachment_shape else None
+            )
         else:
             normalized_parts = []
     if state == "completed":
@@ -569,14 +672,21 @@ def _normalize_v2_record(
         response_op = response.get("op")
         if response_op is not None and response_op != op:
             return None, "invalid_record"
+        reservation = record.get("reservation")
+        if reservation is not None and not _valid_reservation(op, reservation):
+            return None, "invalid_reservation"
     else:
-        if not isinstance(record.get("reservation"), dict):
-            return None, "invalid_record"
+        reservation = record.get("reservation")
+        if not isinstance(reservation, dict) or not _valid_reservation(
+            op, reservation
+        ):
+            return None, "invalid_reservation"
     normalized = dict(record)
     if normalized_parts is not None:
         normalized["parts"] = normalized_parts
     else:
         normalized.pop("parts", None)
+    normalized.pop("binding", None)
     return normalized, None
 
 
@@ -695,6 +805,7 @@ class BrowserReplayStore:
                     return
                 migrated[key] = {
                     "state": "completed",
+                    "binding": "legacy_unbound",
                     "signature": None,
                     "fingerprint": None,
                     "op": value.get("op"),
@@ -714,6 +825,7 @@ class BrowserReplayStore:
                     return
                 migrated[key] = {
                     "state": "reserved",
+                    "binding": "legacy_unbound",
                     "signature": None,
                     "fingerprint": None,
                     "op": None,
@@ -2164,8 +2276,18 @@ class BrowserRuntime:
                 "not resent"
             )
         text = reservation.get("text")
-        baseline = int(reservation.get("baseline") or 0)
+        baseline = reservation.get("baseline")
         reply_to = reservation.get("message_id")
+        if (
+            not isinstance(text, str)
+            or not text
+            or not _valid_int(baseline, minimum=0)
+            or (reply_to is not None and not _valid_int(reply_to, minimum=1))
+        ):
+            raise BrowserUnknownEffect(
+                "the previous send reservation is incomplete; the message was "
+                "not resent"
+            )
         found = await self.reconcile_text_send(
             str(text),
             baseline,

@@ -133,10 +133,17 @@ every still-available part is checked, while a disposed staged file is allowed.
 A malformed, partial, unreadable, unknown-schema or invalid-record ledger
 fails closed before any effect and is never treated as empty or overwritten.
 Every v2 record is validated at load (state, signature, fingerprint, op,
-parts/response/reservation); one invalid used id blocks the whole ledger.
+parts/response/reservation). Reservations are checked against the actual
+producer contract for their op: a text reservation must carry text, reply,
+target and a non-negative baseline; a missing baseline is corruption, never
+defaulted to 0. One invalid used id blocks the whole ledger.
 The 31df v2 text/reply shape without a `parts` field is accepted as a
-no-attachment binding, while old media without parts stays unbound and is
-never invented. Reusing the id with a
+no-attachment binding only when it has no attachment-like `path`/`paths`
+fields; an attachment-shaped text record stays unbound. Old media without
+parts stays unbound and is never invented.
+A permitted v1 top-level ledger migrates to explicit `legacy_unbound` records;
+their old ids stay unknown/no-repeat, while new valid records remain usable
+across save and fresh reload. Reusing the id with a
 different payload is rejected before any effect instead of returning the old
 result. The CLI accepts `--request-id`; a caller that may retry must reuse the
 same value.

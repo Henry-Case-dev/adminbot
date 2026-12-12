@@ -1,0 +1,9 @@
+# RED on base bfd7eb6b (pre-r6)
+## probe_r6_1_baseline.py
+RED missing_baseline available True reservation {'kind': 'text', 'text': 'old', 'message_id': None, 'reply': False}
+RED falsely reconciled old message {'message_id': 1, 'date': None, 'media_kind': 'text', 'text': 'old', 'sender_id': None, 'chat_id': -1005778012842} effects []
+## probe_r6_2_migration.py
+RED migrated available True records ['v1-completed', 'v1-reserved']
+RED new_valid_first True calls 1
+RED reload available False error invalid_binding
+RED new_valid_after_reload False {'code': 'ui_automation_error', 'message': 'the durable request ledger is unavailable; no effect was performed', 'retryable': False, 'details': {'reason': 'ledger_unavailable', 'effect_performed': False}} calls 0
