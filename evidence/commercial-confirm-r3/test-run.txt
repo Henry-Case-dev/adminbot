@@ -1,0 +1,51 @@
+# MODERATION-DURATION-HANDOFF-01 + R3 — verification
+worktree: /home/node/.local/share/opencode/worktree/76e8b5/commercial-confirm
+parent commercial candidate: 60a5ebbbb78bd2c1ad818feac9547e8805380b01
+duration_fix: d1a5562f1b5efe2a314ac56318d4e227850aca2e
+r3_fix: d11b2f3db61b8cc3543631113a3a556c6de26065
+test_alignment: cfaad73811b7a11c28a20dd33c0a0bf5fdeb80ef
+HEAD: cfaad73811b7a11c28a20dd33c0a0bf5fdeb80ef
+python: Python 3.12.16
+time: 2026-12-12T08:37:45Z
+
+## GREEN — duration + R3 changed contracts
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+8 passed, 2 warnings in 4.17s
+
+## GREEN — broad impacted commercial/moderation/panel
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_own_bot_identity_and_natural_offer.py::test_changing_human_target_to_bot_is_refused_not_restored
+FAILED tests/test_voting_engine_electorate_removal.py::test_stored_legacy_owner_preview_confirms_as_a_poll
+FAILED tests/test_voting_engine_electorate_removal.py::test_new_preview_and_control_have_no_quorum_text
+FAILED tests/test_voting_engine_electorate_removal.py::test_legacy_document_new_publication_uses_single_rule_control
+FAILED tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+5 failed, 789 passed, 2 warnings in 75.57s (0:01:15)
+
+## JS baseline (unchanged by this assignment)
+13 failed, 40 passed, 1 warning in 7.39s
+SHOP-UI-OK
+
+## RED — exact 60a5 sources, duration/F1 tests present
+### positive exact attempt-10 + explicit 86400->172800 supersede
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_moderation_duration_handoff_01.py::test_p2_raw_l1_duration_reaches_preview_and_card
+FAILED tests/test_moderation_duration_handoff_01.py::test_explicit_new_duration_supersedes_the_earlier_term
+2 failed, 2 deselected, 2 warnings in 3.81s
+### absent-duration control (must pass on baseline too)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 3 deselected, 2 warnings in 3.84s
+
+## RED — exact 60a5 sources, R3 tests present
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_moderation_tier_wait_consent_01.py::test_paid_warning_becoming_free_at_timeout_requires_consent
+1 failed, 2 passed, 1 deselected, 2 warnings in 3.86s
