@@ -1,0 +1,84 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+..............FF..FF......F.........                                     [100%]
+=================================== FAILURES ===================================
+_______ test_intent_builder_recognizes_joined_media_kinds[photo - video] _______
+
+raw = 'photo - video'
+
+    @pytest.mark.parametrize("raw", JOINED_MEDIA_FILTERS)
+    def test_intent_builder_recognizes_joined_media_kinds(raw):
+        intent, reason, _missing = _build("media_restrict", match_media=raw)
+>       assert reason == ""
+E       AssertionError: assert 'condition_not_applicable' == ''
+E         
+E         + condition_not_applicable
+
+tests/test_moderation_media_condition_01.py:380: AssertionError
+_______ test_intent_builder_recognizes_joined_media_kinds[photo _ video] _______
+
+raw = 'photo _ video'
+
+    @pytest.mark.parametrize("raw", JOINED_MEDIA_FILTERS)
+    def test_intent_builder_recognizes_joined_media_kinds(raw):
+        intent, reason, _missing = _build("media_restrict", match_media=raw)
+>       assert reason == ""
+E       AssertionError: assert 'condition_not_applicable' == ''
+E         
+E         + condition_not_applicable
+
+tests/test_moderation_media_condition_01.py:380: AssertionError
+_ test_intent_builder_recognizes_joined_media_kinds[\u0444\u043e\u0442\u043e - \u0432\u0438\u0434\u0435\u043e] _
+
+raw = 'фото - видео'
+
+    @pytest.mark.parametrize("raw", JOINED_MEDIA_FILTERS)
+    def test_intent_builder_recognizes_joined_media_kinds(raw):
+        intent, reason, _missing = _build("media_restrict", match_media=raw)
+>       assert reason == ""
+E       AssertionError: assert 'condition_not_applicable' == ''
+E         
+E         + condition_not_applicable
+
+tests/test_moderation_media_condition_01.py:380: AssertionError
+_ test_intent_builder_recognizes_joined_media_kinds[\u0444\u043e\u0442\u043e _ \u0432\u0438\u0434\u0435\u043e] _
+
+raw = 'фото _ видео'
+
+    @pytest.mark.parametrize("raw", JOINED_MEDIA_FILTERS)
+    def test_intent_builder_recognizes_joined_media_kinds(raw):
+        intent, reason, _missing = _build("media_restrict", match_media=raw)
+>       assert reason == ""
+E       AssertionError: assert 'condition_not_applicable' == ''
+E         
+E         + condition_not_applicable
+
+tests/test_moderation_media_condition_01.py:380: AssertionError
+____ test_intent_builder_recognizes_joined_media_kinds[video_note - photo] _____
+
+raw = 'video_note - photo'
+
+    @pytest.mark.parametrize("raw", JOINED_MEDIA_FILTERS)
+    def test_intent_builder_recognizes_joined_media_kinds(raw):
+        intent, reason, _missing = _build("media_restrict", match_media=raw)
+>       assert reason == ""
+E       AssertionError: assert 'condition_not_applicable' == ''
+E         
+E         + condition_not_applicable
+
+tests/test_moderation_media_condition_01.py:380: AssertionError
+=============================== warnings summary ===============================
+../../../venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_moderation_media_condition_01.py::test_intent_builder_recognizes_joined_media_kinds[photo - video]
+FAILED tests/test_moderation_media_condition_01.py::test_intent_builder_recognizes_joined_media_kinds[photo _ video]
+FAILED tests/test_moderation_media_condition_01.py::test_intent_builder_recognizes_joined_media_kinds[\u0444\u043e\u0442\u043e - \u0432\u0438\u0434\u0435\u043e]
+FAILED tests/test_moderation_media_condition_01.py::test_intent_builder_recognizes_joined_media_kinds[\u0444\u043e\u0442\u043e _ \u0432\u0438\u0434\u0435\u043e]
+FAILED tests/test_moderation_media_condition_01.py::test_intent_builder_recognizes_joined_media_kinds[video_note - photo]
+5 failed, 31 passed, 1 warning in 2.85s

@@ -168,7 +168,8 @@ _MEDIA_KIND_ALIASES = {
 #: Filter separators are protocol punctuation, never content: commas/space and
 #: the common joiners a model uses between enum values.  ``_``/``-`` are
 #: handled inside a chunk so a real member such as ``video_note`` is not torn
-#: apart before it is recognised.
+#: apart before it is recognised; a chunk that is only ``_``/``-`` (the spaced
+#: form ``photo - video``) is a separator too, never an unknown kind.
 _MEDIA_FILTER_SEPARATORS = re.compile(r"[,\s/\\|+;&]+")
 #: Grammatical conjunction between kinds («фото и видео»), not a media kind.
 _MEDIA_FILTER_CONNECTIVES = frozenset({"и", "and"})
@@ -207,19 +208,7 @@ def _segment_media_kinds(chunk: str) -> tuple[str, ...] | None:
     return tuple(kinds) or None
 
 
-#: Structural separators a model may use to join formal media kinds.  The
-#: enum itself contains ``_`` (``video_note``), so a plain split is not enough:
-#: the tokenizer matches the longest known kind first.
-_MEDIA_FILTER_SEPARATORS = frozenset({
-    ",", ";", "|", "+", "/", "-", "_", "&", " ", "\t", "\n", "\r",
-})
-
-#: Longest first so ``video_note`` wins over ``video``.
-_MEDIA_KIND_MATCH_ORDER = tuple(
-    sorted(MATCH_MEDIA_VALUES, key=len, reverse=True))
-
-
-def _media_filter_tokens(raw: object) -> tuple[str, ...] | None:
+def _media_filter_tokens(raw: object) -> tuple[str, ...]:
     """Formal message-kind tokens of a model-supplied media filter.
 
     The specialized intent parser accepts exactly one enum value, while the
@@ -231,7 +220,8 @@ def _media_filter_tokens(raw: object) -> tuple[str, ...] | None:
     tokens: list[str] = []
     for chunk in _MEDIA_FILTER_SEPARATORS.split(
             str(raw or "").strip().lower()):
-        if not chunk or chunk in _MEDIA_FILTER_CONNECTIVES:
+        if not chunk or chunk in _MEDIA_FILTER_CONNECTIVES \
+                or not chunk.strip("_-"):
             continue
         kinds = _segment_media_kinds(chunk)
         if kinds is None:

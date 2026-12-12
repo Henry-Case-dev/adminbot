@@ -1,0 +1,10 @@
+task: MODERATION-MEDIA-RELEASE-01
+round: r2-continuation-after-needs-fixes
+candidate: single commit containing this evidence directory
+base_commit: d9cb8afbd428fc7118957be5d1515d32230c1bcb
+git_parent: 6cf47f41ab4003c6df3d87884abf19a153fb1c57
+previous_candidate: 208093cbabacf6e0e1e4c722362b3f05e3b8a6f0
+branch: fix/moderation-media-normalization-r2
+version_base: 2.58.345
+pushed: false
+deployed: false

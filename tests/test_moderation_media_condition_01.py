@@ -60,12 +60,32 @@ P2_L1_RAW = {
     },
 }
 
-#: Same plan as the deployed 2.58.345 real L1 run actually emitted: the model
-#: joined two enum kinds with an underscore instead of a comma.  The deployed
-#: token splitter only knew comma/space, so ``photo_video`` stayed one unknown
-#: token and the preview dead-ended with ``condition_not_applicable``.
-P2_L1_RAW_UNDERSCORE = json.loads(json.dumps(P2_L1_RAW))
-P2_L1_RAW_UNDERSCORE["service_params"]["match_media"] = "photo_video"
+#: The exact deployed 2.58.345 L1 plan for P2
+#: (``evidence/virtual-semantic-executor-2.58.345``: live-journey llm_raw line
+#: 51 and MANIFEST P2 ``l1_raw``).  The model joined two enum kinds with an
+#: underscore instead of a comma and emitted the admin_action route with no
+#: service_id.  Deployed 2.58.345 kept ``photo_video`` as one unknown token and
+#: dead-ended the preview with ``condition_not_applicable``.
+P2_L1_RAW_UNDERSCORE = {
+    "action": "reply",
+    "delivery": "chat",
+    "request_kind": "admin_action",
+    "service_id": "",
+    "service_params": {
+        "description": "запрет присылать фото и видео участнику @u6003 "
+                       "на двое суток",
+        "duration_seconds": 172800,
+        "action": "mute",
+        "target_username": "u6003",
+        "target_label": None,
+        "target_ref": None,
+        "relation": "new",
+        "indefinite": False,
+        "schedule": None,
+        "match_media": "photo_video",
+        "effect_duration_seconds": None,
+    },
+}
 
 #: The specialized intake parse recorded for the same turn (already correct).
 P2_INTAKE_PAYLOAD = json.dumps({
@@ -154,7 +174,8 @@ def _plan(raw: dict):
 
 
 @pytest.mark.parametrize("l1_raw", [P2_L1_RAW, P2_L1_RAW_UNDERSCORE],
-                         ids=["comma", "underscore"])
+                         ids=["comma-managed-service",
+                              "underscore-admin-action"])
 @pytest.mark.asyncio
 async def test_l1_media_filter_reaches_media_restrict_preview(l1_raw):
     """P2: the frozen L1 plan must produce a real media_restrict checkout."""
@@ -235,6 +256,42 @@ async def test_real_delayed_delete_keeps_its_formal_media_filter():
 
 
 @pytest.mark.asyncio
+async def test_real_delayed_delete_rejects_compound_media_filter():
+    """Negative: a joined filter is not widened into a standing delete rule."""
+    payload = json.dumps({
+        "capability": "delete_new_messages", "duration_seconds": 3600,
+        "cadence": 1, "match_media": None, "target_ref": "reply",
+        "needs_clarification": False})
+    stack = _setup(payload=payload)
+    plan = _plan({
+        "action": "reply",
+        "request_kind": "managed_service",
+        "service_id": "moderation",
+        "service_params": {
+            "description": "удаляй его фото и видео час",
+            "duration_seconds": 3600,
+            "action": "delete_new_messages",
+            "target_username": "u6003",
+            "relation": "new",
+            "match_media": "photo_video",
+        },
+    })
+    message = FakeMessage("удаляй его фото и видео час", bot=stack.bot,
+                          message_id=1012,
+                          reply_to_message=_target_message())
+
+    assert await panel_handler.execute_service_request(plan, message) is True
+
+    session = panel_handler._sessions.get(CHAT_ID, BUYER)
+    stored = stack.intake_store.session(session.intake_session_id)
+    assert stored.state == "collecting"
+    assert "condition_invalid" in stored.missing
+    assert not stored.preview
+    assert stack.orders.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+
+
+@pytest.mark.asyncio
 async def test_plain_mute_without_filter_is_unchanged():
     """Negative: an ordinary mute is not turned into a media restriction."""
     payload = json.dumps({
@@ -310,7 +367,10 @@ def test_intent_builder_does_not_widen_a_text_only_filter():
 #: the common separators must resolve to the same canonical media set.
 JOINED_MEDIA_FILTERS = (
     "photo,video", "photo video", "photo_video", "video_photo",
-    "photo-video", "photo/video", "фото_видео", "фото и видео",
+    "photo-video", "photo/video", "photo - video", "photo _ video",
+    "фото_видео", "фото и видео", "фото - видео", "фото _ видео",
+    "photo+video", "photo;video", "photo|video", "photo&video",
+    "photo\\video", "video_note_photo", "video_note - photo",
 )
 
 
@@ -339,7 +399,8 @@ def test_intent_builder_keeps_real_underscore_media_kinds(raw):
 
 
 @pytest.mark.parametrize("raw", ["photos-with-cats", "photo_video_cats",
-                                 "photo;text", "unknown_kind"])
+                                 "photo;text", "poll", "photo,poll",
+                                 "unknown_kind"])
 def test_intent_builder_rejects_unknown_media_filter(raw):
     intent, reason, missing = _build("media_restrict", match_media=raw)
     assert intent is None
@@ -349,3 +410,17 @@ def test_intent_builder_rejects_unknown_media_filter(raw):
     intent, reason, _missing = _build("mute", match_media=raw)
     assert intent is None
     assert reason == "condition_not_applicable"
+
+
+def test_delete_new_messages_rejects_joined_media_filter():
+    """A standing delete rule accepts exactly one formal kind, not a join."""
+    intent, reason, _missing = _build("delete_new_messages",
+                                      match_media="photo_video")
+    assert intent is None
+    assert reason == "condition_invalid"
+
+    intent, reason, _missing = _build("delete_new_messages",
+                                      match_media="photo")
+    assert reason == ""
+    assert intent is not None
+    assert intent.match_media == "photo"

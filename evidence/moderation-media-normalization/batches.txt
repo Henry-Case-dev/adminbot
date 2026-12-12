@@ -1,0 +1,21 @@
+# Batch results at the r2-continuation candidate (venv /scratch/venvs/adminbot-sp)
+
+$ python -m pytest tests/test_moderation_media_condition_01.py -q -p no:cacheprovider
+36 passed, 1 warning in 2.79s
+
+$ python -m pytest tests/test_moderation_media_condition_01.py tests/test_shop_moderation_intent.py tests/test_shop_moderation_intake.py tests/test_shop_panel.py tests/test_shop_panel_lifecycle_58.py tests/test_moderation_pricing_arch_01.py tests/test_param_catalog.py -q -p no:cacheprovider
+316 passed, 2 warnings in 11.92s
+
+$ python -m pytest tests/test_moderation_*.py -q -p no:cacheprovider
+1 failed, 303 passed, 2 warnings in 30.08s
+# failure: tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+# cause: local _Bot fixture has no get_chat_member (pre-existing; same failure on unmodified base)
+
+$ python -m pytest tests/test_shop_*.py -q -p no:cacheprovider
+1616 passed, 19 warnings in 252.93s
+
+$ python -m compileall -q services/shop_moderation_intent.py tests/test_moderation_media_condition_01.py
+exit 0
+
+$ git diff --check
+exit 0
