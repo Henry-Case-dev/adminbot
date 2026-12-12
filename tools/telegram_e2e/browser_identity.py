@@ -18,7 +18,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from config.test_environment import TEST_BOT_ID, TEST_BOT_USERNAME
 from tools.telegram_e2e.errors import (
+    BrowserBotIdentityMismatch,
+    BrowserBotIdentityUnverified,
     BrowserIdentityMismatch,
     BrowserIdentityUnverified,
 )
@@ -26,6 +29,11 @@ from tools.telegram_e2e.errors import (
 # Canonical active test account (owner decision, final architecture).
 EXPECTED_USER_ID = 9191771888
 EXPECTED_USERNAME = "LightNight35"
+
+# Canonical Adminbot bot: numeric id is authoritative, username is a
+# secondary consistency check.  A display name is never identity evidence.
+EXPECTED_BOT_ID = TEST_BOT_ID
+EXPECTED_BOT_USERNAME = TEST_BOT_USERNAME
 
 SOURCE_USER_AUTH = "user_auth"
 SOURCE_GLOBAL_STATE = "tt-global-state"
@@ -91,6 +99,67 @@ IDENTITY_JS = """
 }
 """
 
+# Locate the canonical bot in Telegram Web's own persisted user map.  The
+# username is only used to find the candidate row; the returned numeric id is
+# what the guard compares.  No message text, cookie or token is read.
+BOT_IDENTITY_JS = """
+() => {
+  const target = 'permsoc_bot';
+  const out = {userId: null, username: null, source: 'none'};
+  const asId = (value) => {
+    const number = Number(value);
+    return Number.isSafeInteger(number) && number > 0 ? number : null;
+  };
+  const asName = (value) => {
+    if (typeof value !== 'string') return null;
+    const text = value.trim().replace(/^@/, '');
+    return text && text.length <= 64 ? text : null;
+  };
+  try {
+    const raw = localStorage.getItem('tt-global-state');
+    if (raw) {
+      const state = JSON.parse(raw);
+      const byId = state && state.users && state.users.byId;
+      if (byId && typeof byId === 'object') {
+        for (const key of Object.keys(byId)) {
+          const user = byId[key];
+          const name = asName(user && user.username);
+          if (name && name.toLowerCase() === target) {
+            out.userId = asId(key) ?? asId(user && user.id);
+            out.username = name;
+            out.source = 'tt-global-state';
+            break;
+          }
+        }
+      }
+    }
+  } catch (error) {}
+  if (out.userId === null) {
+    // Visible message avatars carry data-peer-id in both Telegram Web
+    // generations.  Read only that attribute, never the message body.
+    try {
+      const links = document.querySelectorAll(
+        'a[href^="https://t.me/"], a[href^="/"]'
+      );
+      for (const link of links) {
+        const href = (link.getAttribute('href') || '').toLowerCase();
+        if (!href.endsWith('/' + target) && href !== target) continue;
+        const holder = link.closest('[data-peer-id]')
+          || link.querySelector('[data-peer-id]');
+        const id = holder && asId(holder.getAttribute('data-peer-id'));
+        if (id !== null) {
+          out.userId = id;
+          out.username = asName(target);
+          out.source = 'dom-peer-id';
+          break;
+        }
+      }
+    } catch (error) {}
+  }
+  return out;
+}
+"""
+
 
 @dataclass(frozen=True)
 class WebIdentity:
@@ -103,6 +172,45 @@ class WebIdentity:
     @property
     def present(self) -> bool:
         return self.user_id is not None or self.username is not None
+
+
+@dataclass(frozen=True)
+class BotIdentity:
+    """Sanitized identity of the canonical Adminbot bot."""
+
+    bot_id: int | None
+    username: str | None
+    source: str
+
+
+@dataclass(frozen=True)
+class BotIdentityVerdict:
+    """Strict comparison of a candidate bot with the canonical bot.
+
+    The numeric id is authoritative; a username-only match never verifies the
+    target, and a contradictory username is a mismatch even if the id matches.
+    """
+
+    verified: bool
+    reason: str
+    source: str
+    bot_id_present: bool
+    bot_id_matches: bool | None
+    username_present: bool
+    username_matches: bool | None
+    expected_bot_id: int = EXPECTED_BOT_ID
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "verified": self.verified,
+            "reason": self.reason,
+            "source": self.source,
+            "expected_bot_id": self.expected_bot_id,
+            "bot_id_present": self.bot_id_present,
+            "bot_id_matches": self.bot_id_matches,
+            "username_present": self.username_present,
+            "username_matches": self.username_matches,
+        }
 
 
 @dataclass(frozen=True)
@@ -222,6 +330,86 @@ def compare_identity(
     )
 
 
+def parse_bot_identity_payload(payload: Any) -> BotIdentity:
+    """Normalize a raw bot probe without trusting extra fields."""
+    if not isinstance(payload, dict):
+        return BotIdentity(None, None, SOURCE_NONE)
+    source = payload.get("source")
+    if source not in {SOURCE_GLOBAL_STATE, "dom-peer-id"}:
+        source = SOURCE_NONE
+    return BotIdentity(
+        bot_id=_as_user_id(payload.get("userId")),
+        username=_as_username(payload.get("username")),
+        source=source,
+    )
+
+
+def compare_bot_identity(
+    identity: BotIdentity,
+    *,
+    expected_bot_id: int = EXPECTED_BOT_ID,
+    expected_username: str | None = EXPECTED_BOT_USERNAME,
+) -> BotIdentityVerdict:
+    """Compare the target bot with the canonical bot.
+
+    The numeric id is authoritative.  A username-only match is never verified;
+    a contradictory username is a mismatch even when the id happens to match.
+    """
+    id_matches: bool | None = None
+    if identity.bot_id is not None:
+        id_matches = identity.bot_id == int(expected_bot_id)
+    username_matches: bool | None = None
+    if identity.username is not None and expected_username:
+        username_matches = (
+            identity.username.casefold() == expected_username.casefold()
+        )
+    if id_matches is False or username_matches is False:
+        return BotIdentityVerdict(
+            verified=False,
+            reason=MISMATCH,
+            source=identity.source,
+            bot_id_present=identity.bot_id is not None,
+            bot_id_matches=id_matches,
+            username_present=identity.username is not None,
+            username_matches=username_matches,
+        )
+    if id_matches is True and username_matches is True:
+        return BotIdentityVerdict(
+            verified=True,
+            reason=VERIFIED,
+            source=identity.source,
+            bot_id_present=True,
+            bot_id_matches=True,
+            username_present=True,
+            username_matches=True,
+        )
+    return BotIdentityVerdict(
+        verified=False,
+        reason=UNVERIFIED,
+        source=identity.source,
+        bot_id_present=identity.bot_id is not None,
+        bot_id_matches=id_matches,
+        username_present=identity.username is not None,
+        username_matches=username_matches,
+    )
+
+
+def require_bot_verified(verdict: BotIdentityVerdict) -> None:
+    """Raise a typed error unless the target bot's numeric id matches."""
+    if verdict.verified:
+        return
+    if verdict.reason == MISMATCH:
+        raise BrowserBotIdentityMismatch(
+            "the target Telegram bot does not match the canonical Adminbot "
+            "numeric id; the action is refused"
+        )
+    raise BrowserBotIdentityUnverified(
+        "the target Telegram bot numeric id could not be verified; the action "
+        "is refused"
+    )
+
+
+
 def require_verified(verdict: IdentityVerdict) -> None:
     """Raise a typed, secret-free error unless the account matches exactly."""
     if verdict.verified:
@@ -238,6 +426,11 @@ def require_verified(verdict: IdentityVerdict) -> None:
 
 
 __all__ = [
+    "BOT_IDENTITY_JS",
+    "BotIdentity",
+    "BotIdentityVerdict",
+    "EXPECTED_BOT_ID",
+    "EXPECTED_BOT_USERNAME",
     "EXPECTED_USERNAME",
     "EXPECTED_USER_ID",
     "IDENTITY_JS",
@@ -250,7 +443,10 @@ __all__ = [
     "VERIFIED",
     "VERIFIED_USERNAME_SECONDARY",
     "WebIdentity",
+    "compare_bot_identity",
     "compare_identity",
+    "parse_bot_identity_payload",
     "parse_identity_payload",
+    "require_bot_verified",
     "require_verified",
 ]

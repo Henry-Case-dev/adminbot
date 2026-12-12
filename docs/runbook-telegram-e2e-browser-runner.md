@@ -1,21 +1,60 @@
 # Telegram Web runner — owner setup and agent runbook
 
-> **Transport choice (canonical `AGENTS.md` §6):** for interactive owner
-> authorization, visible observation and live checks use the native OpenCode
-> Desktop browser (top-level session). This gateway/CDP runner is for
-> reproducible Telegram E2E when an authorized transport is actually attached.
-> `attach` is not a prerequisite for the native browser, and a successful
-> native-browser login is not proof that the separate CDP profile is logged in.
+> **Transport priority (owner correction 2026-12-12):** the existing
+> Chromium + Telegram E2E Gateway with the durable profile is the **primary
+> autonomous E2E contour**. The native OpenCode browser remains an
+> **independent reserve / interactive visual surface**. The local viewer below
+> is the owner-visible window for the primary Chromium. Never copy
+> cookies/storage, never run two Chromiums on one profile, never start a
+> parallel Telegram login. Failure states are distinct:
+> `browser_starting`, `page_loading`, `connection_lost`, `tab_conflict`,
+> `attachment_lost`, `auth_required`, `authenticated`.
 
 ## Tab discovery and reuse (native browser)
 
-1. Before any live check, enumerate `tools.browser.tabs.list` and use the existing tab whose URL is the canonical test chat (`https://web.telegram.org/a/#-1005778012842`, or the explicit `TEST_CHAT_WEB_PEER_ID` mapping) and/or whose title is «Тестовая». Never select by display name: a foreign EGE bot is also called «Базовичок».
-2. Verify our bot is `@PERMsoc_bot`; the foreign bot `@rudenko_math` is not ours. Do not interact with foreign bots/chats.
-3. Verify the account LightBaller (`@LightNight35`, id `9191771888`) and the chat (4 members, canonical URL) from the rendered DOM/composer/send-as, not a cached snapshot.
+1. Enumerate actual tabs and use the existing one whose URL is a canonical test-chat URL for its variant (`/a/#-1005778012842` is the live-verified A link; the registry also keeps the explicit K value and fallback) and/or whose title is «Тестовая». Never select by display name: a foreign EGE bot is also called «Базовичок».
+2. Verify our bot is `@PERMsoc_bot` by its trusted numeric id `8802473181`; a username or display name alone is never identity proof. The foreign bot `@rudenko_math` is not ours.
+3. Verify the account by numeric user id `9191771888` and `@LightNight35` from rendered DOM/persisted state. Member count («4 members») is variable and is **not** identity proof.
 4. Wait for the SPA to finish loading: wait for the chat header/composer, not only a fixed delay. The initial login page can be a transient shell while the persistent session restores; it is not proof of logout.
 5. Reuse the existing tab and its actual tabID. Do not create a new tab by default, do not navigate the foreign bot tab, do not clear cookies/profile.
-6. If the target tab is absent, only then open the canonical URL in the persistent profile. Request re-auth only after a confirmed logout (login page after full load and no session) and after opening the live QR in the visible native panel.
-7. Distinguish browser attachment loss, tabID change, closed tab and Telegram auth loss.
+6. If the target tab is absent, only then open the canonical URL in the persistent profile. Request re-auth only after a confirmed logout (login page after full load and no session) and after opening the live viewer.
+7. Distinguish browser attachment loss, tabID change, closed tab and Telegram auth loss. Multiple Telegram Web tabs are a deterministic `tab_conflict`, not a logout and not a reason to re-login.
+8. The native reserve and the Gateway profile are independent. Never mix their cookies, storage, tabIDs or logins.
+
+## Live local viewer for the primary Chromium (no Xvfb required)
+
+The durable Gateway profile can be shown live without a desktop or noVNC:
+
+```bash
+python -m tools.telegram_e2e.live_viewer serve
+# prints: {"viewer_url":"http://127.0.0.1:8791/", ...}
+```
+
+Open that exact loopback URL in the visible browser panel and sign in once as
+LightBaller. The page is a live CDP screencast of the **same** persistent
+Chromium profile with pointer/keyboard forwarding; it is not a static QR
+screenshot. HTTP and DevTools bind only to `127.0.0.1`. Do not send QR images,
+cookies, session values or CDP addresses to an agent/model or evidence. Stop
+the viewer with SIGTERM/SIGINT; it terminates only the Chromium it started and
+never deletes the profile.
+
+`python -m tools.telegram_e2e.live_viewer status` checks liveness. If the
+profile is already owned by a launch-mode Gateway, stop that Gateway first; the
+viewer refuses a second Chromium on the same user-data directory. After the
+one-time sign-in, the autonomous Gateway can run headless in `launch` mode, or
+attach to the viewer's loopback Chromium in `attach` mode.
+
+## Gateway lifecycle and tab conflict
+
+`status`/`auth-status`/`diagnose` report a `lifecycle` field separate from the
+auth `state`: `browser_starting`, `page_loading`, `connection_lost`,
+`tab_conflict`, `attachment_lost`, `auth_required`, `authenticated`.
+`telegram_tab_count > 1` is `tab_conflict`; the runner reuses/closes only
+duplicate tabs in the profile it launched, never the owner's attached tabs,
+and never starts a parallel login. An unknown send result is reconciled from
+the page before a retry; a repeated mutating `request_id` is replayed, not
+executed again.
+
 
 This is the canonical Telegram E2E executor for Adminbot's «Тестовая» group.
 Telethon is retired: the runner is a **standalone local process** that drives
@@ -25,15 +64,50 @@ talk to it through the existing `gateway_cli` JSON surface.
 Canonical environment:
 
 - group «Тестовая», Bot API chat id `-1005778012842`
-- web URL `https://web.telegram.org/a/#-5778012842`
+- web URL `https://web.telegram.org/a/#-1005778012842` (live-verified A mapping; K mapping is explicit and has a compatibility fallback)
 - active account: **LightBaller**, `@LightNight35`, user id `9191771888`, DC4
 - passive participants (never used as voters/senders): LightNight
   `9190579388`, LightWorker `9051401257`
 
-Telegram Web deep links use the raw peer id
-(`config/test_environment.py::TEST_CHAT_WEB_PEER_ID = -5778012842`), **not**
-the Bot API supergroup id. `TEST_CHAT_ID` stays the Bot API/allowlist id; the
-web mapping is explicit and must never be derived by arithmetic in handlers.
+Telegram Web hash ids are protocol-specific. The A client opened the chat
+with `#-1005778012842` on 2026-12-12; the K value remains an explicit registry
+entry, and the runner tries the variant's candidates until the canonical chat
+is actually shown. `TEST_CHAT_ID` stays the Bot API/allowlist id; the mapping
+is explicit in `config/test_environment.py` and must never be derived by
+arithmetic in handlers.
+
+## Live viewer for the primary Chromium (loopback only)
+
+The durable Gateway profile can be shown live without Xvfb/noVNC, because the
+existing Chromium exposes a loopback DevTools endpoint and the viewer serves an
+interactive CDP screencast:
+
+```bash
+python -m tools.telegram_e2e.live_viewer serve
+# {"viewer_url":"http://127.0.0.1:8791/", ...}
+python -m tools.telegram_e2e.live_viewer status
+```
+
+Open the printed loopback URL in the visible browser panel and sign in once as
+LightBaller. The profile stays on disk; the viewer terminates only the
+Chromium it started. Never copy QR images, cookies, tokens or the CDP address
+into an agent/model or evidence. If a launch-mode Gateway already owns the
+profile, stop it first (the viewer refuses a second Chromium on one user-data
+directory). After the one-time sign-in, run the Gateway headless in `launch`
+mode, or attach it to the viewer's loopback CDP in `attach` mode.
+
+## Gateway lifecycle and idempotency
+
+`status`, `auth-status` and `diagnose` expose a `lifecycle` value separate from
+the auth `state`: `browser_starting`, `page_loading`, `connection_lost`,
+`tab_conflict`, `attachment_lost`, `auth_required`, `authenticated`.
+`telegram_tab_count > 1` is a deterministic `tab_conflict` (not a logout); the
+runner reuses/closes only duplicate tabs in a profile it launched and never
+touches an attached owner tab. A repeated mutating `request_id` is replayed
+from the completed-response cache instead of executed twice. Do not auto-replay
+an unknown send/click/vote; reconcile the visible message, order, poll or
+callback state first.
+
 
 The runner refuses any other account and any other chat.
 

@@ -47,7 +47,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
-from config.test_environment import TEST_CHAT_ID, TEST_CHAT_TITLE
+from config.test_environment import (
+    TEST_BOT_ID,
+    TEST_BOT_USERNAME,
+    TEST_CHAT_ID,
+    TEST_CHAT_TITLE,
+)
 from tools.telegram_e2e import browser_auth
 from tools.telegram_e2e.attach import (
     BROWSER_NOT_RUNNING,
@@ -81,15 +86,22 @@ from tools.telegram_e2e.browser import (
     resolve_browser_profile_dir,
     resolve_launch_options,
 )
+from tools.telegram_e2e import browser_auth
 from tools.telegram_e2e.browser_auth import PageState, classify_auth
 from tools.telegram_e2e.browser_guards import (
+    ATTACHMENT_LOST,
+    AUTH_REQUIRED,
     BrowserFailure,
     CHROMIUM_MISSING,
+    CLOSE_EXTRA_TABS,
+    CONNECTION_LOST,
     DOM_CHANGED,
     NOT_SIGNED_IN,
+    PAGE_LOADING,
     PROFILE_MISSING,
     SECURITY_NOTICE,
     SERVER_REVOKED,
+    TAB_CONFLICT,
     TRANSPORT_UNAVAILABLE,
     UI_AUTOMATION_ERROR,
     UNKNOWN_STATE,
@@ -101,9 +113,12 @@ from tools.telegram_e2e.browser_guards import (
     is_transport_exception,
 )
 from tools.telegram_e2e.browser_identity import (
+    BotIdentityVerdict,
     IdentityVerdict,
     WebIdentity,
+    compare_bot_identity,
     compare_identity,
+    parse_bot_identity_payload,
     require_verified,
 )
 from tools.telegram_e2e.endpoint import (
@@ -118,15 +133,19 @@ from tools.telegram_e2e.endpoint import (
 from tools.telegram_e2e.errors import (
     BrowserAttachConfigError,
     BrowserAttachError,
+    BrowserBotIdentityMismatch,
     BrowserIdentityMismatch,
     BrowserIdentityUnverified,
     BrowserLaunchConfigError,
     BrowserNotSignedIn,
+    BrowserProfileInUse,
     BrowserProfileMissing,
     BrowserSessionRevoked,
+    BrowserTabConflict,
     BrowserTransportUnavailable,
     BrowserUiError,
     BrowserUnavailable,
+    BrowserUnknownEffect,
     ChecksUnavailable,
     ForbiddenAction,
     ForbiddenNavigation,
@@ -317,6 +336,9 @@ class RuntimeProbe:
     page_url: str | None = None
     page_peer_id: int | None = None
     has_composer: bool = False
+    lifecycle: str = browser_auth.UNKNOWN
+    telegram_tab_count: int = 0
+    bot_identity: BotIdentityVerdict | None = None
 
     @property
     def authenticated(self) -> bool:
@@ -325,12 +347,17 @@ class RuntimeProbe:
     def as_dict(self) -> dict[str, Any]:
         return {
             "state": self.state,
+            "lifecycle": self.lifecycle,
             "reason": self.reason,
             "profile_persistence": self.profile_persistence,
             "chat_title": self.chat_title,
             "page_url": self.page_url,
             "page_peer_id": self.page_peer_id,
             "has_composer": self.has_composer,
+            "telegram_tab_count": self.telegram_tab_count,
+            "bot_identity": (
+                self.bot_identity.as_dict() if self.bot_identity else None
+            ),
             "identity": self.identity.as_dict(),
             "failure": self.failure.as_dict() if self.failure else None,
         }
@@ -382,6 +409,10 @@ class BrowserRuntime:
         self._profile_was_persisted = False
         self._started_at = clock()
         self.last_failure: dict[str, Any] | None = None
+        self._lifecycle = browser_auth.BROWSER_STARTING
+        self._tab_conflict = False
+        self._tab_count = 0
+        self._uncertain_send: dict[str, Any] | None = None
 
     # -- lifecycle ---------------------------------------------------------
 
@@ -410,9 +441,13 @@ class BrowserRuntime:
             profile_persistence(self.profile_dir)
             == browser_auth.PERSISTED_PROFILE
         )
+        self._lifecycle = browser_auth.BROWSER_STARTING
         runner, session = await self._factory()
         self._runner = runner
         self._session = session
+        self._tab_count = len(session.telegram_pages())
+        self._tab_conflict = bool(getattr(session, "tab_conflict", False))
+        self._lifecycle = browser_auth.PAGE_LOADING
         self.last_failure = None
 
     async def _open_persistent(self) -> tuple[BrowserRunner, BrowserSession]:
@@ -429,7 +464,11 @@ class BrowserRuntime:
             launch=self.config.launch,
         )
         session = BrowserSession(
-            target, headless=self.config.headless
+            target,
+            headless=(
+                bool(self.config.headless)
+                or (os.name == "posix" and not os.getenv("DISPLAY"))
+            ),
         )
         try:
             adapter = await session.open()
@@ -439,7 +478,9 @@ class BrowserRuntime:
                 screenshot_dir=self.config.screenshots_dir,
                 recheck_chat=True,
             )
-            await adapter.open_chat(TEST_CHAT_ID)
+            await adapter.open_canonical_chat(
+                TEST_CHAT_ID, timeout_ms=ATTACH_CHAT_TIMEOUT_MS
+            )
         except BaseException:
             await session.close()
             raise
@@ -458,7 +499,13 @@ class BrowserRuntime:
             cdp_url=cdp_url,
             profile_dir=self.profile_dir,
         )
-        session = BrowserSession(target, headless=self.config.headless)
+        session = BrowserSession(
+            target,
+            headless=(
+                bool(self.config.headless)
+                or (os.name == "posix" and not os.getenv("DISPLAY"))
+            ),
+        )
         try:
             adapter = await session.open()
             runner = BrowserRunner(
@@ -470,7 +517,9 @@ class BrowserRuntime:
             # Same canonical-chat navigation as the launch path, but on the
             # owner-started tab and with an explicit bounded wait: a fresh
             # ``/k/`` tab can stay on the chat list after a hash-only open.
-            await adapter.open_chat(TEST_CHAT_ID)
+            await adapter.open_canonical_chat(
+                TEST_CHAT_ID, timeout_ms=ATTACH_CHAT_TIMEOUT_MS
+            )
             await self._wait_for_chat_surface(adapter)
         except BaseException:
             await session.close()
@@ -493,8 +542,9 @@ class BrowserRuntime:
         runner = self._runner
         assert runner is not None
         adapter = runner.page
-        await adapter.open_chat(self.chat_id)
-        await self._wait_for_chat_surface(adapter)
+        await adapter.open_canonical_chat(
+            self.chat_id, timeout_ms=ATTACH_CHAT_TIMEOUT_MS
+        )
         return await adapter.snapshot()
 
     async def ensure_session(self) -> None:
@@ -524,6 +574,27 @@ class BrowserRuntime:
         try:
             await self.ensure_session()
             assert self._runner is not None
+            session = self._session
+            if session is not None and getattr(session, "tab_conflict", False):
+                self._lifecycle = browser_auth.TAB_CONFLICT
+                failure = BrowserFailure(
+                    reason=TAB_CONFLICT,
+                    detail="multiple_telegram_web_tabs",
+                    state=TAB_CONFLICT,
+                    profile_persistence=(
+                        browser_auth.PERSISTED_PROFILE
+                        if self._profile_was_persisted
+                        else browser_auth.PROFILE_UNKNOWN
+                    ),
+                    next_action=CLOSE_EXTRA_TABS,
+                )
+                self.last_failure = failure.as_dict()
+                return self._probe_failure(
+                    failure,
+                    lifecycle=browser_auth.TAB_CONFLICT,
+                    state=TAB_CONFLICT,
+                )
+            self._lifecycle = browser_auth.PAGE_LOADING
             state = await self._runner.page.snapshot()
         except (BrowserUnavailable, BrowserTransportUnavailable) as exc:
             recovered = await self._recover_once(phase)
@@ -537,7 +608,9 @@ class BrowserRuntime:
                     failure.reason,
                     type(exc).__name__,
                 )
-                return self._probe_failure(failure)
+                return self._probe_failure(
+                    failure, lifecycle=self._connection_lifecycle()
+                )
         except Exception as exc:
             if not is_transport_exception(exc):
                 raise
@@ -552,7 +625,9 @@ class BrowserRuntime:
                     failure.reason,
                     type(exc).__name__,
                 )
-                return self._probe_failure(failure)
+                return self._probe_failure(
+                    failure, lifecycle=self._connection_lifecycle()
+                )
 
         report = classify_auth(state)
         if report.state == browser_auth.UNKNOWN and self._runner is not None:
@@ -571,7 +646,9 @@ class BrowserRuntime:
                     failure.reason,
                     type(exc).__name__,
                 )
-                return self._probe_failure(failure)
+                return self._probe_failure(
+                    failure, lifecycle=self._connection_lifecycle()
+                )
             except Exception as exc:
                 if not is_transport_exception(exc):
                     raise
@@ -582,21 +659,45 @@ class BrowserRuntime:
                     failure.reason,
                     type(exc).__name__,
                 )
-                return self._probe_failure(failure)
+                return self._probe_failure(
+                    failure, lifecycle=self._connection_lifecycle()
+                )
             report = classify_auth(state)
         identity = await self._runner.read_identity()  # type: ignore[union-attr]
         verdict = compare_identity(identity)
+        try:
+            bot_raw = await self._runner.read_bot_identity()  # type: ignore[union-attr]
+            bot_verdict: BotIdentityVerdict | None = compare_bot_identity(
+                parse_bot_identity_payload(bot_raw)
+            )
+        except Exception:
+            bot_verdict = None
         failure = classify_auth_failure(
             report, profile_was_persisted=self._profile_was_persisted
         )
         if failure is not None and failure.reason == UNKNOWN_STATE:
+            # A page with no composer, no QR and no login form is still
+            # loading (or its DOM changed).  It is not a logout; keep the
+            # specific lifecycle and let the caller retry/reload.
             failure = BrowserFailure(
-                reason=DOM_CHANGED,
+                reason=PAGE_LOADING,
                 detail=report.reason,
                 state=report.state,
                 profile_persistence=report.profile_persistence,
-                next_action=browser_auth.NEXT_INSPECT,
+                next_action=browser_auth.NEXT_WAIT_PAGE,
             )
+            lifecycle = browser_auth.PAGE_LOADING
+        elif report.state == browser_auth.AUTHENTICATED:
+            lifecycle = browser_auth.AUTHENTICATED_LIFECYCLE
+        elif report.state in {
+            browser_auth.LOGIN_REQUIRED,
+            browser_auth.SERVER_REVOKED,
+            browser_auth.SECURITY_NOTICE,
+        }:
+            lifecycle = browser_auth.AUTH_REQUIRED
+        else:
+            lifecycle = browser_auth.PAGE_LOADING
+        self._lifecycle = lifecycle
         self.last_failure = failure.as_dict() if failure else None
         return RuntimeProbe(
             state=report.state,
@@ -608,15 +709,47 @@ class BrowserRuntime:
             page_url=state.url,
             page_peer_id=state.peer_id,
             has_composer=state.has_composer,
+            lifecycle=lifecycle,
+            telegram_tab_count=self._tab_count,
+            bot_identity=bot_verdict,
         )
 
-    def _probe_failure(self, failure: BrowserFailure) -> RuntimeProbe:
+    def _probe_persistence(self) -> str:
+        return (
+            browser_auth.PERSISTED_PROFILE
+            if self._profile_was_persisted
+            else browser_auth.PROFILE_UNKNOWN
+        )
+
+    def _probe_persistence(self) -> str:
+        return (
+            browser_auth.PERSISTED_PROFILE
+            if self._profile_was_persisted
+            else browser_auth.PROFILE_UNKNOWN
+        )
+
+    def _connection_lifecycle(self) -> str:
+        return (
+            browser_auth.ATTACHMENT_LOST
+            if self.config.mode == MODE_ATTACH
+            else browser_auth.CONNECTION_LOST
+        )
+
+    def _probe_failure(
+        self,
+        failure: BrowserFailure,
+        *,
+        lifecycle: str | None = None,
+        state: str | None = None,
+    ) -> RuntimeProbe:
         return RuntimeProbe(
-            state=TRANSPORT_UNAVAILABLE,
+            state=state or TRANSPORT_UNAVAILABLE,
             reason=failure.reason,
             profile_persistence="unknown",
             identity=_empty_identity(),
             failure=failure,
+            lifecycle=lifecycle or self._lifecycle,
+            telegram_tab_count=self._tab_count,
         )
 
     async def _recover_once(self, phase: str) -> PageState | None:
@@ -638,6 +771,21 @@ class BrowserRuntime:
         failure = probe.failure
         if failure is None:
             return
+        if failure.reason == TAB_CONFLICT:
+            raise BrowserTabConflict(
+                "more than one Telegram Web tab is open in the durable "
+                "profile; this is a tab conflict, not a logout. Keep one "
+                "working tab and retry."
+            )
+        if failure.reason in {
+            PAGE_LOADING,
+            CONNECTION_LOST,
+            ATTACHMENT_LOST,
+        }:
+            raise BrowserTransportUnavailable(
+                "the Telegram Web transport is not ready (page loading or "
+                "connection/attachment lost); this is not a logout"
+            )
         if failure.reason == PROFILE_MISSING:
             raise BrowserProfileMissing(
                 "no durable browser profile sign-in yet; run the visible "
@@ -780,12 +928,18 @@ class BrowserRuntime:
             reason = probe.reason
             persistence = probe.profile_persistence
             identity = probe.identity
+            lifecycle = probe.lifecycle
+            tab_count = probe.telegram_tab_count
+            bot_identity = probe.bot_identity
             last_failure = (
                 probe.failure.as_dict() if probe.failure else None
             )
         else:
             state, reason, persistence = self._cached_state()
             identity = _empty_identity()
+            lifecycle = self._lifecycle
+            tab_count = self._tab_count
+            bot_identity = None
             last_failure = self.last_failure
         return {
             "runner": {
@@ -802,6 +956,17 @@ class BrowserRuntime:
                     probe.page_peer_id if probe is not None else None
                 ),
                 "state": state,
+                "lifecycle": (
+                    probe.lifecycle if probe is not None else self._lifecycle
+                ),
+                "telegram_tab_count": (
+                    probe.telegram_tab_count
+                    if probe is not None
+                    else self._tab_count
+                ),
+                "tab_conflict": bool(
+                    probe is not None and probe.lifecycle == browser_auth.TAB_CONFLICT
+                ),
                 "reason": reason,
                 "profile_persistence": persistence,
                 "profile_present": self.profile_dir.exists(),
@@ -812,6 +977,11 @@ class BrowserRuntime:
                     else None
                 ),
                 "identity": identity.as_dict(),
+                "bot_identity": (
+                    probe.bot_identity.as_dict()
+                    if probe is not None and probe.bot_identity is not None
+                    else None
+                ),
                 "last_failure": last_failure,
             },
             "canonical_chat": {"id": self.chat_id, "title": TEST_CHAT_TITLE},
@@ -824,6 +994,9 @@ class BrowserRuntime:
             "authorized": bool(page_authenticated and probe.identity.verified),
             "page_authenticated": page_authenticated,
             "state": probe.state,
+            "lifecycle": probe.lifecycle,
+            "telegram_tab_count": probe.telegram_tab_count,
+            "tab_conflict": probe.lifecycle == browser_auth.TAB_CONFLICT,
             "reason": probe.reason,
             "transport": "browser",
             "mode": self.config.mode,
@@ -838,6 +1011,10 @@ class BrowserRuntime:
             "profile_persistence": probe.profile_persistence,
             "profile_present": self.profile_dir.exists(),
             "identity": probe.identity.as_dict(),
+            "bot_identity": (
+                probe.bot_identity.as_dict()
+                if probe.bot_identity is not None else None
+            ),
             "failure": probe.failure.as_dict() if probe.failure else None,
             "next_action": (
                 probe.failure.next_action
@@ -951,8 +1128,40 @@ class BrowserRuntime:
         )
         return record.as_dict()
 
+    async def _require_bot_target(
+        self,
+        runner: BrowserRunner,
+        *,
+        text: str | None = None,
+        record: Any = None,
+    ) -> None:
+        """Verify the canonical bot by numeric id when the action targets it.
+
+        A normal chat message that does not mention the bot needs no bot
+        identity.  A command addressing ``@PERMsoc_bot`` or a click/vote on a
+        bot message is refused unless the numeric id (and username) matches.
+        """
+        sender_id = getattr(record, "sender_id", None) if record is not None else None
+        if sender_id is not None:
+            if int(sender_id) != int(TEST_BOT_ID):
+                raise BrowserBotIdentityMismatch(
+                    "the message sender is not the canonical Adminbot numeric "
+                    "id; the action is refused"
+                )
+            # The message's own data-peer-id is already authoritative.
+            return
+        mention = f"@{TEST_BOT_USERNAME}".casefold()
+        if record is None and (
+            not text or mention not in str(text).casefold()
+        ):
+            return
+        await runner.require_bot_identity()
+
     async def _send(self, args: dict[str, Any], *, reply: bool) -> Any:
         runner, _ = await self._ensure_ready(require_identity=True)
+        await self._require_bot_target(
+            runner, text=args.get("text") or args.get("caption")
+        )
         kind = args["kind"]
         if kind not in {"text", "photo", "album"}:
             raise BrowserUiError(
@@ -998,13 +1207,99 @@ class BrowserRuntime:
                 for upload in uploads:
                     self._drop_upload(upload)
             return self._record(result)
-        if reply:
-            return self._record(
-                await runner.reply_to(message_id, text=args["text"])
+        if kind == "text":
+            text = args["text"]
+            fingerprint = (text, message_id, bool(reply))
+            pending = self.runtime._uncertain_send
+            if pending and pending.get("fingerprint") == fingerprint:
+                # A previous identical send ended with an unknown result.
+                # Reconcile the page before repeating the side effect.
+                records = await runner.get_messages(limit=50)
+                baseline = int(pending.get("baseline") or 0)
+                found = [
+                    record for record in records
+                    if (record.message_id or 0) > baseline
+                    and (record.text or "") == text
+                    and bool((record.raw or {}).get("out"))
+                ]
+                self.runtime._uncertain_send = None
+                if found:
+                    return self._record(found[-1])
+            records = await runner.get_messages(limit=50)
+            baseline = max(
+                [
+                    record.message_id or 0 for record in records
+                    if bool((record.raw or {}).get("out"))
+                ]
+                or [0]
             )
-        return self._record(
-            await runner.send_text(args["text"], reply_to=message_id)
+            try:
+                if reply:
+                    result = await runner.reply_to(message_id, text=text)
+                else:
+                    result = await runner.send_text(
+                        text, reply_to=message_id
+                    )
+            except Exception:
+                self.runtime._uncertain_send = {
+                    "fingerprint": fingerprint,
+                    "baseline": baseline,
+                    "text": text,
+                }
+                raise
+            return self._record(result)
+        text = str(args["text"])
+        fingerprint = f"{'reply' if reply else 'send'}:{message_id}:{text}"
+        uncertain = getattr(self.runtime, "_uncertain_send", None)
+        if uncertain and uncertain.get("fingerprint") == fingerprint:
+            found = await self._reconcile_text_send(
+                runner, text, int(uncertain.get("baseline") or 0)
+            )
+            if found is not None:
+                self.runtime._uncertain_send = None
+                return self._record(found)
+            self.runtime._uncertain_send = None
+        baseline = max(
+            (
+                record.message_id or 0
+                for record in await runner.get_messages(limit=50)
+                if isinstance(record.raw, dict) and record.raw.get("out")
+            ),
+            default=0,
         )
+        try:
+            if reply:
+                result = await runner.reply_to(message_id, text=text)
+            else:
+                result = await runner.send_text(text, reply_to=message_id)
+        except Exception:
+            # The Enter may have reached Telegram even though the DOM read
+            # failed.  Record the baseline; the next identical request must
+            # reconcile the visible own message before sending again.
+            self.runtime._uncertain_send = {
+                "fingerprint": fingerprint,
+                "baseline": baseline,
+                "text": text,
+            }
+            raise
+        self.runtime._uncertain_send = None
+        return self._record(result)
+
+    async def _reconcile_text_send(
+        self, runner: BrowserRunner, text: str, baseline: int
+    ) -> Any:
+        try:
+            records = await runner.get_messages(limit=50)
+        except Exception:
+            return None
+        for record in reversed(records):
+            if (record.message_id or 0) <= baseline:
+                continue
+            if not isinstance(record.raw, dict) or not record.raw.get("out"):
+                continue
+            if (record.text or "") == text:
+                return record
+        return None
 
     def _upload(self, args: dict[str, Any]) -> dict[str, Any]:
         path = self._resolve_upload(args["path"])
@@ -1016,6 +1311,8 @@ class BrowserRuntime:
 
     async def _click(self, args: dict[str, Any]) -> Any:
         runner, _ = await self._ensure_ready(require_identity=True)
+        record = await runner.get_message(int(args["message_id"]))
+        await self._require_bot_target(runner, record=record)
         return await runner.click_inline_button(
             args["message_id"],
             args["button_index"],
@@ -1024,6 +1321,8 @@ class BrowserRuntime:
 
     async def _vote(self, args: dict[str, Any]) -> Any:
         runner, _ = await self._ensure_ready(require_identity=True)
+        record = await runner.get_message(int(args["message_id"]))
+        await self._require_bot_target(runner, record=record)
         return await runner.vote_poll(args["message_id"], args["options"])
 
     async def _retract(self, args: dict[str, Any]) -> Any:
@@ -1379,6 +1678,17 @@ class BrowserGatewayService:
         self._started_at = clock()
         self._active_ops = 0
         self._last_error: str | None = None
+        # Retrying the exact same mutating request_id must not repeat a side
+        # effect.  Completed responses (success or typed failure) are replayed.
+        self._idempotent: dict[str, Response] = {}
+        self._idempotent_order: list[str] = []
+
+    def _remember_idempotent(self, request_id: str, response: Response) -> None:
+        self._idempotent[request_id] = response
+        self._idempotent_order.append(request_id)
+        while len(self._idempotent_order) > 512:
+            oldest = self._idempotent_order.pop(0)
+            self._idempotent.pop(oldest, None)
 
     async def dispatch_line(self, line: bytes | str) -> Response:
         try:
@@ -1388,6 +1698,13 @@ class BrowserGatewayService:
         return await self.dispatch_async(request)
 
     async def dispatch_async(self, request: Request) -> Response:
+        idempotent_key = (
+            request.request_id if request.op in MUTATING_OPS else None
+        )
+        if idempotent_key:
+            cached = self._idempotent.get(idempotent_key)
+            if cached is not None:
+                return cached
         started = time.perf_counter()
         try:
             result = await self._dispatch_async(request)
@@ -1401,7 +1718,7 @@ class BrowserGatewayService:
                 code,
                 type(exc).__name__,
             )
-            return error_response(
+            response = error_response(
                 request.op,
                 request.request_id,
                 code,
@@ -1410,13 +1727,17 @@ class BrowserGatewayService:
                 details=details,
                 duration_ms=int((time.perf_counter() - started) * 1000),
             )
-        return Response(
-            ok=True,
-            op=request.op,
-            request_id=request.request_id,
-            result=result,
-            duration_ms=int((time.perf_counter() - started) * 1000),
-        )
+        else:
+            response = Response(
+                ok=True,
+                op=request.op,
+                request_id=request.request_id,
+                result=result,
+                duration_ms=int((time.perf_counter() - started) * 1000),
+            )
+        if idempotent_key and request.request_id:
+            self._remember_idempotent(request.request_id, response)
+        return response
 
     async def _dispatch_async(self, request: Request) -> Any:
         op = request.op

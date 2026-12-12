@@ -37,8 +37,37 @@ def test_test_chat_identity_matches_verified_probe():
     )
 
 
+def test_web_url_mapping_is_explicit_and_variant_aware():
+    # Telegram Web A was verified live on 2026-12-12 with the Bot API-style
+    # -100 hash.  The mapping must be explicit, never arithmetic.
+    assert env.TEST_CHAT_WEB_URL_IDS["a"] == env.TEST_CHAT_ID
+    assert env.TEST_CHAT_WEB_URL_IDS["k"] == env.TEST_CHAT_WEB_PEER_ID
+    assert env.TEST_CHAT_WEB_URL_CANDIDATES["a"][0] == env.TEST_CHAT_ID
+    assert env.TEST_CHAT_WEB_URL_CANDIDATES["k"][0] == env.TEST_CHAT_WEB_PEER_ID
+    # Both generations attempt the other explicit id as a compatibility
+    # fallback; no value is derived by adding/removing -100.
+    for variant, candidates in env.TEST_CHAT_WEB_URL_CANDIDATES.items():
+        assert candidates[0] == env.TEST_CHAT_WEB_URL_IDS[variant]
+        assert set(candidates) == {
+            env.TEST_CHAT_ID, env.TEST_CHAT_WEB_PEER_ID,
+        }
+
+
+def test_canonical_bot_identity_is_numeric_and_explicit():
+    assert type(env.TEST_BOT_ID) is int
+    assert env.TEST_BOT_ID > 0
+    assert env.TEST_BOT_ID != env.TEST_CHAT_ID
+    assert env.TEST_BOT_USERNAME == "PERMsoc_bot"
+    assert env.TEST_BOT_USERNAME.isascii()
+    assert env.TEST_BOT_EVIDENCE_PATH
+
+
 def test_test_chat_ids_are_not_hardcoded_in_production_modules():
-    needles = (str(env.TEST_CHAT_ID), str(env.TEST_CHAT_RAW_PEER_ID))
+    needles = (
+        str(env.TEST_CHAT_ID),
+        str(env.TEST_CHAT_RAW_PEER_ID),
+        str(env.TEST_BOT_ID),
+    )
     offenders = []
     for sub in SCAN_DIRS:
         base = ROOT / sub

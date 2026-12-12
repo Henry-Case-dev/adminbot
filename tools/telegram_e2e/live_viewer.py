@@ -1,0 +1,412 @@
+"""Loopback-only live viewer for the durable Telegram Web Chromium profile.
+
+The viewer uses the *existing* Chromium binary and the *existing* persistent
+profile.  It starts Chromium headless with a loopback DevTools endpoint and
+serves a local page that mirrors the live page over CDP screencast.  Mouse,
+wheel and keyboard input are forwarded to the same page.  No Xvfb/noVNC and no
+new browser runtime are required.
+
+Security boundaries:
+
+* HTTP and DevTools bind only to ``127.0.0.1``.
+* No QR image, token, cookie or CDP URL is written to stdout/evidence/files.
+* The page is served only to a loopback Host header.
+* The profile is never cleared, copied or reset.
+* The viewer owns the profile only while it runs; it never runs a second
+  Chromium for the same user-data directory.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+from config.test_environment import TEST_CHAT_ID
+from tools.telegram_e2e.browser import (
+    E2E_HOME,
+    LOGS_SUBDIR,
+    STATE_SUBDIR,
+    profile_persistence,
+    resolve_browser_profile_dir,
+)
+from tools.telegram_e2e.telegram_web import chat_url
+
+VIEWER_LOCK = E2E_HOME / STATE_SUBDIR / "viewer.lock"
+VIEWER_STATE = E2E_HOME / STATE_SUBDIR / "viewer.json"
+VIEWER_HTML = Path(__file__).resolve().parent / "viewer" / "index.html"
+DEFAULT_VIEWER_PORT = 8791
+DEFAULT_CDP_PORT = 9222
+DEFAULT_CHROMIUM = "/usr/bin/chromium"
+CHROMIUM_ENV = "ADMINBOT_E2E_BROWSER_EXECUTABLE"
+
+
+def _pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    return True
+
+
+def _read_state() -> dict[str, Any] | None:
+    try:
+        return json.loads(VIEWER_STATE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _clear_stale_profile_lock(profile: Path) -> None:
+    """Remove only a Chromium SingletonLock whose owning pid is dead.
+
+    A Docker restart can leave the profile's singleton symlink pointing at a
+    process from the previous container.  The profile data itself is preserved;
+    only stale runtime locks are removed so one live Chromium can start.
+    """
+    lock = profile / "SingletonLock"
+    try:
+        target = os.readlink(lock)
+    except OSError:
+        return
+    try:
+        pid = int(str(target).rsplit("-", 1)[-1])
+    except (TypeError, ValueError):
+        return
+    if _pid_alive(pid):
+        return
+    for name in ("SingletonLock", "SingletonSocket", "SingletonCookie"):
+        try:
+            (profile / name).unlink()
+        except OSError:
+            pass
+
+
+def _write_lock(pid: int) -> None:
+    VIEWER_LOCK.parent.mkdir(parents=True, exist_ok=True)
+    VIEWER_LOCK.write_text(str(pid), encoding="utf-8")
+
+
+def _clear_state() -> None:
+    try:
+        VIEWER_LOCK.unlink()
+    except OSError:
+        pass
+    try:
+        VIEWER_STATE.unlink()
+    except OSError:
+        pass
+
+
+def _http_json(url: str, *, method: str = "GET", timeout: float = 2.0) -> Any:
+    request = urllib.request.Request(url, method=method)
+    with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
+        return json.loads(response.read().decode("utf-8"))
+
+
+def _wait_cdp(port: int, timeout: float = 20.0) -> None:
+    deadline = time.monotonic() + timeout
+    last: Exception | None = None
+    while time.monotonic() < deadline:
+        try:
+            _http_json(f"http://127.0.0.1:{port}/json/version")
+            return
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+            time.sleep(0.2)
+    raise RuntimeError(
+        f"Chromium DevTools endpoint did not start ({type(last).__name__})"
+    )
+
+
+def _target_url(target: dict[str, Any]) -> str:
+    return str(target.get("url") or "")
+
+
+def _is_telegram(target: dict[str, Any]) -> bool:
+    return "web.telegram.org" in _target_url(target)
+
+
+def _canonical_peer(chat_id: int, variant: str) -> int:
+    from config.test_environment import TEST_CHAT_WEB_URL_IDS
+
+    return int(TEST_CHAT_WEB_URL_IDS.get(variant, chat_id))
+
+
+def _find_or_create_target(port: int) -> dict[str, Any]:
+    targets = _http_json(f"http://127.0.0.1:{port}/json/list")
+    pages = [
+        item for item in targets
+        if isinstance(item, dict) and _is_telegram(item)
+        and item.get("type", "page") == "page"
+    ]
+    if pages:
+        canonical = [
+            item for item in pages
+            if _target_url(item).endswith(
+                f"#{_canonical_peer(TEST_CHAT_ID, 'a')}"
+            )
+        ]
+        return (canonical or pages)[0]
+    url = chat_url(TEST_CHAT_ID, "a")
+    created = _http_json(
+        f"http://127.0.0.1:{port}/json/new?{url}", method="PUT"
+    )
+    if isinstance(created, dict) and created.get("webSocketDebuggerUrl"):
+        return created
+    targets = _http_json(f"http://127.0.0.1:{port}/json/list")
+    pages = [
+        item for item in targets
+        if isinstance(item, dict) and _is_telegram(item)
+        and item.get("webSocketDebuggerUrl")
+    ]
+    if not pages:
+        raise RuntimeError("Telegram Web tab could not be created")
+    return pages[0]
+
+
+def _chromium_command(
+    *,
+    executable: str,
+    profile: Path,
+    cdp_port: int,
+    viewer_port: int,
+) -> list[str]:
+    return [
+        executable,
+        "--headless=new",
+        "--no-sandbox",
+        "--disable-dev-shm-usage",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--disable-background-networking",
+        "--disable-features=Translate",
+        f"--user-data-dir={profile}",
+        "--remote-debugging-address=127.0.0.1",
+        f"--remote-debugging-port={cdp_port}",
+        f"--remote-allow-origins=http://127.0.0.1:{viewer_port}",
+        "--window-size=1280,900",
+        chat_url(TEST_CHAT_ID, "a"),
+    ]
+
+
+class _Handler(BaseHTTPRequestHandler):
+    server_version = "AdminbotLiveViewer/1"
+    target_ws: str = ""
+
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A003
+        # Never log frame data, page content or a CDP URL.
+        return
+
+    def _host_ok(self) -> bool:
+        host = (self.headers.get("Host") or "").split(":")[0].lower()
+        return host in {"127.0.0.1", "localhost", "::1"}
+
+    def _send(self, status: int, body: bytes, content_type: str) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self) -> None:  # noqa: N802
+        if not self._host_ok():
+            self._send(403, b"loopback only", "text/plain; charset=utf-8")
+            return
+        path = urlsplit(self.path).path
+        if path in {"/", "/index.html"}:
+            try:
+                body = VIEWER_HTML.read_bytes()
+            except OSError:
+                self._send(500, b"viewer asset missing", "text/plain")
+                return
+            self._send(200, body, "text/html; charset=utf-8")
+            return
+        if path == "/target":
+            body = json.dumps({"ws": self.target_ws}).encode("utf-8")
+            self._send(200, body, "application/json; charset=utf-8")
+            return
+        if path == "/healthz":
+            body = json.dumps({"ok": True, "viewer": "live"}).encode("utf-8")
+            self._send(200, body, "application/json; charset=utf-8")
+            return
+        self._send(404, b"not found", "text/plain; charset=utf-8")
+
+
+class _ViewerServer(ThreadingHTTPServer):
+    daemon_threads = True
+
+
+def _start_chromium(
+    profile: Path, cdp_port: int, viewer_port: int
+) -> subprocess.Popen[bytes]:
+    executable = os.getenv(CHROMIUM_ENV, DEFAULT_CHROMIUM)
+    log_path = E2E_HOME / LOGS_SUBDIR / "viewer.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log = open(log_path, "ab", buffering=0)
+    try:
+        return subprocess.Popen(  # noqa: S603
+            _chromium_command(
+                executable=executable,
+                profile=profile,
+                cdp_port=cdp_port,
+                viewer_port=viewer_port,
+            ),
+            stdout=log,
+            stderr=log,
+            start_new_session=True,
+        )
+    finally:
+        log.close()
+
+
+def _terminate(process: subprocess.Popen[bytes]) -> None:
+    if process.poll() is not None:
+        return
+    try:
+        process.terminate()
+        process.wait(timeout=10)
+    except Exception:
+        try:
+            process.kill()
+        except Exception:
+            pass
+
+
+def serve(args: argparse.Namespace) -> int:
+    viewer_port = int(args.viewer_port)
+    cdp_port = int(args.cdp_port)
+    profile = resolve_browser_profile_dir(args.profile)
+    if VIEWER_LOCK.exists():
+        raw = VIEWER_LOCK.read_text(encoding="utf-8").strip()
+        if raw.isdigit() and _pid_alive(int(raw)):
+            print(json.dumps({
+                "ok": False,
+                "error": "viewer_already_running",
+                "viewer_url": f"http://127.0.0.1:{viewer_port}/",
+            }))
+            return 2
+        _clear_state()
+    profile.mkdir(parents=True, exist_ok=True)
+    _clear_stale_profile_lock(profile)
+    _write_lock(os.getpid())
+    process = _start_chromium(profile, cdp_port, viewer_port)
+    server: _ViewerServer | None = None
+    try:
+        _wait_cdp(cdp_port)
+        target = _find_or_create_target(cdp_port)
+        target_ws = str(target.get("webSocketDebuggerUrl") or "")
+        if not target_ws:
+            raise RuntimeError("Telegram Web target has no DevTools socket")
+        _Handler.target_ws = target_ws
+        server = _ViewerServer(("127.0.0.1", viewer_port), _Handler)
+        _write_lock(os.getpid())
+        VIEWER_STATE.write_text(json.dumps({
+            "pid": os.getpid(),
+            "viewer_port": viewer_port,
+            "chromium_pid": process.pid,
+            "profile_persistence": profile_persistence(profile),
+        }), encoding="utf-8")
+        print(json.dumps({
+            "ok": True,
+            "viewer_url": f"http://127.0.0.1:{viewer_port}/",
+            "pid": os.getpid(),
+            "chromium_pid": process.pid,
+            "profile_persistence": profile_persistence(profile),
+            "loopback_only": True,
+        }), flush=True)
+        stop = threading.Event()
+
+        def _signal(_signum: int, _frame: Any) -> None:
+            stop.set()
+
+        signal.signal(signal.SIGINT, _signal)
+        signal.signal(signal.SIGTERM, _signal)
+        serve_thread = threading.Thread(
+            target=server.serve_forever,
+            kwargs={"poll_interval": 0.25},
+            daemon=True,
+        )
+        serve_thread.start()
+        while not stop.wait(0.25):
+            if process.poll() is not None:
+                break
+        return 0
+    except Exception as exc:  # noqa: BLE001 - reported as a typed failure
+        print(json.dumps({
+            "ok": False,
+            "error": "viewer_start_failed",
+            "detail": type(exc).__name__,
+        }))
+        return 1
+    finally:
+        if server is not None:
+            try:
+                server.shutdown()
+                server.server_close()
+            except Exception:
+                pass
+        _terminate(process)
+        _clear_state()
+
+
+def status(args: argparse.Namespace) -> int:
+    state = _read_state() or {}
+    pid = state.get("pid")
+    alive = isinstance(pid, int) and _pid_alive(pid)
+    healthy = False
+    if alive:
+        try:
+            _http_json(
+                f"http://127.0.0.1:{int(args.viewer_port)}/healthz",
+                timeout=1.0,
+            )
+            healthy = True
+        except Exception:
+            healthy = False
+    print(json.dumps({
+        "ok": bool(alive and healthy),
+        "viewer_url": f"http://127.0.0.1:{int(args.viewer_port)}/",
+        "pid": pid,
+        "alive": alive,
+        "healthy": healthy,
+        "profile_persistence": state.get("profile_persistence"),
+    }, ensure_ascii=False, indent=2))
+    return 0 if alive and healthy else 1
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="python -m tools.telegram_e2e.live_viewer",
+        description=(
+            "Loopback-only live view of the durable Telegram Web Chromium "
+            "profile (existing browser/profile; no Xvfb or noVNC required)"
+        ),
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("serve", "status"):
+        command = sub.add_parser(name)
+        command.add_argument("--profile", default=None)
+        command.add_argument("--viewer-port", type=int, default=DEFAULT_VIEWER_PORT)
+        command.add_argument("--cdp-port", type=int, default=DEFAULT_CDP_PORT)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
+    if args.command == "serve":
+        return serve(args)
+    return status(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

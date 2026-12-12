@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adminbot Telegram — живое окно</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #11151b; color: #e6edf3; font: 14px/1.4 system-ui, sans-serif; }
+  header { padding: 10px 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  #status { font-weight: 600; }
+  #status.connected { color: #57d38c; }
+  #status.error { color: #ff7b72; }
+  #hint { color: #9aa7b4; }
+  main { display: flex; justify-content: center; padding: 0 10px 14px; }
+  #screen { max-width: 100%; border: 1px solid #303a45; border-radius: 8px; background: #000; cursor: default; outline: none; }
+  #paste { width: 100%; max-width: 640px; margin: 0 auto 14px; display: block; background: #0b0f14; color: #e6edf3; border: 1px solid #303a45; border-radius: 6px; padding: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <span id="status">Соединение…</span>
+  <span id="hint">Только loopback. QR и ввод не покидают этот браузер.</span>
+</header>
+<main><img id="screen" alt="Живое окно Telegram" tabindex="0"></main>
+<textarea id="paste" rows="2" placeholder="Вставьте текст (пароль/код) и нажмите Enter — он будет введён в живое окно"></textarea>
+<script>
+(() => {
+  const status = document.getElementById('status');
+  const img = document.getElementById('screen');
+  const paste = document.getElementById('paste');
+  const state = { state: 'connecting', frames: 0, error: null, ws: null };
+  window.__adminbotViewer = state;
+  let ws = null;
+  let nextId = 1;
+  let frameWidth = 1280;
+  let frameHeight = 900;
+  const pending = new Map();
+
+  function send(method, params = {}) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    const id = nextId++;
+    ws.send(JSON.stringify({ id, method, params }));
+    return id;
+  }
+
+  function setStatus(text, cls) {
+    status.textContent = text;
+    status.className = cls || '';
+  }
+
+  async function connect() {
+    state.state = 'connecting';
+    state.error = null;
+    setStatus('Соединение…');
+    try {
+      const info = await fetch('/target', { cache: 'no-store' }).then(r => r.json());
+      if (!info.ws) throw new Error('нет активной вкладки Telegram');
+      ws = new WebSocket(info.ws);
+      state.ws = info.ws;
+    } catch (error) {
+      state.state = 'error';
+      state.error = String(error);
+      setStatus('Ошибка: ' + state.error, 'error');
+      return;
+    }
+    ws.onopen = () => {
+      state.state = 'connected';
+      setStatus('Подключено', 'connected');
+      send('Page.enable');
+      send('Page.bringToFront');
+      send('Page.startScreencast', {
+        format: 'jpeg', quality: 80, maxWidth: 1600, maxHeight: 1200,
+        everyNthFrame: 1
+      });
+    };
+    ws.onclose = () => {
+      state.state = 'disconnected';
+      setStatus('Соединение закрыто — обновите страницу', 'error');
+    };
+    ws.onerror = () => {
+      state.state = 'error';
+      state.error = 'websocket';
+      setStatus('Ошибка соединения', 'error');
+    };
+    ws.onmessage = (event) => {
+      let message;
+      try { message = JSON.parse(event.data); } catch (_) { return; }
+      if (message.id && pending.has(message.id)) {
+        pending.delete(message.id);
+      }
+      if (message.method === 'Page.screencastFrame') {
+        const { data, sessionId, metadata } = message.params;
+        img.src = 'data:image/jpeg;base64,' + data;
+        state.frames += 1;
+        if (metadata && metadata.deviceWidth) frameWidth = metadata.deviceWidth;
+        if (metadata && metadata.deviceHeight) frameHeight = metadata.deviceHeight;
+        send('Page.screencastFrameAck', { sessionId });
+      }
+    };
+  }
+
+  function toViewport(event) {
+    const rect = img.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * (frameWidth / rect.width);
+    const y = (event.clientY - rect.top) * (frameHeight / rect.height);
+    return { x: Math.max(0, Math.min(frameWidth, x)), y: Math.max(0, Math.min(frameHeight, y)) };
+  }
+
+  let buttons = 0;
+  img.addEventListener('mousemove', (event) => {
+    const { x, y } = toViewport(event);
+    send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none' });
+  });
+  img.addEventListener('mousedown', (event) => {
+    const { x, y } = toViewport(event);
+    buttons = event.buttons;
+    send('Input.dispatchMouseEvent', {
+      type: 'mousePressed', x, y, button: 'left', clickCount: 1, buttons
+    });
+  });
+  img.addEventListener('mouseup', (event) => {
+    const { x, y } = toViewport(event);
+    buttons = 0;
+    send('Input.dispatchMouseEvent', {
+      type: 'mouseReleased', x, y, button: 'left', clickCount: 1, buttons
+    });
+  });
+  img.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    const { x, y } = toViewport(event);
+    send('Input.dispatchMouseEvent', {
+      type: 'mouseWheel', x, y, deltaX: event.deltaX, deltaY: event.deltaY,
+      button: 'none', buttons: 0
+    });
+  }, { passive: false });
+
+  const special = {
+    Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' },
+    Backspace: { key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 },
+    Tab: { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 },
+    Escape: { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 },
+    ArrowLeft: { key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 },
+    ArrowUp: { key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 },
+    ArrowRight: { key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 },
+    ArrowDown: { key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 },
+    Delete: { key: 'Delete', code: 'Delete', windowsVirtualKeyCode: 46 }
+  };
+
+  document.addEventListener('keydown', (event) => {
+    if (event.target === paste) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const spec = special[event.key];
+    if (spec) {
+      event.preventDefault();
+      send('Input.dispatchKeyEvent', { type: 'keyDown', ...spec });
+      if (spec.text) send('Input.dispatchKeyEvent', { type: 'char', ...spec });
+      send('Input.dispatchKeyEvent', { type: 'keyUp', ...spec });
+      return;
+    }
+    if (event.key && event.key.length === 1) {
+      event.preventDefault();
+      send('Input.insertText', { text: event.key });
+    }
+  }, true);
+
+  paste.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    const text = paste.value;
+    paste.value = '';
+    if (text) send('Input.insertText', { text });
+    const spec = special.Enter;
+    send('Input.dispatchKeyEvent', { type: 'keyDown', ...spec });
+    send('Input.dispatchKeyEvent', { type: 'char', ...spec });
+    send('Input.dispatchKeyEvent', { type: 'keyUp', ...spec });
+  });
+
+  connect();
+})();
+</script>
+</body>
+</html>
