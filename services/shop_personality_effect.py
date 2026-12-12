@@ -417,38 +417,60 @@ class PersonalityEffect:
                            "failed | directive=%s",
                            directive.directive_id, exc_info=True)
 
-    def _order_state(self, order_id):
-        """Best-effort durable order status; unknown is not a stop/failure."""
+    #: Result kinds of ``_observe_order``.  "unavailable" is distinct from
+    #: "absent": when a configured lookup raises we cannot prove the order is
+    #: delivered, so a marker alone must not cancel the session.
+    ORDER_OK = "ok"
+    ORDER_ABSENT = "absent"
+    ORDER_UNAVAILABLE = "unavailable"
+
+    def _observe_order(self, order_id) -> tuple[str, object | None]:
+        """Read the durable order state, distinguishing absence from failure."""
         if self.order_lookup is None or not order_id:
-            return None
+            return self.ORDER_ABSENT, None
         try:
             order = self.order_lookup(str(order_id))
-        except Exception:      # noqa: BLE001 — unknown ≠ terminal order
+        except Exception:      # noqa: BLE001 — configured but unreadable
             logger.warning(
                 "[shop-personality] order state read failed | order=%s",
                 order_id, exc_info=True)
-            return None
-        return getattr(order, "status", None)
+            return self.ORDER_UNAVAILABLE, None
+        if order is None:
+            return self.ORDER_ABSENT, None
+        status = getattr(order, "status", None)
+        if status is None:
+            # A row without a status cannot confirm a healthy delivery.
+            logger.warning(
+                "[shop-personality] order state without status | order=%s",
+                order_id)
+            return self.ORDER_UNAVAILABLE, None
+        return self.ORDER_OK, status
 
-    async def _compensation_reason(self, directive) -> str | None:
-        """Why this ACTIVE session must be compensated, if at all.
+    def _compensation_decision(self, directive) -> tuple[str, str, object | None]:
+        """Decide whether this ACTIVE session may be compensated now.
 
-        The marker is checked first, but a terminal failed/cancelled order is
-        an equally durable signal that does not depend on the last marker
-        write.  A delivered order is healthy: a stale marker above it must
-        never cancel the purchased session.
+        Returns ``(action, reason, order_status)`` with action one of
+        ``compensate``, ``defer`` or ``none``.  A marker is sufficient only
+        when the order is readable (or the lookup is not configured at all);
+        a configured lookup that raises must defer: preserve ACTIVE/overlay/
+        marker and retry on the next maintenance pass.  A readable DELIVERED
+        order is healthy and suppresses a stale marker.
         """
         marker = directive.last_error or ""
-        state = self._order_state(directive.order_id)
+        kind, state = self._observe_order(directive.order_id)
         if marker.startswith(COMPENSATION_MARKER_PREFIX):
-            if state is OrderStatus.DELIVERED:
-                return None
-            return marker[len(COMPENSATION_MARKER_PREFIX):] \
-                or COMPENSATION_REASON_CHECKPOINT
-        if state in (OrderStatus.FAILED, OrderStatus.CANCELLED,
-                     OrderStatus.REFUNDED):
-            return COMPENSATION_REASON_CHECKPOINT
-        return None
+            if kind == self.ORDER_UNAVAILABLE:
+                return "defer", "", None
+            if kind == self.ORDER_OK and state is OrderStatus.DELIVERED:
+                return "none", "", state
+            return ("compensate",
+                    marker[len(COMPENSATION_MARKER_PREFIX):]
+                    or COMPENSATION_REASON_CHECKPOINT, state)
+        if kind == self.ORDER_OK and state in (
+                OrderStatus.FAILED, OrderStatus.CANCELLED,
+                OrderStatus.REFUNDED):
+            return "compensate", COMPENSATION_REASON_CHECKPOINT, state
+        return "none", "", state
 
     async def _set_compensation(self, directive, reason: str | None) -> bool:
         """Record/remove the durable retry intent on the existing directive.
@@ -830,8 +852,9 @@ class PersonalityEffect:
             if str(targets.get("kind") or "") != "shop_personality" \
                     and not has_behavior:
                 continue
-            reason = await self._compensation_reason(directive)
-            if reason is not None:
+            action, reason, order_status = self._compensation_decision(
+                directive)
+            if action != "none":
                 # Re-read immediately before touching the overlay.  The list
                 # snapshot is not authoritative: a concurrent successful
                 # retry removes the marker, and a delivered order must never
@@ -842,8 +865,31 @@ class PersonalityEffect:
                         managed_directives.STATE_ACTIVE:
                     continue
                 directive = fresh
-                reason = await self._compensation_reason(directive)
-            if reason is not None:
+                action, reason, order_status = \
+                    self._compensation_decision(directive)
+            expired = (directive.expires_at is not None
+                       and now_ts >= int(directive.expires_at))
+            try:
+                # A global emergency stop must also restore the ordinary Core
+                # in every chat; the scope check alone sees only chat stops.
+                stopped = await grants.is_stopped(
+                    self._db, directive.scope_key) or await grants.is_stopped(
+                    self._db, grants.SCOPE_GLOBAL)
+            except Exception:      # noqa: BLE001 — unknown stop is not a stop
+                stopped = False
+            if action == "defer" and not stopped:
+                # A configured order lookup failed, so a marker alone cannot
+                # prove the order is not delivered.  Do not clear the healthy
+                # overlay or cancel the session on unverifiable evidence; keep
+                # ACTIVE/overlay/marker and retry on the next pass.  An
+                # explicit emergency stop is independent evidence and is still
+                # applied below even while the order store is unreadable.
+                logger.warning(
+                    "[shop-personality] maintenance compensation deferred — "
+                    "order state unavailable | directive=%s",
+                    directive.directive_id)
+                continue
+            if action == "compensate":
                 # A checkpoint rollback could not finish before (overlay
                 # writer unavailable and/or directive transition refused), or
                 # the order is already terminal-failed so the marker write
@@ -892,22 +938,12 @@ class PersonalityEffect:
                         directive.directive_id, result.reason_code)
                 continue
             if (directive.last_error or "").startswith(
-                    COMPENSATION_MARKER_PREFIX) and self._order_state(
-                        directive.order_id) is OrderStatus.DELIVERED:
+                    COMPENSATION_MARKER_PREFIX) and \
+                    order_status is OrderStatus.DELIVERED:
                 # A stale marker above a delivered session is not a rollback
                 # intent: the paid delivery is healthy.  Drop it best-effort
                 # and leave the overlay/term alone.
                 await self._set_compensation(directive, None)
-            expired = (directive.expires_at is not None
-                       and now_ts >= int(directive.expires_at))
-            try:
-                # A global emergency stop must also restore the ordinary Core
-                # in every chat; the scope check alone sees only chat stops.
-                stopped = await grants.is_stopped(
-                    self._db, directive.scope_key) or await grants.is_stopped(
-                    self._db, grants.SCOPE_GLOBAL)
-            except Exception:      # noqa: BLE001 — unknown stop is not a stop
-                stopped = False
             if not expired and not stopped:
                 continue
             # A stop of a still-unexpired session must remove the live paid
