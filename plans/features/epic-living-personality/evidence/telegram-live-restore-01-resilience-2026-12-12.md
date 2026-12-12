@@ -8,6 +8,7 @@ EPIC-LIVING-PERSONALITY; no new harness, MCP or epic.
 ## Candidate
 
 - Base commit: `a2344fd1d343968504e71b55c784952524a469c2`
+- Implementation commit: `5b5e0497d` (this evidence file is amended in the follow-up evidence commit)
 - Working-tree diff hash: `7e488736d4505af3d7a3bc46a148b3f1268b31c1d7bbc456504140b9b75f1f5d`
 - Uncommitted Builder candidate (independent review/executor follows).
 
@@ -66,8 +67,13 @@ EPIC-LIVING-PERSONALITY; no new harness, MCP or epic.
   live viewer really streams frames, not a static QR image.
 - Gateway attach check against the viewer's Chromium reported
   `state=login_required`, `lifecycle=auth_required`,
-  `telegram_tab_count=1`, `profile_present=true` (the profile has no owner
-  login yet; this is an honest auth state, not a transport failure).
+  `telegram_tab_count=1`, `profile_present=true`.
+- Gateway launch check on the same persistent profile reported
+  `state=login_required`, `reason=persisted_profile_login_required`,
+  `profile_persistence=persisted`, `telegram_tab_count=1` — the primary
+  headless launch mode works without Native or Xvfb.
+- Current owner viewer: `http://127.0.0.1:8791/` (PID 107170, Chromium
+  107220); it is deliberately left running for the one-time login.
 - Controlled tab-conflict check: a second Telegram Web tab produced
   `state=tab_conflict`, `lifecycle=tab_conflict`, `telegram_tab_count=2`,
   `next_action=close_extra_telegram_web_tabs`; after closing the extra tab the
