@@ -318,6 +318,15 @@ class PaymentHandlingResult:
     notify: bool = True
 
 
+class _ChargeFactReadError(RuntimeError):
+    """The durable charge lookup itself failed.
+
+    Distinct from ``None`` (no fact): a read error must fail closed instead
+    of being treated as "no payment fact" and fabricating a refundable
+    record for an already accepted charge.
+    """
+
+
 class ShopPaymentService:
     def __init__(self, *, order_service: OrderService, catalog: ShopCatalog,
                  ledger: PaymentLedger, bot: ShopBotPort,
@@ -1606,7 +1615,10 @@ class ShopPaymentService:
             # orphan fact and refund it; only order activation is impossible.
             logger.warning("[shop] payload secret unavailable on confirmed "
                            "payment; recording orphan + refund")
-            existing = self._existing_charge_fact(store, charge)
+            try:
+                existing = self._existing_charge_fact(store, charge)
+            except _ChargeFactReadError:
+                return self._charge_lookup_failure(None, charge)
             if existing is not None:
                 return self._existing_charge_result(existing, order=None)
             return self._record_confirmed_unmatched(
@@ -1621,7 +1633,10 @@ class ShopPaymentService:
             # The backend already confirmed money for this charge. Never
             # drop it just because the payload/secret/quote cannot be
             # verified: persist the financial fact and queue a full refund.
-            existing = self._existing_charge_fact(store, charge)
+            try:
+                existing = self._existing_charge_fact(store, charge)
+            except _ChargeFactReadError:
+                return self._charge_lookup_failure(None, charge)
             if existing is not None:
                 if existing.kind is LedgerKind.PAYMENT_CREDIT:
                     # The charge is already accepted, but this update cannot
@@ -1645,7 +1660,10 @@ class ShopPaymentService:
 
         order = store.get(payload.order_id)
         if order is None:
-            existing = self._existing_charge_fact(store, charge)
+            try:
+                existing = self._existing_charge_fact(store, charge)
+            except _ChargeFactReadError:
+                return self._charge_lookup_failure(None, charge)
             if existing is not None:
                 return self._existing_charge_result(existing, order=None)
             # Valid signature but no order row: still a real confirmed
@@ -1694,7 +1712,10 @@ class ShopPaymentService:
             return await self._enqueue_after_paid(
                 order, PaymentOutcome.REPLAYED.value, notify=False)
 
-        existing = self._existing_charge_fact(store, charge)
+        try:
+            existing = self._existing_charge_fact(store, charge)
+        except _ChargeFactReadError:
+            return self._charge_lookup_failure(order, charge)
         if existing is not None and (
                 existing.order_id != order.order_id
                 or existing.kind is not LedgerKind.PAYMENT_CREDIT):
@@ -1812,8 +1833,28 @@ class ShopPaymentService:
             return None
         try:
             return store.charge_entry(charge)
-        except Exception:      # noqa: BLE001 — read failure is not a fact
-            return None
+        except Exception as exc:      # noqa: BLE001 — lookup failed, not absent
+            logger.warning(
+                "[shop] charge fact read failed | charge=%s | reason=%s",
+                charge, exc.__class__.__name__)
+            raise _ChargeFactReadError(str(exc)) from exc
+
+    def _charge_lookup_failure(self, order: Order | None,
+                               charge: str) -> PaymentHandlingResult:
+        """Fail closed when the durable charge fact cannot be read.
+
+        A confirmed payment must never be turned into a fabricated
+        ``unsolicited_payment``/refundable fact merely because the lookup
+        raised. Return an honest unrecorded state (``/paysupport`` is the
+        recovery path) and write nothing.
+        """
+        logger.warning(
+            "[shop] charge lookup unavailable; refusing financial write | "
+            "order=%s | charge=%s",
+            getattr(order, "order_id", "-"), charge)
+        return PaymentHandlingResult(
+            "payment_unrecorded", order, durable=False,
+            reason="charge_lookup_unavailable")
 
     @staticmethod
     def _accepted_charge_identity_mismatch(
@@ -1838,12 +1879,22 @@ class ShopPaymentService:
             or str(payload.nonce) != str(accepted.payload_nonce))
 
     def _charge_already_accepted(self, order: Order | None,
-                                 charge: str) -> bool:
-        """Canonical accepted-charge identity across order + ledger facts."""
+                                 charge: str) -> bool | None:
+        """Canonical accepted-charge identity across order + ledger facts.
+
+        Returns ``True`` when the charge is already accepted, ``False`` when
+        a successful lookup proves it is not, and ``None`` when the durable
+        lookup itself failed. ``None`` is a fail-closed signal: the caller
+        must not treat an unreadable charge as "not accepted" and fabricate
+        a refundable record.
+        """
         if (order is not None and order.payment is not None
                 and order.payment.charge_id == charge):
             return True
-        entry = self._existing_charge_fact(self.orders.store, charge)
+        try:
+            entry = self._existing_charge_fact(self.orders.store, charge)
+        except _ChargeFactReadError:
+            return None
         return entry is not None and entry.kind is LedgerKind.PAYMENT_CREDIT
 
     def _existing_charge_result(self, entry: LedgerEntry,
@@ -1898,7 +1949,14 @@ class ShopPaymentService:
         # financial fact, even if a mismatch/integrity error escaped the
         # normal replay branch. Refuse with zero mutation instead of
         # fabricating a late credit and refunding the delivered charge.
-        if self._charge_already_accepted(order, charge):
+        accepted = self._charge_already_accepted(order, charge)
+        if accepted is None:
+            # The charge fact could not be read (again). We cannot prove
+            # this is new money, so never write an ``unsolicited_payment``
+            # with a refund obligation for a possibly already accepted
+            # charge. Fail closed with an honest unrecorded state.
+            return self._charge_lookup_failure(order, charge)
+        if accepted:
             logger.warning(
                 "[shop] refused unmatched fact for accepted charge | "
                 "order=%s | charge=%s | reason=%s",
