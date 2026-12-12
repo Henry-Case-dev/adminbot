@@ -38,6 +38,11 @@ RUNS = {
         "vtsim-20261212T140825Z-shop-visual-owner-free-moderation-preview-d941af",
         "owner-free-moderation-preview",
     ),
+    "cancel_state": (
+        None,
+        "{{AFTER_CANCEL}}",
+        "cancel-state",
+    ),
 }
 
 
