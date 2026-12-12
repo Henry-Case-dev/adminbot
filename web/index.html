@@ -17789,17 +17789,21 @@
                         <div class="shop-emergency__body">
                           <div class="shop-emergency__title">Аварийная остановка</div>
                           <div class="shop-emergency__sub">
-                            Область: {{ shopAdminOverview.emergency.scope_label }} ·
-                            {{ shopEmergencyState().stopped ? 'остановлено' : 'работает' }}
+                            Область: {{ shopEmergencyScopeLabel() }} ·
+                            {{ shopEmergencyView().label }}
+                          </div>
+                          <div v-if="shopEmergencyView().note"
+                               class="shop-hint" data-shop-emergency-note>
+                            {{ shopEmergencyView().note }}
                           </div>
                         </div>
                         <div class="shop-emergency__actions">
                           <button type="button" class="btn-ghost text-xs shop-danger"
-                                  :disabled="shopAdminStopBusy || shopEmergencyState().stopped === true"
+                                  :disabled="shopAdminStopBusy || !shopEmergencyView().canStop"
                                   @click="shopAdminEmergencyStop()"
                                   data-shop-admin-stop>Остановить</button>
                           <button type="button" class="btn-ghost text-xs"
-                                  :disabled="shopAdminStopBusy || shopEmergencyState().stopped === false"
+                                  :disabled="shopAdminStopBusy || !shopEmergencyView().canResume"
                                   @click="shopAdminClearStop()"
                                   data-shop-admin-resume>Снять остановку</button>
                         </div>

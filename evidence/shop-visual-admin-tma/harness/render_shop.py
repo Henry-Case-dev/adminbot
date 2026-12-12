@@ -33,12 +33,14 @@ if TOOLS not in sys.path:
 
 import ui_round1025_matrix as M  # noqa: E402
 
-OUT = os.path.join(REPO, "evidence", "shop-visual-admin-tma")
+OUT = os.environ.get("SHOP_VISUAL_OUT") or os.path.join(
+    REPO, "evidence", "shop-visual-admin-tma")
 SHOTS = os.path.join(OUT, "shots")
 os.makedirs(SHOTS, exist_ok=True)
 PORT = 8821
 
-FIXTURE = {"orders": None, "catalog_error": False, "admin_error": False}
+FIXTURE = {"orders": None, "catalog_error": False, "admin_error": False,
+           "emergency": None}
 CHAT_ID = -1005778012842
 OTHER_CHAT = -1001234567890
 
@@ -501,7 +503,10 @@ def _api_payload(method, url, headers, post_data):
             return 503, {"detail": "admin overview unavailable"}
         products = copy.deepcopy(_fixture_state()["products"].get(chat_id)
                                  or _fixture_state()["products"][None])
-        return 200, _overview(chat_id, products)
+        payload = _overview(chat_id, products)
+        if FIXTURE["emergency"] is not None:
+            payload["emergency"] = copy.deepcopy(FIXTURE["emergency"])
+        return 200, payload
     if path.endswith("/api/shop/admin/orders"):
         return 200, {"ok": True, "orders": copy.deepcopy(ORDERS),
                      "count": len(ORDERS)}
@@ -871,6 +876,88 @@ def _scenario_states(page, result, name):
     FIXTURE["admin_error"] = False
 
 
+def _open_emergency(page):
+    page.reload(wait_until="load")
+    page.wait_for_selector("[data-shop-page]", timeout=15000)
+    page.click("[data-shop-admin-open]")
+    page.wait_for_selector("[data-shop-admin-tab='actions']", timeout=15000)
+    page.click("[data-shop-admin-tab='actions']")
+    page.wait_for_selector("[data-shop-admin-emergency]", timeout=15000)
+    page.wait_for_timeout(250)
+
+
+def _scenario_emergency(page, result, name):
+    """Emergency switch: confirmed running/stopped and honest unknown states."""
+    cases = (
+        ("running",
+         {"available": True, "stopped": False, "generation": 3},
+         "работает", False, True, False),
+        ("stopped",
+         {"available": True, "stopped": True, "generation": 4},
+         "остановлено", True, False, False),
+        ("unavailable",
+         {"available": False, "stopped": None, "generation": None,
+          "note": "Состояние аварийной остановки недоступно: хранилище "
+                  "управления не подключено."},
+         "состояние недоступно", True, True, True),
+        ("unknown",
+         {"available": True, "stopped": None, "generation": None},
+         "состояние неизвестно", True, True, True),
+        ("missing-generation",
+         {"available": True, "stopped": False, "generation": None},
+         "работает", True, True, True),
+    )
+    for key, chat_state, label, stop_disabled, resume_disabled, note_expected in cases:
+        FIXTURE["emergency"] = {
+            "scope_key": "chat:%s" % CHAT_ID,
+            "scope_label": "Тестовая",
+            "global": {"available": True, "stopped": False, "generation": 1},
+            "chat": chat_state,
+        }
+        _open_emergency(page)
+        text = page.inner_text("[data-shop-admin-emergency]")
+        if label not in text:
+            result["failures"].append(
+                "%s: emergency label %r missing in %r" % (key, label, text))
+        if key in ("unavailable", "unknown") and "работает" in text:
+            result["failures"].append(
+                "%s: unknown switch is called working: %r" % (key, text))
+        stop = page.query_selector("[data-shop-admin-stop]")
+        resume = page.query_selector("[data-shop-admin-resume]")
+        if stop is None or resume is None:
+            result["failures"].append("%s: emergency buttons missing" % key)
+        else:
+            if stop.is_disabled() != stop_disabled:
+                result["failures"].append(
+                    "%s: stop disabled=%r, expected %r"
+                    % (key, stop.is_disabled(), stop_disabled))
+            if resume.is_disabled() != resume_disabled:
+                result["failures"].append(
+                    "%s: resume disabled=%r, expected %r"
+                    % (key, resume.is_disabled(), resume_disabled))
+        note = page.query_selector("[data-shop-emergency-note]")
+        if note_expected and note is None:
+            result["failures"].append("%s: honest state note missing" % key)
+        if not note_expected and note is not None:
+            result["failures"].append("%s: unexpected state note" % key)
+        _state(page, result, "emergency_" + key)
+        _shot(page, name + "-emergency-" + key)
+    FIXTURE["emergency"] = None
+
+    # Server error on the overview: no switch section, no fake "working".
+    FIXTURE["admin_error"] = True
+    page.reload(wait_until="load")
+    page.wait_for_selector("[data-shop-page]", timeout=15000)
+    page.click("[data-shop-admin-open]")
+    page.wait_for_selector("[data-shop-admin-error]", timeout=15000)
+    _state(page, result, "emergency_server_error")
+    _shot(page, name + "-emergency-server-error")
+    if page.query_selector("[data-shop-admin-emergency]"):
+        result["failures"].append(
+            "server error: emergency switch rendered without data")
+    FIXTURE["admin_error"] = False
+
+
 DEEP_DONE = [False]
 
 
@@ -1010,6 +1097,9 @@ def main():
                     if name in ("desktop-1280", "mobile-390"):
                         results.append(_run(browser, name + "-states",
                                             width, height, mobile, _scenario_states))
+                        results.append(_run(browser, name + "-emergency",
+                                            width, height, mobile,
+                                            _scenario_emergency))
             finally:
                 browser.close()
     finally:

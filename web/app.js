@@ -38078,9 +38078,13 @@
         }
       },
       shopAdminEmergencyStop: async function () {
-        var e = (this.shopAdminOverview && this.shopAdminOverview.emergency) || {};
+        var view = this.shopEmergencyView();
+        if (!view.canStop) {
+          this.shopAdminNotice = view.note
+            || 'Состояние остановки не подтверждено сервером.';
+          return;
+        }
         var scope = this.activeChatId == null ? 'global' : this.activeChatId;
-        var state = this.activeChatId == null ? e.global : e.chat;
         var ok = false;
         try { ok = window.confirm('Аварийно остановить управляемые действия?'); }
         catch (err) { ok = false; }
@@ -38093,7 +38097,7 @@
               scope: scope,
               confirm: true,
               reason: 'admin_shop_emergency_stop',
-              expected_generation: state && state.generation,
+              expected_generation: view.generation,
             }),
           });
           this.shopAdminNotice = 'Аварийная остановка включена.';
@@ -38105,13 +38109,13 @@
         }
       },
       shopAdminClearStop: async function () {
-        var e = (this.shopAdminOverview && this.shopAdminOverview.emergency) || {};
-        var scope = this.activeChatId == null ? 'global' : this.activeChatId;
-        var state = this.activeChatId == null ? e.global : e.chat;
-        if (!state || state.generation == null) {
-          this.shopAdminNotice = 'Состояние остановки неизвестно.';
+        var view = this.shopEmergencyView();
+        if (!view.canResume) {
+          this.shopAdminNotice = view.note
+            || 'Снять остановку нельзя: состояние не подтверждено сервером.';
           return;
         }
+        var scope = this.activeChatId == null ? 'global' : this.activeChatId;
         var ok = false;
         try { ok = window.confirm('Снять аварийную остановку?'); } catch (err) { ok = false; }
         if (!ok) return;
@@ -38123,7 +38127,7 @@
               scope: scope,
               confirm: true,
               reason: 'admin_shop_resume',
-              expected_generation: state.generation,
+              expected_generation: view.generation,
             }),
           });
           this.shopAdminNotice = 'Остановка снята.';
@@ -38136,9 +38140,56 @@
       },
       shopEmergencyState: function () {
         var e = (this.shopAdminOverview && this.shopAdminOverview.emergency) || {};
-        var state = this.activeChatId == null
-          ? e.global : (e.chat || e.global);
-        return state || { available: false, stopped: null, generation: null };
+        // Scope authority: a chat view reads only the chat state. Falling back
+        // to the global state would present another scope's switch as this
+        // chat's answer, so a missing state stays unknown.
+        var state = this.activeChatId == null ? e.global : e.chat;
+        return state || {
+          available: false, stopped: null, generation: null,
+          note: 'Сервер не сообщил состояние аварийной остановки.',
+        };
+      },
+      shopEmergencyScopeLabel: function () {
+        var e = (this.shopAdminOverview && this.shopAdminOverview.emergency) || {};
+        return e.scope_label || this.shopScopeLabel();
+      },
+      // One honest view of the durable switch. Actions require an available
+      // state, a confirmed stopped flag and a server generation (fencing
+      // token); before that the UI neither claims «работает» nor offers a
+      // no-op that the server would have to guess.
+      shopEmergencyView: function () {
+        var state = this.shopEmergencyState();
+        var available = state.available === true;
+        var stopped = state.stopped;
+        var generation = state.generation;
+        var known = stopped === true || stopped === false;
+        var confirmed = available && known && generation != null;
+        var label;
+        var note = '';
+        if (!available) {
+          label = 'состояние недоступно';
+          note = state.note || 'Состояние аварийной остановки недоступно.';
+        } else if (!known) {
+          label = 'состояние неизвестно';
+          note = 'Сервер не сообщил, остановлены ли управляемые действия.';
+        } else {
+          label = stopped ? 'остановлено' : 'работает';
+          if (generation == null) {
+            note = 'Сервер не подтвердил актуальность состояния. '
+              + 'Действия недоступны до обновления.';
+          }
+        }
+        return {
+          available: available,
+          stopped: stopped,
+          generation: generation,
+          known: known,
+          confirmed: confirmed,
+          label: label,
+          note: note,
+          canStop: confirmed && stopped === false,
+          canResume: confirmed && stopped === true,
+        };
       },
       shopAvatarPicked: function (ev) {
         var file = ev && ev.target && ev.target.files && ev.target.files[0];
