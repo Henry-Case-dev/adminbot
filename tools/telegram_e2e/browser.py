@@ -1059,7 +1059,11 @@ class BrowserRunner:
                 else None
             ),
             chat_id=self.chat_id,
-            raw={"out": bool(item.get("own")), "buttons": int(item.get("buttons") or 0)},
+            raw={
+                "out": bool(item.get("own")),
+                "buttons": int(item.get("buttons") or 0),
+                "replyTo": item.get("replyTo"),
+            },
         )
 
     async def get_messages(

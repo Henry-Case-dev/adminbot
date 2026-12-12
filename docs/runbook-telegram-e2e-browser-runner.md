@@ -41,11 +41,13 @@ proves the loopback endpoint belongs to its launched child: the child command
 line must name the requested profile/port and the child process tree must own
 the listening socket (`/proc` on Linux). A fixed-port Chromium does **not**
 write `DevToolsActivePort` (verified with the isolated Chromium), so that file
-is used only for a dynamically chosen port or as an additional match from an
-earlier port-0 launch of the same profile. If another browser already owns the
-fixed port, the viewer fails without inspecting or touching its tabs. A
-startup failure removes the viewer's own lock/state and terminates its own
-child; a live profile owner is refused before any runtime file is removed.
+is used only for a dynamically chosen port, and only together with proof that
+the launched child owns the listening socket. A stale marker can never approve
+a fixed-port listener: fixed-port ownership requires the current child's
+command line and listening socket. If another browser already owns the fixed
+port, the viewer fails without inspecting or touching its tabs. A startup
+failure removes the viewer's own lock/state and terminates its own child; a
+live profile owner is refused before any runtime file is removed.
 
 `python -m tools.telegram_e2e.live_viewer status` checks liveness. If the
 profile is already owned by a launch-mode Gateway, stop that Gateway first; the
@@ -118,24 +120,29 @@ a tab opened or closed after startup is reflected immediately. Telegram's own
 `tab_conflict` with `next_action=close_extra_telegram_web_tabs`; a visible
 composer still wins, and none of these states is treated as a logout. Every
 probe refreshes the live tab set; if the bound working tab was closed, both
-the session page and its adapter rebind to the live survivor, and attached
-owner tabs are never closed.
+the session page and its adapter rebind to the live survivor **before**
+`ensure_session` can close a persistent context, and attached owner tabs are
+never closed.
 
 A repeated mutating `request_id` is replayed from a **durable** request/effect
 ledger (`state/browser_replay.json`), so a runner restart does not re-execute
 the side effect. The ledger binds the id to a deterministic signature of the
 validated payload (operation, canonical chat/bot target, text/media content,
-reply target, options). Reusing the id with a different payload is rejected
-before any effect instead of returning the old result. The CLI accepts
-`--request-id`; a caller that may retry must reuse the same value.
+reply target, options). Media is bound per artifact (SHA-256/size); on replay
+every still-available part is checked, while a disposed staged file is allowed.
+A malformed, partial, unreadable or unknown-schema ledger fails closed before
+any effect and is never treated as empty or overwritten. Reusing the id with a
+different payload is rejected before any effect instead of returning the old
+result. The CLI accepts `--request-id`; a caller that may retry must reuse the
+same value.
 
 For every mutating operation the ledger writes a durable **reservation before**
 the external effect. If that write fails, the request fails with
 `reservation_failed` and performs no effect. For `send`/`reply`, the pre-send
 baseline is part of the reservation. Retrying the same id reconciles only an
 unclaimed own message with the same text, chat/author/media and (for a reply)
-the proven reply target; a competing pending same-text send or a claimed
-message makes the result ambiguous. If the effect cannot be proven, the typed
+the reply target extracted by the real adapter; a competing pending same-text
+send or a claimed message makes the result ambiguous. If the effect cannot be proven, the typed
 `ui_automation_error`/`reason=unknown_effect` is returned and the caller must
 verify the chat before using a new request id. Two independent requests with
 identical text have different ids and both send. `click`, `vote`, `retract`,

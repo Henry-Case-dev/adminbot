@@ -248,6 +248,58 @@ def _child_owns_listening_port(pid: int, port: int) -> bool:
     return bool(listening & _socket_inodes_for_pids(pids))
 
 
+def _browser_command_line(port: int, timeout: float = 3.0) -> list[str] | None:
+    """Ask the endpoint's browser process for its real command line.
+
+    This is the current-launch identity that a foreign listener cannot
+    fabricate: the response comes from the browser behind the endpoint, not
+    from a marker file.  Playwright is already the tool dependency used by the
+    Gateway; closing this CDP connection does not close the browser.
+    """
+    try:
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.connect_over_cdp(
+                f"http://127.0.0.1:{port}", timeout=int(timeout * 1000)
+            )
+            try:
+                session = browser.new_browser_cdp_session()
+                result = session.send("Browser.getBrowserCommandLine")
+            finally:
+                browser.close()
+    except Exception:
+        return None
+    arguments = result.get("arguments") if isinstance(result, dict) else None
+    if not isinstance(arguments, list):
+        return None
+    return [str(value) for value in arguments]
+
+
+def _owned_browser_identity(
+    port: int, profile: Path, requested_port: int
+) -> bool:
+    """True only when the endpoint browser names this exact launch/profile."""
+    arguments = _browser_command_line(port)
+    if arguments is None:
+        return False
+    profile_value = None
+    port_value = None
+    for argument in arguments:
+        if argument.startswith("--user-data-dir="):
+            profile_value = argument.split("=", 1)[1]
+        elif argument.startswith("--remote-debugging-port="):
+            port_value = argument.split("=", 1)[1]
+    if port_value != str(requested_port):
+        return False
+    if profile_value is None:
+        return False
+    try:
+        return Path(profile_value).resolve() == profile.resolve()
+    except OSError:
+        return False
+
+
 def _wait_owned_cdp(
     process: subprocess.Popen[bytes],
     profile: Path,
@@ -290,25 +342,13 @@ def _wait_owned_cdp(
         if expected_port > 0:
             port = expected_port
             browser_path = ""
-            owns = bool(
-                pid is not None
-                and _child_owns_listening_port(pid, port)
-            )
-            if not owns:
-                # Fixed-port Chromium does not write DevToolsActivePort, but a
-                # marker from an earlier port-0 launch of this same profile is
-                # still authoritative when its port and browser websocket path
-                # match.  An arbitrary CDP listener cannot satisfy this.
-                info = _read_devtools_active_port(profile)
-                if (
-                    info is None
-                    or info[0] != port
-                    or not info[1]
-                ):
-                    last = "child does not own the listening DevTools socket"
-                    time.sleep(0.2)
-                    continue
-                browser_path = info[1]
+            if pid is None or not _child_owns_listening_port(pid, port):
+                # A marker file alone, even with a matching websocket path, is
+                # not current-launch binding: it may be stale or belong to a
+                # recycled endpoint.  The launched child must own the socket.
+                last = "child does not own the listening DevTools socket"
+                time.sleep(0.2)
+                continue
         else:
             info = _read_devtools_active_port(profile)
             if info is None:
@@ -333,6 +373,10 @@ def _wait_owned_cdp(
             continue
         if expected_port > 0 and f":{port}/" not in ws:
             last = "endpoint websocket names a different port"
+            time.sleep(0.2)
+            continue
+        if not _owned_browser_identity(port, profile, expected_port):
+            last = "endpoint browser command line is not this launch"
             time.sleep(0.2)
             continue
         return port
@@ -401,6 +445,7 @@ def _chromium_command(
         "--disable-dev-shm-usage",
         "--no-first-run",
         "--no-default-browser-check",
+        "--enable-automation",
         "--disable-background-networking",
         "--disable-features=Translate",
         f"--user-data-dir={profile}",

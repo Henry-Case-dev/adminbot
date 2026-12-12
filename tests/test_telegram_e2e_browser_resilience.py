@@ -152,6 +152,7 @@ from types import SimpleNamespace
 
 from tools.telegram_e2e import live_viewer
 from tools.telegram_e2e.browser import (
+    BrowserRunner,
     BrowserSession,
     BrowserTarget,
     MODE_PERSISTENT,
@@ -161,6 +162,7 @@ from tools.telegram_e2e.browser_gateway import (
     BrowserGatewayService,
     BrowserReplayStore,
     BrowserReservationError,
+    BrowserReplayUnavailable,
     BrowserRuntime,
     replay_store_for,
     request_fingerprint,
@@ -349,6 +351,7 @@ def test_completion_persistence_failure_keeps_prior_reservation(tmp_path):
         fp,
         "send",
         {"kind": "text", "text": "x", "baseline": 0, "message_id": None},
+        [],
     )
     store._save = lambda: False
     assert store.complete(
@@ -356,6 +359,7 @@ def test_completion_persistence_failure_keeps_prior_reservation(tmp_path):
         sig,
         fp,
         {"ok": True, "op": "send", "request_id": "r-1", "result": {"message_id": 3}},
+        [],
     ) is False
     reloaded = BrowserReplayStore(path)
     assert reloaded.reservation("r-1") is not None
@@ -416,7 +420,7 @@ def test_concurrent_same_request_id_executes_once(tmp_path):
             self.started = asyncio.Event()
             self.release = asyncio.Event()
 
-        async def execute(self, op, args, *, request_id=None, signature=None, fingerprint=None):
+        async def execute(self, op, args, *, request_id=None, signature=None, fingerprint=None, parts=None):
             self.calls += 1
             self.started.set()
             await self.release.wait()
@@ -453,7 +457,7 @@ def test_completed_response_and_store_survive_runner_restart(tmp_path):
             self.replay = replay_store_for(path)
             self.calls = 0
 
-        async def execute(self, op, args, *, request_id=None, signature=None, fingerprint=None):
+        async def execute(self, op, args, *, request_id=None, signature=None, fingerprint=None, parts=None):
             self.calls += 1
             return {"op": op, "request_id": request_id, "text": args.get("text")}
 
@@ -492,7 +496,7 @@ def test_same_id_different_payload_is_rejected_before_effect(tmp_path):
             self.replay = replay_store_for(tmp_path / "replay.json")
             self.calls = 0
 
-        async def execute(self, op, args, *, request_id=None, signature=None, fingerprint=None):
+        async def execute(self, op, args, *, request_id=None, signature=None, fingerprint=None, parts=None):
             self.calls += 1
             return {"op": op, "text": args.get("text")}
 
@@ -536,6 +540,7 @@ def test_pending_payload_mismatch_is_rejected_without_resend(tmp_path):
         "send",
         {"kind": "text", "text": "original", "message_id": None,
          "reply": False, "baseline": 0},
+        [],
     )
     with pytest.raises(Exception) as info:
         asyncio.run(
@@ -565,6 +570,7 @@ def test_pending_text_send_reconciles_only_one_unclaimed_match(tmp_path):
         "send",
         {"kind": "text", "text": "hi", "message_id": None,
          "reply": False, "baseline": 0},
+        [],
     )
     result = asyncio.run(
         runtime._send(
@@ -588,6 +594,7 @@ def test_pending_reply_is_not_confirmed_by_independent_same_text_send(
         "reply",
         {"kind": "text", "text": "ok", "message_id": 10,
          "reply": True, "baseline": 0},
+        [],
     )
     with pytest.raises(BrowserUnknownEffect):
         asyncio.run(
@@ -611,6 +618,7 @@ def test_pending_reply_accepts_proven_reply_target(tmp_path):
         "reply",
         {"kind": "text", "text": "ok", "message_id": 10,
          "reply": True, "baseline": 0},
+        [],
     )
     result = asyncio.run(
         runtime._send(
@@ -646,6 +654,7 @@ def test_claimed_competing_send_makes_reconciliation_unknown(tmp_path):
         "send",
         {"kind": "text", "text": "same", "message_id": None,
          "reply": False, "baseline": 0},
+        [],
     )
     with pytest.raises(BrowserUnknownEffect):
         asyncio.run(
@@ -757,7 +766,7 @@ def test_mutating_entrypoints_refuse_a_reserved_retry(tmp_path, op, args):
     store = BrowserReplayStore(tmp_path / "replay.json")
     fp = _fp(tmp_path, op, args)
     store.reserve(
-        "reserved-op", request_signature(op, args), fp, op, {"kind": op}
+        "reserved-op", request_signature(op, args), fp, op, {"kind": op}, []
     )
     runtime = _runtime_stub(tmp_path, _FakeSendRunner(), replay=store)
     with pytest.raises(BrowserUnknownEffect):
@@ -968,6 +977,7 @@ def test_real_chromium_fixed_port_ownership_without_active_port_file(tmp_path):
             "--disable-dev-shm-usage",
             "--no-first-run",
             "--no-default-browser-check",
+            "--enable-automation",
             f"--user-data-dir={profile}",
             "--remote-debugging-address=127.0.0.1",
             f"--remote-debugging-port={port}",
@@ -1022,10 +1032,10 @@ def test_service_unknown_effect_keeps_reservation_without_false_ack(tmp_path):
             self.replay = replay_store_for(path)
             self.calls = 0
 
-        async def execute(self, op, args, *, request_id=None, signature=None, fingerprint=None):
+        async def execute(self, op, args, *, request_id=None, signature=None, fingerprint=None, parts=None):
             self.calls += 1
             self.replay.reserve(
-                request_id, signature, fingerprint, op, {"kind": op}
+                request_id, signature, fingerprint, op, {"kind": op}, []
             )
             exc = BrowserUiError("post-click read failed")
             exc.unknown_effect = True
@@ -1062,7 +1072,7 @@ def test_pending_pre_effect_error_is_not_cached_completed(tmp_path):
             self.replay = replay_store_for(path)
             self.calls = 0
 
-        async def execute(self, op, args, *, request_id=None, signature=None, fingerprint=None):
+        async def execute(self, op, args, *, request_id=None, signature=None, fingerprint=None, parts=None):
             self.calls += 1
             raise BrowserUiError("transport died before the send call")
 
@@ -1082,6 +1092,7 @@ def test_pending_pre_effect_error_is_not_cached_completed(tmp_path):
         "send",
         {"kind": "text", "text": "x", "message_id": None,
          "reply": False, "baseline": 0},
+        [],
     )
     first = asyncio.run(
         BrowserGatewayService(config, runtime).dispatch_async(request)
@@ -1102,7 +1113,7 @@ def test_completed_photo_replays_after_upload_was_consumed(tmp_path):
             self.calls = 0
 
         async def execute(self, op, args, *, request_id=None, signature=None,
-                          fingerprint=None):
+                          fingerprint=None, parts=None):
             self.calls += 1
             Path(args["path"]).unlink()  # _send drops the consumed upload
             return {"message_id": 9, "media_kind": "photo"}
@@ -1152,7 +1163,7 @@ def test_completed_photo_rejects_changed_content_at_same_path(tmp_path):
             self.calls = 0
 
         async def execute(self, op, args, *, request_id=None, signature=None,
-                          fingerprint=None):
+                          fingerprint=None, parts=None):
             self.calls += 1
             return {"message_id": 9, "media_kind": "photo"}
 
@@ -1207,6 +1218,9 @@ def test_dynamic_port_ownership_uses_active_port_and_socket(
         live_viewer, "_child_owns_listening_port", lambda pid, port: True
     )
     monkeypatch.setattr(
+        live_viewer, "_owned_browser_identity", lambda *args: True
+    )
+    monkeypatch.setattr(
         live_viewer,
         "_http_json",
         lambda url, **kwargs: {
@@ -1233,7 +1247,7 @@ def test_two_services_sharing_a_ledger_do_not_execute_twice(tmp_path):
             self.shared = shared
 
         async def execute(self, op, args, *, request_id=None, signature=None,
-                          fingerprint=None):
+                          fingerprint=None, parts=None):
             self.shared.calls += 1
             self.shared.started.set()
             await self.shared.release.wait()
@@ -1339,3 +1353,608 @@ def test_viewer_startup_failure_cleans_its_own_lock_and_state(
     assert live_viewer.serve(args) == 1
     assert not lock.exists()
     assert not state.exists()
+
+
+def _album_runtime(records, path):
+    class AlbumRuntime:
+        def __init__(self):
+            self.replay = replay_store_for(path)
+            self.calls = 0
+
+        async def execute(self, op, args, *, request_id=None, signature=None,
+                          fingerprint=None, parts=None):
+            self.calls += 1
+            return {"items": [{"message_id": 1}, {"message_id": 2}]}
+
+        def prune_artifacts(self, hours):
+            return {}
+
+    return AlbumRuntime()
+
+
+def test_completed_album_checks_every_available_part(tmp_path):
+    uploads = tmp_path / "uploads"
+    uploads.mkdir()
+    first = uploads / "first.bin"
+    second = uploads / "second.bin"
+    first.write_bytes(b"first")
+    second.write_bytes(b"second")
+    path = tmp_path / "replay.json"
+    config = _config(tmp_path, path)
+    request = Request(
+        op=SEND,
+        args={"kind": "album", "paths": [str(first), str(second)]},
+        request_id="album-1",
+    )
+
+    runtime = _album_runtime([], path)
+    first_response = asyncio.run(
+        BrowserGatewayService(config, runtime).dispatch_async(request)
+    )
+    assert first_response.ok and runtime.calls == 1
+
+    # First artifact disposed, second unchanged: legitimate replay.
+    first.unlink()
+    second.write_bytes(b"second")
+    replay_runtime = _album_runtime([], path)
+    replay = asyncio.run(
+        BrowserGatewayService(config, replay_runtime).dispatch_async(request)
+    )
+    assert replay.ok and replay_runtime.calls == 0
+
+    # First still disposed, second changed: must reject, not replay.
+    second.write_bytes(b"second-changed")
+    changed_runtime = _album_runtime([], path)
+    changed = asyncio.run(
+        BrowserGatewayService(config, changed_runtime).dispatch_async(request)
+    )
+    assert changed.ok is False
+    assert changed.error["details"]["reason"] == "request_id_mismatch"
+    assert changed_runtime.calls == 0
+
+
+def test_album_first_part_missing_fails_before_effect(tmp_path):
+    uploads = tmp_path / "uploads"
+    uploads.mkdir()
+    missing = uploads / "missing.bin"
+    present = uploads / "present.bin"
+    present.write_bytes(b"present")
+    path = tmp_path / "replay.json"
+    config = _config(tmp_path, path)
+    runtime = _album_runtime([], path)
+    request = Request(
+        op=SEND,
+        args={"kind": "album", "paths": [str(missing), str(present)]},
+        request_id="album-missing",
+    )
+    response = asyncio.run(
+        BrowserGatewayService(config, runtime).dispatch_async(request)
+    )
+    assert response.ok is False
+    assert runtime.calls == 0
+
+
+def test_completed_record_without_parts_is_not_replayed(tmp_path):
+    store = BrowserReplayStore(tmp_path / "replay.json")
+    fp = _fp(tmp_path, SEND, {"kind": "text", "text": "x"})
+    store.requests["legacy-parts"] = {
+        "state": "completed",
+        "signature": _sig(SEND, {"kind": "text", "text": "x"}),
+        "fingerprint": fp,
+        "op": "send",
+        "reservation": None,
+        "response": {"ok": True, "op": "send", "request_id": "legacy-parts",
+                     "result": {"message_id": 1}},
+    }
+    runtime = _album_runtime([], tmp_path / "unused.json")
+    runtime.replay = store
+    service = BrowserGatewayService(_config(tmp_path, tmp_path / "replay.json"), runtime)
+    response = asyncio.run(
+        service.dispatch_async(
+            Request(op=SEND, args={"kind": "text", "text": "x"},
+                    request_id="legacy-parts")
+        )
+    )
+    assert response.ok is False
+    assert response.error["details"]["reason"] == "request_id_unbound"
+    assert runtime.calls == 0
+
+
+def test_corrupt_ledger_fails_closed_and_preserves_the_bad_file(tmp_path):
+    path = tmp_path / "replay.json"
+    path.write_text("{not-json", encoding="utf-8")
+    store = BrowserReplayStore(path)
+    assert store.available is False
+    assert store.load_error == "malformed"
+
+    runner = _FakeSendRunner()
+    runtime = _runtime_stub(tmp_path, runner)
+    runtime.replay = store
+    with pytest.raises(BrowserReplayUnavailable):
+        asyncio.run(
+            runtime._send(
+                {"kind": "text", "text": "must-not-send"},
+                reply=False,
+                request_id="corrupt-1",
+            )
+        )
+    assert runner.sent == []
+    assert path.read_text(encoding="utf-8") == "{not-json"
+
+
+def test_untrusted_ledger_shapes_fail_closed_without_overwrite(tmp_path):
+    cases = {
+        "empty.json": "",
+        "object.json": "{}",
+        "schema.json": '{"version":99,"requests":{}}',
+        "list.json": "[1,2,3]",
+    }
+    for name, body in cases.items():
+        path = tmp_path / name
+        path.write_text(body, encoding="utf-8")
+        store = BrowserReplayStore(path)
+        assert store.available is False, name
+        with pytest.raises(BrowserReplayUnavailable):
+            store.reserve("r", "sig", "fp", "send", {"kind": "text"})
+        assert path.read_text(encoding="utf-8") == body, name
+
+
+def test_valid_empty_v2_store_and_fresh_missing_store_are_usable(tmp_path):
+    valid = tmp_path / "valid.json"
+    valid.write_text('{"version":2,"requests":{}}', encoding="utf-8")
+    store = BrowserReplayStore(valid)
+    assert store.available is True
+    store.reserve("r", "sig", "fp", "send", {"kind": "text"}, [])
+    assert store.reservation("r") is not None
+
+    fresh = BrowserReplayStore(tmp_path / "fresh.json")
+    assert fresh.available is True
+    fresh.reserve("f", "sig", "fp", "send", {"kind": "text"}, [])
+    assert (tmp_path / "fresh.json").exists()
+
+
+def test_read_error_marks_the_ledger_unavailable(tmp_path, monkeypatch):
+    path = tmp_path / "replay.json"
+    path.write_text('{"version":2,"requests":{}}', encoding="utf-8")
+    original = Path.read_text
+
+    def reader(self, *args, **kwargs):
+        if self == path:
+            raise PermissionError("unreadable")
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", reader)
+    store = BrowserReplayStore(path)
+    assert store.available is False
+    assert store.load_error == "unreadable"
+
+
+def test_transient_save_failure_does_not_block_a_later_reservation(tmp_path):
+    path = tmp_path / "replay.json"
+    store = BrowserReplayStore(path)
+    original = BrowserReplayStore._save
+    store._save = lambda: False
+    with pytest.raises(BrowserReservationError):
+        store.reserve("first", "sig", "fp", "send", {"kind": "text"}, [])
+    assert store.available is True
+    store._save = original.__get__(store, BrowserReplayStore)
+    store.reserve("second", "sig2", "fp2", "send", {"kind": "text"}, [])
+    assert store.reservation("second") is not None
+
+
+def test_service_refuses_corrupt_ledger_before_dispatch(tmp_path):
+    path = tmp_path / "replay.json"
+    path.write_text("{corrupt", encoding="utf-8")
+    store = BrowserReplayStore(path)
+    assert store.available is False
+
+    class Runtime:
+        def __init__(self):
+            self.replay = store
+            self.calls = 0
+
+        async def execute(self, op, args, *, request_id=None, signature=None,
+                          fingerprint=None, parts=None):
+            self.calls += 1
+            return {"message_id": 1}
+
+        def prune_artifacts(self, hours):
+            return {}
+
+    runtime = Runtime()
+    service = BrowserGatewayService(_config(tmp_path, path), runtime)
+    response = asyncio.run(
+        service.dispatch_async(
+            Request(op=SEND, args={"kind": "text", "text": "x"},
+                    request_id="corrupt-service")
+        )
+    )
+    assert response.ok is False
+    assert response.error["details"]["reason"] == "ledger_unavailable"
+    assert runtime.calls == 0
+    assert path.read_text(encoding="utf-8") == "{corrupt"
+
+
+def test_actual_adapter_reply_target_survives_to_gateway_reconciliation(
+    tmp_path,
+):
+    parsed = parse_dom_messages([
+        {"id": 7, "own": True, "text": "ok", "media": "text", "replyTo": 42}
+    ])
+    producer = object.__new__(BrowserRunner)
+    producer.chat_id = env.TEST_CHAT_ID
+    record = producer._record(parsed[0])
+    assert record.raw["replyTo"] == 42
+    assert record.raw["out"] is True
+    assert record.chat_id == env.TEST_CHAT_ID
+
+    runtime = _runtime_stub(tmp_path, _FakeSendRunner([record]))
+    fp = _fp(tmp_path, REPLY, {"kind": "text", "text": "ok", "message_id": 42})
+    runtime.replay.reserve(
+        "adapter-reply",
+        _sig(REPLY, {"kind": "text", "text": "ok", "message_id": 42}),
+        fp,
+        "reply",
+        {"kind": "text", "text": "ok", "message_id": 42,
+         "reply": True, "baseline": 0},
+        [],
+    )
+    result = asyncio.run(
+        runtime._send(
+            {"kind": "text", "text": "ok", "message_id": 42},
+            reply=True,
+            request_id="adapter-reply",
+        )
+    )
+    assert result["message_id"] == 7
+    assert runtime._runner.sent == []
+
+
+def test_adapter_reply_proof_rejects_wrong_nonreply_and_ambiguous(tmp_path):
+    cases = [
+        (43, "wrong reply target"),
+        (None, "non-reply"),
+    ]
+    for reply_to, label in cases:
+        parsed = parse_dom_messages([
+            {"id": 8, "own": True, "text": "ok", "media": "text",
+             "replyTo": reply_to}
+        ])
+        producer = object.__new__(BrowserRunner)
+        producer.chat_id = env.TEST_CHAT_ID
+        record = producer._record(parsed[0])
+        runtime = _runtime_stub(tmp_path / label.replace(" ", "-"),
+                                _FakeSendRunner([record]))
+        fp = _fp(tmp_path, REPLY, {"kind": "text", "text": "ok",
+                                   "message_id": 42})
+        runtime.replay.reserve(
+            "adapter-bad",
+            _sig(REPLY, {"kind": "text", "text": "ok", "message_id": 42}),
+            fp,
+            "reply",
+            {"kind": "text", "text": "ok", "message_id": 42,
+             "reply": True, "baseline": 0},
+            [],
+        )
+        with pytest.raises(BrowserUnknownEffect):
+            asyncio.run(
+                runtime._send(
+                    {"kind": "text", "text": "ok", "message_id": 42},
+                    reply=True,
+                    request_id="adapter-bad",
+                )
+            )
+        assert runtime._runner.sent == []
+
+    first = parse_dom_messages([
+        {"id": 8, "own": True, "text": "ok", "media": "text", "replyTo": 42}
+    ])[0]
+    second = parse_dom_messages([
+        {"id": 9, "own": True, "text": "ok", "media": "text", "replyTo": 42}
+    ])[0]
+    producer = object.__new__(BrowserRunner)
+    producer.chat_id = env.TEST_CHAT_ID
+    runner = _FakeSendRunner([producer._record(first), producer._record(second)])
+    runtime = _runtime_stub(tmp_path / "ambiguous", runner)
+    fp = _fp(tmp_path, REPLY, {"kind": "text", "text": "ok", "message_id": 42})
+    runtime.replay.reserve(
+        "adapter-ambiguous",
+        _sig(REPLY, {"kind": "text", "text": "ok", "message_id": 42}),
+        fp,
+        "reply",
+        {"kind": "text", "text": "ok", "message_id": 42,
+         "reply": True, "baseline": 0},
+        [],
+    )
+    with pytest.raises(BrowserUnknownEffect):
+        asyncio.run(
+            runtime._send(
+                {"kind": "text", "text": "ok", "message_id": 42},
+                reply=True,
+                request_id="adapter-ambiguous",
+            )
+        )
+    assert runner.sent == []
+
+
+def test_ensure_session_rebinds_live_survivor_before_closing_context(tmp_path):
+    survivor = object()
+    adapter = SimpleNamespace(_page=survivor)
+
+    class Session:
+        def __init__(self, revives):
+            self.revives = revives
+            self.adapter = adapter
+            self._page = object()
+            self.refresh_calls = 0
+
+        def is_alive(self):
+            return self._page is survivor
+
+        async def refresh_telegram_tabs(self):
+            self.refresh_calls += 1
+            if self.revives:
+                self._page = survivor
+
+    class Runner:
+        def __init__(self):
+            self.page = object()
+
+    runtime = object.__new__(BrowserRuntime)
+    runtime._runner = Runner()
+    runtime._session = Session(revives=True)
+    runtime.close = _counting_async("close")
+    runtime._open = _counting_async("open")
+    asyncio.run(runtime.ensure_session())
+    assert runtime.close.calls == 0
+    assert runtime._open.calls == 0
+    assert runtime._runner.page is adapter
+    assert runtime._session.refresh_calls == 1
+
+    runtime = object.__new__(BrowserRuntime)
+    runtime._runner = Runner()
+    runtime._session = Session(revives=False)
+    runtime.close = _counting_async("close")
+    runtime._open = _counting_async("open")
+    asyncio.run(runtime.ensure_session())
+    assert runtime.close.calls == 1
+    assert runtime._open.calls == 1
+
+
+def _counting_async(label):
+    async def call(*args, **kwargs):
+        call.calls += 1
+        return None
+
+    call.calls = 0
+    call.label = label
+    return call
+
+
+def test_ensure_session_real_chromium_keeps_live_survivor(tmp_path):
+    playwright_api = pytest.importorskip("playwright.async_api")
+    from tools.telegram_e2e.telegram_web import chat_url
+
+    async def scenario():
+        profile = tmp_path / "profile"
+        async with playwright_api.async_playwright() as playwright:
+            context = await playwright.chromium.launch_persistent_context(
+                user_data_dir=str(profile),
+                headless=True,
+                args=["--no-sandbox", "--disable-dev-shm-usage"],
+            )
+            try:
+                canonical = chat_url(env.TEST_CHAT_ID, "a")
+                html = (
+                    "<html><head><title>Тестовая</title></head><body>"
+                    "<div class='ChatInfo'><span class='peer-title'>Тестовая"
+                    "</span></div>"
+                    "<div id='editable-message-text' contenteditable='true'>"
+                    "</div></body></html>"
+                )
+
+                async def fulfill(route):
+                    await route.fulfill(
+                        status=200,
+                        content_type="text/html; charset=utf-8",
+                        body=html,
+                    )
+
+                first = context.pages[0] if context.pages else await context.new_page()
+                await first.route("**/*", fulfill)
+                await first.goto(canonical)
+                survivor = await context.new_page()
+                await survivor.route("**/*", fulfill)
+                await survivor.goto(canonical)
+
+                session = object.__new__(BrowserSession)
+                session.target = BrowserTarget(
+                    mode=MODE_PERSISTENT, profile_dir=profile
+                )
+                session._playwright = None
+                session._browser = None
+                session._context = context
+                session._page = first
+                session._owned_context = False
+                session._owned_page = False
+                session._console_lines = []
+                session.persistence = "persisted"
+                session.timeout_ms = 5000
+                session.tab_count = 2
+                session.tab_conflict = False
+                session.adapter = session._build_adapter(first)
+
+                runner = BrowserRunner(session.adapter, env.TEST_CHAT_ID)
+                runtime = object.__new__(BrowserRuntime)
+                runtime._runner = runner
+                runtime._session = session
+                runtime.close = _counting_async("close")
+                runtime._open = _counting_async("open")
+
+                await first.close()
+                await runtime.ensure_session()
+
+                assert runtime.close.calls == 0
+                assert runtime._open.calls == 0
+                assert not survivor.is_closed()
+                assert survivor in context.pages
+                assert session._page is survivor
+                assert session.adapter._page is survivor
+                assert runner.page._page is survivor
+            finally:
+                await context.close()
+
+    asyncio.run(scenario())
+
+
+def test_stale_marker_does_not_approve_a_foreign_fixed_port(tmp_path):
+    _ForeignHandler.seen = []
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _ForeignHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    port = server.server_address[1]
+    profile = tmp_path / "profile"
+    profile.mkdir()
+    (profile / "DevToolsActivePort").write_text(
+        f"{port}\n/devtools/browser/x\n", encoding="utf-8"
+    )
+    dummy = subprocess.Popen(["sleep", "10"])
+    try:
+        with pytest.raises(RuntimeError):
+            live_viewer._wait_owned_cdp(
+                dummy, profile, expected_port=port, timeout=0.4
+            )
+        # The stale marker must not trigger even a version probe on the
+        # unrelated listener before current-launch ownership is proven.
+        assert _ForeignHandler.seen == []
+    finally:
+        dummy.terminate()
+        try:
+            dummy.wait(timeout=5)
+        except Exception:
+            dummy.kill()
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+@pytest.mark.skipif(
+    os.name != "posix" or not Path("/usr/bin/chromium").exists(),
+    reason="requires the isolated Linux Chromium",
+)
+def test_real_chromium_port_zero_fresh_ownership(tmp_path):
+    profile = tmp_path / "profile"
+    profile.mkdir()
+    log_path = tmp_path / "chromium.log"
+    log = open(log_path, "wb")
+    process = subprocess.Popen(
+        [
+            "/usr/bin/chromium",
+            "--headless=new",
+            "--no-sandbox",
+            "--disable-dev-shm-usage",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--enable-automation",
+            f"--user-data-dir={profile}",
+            "--remote-debugging-address=127.0.0.1",
+            "--remote-debugging-port=0",
+            "about:blank",
+        ],
+        stdout=log,
+        stderr=log,
+        start_new_session=True,
+    )
+    try:
+        # Wait for the child to write its own marker and own the socket.
+        port = live_viewer._wait_owned_cdp(
+            process, profile, expected_port=0, timeout=20
+        )
+        marker = live_viewer._read_devtools_active_port(profile)
+        assert port > 0
+        assert marker is not None
+        assert marker[0] == port
+    finally:
+        log.close()
+        try:
+            os.killpg(os.getpgid(process.pid), signal.SIGTERM)
+        except OSError:
+            process.terminate()
+        try:
+            process.wait(timeout=10)
+        except Exception:
+            try:
+                os.killpg(os.getpgid(process.pid), signal.SIGKILL)
+            except Exception:
+                pass
+
+
+def test_viewer_rejects_occupied_fixed_cdp_without_adopting_it(
+    tmp_path, monkeypatch
+):
+    class BusyHandler(BaseHTTPRequestHandler):
+        counts = {"version": 0, "list": 0, "new": 0}
+
+        def do_GET(self):  # noqa: N802
+            if self.path.startswith("/json/version"):
+                type(self).counts["version"] += 1
+                body = b'{"webSocketDebuggerUrl":"ws://127.0.0.1:1/devtools/browser/foreign"}'
+            elif self.path.startswith("/json/list"):
+                type(self).counts["list"] += 1
+                body = b"[]"
+            else:
+                body = b"{}"
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_PUT(self):  # noqa: N802
+            if self.path.startswith("/json/new"):
+                type(self).counts["new"] += 1
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(b"{}")
+
+        def log_message(self, *args):
+            return
+
+    BusyHandler.counts = {"version": 0, "list": 0, "new": 0}
+    foreign = ThreadingHTTPServer(("127.0.0.1", 0), BusyHandler)
+    foreign_port = foreign.server_address[1]
+    thread = threading.Thread(target=foreign.serve_forever, daemon=True)
+    thread.start()
+    profile = tmp_path / "profile"
+    viewer_port = 0
+    lock = tmp_path / "viewer.lock"
+    state = tmp_path / "viewer.json"
+    monkeypatch.setattr(live_viewer, "VIEWER_LOCK", lock)
+    monkeypatch.setattr(live_viewer, "VIEWER_STATE", state)
+    monkeypatch.setattr(
+        live_viewer, "resolve_browser_profile_dir", lambda _: profile
+    )
+    monkeypatch.setattr(live_viewer, "chat_url", lambda *a, **k: "about:blank")
+    real_wait = live_viewer._wait_owned_cdp
+    monkeypatch.setattr(
+        live_viewer,
+        "_wait_owned_cdp",
+        lambda process, prof, port, timeout=20: real_wait(
+            process, prof, port, timeout=2
+        ),
+    )
+    args = SimpleNamespace(
+        viewer_port=viewer_port, cdp_port=foreign_port, profile=str(profile)
+    )
+    try:
+        assert live_viewer.serve(args) == 1
+        assert BusyHandler.counts["list"] == 0
+        assert BusyHandler.counts["new"] == 0
+        assert not lock.exists()
+        assert not state.exists()
+    finally:
+        foreign.shutdown()
+        foreign.server_close()
+        thread.join(timeout=5)

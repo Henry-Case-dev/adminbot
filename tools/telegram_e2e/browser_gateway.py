@@ -246,6 +246,15 @@ class BrowserReservationError(TelegramE2EError):
     """
 
 
+class BrowserReplayUnavailable(TelegramE2EError):
+    """The durable replay ledger exists but cannot be trusted.
+
+    A malformed, partial, unreadable or unknown-schema file is never treated
+    as an empty ledger: old ids must not repeat effects and the bad file is
+    preserved for inspection.  The caller fails closed before any effect.
+    """
+
+
 REPLAY_STORES: dict[str, "BrowserReplayStore"] = {}
 
 
@@ -366,28 +375,127 @@ def request_signature(op: str, args: dict[str, Any]) -> str:
     ).hexdigest()
 
 
+def _media_entries(op: str, args: dict[str, Any]) -> list[tuple[str, str]]:
+    if op not in {SEND, REPLY}:
+        return []
+    kind = args.get("kind")
+    if kind == "photo" and args.get("path") is not None:
+        return [("path", str(args["path"]))]
+    if kind == "album":
+        return [
+            (f"paths/{index}", str(path))
+            for index, path in enumerate(args.get("paths") or [])
+        ]
+    return []
+
+
+def request_binding_parts(
+    op: str, args: dict[str, Any], uploads_dir: str | Path
+) -> list[dict[str, Any]]:
+    """Content identity for every media part; fails if any part is missing."""
+    parts: list[dict[str, Any]] = []
+    for key, path in _media_entries(op, args):
+        identity = _artifact_identity(path, uploads_dir)
+        parts.append({
+            "key": key,
+            "name": identity["name"],
+            "sha256": identity["sha256"],
+            "size": identity["size"],
+        })
+    return parts
+
+
+def _binding_material(
+    op: str, args: dict[str, Any], parts: list[dict[str, Any]]
+) -> dict[str, Any]:
+    material = _request_material(op, args)
+    by_key = {part["key"]: part for part in parts}
+    canonical = material["args"]
+    if op in {SEND, REPLY}:
+        if canonical.get("kind") == "photo" and "path" in by_key:
+            canonical["path"] = {
+                "name": by_key["path"]["name"],
+                "sha256": by_key["path"]["sha256"],
+                "size": by_key["path"]["size"],
+            }
+        elif canonical.get("kind") == "album":
+            canonical["paths"] = [
+                {
+                    "name": by_key[key]["name"],
+                    "sha256": by_key[key]["sha256"],
+                    "size": by_key[key]["size"],
+                }
+                for key in (
+                    f"paths/{index}"
+                    for index in range(len(canonical.get("paths") or []))
+                )
+                if key in by_key
+            ]
+    return material
+
+
+def request_binding(
+    op: str, args: dict[str, Any], uploads_dir: str | Path
+) -> tuple[str, list[dict[str, Any]]]:
+    """Return the full content fingerprint and per-part binding metadata."""
+    parts = request_binding_parts(op, args, uploads_dir)
+    material = _binding_material(op, args, parts)
+    fingerprint = hashlib.sha256(
+        _stable_json(material).encode("utf-8")
+    ).hexdigest()
+    return fingerprint, parts
+
+
 def request_fingerprint(
     op: str, args: dict[str, Any], uploads_dir: str | Path
 ) -> str:
     """Deterministic fingerprint of the validated logical request.
 
-    It binds the operation, canonical chat/bot target and every material
-    argument, including media content identity.  Only the hash is reported;
-    raw text/paths never appear in errors or logs.
+    It binds the operation, canonical chat/bot/account target and every
+    material argument, including media content identity.  Only the hash is
+    reported; raw text/paths never appear in errors or logs.
     """
-    material = _request_material(op, args)
-    canonical = material["args"]
-    if op in {SEND, REPLY}:
-        if canonical.get("kind") == "photo":
-            canonical["path"] = _artifact_identity(
-                canonical["path"], uploads_dir
-            )
-        elif canonical.get("kind") == "album":
-            canonical["paths"] = [
-                _artifact_identity(path, uploads_dir)
-                for path in canonical["paths"]
-            ]
-    return hashlib.sha256(_stable_json(material).encode("utf-8")).hexdigest()
+    return request_binding(op, args, uploads_dir)[0]
+
+
+def verify_media_parts(
+    parts: Any, op: str, args: dict[str, Any]
+) -> str:
+    """Check every still-available artifact against its stored binding.
+
+    Returns ``match`` (all available parts match; disposed files are allowed),
+    ``mismatch`` (an available part changed) or ``unknown`` (no complete
+    binding / unreadable part).  A missing first part never skips the remaining
+    checks.
+    """
+    if not isinstance(parts, list):
+        return "unknown"
+    stored = {
+        part.get("key"): part for part in parts if isinstance(part, dict)
+    }
+    current = dict(_media_entries(op, args))
+    if set(stored) != set(current):
+        return "unknown"
+    for key, path in current.items():
+        part = stored.get(key) or {}
+        digest = part.get("sha256")
+        size = part.get("size")
+        if not isinstance(digest, str) or not isinstance(size, int):
+            return "unknown"
+        artifact = Path(path).expanduser()
+        if not artifact.is_file():
+            continue
+        hasher = hashlib.sha256()
+        try:
+            with artifact.open("rb") as handle:
+                for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                    hasher.update(chunk)
+            actual_size = artifact.stat().st_size
+        except OSError:
+            return "unknown"
+        if hasher.hexdigest() != digest or actual_size != size:
+            return "mismatch"
+    return "match"
 
 
 class BrowserReplayStore:
@@ -411,19 +519,55 @@ class BrowserReplayStore:
     def __init__(self, path: Path | None):
         self.path = Path(path) if path is not None else None
         self.requests: dict[str, dict[str, Any]] = {}
+        self.available = True
+        self.load_error: str | None = None
         self._load()
+
+    def require_available(self) -> None:
+        if not self.available:
+            raise BrowserReplayUnavailable(
+                "the durable request ledger is "
+                f"{self.load_error or 'unavailable'}; no effect was performed"
+            )
 
     def _load(self) -> None:
         if self.path is None:
             return
         try:
-            payload = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+            raw = self.path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            # A genuinely new store: the first reservation creates the file.
+            self.available = True
+            return
+        except OSError:
+            self.available = False
+            self.load_error = "unreadable"
+            return
+        if not raw.strip():
+            self.available = False
+            self.load_error = "empty"
+            return
+        try:
+            payload = json.loads(raw)
+        except ValueError:
+            self.available = False
+            self.load_error = "malformed"
             return
         if not isinstance(payload, dict):
+            self.available = False
+            self.load_error = "malformed"
             return
         records = payload.get("requests")
-        if isinstance(records, dict):
+        if "requests" in payload:
+            version = payload.get("version")
+            if version not in {None, 2}:
+                self.available = False
+                self.load_error = "unsupported_schema"
+                return
+            if not isinstance(records, dict):
+                self.available = False
+                self.load_error = "malformed"
+                return
             self.requests = {
                 str(key): value
                 for key, value in records.items()
@@ -434,6 +578,11 @@ class BrowserReplayStore:
         # Its records have no payload fingerprint, so a later request can
         # never be falsely confirmed; it is rejected instead.
         completed = payload.get("completed")
+        pending = payload.get("pending")
+        if not isinstance(completed, dict) and not isinstance(pending, dict):
+            self.available = False
+            self.load_error = "unknown_schema"
+            return
         if isinstance(completed, dict):
             for key, value in completed.items():
                 if isinstance(value, dict):
@@ -444,7 +593,6 @@ class BrowserReplayStore:
                         "reservation": None,
                         "response": value,
                     }
-        pending = payload.get("pending")
         if isinstance(pending, dict):
             for key, value in pending.items():
                 if isinstance(value, dict):
@@ -457,6 +605,8 @@ class BrowserReplayStore:
                     }
 
     def _save(self) -> bool:
+        if not self.available:
+            return False
         if self.path is None:
             return True
         temporary = self.path.with_name(self.path.name + ".tmp")
@@ -537,6 +687,7 @@ class BrowserReplayStore:
         diagnostic probes can seed a pending state without bypassing the
         durable ledger.
         """
+        self.require_available()
         kind = meta.get("kind")
         reply = bool(meta.get("reply"))
         op = REPLY if reply else SEND
@@ -559,7 +710,7 @@ class BrowserReplayStore:
             # A diagnostic fixture may name an unavailable staged path; the
             # argument signature still binds the pending identity.
             fingerprint = signature
-        self.reserve(request_id, signature, fingerprint, op, meta)
+        self.reserve(request_id, signature, fingerprint, op, meta, [])
 
     def reserve(
         self,
@@ -568,13 +719,16 @@ class BrowserReplayStore:
         fingerprint: str,
         op: str,
         reservation: dict[str, Any],
+        parts: list[dict[str, Any]] | None = None,
     ) -> None:
+        self.require_available()
         previous = self.requests.get(request_id)
         self.requests[request_id] = {
             "state": "reserved",
             "signature": signature,
             "fingerprint": fingerprint,
             "op": op,
+            "parts": list(parts) if parts is not None else None,
             "reservation": reservation,
             "response": None,
         }
@@ -594,7 +748,10 @@ class BrowserReplayStore:
         signature: str,
         fingerprint: str,
         response: dict[str, Any],
+        parts: list[dict[str, Any]] | None = None,
     ) -> bool:
+        if not self.available:
+            return False
         record = self.requests.get(request_id) or {}
         stored_signature = record.get("signature")
         if stored_signature is not None and stored_signature != signature:
@@ -614,6 +771,10 @@ class BrowserReplayStore:
             "signature": signature,
             "fingerprint": fingerprint,
             "op": response.get("op"),
+            "parts": (
+                list(parts) if parts is not None
+                else record.get("parts")
+            ),
             "reservation": record.get("reservation"),
             "response": response,
         }
@@ -972,12 +1133,25 @@ class BrowserRuntime:
         return await adapter.snapshot()
 
     async def ensure_session(self) -> None:
+        session = self._session
         if (
             self._runner is not None
-            and self._session is not None
-            and self._session.is_alive()
+            and session is not None
+            and session.is_alive()
         ):
             return
+        if session is not None:
+            # The bound page may be closed while the browser/context still
+            # owns a live Telegram survivor.  Rebind before any close: closing
+            # a persistent context here would destroy that survivor.
+            try:
+                await session.refresh_telegram_tabs()
+            except Exception:
+                pass
+            if session.is_alive():
+                if session.adapter is not None:
+                    self._runner.page = session.adapter  # type: ignore[union-attr]
+                return
         await self.close()
         await self._open()
 
@@ -1485,6 +1659,7 @@ class BrowserRuntime:
         request_id: str | None = None,
         signature: str | None = None,
         fingerprint: str | None = None,
+        parts: list[dict[str, Any]] | None = None,
     ) -> Any:
         if op not in ALLOWED_OPS:
             if op in RETIRED_OPS:
@@ -1494,6 +1669,7 @@ class BrowserRuntime:
                 )
             raise ProtocolError(f"op {op!r} is not allowed")
         if request_id and op in MUTATING_OPS:
+            self.replay.require_available()
             if signature is None:
                 signature = request_signature(op, args)
             if fingerprint is None:
@@ -1538,39 +1714,39 @@ class BrowserRuntime:
         if op == SEND:
             return await self._send(
                 args, reply=False, request_id=request_id,
-                signature=signature, fingerprint=fingerprint,
+                signature=signature, fingerprint=fingerprint, parts=parts,
             )
         if op == REPLY:
             return await self._send(
                 args, reply=True, request_id=request_id,
-                signature=signature, fingerprint=fingerprint,
+                signature=signature, fingerprint=fingerprint, parts=parts,
             )
         if op == UPLOAD:
             return self._upload(args)
         if op == CLICK:
             return await self._click(
                 args, request_id=request_id, signature=signature,
-                fingerprint=fingerprint,
+                fingerprint=fingerprint, parts=parts,
             )
         if op == VOTE:
             return await self._vote(
                 args, request_id=request_id, signature=signature,
-                fingerprint=fingerprint,
+                fingerprint=fingerprint, parts=parts,
             )
         if op == RETRACT:
             return await self._retract(
                 args, request_id=request_id, signature=signature,
-                fingerprint=fingerprint,
+                fingerprint=fingerprint, parts=parts,
             )
         if op == SCENARIO:
             return await self._scenario(
                 args, request_id=request_id, signature=signature,
-                fingerprint=fingerprint,
+                fingerprint=fingerprint, parts=parts,
             )
         if op == CLEANUP:
             return await self._cleanup(
                 args, request_id=request_id, signature=signature,
-                fingerprint=fingerprint,
+                fingerprint=fingerprint, parts=parts,
             )
         if op == SCREENSHOT:
             return await self._screenshot(args)
@@ -1658,7 +1834,10 @@ class BrowserRuntime:
         request_id: str | None = None,
         signature: str | None = None,
         fingerprint: str | None = None,
+        parts: list[dict[str, Any]] | None = None,
     ) -> Any:
+        if request_id:
+            self.replay.require_available()
         runner, _ = await self._ensure_ready(require_identity=True)
         await self._require_bot_target(
             runner, text=args.get("text") or args.get("caption")
@@ -1710,11 +1889,25 @@ class BrowserRuntime:
                     "a legacy reservation has an unknown outcome; the message "
                     "was not resent"
                 )
+            binding = verify_media_parts(
+                record.get("parts"), REPLY if reply else SEND, args
+            )
+            if binding == "mismatch":
+                raise ProtocolError(
+                    "request_id was reused with a different payload"
+                )
+            if binding != "match":
+                raise ProtocolError(
+                    "request_id media binding is incomplete; use a new "
+                    "request id"
+                )
             return await self._resolve_pending_text_send(record, request_id)
-        if request_id and fingerprint is None:
-            fingerprint = request_fingerprint(
+        if request_id and (fingerprint is None or parts is None):
+            bound_fingerprint, parts = request_binding(
                 REPLY if reply else SEND, args, self.config.uploads_dir
             )
+            if fingerprint is None:
+                fingerprint = bound_fingerprint
 
         uploads: list[str] = []
         if kind == "album":
@@ -1727,6 +1920,7 @@ class BrowserRuntime:
                     request_id,
                     signature,
                     fingerprint,
+                    parts,
                     "send",
                     {
                         "kind": "album",
@@ -1754,6 +1948,7 @@ class BrowserRuntime:
                     request_id,
                     signature,
                     fingerprint,
+                    parts,
                     "send",
                     {
                         "kind": "photo",
@@ -1794,6 +1989,7 @@ class BrowserRuntime:
             request_id,
             signature,
             fingerprint,
+            parts,
             "send",
             {
                 "kind": "text",
@@ -1818,6 +2014,7 @@ class BrowserRuntime:
         request_id: str | None,
         signature: str | None,
         fingerprint: str | None,
+        parts: list[dict[str, Any]] | None,
         op: str,
         meta: dict[str, Any],
     ) -> None:
@@ -1828,7 +2025,7 @@ class BrowserRuntime:
                 "cannot durably reserve an effect without a payload signature"
             )
         self.replay.reserve(
-            request_id, signature, fingerprint, op, meta
+            request_id, signature, fingerprint, op, meta, parts
         )
 
     @staticmethod
@@ -1942,6 +2139,7 @@ class BrowserRuntime:
         request_id: str | None = None,
         signature: str | None = None,
         fingerprint: str | None = None,
+        parts: list[dict[str, Any]] | None = None,
     ) -> Any:
         runner, _ = await self._ensure_ready(require_identity=True)
         record = await runner.get_message(int(args["message_id"]))
@@ -1951,10 +2149,13 @@ class BrowserRuntime:
             fingerprint = fingerprint or request_fingerprint(
                 CLICK, args, self.config.uploads_dir
             )
+            if parts is None:
+                parts = []
         self._reserve_effect(
             request_id,
             signature,
             fingerprint,
+            parts,
             "click",
             {
                 "message_id": args["message_id"],
@@ -1979,6 +2180,7 @@ class BrowserRuntime:
         request_id: str | None = None,
         signature: str | None = None,
         fingerprint: str | None = None,
+        parts: list[dict[str, Any]] | None = None,
     ) -> Any:
         runner, _ = await self._ensure_ready(require_identity=True)
         record = await runner.get_message(int(args["message_id"]))
@@ -1988,10 +2190,13 @@ class BrowserRuntime:
             fingerprint = fingerprint or request_fingerprint(
                 VOTE, args, self.config.uploads_dir
             )
+            if parts is None:
+                parts = []
         self._reserve_effect(
             request_id,
             signature,
             fingerprint,
+            parts,
             "vote",
             {
                 "message_id": args["message_id"],
@@ -2011,6 +2216,7 @@ class BrowserRuntime:
         request_id: str | None = None,
         signature: str | None = None,
         fingerprint: str | None = None,
+        parts: list[dict[str, Any]] | None = None,
     ) -> Any:
         runner, _ = await self._ensure_ready(require_identity=True)
         if request_id:
@@ -2018,10 +2224,13 @@ class BrowserRuntime:
             fingerprint = fingerprint or request_fingerprint(
                 RETRACT, args, self.config.uploads_dir
             )
+            if parts is None:
+                parts = []
         self._reserve_effect(
             request_id,
             signature,
             fingerprint,
+            parts,
             "retract",
             {"message_id": args["message_id"]},
         )
@@ -2038,6 +2247,7 @@ class BrowserRuntime:
         request_id: str | None = None,
         signature: str | None = None,
         fingerprint: str | None = None,
+        parts: list[dict[str, Any]] | None = None,
     ) -> Any:
         spec = args["spec"]
         # Guard before auth so a forbidden capability is a typed safety error,
@@ -2049,11 +2259,13 @@ class BrowserRuntime:
             fingerprint = fingerprint or request_fingerprint(
                 SCENARIO, args, self.config.uploads_dir
             )
+            if parts is None:
+                parts = []
         # A scenario is a bundle of external effects.  It is reserved as one
         # non-resumable effect: a crash/restart must not rerun already executed
         # sends/clicks/votes, and an unknown outcome is reported as such.
         self._reserve_effect(
-            request_id, signature, fingerprint, "scenario",
+            request_id, signature, fingerprint, parts, "scenario",
             {"kind": "scenario"},
         )
         try:
@@ -2090,6 +2302,7 @@ class BrowserRuntime:
         request_id: str | None = None,
         signature: str | None = None,
         fingerprint: str | None = None,
+        parts: list[dict[str, Any]] | None = None,
     ) -> Any:
         runner, _ = await self._ensure_ready(require_identity=True)
         # Resolve the id set explicitly so cleanup does not depend on which
@@ -2105,10 +2318,13 @@ class BrowserRuntime:
             fingerprint = fingerprint or request_fingerprint(
                 CLEANUP, args, self.config.uploads_dir
             )
+            if parts is None:
+                parts = []
         self._reserve_effect(
             request_id,
             signature,
             fingerprint,
+            parts,
             "cleanup",
             {
                 "ids": list(ids),
@@ -2285,6 +2501,13 @@ def map_error(exc: BaseException, op: str | None = None) -> tuple[
             str(exc),
             False,
             {"reason": "telethon_retired", "use": "browser_runner"},
+        )
+    if isinstance(exc, BrowserReplayUnavailable):
+        return (
+            UI_AUTOMATION_CODE,
+            str(exc),
+            False,
+            {"reason": "ledger_unavailable", "effect_performed": False},
         )
     if isinstance(exc, BrowserReservationError):
         # The durable reservation could not be written, so the operation was
@@ -2482,6 +2705,13 @@ class BrowserGatewayService:
             request.op, request.args, self.config.uploads_dir
         )
 
+    def _binding(
+        self, request: Request
+    ) -> tuple[str, list[dict[str, Any]]]:
+        return request_binding(
+            request.op, request.args, self.config.uploads_dir
+        )
+
     def _cached_response(
         self, request: Request, record: dict[str, Any]
     ) -> Response:
@@ -2552,32 +2782,43 @@ class BrowserGatewayService:
                     "effect_performed": False,
                 },
             )
-        stored_fingerprint = record.get("fingerprint")
-        if stored_fingerprint is not None:
-            try:
-                current_fingerprint = request_fingerprint(
-                    request.op, request.args, self.config.uploads_dir
-                )
-            except (ProtocolError, SafetyError):
-                # The staged artifact was already consumed by the first call.
-                # The path/argument signature still matches the same logical
-                # request, so a completed replay is safe; a reservation stays
-                # unknown and is not re-executed.
-                current_fingerprint = None
-            if (
-                current_fingerprint is not None
-                and current_fingerprint != stored_fingerprint
-            ):
-                return error_response(
-                    request.op,
-                    request.request_id,
-                    BAD_REQUEST,
-                    "request_id was reused with a different payload",
-                    details={
-                        "reason": "request_id_mismatch",
-                        "effect_performed": False,
-                    },
-                )
+        stored_parts = record.get("parts")
+        if not isinstance(stored_parts, list):
+            return error_response(
+                request.op,
+                request.request_id,
+                BAD_REQUEST,
+                "request_id has no complete media binding; use a new request id",
+                details={
+                    "reason": "request_id_unbound",
+                    "effect_performed": False,
+                },
+            )
+        binding = verify_media_parts(
+            stored_parts, request.op, request.args
+        )
+        if binding == "mismatch":
+            return error_response(
+                request.op,
+                request.request_id,
+                BAD_REQUEST,
+                "request_id was reused with a different payload",
+                details={
+                    "reason": "request_id_mismatch",
+                    "effect_performed": False,
+                },
+            )
+        if binding != "match":
+            return error_response(
+                request.op,
+                request.request_id,
+                BAD_REQUEST,
+                "request_id media binding is uncertain; use a new request id",
+                details={
+                    "reason": "request_id_unbound",
+                    "effect_performed": False,
+                },
+            )
         if state == "completed":
             return self._cached_response(request, record)
         if state == "reserved":
@@ -2601,8 +2842,21 @@ class BrowserGatewayService:
         idempotent_key = (
             request.request_id if request.op in MUTATING_OPS else None
         )
+        if idempotent_key and not self._replay.available:
+            return error_response(
+                request.op,
+                request.request_id,
+                UI_AUTOMATION_CODE,
+                "the durable request ledger is unavailable; no effect was "
+                "performed",
+                details={
+                    "reason": "ledger_unavailable",
+                    "effect_performed": False,
+                },
+            )
         signature: str | None = None
         fingerprint: str | None = None
+        parts: list[dict[str, Any]] | None = None
         if idempotent_key:
             signature = self._signature(request)
             record = self._replay.record(idempotent_key)
@@ -2613,9 +2867,10 @@ class BrowserGatewayService:
                 if decision is not None:
                     return decision
                 fingerprint = record.get("fingerprint")
+                parts = record.get("parts")
             else:
                 try:
-                    fingerprint = self._fingerprint(request)
+                    fingerprint, parts = self._binding(request)
                 except Exception as exc:  # noqa: BLE001 - before effect
                     code, message, retryable, details = map_error(
                         exc, request.op
@@ -2652,9 +2907,10 @@ class BrowserGatewayService:
                         if decision is not None:
                             return decision
                         fingerprint = record.get("fingerprint")
+                        parts = record.get("parts")
                     elif fingerprint is None:
                         try:
-                            fingerprint = self._fingerprint(request)
+                            fingerprint, parts = self._binding(request)
                         except Exception as exc:  # noqa: BLE001
                             code, message, retryable, details = map_error(
                                 exc, op
@@ -2674,6 +2930,7 @@ class BrowserGatewayService:
                         request,
                         signature=signature,
                         fingerprint=fingerprint,
+                        parts=parts,
                     )
                 except Exception as exc:  # noqa: BLE001 - classified below
                     code, message, retryable, details = map_error(exc, op)
@@ -2698,9 +2955,11 @@ class BrowserGatewayService:
                     # must stay retryable for reconciliation and must not be
                     # cached as a completed response.  A definitive pre-effect
                     # error with no reservation may be replayed.
-                    unknown_effect = bool(
-                        getattr(exc, "unknown_effect", False)
-                    ) or isinstance(exc, BrowserReservationError)
+                    unknown_effect = (
+                        bool(getattr(exc, "unknown_effect", False))
+                        or isinstance(exc, BrowserReservationError)
+                        or isinstance(exc, BrowserReplayUnavailable)
+                    )
                     record = (
                         self._replay.record(idempotent_key)
                         if idempotent_key else None
@@ -2716,7 +2975,8 @@ class BrowserGatewayService:
                         and not retryable
                     ):
                         self._remember_idempotent(
-                            idempotent_key, signature, fingerprint, response
+                            idempotent_key, signature, fingerprint,
+                            response, parts,
                         )
                     return response
                 response = Response(
@@ -2728,7 +2988,8 @@ class BrowserGatewayService:
                 )
                 if idempotent_key:
                     self._remember_idempotent(
-                        idempotent_key, signature, fingerprint, response
+                        idempotent_key, signature, fingerprint,
+                        response, parts,
                     )
                 return response
             finally:
@@ -2742,12 +3003,14 @@ class BrowserGatewayService:
         signature: str | None,
         fingerprint: str | None,
         response: Response,
+        parts: list[dict[str, Any]] | None = None,
     ) -> None:
         if signature is None or fingerprint is None:
             return
         try:
             self._replay.complete(
-                request_id, signature, fingerprint, response.as_dict()
+                request_id, signature, fingerprint, response.as_dict(),
+                parts,
             )
         except Exception:  # noqa: BLE001 - completion must not break delivery
             logger.exception("could not record the completed request")
@@ -2758,6 +3021,7 @@ class BrowserGatewayService:
         *,
         signature: str | None = None,
         fingerprint: str | None = None,
+        parts: list[dict[str, Any]] | None = None,
     ) -> Any:
         op = request.op
         args = request.args
@@ -2777,6 +3041,7 @@ class BrowserGatewayService:
             request_id=request.request_id,
             signature=signature,
             fingerprint=fingerprint,
+            parts=parts,
         )
 
     # -- scenario gate (same semantics as the gateway) ---------------------
