@@ -2814,9 +2814,11 @@ async def _recompile_clarified_task(target, session: panel.PanelSession,
             view = panel.unavailable_session_view(
                 session, "не удалось проверить поручение")
         else:
+            free = panel.is_free_offer(_offer)
             view = panel.with_notice(
-                view, "Не удалось проверить поручение. Звёзды не списаны; "
-                      "попробуйте подтвердить ещё раз.")
+                view, "Не удалось проверить поручение."
+                      + ("" if free else " Звёзды не списаны;")
+                      + " попробуйте подтвердить ещё раз.")
         await _edit_session_message(target, session, view)
         return True
     if isinstance(plan, Mapping) and plan:
@@ -3268,8 +3270,20 @@ async def _handle_intake_confirm(callback, service, user_id: int,
                 expected_revision=panel_claim_revision)
             session.stage = "intake_preview"
             logger.warning("[shop-panel] intake confirm failed", exc_info=True)
-            await _answer(callback, "Не удалось создать покупку. "
-                                    "Звёзды не списаны.", alert=True)
+            free = False
+            try:
+                stored = intake.session_view(
+                    user_id=user_id, chat_id=chat_id,
+                    session_id=session.intake_session_id)
+                preview = dict(getattr(stored, "preview", None) or {})
+                free = bool(preview.get("free")) or int(
+                    preview.get("price_xtr") or 1) <= 0
+            except Exception:      # noqa: BLE001 — unknown stays paid wording
+                free = False
+            await _answer(callback,
+                          "Не удалось создать покупку." if free else
+                          "Не удалось создать покупку. Звёзды не списаны.",
+                          alert=True)
             return
         if (outcome.status == INTAKE_UNAVAILABLE
                 and outcome.reason in ("preview_changed", "price_changed",
@@ -3732,7 +3746,7 @@ async def _cancel_checkout_session(
                 session_id=session.intake_session_id)
         except Exception:      # noqa: BLE001 — cannot arbitrate: keep card
             logger.info("[shop-panel] intake cancel failed", exc_info=True)
-            return "error", "Не удалось отменить. Звёзды не списаны."
+            return "error", "Не удалось отменить. Попробуйте ещё раз."
         status = str(getattr(outcome, "status", "") or "")
         text = str(getattr(outcome, "text", "") or "").strip()
         if status == INTAKE_CANCELLED:
@@ -4053,7 +4067,7 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
     if session.stage == "awaiting_clarification":
         await _answer(callback,
                       "Сначала ответьте на уточняющий вопрос обычным "
-                      "сообщением. Звёзды не списаны.")
+                      "сообщением.")
         return
     if session.stage == "expired":
         await _show_expired(callback, session)
@@ -4096,9 +4110,10 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
             await _edit_session_message(callback.bot, session, view)
             await _answer(callback, panel.alert_text(view.text), alert=True)
         else:
-            await _answer(callback, "Услуга временно недоступна. "
-                                    "Звёзды не списаны.", alert=True)
+            await _answer(callback, "Услуга временно недоступна.", alert=True)
         return
+    free = panel.is_free_offer(offer)
+    no_charge = "" if free else " Звёзды не списаны."
     # SHOP-PREVIEW-TERM-01: a long-open preview may outlive its plan's absolute
     # bound. Never charge a schedule the buyer did not see; re-render it first.
     cached_plan = panel.session_task_plan(session)
@@ -4111,7 +4126,7 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
         await _render_session_preview(callback.bot, session, mention=False)
         await _answer(callback,
                       "Условия поручения обновились. Проверьте новую карточку "
-                      "и подтвердите ещё раз. Звёзды не списаны.",
+                      f"и подтвердите ещё раз.{no_charge}",
                       alert=True)
         return
     # Editable-preconfirmation: the clicked card is only valid for the exact
@@ -4122,7 +4137,7 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
         await _edit_session_message(callback.bot, session, view)
         await _answer(callback,
                       "Условия изменились. Проверьте новую карточку и "
-                      "подтвердите ещё раз. Звёзды не списаны.",
+                      f"подтвердите ещё раз.{no_charge}",
                       alert=True)
         return
     # SHOP-AUCTION-01: the card the user clicked may be older than live state.
@@ -4133,7 +4148,7 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
         await _edit_session_message(callback.bot, session, view)
         await _answer(callback,
                       "Цена изменилась. Проверьте новую стоимость и "
-                      "подтвердите ещё раз. Звёзды не списаны.",
+                      f"подтвердите ещё раз.{no_charge}",
                       alert=True)
         return
     # SHOP-PREPAY-CLARIFY-01: compile the real plan *before* claiming the
@@ -4160,6 +4175,8 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
             await _ask_task_clarification(callback.bot, session, offer, exc)
             await _answer(callback,
                           "Нужно уточнить одну деталь. Ответьте обычным "
+                          "сообщением." if free else
+                          "Нужно уточнить одну деталь. Ответьте обычным "
                           "сообщением — звёзды не списаны.")
             return
         if task_plan is None:
@@ -4175,10 +4192,12 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                 await _ask_task_clarification(callback.bot, session, offer, exc)
                 await _answer(callback,
                               "Нужно уточнить одну деталь. Ответьте обычным "
+                              "сообщением." if free else
+                              "Нужно уточнить одну деталь. Ответьте обычным "
                               "сообщением — звёзды не списаны.")
                 return
             except Exception as exc:  # noqa: BLE001 — honest pre-claim refusal
-                message = panel.checkout_error_text(exc)
+                message = panel.checkout_error_text(exc, free=free)
                 retry_view, _, _ = await panel.preview_for_session(
                     service, session,
                     task_plan=panel.session_task_plan(session))
@@ -4327,6 +4346,8 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
             await _ask_task_clarification(callback.bot, fresh, offer, exc)
             await _answer(callback,
                           "Нужно уточнить одну деталь. Ответьте обычным "
+                          "сообщением." if free else
+                          "Нужно уточнить одну деталь. Ответьте обычным "
                           "сообщением — звёзды не списаны.")
             return
         except StaleCheckoutMaterial:
@@ -4374,7 +4395,7 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                 await _answer(callback, "Уже оформляю заказ.")
                 return
             session.stage = "preview"
-            message = panel.checkout_error_text(exc)
+            message = panel.checkout_error_text(exc, free=free)
             retry_view, _, _ = await panel.preview_for_session(
                 service, session,
                 task_plan=panel.session_task_plan(session))
@@ -5373,7 +5394,9 @@ async def _handle_cancel_order(callback, service, user_id: int, chat_id: int,
         return
     except Exception as exc:      # noqa: BLE001
         logger.info("[shop-panel] cancel failed", exc_info=True)
-        await _answer(callback, panel.checkout_error_text(exc), alert=True)
+        await _answer(callback,
+                      panel.checkout_error_text(
+                          exc, free=panel.is_free_order(order)), alert=True)
         return
     await _answer(callback, "Отменено.")
     await _refresh_active_surface(callback, service, user_id, chat_id)

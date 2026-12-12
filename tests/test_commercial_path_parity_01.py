@@ -309,7 +309,7 @@ def test_zero_price_card_uses_a_free_confirm_label():
     # The 2026-12-09 card showed "Бесплатно" with a "Подтвердить и оплатить"
     # button. The button must state the actual charge.
     free = _preview_keyboard("session", free=True)
-    assert free.inline_keyboard[0][0].text == "Запустить голосование"
+    assert free.inline_keyboard[0][0].text == "Начать голосование"
     paid = _preview_keyboard("session", free=False, price=200)
     assert paid.inline_keyboard[0][0].text == "Оплатить 200 ⭐"
 
@@ -492,7 +492,7 @@ async def test_intentionally_free_kick_is_free_and_labelled_free(
         assert preview.preview["price_xtr"] == 0
         assert "Бесплатно. Решает голосование." in preview.text
         labels = [b["label"] for b in preview.preview["buttons"]]
-        assert labels[0] == "Запустить голосование"
+        assert labels[0] == "Начать голосование"
 
         confirmed = await intake.confirm(
             user_id=DEFAULT_BUYER, chat_id=DEFAULT_CHAT,

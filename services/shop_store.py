@@ -351,6 +351,9 @@ def quote_to_json(quote: Quote | None) -> str | None:
         "terms": dict(quote.terms),
         "frozen_at": _iso(quote.frozen_at),
         "tier_label": quote.tier_label,
+        # The explicit indefinite term is durable material, not only a
+        # formatting hint: a reloaded quote must re-evaluate its own tariff.
+        "indefinite": bool(quote.indefinite),
     }, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
@@ -376,6 +379,10 @@ def quote_from_json(raw: str | None) -> Quote | None:
         terms=dict(data.get("terms") or {}),
         frozen_at=_dt(data["frozen_at"]),
         tier_label=data.get("tier_label"),
+        # Legacy rows have no explicit field; their frozen terms still carry
+        # the indefinite fact, so a reload never degrades to a finite term.
+        indefinite=bool(data.get("indefinite",
+                                 (data.get("terms") or {}).get("indefinite"))),
     )
 
 

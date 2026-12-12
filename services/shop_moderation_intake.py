@@ -734,6 +734,88 @@ def _owner_free(offer) -> bool:
     return owner_bypass_authorized(offer)
 
 
+def _offer_is_free(offer) -> bool:
+    """The actual payable amount for this buyer is zero.
+
+    Free is the server price (owner privilege, action free rule or a zero
+    tariff), not a client/chat-title claim.
+    """
+    if offer is None:
+        return False
+    if _owner_free(offer):
+        return True
+    try:
+        return int(getattr(offer, "price_xtr", None) or 0) <= 0
+    except (TypeError, ValueError):
+        return False
+
+
+def _charge_suffix(free: bool) -> str:
+    """Payment reassurance only when a real charge could have happened."""
+    return "" if free else " — звёзды не списаны."
+
+
+def _cancelled_text(free: bool) -> str:
+    return "Отменено." if free else "Отменено. Звёзды не списаны."
+
+
+def _stale_text(free: bool, *, price: bool = False) -> str:
+    head = ("Цена изменилась. Обновите предпросмотр и подтвердите заново"
+            if price else
+            "Условия предложения изменились. Проверьте обновлённую карточку "
+            "и подтвердите ещё раз")
+    return head + ("." if free else _charge_suffix(free))
+
+
+def _material_change_note(preview: Mapping, offer) -> str:
+    """Short, truthful list of the shown facts that differ now.
+
+    Only fields the stored preview actually froze are compared: term, payable
+    price and the authorization basis.  Nothing is inferred from the clicked
+    (possibly older) card that is no longer stored.
+    """
+    if not isinstance(preview, Mapping) or offer is None:
+        return ""
+    free = _offer_is_free(offer)
+    changed: list[str] = []
+    old_indefinite = bool(preview.get("indefinite"))
+    new_indefinite = bool(getattr(offer, "indefinite", False))
+    old_duration = preview.get("duration_seconds")
+    new_duration = getattr(offer, "duration_seconds", None)
+    if old_indefinite != new_indefinite or (
+            not new_indefinite
+            and int(old_duration or 0) != int(new_duration or 0)):
+        changed.append("срок")
+    old_price = preview.get("price_xtr")
+    if old_price is not None and int(old_price or 0) != int(
+            getattr(offer, "price_xtr", None) or 0):
+        changed.append("стоимость")
+    old_authorization = preview.get("authorization")
+    new_authorization = sorted(
+        str(getattr(item, "value", item))
+        for item in (getattr(offer, "authorization_options", ()) or ()))
+    if (isinstance(old_authorization, (list, tuple))
+            and list(old_authorization) != new_authorization):
+        changed.append("условия" if free else "условия оплаты")
+    return ", ".join(changed)
+
+
+def _stored_session_free(session) -> bool:
+    """The free state the durable card actually showed (fail closed to paid)."""
+    preview = getattr(session, "preview", None)
+    if not isinstance(preview, Mapping):
+        return False
+    if "free" in preview:
+        return bool(preview.get("free"))
+    value = preview.get("price_xtr")
+    if value is None:
+        return False
+    try:
+        return int(value) <= 0
+    except (TypeError, ValueError):
+        return False
+
+
 def _fixed_action_price_text(intent) -> str:
     """Name the exact one-shot action whose own price is not configured.
 
@@ -2554,7 +2636,7 @@ class ShopModerationIntake:
                 f"Стоимость: {price_text}.",
             ]
             lines.append(
-                "Оплата не списывалась: возврат Stars не требуется."
+                "Условия: изменение вступит в силу по результату голосования."
                 if free else
                 "Если голосование не пройдёт, оплата не возвращается "
                 "по условиям товара.")
@@ -2567,7 +2649,7 @@ class ShopModerationIntake:
         # The button must state the same fact as the card: a free offer starts
         # the vote (there is no "Получить бесплатно" step in a poll), a paid
         # one charges the exact shown amount.
-        confirm_label = ("Запустить голосование" if free
+        confirm_label = ("Начать голосование" if free
                          else f"Оплатить {int(offer.price_xtr or 0)} ⭐")
         edit_label = "Изменить"
         fields = [{"id": field_id, "label": label}
@@ -2590,6 +2672,7 @@ class ShopModerationIntake:
             "target": (moderation.target_label(intent)
                        if intent is not None else "этот чат"),
             "duration_seconds": duration_seconds,
+            "indefinite": bool(getattr(offer, "indefinite", False)),
             "tier_id": str(getattr(getattr(offer, "tier", None),
                                    "tier_id", "") or ""),
             "price_xtr": int(offer.price_xtr or 0),
@@ -3695,6 +3778,7 @@ class ShopModerationIntake:
                 text=_UNAVAILABLE_TEXT.get(reason,
                                            "Услуга временно недоступна."),
                 reason=reason)
+        free_now = _offer_is_free(offer)
         # The confirm boundary uses the same evaluate()-resolved ADMIN_BYPASS
         # contract: a verified owner-free offer stays executable even when the
         # public price is missing/invalid. Execution/vote checks remain in the
@@ -3708,8 +3792,7 @@ class ShopModerationIntake:
         if int(fresh.revision) != session_revision:
             return IntakeOutcome(
                 STATUS_UNAVAILABLE, session_id=session_id,
-                text="Условия предложения изменились. Проверьте обновлённую "
-                     "карточку и подтвердите ещё раз — звёзды не списаны.",
+                text=_stale_text(free_now),
                 reason="preview_changed")
         frozen = (dict(fresh.intent or {})).get("vote_policy")
         if isinstance(frozen, Mapping) and frozen:
@@ -3756,6 +3839,8 @@ class ShopModerationIntake:
                         facts.reason, "Не удалось подтвердить участника."),
                     missing=(facts.reason,))
         preview_source = fresh.preview or {}
+        change_note = _material_change_note(preview_source, offer)
+        change_tail = f" Изменилось: {change_note}." if change_note else ""
         preview_price = preview_source.get("price_xtr")
         if preview_price is not None and int(offer.price_xtr or 0) != int(
                 preview_price):
@@ -3763,8 +3848,7 @@ class ShopModerationIntake:
             # списывать другую сумму без нового предпросмотра.
             return IntakeOutcome(
                 STATUS_UNAVAILABLE, session_id=session_id,
-                text="Цена изменилась. Обновите предпросмотр и подтвердите "
-                     "заново — звёзды не списаны.",
+                text=_stale_text(free_now, price=True) + change_tail,
                 reason="price_changed")
         preview_authorization = preview_source.get("authorization")
         current_authorization = sorted(
@@ -3777,8 +3861,10 @@ class ShopModerationIntake:
             # confirmed commercial conditions, not just the amount.
             return IntakeOutcome(
                 STATUS_UNAVAILABLE, session_id=session_id,
-                text="Условия оплаты изменились. Проверьте обновлённую "
-                     "карточку и подтвердите ещё раз — звёзды не списаны.",
+                text=("Условия изменились. Проверьте обновлённую карточку и "
+                      "подтвердите ещё раз" +
+                      ("" if free_now else " — звёзды не списаны.") +
+                      change_tail),
                 reason="price_changed")
         # The clicked card is only valid for the exact material state it
         # showed (addressee/action/term/price/conflict holder). An edit
@@ -3798,11 +3884,15 @@ class ShopModerationIntake:
         if (not submitted_fp or not stored_fp
                 or submitted_fp != stored_fp
                 or submitted_fp != current_fp):
+            if submitted_fp and stored_fp and submitted_fp != stored_fp:
+                text = ("Условия изменились — карточка обновлена. Проверьте "
+                        "новые условия и подтвердите ещё раз" +
+                        ("" if free_now else " — звёзды не списаны."))
+            else:
+                text = _stale_text(free_now) + change_tail
             return IntakeOutcome(
                 STATUS_UNAVAILABLE, session_id=session_id,
-                text="Условия предложения изменились. Проверьте "
-                     "обновлённую карточку и подтвердите ещё раз — "
-                     "звёзды не списаны.",
+                text=text,
                 reason="preview_changed")
         # Атомарный pre-claim: только один конкурентный confirm создаёт заказ.
         # Revision is advanced explicitly so the generation can fence the
@@ -3822,9 +3912,7 @@ class ShopModerationIntake:
                     and int(fresh.revision) != session_revision):
                 return IntakeOutcome(
                     STATUS_UNAVAILABLE, session_id=session_id,
-                    text="Условия предложения изменились. Проверьте "
-                         "обновлённую карточку и подтвердите ещё раз — "
-                         "звёзды не списаны.",
+                    text=_stale_text(free_now),
                     reason="preview_changed")
             return IntakeOutcome(
                 STATUS_ERROR, session_id=session_id,
@@ -3847,7 +3935,7 @@ class ShopModerationIntake:
             if fresh is not None and fresh.state == votes.SESSION_CANCELLED:
                 return IntakeOutcome(
                     STATUS_CANCELLED, session_id=session_id,
-                    text="Отменено. Звёзды не списаны.")
+                    text=_cancelled_text(free_now))
             return IntakeOutcome(
                 STATUS_ERROR, session_id=session_id,
                 text="Подтверждение уже обрабатывается.")
@@ -3873,7 +3961,7 @@ class ShopModerationIntake:
                     expected_revision=claim_revision)
                 return IntakeOutcome(
                     STATUS_CANCELLED, session_id=session_id,
-                    text="Отменено. Звёзды не списаны.")
+                    text=_cancelled_text(free_now))
             if existing.status in (OrderStatus.FAILED, OrderStatus.REFUNDED):
                 await self._store.run_async(
                     "update_session", session_id, state=votes.SESSION_CANCELLED,
@@ -3945,7 +4033,7 @@ class ShopModerationIntake:
             if fresh is not None and fresh.state == votes.SESSION_CANCELLED:
                 return IntakeOutcome(
                     STATUS_CANCELLED, session_id=session_id,
-                    text="Отменено. Звёзды не списаны.")
+                    text=_cancelled_text(free_now))
             return IntakeOutcome(
                 STATUS_ERROR, session_id=session_id,
                 text="Подтверждение уже обрабатывается.")
@@ -3970,7 +4058,7 @@ class ShopModerationIntake:
                         and fresh.state == votes.SESSION_CANCELLED):
                     return IntakeOutcome(
                         STATUS_CANCELLED, session_id=session_id,
-                        text="Отменено. Звёзды не списаны.")
+                        text=_cancelled_text(free_now))
                 return IntakeOutcome(
                     STATUS_ERROR, session_id=session_id,
                     text="Подтверждение уже обрабатывается.")
@@ -3981,9 +4069,7 @@ class ShopModerationIntake:
                 return refreshed
             return IntakeOutcome(
                 STATUS_UNAVAILABLE, session_id=session_id,
-                text=("Цена или условия изменились. Проверьте обновлённое "
-                      "предложение и подтвердите ещё раз — звёзды не "
-                      "списаны."),
+                text=_stale_text(free_now, price=True),
                 reason="price_changed",
                 preview=dict(refreshed.preview or {}),
                 revision=int(refreshed.revision or 0))
@@ -3997,8 +4083,10 @@ class ShopModerationIntake:
                 expected_revision=claim_revision)
             return IntakeOutcome(
                 STATUS_CANCELLED, session_id=session_id,
-                text="Условия предложения изменились. Старый счёт не "
-                     "используется — начните оформление заново.")
+                text=("Условия предложения изменились. Начните оформление "
+                      "заново." if free_now else
+                      "Условия предложения изменились. Старый счёт не "
+                      "используется — начните оформление заново."))
         except Exception as exc:      # noqa: BLE001 — честный отказ без кодов
             logger.info("[shop-intake] purchase rejected | product=%s | %s",
                         product.value, exc.__class__.__name__)
@@ -4008,7 +4096,8 @@ class ShopModerationIntake:
                 expected_revision=claim_revision)
             return IntakeOutcome(
                 STATUS_UNAVAILABLE, session_id=session_id,
-                text="Не удалось создать покупку. Звёзды не списаны.",
+                text=("Не удалось создать покупку." if free_now else
+                      "Не удалось создать покупку. Звёзды не списаны."),
                 reason=exc.__class__.__name__)
         order = result.order
         purchased = await self._store.run_async("update_session",
@@ -4036,7 +4125,7 @@ class ShopModerationIntake:
         return IntakeOutcome(
             STATUS_PURCHASED, session_id=session_id, order_id=order.order_id,
             free_authorized=True,
-            text="Бесплатный запуск подтверждён. Публикую голосование.")
+            text="Запускаю голосование.")
 
     async def begin_edit(self, *, user_id: int, chat_id: int,
                          session_id: str) -> IntakeOutcome | None:
@@ -4074,6 +4163,7 @@ class ShopModerationIntake:
                 session_id=session_id, order_id=session.order_id,
                 text=("Заказ уже создан." if session.order_id
                       else "Подтверждение уже обрабатывается."))
+        free = _stored_session_free(session)
         updated = await self._store.run_async("update_session",
             session_id, state=votes.SESSION_CANCELLED,
             expected_state=session.state,
@@ -4098,11 +4188,11 @@ class ShopModerationIntake:
                 if fresh.state == votes.SESSION_CANCELLED:
                     return IntakeOutcome(
                         STATUS_CANCELLED, session_id=session_id,
-                        text="Отменено. Звёзды не списаны.")
+                        text=_cancelled_text(free))
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Не удалось отменить. Обновите экран.")
         return IntakeOutcome(STATUS_CANCELLED, session_id=session_id,
-                             text="Отменено. Звёзды не списаны.")
+                             text=_cancelled_text(free))
 
     # ── restore (§23) ──────────────────────────────────────────────────
     def session_view(self, *, user_id: int, chat_id: int,
@@ -4354,7 +4444,7 @@ def _order_status_text(order, vote=None) -> str:
     if status in (OrderStatus.AWAITING_PAYMENT, OrderStatus.PAID):
         return "Ожидаю оплату."
     if status is OrderStatus.AUTHORIZED_UNPAID:
-        return "Бесплатный запуск подтверждён."
+        return "Запущено."
     if status is OrderStatus.EXECUTING:
         return "Идёт голосование."
     if status is OrderStatus.DELIVERED:
@@ -4364,7 +4454,10 @@ def _order_status_text(order, vote=None) -> str:
     if status is OrderStatus.REFUNDED:
         return "Звёзды возвращены."
     if status is OrderStatus.FAILED:
-        return "Не получилось. Звёзды не списаны."
+        quote = getattr(order, "quote", None)
+        free = (quote is not None
+                and int(getattr(quote, "actual_price_xtr", 1) or 0) == 0)
+        return "Не получилось." if free else "Не получилось. Звёзды не списаны."
     return "Проверяю состояние."
 
 

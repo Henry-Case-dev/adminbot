@@ -554,7 +554,7 @@ async def test_d_owner_bypass_waives_payment_not_vote_or_checks(
         assert preview.preview["price_xtr"] == 0
         assert preview.preview["effective_price_xtr"] == KICK_PRICE
         labels = [b["label"] for b in preview.preview["buttons"]]
-        assert labels[0] == "Запустить голосование"
+        assert labels[0] == "Начать голосование"
 
         confirmed = await _confirm(stack, intake, preview, user_id=OWNER_ID)
         assert confirmed.status == STATUS_PURCHASED, (confirmed.reason,
@@ -644,7 +644,7 @@ async def test_f_intentionally_free_kick_still_requires_the_vote(
         assert preview.preview["price_xtr"] == 0
         assert "Бесплатно. Решает голосование." in preview.text
         assert [b["label"] for b in preview.preview["buttons"]][0] == \
-            "Запустить голосование"
+            "Начать голосование"
 
         confirmed = await _confirm(stack, intake, preview)
         assert confirmed.status == STATUS_PURCHASED, confirmed.text

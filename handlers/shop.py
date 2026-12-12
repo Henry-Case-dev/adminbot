@@ -222,12 +222,11 @@ async def shop_command(message: types.Message) -> None:
         if not opened:
             await _reply(
                 message, exc.question or
-                "Уточните, пожалуйста, недостающую деталь поручения. "
-                "Звёзды не списаны.")
+                "Уточните, пожалуйста, недостающую деталь поручения.")
         return
     except TaskPlanUnavailable:
         await _reply(message, "Не удалось собрать поручение по описанию. "
-                              "Звёзды не списаны; измените формулировку.")
+                              "Измените формулировку.")
         return
     except Exception as exc:      # noqa: BLE001 — no stack trace to chat
         logger.info("[shop] checkout rejected | product=%s | reason=%s",
@@ -357,9 +356,9 @@ def _checkout_rejection_text(exc: Exception) -> str:
             return "Покупка недоступна: нужно быть участником этой беседы."
         if "executor_unavailable" in reasons:
             return ("Услуга временно недоступна: исполнитель пока не "
-                    "подключён. Оплата не откроется.")
+                    "подключён.")
         return "Товар сейчас недоступен для покупки."
-    return "Не удалось начать покупку. Stars не списывались."
+    return "Не удалось начать покупку."
 
 
 @shop_router.message(Command("paysupport"))
@@ -406,8 +405,7 @@ async def shop_admin_free(message: types.Message) -> None:
         return
     except Exception:      # noqa: BLE001 — no stack trace to chat
         logger.info("[shop] admin free path rejected", exc_info=True)
-        await _reply(message, "Бесплатный запуск не удался; Stars не "
-                              "списывались.")
+        await _reply(message, "Не удалось запустить.")
         return
     await _reply(message, _free_user_text(result))
 
@@ -442,8 +440,7 @@ async def shop_free(message: types.Message) -> None:
         return
     except Exception:      # noqa: BLE001
         logger.info("[shop] free path rejected", exc_info=True)
-        await _reply(message, "Бесплатный запуск не удался; Stars не "
-                              "списывались.")
+        await _reply(message, "Не удалось запустить.")
         return
     await _reply(message, _free_user_text(result))
 
@@ -500,7 +497,7 @@ def _payment_user_text(result: PaymentHandlingResult) -> str:
                 "заказа.")
     if (result.order is not None
             and result.order.status is OrderStatus.AUTHORIZED_UNPAID):
-        return "Бесплатный запуск подтверждён."
+        return "Запущено."
     if result.durable:
         return ("Платёж подтверждён и записан, но запуск не начался. "
                 "Напишите /paysupport.")
@@ -509,8 +506,8 @@ def _payment_user_text(result: PaymentHandlingResult) -> str:
 
 def _free_user_text(result: PaymentHandlingResult) -> str:
     if result.enqueued:
-        return "Бесплатный запуск подтверждён."
-    return ("Бесплатный запуск авторизован, но исполнение не поставлено в "
+        return "Запущено."
+    return ("Запуск авторизован, но исполнение не поставлено в "
             "очередь. Напишите /paysupport.")
 
 

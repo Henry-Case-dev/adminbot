@@ -617,8 +617,10 @@ async def test_free_rejection_has_no_fake_charge_or_refund(tmp_path):
         row = stack.store.get(result.vote_id)
         assert row.state == votes.VOTE_REJECTED
         text = str(_result_messages(stack)[0]["text"])
-        assert "Оплата не списывалась" in text
-        assert "возвращается" not in text
+        # A free vote has no payment to mention anywhere in its result.
+        lowered = text.lower()
+        for word in ("оплат", "звёзд", "списан", "возврат", "счёт"):
+            assert word not in lowered, (word, text)
         assert stack.shop_store.outbox_entries() == []
         assert stack.shop_store.get(order.order_id).financial_state \
             is FinancialState.ZERO_PRICE

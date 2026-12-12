@@ -804,7 +804,7 @@ def price_label(quote, *, admin_mode: bool = False) -> str:
 
 
 def status_text(order_status: str, *, session: AvatarSession | None = None,
-                financial_state: str | None = None,
+                financial_state: str | None = None, free: bool = False,
                 now: datetime | None = None) -> str:
     """User-facing financial/execution status (contract §11)."""
     status = str(order_status or "")
@@ -827,13 +827,14 @@ def status_text(order_status: str, *, session: AvatarSession | None = None,
             return "Проверяю состояние платежа"
         if financial == "refunded":
             return "Звёзды возвращены"
-        return "Не получилось. Звёзды не списаны"
+        # A free avatar run has no charge to describe.
+        return "Не получилось." if free else "Не получилось. Звёзды не списаны"
     return {
         "draft": "Ожидает подтверждения",
         "quoted": "Ожидает подтверждения",
         "previewed": "Ожидает подтверждения",
         "awaiting_payment": "Ожидаю оплату",
-        "authorized_unpaid": "Бесплатный запуск подтверждён",
+        "authorized_unpaid": "Запущено",
         "paid": "Оплачено",
         "executing": "Выполняю",
         "delivered": "Выполнено",

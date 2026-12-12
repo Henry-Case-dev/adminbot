@@ -269,7 +269,7 @@ class Order:
             AuthorizationSource.ZERO_PRICE, AuthorizationSource.ADMIN_BYPASS))
 
 
-FREE_CANCELLED_TEXT = "Бесплатный запуск отменён"
+FREE_CANCELLED_TEXT = "Отменено"
 
 #: Пользователь досрочно остановил уже доставленную активную сессию
 #: (личность/поручение). Статус остаётся ``delivered``: услуга была
@@ -315,7 +315,7 @@ def order_outcome_text(order: Order) -> str:
             return f"Возвращено {amount} ★"
         return "Возврат не требуется"
     if order.status is OrderStatus.AUTHORIZED_UNPAID:
-        return "Бесплатный запуск подтверждён"
+        return "Запущено"
     if order.status is OrderStatus.DELIVERED:
         return "Заказ выполнен"
     if order.status is OrderStatus.EXECUTING:

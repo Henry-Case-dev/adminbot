@@ -197,6 +197,17 @@ def avatar_effect_ref(order_id: str) -> str:
     return f"{AVATAR_EFFECT_REF_PREFIX}{order_id}"
 
 
+def _free_avatar_order(order) -> bool:
+    """The accepted avatar order's real payable amount is zero."""
+    quote = getattr(order, "quote", None)
+    if quote is None:
+        return False
+    try:
+        return int(getattr(quote, "actual_price_xtr", 1) or 0) == 0
+    except (TypeError, ValueError):
+        return False
+
+
 def avatar_user_error(reason: str, *, paid: bool = True) -> str:
     """Human-facing executor error; never a raw reason code."""
     text = {
@@ -851,20 +862,20 @@ class AvatarPurchaseService:
                 kind="already_started", order=order, session=session,
                 text=status_text(order.status.value, session=session,
                                  financial_state=order.financial_state.value,
-                                 now=moment))
+                                 free=_free_avatar_order(order), now=moment))
         if order.status is not OrderStatus.QUOTED or order.quote is None:
             return AvatarConfirmResult(
                 kind="already_started", order=order, session=session,
                 text=status_text(order.status.value, session=session,
                                  financial_state=order.financial_state.value,
-                                 now=moment))
+                                 free=_free_avatar_order(order), now=moment))
         if session.status not in (AvatarSessionStatus.PREVIEWED,
                                   AvatarSessionStatus.CHECKOUT):
             return AvatarConfirmResult(
                 kind="denied", order=order, session=session,
                 text=status_text(order.status.value, session=session,
                                  financial_state=order.financial_state.value,
-                                 now=moment))
+                                 free=_free_avatar_order(order), now=moment))
         if session.preview_expires_at is not None \
                 and _timestamp(moment) > float(session.preview_expires_at):
             try:
@@ -912,8 +923,10 @@ class AvatarPurchaseService:
                 pass
             return AvatarConfirmResult(
                 kind="denied", order=order, session=session,
-                text="Аватар уже изменился. Оформление отменено, звёзды "
-                     "не списаны.")
+                text=("Аватар уже изменился. Оформление отменено."
+                      if _free_avatar_order(order) else
+                      "Аватар уже изменился. Оформление отменено, звёзды "
+                      "не списаны."))
 
         quote = order.quote
         context = await self._context(
@@ -936,9 +949,12 @@ class AvatarPurchaseService:
                 idempotency_key=f"shop-checkout:{order.order_id}",
                 now=moment)
         except Exception as exc:      # noqa: BLE001 - do not take money
-            raise AvatarPurchaseError("checkout_failed",
-                                      message="Не удалось начать оформление. "
-                                              "Звёзды не списаны.") from exc
+            raise AvatarPurchaseError(
+                "checkout_failed",
+                message=("Не удалось начать оформление."
+                         if _free_avatar_order(order) else
+                         "Не удалось начать оформление. Звёзды не списаны.")) \
+                from exc
         session = await self._mark(
             session, status=AvatarSessionStatus.CHECKOUT,
             detail="checkout_started")
@@ -973,18 +989,18 @@ class AvatarPurchaseService:
                 idempotency_key=f"shop-{session.purchase_mode}:{order.order_id}",
                 admin_mode=admin_mode, now=moment)
         except Exception as exc:      # noqa: BLE001 - no silent execution
-            raise AvatarPurchaseError("free_authorization_failed",
-                                      message="Бесплатный запуск не удался. "
-                                              "Звёзды не списаны.") from exc
+            raise AvatarPurchaseError(
+                "free_authorization_failed",
+                message="Не удалось запустить.") from exc
         session = await self._mark(
             session, status=AvatarSessionStatus.AUTHORIZED,
             detail="authorized")
         return AvatarConfirmResult(
             kind="free", order=free_result.order, session=session,
             free_result=free_result,
-            text=("Бесплатный запуск подтверждён. Меняю аватар во всех чатах."
+            text=("Меняю аватар во всех чатах."
                   if free_result.enqueued else
-                  "Бесплатный запуск авторизован, но исполнение не "
+                  "Запуск авторизован, но исполнение не "
                   "поставлено в очередь. Напишите /paysupport."))
 
     async def purchase(self, *, source: AvatarSource, user_id: int,
@@ -1026,7 +1042,7 @@ class AvatarPurchaseService:
                 kind="already_started", order=order, session=session,
                 text=status_text(order.status.value, session=session,
                                  financial_state=order.financial_state.value,
-                                 now=moment))
+                                 free=_free_avatar_order(order), now=moment))
         try:
             self.shop.orders.cancel(
                 order.order_id, expected_version=order.version,
@@ -1041,7 +1057,8 @@ class AvatarPurchaseService:
         await self._cleanup_assets(session)
         return AvatarConfirmResult(
             kind="cancelled", order=order, session=session,
-            text="Отменено. Звёзды не списаны.")
+            text=("Отменено." if _free_avatar_order(order) else
+                  "Отменено. Звёзды не списаны."))
 
     async def status(self, order_id: str, *, user_id: int | None = None,
                      now: datetime | None = None) -> str:

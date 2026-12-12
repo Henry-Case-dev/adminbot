@@ -1045,10 +1045,9 @@ class ShopVoteLifecycle:
                                    "голоса")
                     quorum_text = f"{quorum_text}; одобрение: {approval_text}"
                     decision_text = f"{quorum_text}, строгое большинство «За»"
-                refund_text = ("Оплата не списывалась: возврат Stars не "
-                               "требуется." if is_free else
-                               "Если голосование не пройдёт, оплата не "
-                               "возвращается (в отличие от модерации).")
+                refund_text = ("Если голосование не пройдёт, оплата не "
+                               "возвращается (в отличие от модерации)."
+                               if not is_free else "")
                 text = (
                     "Предложение новой личности для этого чата. Полный "
                     "текст ниже — неизменяемый, победившая ревизия будет "
@@ -1549,7 +1548,8 @@ class ShopVoteLifecycle:
         # "0 за, 0 против" (live defect VOTE-SELFCLOSE-01 wording).
         tallied = "approved" in result
         if order is not None:
-            free = order.payment is None
+            free = (order.payment is None and order.quote is not None
+                    and int(order.quote.actual_price_xtr) <= 0)
             undecidable = reason in (
                 "incomplete_ballots", "membership_unverified",
                 "poll_unavailable", "poll_not_closed", "policy_unavailable")
@@ -1600,23 +1600,22 @@ class ShopVoteLifecycle:
                     lead = ("Владелец группы отклонил действие."
                             if reason == "owner_rejected" else
                             "Владелец группы не подтвердил действие.")
-                    tail = ("Новая личность не применена. Оплата не "
-                            "списывалась." if free else
+                    tail = ("Новая личность не применена." if free else
                             "Новая личность не применена; оплата не "
                             "возвращается по условиям товара.")
                     await self._announce(vote, f"{lead} {tail}")
                 else:
-                    tail = ("оплата не списывалась." if free else
-                            "оплата не возвращается по условиям товара.")
+                    tail = ("Новая личность не применяется." if free else
+                            "Новая личность не применяется; оплата не "
+                            "возвращается по условиям товара.")
                     if tallied:
                         await self._announce(
                             vote, f"{self._vote_outcome_lead(yes, no, result)} "
-                                  f"Новая личность не применяется; {tail}")
+                                  f"{tail}")
                     else:
                         await self._announce(
                             vote, "Не удалось достоверно определить итог "
-                                  f"голосования. Новая личность не "
-                                  f"применяется; {tail}")
+                                  f"голосования. {tail}")
 
     def _validity_expired(self, vote: VoteRecord) -> bool:
         if not conditions.is_v60(vote):
@@ -2569,7 +2568,6 @@ class ShopVoteLifecycle:
             return
         owner_mode = (self._decision_mode(vote)
                       == DECISION_OWNER_CONFIRMATION)
-        free = order.payment is None
         scenario = refund_scenario or (
             RefundScenario.SYSTEM_DELIVERY_FAILURE
             if vote.kind == KIND_MODERATION
@@ -3511,8 +3509,13 @@ class ShopVoteLifecycle:
     def _refund_phrase(self, order: Order | None) -> str:
         """Existing factual fallback wording for the actual money state."""
         state = self._refund_state(order)
+        if state == "not_paid":
+            quote = getattr(order, "quote", None)
+            if quote is not None and int(quote.actual_price_xtr) <= 0:
+                # A free operation never had anything to charge.
+                return ""
+            return "Оплата не списывалась."
         return {
-            "not_paid": "Оплата не списывалась.",
             "confirmed": "Оплата возвращена.",
             "pending": "Оплата возвращается.",
             "failed": "Возврат оплаты требует ручной проверки.",
@@ -3974,6 +3977,7 @@ class ShopVoteLifecycle:
             "unknown": "результат эффекта неизвестен",
         }.get(str(facts.get("effect_state")), "результат эффекта неизвестен")
         lines.append(f"Эффект: {effect}")
+        money_state = str(facts.get("refund_state"))
         money = {
             "not_paid": "оплата не производилась",
             "confirmed": "возврат подтверждён",
@@ -3981,8 +3985,10 @@ class ShopVoteLifecycle:
             "failed": "возврат временно не удался",
             "not_applicable": "возврат не требуется",
             "unknown": "состояние оплаты неизвестно",
-        }.get(str(facts.get("refund_state")), "состояние оплаты неизвестно")
-        lines.append(f"Оплата: {money}")
+        }.get(money_state, "состояние оплаты неизвестно")
+        # A free vote has no money fact to hand to the public writer.
+        if not (bool(facts.get("free")) and money_state == "not_paid"):
+            lines.append(f"Оплата: {money}")
         lines.append("</Факты_голосования>")
         lines.append(
             "Сформулируй короткое публичное сообщение участникам. Обязательно "
@@ -4093,7 +4099,10 @@ class ShopVoteLifecycle:
             facts_lines.append(
                 f"**Голосование:** {yes} за, {no} против.")
         money = {
-            "not_paid": "Оплата не списывалась.",
+            "not_paid": ("" if (facts.get("free")
+                                and str(facts.get("refund_state"))
+                                == "not_paid")
+                         else "Оплата не списывалась."),
             "confirmed": "Оплата возвращена.",
             "pending": "Оплата возвращается.",
             "failed": "Возврат оплаты требует ручной проверки.",

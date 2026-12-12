@@ -107,7 +107,7 @@ def _preview_keyboard(session_id: str, *, fingerprint: str = "",
     confirm = f"shopmod:ok:{session_id}"
     if fingerprint:
         confirm = f"{confirm}:{fingerprint}"
-    confirm_label = ("Запустить голосование" if free
+    confirm_label = ("Начать голосование" if free
                      else f"Оплатить {int(price)} ⭐")
     return types.InlineKeyboardMarkup(inline_keyboard=[[
         types.InlineKeyboardButton(

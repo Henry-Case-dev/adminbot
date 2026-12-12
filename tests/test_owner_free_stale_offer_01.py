@@ -1,0 +1,580 @@
+"""OWNER-FREE-STALE-OFFER-01 — P0: an unchanged free card must confirm once.
+
+Live 2.58.345: the bot owner asked «забань ghostsofm3 навсегда», got a free
+card with «Получить бесплатно», pressed it and received
+«Условия предложения изменились … звёзды не списаны» for an unchanged offer.
+
+Root cause: the preview priced the explicit indefinite term, while confirm and
+``start_purchase`` re-evaluated the default finite tier (no ``indefinite`` flag),
+so the material fingerprint/duration differed and the stale guard fired.
+
+These are server/contract tests on the real shop stack (SQLite stores, real
+catalog/pricing/authorization, real intake/checkout); only Telegram transport
+and the semantic parse payload are fixtures.  The free/paid UX rules come from
+the owner contract: a zero/owner-free operation never mentions payment in its
+user path; paid orders keep their refund/history wording.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import replace
+from datetime import timedelta
+from types import SimpleNamespace
+
+import pytest
+
+from config.settings import settings
+from services import shop_moderation_intent as mi
+from services import shop_panel as panel
+from services.shop_catalog import (
+    MappingSettings,
+    OfferContext,
+    ProductKey,
+    ShopCatalog,
+)
+from services.shop_context import (
+    AccessSnapshot,
+    ShopContextProvider,
+    ViewerContext,
+)
+from services.shop_execution import ShopEffectRegistry
+from services.shop_moderation_intake import (
+    STATUS_CANCELLED,
+    STATUS_PREVIEW,
+    STATUS_PURCHASED,
+    STATUS_UNAVAILABLE,
+    ShopModerationIntake,
+)
+from services.shop_orders import FinancialState, OrderService, OrderStatus
+from services.shop_service import ShopPaymentService
+from services.shop_store import SQLiteShopStore
+from services.shop_votes import ShopVoteStore
+from tests.support.vote_helpers import (
+    FakeLLM,
+    FakeQueue,
+    FakeSlot,
+    FakeVote,
+    IntakeBot,
+    NOW as VOTE_NOW,
+    _now as vote_now,
+)
+
+OWNER_ID = int(settings.ADMIN_USER_ID)
+MEMBER_ID = 999999991
+CHAT_A = -1005778012842
+CHAT_B = -1005778012843
+GROUP_OWNER = 9001
+TARGET = 5005
+
+FINITE_TIERS = [
+    {"tier_id": "t1", "duration_seconds": 3600, "price_xtr": 100},
+    {"tier_id": "t4", "duration_seconds": 86400, "price_xtr": 500},
+]
+INDEFINITE_TIERS = [
+    {"tier_id": "t1", "duration_seconds": 3600, "price_xtr": 100},
+    {"tier_id": "t5", "indefinite": True, "price_xtr": 5000,
+     "label": "навсегда"},
+]
+
+#: A free operation must not mention payment anywhere in its user path.
+PAYMENT_WORDS = ("оплат", "stars", "звёзд", "списан", "счёт", "возврат", "цен")
+
+
+def _payload(capability="ban", **extra):
+    data = {"capability": capability, "needs_clarification": False}
+    data.update(extra)
+    return json.dumps(data)
+
+
+def _values(*, ban_mode="tiers", ban_tiers=None, mute_mode="tiers",
+            mute_tiers=None, free_upto=None, vote_price=150):
+    values = {
+        "shop.products.personality_vote.price_xtr": vote_price,
+        "shop.moderation.actions.temp_ban.pricing_mode": ban_mode,
+        "shop.moderation.actions.mute.pricing_mode": mute_mode,
+    }
+    if ban_tiers is None:
+        ban_tiers = INDEFINITE_TIERS
+    values["shop.moderation.actions.temp_ban.tiers"] = ban_tiers
+    values["shop.products.moderation.tiers"] = ban_tiers
+    if mute_tiers is None:
+        mute_tiers = FINITE_TIERS
+    values["shop.moderation.actions.mute.tiers"] = mute_tiers
+    if free_upto is not None:
+        values["shop.moderation.actions.temp_ban.free_upto_seconds"] = free_upto
+    return values
+
+
+class _Bot(IntakeBot):
+    """Real intake bot surface plus an invoice log for paid assertions."""
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.invoices = []
+
+    async def send_invoice(self, **kwargs):
+        self.invoices.append(kwargs)
+        return SimpleNamespace(message_id=1)
+
+
+class _Access:
+    """Server-resolved viewer: the owner id is a verified global bypass."""
+
+    def __init__(self, owner_id: int):
+        self._owner_id = int(owner_id)
+
+    async def snapshot(self, user_id, chat_id):
+        owner = int(user_id) == self._owner_id
+        return AccessSnapshot(True, ViewerContext(
+            user_id=int(user_id), is_global_admin=owner,
+            global_admin_acl=owner))
+
+
+class _Grants:
+    async def issue_for_order(self, order):
+        return f"grant:{order.order_id}"
+
+    async def is_global_admin(self, user_id, chat_id=None):
+        return int(user_id) == OWNER_ID
+
+    async def register_managed_action(self, action_ref, grant_id, scope_key):
+        return True
+
+    async def managed_action_gate(self, action_ref, scope_key):
+        return True, ""
+
+    async def consume_for_action(self, grant_id, action_key):
+        return SimpleNamespace(ok=True, reason_code="",
+                               already_consumed=False, uses_count=1)
+
+
+def _stack(tmp_path, *, values=None, llm_payload=None, owner=True):
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    path = str(tmp_path / "owner-free-stale.db")
+    shop_store = SQLiteShopStore(path)
+    catalog = ShopCatalog(settings=MappingSettings(values or _values()))
+    orders = OrderService(shop_store, catalog,
+                          reservation_ttl=timedelta(minutes=15))
+    vote_store = ShopVoteStore(path, now_fn=vote_now)
+    members = {GROUP_OWNER: ("creator", False),
+               OWNER_ID: ("member", False),
+               MEMBER_ID: ("member", False),
+               TARGET: ("member", False)}
+    bot = _Bot(member_count=6, owner_id=GROUP_OWNER, members=members)
+    effects = ShopEffectRegistry()
+    for product in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
+        effects.register(product, lambda *a, **k: "ok")
+    provider = ShopContextProvider(
+        catalog=catalog, access_port=_Access(OWNER_ID if owner else -1),
+        slot_port=FakeSlot(), vote_port=FakeVote(), effects=effects,
+        now_fn=lambda: VOTE_NOW)
+    grants = _Grants()
+    service = ShopPaymentService(
+        order_service=orders, catalog=catalog, ledger=shop_store, bot=bot,
+        execution_queue=FakeQueue(), grant_port=grants,
+        secret=b"x" * 32, now_fn=lambda: VOTE_NOW,
+        context_provider=provider)
+    intake = ShopModerationIntake(
+        store=vote_store, service=service,
+        llm=FakeLLM(llm_payload or _payload(
+            "ban", indefinite=True, target_mention="u5005")),
+        now_fn=vote_now)
+    return SimpleNamespace(
+        path=path, shop_store=shop_store, catalog=catalog, orders=orders,
+        vote_store=vote_store, bot=bot, grants=grants, service=service,
+        intake=intake)
+
+
+def _close(stack):
+    stack.vote_store.close()
+    stack.shop_store.close()
+
+
+def _reply(user_id=TARGET, message_id=77, username="u5005", name="Лёха"):
+    return mi.ReplyTarget(user_id=user_id, username=username, name=name,
+                          message_id=message_id)
+
+
+def _assert_no_payment_words(text: str):
+    lowered = str(text or "").lower()
+    for word in PAYMENT_WORDS:
+        assert word not in lowered, (word, text)
+
+
+async def _describe(stack, *, user_id, chat_id=CHAT_A, text="забань u5005"):
+    return await stack.intake.describe(
+        user_id=user_id, chat_id=chat_id, product_key="moderation",
+        text=text, reply=_reply())
+
+
+def _orders(stack, user_id):
+    return stack.orders.store.list_by_user(int(user_id))
+
+
+# ── the P0 root cause ────────────────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_owner_indefinite_ban_confirms_with_one_click(tmp_path):
+    """«навсегда» + owner-free: one click, indefinite quote, no charge."""
+    stack = _stack(tmp_path)
+    try:
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="бот, забань u5005 навсегда")
+        assert preview.status == STATUS_PREVIEW, (preview.reason, preview.text)
+        assert preview.preview["indefinite"] is True
+        assert preview.preview["duration_seconds"] is None
+        assert preview.preview["price_xtr"] == 0
+        assert preview.preview["owner_privilege"] is True
+        assert "Бесплатно. Решает голосование." in preview.text
+        assert preview.text.count("Бесплатно") == 1
+        assert [b["label"] for b in preview.preview["buttons"]][0] == \
+            "Начать голосование"
+        _assert_no_payment_words(preview.text)
+
+        confirmed = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A,
+            session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert confirmed.status == STATUS_PURCHASED, (
+            confirmed.reason, confirmed.text)
+        assert confirmed.free_authorized is True
+        assert confirmed.invoice_sent is False
+        assert stack.bot.invoices == []
+
+        orders = _orders(stack, OWNER_ID)
+        assert len(orders) == 1
+        order = orders[0]
+        assert order.status is OrderStatus.AUTHORIZED_UNPAID
+        assert order.financial_state is FinancialState.ADMIN_BYPASS
+        assert order.payment is None
+        assert order.quote.indefinite is True
+        assert order.quote.terms["indefinite"] is True
+        assert order.quote.duration_seconds == 0
+        assert order.quote.actual_price_xtr == 0
+        assert stack.shop_store.entries_for_order(order.order_id) == []
+        assert stack.shop_store.balance_xtr() == 0
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_repeated_click_without_changes_confirms_once(tmp_path):
+    """The second click links the same order; it is not a new confirmation."""
+    stack = _stack(tmp_path)
+    try:
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        first = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert first.status == STATUS_PURCHASED
+        second = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert second.status == STATUS_PURCHASED, second.text
+        assert second.order_id == first.order_id
+        assert len(_orders(stack, OWNER_ID)) == 1
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_real_term_change_requires_reconfirm_and_names_it(tmp_path):
+    """A genuinely changed term keeps the guard and says what changed."""
+    stack = _stack(tmp_path)
+    try:
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        edited = await stack.intake.edit_field(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            field="duration", duration_seconds=3600)
+        assert edited.status == STATUS_PREVIEW, (edited.reason, edited.text)
+
+        stale = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert stale.status == STATUS_UNAVAILABLE
+        assert stale.reason == "preview_changed"
+        assert "карточка обновлена" in stale.text.lower()
+        _assert_no_payment_words(stale.text)
+        assert _orders(stack, OWNER_ID) == []
+        assert stack.bot.invoices == []
+
+        fresh = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=edited.preview["fingerprint"])
+        assert fresh.status == STATUS_PURCHASED, (fresh.reason, fresh.text)
+        order = _orders(stack, OWNER_ID)[0]
+        assert order.quote.indefinite is False
+        assert order.quote.duration_seconds == 3600
+    finally:
+        _close(stack)
+
+
+# ── paid paths keep the commercial boundary ──────────────────────────────
+@pytest.mark.asyncio
+async def test_member_paid_indefinite_ban_is_invoiced_once(tmp_path):
+    stack = _stack(tmp_path, owner=False)
+    try:
+        preview = await _describe(stack, user_id=MEMBER_ID,
+                                  text="забань u5005 навсегда")
+        assert preview.status == STATUS_PREVIEW, (preview.reason, preview.text)
+        assert preview.preview["indefinite"] is True
+        assert preview.preview["price_xtr"] == 5000
+        assert "звёзд" not in preview.text.lower()
+        confirmed = await stack.intake.confirm(
+            user_id=MEMBER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert confirmed.status == STATUS_PURCHASED, (
+            confirmed.reason, confirmed.text)
+        assert confirmed.invoice_sent is True
+        assert len(stack.bot.invoices) == 1
+        assert stack.bot.invoices[0]["prices"][0].amount == 5000
+        order = _orders(stack, MEMBER_ID)[0]
+        assert order.quote.indefinite is True
+        assert order.quote.duration_seconds == 0
+        assert order.quote.actual_price_xtr == 5000
+        assert order.payment is None
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_member_paid_price_change_needs_a_fresh_confirmation(tmp_path):
+    stack = _stack(tmp_path, owner=False)
+    try:
+        preview = await _describe(stack, user_id=MEMBER_ID, text="забань u5005")
+        assert preview.status == STATUS_PREVIEW, (preview.reason, preview.text)
+        # A real catalog change between card and confirm.
+        stack.service.catalog = ShopCatalog(settings=MappingSettings(
+            _values(ban_tiers=[
+                {"tier_id": "t1", "duration_seconds": 3600, "price_xtr": 100},
+                {"tier_id": "t5", "indefinite": True, "price_xtr": 6000,
+                 "label": "навсегда"},
+            ]))) 
+        refused = await stack.intake.confirm(
+            user_id=MEMBER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert refused.status == STATUS_UNAVAILABLE
+        assert refused.reason == "price_changed"
+        assert "Изменилось: стоимость" in refused.text
+        assert "звёзды не списаны" in refused.text.lower()
+        assert _orders(stack, MEMBER_ID) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_member_free_upto_ban_is_free_without_payment_words(tmp_path):
+    stack = _stack(
+        tmp_path, owner=False,
+        values=_values(ban_tiers=[
+            {"tier_id": "t0", "duration_seconds": 3600, "price_xtr": 0}]),
+        llm_payload=_payload("ban", duration_seconds=3600,
+                             target_mention="u5005"))
+    try:
+        preview = await _describe(stack, user_id=MEMBER_ID,
+                                  text="забань u5005 на час")
+        assert preview.status == STATUS_PREVIEW, (preview.reason, preview.text)
+        assert preview.preview["free"] is True
+        assert preview.preview["price_xtr"] == 0
+        _assert_no_payment_words(preview.text)
+        confirmed = await stack.intake.confirm(
+            user_id=MEMBER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert confirmed.status == STATUS_PURCHASED, (
+            confirmed.reason, confirmed.text)
+        assert confirmed.free_authorized is True
+        assert stack.bot.invoices == []
+        order = _orders(stack, MEMBER_ID)[0]
+        assert order.quote.actual_price_xtr == 0
+        assert order.quote.authorization_source.value == "zero_price"
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_owner_finite_mute_is_free_for_the_owner(tmp_path):
+    stack = _stack(tmp_path, llm_payload=_payload(
+        "mute", duration_seconds=3600, target_mention="u5005"))
+    try:
+        preview = await stack.intake.describe(
+            user_id=OWNER_ID, chat_id=CHAT_A, product_key="moderation",
+            text="заткни u5005 на час", reply=_reply())
+        assert preview.status == STATUS_PREVIEW, (preview.reason, preview.text)
+        assert preview.preview["duration_seconds"] == 3600
+        assert preview.preview["price_xtr"] == 0
+        confirmed = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert confirmed.status == STATUS_PURCHASED, (
+            confirmed.reason, confirmed.text)
+        order = _orders(stack, OWNER_ID)[0]
+        assert order.financial_state is FinancialState.ADMIN_BYPASS
+        assert order.quote.actual_price_xtr == 0
+        assert order.quote.duration_seconds == 3600
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_owner_free_in_two_chats_with_different_tariffs(tmp_path):
+    """The owner's free privilege is per real offer, not one chat's price."""
+    chat_a = _stack(tmp_path / "a", values=_values(
+        ban_tiers=INDEFINITE_TIERS))
+    chat_b = _stack(tmp_path / "b", values=_values(ban_tiers=[
+        {"tier_id": "t1", "duration_seconds": 3600, "price_xtr": 777},
+        {"tier_id": "t5", "indefinite": True, "price_xtr": 7777,
+         "label": "навсегда"},
+    ]))
+    try:
+        a = await _describe(chat_a, user_id=OWNER_ID, chat_id=CHAT_A,
+                            text="забань u5005 навсегда")
+        b = await _describe(chat_b, user_id=OWNER_ID, chat_id=CHAT_B,
+                            text="забань u5005 навсегда")
+        assert a.status == STATUS_PREVIEW and b.status == STATUS_PREVIEW
+        assert a.preview["price_xtr"] == 0
+        assert b.preview["price_xtr"] == 0
+        assert a.preview["effective_price_xtr"] == 5000
+        assert b.preview["effective_price_xtr"] == 7777
+        for stack, chat, preview in ((chat_a, CHAT_A, a),
+                                     (chat_b, CHAT_B, b)):
+            done = await stack.intake.confirm(
+                user_id=OWNER_ID, chat_id=chat, session_id=preview.session_id,
+                expected_fingerprint=preview.preview["fingerprint"])
+            assert done.status == STATUS_PURCHASED, (done.reason, done.text)
+            order = _orders(stack, OWNER_ID)[0]
+            assert order.quote.actual_price_xtr == 0
+            assert order.quote.indefinite is True
+            assert stack.bot.invoices == []
+    finally:
+        _close(chat_a)
+        _close(chat_b)
+
+
+@pytest.mark.asyncio
+async def test_other_shop_category_uses_the_same_free_contract(tmp_path):
+    """Personality vote (another product) is free for the owner, no charge."""
+    stack = _stack(tmp_path)
+    try:
+        preview = await stack.intake.describe(
+            user_id=OWNER_ID, chat_id=CHAT_A,
+            product_key="personality_vote",
+            text="сделай бота спокойным и ироничным")
+        assert preview.status == STATUS_PREVIEW, (preview.reason, preview.text)
+        assert preview.preview["free"] is True
+        assert preview.preview["price_xtr"] == 0
+        assert [b["label"] for b in preview.preview["buttons"]][0] == \
+            "Начать голосование"
+        _assert_no_payment_words(preview.text)
+        confirmed = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert confirmed.status == STATUS_PURCHASED, (
+            confirmed.reason, confirmed.text)
+        assert confirmed.invoice_sent is False
+        order = _orders(stack, OWNER_ID)[0]
+        assert order.financial_state is FinancialState.ADMIN_BYPASS
+        assert order.quote.actual_price_xtr == 0
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+# ── free/paid UX strings ─────────────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_free_cancel_and_status_do_not_mention_payment(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        cancelled = await stack.intake.cancel(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id)
+        assert cancelled.status == STATUS_CANCELLED
+        assert cancelled.text == "Отменено."
+        _assert_no_payment_words(cancelled.text)
+
+        # A failed free order has nothing to refund and says so neutrally.
+        preview = await _describe(stack, user_id=OWNER_ID,
+                                  text="забань u5005 навсегда")
+        done = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        order = stack.orders.store.get(done.order_id)
+        executing = stack.orders.start_execution(
+            order.order_id, expected_version=order.version,
+            idempotency_key="exec-free", now=VOTE_NOW)
+        failed = stack.orders.mark_failed(
+            executing.order_id, expected_version=executing.version,
+            idempotency_key="fail-free", failure_reason="boom", now=VOTE_NOW)
+        assert panel.status_text(failed, now=VOTE_NOW) == "Не получилось."
+        assert panel.is_free_order(failed) is True
+    finally:
+        _close(stack)
+
+
+def test_panel_free_strings_omit_payment_and_keep_paid_ones(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        values = MappingSettings(_values())
+        catalog = ShopCatalog(settings=values)
+        free_offer = catalog.evaluate(
+            ProductKey.MODERATION,
+            OfferContext(
+                chat_id=CHAT_A,
+                viewer=ViewerContext(
+                    user_id=OWNER_ID, is_global_admin=True,
+                    global_admin_acl=True),
+                target={"action_key": "temp_ban", "target_user_id": TARGET},
+                moderation_remaining_seconds=0),
+            duration_seconds=None, indefinite=True)
+        assert panel.is_free_offer(free_offer) is True
+        session = SimpleNamespace(token="t" * 10, chat_id=CHAT_A,
+                                  user_id=OWNER_ID,
+                                  product_key=ProductKey.MODERATION,
+                                  duration_seconds=0, tier_id=None,
+                                  stage="preview", description="забань")
+        view = panel.preview_view(session, free_offer,
+                                  viewer_user_id=OWNER_ID)
+        _assert_no_payment_words(view.text)
+        labels = [button.text for row in view.rows for button in row]
+        assert "Начать голосование" in labels
+
+        paid_offer = catalog.evaluate(
+            ProductKey.MODERATION,
+            OfferContext(
+                chat_id=CHAT_A, viewer=ViewerContext(user_id=MEMBER_ID),
+                target={"action_key": "temp_ban", "target_user_id": TARGET},
+                moderation_remaining_seconds=0),
+            duration_seconds=3600)
+        assert panel.is_free_offer(paid_offer) is False
+        paid_view = panel.preview_view(session, paid_offer,
+                                       viewer_user_id=MEMBER_ID)
+        assert "возврат" in paid_view.text.lower()
+        assert "Звёзды не списаны" in panel.checkout_error_text(
+            RuntimeError("boom"))
+        assert "Звёзды не списаны" not in panel.checkout_error_text(
+            RuntimeError("boom"), free=True)
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_service_indefinite_contract_roundtrip(tmp_path):
+    """start_purchase(indefinite=True) freezes the explicit indefinite term."""
+    stack = _stack(tmp_path)
+    try:
+        result = await stack.service.start_purchase(
+            ProductKey.MODERATION, user_id=OWNER_ID, chat_id=CHAT_A,
+            duration_seconds=None, indefinite=True,
+            target={"action_key": "temp_ban", "target_user_id": TARGET})
+        quote = result.order.quote
+        assert quote.indefinite is True
+        assert quote.terms["indefinite"] is True
+        assert quote.duration_seconds == 0
+        assert quote.actual_price_xtr == 0
+        assert panel.is_free_order(result.order) is True
+    finally:
+        _close(stack)

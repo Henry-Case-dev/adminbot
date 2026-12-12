@@ -393,7 +393,7 @@ async def test_free_task_copy_and_same_message_status_refresh(tmp_path):
         accepted_edit = stack.bot.edited[-1]
         accepted = accepted_edit["text"]
         assert "Поручение принято" in accepted
-        assert "Бесплатный запуск" in accepted
+        assert "Запущено" in accepted
         order = stack.store.list_by_user(BUYER)[0]
         assert order.status is OrderStatus.AUTHORIZED_UNPAID
         refresh_data = [

@@ -495,9 +495,10 @@ async def test_personality_vote_preview_and_free_confirm(tmp_path):
         assert preview.status == STATUS_PREVIEW
         assert "Предложение новой личности" in preview.text
         assert "Сделай бота спокойным и ироничным" in preview.text
-        # Бесплатный заказ не обещает возврат Stars: списания не было.
-        assert "Оплата не списывалась" in preview.text
-        assert "оплата не возвращается" not in preview.text.lower()
+        # A free operation has no payment to describe anywhere in the card.
+        lowered = preview.text.lower()
+        for word in ("оплат", "звёзд", "списан", "счёт", "возврат"):
+            assert word not in lowered, (word, preview.text)
         confirmed = await stack.intake.confirm(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
             expected_fingerprint=preview.preview["fingerprint"])

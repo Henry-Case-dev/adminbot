@@ -371,7 +371,7 @@ async def test_free_by_chat_config_confirms_without_invoice(tmp_path):
         assert "Бесплатно. Решает голосование." in preview.text
         assert "оплата не списывалась" not in preview.text
         assert [b["label"] for b in preview.preview["buttons"]][0] == \
-            "Запустить голосование"
+            "Начать голосование"
         confirmed = await stack.intake.confirm(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
             expected_fingerprint=preview.preview["fingerprint"])
@@ -411,7 +411,7 @@ async def test_free_by_admin_privilege_confirms_without_invoice(tmp_path):
         assert preview.preview["effective_price_xtr"] == 5000
         assert preview.preview["price_xtr"] == 0
         assert [b["label"] for b in preview.preview["buttons"]][0] == \
-            "Запустить голосование"
+            "Начать голосование"
         confirmed = await stack.intake.confirm(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
             expected_fingerprint=preview.preview["fingerprint"])

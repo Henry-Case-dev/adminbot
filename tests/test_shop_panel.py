@@ -486,7 +486,10 @@ async def test_free_personality_preview_has_no_stars_copy():
     assert "Оплата звёздами" not in preview
     assert "⭐" not in preview
     assert "Бесплатно" in preview
-    assert "звёзды не списываются" in preview
+    # A free operation has no payment to describe, not even a zero charge.
+    lowered = preview.lower()
+    for word in ("оплат", "звёзд", "списан", "возврат", "счёт"):
+        assert word not in lowered, (word, preview)
 
 
 @pytest.mark.asyncio
@@ -754,7 +757,7 @@ async def test_zero_price_says_free_and_authorizes_without_invoice():
     assert stack.bot.precheckout == []
     order = stack.store.list_by_user(BUYER)[0]
     assert order.status is OrderStatus.AUTHORIZED_UNPAID
-    assert "Бесплатный запуск" in stack.bot.edited[-1]["text"]
+    assert "Запущено" in stack.bot.edited[-1]["text"]
 
 
 @pytest.mark.asyncio
@@ -777,7 +780,7 @@ async def test_admin_free_run_is_shown_as_free_without_revenue():
     assert order.quote.actual_price_xtr == 0
     # Authorization waives payment; it is not an owner role label and it is
     # not a completed/executing lifecycle state.
-    assert "Бесплатный запуск" in stack.bot.edited[-1]["text"]
+    assert "Запущено" in stack.bot.edited[-1]["text"]
     assert "владельца" not in stack.bot.edited[-1]["text"]
     assert panel.order_price_text(order) == "Бесплатно"
     assert stack.store.balance_xtr() == 0
@@ -821,7 +824,7 @@ async def test_missing_price_free_checkout_works_with_real_catalog():
     order = stack.store.list_by_user(BUYER)[0]
     assert order.status is OrderStatus.AUTHORIZED_UNPAID
     assert stack.queue.orders
-    assert "Бесплатный запуск" in stack.bot.edited[-1]["text"]
+    assert "Запущено" in stack.bot.edited[-1]["text"]
 
 
 @pytest.mark.asyncio
@@ -983,7 +986,7 @@ async def test_personality_vote_uses_shared_intake_and_free_checkout():
     assert stack.bot.invoices == []
     order = stack.store.list_by_user(BUYER)[0]
     assert order.status is OrderStatus.AUTHORIZED_UNPAID
-    assert "Бесплатный запуск" in stack.bot.edited[-1]["text"]
+    assert "Запускаю голосование" in stack.bot.edited[-1]["text"]
 
 
 @pytest.mark.asyncio
@@ -1645,7 +1648,7 @@ def test_legacy_owner_preview_panel_uses_poll_label():
     labels = [button.text for row in view.rows for button in row]
     assert "Подтвердить действие" not in labels
     assert "Получить бесплатно" not in labels
-    assert "Запустить голосование" in labels
+    assert "Начать голосование" in labels
 
 # ---------------------------------------------------------------------------
 # SHOP-DYNAMIC-CATALOG-CORE-01: name + actual duration/indefinite + price/free

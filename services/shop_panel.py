@@ -374,6 +374,34 @@ def owner_bypass(offer: Offer | None) -> bool:
     return _owner_bypass_raw(offer)
 
 
+def is_free_offer(offer: Offer | None) -> bool:
+    """The actual payable amount for this buyer is zero.
+
+    Free is the server price (owner privilege, action free rule or a zero
+    tariff), not a client/chat-title claim.  A free operation has no payment
+    to describe anywhere in its user path.
+    """
+    if offer is None:
+        return False
+    if owner_bypass(offer):
+        return True
+    try:
+        return int(offer.price_xtr or 0) <= 0
+    except (TypeError, ValueError):
+        return False
+
+
+def is_free_order(order: Order | None) -> bool:
+    """The accepted order's real payable amount is zero."""
+    quote = getattr(order, "quote", None)
+    if quote is None:
+        return False
+    try:
+        return int(getattr(quote, "actual_price_xtr", 1) or 0) == 0
+    except (TypeError, ValueError):
+        return False
+
+
 def display_price(offer: Offer | None) -> str:
     """Price text for a panel row; owner bypass never becomes unavailable."""
     if offer is None:
@@ -405,7 +433,7 @@ def confirm_cta_label(product_key: ProductKey, amount: int | None) -> str:
         if product_key in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
             # A free proposal starts the poll; there is no "Получить
             # бесплатно" step in a vote.
-            return "Запустить голосование"
+            return "Начать голосование"
         return "Получить бесплатно"
     if product_key in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
         return f"Оплатить {int(amount)} ⭐"
@@ -2053,9 +2081,7 @@ def preview_view(session: PanelSession, offer: Offer, *,
             "",
             "После подтверждения личность изменится.",
         ]
-        if free:
-            lines.append("Бесплатно: звёзды не списываются.")
-        else:
+        if not free:
             lines.append("Оплата звёздами Telegram.")
     elif key in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
         if free:
@@ -2097,8 +2123,7 @@ def preview_view(session: PanelSession, offer: Offer, *,
     elif free:
         lines += [
             "",
-            "Бесплатно: звёзды не списываются. Остановить можно в «Мои "
-            "активные услуги».",
+            "Остановить действие можно в «Мои активные услуги».",
         ]
     else:
         lines += [
@@ -2346,7 +2371,7 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
             free = price <= 0
         # The next real action of a free proposal is starting the vote, not
         # "receiving" a product; the paid label states the exact charge.
-        confirm = ("Запустить голосование" if free
+        confirm = ("Начать голосование" if free
                    else f"Оплатить {price} ⭐")
         preview = outcome.preview or {}
         fingerprint = str(preview.get("fingerprint") or "")
@@ -2716,7 +2741,8 @@ def status_text(order: Order, *, now: datetime | None = None,
     if order.status is OrderStatus.FAILED:
         if order.has_payment_fact:
             return "Проверяю состояние платежа"
-        return "Не получилось. Звёзды не списаны"
+        return ("Не получилось." if is_free_order(order)
+                else "Не получилось. Звёзды не списаны")
     if order.status is OrderStatus.DELIVERED:
         if active_session_cancelled(order):
             return "Отменено"
@@ -2738,7 +2764,7 @@ def status_text(order: Order, *, now: datetime | None = None,
         # A free/admin authorization is a lifecycle state, not a price and not
         # a role label: real queued/executing/completed stages stay visible
         # and the actual price is rendered separately by order_price_text.
-        return "Бесплатный запуск"
+        return "Запущено"
     if order.status in (OrderStatus.DRAFT, OrderStatus.QUOTED):
         return "Ожидаю подтверждение"
     return "Проверяю состояние заказа"
@@ -2992,7 +3018,11 @@ def purchase_view(result: PurchaseResult, *,
             lines.append(escape(status_text(
                 result.order, late_refund_state=late_refund_state)))
         else:
+            # A free authorization has no charge to reassure about.
             lines.append("Не получилось запустить исполнение. "
+                         "Попробуйте ещё раз."
+                         if is_free_order(result.order) else
+                         "Не получилось запустить исполнение. "
                          "Звёзды не списаны.")
     else:
         lines.append("Проверяю состояние платежа.")
@@ -3075,7 +3105,9 @@ def cancelled_session_view() -> PanelView:
     No navigation buttons here: an abandoned checkout must not leave another
     interactive surface behind. The live shop is reached with ``/shop``.
     """
-    return PanelView("Оформление отменено. Звёзды не списаны.")
+    # A cancelled checkout has not charged anything, free or paid, so the
+    # terminal text stays neutral: no payment promise for a free operation.
+    return PanelView("Оформление отменено.")
 
 
 def close_view() -> PanelView:
@@ -3092,7 +3124,7 @@ def alert_text(value: str, limit: int = 190) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
-def checkout_error_text(exc: Exception) -> str:
+def _checkout_error_text_impl(exc: Exception) -> str:
     from services.stars_payments import (
         PriceChangedError,
         QuoteStaleError,
@@ -3153,6 +3185,18 @@ def checkout_error_text(exc: Exception) -> str:
     if isinstance(exc, (IllegalTransition, OrderVersionConflict)):
         return "Заказ уже изменился. Откройте «Мои покупки»."
     return "Не получилось. Звёзды не списаны."
+
+
+def checkout_error_text(exc: Exception, *, free: bool = False) -> str:
+    """User-facing refusal; a free operation never mentions a charge.
+
+    ``free`` is the actual price of the offer the user was confirming, so a
+    zero/owner-free checkout does not promise anything about Stars.
+    """
+    text = _checkout_error_text_impl(exc)
+    if free:
+        return text.replace(" Звёзды не списаны.", "")
+    return text
 
 
 # ---------------------------------------------------------------------------
@@ -3395,6 +3439,8 @@ __all__ = [
     "is_active",
     "is_bare_shop_command",
     "is_cancelled_session",
+    "is_free_offer",
+    "is_free_order",
     "live_state",
     "needs_description",
     "needs_image",
