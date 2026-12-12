@@ -1,0 +1,40 @@
+# COMMERCIAL-PATH-LAW13-01 rev15 — Mini App consent verification
+candidate_worktree: /home/node/.local/share/opencode/worktree/76e8b5/commercial-confirm
+parent_correction: c63e8d8302cb6f9ecd199f1efd228192d4c78b47 + b181ae154
+fix_commit: b78c6ce7ca7834f3118d594366b0b30243d3f2ca
+author_candidate_base: 84143df38c6ba4c96a03ee0d7e868f97c6f11b91
+baseline_head: 07dab454415ac1def02e54127433e21a58375dbe
+python: Python 3.12.16
+aiogram: 3.34.0
+node: v22.24.0
+time: 2026-12-12T08:10:02Z
+
+## GREEN — changed contracts
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+264 passed, 16 warnings in 54.05s
+## GREEN — broad impacted commercial/moderation/panel
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_voting_engine_electorate_removal.py::test_stored_legacy_owner_preview_confirms_as_a_poll
+FAILED tests/test_voting_engine_electorate_removal.py::test_new_preview_and_control_have_no_quorum_text
+FAILED tests/test_voting_engine_electorate_removal.py::test_legacy_document_new_publication_uses_single_rule_control
+FAILED tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+FAILED tests/test_own_bot_identity_and_natural_offer.py::test_changing_human_target_to_bot_is_refused_not_restored
+5 failed, 600 passed, 2 warnings in 88.15s (0:01:28)
+
+## RED — baseline 07dab4544, new tests present
+$ pytest tests/test_shop_moderation_intake.py -k 'web_confirm'
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_shop_moderation_intake.py::test_web_confirm_missing_fingerprint_refreshes_without_charge
+FAILED tests/test_shop_moderation_intake.py::test_web_confirm_same_price_target_edit_requires_fresh_fingerprint
+FAILED tests/test_shop_moderation_intake.py::test_web_confirm_wrong_fingerprint_refreshes_without_charge
+3 failed, 1 passed, 77 deselected, 2 warnings in 7.16s
+$ node tests/js/shop_ui_test.js
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+
+Node.js v22.24.0

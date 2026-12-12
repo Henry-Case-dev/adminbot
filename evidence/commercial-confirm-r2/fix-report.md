@@ -67,12 +67,11 @@ revision/claim fencing, and all user terms.
   (`services/shop_panel.py::intake_view` emits `sp:ic:<token>:<fp>`), so normal
   behavior is unchanged and fails closed.
 - `web/api/shop_votes.py::shop_confirm` — authenticated Mini App
-  `session_id` API, not a card callback. It omits the argument (`None`) and
-  therefore keeps the pre-existing direct flow; the Mini App always renders
-  the preview returned by its own `/describe`, and its sessions are not shared
-  with the group panel card. Closing this surface with a presented fingerprint
-  would require a web API + `web/app.js` contract change, outside this
-  correction's authorized write set; flagged for the assembler/Reviewer.
+  `session_id` API, not a card callback. In this correction it still omitted
+  the fingerprint (`None`). **rev15 closed this:** the API now accepts
+  `ConfirmBody.fingerprint` and the service has no `None` skip, so the Mini App
+  must present the shown material fingerprint too (see
+  `fix-report-rev15.md`).
 
 ## Tests (handler-level RED/GREEN, not service-only)
 
