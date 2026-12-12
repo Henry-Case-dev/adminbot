@@ -246,13 +246,6 @@ _CONTINUABLE_STAGES = frozenset({
     PANEL_TIER_WAIT_STAGE, "awaiting_image", *_EDIT_STAGES,
 })
 
-#: Stages whose question expects free text from the buyer.  ``awaiting_image``
-#: is intentionally absent: a photo, not text, is that answer.
-_PRIVATE_TEXT_STAGES = frozenset({
-    "awaiting_description", "awaiting_clarification",
-})
-
-
 class PanelUnavailable(Exception):
     """Магазин/каталог недоступен; текст уже человеческий."""
 
@@ -433,7 +426,7 @@ def _has_pending_session(message: types.Message) -> bool:
     chat = getattr(message, "chat", None)
     if user is None or chat is None:
         return False
-    session = _sessions.peek(int(chat.id), int(user.id))
+    session = _active_session_for_message(message)
     if session is None:
         return False
     if session.stage not in ("awaiting_description", "awaiting_image",
@@ -1216,7 +1209,7 @@ async def _shop_panel_pending_input(message: types.Message) -> bool:
         return False
     user_id = int(user.id)
     chat_id = int(chat.id)
-    session = _sessions.get(chat_id, user_id)
+    session = _active_session_for_message(message)
     if session is None:
         return False
     if not _pending_session_accepts_text(message, session):
@@ -1374,47 +1367,77 @@ def _reply_to_participant(message) -> bool:
     return getattr(author, "id", None) is not None
 
 
-def _is_private_conversation(message) -> bool:
-    """True only for a one-to-one Telegram conversation."""
+def _session_thread_scope_ok(thread_id, session: panel.PanelSession) -> bool:
+    """True when the event's forum topic is the draft's own topic.
+
+    Telegram delivers ``message_thread_id`` per forum topic.  A session is
+    keyed by chat/user only, so without this check the same author could
+    continue the checkout from another topic of the same supergroup.  ``None``
+    is a real scope (private chat, non-forum chat, General topic), so both
+    sides must agree exactly.
+    """
+    try:
+        expected = (int(session.thread_id)
+                    if getattr(session, "thread_id", None) is not None
+                    else None)
+    except (TypeError, ValueError):
+        return False
+    try:
+        actual = int(thread_id) if thread_id is not None else None
+    except (TypeError, ValueError):
+        return False
+    return actual == expected
+
+
+def _active_session_for_message(message):
+    """Owner's open draft only when the event belongs to its topic.
+
+    The persistent store itself is keyed by chat/user; this handler-level
+    scope check is the single authoritative gate for text that can continue a
+    draft.  Callbacks and explicit card replies carry the token/topic, so they
+    keep using the store directly.
+    """
+    user = getattr(message, "from_user", None)
     chat = getattr(message, "chat", None)
-    return str(getattr(chat, "type", "") or "").lower() == "private"
+    if user is None or chat is None:
+        return None
+    session = _sessions.peek(int(chat.id), int(user.id))
+    if session is None:
+        return None
+    if not _session_thread_scope_ok(_thread_id_of(message), session):
+        return None
+    return session
 
 
 def _pending_session_accepts_text(message, session: panel.PanelSession) -> bool:
-    """Only an explicit answer/edit continues the open checkout.
+    """Only an explicit answer/edit continues the open checkout pre-L1.
 
     A checkout session is not a global text mode.  A reply to its own live
     question, a photo for an image request, or a reply to the intended person's
-    message (when the bot asked whom) is a continuation.  In a private chat the
-    only participant is the buyer, so the typed answer to the bot's question is
-    unambiguous and continues the draft without a reply.  In a group the same
-    text may be ordinary conversation, so it is left to the existing L1
-    (`relation=continue|edit`) and must not be swallowed here.
+    message (when the bot asked whom) is an explicit continuation.  Any other
+    plain text — private or group — can also be an unrelated question or a new
+    independent request, so it is left to the existing L1: with the open
+    draft's goal as data, the model chooses ``relation=continue|edit|new`` and
+    only then does the checkout executor persist the answer.  This keeps the
+    ordinary reply-free path working without blindly storing unrelated text.
     """
+    if not _session_thread_scope_ok(_thread_id_of(message), session):
+        return False
     if _is_reply_to_session(message, session):
         return True
-    private = _is_private_conversation(message)
     if session.stage in _EDIT_STAGES:
         # A reply to the intended participant while editing the target is an
-        # unambiguous identity answer.  In a private chat the typed correction
-        # is equally unambiguous.  Any other group text may be an ordinary
-        # chat turn or a new request, so it must go through L1: the structured
-        # `relation=edit` plan routes it back to the existing edit handler,
-        # while ordinary chat reaches the Writer.
-        if (_EDIT_STAGES.get(session.stage) == "target"
-                and _reply_to_participant(message)):
-            return True
-        return private
+        # unambiguous identity answer.  Any other text (also in a private
+        # chat) may be an ordinary turn or a new request, so the existing L1
+        # decides and routes `relation=edit` back to the same editor.
+        return (_EDIT_STAGES.get(session.stage) == "target"
+                and _reply_to_participant(message))
     if session.stage == "awaiting_image":
         return bool(_extract_image_file_id(message))
     if _reply_to_participant(message):
         # The bot asked whom to act on: replying to the person's message is the
         # explicit answer (§1/§5 owner input).
         return _session_expects_target(session)
-    if private and session.stage in _PRIVATE_TEXT_STAGES:
-        # One-to-one: the bot's open question has exactly one potential author,
-        # so the next plain text is its answer.  Group text stays ambiguous.
-        return True
     return False
 
 
@@ -1444,7 +1467,7 @@ def pending_input_trigger(message, text: str | None = None):
             # target-answer case is already handled by the panel filter. Do
             # not hijack it here.
             return None
-        session = _sessions.peek(int(chat.id), int(user.id))
+        session = _active_session_for_message(message)
         if session is None or session.stage not in _CONTINUABLE_STAGES:
             return None
         return command_prefix.TRIGGER_PENDING_INPUT
@@ -1472,7 +1495,7 @@ async def try_pending_session(bot, message, text: str) -> bool:
             getattr(bot, "id", 0) or 0):
         return False
     body = str(getattr(message, "text", None) or text or "").strip()
-    session = _sessions.peek(int(chat.id), int(user.id))
+    session = _active_session_for_message(message)
     if session is None:
         return False
     if not _pending_session_accepts_text(message, session):
@@ -1502,18 +1525,20 @@ _PENDING_STAGE_PURPOSE = {
 }
 
 
-def pending_input_context(chat_id, user_id) -> str:
+def pending_input_context(chat_id, user_id, thread_id=None) -> str:
     """Current goal/question of the caller's open draft, as L1 context.
 
     The L1 planner only sees this amount of the shop state: which service is
     open, what the bot asked and what is already established.  It stays DATA:
     the model still decides meaning (`relation=continue|edit|new`); the server
     re-validates identity, price and executability.  Empty when no draft awaits
-    input, so ordinary turns get no extra context bytes.
+    input in this forum topic, so ordinary turns get no extra context bytes.
     """
     try:
         session = _sessions.peek(int(chat_id), int(user_id))
         if session is None or session.stage not in _CONTINUABLE_STAGES:
+            return ""
+        if not _session_thread_scope_ok(thread_id, session):
             return ""
         product = getattr(session.product_key, "value", session.product_key)
         purpose = _PENDING_STAGE_PURPOSE.get(
@@ -1599,7 +1624,7 @@ async def execute_service_request(plan, message) -> bool:
         # to fail later at grant/order time. This is a storage/format guard.
         await _reply(message, "Такой срок слишком велик. Назовите реальный срок.")
         return True
-    previous = _sessions.get(chat_id, user_id)
+    previous = _active_session_for_message(message)
     if (relation == INTAKE_RELATION_EDIT and previous is not None
             and previous.product_key is product
             and previous.stage in _EDIT_STAGES

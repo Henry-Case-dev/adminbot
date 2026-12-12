@@ -10653,7 +10653,9 @@ class DirectChatService:
             _pending_reader = getattr(
                 getattr(self, "pending_session", None), "pending_context", None)
             if callable(_pending_reader):
-                _pending_value = _pending_reader(chat_id, user_id)
+                _pending_value = _pending_reader(
+                    chat_id, user_id,
+                    thread_id=getattr(message, "message_thread_id", None))
                 if isinstance(_pending_value, str):
                     _pending_checkout = _pending_value
         except Exception:
