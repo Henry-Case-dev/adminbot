@@ -16,6 +16,10 @@ from pydantic import BaseModel, Field
 
 from handlers.shop import get_shop_service
 from handlers.shop_votes import get_shop_intake
+from services.shop_moderation_intake import (
+    STATUS_PREVIEW,
+    STATUS_UNAVAILABLE,
+)
 from web.api.deps import get_tma_user
 
 logger = logging.getLogger(__name__)
@@ -27,6 +31,12 @@ _UNAVAILABLE = {
     "message": "Магазин временно недоступен. Звёзды не списаны.",
 }
 
+#: Reasons that mean the confirmed card no longer matches the live material
+#: offer. The API then returns the current preview (with its new fingerprint)
+#: instead of creating an order; the Mini App must be confirmed again.
+_MATERIAL_CHANGE_REASONS = frozenset(
+    {"price_changed", "offer_changed", "preview_changed"})
+
 
 class DescribeBody(BaseModel):
     product_key: str = Field(min_length=1, max_length=64)
@@ -36,6 +46,17 @@ class DescribeBody(BaseModel):
 
 class SessionBody(BaseModel):
     session_id: str = Field(min_length=1, max_length=64)
+
+
+class ConfirmBody(SessionBody):
+    """Confirm must present the opaque material fingerprint that was shown.
+
+    ``None``/absent is kept only so a legacy/outdated client receives the
+    current preview instead of a generic 422; it is passed to the canonical
+    service as an *unbound* value and is refused there.
+    """
+
+    fingerprint: str | None = Field(default=None, max_length=64)
 
 
 def _chat_id(raw: str | None) -> int | None:
@@ -100,18 +121,39 @@ async def shop_describe(
 
 @shop_votes_router.post("/confirm")
 async def shop_confirm(
-    body: SessionBody,
+    body: ConfirmBody,
     user: Annotated[Any, Depends(get_tma_user)],
     x_chat_id: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
-    """Подтверждение предпросмотра: счёт/бесплатный запуск на покупателя."""
+    """Подтверждение предпросмотра: счёт/бесплатный запуск на покупателя.
+
+    The submitted ``fingerprint`` is the opaque material version of the card
+    the user saw; the canonical intake refuses an empty/mismatched value.  On a
+    material change the API returns the refreshed preview so the Mini App can
+    show the actual terms and require a new confirmation; no order, invoice or
+    effect is created by a stale/unbound call.
+    """
     ready = _require(user, x_chat_id)
     if isinstance(ready, dict):
         return ready
     intake, chat_id = ready
     outcome = await intake.confirm(
         user_id=int(user.id), chat_id=int(chat_id),
-        session_id=body.session_id)
+        session_id=body.session_id,
+        expected_fingerprint=str(body.fingerprint or ""))
+    if (outcome.status == STATUS_UNAVAILABLE
+            and outcome.reason in _MATERIAL_CHANGE_REASONS):
+        fresh = await intake.refresh_preview(
+            user_id=int(user.id), chat_id=int(chat_id),
+            session_id=body.session_id)
+        if fresh.status == STATUS_PREVIEW:
+            payload = _payload(fresh)
+            # Keep the honest "terms changed" explanation while the preview
+            # carries the actual current conditions and its new fingerprint.
+            payload["message"] = outcome.text or payload.get("message") or ""
+            payload["refreshed"] = True
+            return payload
+        return _payload(fresh)
     return _payload(outcome)
 
 

@@ -506,7 +506,9 @@ async def test_c_mini_app_api_matches_the_same_kick_checkout(
         assert stack.orders.store.list_by_user(BUYER) == []
 
         confirmed = await web_votes.shop_confirm(
-            web_votes.SessionBody(session_id=described["session_id"]),
+            web_votes.ConfirmBody(
+                session_id=described["session_id"],
+                fingerprint=described["preview"]["fingerprint"]),
             user, str(DEFAULT_CHAT))
         assert confirmed["status"] == STATUS_PURCHASED, confirmed
         assert confirmed["invoice_sent"] is True

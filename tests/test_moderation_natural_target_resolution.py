@@ -1022,7 +1022,8 @@ async def test_foreign_session_callbacks_are_rejected(tmp_path):
             user_id=OTHER, chat_id=CHAT, session_id=preview.session_id)
         assert cancelled.status == "not_owner", cancelled
         confirmed = await stack.intake.confirm(
-            user_id=OTHER, chat_id=CHAT, session_id=preview.session_id)
+            user_id=OTHER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
         assert confirmed.status == "not_owner", confirmed
         session = stack.vote_store.session(preview.session_id)
         assert session.state == "preview"

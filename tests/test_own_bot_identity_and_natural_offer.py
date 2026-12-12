@@ -405,7 +405,8 @@ async def test_paid_moderation_offer_completes_virtual_payment_cycle(tmp_path):
         assert preview.status == STATUS_PREVIEW, preview
         assert preview.preview["price_xtr"] == 75
         confirmed = await stack.intake.confirm(
-            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
         assert confirmed.status == "purchased", confirmed
         assert confirmed.invoice_sent is True
         assert stack.bot.invoices, "no Stars invoice was sent"

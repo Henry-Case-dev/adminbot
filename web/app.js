@@ -34669,6 +34669,17 @@
           this.shopIntakeBusy = false;
         }
       },
+      shopIntakeConfirmBody: function () {
+        // The opaque material fingerprint of the card the user is looking at.
+        // Missing/legacy previews send an empty value; the server then returns
+        // the current preview and requires another explicit confirmation.
+        var intake = this.shopIntake || {};
+        var preview = intake.preview || {};
+        return {
+          session_id: intake.session_id,
+          fingerprint: preview.fingerprint || '',
+        };
+      },
       shopConfirmIntake: async function () {
         if (!this.shopIntakeCanConfirm() || this.shopIntakeBusy) return;
         this.shopIntakeBusy = true;
@@ -34677,7 +34688,7 @@
         try {
           var resp = await this.api('/api/shop/confirm', {
             method: 'POST',
-            body: JSON.stringify({ session_id: this.shopIntake.session_id }),
+            body: JSON.stringify(this.shopIntakeConfirmBody()),
           });
           this.shopIntake = resp || null;
           if (resp && resp.status === 'purchased') {
@@ -34696,6 +34707,11 @@
             this.shopCheckoutProduct = null;
             this.shopAvatarPreview = '';
             await this.loadShopOrders();
+          } else if (resp && resp.message) {
+            // A stale/unbound card (or another honest refusal) returns the
+            // current conditions with a new fingerprint; show why nothing was
+            // charged and require a fresh confirmation of those terms.
+            this.shopIntakeError = resp.message;
           }
         } catch (e) {
           this.shopIntakeError = (e && e.status === 404)

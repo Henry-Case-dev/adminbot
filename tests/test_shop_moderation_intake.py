@@ -356,12 +356,14 @@ async def test_confirm_creates_invoice_for_owner_only(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Заткнуть Лёху на день", reply=_reply())
         stranger = await stack.intake.confirm(
-            user_id=OTHER, chat_id=CHAT, session_id=preview.session_id)
+            user_id=OTHER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
         assert stranger.status == STATUS_NOT_OWNER
         assert stack.orders.store.list_by_user(BUYER) == []
 
         confirmed = await stack.intake.confirm(
-            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
         assert confirmed.status == STATUS_PURCHASED
         assert confirmed.invoice_sent is True
         assert confirmed.order_id
@@ -375,7 +377,8 @@ async def test_confirm_creates_invoice_for_owner_only(tmp_path):
         assert len(stack.bot.invoices) == 1
         # Повторное подтверждение не создаёт вторую покупку.
         again = await stack.intake.confirm(
-            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
         assert again.status == STATUS_PURCHASED
         assert len(stack.bot.invoices) == 1
     finally:
@@ -399,7 +402,8 @@ async def test_confirmed_display_name_reaches_reaction_facts(
             reply=_reply(username=username, name=name))
         assert preview.status == STATUS_PREVIEW
         confirmed = await stack.intake.confirm(
-            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
         assert confirmed.status == STATUS_PURCHASED
         order = stack.orders.store.get(confirmed.order_id)
         params = order.quote.terms["params"]
@@ -466,7 +470,8 @@ async def test_free_moderation_checkout_needs_no_invoice_or_secret(tmp_path):
         assert preview.status == STATUS_PREVIEW
         assert "Бесплатно" in preview.text
         confirmed = await stack.intake.confirm(
-            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
         assert confirmed.status == STATUS_PURCHASED
         assert confirmed.invoice_sent is False
         assert confirmed.free_authorized is True
@@ -494,7 +499,8 @@ async def test_personality_vote_preview_and_free_confirm(tmp_path):
         assert "Оплата не списывалась" in preview.text
         assert "оплата не возвращается" not in preview.text.lower()
         confirmed = await stack.intake.confirm(
-            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
         assert confirmed.free_authorized is True
         order = stack.orders.store.get(confirmed.order_id)
         params = order.quote.terms["params"]
@@ -565,7 +571,8 @@ async def test_session_view_restores_actual_vote_state(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Заткнуть Лёху на день", reply=_reply())
         confirmed = await stack.intake.confirm(
-            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
         order = stack.orders.store.get(confirmed.order_id)
         now = int(NOW.timestamp())
         vote = votes.VoteRecord(
@@ -1273,7 +1280,8 @@ async def test_model_wrong_target_can_be_corrected_by_user(tmp_path):
         assert corrected.preview["intent"]["target_user_id"] == other
 
         confirmed = await stack.intake.confirm(
-            user_id=BUYER, chat_id=CHAT, session_id=corrected.session_id)
+            user_id=BUYER, chat_id=CHAT, session_id=corrected.session_id,
+            expected_fingerprint=corrected.preview["fingerprint"])
         order = stack.orders.store.get(confirmed.order_id)
         assert order.quote.terms["params"]["target_user_id"] == other
     finally:
@@ -1351,7 +1359,8 @@ async def test_confirm_revalidates_target_membership(tmp_path):
         assert preview.status == STATUS_PREVIEW
         bot.statuses[TARGET] = "left"
         outcome = await stack.intake.confirm(
-            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
         assert outcome.status == STATUS_CLARIFICATION
         assert "не в чате" in outcome.question.lower()
         assert stack.orders.store.list_by_user(BUYER) == []
@@ -1451,7 +1460,8 @@ def test_web_free_personality_vote_confirm_without_invoice(web):
     assert body["status"] == STATUS_PREVIEW, body
     assert "Предложение новой личности" in body["message"]
     confirmed = web.post("/api/shop/confirm", headers=_headers(BUYER),
-                         json={"session_id": body["session_id"]})
+                         json={"session_id": body["session_id"],
+                               "fingerprint": body["preview"]["fingerprint"]})
     assert confirmed.json()["status"] == STATUS_PURCHASED
     assert confirmed.json()["invoice_sent"] is True
     assert len(stack.bot.invoices) == 1
@@ -1460,6 +1470,136 @@ def test_web_free_personality_vote_confirm_without_invoice(web):
                          json={"session_id": body["session_id"]})
     assert cancelled.json()["status"] == STATUS_PURCHASED
     assert "уже создан" in cancelled.json()["message"]
+
+
+@pytest.fixture
+def web_targets(tmp_path, monkeypatch):
+    """Mini App stack whose roster has two real same-price targets (p1/p2)."""
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+
+    def payload(messages):
+        text = str(messages[-1].get("content") or "")
+        ref = "p2" if "второго" in text else "p1"
+        return json.dumps({"capability": "mute", "duration_seconds": 86400,
+                           "target_ref": ref, "needs_clarification": False})
+
+    stack = _stack(tmp_path, llm_payload=payload,
+                   aliases={str(TARGET): "Лёха", "5006": "Борис"})
+    handlers_shop.setup_shop(stack.service)
+    handlers_shop_votes.setup_shop_votes(intake=stack.intake, lifecycle=None)
+    with TestClient(create_app(_Cache())) as client:
+        client.stack = stack
+        yield client
+    handlers_shop.setup_shop(None)
+    handlers_shop_votes.setup_shop_votes(intake=None, lifecycle=None)
+    _close(stack)
+
+
+def _web_preview(web, text: str, session_id: str = "") -> dict:
+    body = {"product_key": "moderation", "text": text}
+    if session_id:
+        body["session_id"] = session_id
+    described = web.post("/api/shop/describe", headers=_headers(BUYER),
+                         json=body)
+    assert described.status_code == 200, described.text
+    payload = described.json()
+    assert payload["status"] == STATUS_PREVIEW, payload
+    return payload
+
+
+def _web_confirm(web, session_id: str, fingerprint: str | None,
+                 *, user_id: int = BUYER) -> dict:
+    body = {"session_id": session_id}
+    if fingerprint is not None:
+        body["fingerprint"] = fingerprint
+    confirmed = web.post("/api/shop/confirm", headers=_headers(user_id),
+                         json=body)
+    assert confirmed.status_code == 200, confirmed.text
+    return confirmed.json()
+
+
+def test_web_confirm_missing_fingerprint_refreshes_without_charge(web_targets):
+    """A Mini App confirm without the shown material version must not buy."""
+    stack = web_targets.stack
+    preview = _web_preview(web_targets, "первого на день")
+
+    refused = _web_confirm(web_targets, preview["session_id"], None)
+    assert refused["status"] == STATUS_PREVIEW, refused
+    assert refused["refreshed"] is True
+    assert refused["preview"]["fingerprint"]
+    assert "изменились" in refused["message"].lower()
+    assert stack.orders.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+
+    # The refreshed card can be confirmed explicitly, exactly once.
+    confirmed = _web_confirm(web_targets, preview["session_id"],
+                             refused["preview"]["fingerprint"])
+    assert confirmed["status"] == STATUS_PURCHASED, confirmed
+    orders = stack.orders.store.list_by_user(BUYER)
+    assert len(orders) == 1
+    assert orders[0].quote.terms["params"]["target_user_id"] == TARGET
+    assert len(stack.bot.invoices) == 1
+
+
+def test_web_confirm_same_price_target_edit_requires_fresh_fingerprint(
+        web_targets):
+    """An old Mini App button cannot approve a changed target at same price."""
+    stack = web_targets.stack
+    first = _web_preview(web_targets, "первого на день")
+    old_fp = first["preview"]["fingerprint"]
+
+    edited = _web_preview(web_targets, "Нет, второго на день",
+                          first["session_id"])
+    new_fp = edited["preview"]["fingerprint"]
+    assert edited["preview"]["price_xtr"] == first["preview"]["price_xtr"] == 75
+    assert edited["preview"]["intent"]["target_user_id"] == 5006
+    assert new_fp != old_fp
+
+    stale = _web_confirm(web_targets, first["session_id"], old_fp)
+    assert stale["status"] == STATUS_PREVIEW, stale
+    assert stale["refreshed"] is True
+    assert "изменились" in stale["message"].lower()
+    assert stale["preview"]["fingerprint"] == new_fp
+    assert stack.orders.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+
+    confirmed = _web_confirm(web_targets, first["session_id"], new_fp)
+    assert confirmed["status"] == STATUS_PURCHASED, confirmed
+    orders = stack.orders.store.list_by_user(BUYER)
+    assert len(orders) == 1
+    assert orders[0].quote.terms["params"]["target_user_id"] == 5006
+    assert len(stack.bot.invoices) == 1
+
+
+def test_web_confirm_wrong_fingerprint_refreshes_without_charge(web_targets):
+    stack = web_targets.stack
+    preview = _web_preview(web_targets, "первого на день")
+    refused = _web_confirm(web_targets, preview["session_id"],
+                           "deadbeef1234")
+    assert refused["status"] == STATUS_PREVIEW, refused
+    assert refused["refreshed"] is True
+    assert refused["preview"]["fingerprint"] != "deadbeef1234"
+    assert stack.orders.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+
+
+def test_web_confirm_foreign_session_cannot_use_the_fingerprint(web_targets):
+    stack = web_targets.stack
+    preview = _web_preview(web_targets, "первого на день")
+    fingerprint = preview["preview"]["fingerprint"]
+
+    denied = _web_confirm(web_targets, preview["session_id"], fingerprint,
+                          user_id=OTHER)
+    assert denied["status"] == STATUS_NOT_OWNER, denied
+    assert stack.orders.store.list_by_user(OTHER) == []
+    assert stack.bot.invoices == []
+
+    # The owner's card remains valid and confirms exactly once.
+    confirmed = _web_confirm(web_targets, preview["session_id"], fingerprint)
+    assert confirmed["status"] == STATUS_PURCHASED, confirmed
+    assert len(stack.orders.store.list_by_user(BUYER)) == 1
+    assert len(stack.bot.invoices) == 1
 
 
 # ── idempotency / freshness / cleanup (B3) ────────────────────────────────
@@ -1482,7 +1622,8 @@ async def test_concurrent_confirm_creates_exactly_one_order(tmp_path):
         stack.intake._service.start_purchase = slow_start
         results = await asyncio.gather(*[
             stack.intake.confirm(user_id=BUYER, chat_id=CHAT,
-                                 session_id=preview.session_id)
+                                 session_id=preview.session_id,
+                                 expected_fingerprint=preview.preview["fingerprint"])
             for _ in range(5)])
         orders = stack.orders.store.list_by_user(BUYER)
         assert len(orders) == 1, [o.order_id for o in orders]
@@ -1513,7 +1654,8 @@ async def test_concurrent_cancel_and_describe_do_not_break_claim(tmp_path):
 
         stack.intake._service.start_purchase = gated_start
         confirm = asyncio.create_task(stack.intake.confirm(
-            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id))
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"]))
         await gate.wait()
         cancel = await stack.intake.cancel(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
@@ -1543,7 +1685,8 @@ async def test_price_change_between_preview_and_confirm_blocks_purchase(
         stack.catalog._settings.values[
             "shop.products.moderation.price_xtr"] = 90
         outcome = await stack.intake.confirm(
-            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
         assert outcome.status == STATUS_UNAVAILABLE
         assert "Цена изменилась" in outcome.text
         assert stack.orders.store.list_by_user(BUYER) == []

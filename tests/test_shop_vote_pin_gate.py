@@ -89,7 +89,8 @@ async def test_admin_without_invented_poll_field_is_not_denied(tmp_path):
         assert outcome.reason != "bot_cannot_poll"
         # The confirmation recheck must use the same corrected rights.
         confirmed = await stack.intake.confirm(
-            user_id=BUYER, chat_id=CHAT, session_id=outcome.session_id)
+            user_id=BUYER, chat_id=CHAT, session_id=outcome.session_id,
+            expected_fingerprint=outcome.preview["fingerprint"])
         assert confirmed.status == STATUS_PURCHASED, (
             confirmed.reason, confirmed.text)
         assert confirmed.order_id
@@ -109,7 +110,8 @@ async def test_confirm_rechecks_pin_right_before_creating_the_order(tmp_path):
         # Rights are revoked between preview and the payment confirmation.
         _deny_right(stack.bot, "can_pin_messages")
         outcome = await stack.intake.confirm(
-            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
         assert outcome.status == STATUS_UNAVAILABLE
         assert outcome.reason == "bot_cannot_pin"
         assert stack.orders.store.list_by_user(BUYER) == []

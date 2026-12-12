@@ -3111,18 +3111,19 @@ class ShopModerationIntake:
 
     # ── confirm / cancel ───────────────────────────────────────────────
     async def confirm(self, *, user_id: int, chat_id: int,
-                      session_id: str,
-                      expected_fingerprint: str | None = None
+                      session_id: str, expected_fingerprint: str = ""
                       ) -> IntakeOutcome:
         """Confirm with one process-local live-executor guard.
 
         ``expected_fingerprint`` is the material fingerprint the user actually
-        saw on the clicked card.  ``None`` means the caller does not present a
-        card at all (an internal/programmatic continuation); the empty string
-        is a real *unbound* callback (a legacy/hand-crafted button with no
-        fingerprint) and is refused so it cannot approve unseen terms.  A
-        present fingerprint must equal both the stored preview and the current
-        recomputed material state.
+        saw on the card they consent to.  The canonical caller contract is
+        uniform across every user entrypoint (native card, panel card, Mini
+        App): an empty or mismatching value is *unbound* and is refused, so no
+        order, invoice or effect can be authorized by terms the user did not
+        see.  The handler/API then re-renders the current card with its fresh
+        fingerprint and requires a new confirmation.  Only an exact match with
+        both the stored preview and the recomputed current material state is
+        accepted.
 
         The durable CAS/generation is still the authority; this only prevents
         an age-only stale recovery from stealing a claim while the same
@@ -3141,8 +3142,7 @@ class ShopModerationIntake:
             checkout_claim.end(claim_key, claim_token)
 
     async def _confirm_claimed(self, *, user_id: int, chat_id: int,
-                               session_id: str,
-                               expected_fingerprint: str | None = None,
+                               session_id: str, expected_fingerprint: str = "",
                                claim_owner: str) -> IntakeOutcome:
         session = self._load_session(session_id, user_id=user_id,
                                      chat_id=chat_id)
@@ -3338,30 +3338,30 @@ class ShopModerationIntake:
                 text="Условия оплаты изменились. Проверьте обновлённую "
                      "карточку и подтвердите ещё раз — звёзды не списаны.",
                 reason="price_changed")
-        if expected_fingerprint is not None:
-            # The clicked card is only valid for the exact material state it
-            # showed (addressee/action/term/price/conflict holder). An edit
-            # updates the session and fingerprint, so replaying the old card
-            # cannot confirm an unseen proposal.  An empty value is an
-            # *unbound* callback (legacy card or hand-crafted button): it
-            # proves nothing about which terms were visible, so it is refused
-            # and the handler re-renders the current card with its fingerprint.
-            submitted_fp = str(expected_fingerprint or "")
-            stored_fp = str(preview_source.get("fingerprint") or "")
-            current_fp = preview_fingerprint(
-                product=product, proposal_text=session.proposal_text,
-                params=params, duration_seconds=duration, offer=offer,
-                policy_id=str(preview_source.get("policy_id") or ""),
-                indefinite=indefinite)
-            if (not submitted_fp or not stored_fp
-                    or submitted_fp != stored_fp
-                    or submitted_fp != current_fp):
-                return IntakeOutcome(
-                    STATUS_UNAVAILABLE, session_id=session_id,
-                    text="Условия предложения изменились. Проверьте "
-                         "обновлённую карточку и подтвердите ещё раз — "
-                         "звёзды не списаны.",
-                    reason="preview_changed")
+        # The clicked card is only valid for the exact material state it
+        # showed (addressee/action/term/price/conflict holder). An edit
+        # updates the session and fingerprint, so replaying the old card
+        # cannot confirm an unseen proposal.  An empty value is an *unbound*
+        # caller (legacy card, hand-crafted callback or an entrypoint that did
+        # not submit the shown fingerprint): it proves nothing about which
+        # terms were visible, so it is refused and the caller re-renders the
+        # current card with its fingerprint.
+        submitted_fp = str(expected_fingerprint or "")
+        stored_fp = str(preview_source.get("fingerprint") or "")
+        current_fp = preview_fingerprint(
+            product=product, proposal_text=session.proposal_text,
+            params=params, duration_seconds=duration, offer=offer,
+            policy_id=str(preview_source.get("policy_id") or ""),
+            indefinite=indefinite)
+        if (not submitted_fp or not stored_fp
+                or submitted_fp != stored_fp
+                or submitted_fp != current_fp):
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text="Условия предложения изменились. Проверьте "
+                     "обновлённую карточку и подтвердите ещё раз — "
+                     "звёзды не списаны.",
+                reason="preview_changed")
         # Атомарный pre-claim: только один конкурентный confirm создаёт заказ.
         # Revision is advanced explicitly so the generation can fence the
         # stale executor at the order-creation boundary.
