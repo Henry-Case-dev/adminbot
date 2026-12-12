@@ -1,0 +1,258 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFFFFF.FFFFF.                                                            [100%]
+WARNING: closed 1 leaked aiosqlite connection(s)
+
+=================================== FAILURES ===================================
+__________ test_semantic_event_fires_on_meaning_without_literal_word ___________
+
+db = <services.database.DatabaseService object at 0x75756ffb05c0>
+
+    @pytest.mark.asyncio
+    async def test_semantic_event_fires_on_meaning_without_literal_word(db):
+        """R5-J2: a relevant message without the old substring still schedules.
+    
+        The old planner emitted ``text_contains="прогул"``; "льёт дождь, иду в
+        парк" never matched it. The model judges the user's condition instead.
+        """
+        created = await _semantic_directive(db)
+        assert created.ok, created.reason_code
+>       assert created.directive.trigger.get("semantic") == SEMANTIC_CRITERION
+E       AssertionError: assert None == 'сообщение о погоде или о планах на прогулку'
+E        +  where None = <built-in method get of dict object at 0x757570034a80>('semantic')
+E        +    where <built-in method get of dict object at 0x757570034a80> = {'event': 'message', 'kind': 'event', 'user_id': 501}.get
+E        +      where {'event': 'message', 'kind': 'event', 'user_id': 501} = ManagedDirective(directive_id='md1_c519bade84f84437b6a057378c1fc84d', owner_user_id=501, chat_id=-1001234567890, scope...s_version=1, plan_hash='md1:fce354d13c1a456713c4c54d71558bb12af5b64d617fa40b860f9af6978c2206', last_reconciled_at=None).trigger
+E        +        where ManagedDirective(directive_id='md1_c519bade84f84437b6a057378c1fc84d', owner_user_id=501, chat_id=-1001234567890, scope...s_version=1, plan_hash='md1:fce354d13c1a456713c4c54d71558bb12af5b64d617fa40b860f9af6978c2206', last_reconciled_at=None) = DirectiveResult(ok=True, directive=ManagedDirective(directive_id='md1_c519bade84f84437b6a057378c1fc84d', owner_user_id...354d13c1a456713c4c54d71558bb12af5b64d617fa40b860f9af6978c2206', last_reconciled_at=None), reason_code='', created=True).directive
+
+tests/test_shop_task_semantic_delay_r8.py:124: AssertionError
+_____________ test_semantic_event_false_decision_does_not_schedule _____________
+
+db = <services.database.DatabaseService object at 0x75756ec7d160>
+
+    @pytest.mark.asyncio
+    async def test_semantic_event_false_decision_does_not_schedule(db):
+        created = await _semantic_directive(db)
+        assert created.ok
+        llm = ScriptedSemanticLLM([json.dumps({"match": False})])
+>       notified = await md.notify_event(
+            db, _message_event(text="поставь чайник"), now=NOW,
+            semantic_llm=llm)
+E       TypeError: notify_event() got an unexpected keyword argument 'semantic_llm'
+
+tests/test_shop_task_semantic_delay_r8.py:143: TypeError
+_________________ test_semantic_event_check_error_never_fires __________________
+
+db = <services.database.DatabaseService object at 0x75756ec7d640>
+
+    @pytest.mark.asyncio
+    async def test_semantic_event_check_error_never_fires(db):
+        created = await _semantic_directive(db)
+        assert created.ok
+        llm = ScriptedSemanticLLM([RuntimeError("provider down")])
+>       notified = await md.notify_event(
+            db, _message_event(text="льёт дождь"), now=NOW, semantic_llm=llm)
+E       TypeError: notify_event() got an unexpected keyword argument 'semantic_llm'
+
+tests/test_shop_task_semantic_delay_r8.py:155: TypeError
+_______________ test_semantic_event_without_evaluator_is_skipped _______________
+
+db = <services.database.DatabaseService object at 0x75756ec81970>
+
+    @pytest.mark.asyncio
+    async def test_semantic_event_without_evaluator_is_skipped(db):
+        created = await _semantic_directive(db)
+        assert created.ok
+        notified = await md.notify_event(
+            db, _message_event(text="льёт дождь"), now=NOW)
+>       assert notified.scheduled == ()
+E       AssertionError: assert ('md1_63e2b1a...dced1d4d012',) == ()
+E         
+E         Left contains one more item: 'md1_63e2b1ad6e764d0785567dced1d4d012'
+E         Use -v to get more diff
+
+tests/test_shop_task_semantic_delay_r8.py:167: AssertionError
+______________ test_semantic_event_author_filter_avoids_the_model ______________
+
+db = <services.database.DatabaseService object at 0x75756ec8bb00>
+
+    @pytest.mark.asyncio
+    async def test_semantic_event_author_filter_avoids_the_model(db):
+        created = await _semantic_directive(db, author=USER)
+        assert created.ok
+        llm = ScriptedSemanticLLM([json.dumps({"match": True})])
+>       notified = await md.notify_event(
+            db, _message_event(text="льёт дождь", user_id=USER + 1),
+            now=NOW, semantic_llm=llm)
+E       TypeError: notify_event() got an unexpected keyword argument 'semantic_llm'
+
+tests/test_shop_task_semantic_delay_r8.py:176: TypeError
+______________ test_duplicate_semantic_event_does_not_reevaluate _______________
+
+db = <services.database.DatabaseService object at 0x75756ec8b9b0>
+
+    @pytest.mark.asyncio
+    async def test_duplicate_semantic_event_does_not_reevaluate(db):
+        created = await _semantic_directive(db)
+        assert created.ok
+        llm = ScriptedSemanticLLM([
+            json.dumps({"match": True}),
+            json.dumps({"match": True}),
+        ])
+        event = _message_event(message_id=909, text="льёт дождь")
+>       first = await md.notify_event(
+            db, event, now=NOW, semantic_llm=llm)
+E       TypeError: notify_event() got an unexpected keyword argument 'semantic_llm'
+
+tests/test_shop_task_semantic_delay_r8.py:192: TypeError
+_____________ test_semantic_trigger_requires_a_nonempty_criterion ______________
+
+db = <services.database.DatabaseService object at 0x75756ec924e0>
+
+    @pytest.mark.asyncio
+    async def test_semantic_trigger_requires_a_nonempty_criterion(db):
+        grant = await _issue(db)
+        result = await md.create_directive(
+            db, owner_user_id=USER, chat_id=CHAT,
+            steps=[{"action": "deliver", "text": "x"}],
+            trigger={"kind": "event", "event": "message", "semantic": "   "},
+            grant_id=grant.grant_id, grant_generation=grant.generation,
+            expires_at=NOW + 3600, limits={"max_runs": 3}, now=NOW)
+>       assert not result.ok
+E       AssertionError: assert not True
+E        +  where True = DirectiveResult(ok=True, directive=ManagedDirective(directive_id='md1_e306a31100074300839e293dc7c194f4', owner_user_id...60e3a3d12f3a7f94022d46cad7f76542266e913557ed7ea3f323309ae0629', last_reconciled_at=None), reason_code='', created=True).ok
+
+tests/test_shop_task_semantic_delay_r8.py:226: AssertionError
+________________ test_semantic_parse_accepts_documented_answers ________________
+
+    def test_semantic_parse_accepts_documented_answers():
+>       assert md._parse_semantic_match('{"match": true}') is True
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'services.managed_directives' has no attribute '_parse_semantic_match'
+
+tests/test_shop_task_semantic_delay_r8.py:231: AttributeError
+________ test_planner_prompt_separates_semantic_from_literal_substring _________
+
+    def test_planner_prompt_separates_semantic_from_literal_substring():
+        prompt = SHOP_TASK_PLAN_SYSTEM_PROMPT
+>       assert "semantic" in prompt
+E       AssertionError: assert 'semantic' in 'Ты — планировщик поручений, купленных в магазине Adminbot.\nПреобразуй текст поручения пользователя в ОДИН JSON-план ... запрещены. Не встраивай $ref в\nстроку и не используй JSONPath.\n\nДоступные инструменты (имя: параметры):\n{tools}\n'
+
+tests/test_shop_task_semantic_delay_r8.py:242: AssertionError
+_________ test_schedule_stale_reaches_terminal_order_and_buyer_notice __________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1222/test_schedule_stale_reaches_te0')
+
+    @pytest.mark.asyncio
+    async def test_schedule_stale_reaches_terminal_order_and_buyer_notice(
+            tmp_path):
+        """R4-F3: effect failure must land in the real order and tell the buyer."""
+        from services.shop_execution import (
+            ShopEffectRegistry,
+            ShopOrderExecuteWorker,
+        )
+        from services.shop_runtime import TaskJobExecutionQueue
+    
+        stack = await Stack(tmp_path, values=settings_values(task=10)).init()
+        order, grant = await stack.order(
+            ProductKey.TASK, target={"text": "три раза", "plan": _delayed_stale_plan()},
+            duration=3600)
+        assert order.status is OrderStatus.EXECUTING
+    
+        queue = TaskJobExecutionQueue(stack.db, stack.grants)
+        effects = ShopEffectRegistry()
+        stale_effect = TaskEffect(
+            db=stack.db,
+            now_fn=lambda: datetime.fromtimestamp(NOW_TS + 1, tz=timezone.utc))
+        effects.register(ProductKey.TASK, stale_effect.handler)
+        notices = []
+    
+        async def notifier(failed_order, *, reason, attention):
+            notices.append((failed_order.order_id, reason, attention))
+    
+        worker = ShopOrderExecuteWorker(
+            store=stack.store, orders=stack.orders, grants=stack.grants,
+            effects=effects, db=stack.db, now_fn=lambda: SHOP_NOW,
+            notifier=notifier)
+        try:
+            await queue.enqueue(stack.store.get(order.order_id), grant)
+            results = await worker.tick()
+            assert results and results[0].status == "failed"
+            assert results[0].reason == "effect:" + SCHEDULE_STALE
+            fresh = stack.store.get(order.order_id)
+            assert fresh.status is OrderStatus.FAILED
+            assert fresh.financial_state is FinancialState.REFUND_PENDING
+>           assert notices == [
+                (order.order_id, "effect:" + SCHEDULE_STALE, False)]
+E               AssertionError: assert [] == [('8c65586192...able', False)]
+E                 
+E                 Right contains one more item: ('8c655861925f4555a05927c64a4c2ade', 'effect:task_schedule_unreachable', False)
+E                 Use -v to get more diff
+
+tests/test_shop_task_semantic_delay_r8.py:300: AssertionError
+__________ test_clock_tick_between_check_and_create_cannot_drop_a_run __________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1222/test_clock_tick_between_check_0')
+
+    @pytest.mark.asyncio
+    async def test_clock_tick_between_check_and_create_cannot_drop_a_run(
+            tmp_path):
+        """The validated grid must be the persisted grid.
+    
+        The clock jumps 121 s after the reachability read (as it could while the
+        planner/paid fences run). If creation anchors at the later tick, only one
+        of the accepted three slots survives. Sharing one captured instant keeps
+        the contract.
+        """
+        stack = await Stack(tmp_path).init()
+        plan = _task_plan(
+            steps=[{"action": "deliver", "text": "ТИК"}],
+            trigger={"kind": "interval", "every": 120,
+                     "until": NOW_TS + 360, "misfire": "skip"},
+            limits={"max_runs": 3},
+        )
+        plan["starts_at"] = None
+        order, grant = await stack.order(
+            ProductKey.TASK, target={"text": "три раза", "plan": plan},
+            duration=3600)
+    
+        # Base reads the clock once for the check and again for creation; the
+        # second read lands past the first slot. The candidate captures one
+        # instant and reuses it for both.
+        clock = SequenceClock([
+            SHOP_NOW,
+            SHOP_NOW + timedelta(seconds=121),
+            SHOP_NOW + timedelta(seconds=121),
+        ])
+        effect = TaskEffect(db=stack.db, now_fn=clock)
+        ref = await effect.handler(
+            order, grant_id=grant, job_id="job", action_key="act")
+        directive = await md.get_directive(stack.db, _directive_id(ref))
+        assert directive is not None
+        # The durable anchor is the validated instant, not the later wall tick.
+>       assert int(directive.created_at) == NOW_TS
+E       AssertionError: assert 1797103617 == 1797103496
+E        +  where 1797103617 = int(1797103617)
+E        +    where 1797103617 = ManagedDirective(directive_id='md1_bbe8633d1e1d418386cd5cca312c653d', owner_user_id=7001, chat_id=-1005778012842, scop..., indefinite=False, terms_version=1, plan_hash='shop-task:0dbaafd69f1a40b3b32d8b1bf904ca0f:1', last_reconciled_at=None).created_at
+
+tests/test_shop_task_semantic_delay_r8.py:362: AssertionError
+=============================== warnings summary ===============================
+tests/test_shop_task_semantic_delay_r8.py::test_semantic_event_fires_on_meaning_without_literal_word
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_shop_task_semantic_delay_r8.py::test_semantic_event_fires_on_meaning_without_literal_word
+FAILED tests/test_shop_task_semantic_delay_r8.py::test_semantic_event_false_decision_does_not_schedule
+FAILED tests/test_shop_task_semantic_delay_r8.py::test_semantic_event_check_error_never_fires
+FAILED tests/test_shop_task_semantic_delay_r8.py::test_semantic_event_without_evaluator_is_skipped
+FAILED tests/test_shop_task_semantic_delay_r8.py::test_semantic_event_author_filter_avoids_the_model
+FAILED tests/test_shop_task_semantic_delay_r8.py::test_duplicate_semantic_event_does_not_reevaluate
+FAILED tests/test_shop_task_semantic_delay_r8.py::test_semantic_trigger_requires_a_nonempty_criterion
+FAILED tests/test_shop_task_semantic_delay_r8.py::test_semantic_parse_accepts_documented_answers
+FAILED tests/test_shop_task_semantic_delay_r8.py::test_planner_prompt_separates_semantic_from_literal_substring
+FAILED tests/test_shop_task_semantic_delay_r8.py::test_schedule_stale_reaches_terminal_order_and_buyer_notice
+FAILED tests/test_shop_task_semantic_delay_r8.py::test_clock_tick_between_check_and_create_cannot_drop_a_run
+11 failed, 2 passed, 1 warning in 4.98s

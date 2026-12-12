@@ -998,10 +998,21 @@ class ShopOrderExecuteWorker:
                                        "executor_unavailable")
         except ShopEffectFailed as exc:
             reason = f"effect:{exc.reason_code or 'failed'}"
+            attention = exc.reason_code in _ATTENTION_REASON_CODES
             await self._fail_order(
-                order_id, reason,
-                refund_attention=(
-                    exc.reason_code in _ATTENTION_REASON_CODES))
+                order_id, reason, refund_attention=attention)
+            # P2: an accepted task must never close silently. A plan/schedule
+            # failure is raised before any directive exists, so the directive
+            # settlement (which normally reports a terminal task) never sees
+            # it. Report it through the same buyer notifier only after the
+            # terminal order write actually landed; a concurrent delivery is
+            # left untouched.
+            fresh = self._store.get(order_id)
+            if (fresh is not None and fresh.product_key is ProductKey.TASK
+                    and fresh.status in (OrderStatus.FAILED,
+                                         OrderStatus.CANCELLED)):
+                await self._notify_task_failure(
+                    fresh, reason=reason, attention=attention)
             return ShopExecutionResult(job_id, order_id, "failed", reason)
         except Exception:      # noqa: BLE001 — effect failure is truthful
             logger.warning("[shop] effect failed | order=%s", order_id,

@@ -405,20 +405,6 @@ class TaskEffect:
             starts_at = _int_ts(target.get("starts_at"))
         indefinite = bool(plan.get("indefinite")
                           or trigger.get("indefinite"))
-        if not indefinite:
-            # R4-F3: a confirmation/payment/materialization delay must not
-            # silently truncate the accepted run count. A count-only plan has no
-            # ``until`` and the runtime already delivers exactly ``max_runs``
-            # (anchored at creation when ``starts_at`` is absent). An explicit
-            # user ``until`` is never extended: if it can no longer fit the
-            # promised runs, fail honestly instead of delivering fewer.
-            schedule_error = materialized_schedule_problem(
-                trigger, limits, starts_at,
-                now=int(_now_ts(self._now())))
-            if schedule_error:
-                logger.info("[shop-task] stale materialized schedule | "
-                            "order=%s | %s", order.order_id, schedule_error)
-                raise ShopEffectFailed(schedule_error)
         targets["preview"] = preview(order, plan)
         if indefinite:
             # An explicit open-ended plan is durable (NULL expiry), never a
@@ -465,6 +451,27 @@ class TaskEffect:
             except Exception:      # noqa: BLE001 — creation still validates
                 logger.warning("[shop-task] grant expiry extension failed | "
                                "grant=%s", grant_id, exc_info=True)
+        # R4-F3: the reachability check and the durable creation must use the
+        # SAME instant. ``create_directive`` anchors an interval grid at its
+        # ``created_at`` (or the explicit ``starts_at``), so measuring at one
+        # tick and creating at a later one could pass a valid-looking check and
+        # still lose the last slot (the check/create race). The instant is
+        # captured immediately before both, with no await in between, so the
+        # validated grid is exactly the grid that gets persisted.
+        materialization_now = int(_now_ts(self._now()))
+        if not indefinite:
+            # A confirmation/payment/materialization delay must not silently
+            # truncate the accepted run count. A count-only plan has no
+            # ``until`` and the runtime already delivers exactly ``max_runs``
+            # (anchored at creation when ``starts_at`` is absent). An explicit
+            # user ``until`` is never extended: if it can no longer fit the
+            # promised runs, fail honestly instead of delivering fewer.
+            schedule_error = materialized_schedule_problem(
+                trigger, limits, starts_at, now=materialization_now)
+            if schedule_error:
+                logger.info("[shop-task] stale materialized schedule | "
+                            "order=%s | %s", order.order_id, schedule_error)
+                raise ShopEffectFailed(schedule_error)
         quote = order.quote
         result = await managed_directives.create_directive(
             self._db,
@@ -485,7 +492,7 @@ class TaskEffect:
                 f"shop-task:{order.order_id}:"
                 f"{quote.revision if quote is not None else 1}"),
             actor_source="shop",
-            now=_now_ts(self._now()),
+            now=materialization_now,
         )
         if not result.ok or result.directive is None:
             reason = result.reason_code or DIRECTIVE_FAILED

@@ -394,8 +394,12 @@ async def _notify_directive_event(message: types.Message, user,
         return
     try:
         from services import managed_directives as _directives
+        # The existing project LLM client is the real semantic path for a
+        # user-defined ``trigger.semantic`` event condition (topic/meaning).
+        # Structured triggers never call it.
         await _directives.notify_event(
-            db, _directive_event_payload(message, user, text))
+            db, _directive_event_payload(message, user, text),
+            semantic_llm=getattr(_service, "llm", None))
     except Exception:
         logger.warning("[direct] directive event notify failed — fail-open",
                        exc_info=True)

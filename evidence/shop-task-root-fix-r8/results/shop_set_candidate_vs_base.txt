@@ -1,0 +1,21 @@
+Selection: tests/test_shop_*.py + tests/test_managed_directives.py
+Candidate run (r8 worktree, before the evidence-only commit):
+  1804 passed, 4 failed in 235.76s
+Base run (detached 1bb6d18df, same selection):
+  1791 passed, 4 failed in 235.36s
+
+Same four failures on both trees (pre-existing, unrelated to r8):
+  tests/test_shop_settlement_fix_2026_12_12.py::test_two_compatible_shared_purchases_both_hold
+  tests/test_shop_settlement_fix_r2_2026_12_12.py::test_compatible_shared_behavior_overlays_coexist_and_survive_cancel
+  tests/test_shop_settlement_fix_r4_2026_12_13.py::test_reverse_free_agreement_zero_price_is_not_rejected
+  tests/test_shop_task_plan_contract_2026_12_12.py::test_opposite_chatwide_task_purchase_is_refused
+
+Delta: +13 tests (the new r8 file), zero new failures.
+
+Prompt/pin selection:
+  tests/test_p0_prompts_core.py tests/test_expression_isolation_followup.py
+  tests/test_soul1_registry_completeness.py
+  -> 24 passed, 1 failed:
+  tests/test_soul1_registry_completeness.py::test_registry_consumer_pointers_point_at_real_lines
+  (pre-existing lore pointer drift, also present before r8; the two
+  FACTORY_SET_SHA256_12 pins pass on the recomputed value bb9b7153ca2a)

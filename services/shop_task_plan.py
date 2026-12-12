@@ -264,7 +264,8 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
                  "weekday": <0..6, для weekly>, "monthday": <1..31, для monthly>,
                  "anchor_date": "YYYY-MM-DD", "until": <unix-время>,
                  "misfire": "run_late|merge|skip|catch_up"}}
-             | {{"kind": "event", "event": "<вид события>"}},
+             | {{"kind": "event", "event": "<вид события>",
+                 "semantic": "<смысл/тема сообщения, на которую реагировать>"}},
   "limits": {{"max_runs": <целое>}},
   "indefinite": true,
   "starts_at": <unix-время, необязательно>,
@@ -316,11 +317,17 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
    • event: обязательны event и граница (expires_at или max_runs).
      event — один вид из: message, photo, video, animation, voice,
      video_note, document, sticker.
+     Если срабатывание задано СМЫСЛОМ или темой («когда я напишу о погоде»,
+     «если в чате обсудят парковку»), укажи semantic — короткое описание
+     смысла сообщения, на который реагировать. semantic проверяется по смыслу
+     на каждом подходящем сообщении, а не поиском подстроки.
+     text_contains — ТОЛЬКО когда пользователь явно просит конкретное слово
+     или дословную подстроку; не используй text_contains для описания темы.
      Дополнительные условия события (все необязательные): user_id, chat_id,
      message_id, reply_to_bot (true/false), has_media (true/false),
      media_kind ("photo"/"video"/"animation"/"voice"/"video_note"/
-     "document"/"sticker"), text_contains (подстрока), every_n
-     (каждое N-е подходящее событие).
+     "document"/"sticker"), semantic (смысл/тема), text_contains (подстрока),
+     every_n (каждое N-е подходящее событие).
 4. Любой периодический, календарный или событийный план обязан быть ограничен:
    expires_at, until или limits.max_runs — либо, для interval/calendar, явным
    "indefinite": true, если пользователь действительно просит действие без

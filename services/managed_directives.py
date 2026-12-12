@@ -1285,6 +1285,14 @@ def _validate_trigger(trigger) -> tuple[dict | None, str]:
             text_contains = str(text_contains)[:200]
             if text_contains:
                 clean["text_contains"] = text_contains
+        # ``semantic`` is a user-defined *meaning* condition (topic/theme),
+        # evaluated by the existing semantic model path, never by substring
+        # search. It is a short criterion, not a second schema/migration.
+        semantic = trigger.get("semantic")
+        if semantic is not None:
+            if not isinstance(semantic, str) or not semantic.strip():
+                return None, REASON_DIRECTIVE_INVALID
+            clean["semantic"] = semantic.strip()[:500]
         every_n = _int_or_none(trigger.get("every_n"))
         if trigger.get("every_n") is not None:
             if every_n is None or every_n < 1:
@@ -3598,7 +3606,12 @@ async def _stop_running_directive(db, directive, *, reason: str,
 
 # ── event path ────────────────────────────────────────────────────────────
 def event_matches(trigger: Mapping, event: Mapping) -> bool:
-    """Pure structured matcher; no semantic/keyword intent classification."""
+    """Pure structured matcher; no semantic/keyword intent classification.
+
+    A ``trigger.semantic`` meaning condition is *not* decided here: it is
+    evaluated by the real model in :func:`semantic_event_matches`, called from
+    :func:`notify_event` after the structural fields match.
+    """
     if str(trigger.get("kind") or "") != TRIGGER_EVENT:
         return False
     expected = trigger.get("event") or "*"
@@ -3631,11 +3644,113 @@ def event_matches(trigger: Mapping, event: Mapping) -> bool:
     return True
 
 
-async def notify_event(db, event: Mapping, *, now=None) -> EventNotifyResult:
+#: Liveness bound for one auxiliary semantic event check. The check runs
+#: inline in the message path before ordinary chat handling, so a slow provider
+#: must not stall unrelated messages. This is a transport bound shared with
+#: the project's LLM client (``generate_background(deadline=...)``), not a
+#: product limit on the user-defined condition or on the task.
+SEMANTIC_EVENT_MATCH_TIMEOUT_SECONDS = 30.0
+
+#: Technical meaning check for ``trigger.semantic``. The model judges the
+#: message against the user's own condition; the response is parsed as one
+#: boolean. No phrase table, keyword list or scenario routing lives here.
+_SEMANTIC_EVENT_SYSTEM_PROMPT = (
+    "Ты проверяешь, относится ли сообщение участника к условию события. "
+    "Условие описывает смысл или тему сообщения, а не дословные слова. "
+    "Реши по смыслу: если сообщение соответствует условию, match=true, иначе "
+    "match=false. Не объясняй. Верни ровно JSON: {\"match\": true} или "
+    "{\"match\": false}."
+)
+
+
+def _semantic_event_payload(trigger: Mapping, event: Mapping) -> str:
+    """Structured fields only; the message text is not persisted anywhere."""
+    return json.dumps({
+        "condition": str(trigger.get("semantic") or ""),
+        "message": str(event.get("text") or ""),
+        "kind": str(event.get("kind") or "message"),
+    }, ensure_ascii=False, sort_keys=True)
+
+
+def _parse_semantic_match(raw) -> bool:
+    """Accept exactly the documented boolean answer (JSON object or bare bool)."""
+    text = str(raw or "").strip()
+    if not text:
+        return False
+    lowered = text.lower()
+    if lowered in ("true", "false"):
+        return lowered == "true"
+    try:
+        data = json.loads(text)
+    except (TypeError, ValueError):
+        return False
+    if isinstance(data, bool):
+        return data
+    if isinstance(data, Mapping):
+        value = data.get("match")
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str) \
+                and value.strip().lower() in ("true", "false"):
+            return value.strip().lower() == "true"
+    return False
+
+
+async def semantic_event_matches(llm, trigger: Mapping, event: Mapping) -> bool:
+    """Semantic meaning check for one user-defined event condition.
+
+    ``event_matches`` stays a pure structured matcher; this helper is the only
+    place that asks the real model to judge *meaning*. Any transport or parse
+    problem returns ``False``: an unverified message never fires an external
+    effect, and the event is not silently downgraded to a substring match.
+    """
+    criterion = str(trigger.get("semantic") or "").strip()
+    text = str(event.get("text") or "").strip()
+    if not criterion or not text or llm is None:
+        return False
+    messages = [
+        {"role": "system", "content": _SEMANTIC_EVENT_SYSTEM_PROMPT},
+        {"role": "user", "content": _semantic_event_payload(trigger, event)},
+    ]
+    try:
+        raw = await llm.generate_background(
+            messages, purpose="directive_event_semantic",
+            deadline=SEMANTIC_EVENT_MATCH_TIMEOUT_SECONDS)
+    except Exception:      # noqa: BLE001 — unverified event never fires
+        logger.warning("[managed-directives] semantic event check failed; "
+                       "event ignored", exc_info=True)
+        return False
+    return _parse_semantic_match(raw)
+
+
+async def _event_row_exists(db, directive, *, event_key: str) -> bool:
+    """Cheap pre-check so a duplicate update cannot re-run the model check."""
+    conn = _conn_of(db)
+    if conn is None:
+        return False
+    try:
+        cursor = await conn.execute(
+            "SELECT 1 FROM %s WHERE directive_id=? AND revision=? "
+            "AND event_key=? LIMIT 1" % ACTION_DIRECTIVE_EVENTS_TABLE,
+            (_clean(directive.directive_id), int(directive.revision),
+             _clean(event_key, 200)))
+        return await cursor.fetchone() is not None
+    except Exception:      # noqa: BLE001 — the transactional insert still dedups
+        logger.warning("[managed-directives] event dedup pre-check failed | "
+                       "directive=%s", directive.directive_id, exc_info=True)
+        return False
+
+
+async def notify_event(db, event: Mapping, *, now=None,
+                       semantic_llm=None) -> EventNotifyResult:
     """Offer one structured event to active event directives.
 
     Returns the exact directive ids that were newly scheduled. Duplicate
     source event keys are ignored transactionally per directive revision.
+
+    ``semantic_llm`` is the project LLM client. It is required only for
+    directives whose trigger carries a ``semantic`` meaning condition; those
+    are matched by :func:`semantic_event_matches`, not by substring search.
     """
     if not isinstance(event, Mapping):
         return EventNotifyResult()
@@ -3658,7 +3773,24 @@ async def notify_event(db, event: Mapping, *, now=None) -> EventNotifyResult:
         if not event_matches(directive.trigger, event):
             ignored.append(directive.directive_id)
             continue
-        every_n = _int_or_none(directive.trigger.get("every_n")) or 1
+        trigger = directive.trigger
+        semantic = str(trigger.get("semantic") or "").strip()
+        if semantic and semantic_llm is None:
+            # A meaning condition cannot be verified without the model. Do not
+            # silently fall back to a literal match: skip and record the gap.
+            logger.warning("[managed-directives] semantic event has no LLM "
+                           "matcher; event ignored | directive=%s",
+                           directive.directive_id)
+            ignored.append(directive.directive_id)
+            continue
+        if await _event_row_exists(db, directive, event_key=event_key):
+            duplicates.append(directive.directive_id)
+            continue
+        if semantic and not await semantic_event_matches(
+                semantic_llm, trigger, event):
+            ignored.append(directive.directive_id)
+            continue
+        every_n = _int_or_none(trigger.get("every_n")) or 1
 
         async def op(conn):
             inserted = await conn.execute(
@@ -6206,7 +6338,8 @@ __all__ = [
     "claim_due", "claim_directive", "claim_step", "renew_step_lease",
     "release_step_lease", "step_lease_heartbeat", "complete_step",
     "mark_step_attempt_result",
-    "event_matches",
+    "event_matches", "semantic_event_matches",
+    "SEMANTIC_EVENT_MATCH_TIMEOUT_SECONDS",
     "notify_event", "build_tool_executor", "DirectiveRunner",
     "start_scheduler", "stop_scheduler", "scheduler_running",
     "recover_orphan_jobs", "prune_event_dedup", "behavior_targets",

@@ -1,0 +1,57 @@
+{
+  "ok": true,
+  "observed": {
+    "semantic_trigger": {
+      "clean_has_semantic": true,
+      "reason": ""
+    },
+    "literal_control": {
+      "clean_text_contains": true,
+      "has_semantic": false,
+      "reason": ""
+    },
+    "empty_semantic_rejected": {
+      "clean": null,
+      "reason": "directive_invalid"
+    },
+    "semantic_meaning": {
+      "relevant_without_literal_word": true,
+      "unrelated": false,
+      "provider_error": false,
+      "model_calls": 3
+    },
+    "shared_instant_grid": {
+      "reachable_at_$NOW": 3,
+      "reachable_at_$NOW+121": 1,
+      "check_at_$NOW": "",
+      "check_at_$NOW+121": "task_schedule_unreachable"
+    }
+  },
+  "expected": {
+    "semantic_trigger": {
+      "clean_has_semantic": true,
+      "reason": ""
+    },
+    "literal_control": {
+      "clean_text_contains": true,
+      "has_semantic": false,
+      "reason": ""
+    },
+    "empty_semantic_rejected": {
+      "clean": null,
+      "reason": "directive_invalid"
+    },
+    "semantic_meaning": {
+      "relevant_without_literal_word": true,
+      "unrelated": false,
+      "provider_error": false,
+      "model_calls": 3
+    },
+    "shared_instant_grid": {
+      "reachable_at_$NOW": 3,
+      "reachable_at_$NOW+121": 1,
+      "check_at_$NOW": "",
+      "check_at_$NOW+121": "task_schedule_unreachable"
+    }
+  }
+}

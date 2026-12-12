@@ -433,7 +433,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # rule has its own canonical server resource instead of being dropped.
     # SHOP-SCHEDULE-CALENDAR-01: the plan may mark a truly open-ended
     # interval/calendar task with ``indefinite`` (no fabricated far date).
-    "shop.task_plan": "shop-task-plan-09",
+    "shop.task_plan": "shop-task-plan-10",
     # LP-VOTING-POLICY-01's ``shop.vote_policy`` block was removed by the
     # 2026-12-08 owner contract: new votes use the deterministic server
     # majority/timer resolver and no LLM vote-policy prompt is active.
@@ -672,7 +672,7 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # ADDRESSEE-RESOLUTION-01: roster refs / explicit target fields in the
     # moderation intent → its own label/seal pair.
     # EDITABLE-PRECONFIRM: one-field correction prompt → its own pair.
-    "shop.task_plan": ("shop-task-plan-09", "0ee487c8c750"),
+    "shop.task_plan": ("shop-task-plan-10", "bc00a956469a"),
     # ``shop.vote_policy`` seal was removed with the inactive planner prompt
     # (owner contract 2026-12-08).
     "shop.moderation.intent": ("shop-moderation-intent-07", "8d95a866e6b7"),
@@ -3394,7 +3394,10 @@ def factory_set_fingerprint() -> str:
 #: ``0fa049ffbb3e``.
 #: SHOP-SCHEDULE-CALENDAR-01: the plan may mark an open-ended regular task
 #: ``indefinite`` (plan-09) -> ``338f1ff9871b``.
-FACTORY_SET_SHA256_12 = "338f1ff9871b"
+#: SHOP-AGENTIC-EXECUTION-01 R8: the event grammar distinguishes a semantic
+#: meaning condition (``trigger.semantic``, judged by the model) from a literal
+#: ``text_contains`` substring (plan-10) -> ``bb9b7153ca2a``.
+FACTORY_SET_SHA256_12 = "bb9b7153ca2a"
 
 
 

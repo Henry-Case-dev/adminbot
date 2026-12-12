@@ -1,0 +1,54 @@
+{
+  "task": "SHOP-AGENTIC-EXECUTION-01",
+  "slice": "r8",
+  "role": "Builder evidence (candidate-bound; not independent review, not full epic acceptance)",
+  "base_commit": "1bb6d18dfe3d9a5b478c4ebd5b6b77ca611f93b2",
+  "base_tree": "96781cecf0b501a7d346c12ce253f2e1c53ee92e",
+  "candidate_commit": "reported in the handoff as the commit containing this directory",
+  "findings": [
+    "R4-F3 delayed schedule must reach the real terminal order and a buyer-visible result",
+    "check/create race may lose the last accepted run",
+    "R5-J2 semantic event trigger instead of substring-only matching"
+  ],
+  "changed_files": [
+    "services/shop_task_effect.py",
+    "services/shop_execution.py",
+    "services/managed_directives.py",
+    "services/shop_task_plan.py",
+    "handlers/direct_chat.py",
+    "services/prompt_registry.py",
+    "tests/test_shop_task_semantic_delay_r8.py",
+    "tests/test_expression_isolation_followup.py",
+    "tests/test_p0_prompts_core.py",
+    "evidence/shop-task-root-fix-r8/"
+  ],
+  "not_touched": [
+    "services/shop_personality_effect.py",
+    "tests/test_shop_personality_task_effects.py",
+    "UI/viewer lifecycle",
+    "deployment/Telegram/live/production"
+  ],
+  "tests": {
+    "new_file": {"command": "python -m pytest tests/test_shop_task_semantic_delay_r8.py -q", "result": "13 passed"},
+    "focused": {"command": "python -m pytest tests/test_shop_task_semantic_delay_r8.py tests/test_shop_task_schedule_provenance_r7.py tests/test_shop_task_root_fix_r6.py tests/test_shop_personality_task_effects.py tests/test_interval_term_2026_12_04.py -q", "result": "93 passed"},
+    "related": {"command": "python -m pytest tests/test_shop_agentic_execution.py tests/test_managed_directives.py tests/test_shop_task_delivery_state.py tests/test_p0_prompts_core.py tests/test_expression_isolation_followup.py tests/test_prod_agentic_delivery_258302.py -q", "result": "122 passed"},
+    "shop_set": {"candidate": "1804 passed / 4 failed", "base": "1791 passed / 4 failed", "delta": "+13 tests, zero new failures"},
+    "probe": {"command": "PYTHONPATH=. python evidence/shop-task-root-fix-r8/probe_r8.py", "result": "ok: true"},
+    "base_red": {"tree": "1bb6d18dfe3d9a5b478c4ebd5b6b77ca611f93b2", "result": "11 failed / 2 passed"}
+  },
+  "evidence_sha256": {
+    "README.md": "d11e489a4a7a86e83661817320316d6dbdd44e61bc96a2001c9d16feb909e187",
+    "probe_r8.py": "e3b96ea489dfb84d05eb207ccfa0c40f7ca50cfd327db6e8a90d2555c68de7b6",
+    "results/base_red_r8.txt": "f19756e1bda3746cdc409342459c62b80e8eab2b2cb9134cddcc7926d9f13781",
+    "results/green_probe_r8.json": "0a17bcade210aefa5922c81fb4e6a99171e386714c7ca9bf090dab1af44d2c8a",
+    "results/green_pytest_focused.txt": "a48d01c703b9037032d5fa0fbdfeb16f3e48b416626b3c7fc6c48c068b8856d6",
+    "results/green_pytest_related.txt": "c893419c058fea42b33e9c9aea1a8e468d617f866a88e7c17a5e4aad8a2aec17",
+    "results/shop_set_candidate_vs_base.txt": "d65a831254a3e4b5dd3697961f1489b856c1e30f0b8468511342f42d0d326fca"
+  },
+  "limitations": [
+    "No real provider call in this worktree (no .env); semantic path uses the real notify_event/LLMClient seam with a scripted LLM edge.",
+    "No Telegram live delivery, rendered UI/Mini App, or visual acceptance.",
+    "No deploy/production verification; no schema migration added.",
+    "Independent reviewer execution and full epic acceptance remain open."
+  ]
+}
