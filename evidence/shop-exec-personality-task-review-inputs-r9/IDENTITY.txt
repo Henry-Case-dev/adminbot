@@ -1,0 +1,8 @@
+Task: SHOP-EXEC-PERSONALITY-TASK-01
+Reviewed product candidate: 726d3bed7c6aa2f47281bda35d90796a9869e9f3
+Candidate tree: 8dec530ba952bb8854296d9872d0df22fb6e9201
+Candidate parent: 15b0f2780c1296cd7b6484b303872a17e05f9f8f
+Prior product baseline for reviewed correction: 98dc39412603585afc9e21378f508734c6a9da78
+Review scope: M1 truthful cancellation outcome and N2 retry guidance; this is not approval of full product journeys.
+The source snapshots are extracted from the exact candidate commit. Logs were produced in the assigned worktree and identify this exact candidate/tree. Reviewer must verify correspondence independently.
+Known unverified requirements: actual rendered Web 409/503 and Telegram Writer F2 using configured product LLM; no deployment or live Telegram verification is represented here.

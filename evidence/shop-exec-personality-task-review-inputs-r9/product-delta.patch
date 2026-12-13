@@ -1,0 +1,27 @@
+diff --git a/tests/test_shop_personality_admin_cancel.py b/tests/test_shop_personality_admin_cancel.py
+index 4a9a80caa..cfe7e86e0 100644
+--- a/tests/test_shop_personality_admin_cancel.py
++++ b/tests/test_shop_personality_admin_cancel.py
+@@ -419,6 +419,7 @@ async def test_unwired_effect_does_not_report_cancelled(
+             _cancel_url(directive_id), headers=headers(ADMIN_ID, CHAT))
+         assert response.status_code == 503, response.text
+         assert "обычную личность" in response.json()["detail"]
++        assert "Повторите отмену позже." in response.json()["detail"]
+         directive = await managed_directives.get_directive(
+             stack.db, directive_id)
+         assert directive is not None
+diff --git a/web/api/shop.py b/web/api/shop.py
+index 52eeaaa51..9dad5f3ee 100644
+--- a/web/api/shop.py
++++ b/web/api/shop.py
+@@ -4561,8 +4561,8 @@ async def _cancel_personality_directive(
+                        "refused | directive=%s", directive.directive_id)
+         raise HTTPException(
+             status_code=503,
+-            detail="Не удалось вернуть обычную личность. Смена личности "
+-                   "сейчас недоступна.")
++            detail="Сейчас не удалось вернуть обычную личность. "
++                   "Повторите отмену позже.")
+     try:
+         outcome = await effect.cancel_directive(
+             directive.directive_id, actor_user_id=int(user_id),
