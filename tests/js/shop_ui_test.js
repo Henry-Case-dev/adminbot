@@ -858,13 +858,22 @@ assert.strictEqual(invoiceNotices[0].kind, 'warn');
 assert.ok(/6\.1/.test(invoiceNotices[0].text), 'сообщение называет версию');
 
 invoiceNotices.length = 0;
+let finishInvoice;
 global.window.Telegram = { WebApp: {
   isVersionAtLeast: function (v) { return v === '6.1'; },
-  openInvoice: function () { invoiceCalls += 1; },
+  openInvoice: function (link, callback) { invoiceCalls += 1; finishInvoice = callback; },
 } };
+invoiceCtx.shopCheckoutProduct = {key: 'personality'};
 methods.shopOpenInvoice.call(invoiceCtx, 'https://t.me/$new', 'o-new');
 assert.strictEqual(invoiceCalls, 1, 'SDK >= 6.1: openInvoice вызывается');
 assert.strictEqual(invoiceNotices.length, 0, 'успешный вызов без лишних notices');
+invoiceCtx.shopCheckoutProduct = {key: 'personality'};
+finishInvoice('cancelled');
+assert.strictEqual(invoiceNotices.length, 0, 'старое окно не пишет в новую карточку');
+methods.shopOpenInvoice.call(invoiceCtx, 'https://t.me/$next', 'o-next');
+invoiceCtx.shopCheckoutProduct = null;
+finishInvoice('paid');
+assert.match(invoiceNotices[0].text, /Ждём подтверждения сервера/);
 global.window.Telegram = null;
 
 // ── 6e. Админ-журнал заказов, голосования, пакет генераций ──────────────
