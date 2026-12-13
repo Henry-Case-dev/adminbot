@@ -1,0 +1,9 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[shop] payload secret unavailable on confirmed payment; recording orphan + refund
+[shop] charge fact read failed | charge=charge:direct-secret | reason=RuntimeError
+[shop] charge lookup unavailable; refusing financial write | order=- | charge=charge:direct-secret
+[shop] charge fact read failed | charge=charge:direct-missing | reason=RuntimeError
+[shop] charge lookup unavailable; refusing financial write | order=- | charge=charge:direct-missing
+[shop] charge fact read failed | charge=charge:direct-valid | reason=RuntimeError
+[shop] charge lookup unavailable; refusing financial write | order=69ec493109e64817b4e9cc6d62b334a6 | charge=charge:direct-valid

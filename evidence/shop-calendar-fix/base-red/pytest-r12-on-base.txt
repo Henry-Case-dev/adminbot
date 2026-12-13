@@ -1,0 +1,185 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFF.FFFFF.                                                               [100%]
+=================================== FAILURES ===================================
+_____________ test_exact_plan_estimate_includes_the_starts_at_slot _____________
+
+    def test_exact_plan_estimate_includes_the_starts_at_slot():
+        now = int(datetime.datetime.now(UTC).timestamp())
+        plan = _exact_plan(now)
+        trigger = plan["trigger"]
+        expected = _expect(trigger, now=now, starts_at=plan["starts_at"],
+                           until=trigger["until"], max_runs=EXACT_RUNS)
+        assert expected == EXACT_RUNS
+>       estimate = sc.estimate_runs(
+            trigger, starts_at=plan["starts_at"],
+            expires_at=plan["expires_at"], max_runs=EXACT_RUNS, now=now)
+E       TypeError: estimate_runs() got an unexpected keyword argument 'now'
+
+tests/test_shop_calendar_schedule_contract_r12.py:157: TypeError
+___________ test_exact_plan_card_shows_the_same_count_as_the_runtime ___________
+
+    def test_exact_plan_card_shows_the_same_count_as_the_runtime():
+        now = int(datetime.datetime.now(UTC).timestamp())
+        plan = _exact_plan(now)
+        view = panel.preview_view(_session(), _offer(), task_plan=plan)
+        assert "Срок: каждые 2 минуты, 3 раза" in view.text
+>       assert "Масштаб: ≈ 3 запуска по расписанию" in view.text
+E       AssertionError: assert 'Масштаб: ≈ 3 запуска по расписанию' in '📋 <b>Поручение</b>\nПоручение: Напоминай каждые 2 минуты, 3 раза\nОбласть действия: эта беседа\nСрок: каждые 2 минуты...о зависит от момента запуска\nСтоимость: 7 ⭐\n\nОплата звёздами Telegram. При ошибке или отмене звёзды не списываются.'
+E        +  where '📋 <b>Поручение</b>\nПоручение: Напоминай каждые 2 минуты, 3 раза\nОбласть действия: эта беседа\nСрок: каждые 2 минуты...о зависит от момента запуска\nСтоимость: 7 ⭐\n\nОплата звёздами Telegram. При ошибке или отмене звёзды не списываются.' = PanelView(text='📋 <b>Поручение</b>\nПоручение: Напоминай каждые 2 минуты, 3 раза\nОбласть действия: эта беседа\nСрок: ...нить', data='sp:e:schedule-contract', url=None), PanelButton(text='Отмена', data='sp:x:schedule-contract', url=None)))).text
+
+tests/test_shop_calendar_schedule_contract_r12.py:177: AssertionError
+___________ test_plan_is_stale_once_the_promised_runs_no_longer_fit ____________
+
+    def test_plan_is_stale_once_the_promised_runs_no_longer_fit():
+        now = int(datetime.datetime.now(UTC).timestamp())
+        plan = _exact_plan(now)
+        assert panel.task_plan_is_current(plan, now=now) is True
+        # The first slot is still ahead: the whole promise fits.
+        assert panel.task_plan_is_current(plan, now=now + 119) is True
+        # One slot has been consumed at/after starts_at: the buyer must re-confirm
+        # an updated schedule instead of paying for two of three promised runs.
+>       assert panel.task_plan_is_current(plan, now=now + EXACT_EVERY + 1) is False
+E       AssertionError: assert True is False
+E        +  where True = <function task_plan_is_current at 0x75c6c8f5a8e0>({'steps': [{'action': 'deliver', 'text': 'напоминание'}], 'trigger': {'kind': 'interval', 'every': 120, 'until': 1797142831, 'misfire': 'merge'}, 'limits': {'max_runs': 3}, 'starts_at': 1797142591, ...}, now=((1797142471 + 120) + 1))
+E        +    where <function task_plan_is_current at 0x75c6c8f5a8e0> = panel.task_plan_is_current
+
+tests/test_shop_calendar_schedule_contract_r12.py:191: AssertionError
+___________ test_service_refuses_unreachable_plan_before_any_invoice ___________
+
+    @pytest.mark.asyncio
+    async def test_service_refuses_unreachable_plan_before_any_invoice():
+        stack = setup(make_stack(
+            effects=_task_effects(),
+            values={"shop.products.task.enabled": True,
+                    "shop.products.task.price_xtr": 7}))
+        base = int(_service_clock(stack).timestamp())
+        plan = _exact_plan(base)
+        purchase_at = datetime.datetime.fromtimestamp(
+            base + EXACT_EVERY + 1, tz=UTC)
+        exc_type = getattr(shop_service, "TaskScheduleUnreachable", None)
+>       with pytest.raises(Exception) as info:
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE Exception
+
+tests/test_shop_calendar_schedule_contract_r12.py:224: Failed
+__________ test_web_style_free_quote_cannot_execute_unreachable_plan ___________
+
+    @pytest.mark.asyncio
+    async def test_web_style_free_quote_cannot_execute_unreachable_plan():
+        """The web/Mini App path freezes its own quote, then authorizes free."""
+        stack = setup(make_stack(
+            effects=_task_effects(),
+            values={"shop.products.task.enabled": True,
+                    "shop.products.task.price_xtr": 0}))
+        base = int(_service_clock(stack).timestamp())
+        plan = _exact_plan(base)
+        draft = stack.orders.create_draft(
+            buyer_user_id=BUYER, product_key=ProductKey.TASK,
+            chat_id=-1005778012842, now=stack.service._now())
+        quoted = stack.orders.freeze_quote(
+            draft.order_id,
+            context=OfferContext(
+                chat_id=-1005778012842,
+                viewer=ViewerContext(user_id=BUYER),
+                target={"text": "напоминание", "plan": plan}),
+            expected_version=draft.version, idempotency_key="web-quote",
+            duration_seconds=0, now=stack.service._now())
+        assert quoted.quote is not None
+        purchase_at = datetime.datetime.fromtimestamp(
+            base + EXACT_EVERY + 1, tz=UTC)
+        with pytest.raises(Exception) as info:
+            await stack.service.authorize_free(
+                quoted.order_id, user_id=BUYER,
+                expected_version=quoted.version,
+                idempotency_key="web-authorize", now=purchase_at)
+>       assert isinstance(info.value, shop_service.TaskScheduleUnreachable)
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'services.shop_service' has no attribute 'TaskScheduleUnreachable'
+
+tests/test_shop_calendar_schedule_contract_r12.py:270: AttributeError
+_____________ test_confirm_after_delay_rerenders_without_charging ______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x75c6c848afc0>
+
+    @pytest.mark.asyncio
+    async def test_confirm_after_delay_rerenders_without_charging(monkeypatch):
+        clock = {"now": datetime.datetime.now(UTC).replace(microsecond=0)}
+        effects = _task_effects()
+        stack = setup(make_stack(
+            effects=effects, now_fn=lambda: clock["now"],
+            values={"shop.products.task.enabled": True,
+                    "shop.products.task.price_xtr": 7}))
+>       monkeypatch.setattr(panel, "_now", lambda: clock["now"])
+E       AttributeError: <module 'services.shop_panel' from '/tmp/opencode/shop-calendar-r12-base/services/shop_panel.py'> has no attribute '_now'
+
+tests/test_shop_calendar_schedule_contract_r12.py:284: AttributeError
+________ test_count_bounded_card_shows_its_actual_end_not_a_later_term _________
+
+    def test_count_bounded_card_shows_its_actual_end_not_a_later_term():
+        now = int(datetime.datetime.now(UTC).timestamp())
+        starts = now + 120
+        trigger = {"kind": "interval", "every": EXACT_EVERY,
+                   "until": starts + 3600, "misfire": "merge"}
+        plan = {
+            "steps": [{"action": "deliver", "text": "напоминание"}],
+            "trigger": trigger,
+            "limits": {"max_runs": EXACT_RUNS},
+            "starts_at": starts,
+            "expires_at": starts + 3600,
+            "preview": {"what": "напоминание"},
+        }
+        count, _, last = _grid(
+            trigger, now=now, starts_at=starts, until=starts + 3600,
+            max_runs=EXACT_RUNS)
+        assert count == EXACT_RUNS
+        assert last == starts + EXACT_EVERY * (EXACT_RUNS - 1)
+        stamp = datetime.datetime.fromtimestamp(last, tz=UTC)
+        term = panel.task_plan_term(plan)
+>       assert f"{stamp:%d.%m %H:%M} UTC" in term
+E       AssertionError: assert '13.12 06:20 UTC' in 'каждые 2 минуты, 3 раза'
+
+tests/test_shop_calendar_schedule_contract_r12.py:346: AssertionError
+____________ test_calendar_count_bounded_card_shows_its_actual_end _____________
+
+    def test_calendar_count_bounded_card_shows_its_actual_end():
+        now = int(datetime.datetime.now(UTC).timestamp())
+        today = datetime.datetime.fromtimestamp(now, tz=UTC).date()
+        starts = now + 86400
+        trigger = {"kind": "calendar", "freq": "daily", "at": "09:00",
+                   "tz": "UTC", "anchor_date": today.isoformat()}
+        plan = {
+            "steps": [{"action": "deliver", "text": "сводка"}],
+            "trigger": trigger,
+            "limits": {"max_runs": 3},
+            "starts_at": starts,
+            "expires_at": starts + 10 * 86400,
+            "preview": {"what": "сводка"},
+        }
+        _, _, last = _grid(trigger, now=now, starts_at=starts, max_runs=3)
+        assert last is not None
+        stamp = datetime.datetime.fromtimestamp(last, tz=UTC)
+        term = panel.task_plan_term(plan)
+        assert "ежедневно в 09:00, 3 раза" in term
+>       assert f"{stamp:%d.%m %H:%M} UTC" in term
+E       AssertionError: assert '16.12 09:00 UTC' in 'ежедневно в 09:00, 3 раза'
+
+tests/test_shop_calendar_schedule_contract_r12.py:378: AssertionError
+=============================== warnings summary ===============================
+tests/test_shop_calendar_schedule_contract_r12.py::test_exact_plan_estimate_includes_the_starts_at_slot
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_shop_calendar_schedule_contract_r12.py::test_exact_plan_estimate_includes_the_starts_at_slot
+FAILED tests/test_shop_calendar_schedule_contract_r12.py::test_exact_plan_card_shows_the_same_count_as_the_runtime
+FAILED tests/test_shop_calendar_schedule_contract_r12.py::test_plan_is_stale_once_the_promised_runs_no_longer_fit
+FAILED tests/test_shop_calendar_schedule_contract_r12.py::test_service_refuses_unreachable_plan_before_any_invoice
+FAILED tests/test_shop_calendar_schedule_contract_r12.py::test_web_style_free_quote_cannot_execute_unreachable_plan
+FAILED tests/test_shop_calendar_schedule_contract_r12.py::test_confirm_after_delay_rerenders_without_charging
+FAILED tests/test_shop_calendar_schedule_contract_r12.py::test_count_bounded_card_shows_its_actual_end_not_a_later_term
+FAILED tests/test_shop_calendar_schedule_contract_r12.py::test_calendar_count_bounded_card_shows_its_actual_end
+8 failed, 2 passed, 1 warning in 2.53s

@@ -1,0 +1,26 @@
+SHOP-SCHEDULE-CALENDAR-01 r12 — runtime/replay/refund binding
+=================================================================
+
+generated_at_utc: 2026-12-13T06:20:00Z
+interpreter: Python 3.12.16
+
+product commit (services/tests): 2f81cb071cb5cc0ebe0f88a28d4c0886c35b2f06
+product tree:                   184d634d3ad5a9b01d7a8d41664ae629cf75eb22
+product diff vs product commit (services/tests):
+
+evidence-only changes are under evidence/shop-calendar-fix/ and change no product/test file.
+
+sha256:
+08781d478fafdc20d5240ed37063ee15229b458e0ef9b004bd7b08ba1e5ba72f  services/schedule_calendar.py
+5b0b3bfdc65d9d349ae384b97ae72106825709eecef44bedf90d514e9cac6045  services/shop_service.py
+5c7b2d41b4bc6b18988e65115e9707ecaf84c50df261af68995785baaeeee0a5  services/shop_panel.py
+0e29a3e205739e1e3e3435d120f8d5d6b3d584faa5a60c93d757b6606c2c1508  tests/test_shop_calendar_schedule_contract_r12.py
+df1c40bc7f699319be8a426e00b2a0457cae627fa5b8163174603197eb12ce91  evidence/shop-calendar-fix/probes/r11/probe.py
+0a4ead8f8a05eaa5ed537a052945b6e1af5b1e3e4d4086121f41416d700b94e0  evidence/shop-calendar-fix/probes/r11/probe_direct.py
+f4b6e0cac45d3a67b6cd91606b3dc7268d737b75de199bfc0e89e57fa591f7f9  evidence/shop-calendar-fix/probes/r11/probe_paysupport.py
+
+commands:
+SHOP_R11_REPO="$PWD" python evidence/shop-calendar-fix/probes/r11/probe.py
+SHOP_R11_REPO="$PWD" python evidence/shop-calendar-fix/probes/r11/probe_direct.py
+SHOP_R11_REPO="$PWD" python evidence/shop-calendar-fix/probes/r11/probe_paysupport.py
+SHOP_CALENDAR_REPO="$PWD" python evidence/shop-calendar-fix/probes/probe_schedule_r12.py

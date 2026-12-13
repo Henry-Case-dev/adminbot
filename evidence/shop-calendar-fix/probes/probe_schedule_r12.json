@@ -1,0 +1,67 @@
+{
+  "identity": {
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-98e55fb2",
+    "commit": "2f81cb071cb5cc0ebe0f88a28d4c0886c35b2f06",
+    "tree": "184d634d3ad5a9b01d7a8d41664ae629cf75eb22",
+    "parent": "70a34a62db228831c9209329a904a34441e6eb29",
+    "dirty_product": [],
+    "hashes": {
+      "services/schedule_calendar.py": "08781d478fafdc20d5240ed37063ee15229b458e0ef9b004bd7b08ba1e5ba72f",
+      "services/shop_service.py": "5b0b3bfdc65d9d349ae384b97ae72106825709eecef44bedf90d514e9cac6045",
+      "services/shop_panel.py": "5c7b2d41b4bc6b18988e65115e9707ecaf84c50df261af68995785baaeeee0a5",
+      "tests/test_shop_calendar_schedule_contract_r12.py": "0e29a3e205739e1e3e3435d120f8d5d6b3d584faa5a60c93d757b6606c2c1508"
+    },
+    "python": "3.12.16"
+  },
+  "panel": {
+    "preview_text": "📋 <b>Поручение</b>\nПоручение: Напоминай каждые 2 минуты, 3 раза\nОбласть действия: эта беседа\nСрок: каждые 2 минуты, 3 раза, последний запуск 13.12 06:25 UTC\nМасштаб: ≈ 3 запуска по расписанию; точное число зависит от момента запуска\nСтоимость: 7 ⭐\n\nОплата звёздами Telegram. При ошибке или отмене звёзды не списываются.",
+    "preview_count": 3,
+    "validator_count": 3,
+    "shown_bound_3": true,
+    "shown_estimate_3": true,
+    "shown_actual_end": true,
+    "stale_confirm": {
+      "alert": true,
+      "text": "Условия поручения обновились. Проверьте новую карточку и подтвердите ещё раз. Звёзды не списаны.",
+      "orders": 0,
+      "invoices": 0,
+      "rerendered_end": true
+    },
+    "fresh_confirm": {
+      "orders": 1,
+      "invoice_amount": 7,
+      "order_status": "awaiting_payment",
+      "frozen_plan_starts_at": 1797143001
+    }
+  },
+  "service": {
+    "raised": "TaskScheduleUnreachable",
+    "promised": 3,
+    "available": 2,
+    "orders": 0,
+    "invoices": 0,
+    "message": "Срок расписания уже не совпадает с планом: успевает 2 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.",
+    "order_row": false
+  },
+  "runtime": {
+    "card_term": "каждые 2 минуты, 3 раза, последний запуск 13.12 06:25 UTC",
+    "expected_last": 1797143120,
+    "card_shows_expected_last": true,
+    "card_does_not_claim_until_as_last": true,
+    "deliveries": [
+      1797142880,
+      1797143000,
+      1797143120
+    ],
+    "delivery_count": 3,
+    "last_equals_card_end": true,
+    "first_is_starts_at": true,
+    "directive": [
+      {
+        "state": "completed",
+        "expires_at": 1797146480,
+        "next_due_at": null
+      }
+    ]
+  }
+}
