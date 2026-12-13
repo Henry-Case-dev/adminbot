@@ -327,6 +327,116 @@ class _ChargeFactReadError(RuntimeError):
     """
 
 
+class TaskScheduleUnreachable(shop_catalog.ShopCatalogError):
+    """The confirmed periodic task schedule can no longer keep its promise.
+
+    The plan fit when the card was compiled, but the confirmation/payment
+    instant has consumed one of its slots, so the durable runtime would
+    deliver fewer runs than ``limits.max_runs`` and the paid effect would fail
+    closed afterwards.  This is refused *before* any order/invoice exists:
+    the buyer re-confirms an updated schedule instead of paying for an
+    unreachable one (F2).  The post-payment fail-closed/refund path remains as
+    defense in depth.
+    """
+
+    def __init__(self, product_key: str, *, promised: int,
+                 available: int) -> None:
+        self.product_key = str(product_key)
+        self.promised = int(promised)
+        self.available = int(available)
+        super().__init__(
+            f"task schedule unreachable: {self.available} of "
+            f"{self.promised} runs")
+
+
+def _task_schedule_gap(plan, *, now: int) -> tuple[int, int] | None:
+    """``(promised, available)`` when a periodic plan no longer fits.
+
+    Uses the canonical runtime count (``schedule_calendar.scheduled_runs``),
+    the same number the card shows and the plan validator checks.  A plan
+    without an explicit ``trigger.until`` is anchored at directive creation
+    and therefore always keeps its requested count; only an absolute deadline
+    can truncate it.
+    """
+    from services import schedule_calendar
+
+    if not isinstance(plan, MappingABC):
+        return None
+    trigger = plan.get("trigger")
+    limits = plan.get("limits")
+    if not isinstance(trigger, MappingABC):
+        return None
+    if not isinstance(limits, MappingABC):
+        limits = {}
+    kind = str(trigger.get("kind") or "")
+    if kind not in ("interval", "calendar"):
+        return None
+    try:
+        max_runs = int(limits.get("max_runs") or 1)
+    except (TypeError, ValueError):
+        return None
+    until = trigger.get("until")
+    if max_runs <= 0 or until is None:
+        return None
+    try:
+        available = schedule_calendar.scheduled_runs(
+            trigger, starts_at=plan.get("starts_at"), now=int(now),
+            until=until, max_runs=max_runs)
+    except Exception:      # noqa: BLE001 — unverifiable schedule is not sold
+        logger.info("[shop] schedule reachability check failed", exc_info=True)
+        return int(max_runs), 0
+    if int(available) < int(max_runs):
+        return int(max_runs), int(available)
+    return None
+
+
+def _order_task_plan(order) -> MappingABC | None:
+    """The frozen typed plan of a quote, in either stored shape."""
+    quote = getattr(order, "quote", None)
+    terms = getattr(quote, "terms", None) if quote is not None else None
+    if not isinstance(terms, MappingABC):
+        return None
+    plan = terms.get("plan")
+    if isinstance(plan, MappingABC) and isinstance(
+            plan.get("trigger"), MappingABC):
+        return plan
+    payload = terms.get("payload") or terms.get("target")
+    if not isinstance(payload, MappingABC):
+        return None
+    nested = payload.get("plan")
+    if isinstance(nested, MappingABC) and isinstance(
+            nested.get("trigger"), MappingABC):
+        return nested
+    if isinstance(payload.get("trigger"), MappingABC) \
+            and payload.get("steps"):
+        return payload
+    return None
+
+
+def _assert_task_schedule_reachable(order, *, now: datetime) -> None:
+    """Refuse an already-quoted task whose frozen schedule no longer fits.
+
+    This is the same pre-payment guard as ``start_purchase`` for entry points
+    that freeze their own quote (the web/Mini App checkout calls
+    ``authorize_free``/``create_invoice`` directly): no execution and no
+    invoice may be created for a schedule that can no longer keep its
+    promised count.  A plan without a hard ``until`` is anchored at directive
+    creation and is always reachable.
+    """
+    if getattr(order, "product_key", None) is not ProductKey.TASK:
+        return
+    gap = _task_schedule_gap(_order_task_plan(order),
+                             now=int(now.timestamp()))
+    if gap is None:
+        return
+    promised, available = gap
+    logger.info("[shop] task schedule unreachable before charge | "
+                "order=%s | promised=%s | available=%s",
+                getattr(order, "order_id", ""), promised, available)
+    raise TaskScheduleUnreachable(
+        ProductKey.TASK.value, promised=promised, available=available)
+
+
 class ShopPaymentService:
     def __init__(self, *, order_service: OrderService, catalog: ShopCatalog,
                  ledger: PaymentLedger, bot: ShopBotPort,
@@ -373,6 +483,15 @@ class ShopPaymentService:
         moment = value or self._now_fn()
         return (moment.replace(tzinfo=timezone.utc)
                 if moment.tzinfo is None else moment)
+
+    def now(self, value: datetime | None = None) -> datetime:
+        """The checkout clock, exposed to presentation for the same instant.
+
+        The pre-purchase card computes its schedule count/end from this clock,
+        never from a second wall clock: otherwise a preview and the checkout
+        it confirms could disagree about which slots are still ahead (F1/F2).
+        """
+        return self._now(value)
 
     async def catalog_for(self, chat_id: int | None):
         """Scoped catalog для конкретного чата; legacy tests keep self.catalog."""
@@ -1296,6 +1415,25 @@ class ShopPaymentService:
                                   expected_price_xtr, expected_authorization)
         if not offer.can_purchase:
             raise shop_catalog.OfferUnavailable(spec.key.value, offer.reasons)
+        # F2: a periodic plan that fit when the card was shown can lose a slot
+        # while the buyer is confirming. Refuse before any order/invoice so an
+        # unreachable schedule is re-confirmed, never charged; the
+        # post-payment materialization check remains the fail-closed backstop.
+        checked_plan = plan_for_term
+        if not isinstance(checked_plan, MappingABC) \
+                and isinstance(target, MappingABC) \
+                and _task_plan_present(target):
+            checked_plan = target
+        schedule_gap = (None if indefinite else
+                        _task_schedule_gap(checked_plan,
+                                           now=int(moment.timestamp())))
+        if schedule_gap is not None:
+            promised, available = schedule_gap
+            logger.info("[shop] task schedule unreachable before checkout | "
+                        "product=%s | promised=%s | available=%s",
+                        spec.key.value, promised, available)
+            raise TaskScheduleUnreachable(
+                spec.key.value, promised=promised, available=available)
         # An incompatible existing order must be refused before this call
         # reserves anything: the reservation key belongs to the *new* target,
         # while the order id may already belong to another buyer/target's
@@ -1469,6 +1607,9 @@ class ShopPaymentService:
         if commerce_chat is None:
             commerce_chat = order.chat_id or order.origin_chat_id
         catalog = await self.catalog_for(commerce_chat)
+        # Entry-point parity (F2): a quote frozen by the web/Mini App path
+        # must not become an invoice when its schedule can no longer fit.
+        _assert_task_schedule_reachable(order, now=self._now(now))
         if order.quote is not None:
             # Refuse before the quote transitions: an unavailable slot/
             # permission/target must not mutate the order into checkout.
@@ -2050,6 +2191,9 @@ class ShopPaymentService:
                 raise AdminRequired()
         elif quote.authorization_source is not AuthorizationSource.ZERO_PRICE:
             raise NoInvoiceRequired(quote.authorization_source.value)
+        # Entry-point parity (F2) for the free/admin web path: no execution
+        # of a schedule that can no longer deliver its promised runs.
+        _assert_task_schedule_reachable(order, now=self._now(now))
         self._require_avatar_payload(order)
         await self._run_checkout_preflight(order, None)
         # Resolve the scoped catalog BEFORE the write transaction.  Awaiting

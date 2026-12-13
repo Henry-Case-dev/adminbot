@@ -21,7 +21,8 @@ from tests.test_shop_personality_task_effects import (
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('oversleep', [0, 1])
-async def test_calendar_scheduler_restart_before_inclusive_end(tmp_path, monkeypatch, oversleep):
+@pytest.mark.parametrize('kind', ['calendar', 'interval'])
+async def test_calendar_scheduler_restart_before_inclusive_end(tmp_path, monkeypatch, oversleep, kind):
     tomorrow = NOW.replace(hour=12, minute=0, second=0) + timedelta(days=1)
     first = int(tomorrow.timestamp())
     slots = [first, first + 86400, first + 172800]
@@ -30,6 +31,11 @@ async def test_calendar_scheduler_restart_before_inclusive_end(tmp_path, monkeyp
         trigger={'kind': 'calendar', 'freq': 'daily', 'tz': 'UTC', 'at': '12:00',
                  'anchor_date': tomorrow.date().isoformat(),
                  'until': slots[-1], 'misfire': 'skip'})
+    if kind == 'interval':
+        first = int(NOW.timestamp()) + 120
+        slots = [first, first + 120, first + 240]
+        plan.update(starts_at=first, expires_at=slots[-1], trigger={
+            'kind': 'interval', 'every': 120, 'until': slots[-1], 'misfire': 'merge'})
     clock = {'now': NOW.timestamp()}
     session = VirtualTelegramSession(chat_id=CHAT, owner_id=None, member_count=3,
                                      strict=True, clock=clock)
@@ -73,7 +79,7 @@ async def test_calendar_scheduler_restart_before_inclusive_end(tmp_path, monkeyp
             await asyncio.wait_for(md._scheduler_task, timeout=10)
             await md.stop_scheduler()
         expected = slots[:-1] if oversleep else slots
-        print('Calendar', slots, 'oversleep', oversleep, 'sent', sent_at)
+        print(kind, slots, 'oversleep', oversleep, 'sent', sent_at)
         assert len(session.messages) == len(expected)
         assert [int(t) for t in sent_at] == expected
         assert [(m['chat_id'], m['text']) for m in session.messages] == [(CHAT, 'Обед')] * len(expected)

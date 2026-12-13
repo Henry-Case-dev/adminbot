@@ -218,12 +218,15 @@ async def test_explicit_deadline_control_delivers_three_after_delay(stack):
 @pytest.mark.asyncio
 async def test_interval_explicit_deadline_without_starts_at_fails_honestly(
         stack):
-    # No starts_at: the runtime anchors at directive creation. Only two slots
-    # remain inside the explicit deadline, so the effect must fail honestly.
+    # No starts_at: the runtime anchors at directive creation. The deadline
+    # fits all three slots at the quote instant, but the one-second
+    # materialization delay moves the anchor and leaves only two; the effect
+    # must still fail honestly (the earlier pre-payment guard is exercised by
+    # the r12 contract tests).
     plan = _task_plan(
         steps=[{"action": "deliver", "text": "ТИК"}],
         trigger={"kind": "interval", "every": PERIOD,
-                 "until": ACTIVATION_TS + 2 * PERIOD, "misfire": "skip"},
+                 "until": ACTIVATION_TS + 3 * PERIOD, "misfire": "skip"},
         limits={"max_runs": 3},
     )
     with pytest.raises(ShopEffectFailed) as raised:
@@ -236,17 +239,19 @@ async def test_interval_explicit_deadline_without_starts_at_fails_honestly(
 async def test_calendar_explicit_deadline_without_starts_at_fails_honestly(
         stack):
     trigger = _calendar_trigger(now=ACTIVATION_TS)
-    _first, second, _third = _calendar_slots(trigger, now=ACTIVATION_TS)
-    trigger["until"] = second
+    first, second, third = _calendar_slots(trigger, now=ACTIVATION_TS)
+    # All three slots fit at the quote instant; materializing after the first
+    # calendar occurrence skips it, leaving two inside the deadline.
+    trigger["until"] = third
     plan = _task_plan(
         steps=[{"action": "deliver", "text": "ТИК"}],
         trigger=trigger, limits={"max_runs": 3},
-        expires_at=second + 3600,
+        expires_at=third + 3600,
     )
     with pytest.raises(ShopEffectFailed) as raised:
         await _materialize(
             stack, plan=plan, duration=7 * 86400,
-            creation_ts=ACTIVATION_TS + 1)
+            creation_ts=first + 1)
     assert raised.value.reason_code == SCHEDULE_STALE
 
 
@@ -288,10 +293,12 @@ async def test_three_inclusive_slots_after_runner_restart(stack, kind):
 
 
 @pytest.mark.asyncio
-async def test_single_interval_slot_at_inclusive_end(stack):
+@pytest.mark.parametrize('explicit', [False, True])
+async def test_single_interval_slot_at_inclusive_end(stack, explicit):
     end = ACTIVATION_TS + 180
     plan = _validated({
         "steps": [{"action": "deliver", "text": "Финиш"}],
+        **({"starts_at": end, "expires_at": end} if explicit else {}),
         "trigger": {"kind": "interval", "every": 180, "until": end},
         "limits": {"max_runs": 1}})
     assert plan.ok

@@ -258,12 +258,15 @@ def test_semantic_event_prompt_is_registered_and_sealed():
 
 # ── R4-F3: delayed materialization reaches order + buyer ─────────────────
 def _delayed_stale_plan() -> dict:
-    # Two 60 s slots fit before ``until`` when the directive is created at
-    # ``NOW_TS + 1``: the accepted three runs are no longer reachable.
+    # Fresh at authorization (``NOW_TS``): three 60 s slots fit before
+    # ``until``. It becomes unreachable only after the first slot passes, which
+    # is why the effect clock is ``NOW_TS + 61``. The pre-payment guard
+    # (r12 F2) correctly refuses a plan that is already stale at checkout; this
+    # fixture keeps proving the post-authorization fail-closed backstop.
     plan = _task_plan(
         steps=[{"action": "deliver", "text": "ТИК"}],
         trigger={"kind": "interval", "every": 60,
-                 "until": NOW_TS + 120, "misfire": "skip"},
+                 "until": NOW_TS + 180, "misfire": "skip"},
         limits={"max_runs": 3},
     )
     plan["starts_at"] = None
@@ -290,7 +293,7 @@ async def test_schedule_stale_reaches_terminal_order_and_buyer_notice(
     effects = ShopEffectRegistry()
     stale_effect = TaskEffect(
         db=stack.db,
-        now_fn=lambda: datetime.fromtimestamp(NOW_TS + 1, tz=timezone.utc))
+        now_fn=lambda: datetime.fromtimestamp(NOW_TS + 61, tz=timezone.utc))
     effects.register(ProductKey.TASK, stale_effect.handler)
     notices = []
 
@@ -391,7 +394,7 @@ async def test_schedule_stale_free_order_cancelled_and_noticed(tmp_path):
     effects = ShopEffectRegistry()
     stale_effect = TaskEffect(
         db=stack.db,
-        now_fn=lambda: datetime.fromtimestamp(NOW_TS + 1, tz=timezone.utc))
+        now_fn=lambda: datetime.fromtimestamp(NOW_TS + 61, tz=timezone.utc))
     effects.register(ProductKey.TASK, stale_effect.handler)
     notices = []
 

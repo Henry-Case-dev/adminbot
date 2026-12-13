@@ -1,0 +1,22 @@
+{
+  "config": {
+    "canonical_plan": "three runs ending at T+360",
+    "mode": "deterministic",
+    "plan": "starts_at=T+120, every=120, until=T+360, max_runs=3",
+    "product": "real panel/catalog/orders/invoices/DirectiveRunner",
+    "telegram": "virtual",
+    "viewer_port": 8760
+  },
+  "expected": "card count = runtime count = 3; delayed confirm does not charge; card shows the actual end T+360; runtime delivers 3 runs and the last equals the shown end",
+  "run_id": "vtsim-20261213T061923Z-shop-task-schedule-preview-f1-f2-f3-c0bc08",
+  "scenario": "shop-task-schedule-preview-f1-f2-f3",
+  "seed": 0,
+  "started_at": "2026-12-13T06:19:23.548+00:00",
+  "version": {
+    "commit": "2f81cb071cb5cc0ebe0f88a28d4c0886c35b2f06",
+    "dirty_product": false,
+    "note": "product files equal to this commit at evidence generation",
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-98e55fb2",
+    "tree": "184d634d3ad5a9b01d7a8d41664ae629cf75eb22"
+  }
+}

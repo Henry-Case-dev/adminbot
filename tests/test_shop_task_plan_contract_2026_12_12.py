@@ -199,7 +199,8 @@ async def test_opposite_chatwide_task_purchase_is_refused(tmp_path):
             now=stack.now)
         assert same.order.status.value == "authorized_unpaid"
         key = claims.behavior_chat_key(CHAT, "answer_language")
-        held = [c for c in stack.shop_store.live_claims((key,))
+        held = [c for c in stack.shop_store.live_claims(
+                    (key,), now=int(stack.now.timestamp()))
                 if c.state is claims.ClaimState.HELD]
         assert {c.holder_order_id for c in held} == {
             first.order.order_id, same.order.order_id}

@@ -224,14 +224,27 @@ def _anchor(trigger: Mapping) -> datetime.date | None:
     return parse_anchor_date(trigger.get("anchor_date"))
 
 
-def _until(trigger: Mapping) -> int | None:
-    value = trigger.get("until")
-    if value is None:
+def _epoch(value) -> int | None:
+    """Idempotent epoch coercion for a plan's absolute bound.
+
+    Plans are normalized to integers, but a preview/effect caller may pass a
+    ``datetime`` or an ISO string read from an older payload; a malformed
+    value is *no bound*, never a fabricated one.
+    """
+    if value is None or isinstance(value, bool):
         return None
+    if isinstance(value, datetime.datetime):
+        moment = value if value.tzinfo else value.replace(
+            tzinfo=datetime.timezone.utc)
+        return int(moment.timestamp())
     try:
         return int(value)
     except (TypeError, ValueError):
         return None
+
+
+def _until(trigger: Mapping) -> int | None:
+    return _epoch(trigger.get("until"))
 
 
 # ── calendar occurrences ─────────────────────────────────────────────────
@@ -585,6 +598,154 @@ def next_future_slot(trigger: Mapping, *, now: int, anchor: int | None
     return None
 
 
+# ── canonical run count (preview = validation = runtime) ─────────────────
+#: ``starts_at`` precedes ``now``: the first grid slot is already in the past,
+#: exactly as ``DirectiveRunner`` anchors a durable interval directive.  When
+#: it is still ahead, the directive's first due slot is ``starts_at`` itself.
+#: Using different anchors for the buyer-facing count and for the durable
+#: runtime made a card promise a different number of runs than it delivered
+#: (SHOP-SCHEDULE-CALENDAR-01 F1), so this module owns the one formal count.
+
+def _run_cap(max_runs) -> int | None:
+    if max_runs is None or isinstance(max_runs, bool):
+        return None
+    try:
+        value = int(max_runs)
+    except (TypeError, ValueError):
+        return None
+    return value if value > 0 else None
+
+
+def _run_horizon(trigger: Mapping, until) -> int | None:
+    """Earliest hard bound on the grid (the trigger's own ``until`` wins)."""
+    bounds = [value for value in (_epoch(until), _until(trigger))
+              if value is not None]
+    return min(bounds) if bounds else None
+
+
+def scheduled_run_window(trigger: Mapping, *, starts_at: int | None,
+                         now: int, until=None,
+                         max_runs=None) -> dict:
+    """``{"count", "first", "last"}`` for the grid the runtime will execute.
+
+    ``first``/``last`` are the actual first and last occurrence instants, or
+    ``None`` when the schedule cannot run.  The window mirrors the durable
+    runner: interval grids are anchored at ``starts_at`` (or ``now`` for a
+    not-yet-created directive), the first slot is ``starts_at`` while it is
+    still ahead, and a missed anchor advances to the next grid slot.  ``until``
+    and the trigger's own ``until`` are hard bounds; ``max_runs`` is the
+    requested count.  No invented cap and no unbounded walk: the loop is
+    bounded by ``max_runs`` or by the term.
+    """
+    kind = str(trigger.get("kind") or "") if isinstance(trigger, Mapping) else ""
+    limit = _run_horizon(trigger, until) if isinstance(trigger, Mapping) else None
+    cap = _run_cap(max_runs)
+    empty = {"count": 0, "first": None, "last": None}
+    if kind == "at":
+        at = _epoch(trigger.get("at"))
+        if at is None or (limit is not None and int(at) > int(limit)):
+            return empty
+        return {"count": 1, "first": int(at), "last": int(at)}
+    if kind == "event":
+        # No wall-clock grid: each matching event is one run, bounded by the
+        # requested count (0 when no count was requested).
+        return {"count": int(cap) if cap is not None else 0,
+                "first": None, "last": None}
+    if kind not in ("interval", "calendar"):
+        return empty
+    if limit is None and cap is None:
+        # An open-ended schedule has no finite count or end; it is presented
+        # as "indefinite" by the caller, never by walking the grid forever.
+        return empty
+    clock = int(now)
+    if kind == "interval":
+        anchor = int(starts_at) if starts_at is not None else clock
+        slot = initial_interval_slot(trigger, starts_at=starts_at,
+                                     now=clock, frozen=True)
+
+        def _advance(moment):
+            return next_interval_slot(trigger, after=int(moment),
+                                      anchor=anchor)
+        every = _interval_every(trigger) if not _weekdays(trigger) else None
+    else:
+        not_before = clock
+        if starts_at is not None:
+            not_before = max(not_before, int(starts_at))
+        slot = first_occurrence(trigger, not_before=not_before)
+
+        def _advance(moment):
+            return next_occurrence(trigger, int(moment))
+        every = None
+    count = 0
+    first: int | None = None
+    last: int | None = None
+    while slot is not None and (limit is None or int(slot) <= int(limit)):
+        if cap is not None and count >= int(cap):
+            break
+        count += 1
+        if first is None:
+            first = int(slot)
+        last = int(slot)
+        if cap is not None and count >= int(cap):
+            break
+        if every is not None:
+            # Plain interval grid: the remaining slots are equidistant, so
+            # the last one (and the total) are arithmetic. No long walk on a
+            # dense grid such as "every second for a year".
+            step = int(every)
+            if cap is not None:
+                remaining = int(cap) - count
+                if remaining <= 0:
+                    break
+                candidate = int(slot) + remaining * step
+                if limit is None or candidate <= int(limit):
+                    count += remaining
+                    return {"count": count, "first": first,
+                            "last": candidate}
+                last = int(slot) + (
+                    (int(limit) - int(slot)) // step) * step
+                count += (last - int(slot)) // step
+                return {"count": count, "first": first, "last": last}
+            if limit is not None:
+                last = int(slot) + (
+                    (int(limit) - int(slot)) // step) * step
+                count += (last - int(slot)) // step
+                return {"count": count, "first": first, "last": last}
+        slot = _advance(slot)
+    return {"count": count, "first": first, "last": last}
+
+
+def scheduled_runs(trigger: Mapping, *, starts_at: int | None, now: int,
+                   until=None, max_runs=None) -> int:
+    """Canonical number of runs the durable runtime grid will execute.
+
+    This is the single formal count shared by the pre-purchase card, the
+    confirmation check and the plan consistency validation; the preview and
+    the runtime cannot drift apart (F1).  Presentation/validation only: it
+    never caps a purchase or a run.
+    """
+    return int(scheduled_run_window(
+        trigger, starts_at=starts_at, now=now, until=until,
+        max_runs=max_runs)["count"])
+
+
+def last_scheduled_run(trigger: Mapping, *, starts_at: int | None, now: int,
+                       until=None, max_runs=None) -> int | None:
+    """The actual last occurrence instant of the runtime grid, or ``None``."""
+    return scheduled_run_window(
+        trigger, starts_at=starts_at, now=now, until=until,
+        max_runs=max_runs)["last"]
+
+
+def first_scheduled_run(trigger: Mapping, *, starts_at: int | None, now: int,
+                        until=None, max_runs=None) -> int | None:
+    """The actual first occurrence instant of the runtime grid, or ``None``."""
+    return scheduled_run_window(
+        trigger, starts_at=starts_at, now=now, until=until,
+        max_runs=max_runs)["first"]
+
+
+
 # ── presentation ─────────────────────────────────────────────────────────
 def _cadence_label(trigger: Mapping) -> str:
     every = _interval_every(trigger)
@@ -652,10 +813,19 @@ def describe_trigger(trigger: Mapping) -> str:
 
 def estimate_runs(trigger: Mapping, *, starts_at: int | None,
                   expires_at: int | None, indefinite: bool = False,
-                  max_runs: int | None = None, now: int | None = None) -> dict:
+                  max_runs: int | None = None,
+                  now: int | None = None) -> dict:
     """Expected number of runs for the frozen schedule and term (§7).
 
-    Presentation only: it never caps a purchase, a run or a term.
+    Presentation only: it never caps a purchase, a run or a term.  The count
+    is :func:`scheduled_runs`, the same formal grid the durable runner executes
+    and the plan validator checks (F1): the anchor slot at ``starts_at`` is
+    included while it is still ahead, exactly as the runtime will run it.
+
+    ``now`` is the moment the estimate is shown (the preview instant).  A
+    count-only plan is anchored at activation, so ``now=None`` means "measure
+    at ``starts_at``", which is the historical 8760-style count: one full
+    period after the activation anchor is the first occurrence.
 
     An ``indefinite`` schedule has no finite count by definition (it lasts
     until the user cancels).  It returns ``indefinite=True`` and a human label
@@ -671,12 +841,7 @@ def estimate_runs(trigger: Mapping, *, starts_at: int | None,
                       if value is not None]
     end = min(int(value) for value in end_candidates) \
         if end_candidates else None
-    run_cap = None
-    try:
-        if max_runs is not None and int(max_runs) > 0:
-            run_cap = int(max_runs)
-    except (TypeError, ValueError):
-        run_cap = None
+    run_cap = _run_cap(max_runs)
     if not indefinite and kind in ("interval", "calendar") \
             and end is None and run_cap is None:
         indefinite = True
@@ -696,40 +861,25 @@ def estimate_runs(trigger: Mapping, *, starts_at: int | None,
         count = 1 if at is not None and (end is None or at <= end) else 0
         return {"count": count, "label": "однократно"}
     if kind == "interval":
-        anchor = int(starts_at) if starts_at is not None else None
-        if anchor is None:
-            return {"count": 0, "label": _cadence_label(trigger)}
-        first = initial_interval_slot(
-            trigger, starts_at=anchor if now is not None else None,
-            now=now if now is not None else anchor, frozen=True)
-        if first is None:
-            return {"count": 0, "label": _cadence_label(trigger)}
-        if end is not None and end < first:
-            count = 0
-        elif end is None and run_cap is not None:
-            count = int(run_cap)
-        else:
-            count = _count_interval_slots(
-                trigger, first, end if end is not None else first, anchor)
-            if end is None:
-                count = 1
-            if run_cap is not None:
-                count = min(int(count), int(run_cap))
+        if starts_at is None and now is None:
+            return {"count": _run_cap(run_cap) or 0,
+                    "label": _cadence_label(trigger)}
+        clock = int(now) if now is not None else int(starts_at)
+        count = scheduled_runs(
+            trigger, starts_at=starts_at if now is not None else None,
+            now=clock, until=end,
+            max_runs=run_cap)
         label = _cadence_label(trigger)
         if count > 1:
             label = "%s, ожидаемо %d запусков" % (label, count)
         return {"count": count, "label": label}
     if kind == "calendar":
         anchor_int = int(starts_at) if starts_at is not None else 0
-        slot = first_occurrence(trigger, not_before=anchor_int)
-        count = 0
-        while slot is not None and (end is None or slot <= end):
-            count += 1
-            if run_cap is not None and count >= int(run_cap):
-                break
-            slot = next_occurrence(trigger, slot)
-            if end is None and run_cap is None:
-                break       # unbounded calendar schedules are not offered
+        clock = int(now) if now is not None else anchor_int
+        count = scheduled_runs(
+            trigger, starts_at=int(starts_at) if starts_at is not None
+            else None, now=max(clock, anchor_int) if starts_at is not None
+            else clock, until=end, max_runs=run_cap)
         label = describe_trigger(trigger)
         if count > 1:
             label = "%s, ожидаемо %d запусков" % (label, count)
@@ -748,4 +898,6 @@ __all__ = [
     "misfire_policy", "next_slot_after", "is_missed", "count_missed",
     "schedule_period_seconds", "lateness_grace_seconds", "lateness_seconds",
     "is_beyond_grace", "next_future_slot", "describe_trigger", "estimate_runs",
+    "scheduled_runs", "scheduled_run_window", "first_scheduled_run",
+    "last_scheduled_run",
 ]

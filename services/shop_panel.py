@@ -49,6 +49,7 @@ from services.shop_service import (
     PurchaseResult,
     ShopPaymentService,
     ShopProductOffer,
+    TaskScheduleUnreachable,
 )
 from services.shop_task_plan import TaskPlanUnavailable
 from services.shop_moderation_intake import (
@@ -518,6 +519,11 @@ def _plan_int(value) -> int | None:
     return number if number > 0 else None
 
 
+def _now() -> datetime:
+    """Single clock seam for the preview/confirmation time checks."""
+    return datetime.now(timezone.utc)
+
+
 def _cadence_label(seconds: int) -> str:
     if seconds % 86400 == 0:
         count = seconds // 86400
@@ -562,15 +568,61 @@ def _plan_bound_label(plan: Mapping, trigger: Mapping) -> str:
     return _until_label(until) if until is not None else ""
 
 
-def _task_scale_text(offer: Offer, plan) -> str | None:
+def _scheduled_end_label(plan: Mapping, trigger: Mapping, *,
+                         now: datetime | None = None) -> str:
+    """The actual end of the shown schedule, not just its nominal bound.
+
+    A count-bounded plan can finish long before an unrelated term bound (the
+    F3 defect: a three-run plan showed no end at all while its stored term was
+    much later).  The instant comes from the same canonical grid the durable
+    runner executes: ``trigger.until`` is the only hard truncation; a
+    count-only plan is anchored at activation, so its end is honestly marked
+    "около" (it moves with the payment moment).
+
+    This is the last *scheduled occurrence*, not the wall-clock send instant:
+    a genuinely late run is still executed by the misfire policy within its
+    bounded grace, so the actual delivery can be later than this slot.  The
+    label therefore says "по расписанию" instead of promising an exact
+    delivery time.
+    """
+    kind = str(trigger.get("kind") or "")
+    if kind not in ("interval", "calendar") or bool(plan.get("indefinite")):
+        return ""
+    limits = plan.get("limits") if isinstance(plan.get("limits"),
+                                               Mapping) else {}
+    max_runs = _plan_int(limits.get("max_runs"))
+    until = _plan_int(trigger.get("until"))
+    if max_runs is None and until is None:
+        return ""
+    moment = int((now or _now()).timestamp())
+    starts = _plan_int(plan.get("starts_at"))
+    try:
+        last = schedule_calendar.last_scheduled_run(
+            trigger, starts_at=starts, now=moment,
+            until=until, max_runs=max_runs)
+    except Exception:      # noqa: BLE001 — never block the card on a label
+        logger.info("[shop-panel] schedule end unavailable", exc_info=True)
+        return ""
+    if last is None:
+        return ""
+    approx = starts is None or starts <= moment
+    stamp = datetime.fromtimestamp(int(last), tz=timezone.utc)
+    return "последний запуск по расписанию %s%02d.%02d %02d:%02d UTC" % (
+        "около " if approx else "", stamp.day, stamp.month,
+        stamp.hour, stamp.minute)
+
+
+def _task_scale_text(offer: Offer, plan, *,
+                     now: datetime | None = None) -> str | None:
     """Pre-purchase scale estimate (§7), computed by the canonical calendar.
 
     Presentation only: it never caps a purchase/run, never changes a price and
     is derived from the same frozen plan the buyer is confirming.  The count is
-    the local-calendar/interval estimate for the shown term; the leading ``≈``
-    is honest because the durable anchor is activation (payment), not the
-    preview instant.  A one-off or an indefinite plan has no finite count, so
-    neither invents one.
+    the canonical runtime-grid count for the shown term (``starts_at`` ahead
+    includes its own first slot, exactly as the durable runner will); the
+    leading ``≈`` is honest because a count-only plan is anchored at activation
+    (payment), not at the preview instant.  A one-off or an indefinite plan has
+    no finite count, so neither invents one.
     """
     if not isinstance(plan, Mapping) or not plan:
         return None
@@ -579,23 +631,24 @@ def _task_scale_text(offer: Offer, plan) -> str | None:
         return None
     if bool(plan.get("indefinite")):
         return None
-    now = int(datetime.now(timezone.utc).timestamp())
+    moment = int((now or _now()).timestamp())
     starts = _plan_int(plan.get("starts_at"))
-    if starts is None:
-        starts = now
-    expires = _plan_int(plan.get("expires_at")) \
-        or _plan_int(trigger.get("until"))
-    if expires is None:
+    limits = plan.get("limits") if isinstance(plan.get("limits"),
+                                               Mapping) else {}
+    max_runs = _plan_int(limits.get("max_runs"))
+    expires = _plan_int(trigger.get("until"))
+    clock = moment
+    if expires is None and max_runs is None:
+        # Estimate the full tariff period only for term-only plans.
+        clock = starts or moment
+        expires = _plan_int(plan.get("expires_at"))
         duration = int(getattr(offer, "duration_seconds", 0) or 0)
-        if duration > 0:
-            expires = starts + duration
+        if expires is None and duration > 0:
+            expires = clock + duration
     try:
-        limits = plan.get("limits") if isinstance(plan.get("limits"),
-                                                   Mapping) else {}
         estimate = schedule_calendar.estimate_runs(
             trigger, starts_at=starts, expires_at=expires,
-            max_runs=limits.get("max_runs"),
-            now=now if trigger.get("until") and plan.get("starts_at") is not None else None)
+            max_runs=max_runs, now=clock)
     except Exception:      # noqa: BLE001 — never block the card on a label
         logger.info("[shop-panel] scale estimate unavailable", exc_info=True)
         return None
@@ -610,7 +663,7 @@ def _task_scale_text(offer: Offer, plan) -> str | None:
     return (f"≈ {runs} {basis}; точное число зависит от момента запуска")
 
 
-def task_plan_term(plan) -> str | None:
+def task_plan_term(plan, *, now: datetime | None = None) -> str | None:
     """Human term for a periodic plan; ``None`` for a one-off/unknown plan.
 
     Only validated structured fields are used (trigger kind/every/freq/at,
@@ -661,27 +714,52 @@ def task_plan_term(plan) -> str | None:
         base = "по событию"
     else:
         return None
-    return f"{base}, {bound}" if bound else base
+    term = f"{base}, {bound}" if bound else base
+    end = _scheduled_end_label(plan, trigger, now=now)
+    return f"{term}, {end}" if end else term
 
 
 def task_plan_is_current(plan, *, now: int | None = None) -> bool:
-    """A cached plan is reusable only while its absolute bounds are future.
+    """A cached plan is reusable only while its exact schedule still holds.
 
-    The preview can live for a while (panel TTL) while a one-off ``at`` or an
-    ``until``/``expires_at`` bound can already have passed.  Such a plan must
-    be recompiled at confirmation, not frozen as a stale schedule.
+    The preview can live for a while (panel TTL) while a one-off ``at``, a
+    count-bounded schedule or an ``until``/``expires_at`` bound can already
+    have passed.  Such a plan must be recompiled at confirmation, not frozen
+    as a stale schedule and certainly not charged (F2).  Reachability uses the
+    same canonical run count as the card and the runtime: a plan that can no
+    longer deliver its promised ``max_runs`` before its own ``until`` is
+    stale, so the buyer is asked to confirm the updated schedule before any
+    invoice exists.
     """
     if not isinstance(plan, Mapping):
         return False
     trigger = plan.get("trigger")
     if not isinstance(trigger, Mapping):
         return False
-    moment = int(now if now is not None
-                 else datetime.now(timezone.utc).timestamp())
+    moment = int(now if now is not None else _now().timestamp())
     if str(trigger.get("kind") or "") == "at":
         at = _plan_int(trigger.get("at"))
         return at is not None and at > moment
     until = _plan_int(trigger.get("until")) or _plan_int(plan.get("expires_at"))
+    if until is not None and until < moment:
+        return False
+    limits = plan.get("limits") if isinstance(plan.get("limits"),
+                                               Mapping) else {}
+    max_runs = _plan_int(limits.get("max_runs"))
+    hard_until = _plan_int(trigger.get("until"))
+    if hard_until is not None \
+            and str(trigger.get("kind") or "") in ("interval", "calendar"):
+        # A deadline-only order must still have at least one occurrence.
+        required = max_runs or 1
+        try:
+            reachable = schedule_calendar.scheduled_runs(
+                trigger, starts_at=_plan_int(plan.get("starts_at")),
+                now=moment, until=hard_until, max_runs=required)
+        except Exception:      # noqa: BLE001 — unreadable = reconfirm
+            logger.info("[shop-panel] schedule reachability unavailable",
+                        exc_info=True)
+            return False
+        return int(reachable) >= required
     return until is None or until > moment
 
 
@@ -689,16 +767,17 @@ def clear_session_task_plan(session: "PanelSession") -> None:
     session.task_plan_state = None
 
 
-def _task_term_text(offer: Offer, plan) -> str:
+def _task_term_text(offer: Offer, plan, *,
+                    now: datetime | None = None) -> str:
     """Task term from the plan; honest fallback when no plan is known.
 
-    * periodic plan -> its interval/periodic label;
+    * periodic plan -> its interval/periodic label (with the actual end);
     * one-off plan -> previous ``разово``;
     * no plan, but a real paid term was chosen -> that term (unchanged);
     * no plan at all -> an explicit "defined by the task plan" state instead
       of falsely claiming the order is one-off.
     """
-    term = task_plan_term(plan)
+    term = task_plan_term(plan, now=now)
     if term:
         return term
     duration = int(getattr(offer, "duration_seconds", 0) or 0)
@@ -1999,7 +2078,8 @@ def preview_view(session: PanelSession, offer: Offer, *,
                  viewer_user_id: int | None = None,
                  notice: str | None = None,
                  allow_confirm: bool = True,
-                 task_plan: Mapping | None = None) -> PanelView:
+                 task_plan: Mapping | None = None,
+                 now: datetime | None = None) -> PanelView:
     key = session.product_key
     emoji, label, _, _ = PRODUCT_UI.get(key, ("🛒", "Товар", "", ""))
     lines = [f"{emoji} <b>{escape(label)}</b>"]
@@ -2042,8 +2122,9 @@ def preview_view(session: PanelSession, offer: Offer, *,
         if key is ProductKey.MODERATION:
             lines.append(f"Тариф услуги: {escape(term_text)}")
         elif key is ProductKey.TASK:
-            lines.append(f"Срок: {escape(_task_term_text(offer, task_plan))}")
-            task_scale = _task_scale_text(offer, task_plan)
+            term_line = _task_term_text(offer, task_plan, now=now)
+            lines.append(f"Срок: {escape(term_line)}")
+            task_scale = _task_scale_text(offer, task_plan, now=now)
             if task_scale:
                 lines.append(f"Масштаб: {escape(task_scale)}")
         else:
@@ -2636,9 +2717,16 @@ async def preview_for_session(
     if not offer.can_purchase:
         reason = _reasons_text(offer.reasons)
         return unavailable_session_view(session, reason or None), None, None
+    clock = None
+    reader = getattr(service, "now", None)
+    if callable(reader):
+        try:
+            clock = reader()
+        except Exception:      # noqa: BLE001 — presentation falls back
+            logger.info("[shop-panel] checkout clock unavailable", exc_info=True)
     return preview_view(session, offer,
                         viewer_user_id=session.user_id,
-                        task_plan=task_plan), offer, None
+                        task_plan=task_plan, now=clock), offer, None
 
 
 # ---------------------------------------------------------------------------
@@ -3172,6 +3260,10 @@ def _checkout_error_text_impl(exc: Exception, *, free: bool = False) -> str:
         # невозможна». Пока канонический каталог ещё требует цену, честно
         # сообщаем о временной недоступности без технической причины.
         return "Услуга временно недоступна. Попробуйте позже. Звёзды не списаны."
+    if isinstance(exc, TaskScheduleUnreachable):
+        return ("Срок расписания уже не совпадает с планом: успевает "
+                f"{int(exc.available)} из {int(exc.promised)} запусков. "
+                "Подтвердите обновлённое расписание — звёзды не списаны.")
     if isinstance(exc, (PriceChangedError, QuoteStaleError)) \
             or isinstance(exc, shop_catalog.OfferChanged):
         if free:
