@@ -43,6 +43,7 @@ from services import shop_outcome_reaction as outcome_reaction
 from services.direct_l1 import (
     INTAKE_RELATION_CONTINUE,
     INTAKE_RELATION_EDIT,
+    INTAKE_RELATION_NEW,
     REQUEST_KIND_ADMIN_ACTION,
 )
 from services.shop_catalog import (
@@ -703,6 +704,85 @@ def _intake_failure_view(session: panel.PanelSession,
             f"{panel.PANEL_CALLBACK_PREFIX}:r:{session.token}"),
     ),)
     return panel.PanelView(text, rows)
+
+
+#: Formal reverse families of the existing moderation capabilities.  The
+#: direction of a restriction is a separate purchasable action, not a value of
+#: the open order's action field: ``relation=edit`` cannot turn a mute into an
+#: unmute, a ban into an unban, or a media restriction into a media restore.
+#: This is protocol data over the canonical capability names, not phrase
+#: matching; every request still passes the same target/pricing/vote path.
+_REVERSE_CHECKOUT_ACTIONS: dict[str, frozenset[str]] = {
+    "mute": frozenset({"unmute"}),
+    "media_restrict": frozenset({"unmute", "media_allow"}),
+    "ban": frozenset({"unban"}),
+    "unmute": frozenset({"mute", "media_restrict"}),
+    "media_allow": frozenset({"media_restrict"}),
+    "unban": frozenset({"ban"}),
+}
+
+
+def _open_checkout_capability(previous, *, user_id: int, chat_id: int,
+                              product: ProductKey,
+                              thread_id: int | None) -> str:
+    """The capability established by the currently open checkout, if any.
+
+    Reads only the same durable intake snapshot the checkout itself uses.  A
+    missing panel draft falls back to the scoped durable open session, exactly
+    like the summary/choice paths; no new state or classifier is introduced.
+    """
+    intake = _get_intake()
+    if intake is None:
+        return ""
+    snapshot = None
+    session_id = str(getattr(previous, "intake_session_id", "") or "")
+    if session_id:
+        try:
+            snapshot = intake.session_snapshot(
+                user_id=int(user_id), chat_id=int(chat_id),
+                session_id=session_id)
+        except Exception:      # noqa: BLE001 — a read miss is not a target
+            snapshot = None
+    if snapshot is None:
+        try:
+            snapshot = intake.latest_open_session(
+                user_id=int(user_id), chat_id=int(chat_id),
+                product_key=product.value, thread_id=thread_id)
+        except Exception:      # noqa: BLE001 — a read miss is not a target
+            snapshot = None
+    fields = _checkout_intent_fields(getattr(snapshot, "intent", None))
+    return str(fields.get("capability")
+               or fields.get("action") or "").strip().lower()
+
+
+def _is_reverse_checkout_request(previous, params, *, user_id: int,
+                                 chat_id: int, product: ProductKey,
+                                 thread_id: int | None) -> bool:
+    """Whether this turn asks for the opposite action of the open checkout.
+
+    A reverse action is a distinct order by the product's own capability
+    model (each direction has its own pricing and vote lifecycle), so it is
+    never applied as an edit of the open order's action field.  The old order
+    stays untouched and the normal independent-checkout path takes over.
+    """
+    if product not in INTAKE_PRODUCTS:
+        return False
+    stage = str(getattr(previous, "stage", "")) if previous is not None else ""
+    if stage in _EDIT_STAGES or stage in (
+            _CHECKOUT_CHOICE_STAGE, _CHECKOUT_CHOICE_APPLYING_STAGE):
+        # A field editor or an explicit edit/new choice is already its own
+        # correction flow; it keeps that question rather than being
+        # re-classified by this guard.
+        return False
+    action = str(getattr(params, "action", "") or "").strip().lower()
+    if not action:
+        return False
+    capability = _open_checkout_capability(
+        previous, user_id=user_id, chat_id=chat_id, product=product,
+        thread_id=thread_id)
+    if not capability:
+        return False
+    return action in _REVERSE_CHECKOUT_ACTIONS.get(capability, ())
 
 
 def _material_checkout_mismatch(established: Mapping, params) -> bool:
@@ -2153,6 +2233,19 @@ async def execute_service_request(plan, message) -> bool:
         # ``NATURAL_PRODUCTS``, but its open content-confirmation draft is a
         # real state the buyer answers in ordinary text.
         product = previous.product_key
+    if (relation_continues and product is not None
+            and _is_reverse_checkout_request(
+                previous, params, user_id=user_id, chat_id=chat_id,
+                product=product, thread_id=_thread_id_of(message))):
+        # The opposite direction of an open restriction is a new independent
+        # order (own capability, price and vote), not an edit of this one.
+        # The old panel draft/intake stays untouched; the normal independent
+        # path below creates its own preview and confirmation.
+        logger.info("[shop-panel] reverse action starts new checkout | "
+                    "previous_stage=%s product=%s",
+                    getattr(previous, "stage", ""), getattr(product, "value", ""))
+        relation = INTAKE_RELATION_NEW
+        relation_continues = False
     if product is None:
         return False
     if raw_seconds is not None and not duration_is_representable(raw_seconds):
