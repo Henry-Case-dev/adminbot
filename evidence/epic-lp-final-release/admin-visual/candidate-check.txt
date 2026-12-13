@@ -1,0 +1,10 @@
+worktree_head=8767877be17bdc4d2e40943a23a640f61caf1f5f
+worktree_tree=32aff6426751da5af3610a4bde9a5435e7a222be
+candidate=265d49c0bafb78a5fa3065f93a3d5523807225b5
+candidate_tree=82a8abd84f35b6842db463fac5a801eac6bc70c8
+product=46d43fe97cf99bc7dc1908ffe6ff45b7016325fd
+product_tree=b9a56b07b3b56807ac082c49a78161bd29a53ff3
+product_code_equals_46d43fe9_excluding_tests=True
+product_equals_candidate=True
+ tests/support/virtual_semantic_scenario.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)

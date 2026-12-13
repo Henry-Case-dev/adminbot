@@ -1,0 +1,114 @@
+{
+  "orders": {
+    "paid": "f18923c6d597439da6c923df03809301",
+    "executing": "07fc793cfef24c14a5ba19216862a88c",
+    "delivered": "b331ec18d90845dc91d60b7e0965f5b0",
+    "free_task": "15ddeb5cefb64ab4a3216ebf690682d0",
+    "awaiting": "4e0d0d197a9b437880912ee293dba9c9",
+    "refund_pending": "b7d27d3bd0d04f1e8260adca1663c604",
+    "refund_confirmed": "b7d27d3bd0d04f1e8260adca1663c604",
+    "avatar_executing": "31c88eb83cba4df48426b0335e12f68b",
+    "cancelled": "f634b767d4a041f99c832d261b0afd1f"
+  },
+  "actions": [
+    {
+      "kind": "moderation",
+      "capability": "mute",
+      "ok": true,
+      "reason": "",
+      "grant_id": "ag1_d3f7dd21e0df48f2b63d67df7e1ba89d"
+    },
+    {
+      "kind": "moderation",
+      "capability": "ban",
+      "ok": true,
+      "reason": "",
+      "grant_id": "ag1_465f94c9f70949a0b4418b5f92412ff3"
+    },
+    {
+      "kind": "moderation",
+      "capability": "media_restrict",
+      "ok": true,
+      "reason": "",
+      "grant_id": "ag1_78a44385e145412ab715e35bbbe83e39"
+    },
+    {
+      "kind": "directive",
+      "source_kind": "personality",
+      "ok": true,
+      "reason": "",
+      "directive_id": "md1_25d6ec4fd69f4e15b5f18dde5f6afc00"
+    },
+    {
+      "kind": "directive",
+      "source_kind": "task",
+      "ok": true,
+      "reason": "",
+      "directive_id": "md1_806fc822508f488c85a2e03c60e5279d"
+    },
+    {
+      "kind": "directive",
+      "source_kind": "avatar",
+      "ok": true,
+      "reason": "",
+      "directive_id": "md1_b07c33fb78e046859b10f261a90ca1df"
+    }
+  ],
+  "refunds": [
+    {
+      "entry_id": "c4ab15d093974d2d8b2ddd2a39ba0edf",
+      "outcome": "confirmed",
+      "refund_id": "tg:f6-charge-refund"
+    }
+  ],
+  "order_states": {
+    "f18923c6d597439da6c923df03809301": {
+      "order_id": "f18923c6d597439da6c923df03809301",
+      "status": "paid",
+      "financial_state": "stars_paid",
+      "amount": 25
+    },
+    "07fc793cfef24c14a5ba19216862a88c": {
+      "order_id": "07fc793cfef24c14a5ba19216862a88c",
+      "status": "executing",
+      "financial_state": "stars_paid",
+      "amount": 25
+    },
+    "b331ec18d90845dc91d60b7e0965f5b0": {
+      "order_id": "b331ec18d90845dc91d60b7e0965f5b0",
+      "status": "delivered",
+      "financial_state": "stars_paid",
+      "amount": 25
+    },
+    "15ddeb5cefb64ab4a3216ebf690682d0": {
+      "order_id": "15ddeb5cefb64ab4a3216ebf690682d0",
+      "status": "authorized_unpaid",
+      "financial_state": "admin_bypass",
+      "amount": null
+    },
+    "4e0d0d197a9b437880912ee293dba9c9": {
+      "order_id": "4e0d0d197a9b437880912ee293dba9c9",
+      "status": "awaiting_payment",
+      "financial_state": "awaiting_payment",
+      "amount": null
+    },
+    "b7d27d3bd0d04f1e8260adca1663c604": {
+      "order_id": "b7d27d3bd0d04f1e8260adca1663c604",
+      "status": "refunded",
+      "financial_state": "refunded",
+      "amount": 25
+    },
+    "31c88eb83cba4df48426b0335e12f68b": {
+      "order_id": "31c88eb83cba4df48426b0335e12f68b",
+      "status": "executing",
+      "financial_state": "admin_bypass",
+      "amount": null
+    },
+    "f634b767d4a041f99c832d261b0afd1f": {
+      "order_id": "f634b767d4a041f99c832d261b0afd1f",
+      "status": "cancelled",
+      "financial_state": "none",
+      "amount": null
+    }
+  }
+}

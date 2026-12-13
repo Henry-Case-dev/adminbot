@@ -1,0 +1,14 @@
+{
+  "candidate": "265d49c0bafb78a5fa3065f93a3d5523807225b5",
+  "candidate_tree": "82a8abd84f35b6842db463fac5a801eac6bc70c8",
+  "product": "46d43fe97cf99bc7dc1908ffe6ff45b7016325fd",
+  "product_tree": "b9a56b07b3b56807ac082c49a78161bd29a53ff3",
+  "product_equals_candidate_excluding_evidence": true,
+  "product_code_equals_46d43fe9_excluding_tests": true,
+  "only_non_product_delta": "tests/support/virtual_semantic_scenario.py (one-line free-vote CTA oracle)",
+  "worktree_head": "8767877be17bdc4d2e40943a23a640f61caf1f5f",
+  "worktree_head_tree": "32aff6426751da5af3610a4bde9a5435e7a222be",
+  "harness": "evidence/epic-lp-final-release/rendered/_exec/server_stack.py + admin-visual/_exec",
+  "stack": "real web.app.create_app, real shop routers/services, real OrderService/ShopPaymentService/ActionGrantsPort/ShopVoteLifecycle, isolated SQLite",
+  "boundaries": "Telegram/Stars/refund API, effect queue/grants worker, task planner, L1 transport, chat directory boot shim"
+}
