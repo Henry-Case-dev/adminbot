@@ -1,0 +1,18 @@
+{
+  "checks": 45,
+  "errors": [
+    {
+      "message": "AssertionError: [('mute', None, {'describe': {'status': 'preview', 'reason': '', 'question': '', 'missing': [], ...}, 'preview': {'cap...ns': {'can_send_messages': True, 'can_send_audios': True, 'can_send_documents': True, 'can_send_photos': True, ...}}})]\nassert False\n +  where False = all(<generator object test_virtual_semantic_stand_real_path_with_frozen_transport.<locals>.<genexpr> at 0x76627cee2680>)"
+    }
+  ],
+  "failed_checks": [
+    "mute:confirm_label",
+    "media_restrict:confirm_label",
+    "media_allow:confirm_label"
+  ],
+  "finished_at": "2026-12-13T00:43:46.535+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261213T004346Z-virtual-semantic-deterministic-dc5838",
+  "scenario": "virtual-semantic-deterministic",
+  "verdict": "FAIL"
+}

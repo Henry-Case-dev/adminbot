@@ -1,0 +1,8 @@
+{
+  "chat_id": -1005778012842,
+  "owner_id": 5885953495,
+  "member_id": 7001,
+  "target_id": 5005,
+  "test_bot_token_is_isolated": true,
+  "init_data_note": "signed with the isolated fake bot token; values intentionally not stored"
+}

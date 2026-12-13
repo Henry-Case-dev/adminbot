@@ -1,0 +1,7 @@
+head=53602fccdb93bfb69b1c921d8ef50f70a7d29447
+head_tree=a23a7eacadcb73ba25d16a0507537b2d3fd7969f
+product_candidate=46d43fe97cf99bc7dc1908ffe6ff45b7016325fd
+product_tree=b9a56b07b3b56807ac082c49a78161bd29a53ff3
+code_matches_product=True
+dirty=False
+CANDIDATE-BOUND OK

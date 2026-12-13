@@ -1,0 +1,72 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "logs": {
+    "banned": [],
+    "deleted": [],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": []
+  },
+  "member_count": 6,
+  "messages": [],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "U11",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 11,
+      "username": "u11"
+    },
+    {
+      "first_name": "U12",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 12,
+      "username": "u12"
+    },
+    {
+      "first_name": "U13",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 13,
+      "username": "u13"
+    },
+    {
+      "first_name": "U9001",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "u9001"
+    }
+  ],
+  "virtual_time": 1800000000
+}

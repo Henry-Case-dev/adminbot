@@ -1,0 +1,11 @@
+{
+  "worktree_head": "53602fccdb93bfb69b1c921d8ef50f70a7d29447",
+  "worktree_tree": "a23a7eacadcb73ba25d16a0507537b2d3fd7969f",
+  "candidate": "46d43fe97cf99bc7dc1908ffe6ff45b7016325fd",
+  "candidate_tree": "b9a56b07b3b56807ac082c49a78161bd29a53ff3",
+  "product_code_matches_candidate": true,
+  "clean_check": "CANDIDATE-BOUND OK (dirty=False, code_matches_product=True)",
+  "checked_in": "temporary clean detached worktree at 53602fcc (removed after check)",
+  "server": "127.0.0.1:8831, real shop routers/services, isolated SQLite",
+  "started_at": "2026-12-13T00:20Z (approx)"
+}

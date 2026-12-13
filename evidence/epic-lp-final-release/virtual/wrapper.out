@@ -1,0 +1,99 @@
+head=53602fccdb93bfb69b1c921d8ef50f70a7d29447
+head_tree=a23a7eacadcb73ba25d16a0507537b2d3fd7969f
+product_candidate=46d43fe97cf99bc7dc1908ffe6ff45b7016325fd
+product_tree=b9a56b07b3b56807ac082c49a78161bd29a53ff3
+code_matches_product=True
+dirty=False
+CANDIDATE-BOUND OK
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+..................F........................................s             [100%]
+=================================== FAILURES ===================================
+_________ test_virtual_semantic_stand_real_path_with_frozen_transport __________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1580/test_virtual_semantic_stand_re0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ffbef30da30>
+
+    @pytest.mark.asyncio
+    async def test_virtual_semantic_stand_real_path_with_frozen_transport(
+            tmp_path, monkeypatch):
+        _set_policy(monkeypatch)
+        people = _people()
+        run = start_run(
+            scenario="virtual-semantic-deterministic", seed=11,
+            config={"chat_size": len(people), "mode": "deterministic",
+                    "poll_seconds": POLL_SECONDS,
+                    "participants": [p.__dict__ for p in people]},
+            expected=("real semantic intake/pricing/vote/effect path with a "
+                      "frozen model transport payload"),
+            root=tmp_path / "evidence")
+        stack = None
+        verdict = "FAIL"
+        try:
+            stack = await build_stack(
+                tmp_path, price=0, member_count=len(people),
+                participants=people, seed=11, strict=True)
+            run.attach_session(stack.session)
+            stack.run_log = run
+            await seed_identity_directory(stack, people)
+    
+            payloads = [
+                _payload("mute", duration=3600, mention="U11"),
+                _payload("media_restrict", duration=604800, mention="U12"),
+                _payload("media_allow", mention="U12"),
+            ]
+            llm = FrozenIntentLLM(payloads)
+            intake = build_intake(stack, llm)
+            setup_shop_votes(intake=intake, lifecycle=stack.lifecycle)
+    
+            cases = [
+                SemanticCase(
+                    case_id="mute", text="замуть U11 на час", actor=DEFAULT_BUYER,
+                    capability="mute", duration_seconds=3600,
+                    target_user_id=TARGET_MUTE, final_status="restricted",
+                    permissions={"can_send_messages": False},
+                    yes_voters=(DEFAULT_BUYER, 12, 13)),
+                SemanticCase(
+                    case_id="media_restrict",
+                    text="запрети U12 отправлять медиа на неделю",
+                    actor=DEFAULT_BUYER, capability="media_restrict",
+                    duration_seconds=604800, target_user_id=TARGET_MEDIA,
+                    final_status="restricted",
+                    permissions={"can_send_messages": True,
+                                 "can_send_photos": False,
+                                 "can_send_videos": False},
+                    yes_voters=(DEFAULT_BUYER, 11, 13)),
+                SemanticCase(
+                    case_id="media_allow", text="сними запрет медиа с U12",
+                    actor=DEFAULT_BUYER, capability="media_allow",
+                    target_user_id=TARGET_MEDIA, final_status="member",
+                    permissions={"can_send_messages": True,
+                                 "can_send_photos": True},
+                    yes_voters=(DEFAULT_BUYER, 11, 13)),
+            ]
+            results = []
+            for case in cases:
+                result = await run_semantic_case(stack, intake, run, case)
+                results.append(result)
+    
+>           assert all(item.ok for item in results), [
+                (item.case_id, item.record.get("fail"),
+                 {k: v for k, v in item.record.items()
+                  if k in ("describe", "preview", "vote_result", "target_state")})
+                for item in results if not item.ok]
+E               AssertionError: [('mute', None, {'describe': {'status': 'preview', 'reason': '', 'question': '', 'missing': [], ...}, 'preview': {'cap...ns': {'can_send_messages': True, 'can_send_audios': True, 'can_send_documents': True, 'can_send_photos': True, ...}}})]
+E               assert False
+E                +  where False = all(<generator object test_virtual_semantic_stand_real_path_with_frozen_transport.<locals>.<genexpr> at 0x7ffbfa433640>)
+
+tests/test_virtual_semantic_stand.py:164: AssertionError
+=============================== warnings summary ===============================
+../../../oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_virtual_semantic_stand.py::test_virtual_semantic_stand_real_path_with_frozen_transport
+1 failed, 58 passed, 1 skipped, 1 warning in 19.46s

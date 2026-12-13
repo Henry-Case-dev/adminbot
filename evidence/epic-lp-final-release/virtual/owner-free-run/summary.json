@@ -1,0 +1,10 @@
+{
+  "checks": 33,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-13T00:42:54.703+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261213T004254Z-owner-free-virtual-acceptance-04614f",
+  "scenario": "owner-free-virtual-acceptance",
+  "verdict": "PASS"
+}

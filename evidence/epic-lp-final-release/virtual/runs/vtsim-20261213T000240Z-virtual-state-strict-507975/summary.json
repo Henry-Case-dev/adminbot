@@ -1,0 +1,10 @@
+{
+  "checks": 2,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-13T00:02:40.126+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261213T000240Z-virtual-state-strict-507975",
+  "scenario": "virtual-state-strict",
+  "verdict": "PASS"
+}

@@ -1,0 +1,15 @@
+{
+  "config": {
+    "poll_seconds": 600
+  },
+  "expected": "open poll and received ballot survive restart",
+  "run_id": "vtsim-20261213T000250Z-restart-mid-vote-0750d3",
+  "scenario": "restart-mid-vote",
+  "seed": 27,
+  "started_at": "2026-12-13T00:02:50.447+00:00",
+  "version": {
+    "commit": "53602fccdb93bfb69b1c921d8ef50f70a7d29447",
+    "dirty": false,
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-021a9de6"
+  }
+}

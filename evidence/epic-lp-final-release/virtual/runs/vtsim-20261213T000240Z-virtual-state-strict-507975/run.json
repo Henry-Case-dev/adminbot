@@ -1,0 +1,15 @@
+{
+  "config": {
+    "strict": true
+  },
+  "expected": "an unmapped Telegram call is visible",
+  "run_id": "vtsim-20261213T000240Z-virtual-state-strict-507975",
+  "scenario": "virtual-state-strict",
+  "seed": 5,
+  "started_at": "2026-12-13T00:02:40.120+00:00",
+  "version": {
+    "commit": "53602fccdb93bfb69b1c921d8ef50f70a7d29447",
+    "dirty": false,
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-021a9de6"
+  }
+}

@@ -1,0 +1,319 @@
+{
+  "chat_id": -1005778012842,
+  "owner_id": 5885953495,
+  "member_id": 7001,
+  "orders": [
+    {
+      "order_id": "83f35b8566c141998ce8fdd694b3da3f",
+      "product_key": "personality",
+      "status": "authorized_unpaid",
+      "financial_state": "admin_bypass",
+      "buyer_user_id": 5885953495,
+      "chat_id": -1005778012842,
+      "version": 4,
+      "execution_ref": "job:83f35b8566c141998ce8fdd694b3da3f",
+      "created_at": "2026-12-13T00:38:44.387339+00:00",
+      "payment": null,
+      "quote": {
+        "actual_price_xtr": 0,
+        "list_price_xtr": 10,
+        "authorization_source": "admin_bypass"
+      }
+    },
+    {
+      "order_id": "9e2a926e0131087f2e3a1660873ca83a",
+      "product_key": "moderation",
+      "status": "awaiting_payment",
+      "financial_state": "awaiting_payment",
+      "buyer_user_id": 7001,
+      "chat_id": -1005778012842,
+      "version": 3,
+      "execution_ref": null,
+      "created_at": "2026-12-13T00:38:38.304375+00:00",
+      "payment": null,
+      "quote": {
+        "actual_price_xtr": 35,
+        "list_price_xtr": 35,
+        "authorization_source": "stars"
+      }
+    },
+    {
+      "order_id": "afeab169dcde420ba120e451b8cfdd36",
+      "product_key": "personality",
+      "status": "delivered",
+      "financial_state": "stars_paid",
+      "buyer_user_id": 7001,
+      "chat_id": -1005778012842,
+      "version": 7,
+      "execution_ref": "job:afeab169dcde420ba120e451b8cfdd36",
+      "created_at": "2026-12-13T00:38:06.223170+00:00",
+      "payment": {
+        "amount_xtr": 25,
+        "currency": "XTR",
+        "payer_user_id": 7001,
+        "charge_id": "executor-charge-afeab169"
+      },
+      "quote": {
+        "actual_price_xtr": 25,
+        "list_price_xtr": 25,
+        "authorization_source": "stars"
+      }
+    },
+    {
+      "order_id": "f8045d4c996b4000ac1f17e0e6ec5409",
+      "product_key": "personality",
+      "status": "delivered",
+      "financial_state": "admin_bypass",
+      "buyer_user_id": 5885953495,
+      "chat_id": -1005778012842,
+      "version": 6,
+      "execution_ref": "job:f8045d4c996b4000ac1f17e0e6ec5409",
+      "created_at": "2026-12-13T00:37:49.060965+00:00",
+      "payment": null,
+      "quote": {
+        "actual_price_xtr": 0,
+        "list_price_xtr": 10,
+        "authorization_source": "admin_bypass"
+      }
+    },
+    {
+      "order_id": "4dee4a728c56b5accfaf6a1b4a0210f9",
+      "product_key": "moderation",
+      "status": "awaiting_payment",
+      "financial_state": "awaiting_payment",
+      "buyer_user_id": 7001,
+      "chat_id": -1005778012842,
+      "version": 3,
+      "execution_ref": null,
+      "created_at": "2026-12-13T00:37:36.841812+00:00",
+      "payment": null,
+      "quote": {
+        "actual_price_xtr": 25,
+        "list_price_xtr": 25,
+        "authorization_source": "stars"
+      }
+    },
+    {
+      "order_id": "491c672f3e9840a984917b6f393d498a",
+      "product_key": "image_generation",
+      "status": "awaiting_payment",
+      "financial_state": "awaiting_payment",
+      "buyer_user_id": 7001,
+      "chat_id": -1005778012842,
+      "version": 3,
+      "execution_ref": null,
+      "created_at": "2026-12-13T00:37:29.272991+00:00",
+      "payment": null,
+      "quote": {
+        "actual_price_xtr": 100,
+        "list_price_xtr": 100,
+        "authorization_source": "stars"
+      }
+    },
+    {
+      "order_id": "df674123b2c748c58d4527561ea9bdf6",
+      "product_key": "personality",
+      "status": "awaiting_payment",
+      "financial_state": "awaiting_payment",
+      "buyer_user_id": 7001,
+      "chat_id": -1005778012842,
+      "version": 3,
+      "execution_ref": null,
+      "created_at": "2026-12-13T00:37:20.649424+00:00",
+      "payment": null,
+      "quote": {
+        "actual_price_xtr": 25,
+        "list_price_xtr": 25,
+        "authorization_source": "stars"
+      }
+    },
+    {
+      "order_id": "1f1c21901ee71a6202901c71f310217c",
+      "product_key": "personality_vote",
+      "status": "authorized_unpaid",
+      "financial_state": "admin_bypass",
+      "buyer_user_id": 5885953495,
+      "chat_id": -1005778012842,
+      "version": 4,
+      "execution_ref": "job:1f1c21901ee71a6202901c71f310217c",
+      "created_at": "2026-12-13T00:37:10.861504+00:00",
+      "payment": null,
+      "quote": {
+        "actual_price_xtr": 0,
+        "list_price_xtr": 25,
+        "authorization_source": "admin_bypass"
+      }
+    },
+    {
+      "order_id": "19f18023029c32936d1b5d3918c670ec",
+      "product_key": "moderation",
+      "status": "authorized_unpaid",
+      "financial_state": "admin_bypass",
+      "buyer_user_id": 5885953495,
+      "chat_id": -1005778012842,
+      "version": 4,
+      "execution_ref": "job:19f18023029c32936d1b5d3918c670ec",
+      "created_at": "2026-12-13T00:37:05.679538+00:00",
+      "payment": null,
+      "quote": {
+        "actual_price_xtr": 0,
+        "list_price_xtr": 25,
+        "authorization_source": "admin_bypass"
+      }
+    },
+    {
+      "order_id": "a0b5c8b4859644ecade440a86fa07046",
+      "product_key": "image_generation",
+      "status": "authorized_unpaid",
+      "financial_state": "admin_bypass",
+      "buyer_user_id": 5885953495,
+      "chat_id": -1005778012842,
+      "version": 4,
+      "execution_ref": "job:a0b5c8b4859644ecade440a86fa07046",
+      "created_at": "2026-12-13T00:36:57.758306+00:00",
+      "payment": null,
+      "quote": {
+        "actual_price_xtr": 0,
+        "list_price_xtr": 100,
+        "authorization_source": "admin_bypass"
+      }
+    },
+    {
+      "order_id": "a4bdb8fd43f84204b86ebf2f0e371386",
+      "product_key": "task",
+      "status": "authorized_unpaid",
+      "financial_state": "admin_bypass",
+      "buyer_user_id": 5885953495,
+      "chat_id": -1005778012842,
+      "version": 4,
+      "execution_ref": "job:a4bdb8fd43f84204b86ebf2f0e371386",
+      "created_at": "2026-12-13T00:36:53.979169+00:00",
+      "payment": null,
+      "quote": {
+        "actual_price_xtr": 0,
+        "list_price_xtr": 0,
+        "authorization_source": "admin_bypass"
+      }
+    },
+    {
+      "order_id": "048952bb6b9540b2ac601de18024b92a",
+      "product_key": "personality",
+      "status": "authorized_unpaid",
+      "financial_state": "admin_bypass",
+      "buyer_user_id": 5885953495,
+      "chat_id": -1005778012842,
+      "version": 4,
+      "execution_ref": "job:048952bb6b9540b2ac601de18024b92a",
+      "created_at": "2026-12-13T00:36:46.484794+00:00",
+      "payment": null,
+      "quote": {
+        "actual_price_xtr": 0,
+        "list_price_xtr": 10,
+        "authorization_source": "admin_bypass"
+      }
+    }
+  ],
+  "ledger": {
+    "83f35b8566c141998ce8fdd694b3da3f": [],
+    "9e2a926e0131087f2e3a1660873ca83a": [],
+    "afeab169dcde420ba120e451b8cfdd36": [
+      {
+        "kind": "payment_credit",
+        "amount_xtr": 25,
+        "refund_state": "none"
+      }
+    ],
+    "f8045d4c996b4000ac1f17e0e6ec5409": [],
+    "4dee4a728c56b5accfaf6a1b4a0210f9": [],
+    "491c672f3e9840a984917b6f393d498a": [],
+    "df674123b2c748c58d4527561ea9bdf6": [],
+    "1f1c21901ee71a6202901c71f310217c": [],
+    "19f18023029c32936d1b5d3918c670ec": [],
+    "a0b5c8b4859644ecade440a86fa07046": [],
+    "a4bdb8fd43f84204b86ebf2f0e371386": [],
+    "048952bb6b9540b2ac601de18024b92a": []
+  },
+  "balance_xtr": 25,
+  "invoices": [
+    {
+      "title": "Переписать личность",
+      "description": "Переписать личность: 6 ч.",
+      "payload": "<redacted>",
+      "currency": "XTR",
+      "amount": 25
+    },
+    {
+      "title": "Сгенерировать изображение",
+      "description": "Сгенерировать изображение",
+      "payload": "<redacted>",
+      "currency": "XTR",
+      "amount": 100
+    },
+    {
+      "title": "Модерация",
+      "description": "Модерация: 1 ч.",
+      "payload": "<redacted>",
+      "currency": "XTR",
+      "amount": 25
+    },
+    {
+      "title": "Переписать личность",
+      "description": "Переписать личность: 6 ч.",
+      "payload": "<redacted>",
+      "currency": "XTR",
+      "amount": 25
+    },
+    {
+      "title": "Модерация",
+      "description": "Модерация: 1 ч.",
+      "payload": "<redacted>",
+      "currency": "XTR",
+      "amount": 35
+    }
+  ],
+  "queue_jobs": [
+    {
+      "order_id": "048952bb6b9540b2ac601de18024b92a",
+      "grant_id": "grant:048952bb6b9540b2ac601de18024b92a"
+    },
+    {
+      "order_id": "a4bdb8fd43f84204b86ebf2f0e371386",
+      "grant_id": "grant:a4bdb8fd43f84204b86ebf2f0e371386"
+    },
+    {
+      "order_id": "a0b5c8b4859644ecade440a86fa07046",
+      "grant_id": "grant:a0b5c8b4859644ecade440a86fa07046"
+    },
+    {
+      "order_id": "19f18023029c32936d1b5d3918c670ec",
+      "grant_id": "grant:19f18023029c32936d1b5d3918c670ec"
+    },
+    {
+      "order_id": "1f1c21901ee71a6202901c71f310217c",
+      "grant_id": "grant:1f1c21901ee71a6202901c71f310217c"
+    },
+    {
+      "order_id": "f8045d4c996b4000ac1f17e0e6ec5409",
+      "grant_id": "grant:f8045d4c996b4000ac1f17e0e6ec5409"
+    },
+    {
+      "order_id": "afeab169dcde420ba120e451b8cfdd36",
+      "grant_id": "grant:afeab169dcde420ba120e451b8cfdd36"
+    },
+    {
+      "order_id": "83f35b8566c141998ce8fdd694b3da3f",
+      "grant_id": "grant:83f35b8566c141998ce8fdd694b3da3f"
+    }
+  ],
+  "grants": [
+    "048952bb6b9540b2ac601de18024b92a",
+    "a4bdb8fd43f84204b86ebf2f0e371386",
+    "a0b5c8b4859644ecade440a86fa07046",
+    "19f18023029c32936d1b5d3918c670ec",
+    "1f1c21901ee71a6202901c71f310217c",
+    "f8045d4c996b4000ac1f17e0e6ec5409",
+    "afeab169dcde420ba120e451b8cfdd36",
+    "83f35b8566c141998ce8fdd694b3da3f"
+  ],
+  "intake_bound": true
+}

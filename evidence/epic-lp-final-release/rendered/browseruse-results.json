@@ -1,0 +1,44 @@
+{
+  "tool": "browseruse (independent browser, not the Playwright profile)",
+  "base_url": "http://127.0.0.1:8831/",
+  "candidate": "46d43fe97cf99bc7dc1908ffe6ff45b7016325fd",
+  "results": [
+    {
+      "scenario": "owner storefront desktop 1440",
+      "observed": "6 product cards; every card price Бесплатно; no public price; no privilege label",
+      "shot": "screens/browseruse-owner-storefront-1440.png",
+      "pass": true
+    },
+    {
+      "scenario": "member storefront mobile 390",
+      "observed": "cards visible; personality от 10 ★; moderation от 25 ★; task Бесплатно",
+      "shot": "screens/browseruse-member-storefront-390.png",
+      "pass": true
+    },
+    {
+      "scenario": "member checkout personality 25★ mobile 390",
+      "observed": "tier 6 часов 25 ★ selected; summary 25 ★; CTA «Оплатить 25 ★»; Stars footer",
+      "shot": "screens/browseruse-member-personality-390.png",
+      "pass": true
+    },
+    {
+      "scenario": "admin products desktop 1440",
+      "observed": "admin scope Чат: Тестовая; 6 product rows",
+      "shot": "screens/browseruse-admin-products-1440.png",
+      "pass": true
+    },
+    {
+      "scenario": "admin editor desktop 1440",
+      "observed": "real editor opened for personality in chat scope",
+      "shot": "screens/browseruse-admin-editor-1440.png",
+      "pass": true
+    },
+    {
+      "scenario": "admin checkout desktop 1440",
+      "observed": "one banner «При административном запуске Stars не списываются.»; one price Бесплатно; CTA «Изменить личность»",
+      "shot": "screens/browseruse-admin-checkout-1440.png",
+      "pass": true
+    }
+  ],
+  "note": "Browser Use used its own browser/profile; Playwright evidence was produced separately."
+}

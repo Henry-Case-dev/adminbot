@@ -1,0 +1,616 @@
+{
+  "config": {
+    "chat_size": 50,
+    "no": 1,
+    "participants": [
+      {
+        "first_name": "Owner",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "owner",
+        "until_date": 0,
+        "user_id": 9001,
+        "username": "owner"
+      },
+      {
+        "first_name": "Target",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 5005,
+        "username": null
+      },
+      {
+        "first_name": "Admin",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "administrator",
+        "until_date": 0,
+        "user_id": 30000,
+        "username": "admin30000"
+      },
+      {
+        "first_name": "Анна",
+        "is_bot": false,
+        "last_name": "Тестов",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40000,
+        "username": "user40000"
+      },
+      {
+        "first_name": "Сергей",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "administrator",
+        "until_date": 0,
+        "user_id": 40001,
+        "username": "user40001"
+      },
+      {
+        "first_name": "Дарья",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40002,
+        "username": "user40002"
+      },
+      {
+        "first_name": "Анна",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40003,
+        "username": "user40003"
+      },
+      {
+        "first_name": "Мария",
+        "is_bot": false,
+        "last_name": "Тестов",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40004,
+        "username": null
+      },
+      {
+        "first_name": "Алексей",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40005,
+        "username": "user40005"
+      },
+      {
+        "first_name": "Иван",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40006,
+        "username": "user40006"
+      },
+      {
+        "first_name": "Сергей",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40007,
+        "username": "user40007"
+      },
+      {
+        "first_name": "Алексей",
+        "is_bot": false,
+        "last_name": "Тестов",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40008,
+        "username": "shared_name"
+      },
+      {
+        "first_name": "Сергей",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40009,
+        "username": null
+      },
+      {
+        "first_name": "Сергей",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40010,
+        "username": "user40010"
+      },
+      {
+        "first_name": "Анна",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40011,
+        "username": "user40011"
+      },
+      {
+        "first_name": "Сергей",
+        "is_bot": false,
+        "last_name": "Тестов",
+        "nickname": "nick40012",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40012,
+        "username": "user40012"
+      },
+      {
+        "first_name": "Мария",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40013,
+        "username": "user40013"
+      },
+      {
+        "first_name": "Мария",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40014,
+        "username": null
+      },
+      {
+        "first_name": "Дарья",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40015,
+        "username": "user40015"
+      },
+      {
+        "first_name": "Сергей",
+        "is_bot": false,
+        "last_name": "Тестов",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40016,
+        "username": "user40016"
+      },
+      {
+        "first_name": "Дарья",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40017,
+        "username": "shared_name"
+      },
+      {
+        "first_name": "Сергей",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40018,
+        "username": "user40018"
+      },
+      {
+        "first_name": "Анна",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40019,
+        "username": null
+      },
+      {
+        "first_name": "Анна",
+        "is_bot": false,
+        "last_name": "Тестов",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40020,
+        "username": "user40020"
+      },
+      {
+        "first_name": "Анна",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40021,
+        "username": "user40021"
+      },
+      {
+        "first_name": "Ольга",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40022,
+        "username": "user40022"
+      },
+      {
+        "first_name": "Анна",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40023,
+        "username": "user40023"
+      },
+      {
+        "first_name": "Сергей",
+        "is_bot": false,
+        "last_name": "Тестов",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40024,
+        "username": null
+      },
+      {
+        "first_name": "Дарья",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "nick40025",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40025,
+        "username": "user40025"
+      },
+      {
+        "first_name": "Анна",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40026,
+        "username": "shared_name"
+      },
+      {
+        "first_name": "Дарья",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40027,
+        "username": "user40027"
+      },
+      {
+        "first_name": "Иван",
+        "is_bot": false,
+        "last_name": "Тестов",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40028,
+        "username": "user40028"
+      },
+      {
+        "first_name": "Пётр",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40029,
+        "username": null
+      },
+      {
+        "first_name": "Анна",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40030,
+        "username": "user40030"
+      },
+      {
+        "first_name": "Анна",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40031,
+        "username": "user40031"
+      },
+      {
+        "first_name": "Иван",
+        "is_bot": false,
+        "last_name": "Тестов",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40032,
+        "username": "user40032"
+      },
+      {
+        "first_name": "Дарья",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40033,
+        "username": "user40033"
+      },
+      {
+        "first_name": "Анна",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40034,
+        "username": null
+      },
+      {
+        "first_name": "Мария",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40035,
+        "username": "shared_name"
+      },
+      {
+        "first_name": "Сергей",
+        "is_bot": false,
+        "last_name": "Тестов",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40036,
+        "username": "user40036"
+      },
+      {
+        "first_name": "Анна",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40037,
+        "username": "user40037"
+      },
+      {
+        "first_name": "Пётр",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "nick40038",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40038,
+        "username": "user40038"
+      },
+      {
+        "first_name": "Пётр",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40039,
+        "username": null
+      },
+      {
+        "first_name": "Алексей",
+        "is_bot": false,
+        "last_name": "Тестов",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40040,
+        "username": "user40040"
+      },
+      {
+        "first_name": "Анна",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40041,
+        "username": "user40041"
+      },
+      {
+        "first_name": "Сергей",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40042,
+        "username": "user40042"
+      },
+      {
+        "first_name": "Анна",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40043,
+        "username": "user40043"
+      },
+      {
+        "first_name": "Сергей",
+        "is_bot": false,
+        "last_name": "Тестов",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40044,
+        "username": null
+      },
+      {
+        "first_name": "Сергей",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40045,
+        "username": "user40045"
+      },
+      {
+        "first_name": "Иван",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 40046,
+        "username": "user40046"
+      }
+    ],
+    "policy": {
+      "approval": {
+        "comparison": "strictly_greater",
+        "denominator": 2,
+        "numerator": 1
+      },
+      "decision_mode": "poll",
+      "effect": {
+        "cadence": 1,
+        "capability": "mute",
+        "duration_seconds": 600,
+        "starts_at": "on_apply",
+        "target_scope": "member"
+      },
+      "initiator_user_id": 7001,
+      "participation": {
+        "bots_included": false,
+        "initiator_can_vote": true,
+        "target_can_vote": true
+      },
+      "planner": {},
+      "policy_id": "sha256:41fa11fb9900b254926d842d37b16dc5aa8c7828938c3e8c2ddd592d7ef214a4",
+      "poll": {
+        "duration_seconds": 600,
+        "early_completion": false,
+        "minimum_open_seconds": 0
+      },
+      "proposal_id": "",
+      "quorum": 0,
+      "rationale": "",
+      "required_quorum": 0,
+      "revision": 1,
+      "schema": "vote_policy/v1",
+      "small_chat": {
+        "applied": false,
+        "reason": ""
+      },
+      "target": {
+        "label": "U5005",
+        "message_id": null,
+        "scope": "member",
+        "user_id": 5005,
+        "username": "u5005"
+      },
+      "validity_seconds": 0
+    },
+    "poll_seconds": 600,
+    "yes": 0
+  },
+  "expected": "rejected",
+  "run_id": "vtsim-20261213T000245Z-single-rule-size-50-0for-1against-b8846d",
+  "scenario": "single-rule-size-50-0for-1against",
+  "seed": 50,
+  "started_at": "2026-12-13T00:02:45.777+00:00",
+  "version": {
+    "commit": "53602fccdb93bfb69b1c921d8ef50f70a7d29447",
+    "dirty": false,
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-021a9de6"
+  }
+}

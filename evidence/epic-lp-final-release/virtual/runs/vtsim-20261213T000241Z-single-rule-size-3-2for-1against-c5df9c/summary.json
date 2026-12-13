@@ -1,0 +1,10 @@
+{
+  "checks": 7,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-13T00:02:41.918+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261213T000241Z-single-rule-size-3-2for-1against-c5df9c",
+  "scenario": "single-rule-size-3-2for-1against",
+  "verdict": "PASS"
+}

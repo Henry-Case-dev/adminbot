@@ -1,0 +1,19 @@
+{
+  "config": {
+    "members": [
+      11,
+      12
+    ],
+    "now": 1800000000
+  },
+  "expected": "mutation is visible through GetChatMember",
+  "run_id": "vtsim-20261213T000239Z-virtual-state-members-b942dc",
+  "scenario": "virtual-state-members",
+  "seed": 7,
+  "started_at": "2026-12-13T00:02:39.994+00:00",
+  "version": {
+    "commit": "53602fccdb93bfb69b1c921d8ef50f70a7d29447",
+    "dirty": false,
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-021a9de6"
+  }
+}

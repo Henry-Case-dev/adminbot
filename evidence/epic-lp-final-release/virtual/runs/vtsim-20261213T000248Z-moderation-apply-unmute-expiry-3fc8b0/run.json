@@ -1,0 +1,94 @@
+{
+  "config": {
+    "participants": [
+      {
+        "first_name": "Owner",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "owner",
+        "until_date": 0,
+        "user_id": 9001,
+        "username": "owner"
+      },
+      {
+        "first_name": "First",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 11,
+        "username": "u11"
+      },
+      {
+        "first_name": "Second",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 12,
+        "username": "u12"
+      },
+      {
+        "first_name": "Third",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 13,
+        "username": "u13"
+      },
+      {
+        "first_name": "Target",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 5005,
+        "username": null
+      },
+      {
+        "first_name": "Target2",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 5006,
+        "username": "u5006"
+      },
+      {
+        "first_name": "Admin",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "administrator",
+        "until_date": 0,
+        "user_id": 30000,
+        "username": "admin30000"
+      }
+    ],
+    "poll_seconds": 600
+  },
+  "expected": "restricted -> member by unmute and by clock expiry",
+  "run_id": "vtsim-20261213T000248Z-moderation-apply-unmute-expiry-3fc8b0",
+  "scenario": "moderation-apply-unmute-expiry",
+  "seed": 21,
+  "started_at": "2026-12-13T00:02:48.588+00:00",
+  "version": {
+    "commit": "53602fccdb93bfb69b1c921d8ef50f70a7d29447",
+    "dirty": false,
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-021a9de6"
+  }
+}

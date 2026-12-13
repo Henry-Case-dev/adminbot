@@ -1,0 +1,86 @@
+{
+  "config": {
+    "chat_size": 6,
+    "mode": "deterministic",
+    "participants": [
+      {
+        "first_name": "Владелец",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "owner",
+        "until_date": 0,
+        "user_id": 9001,
+        "username": "owner"
+      },
+      {
+        "first_name": "Покупатель",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7001,
+        "username": "buyer"
+      },
+      {
+        "first_name": "U11",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 11,
+        "username": "u11"
+      },
+      {
+        "first_name": "U12",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 12,
+        "username": "u12"
+      },
+      {
+        "first_name": "U13",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 13,
+        "username": "u13"
+      },
+      {
+        "first_name": "Бот",
+        "is_bot": true,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "bot",
+        "until_date": 0,
+        "user_id": 30000,
+        "username": "adminbot"
+      }
+    ],
+    "poll_seconds": 600,
+    "price_xtr": 75
+  },
+  "expected": "owner sees one free price, no invoice/ledger fact; real poll, ballots and effect for moderation and personality_vote",
+  "run_id": "vtsim-20261213T004254Z-owner-free-virtual-acceptance-04614f",
+  "scenario": "owner-free-virtual-acceptance",
+  "seed": 41,
+  "started_at": "2026-12-13T00:42:54.269+00:00",
+  "version": {
+    "commit": "53602fccdb93bfb69b1c921d8ef50f70a7d29447",
+    "dirty": true,
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-021a9de6"
+  }
+}

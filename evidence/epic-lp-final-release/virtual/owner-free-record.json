@@ -1,0 +1,140 @@
+{
+  "verdict": "PASS",
+  "records": [
+    {
+      "case_id": "mute",
+      "product": "moderation",
+      "describe": "preview",
+      "price_xtr": 0,
+      "effective_price_xtr": 75,
+      "free": true,
+      "owner_privilege": true,
+      "price_text": "Бесплатно",
+      "buttons": [
+        {
+          "id": "confirm",
+          "label": "Начать голосование"
+        },
+        {
+          "id": "edit",
+          "label": "Изменить"
+        },
+        {
+          "id": "cancel",
+          "label": "Отмена"
+        }
+      ],
+      "conditions": "Замутить @u11 на 1 час?\n\nБесплатно. Решает голосование.",
+      "text": "Замутить @u11 на 1 час?\n\nБесплатно. Решает голосование.",
+      "confirm": {
+        "status": "purchased",
+        "free_authorized": true,
+        "invoice_sent": false,
+        "order_id": "ff675abb2f95ad5aa4db9db64719a438",
+        "text": "Запускаю голосование."
+      },
+      "order": {
+        "status": "authorized_unpaid",
+        "financial_state": "admin_bypass",
+        "payment": false,
+        "actual_price_xtr": 0,
+        "authorization_source": "admin_bypass"
+      },
+      "vote": {
+        "vote_id": "15defceccce34cdca5e11ba70d9b1b0d",
+        "poll_id": "poll-1",
+        "question": "Замутить U11 на 1 час?",
+        "options": null
+      },
+      "vote_result": {
+        "state": "executed",
+        "yes": 3,
+        "no": 0,
+        "approved": true,
+        "effect_capability": "mute",
+        "effect_state": "applied",
+        "effect_reason": ""
+      },
+      "target_state": {
+        "status": "restricted",
+        "is_member": true,
+        "until_date": 1797126775,
+        "permissions": {
+          "can_send_messages": false,
+          "can_send_audios": false,
+          "can_send_documents": false,
+          "can_send_photos": false,
+          "can_send_videos": false,
+          "can_send_video_notes": false,
+          "can_send_voice_notes": false,
+          "can_send_polls": false,
+          "can_send_other_messages": false,
+          "can_add_web_page_previews": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "case_id": "personality_vote",
+      "product": "personality_vote",
+      "describe": "preview",
+      "price_xtr": 0,
+      "effective_price_xtr": 75,
+      "free": true,
+      "owner_privilege": true,
+      "price_text": "Бесплатно",
+      "buttons": [
+        {
+          "id": "confirm",
+          "label": "Начать голосование"
+        },
+        {
+          "id": "edit",
+          "label": "Изменить"
+        },
+        {
+          "id": "cancel",
+          "label": "Отмена"
+        }
+      ],
+      "conditions": "Предложение новой личности\nЛичность: предложи новую личность: говори коротко и по делу\nОбласть: этот чат.\nСрок роли: 1 сут.\nСтоимость: Бесплатно.\nУсловия: изменение вступит в силу по результату голосования.\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин.",
+      "text": "Предложение новой личности\nЛичность: предложи новую личность: говори коротко и по делу\nОбласть: этот чат.\nСрок роли: 1 сут.\nСтоимость: Бесплатно.\nУсловия: изменение вступит в силу по результату голосования.\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин.",
+      "confirm": {
+        "status": "purchased",
+        "free_authorized": true,
+        "invoice_sent": false,
+        "order_id": "2b8285ab69b60d15341d4ddbb1a37ef7",
+        "text": "Запускаю голосование."
+      },
+      "order": {
+        "status": "authorized_unpaid",
+        "financial_state": "admin_bypass",
+        "payment": false,
+        "actual_price_xtr": 0,
+        "authorization_source": "admin_bypass"
+      },
+      "vote": {
+        "vote_id": "9746419ec8eb4a9b9daf88f9cabe7a29",
+        "poll_id": "poll-2",
+        "question": "Принять предложенную личность на 1 дн.?",
+        "options": null
+      },
+      "vote_result": {
+        "state": "executed",
+        "yes": 3,
+        "no": 0,
+        "approved": true,
+        "effect_capability": null,
+        "effect_state": null,
+        "effect_reason": ""
+      },
+      "persona": {
+        "writes": 1,
+        "overrides": "предложи новую личность: говори коротко и по делу",
+        "has_proposal": true
+      },
+      "ok": true
+    }
+  ],
+  "run_id": "vtsim-20261213T004254Z-owner-free-virtual-acceptance-04614f"
+}

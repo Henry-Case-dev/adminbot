@@ -1,0 +1,134 @@
+{
+  "status": "preview",
+  "session_id": "51ba9150612d4851a4ed15971263b3c9",
+  "message": "Замутить @u5005 на 1 час?\n\n25 ⭐. При отклонении голосования — возврат.",
+  "question": "",
+  "missing": [],
+  "preview": {
+    "action": "замутить",
+    "action_options": [
+      {
+        "id": "mute",
+        "label": "Мут"
+      },
+      {
+        "id": "kick",
+        "label": "Кик"
+      },
+      {
+        "id": "ban",
+        "label": "Бан"
+      },
+      {
+        "id": "delete_message",
+        "label": "Удалить одно сообщение"
+      },
+      {
+        "id": "delete_new_messages",
+        "label": "Удалять новые сообщения"
+      },
+      {
+        "id": "media_restrict",
+        "label": "Запрет медиа"
+      },
+      {
+        "id": "media_allow",
+        "label": "Снять запрет медиа"
+      },
+      {
+        "id": "unmute",
+        "label": "Снять мут"
+      },
+      {
+        "id": "unban",
+        "label": "Разбанить"
+      }
+    ],
+    "approval": {
+      "comparison": "strictly_greater",
+      "denominator": 2,
+      "numerator": 1
+    },
+    "authorization": [
+      "stars"
+    ],
+    "base_price_xtr": 25,
+    "buttons": [
+      {
+        "id": "confirm",
+        "label": "Оплатить 25 ⭐"
+      },
+      {
+        "id": "edit",
+        "label": "Изменить"
+      },
+      {
+        "id": "cancel",
+        "label": "Отмена"
+      }
+    ],
+    "conditions": "Замутить @u5005 на 1 час?\n\n25 ⭐. При отклонении голосования — возврат.",
+    "conflict": null,
+    "decision_mode": "poll",
+    "duration_options": [
+      {
+        "label": "1 ч",
+        "price_text": "25 ⭐",
+        "seconds": 3600,
+        "tier_id": "te6823e0c498e"
+      },
+      {
+        "label": "1 сут",
+        "price_text": "100 ⭐",
+        "seconds": 86400,
+        "tier_id": "t20bc8a3281b3"
+      }
+    ],
+    "duration_seconds": 3600,
+    "effective_price_xtr": 25,
+    "fields": [
+      {
+        "id": "target",
+        "label": "Изменить адресата"
+      },
+      {
+        "id": "duration",
+        "label": "Изменить срок"
+      },
+      {
+        "id": "action",
+        "label": "Изменить действие"
+      }
+    ],
+    "fingerprint": "ab8c3c9d00dd",
+    "free": false,
+    "free_reason": "",
+    "indefinite": false,
+    "initiator_is_owner": false,
+    "intent": {
+      "capability": "mute",
+      "duration_seconds": 3600,
+      "proposal_revision": "sha256:d089e812c26dcfcb7a6f2c11d05f7335",
+      "proposal_text": "Заткнуть u5005 на час",
+      "target_label": "Лёха",
+      "target_user_id": 5005,
+      "target_username": "u5005"
+    },
+    "owner_privilege": false,
+    "owner_user_id": 5885953495,
+    "policy_id": "sha256:7b27c794c722d84d37fe79daadb505f13f87c0873b707865dae2ec64ff332a67",
+    "policy_material_id": "sha256:ac1de72ec3791be1acb53b27c0e12bda99155eaaecf0b16b3519039cecfdea40",
+    "policy_mode": "deterministic",
+    "poll_seconds": 600,
+    "price_text": "25 ⭐",
+    "price_xtr": 25,
+    "restriction_revision": null,
+    "restriction_state": "unknown",
+    "target": "Лёха",
+    "tier_id": "te6823e0c498e"
+  },
+  "order_id": "",
+  "invoice_sent": false,
+  "free_authorized": false,
+  "revision": 0
+}

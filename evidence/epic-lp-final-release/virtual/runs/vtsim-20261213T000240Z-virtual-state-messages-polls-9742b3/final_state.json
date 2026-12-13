@@ -1,0 +1,107 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "logs": {
+    "banned": [],
+    "deleted": [
+      [
+        -1005778012842,
+        1001
+      ]
+    ],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1002
+      }
+    ]
+  },
+  "member_count": 6,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1002,
+      "reply_markup": null,
+      "reply_to_message_id": null,
+      "text": "pin me"
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [
+    {
+      "ballots": {
+        "11": [
+          0
+        ]
+      },
+      "chat_id": -1005778012842,
+      "closed_at": 1800000030,
+      "closes_at": 1800000030,
+      "deleted": false,
+      "is_closed": true,
+      "message_id": 1003,
+      "poll_id": "poll-1",
+      "question": "Test?",
+      "total_voter_count": 1
+    }
+  ],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "U11",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 11,
+      "username": "u11"
+    },
+    {
+      "first_name": "U12",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 12,
+      "username": "u12"
+    },
+    {
+      "first_name": "U13",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 13,
+      "username": "u13"
+    },
+    {
+      "first_name": "U9001",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "u9001"
+    }
+  ],
+  "virtual_time": 1800000030
+}
