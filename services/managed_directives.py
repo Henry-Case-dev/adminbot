@@ -6261,9 +6261,21 @@ def start_scheduler(db, *, executor=None, interval_seconds: float | None = None,
             logger.warning("[managed-directives] startup recovery failed",
                            exc_info=True)
         while not _scheduler_stop.is_set():
+            delay = interval
             try:
-                await runner.run_due(limit=20)
+                tick = _now()
+                await runner.run_due(now=tick, limit=20)
                 await prune_event_dedup(db)
+                # A final occurrence can have just its scheduled second to
+                # run. Include slots crossed during this tick, but don't spin
+                # on overdue or leased work already considered by run_due.
+                cursor = await _conn_of(db).execute(
+                    "SELECT MIN(next_due_at) FROM %s WHERE state=? "
+                    "AND next_due_at>?" % ACTION_DIRECTIVES_TABLE,
+                    (STATE_ACTIVE, tick))
+                due = (await cursor.fetchone())[0]
+                if due is not None:
+                    delay = min(interval, max(0.0, due - time.time()))
             except asyncio.CancelledError:
                 raise
             except Exception:
@@ -6272,7 +6284,7 @@ def start_scheduler(db, *, executor=None, interval_seconds: float | None = None,
                     exc_info=True)
             try:
                 await asyncio.wait_for(_scheduler_stop.wait(),
-                                       timeout=interval)
+                                       timeout=delay)
             except asyncio.TimeoutError:
                 pass
 

@@ -73,30 +73,12 @@ def _effect_for(product: ProductKey):
         return None
 
 
-async def _effect_live(effect, order, obligation_id="") -> bool:
-    checker = getattr(effect, "session_live", None)
-    if not callable(checker):
-        return False
-    try:
-        if obligation_id:
-            return bool(await checker(order, obligation_id=obligation_id))
-        return bool(await checker(order))
-    except Exception:      # noqa: BLE001 — unknown is not live
-        logger.info("[shop-cancel] effect live check failed", exc_info=True)
-        return False
-
-
 def _owned_orders(service, user_id: int, product: ProductKey,
                   chat_id: int, target) -> list:
     if getattr(target, "kind", None) == CANCEL_TARGET_FREE:
         return []
     order_id = getattr(target, "order_id", "")
-    try:
-        orders = list(service.orders.list_by_user(int(user_id)) or ())
-    except Exception:      # noqa: BLE001 — no claim about the service
-        logger.warning("[shop-cancel] order lookup failed | user=%s",
-                       user_id, exc_info=True)
-        return []
+    orders = service.orders.list_by_user(int(user_id))
     return [order for order in orders
             if order.product_key is product and order.buyer_user_id == user_id
             and order.chat_id == chat_id
@@ -106,13 +88,18 @@ def _owned_orders(service, user_id: int, product: ProductKey,
 async def _pick_order(orders, effect, obligation_id=""):
     """Never guess between multiple active tasks in the same chat."""
     ordered = sorted(orders, key=lambda item: item.updated_at, reverse=True)
+    scope = {"obligation_id": obligation_id} if obligation_id else {}
     selected = None
     for order in ordered:
         pending = (order.product_key is ProductKey.TASK
                    and order.status is OrderStatus.EXECUTING)
         if ((order.status is OrderStatus.DELIVERED or pending)
-                and not active_session_cancelled(order)
-                and await _effect_live(effect, order, obligation_id)):
+                and not active_session_cancelled(order)):
+            live = await effect.session_live(order, **scope)
+            if not isinstance(live, bool):
+                raise ValueError("unknown service activity")
+            if not live:
+                continue
             if selected is not None:
                 return None, True
             selected = order
@@ -208,19 +195,25 @@ async def cancel_active_service(plan, message) -> bool:
         return False
     user_id = int(user.id)
     target = getattr(plan, "cancel_target", None)
-    orders = _owned_orders(service, user_id, product, int(chat.id), target)
     absent = ("Активного поручения сейчас нет." if product is ProductKey.TASK
               else f"Активной {label} сейчас нет.")
-    if not orders:
-        await _reply(message, absent)
+    unavailable = "Не удалось проверить активные услуги. Попробуйте позже."
+    try:
+        orders = _owned_orders(service, user_id, product, int(chat.id), target)
+        if not orders:
+            await _reply(message, absent)
+            return True
+        effect = _effect_for(product)
+        if effect is None:
+            await _reply(message, unavailable)
+            return True
+        order, live = await _pick_order(
+            orders, effect, getattr(target, "obligation_id", ""))
+    except Exception:      # noqa: BLE001 — partial results cannot identify a unique order
+        logger.warning("[shop-cancel] activity lookup failed | user=%s",
+                       user_id, exc_info=True)
+        await _reply(message, unavailable)
         return True
-    effect = _effect_for(product)
-    if effect is None:
-        await _reply(message, "Не удалось получить активное действие. "
-                              "Попробуйте позже.")
-        return True
-    order, live = await _pick_order(
-        orders, effect, getattr(target, "obligation_id", ""))
     if order is None and live:
         await _reply(message, "Уточните, какое действие остановить.")
         return True
