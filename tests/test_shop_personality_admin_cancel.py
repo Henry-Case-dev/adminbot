@@ -11,6 +11,7 @@ boundary is a double), and read the outcome back through the real
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import types
 
@@ -168,6 +169,34 @@ async def _install_task(stack):
 
 def _cancel_url(directive_id):
     return f"/api/shop/admin/directives/{directive_id}/cancel"
+
+
+@pytest.mark.asyncio
+async def test_admin_cancel_during_personality_apply(stack, overlay, http_client, monkeypatch):
+    """An acknowledged stop must survive completion of a pending profile write."""
+    effect = _effect(stack, overlay)
+    apply = effect._overrides.apply
+    requests = []
+
+    async def pending_write(chat_id, document):
+        requests.append(asyncio.create_task(http_client.post(
+            _cancel_url(document['directive_id']), headers=headers(ADMIN_ID, CHAT))))
+        # A serialized cancel can only finish after we resume the write.
+        await asyncio.wait(requests, timeout=1)
+        return await apply(chat_id, document)
+
+    monkeypatch.setattr(effect._overrides, 'apply', pending_write)
+    set_default_effect(effect)
+    try:
+        _, directive_id = await _install_personality(stack, effect)
+        response, = await asyncio.gather(*requests)
+        assert response.status_code == 200, response.text
+        directive = await managed_directives.get_directive(stack.db, directive_id)
+        assert directive.state == managed_directives.STATE_CANCELLED
+        assert await effect.current_document(CHAT) is None
+        assert (await prompt_composer.resolve_core_ref(CHAT)).text == BASE_CORE
+    finally:
+        set_default_effect(None)
 
 
 @pytest.mark.asyncio

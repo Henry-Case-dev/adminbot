@@ -25,7 +25,9 @@ healed by the retry: the directive is found, then the overlay is written.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
+import weakref
 from datetime import datetime, timezone
 from typing import Mapping, NamedTuple, Protocol
 
@@ -415,6 +417,11 @@ class PersonalityEffect:
         #: recovers.  ``None`` keeps the marker-only behaviour for callers
         #: that do not own the order store.
         self.order_lookup = order_lookup
+        # Serialize effect installation with cancellation for the same order.
+        self._order_locks = weakref.WeakValueDictionary()
+
+    def _order_lock(self, order_id: str) -> asyncio.Lock:
+        return self._order_locks.setdefault(str(order_id), asyncio.Lock())
 
     async def _fresh_order(self, order: Order) -> Order:
         reader = self._order_reader
@@ -550,6 +557,10 @@ class PersonalityEffect:
                       action_key: str, resume_cursor: str = "",
                       checkpoint=None) -> str:
         del job_id, action_key, resume_cursor
+        async with self._order_lock(order.order_id):
+            return await self._install(order, grant_id, checkpoint)
+
+    async def _install(self, order: Order, grant_id: str, checkpoint) -> str:
         order = await self._fresh_order(order)
         if order.product_key is not ProductKey.PERSONALITY:
             raise ShopEffectFailed("wrong_product")
@@ -805,12 +816,13 @@ class PersonalityEffect:
                      reason: str = "admin_cancel",
                      actor_source: str = "admin") -> bool:
         """Owner/admin/stop cancellation by order: clear overlay, stop session."""
-        directive = await _directive_for_order(self._db, order)
-        outcome = await self._cancel_session(
-            order_id=str(order.order_id or ""), chat_id=order.chat_id,
-            directive=directive, actor_user_id=actor_user_id, reason=reason,
-            actor_source=actor_source)
-        return outcome.ok
+        async with self._order_lock(order.order_id):
+            directive = await _directive_for_order(self._db, order)
+            outcome = await self._cancel_session(
+                order_id=str(order.order_id or ""), chat_id=order.chat_id,
+                directive=directive, actor_user_id=actor_user_id,
+                reason=reason, actor_source=actor_source)
+            return outcome.ok
 
     async def cancel_directive(self, directive_id: str, *, actor_user_id=None,
                                reason: str = "admin_cancel",
@@ -829,10 +841,18 @@ class PersonalityEffect:
             self._db, str(directive_id))
         if directive is None:
             return CancelOutcome(False, CANCEL_NOT_FOUND)
-        return await self._cancel_session(
-            order_id=str(directive.order_id or ""), chat_id=directive.chat_id,
-            directive=directive, actor_user_id=actor_user_id, reason=reason,
-            actor_source=actor_source)
+        async with self._order_lock(directive.order_id):
+            # The worker can finish its profile write while this request waits.
+            # Resolve the row again under the lock and stop the resulting state.
+            directive = await managed_directives.get_directive(
+                self._db, str(directive_id))
+            if directive is None:
+                return CancelOutcome(False, CANCEL_NOT_FOUND)
+            return await self._cancel_session(
+                order_id=str(directive.order_id or ""),
+                chat_id=directive.chat_id, directive=directive,
+                actor_user_id=actor_user_id, reason=reason,
+                actor_source=actor_source)
 
     async def session_live(self, order: Order, *, now: datetime | None = None
                            ) -> bool:
