@@ -17715,15 +17715,15 @@
                             <div class="shop-list__title">{{ o.product_title || o.product_key }}</div>
                             <div class="shop-list__sub">
                               {{ o.created_at ? o.created_at.slice(0, 16).replace('T', ' ') : '' }}
-                              · {{ o.scope_label || 'Весь бот' }}
+                              · {{ shopOrderScopeLabel(o) }}
                               <template v-if="shopBuyerLabel(o)"> · покупатель {{ shopBuyerLabel(o) }}</template>
                             </div>
                           </div>
                           <span class="shop-state" :class="'is-' + (o.status_tone || 'muted')">
                             {{ shopOrderStatusLabel(o) }}
                           </span>
-                          <div class="shop-list__amount" v-if="o.amount_xtr != null">
-                            {{ shopOrderAmountLabel(o) }}
+                          <div class="shop-list__amount" data-shop-admin-order-amount>
+                            {{ shopAdminOrderAmountLabel(o) }}
                           </div>
                           <span class="msr shop-list__chevron" aria-hidden="true">{{ iconGlyph(shopAdminSelectedOrder === o.order_id ? 'expand_less' : 'expand_more') }}</span>
                         </article>
@@ -17733,14 +17733,17 @@
                              class="shop-details" :data-shop-admin-order-detail="shopAdminOrderDetail.order_id">
                           <div><span>Заказ</span><code>{{ shopAdminOrderDetail.order_id }}</code></div>
                           <div><span>Покупатель</span><strong>{{ shopBuyerLabel(shopAdminOrderDetail) || 'неизвестен' }}</strong></div>
-                          <div><span>Область</span><strong>{{ shopAdminOrderDetail.scope_label || 'Весь бот' }}</strong></div>
-                          <div><span>Финансовое состояние</span><strong>{{ shopAdminOrderDetail.financial_state }}</strong></div>
+                          <div><span>Область</span><strong>{{ shopOrderScopeLabel(shopAdminOrderDetail) }}</strong></div>
+                          <div><span>Финансовое состояние</span><strong>{{ shopFinancialStateLabel(shopAdminOrderDetail.financial_state) }}</strong></div>
+                          <div><span>Сумма</span><strong>{{ shopAdminOrderAmountLabel(shopAdminOrderDetail) }}</strong></div>
                           <div><span>Возврат</span><strong>{{ shopAdminOrderDetail.refund && shopAdminOrderDetail.refund.state !== 'none' ? shopAdminOrderDetail.refund.state : 'нет' }}</strong></div>
                           <div v-if="shopAdminOrderDetail.refundable_amount_xtr != null">
                             <span>К возврату</span><strong>{{ shopAdminOrderDetail.refundable_amount_xtr }} ★</strong>
                           </div>
-                          <div v-if="shopAdminOrderDetail.quote && shopAdminOrderDetail.quote.duration_seconds">
-                            <span>Срок</span><strong>{{ shopAdminOrderDetail.quote.duration_seconds }} с</strong>
+                          <div v-if="(shopAdminOrderDetail.quote && shopAdminOrderDetail.quote.duration_seconds)
+                                     || shopAdminOrderDetail.duration_seconds
+                                     || shopAdminOrderDetail.tier_label">
+                            <span>Срок</span><strong>{{ shopOrderDurationLabel(shopAdminOrderDetail) }}</strong>
                           </div>
                           <div v-if="shopAdminOrderDetail.quote && shopAdminOrderDetail.quote.terms">
                             <span>Содержание</span>
@@ -17825,6 +17828,7 @@
                             <div class="shop-list__title">
                               {{ shopActionTitle(a) }}
                               <span v-if="shopActionKindLabel(a)" class="shop-hint">· {{ shopActionKindLabel(a) }}</span>
+                              <span v-if="shopActionTargetLabel(a)" class="shop-hint">· цель {{ shopActionTargetLabel(a) }}</span>
                             </div>
                             <div class="shop-list__sub">
                               {{ shopActionScopeLabel(a) }}<template v-if="shopActionStateLabel(a)"> · {{ shopActionStateLabel(a) }}</template>

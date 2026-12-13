@@ -663,6 +663,55 @@ assert.strictEqual(methods.shopOrderShowsAmount.call({},
   'один флаг can_view_amount без связи с viewer не показывает сумму');
 assert.strictEqual(methods.shopOrderAmountLabel.call({},
   { amount_xtr: null, is_free_authorization: true }), 'Бесплатно');
+assert.strictEqual(methods.shopOrderAmountLabel.call({},
+  { amount_xtr: null, financial_state: 'admin_bypass' }),
+  'Административный запуск', 'admin bypass is not an empty amount');
+assert.strictEqual(methods.shopOrderAmountLabel.call({},
+  { amount_xtr: 25, financial_state: 'stars_paid' }), '25 ★');
+assert.strictEqual(methods.shopFinancialStateLabel.call({}, 'stars_paid'),
+  'Оплачено звёздами');
+assert.strictEqual(methods.shopFinancialStateLabel.call({}, 'refunded'),
+  'Возвращено');
+assert.strictEqual(methods.shopFinancialStateLabel.call({}, 'admin_bypass'),
+  'Административный запуск');
+assert.strictEqual(methods.shopFinancialStateLabel.call({}, 'awaiting_payment'),
+  'Ожидает оплаты');
+assert.strictEqual(methods.shopFinancialStateLabel.call({}, 'none'),
+  'Нет оплаты');
+assert.strictEqual(methods.shopOrderDurationLabel.call({},
+  { duration_seconds: 21600 }), '6 ч.',
+  'duration is human, not raw seconds');
+assert.strictEqual(methods.shopOrderDurationLabel.call({},
+  { duration_seconds: 21600, tier_label: '6 часов' }), '6 часов',
+  'the shown tier label wins and is preserved');
+assert.strictEqual(methods.shopOrderScopeLabel.call({
+  chatTitleFor: function (id) { return id === 111 ? 'Тестовая' : ''; },
+  activeChatId: 111, activeChatTitleLabel: 'Тестовая',
+}, { chat_id: 111, scope_label: 'Чат 111' }), 'Чат: Тестовая',
+'scope uses the chat title, never the numeric id');
+assert.strictEqual(methods.shopOrderScopeLabel.call({}, { chat_id: null }),
+  'Весь бот');
+assert.strictEqual(methods.shopActionTitle.call({},
+  { kind: 'grant', title: 'moderation', moderation_action: 'mute' }),
+  'Мут');
+assert.strictEqual(methods.shopActionTitle.call({},
+  { kind: 'grant', title: 'moderation', moderation_action: 'ban' }),
+  'Бан');
+assert.strictEqual(methods.shopActionTitle.call({},
+  { kind: 'grant', title: 'moderation',
+    moderation_action: 'media_restrict' }), 'Запрет медиа');
+assert.strictEqual(methods.shopActionTitle.call({},
+  { kind: 'directive', title: 'Поручение', product: 'avatar' }),
+  'Смена аватара');
+assert.strictEqual(methods.shopActionTitle.call({},
+  { kind: 'grant', title: 'identity_change',
+    capabilities: ['shop_avatar_replace'] }), 'Смена аватара',
+  'an avatar grant is not a temporary personality');
+assert.strictEqual(methods.shopActionTitle.call({},
+  { kind: 'directive', title: 'Временная личность', product: 'personality' }),
+  'Временная личность');
+assert.strictEqual(methods.shopActionTargetLabel.call({},
+  { target_label: '@u6003' }), '@u6003');
 
 // ── 6a. Покупатель и инициатор: точная атрибуция в админке ───────────────
 assert.strictEqual(
