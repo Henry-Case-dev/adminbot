@@ -282,6 +282,21 @@ function priceLabels(c) {
   assert.strictEqual(
     methods.shopCheckoutPriceLabel.call(emptyPreview), '35 ★');
 
+  for (const failed of [false, true]) {
+    const switched = ctx(preview('25 ⭐', false));
+    let resume;
+    switched.api = () => new Promise((resolve, reject) => {
+      resume = () => failed ? reject(new Error('network')) : resolve(preview('35 ⭐', false));
+    });
+    const pending = switched.shopRefreshIntakePreview(reason);
+    methods.shopOpenProduct.call(switched, { key: 'avatar' });
+    resume();
+    await pending;
+    assert.strictEqual(switched.shopIntake, null, 'late refresh replaced the next card');
+    assert.strictEqual(switched.shopNotice, '');
+    assert.strictEqual(switched.shopIntakeError, '');
+  }
+
   // ── not_owner / expired / catch states stay honest and non-financial ────
   const freeStart = ctx(preview('Бесплатно', true), {
     owner_privilege: true,

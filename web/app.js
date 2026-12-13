@@ -35244,6 +35244,7 @@
         return shopCheckoutSummaryTierOf(this);
       },
       shopRefreshIntakePreview: async function (staleMessage) {
+        var epoch = Number(this.shopOfferEpoch || 0);
         // The server can refuse a stale confirm with STATUS_UNAVAILABLE and an
         // empty preview. Re-run describe for the same durable session/text so
         // the user sees current server conditions instead of re-typing the
@@ -35272,6 +35273,7 @@
             method: 'POST',
             body: JSON.stringify(body),
           });
+          if (!shopOfferEpochIsCurrent(this, epoch)) return false;
           this.shopIntake = resp || null;
           if (resp && resp.status === 'preview') {
             this.shopSetNotice(shopStaleOfferNotice({
@@ -35282,6 +35284,7 @@
           this.shopIntakeError = this.shopIntakeStatusMessage(resp, wasFree);
           return false;
         } catch (e) {
+          if (!shopOfferEpochIsCurrent(this, epoch)) return false;
           this.shopIntakeError = (e && e.status === 404)
             ? 'Семантическое оформление ещё не подключено на сервере.'
             : 'Не удалось обновить предложение. Попробуйте ещё раз.';
