@@ -39123,8 +39123,9 @@
             await this.loadShopAdminOrders();
           }
         } catch (e) {
-          if (e && e.aborted) return;
           if (epoch !== this.shopAdminEpoch) return;
+          // A timeout also aborts fetch, but invalidates the current summary.
+          if (e && e.aborted && !e.timeout) return;
           this.shopAdminOverview = null;
           this.shopAdminError = (e && e.status === 403)
             ? 'Управление магазином доступно только глобальному администратору.'

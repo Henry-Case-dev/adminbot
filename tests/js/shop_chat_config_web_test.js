@@ -892,6 +892,48 @@ const pEpochRace = (async function epochRace() {
     'поздний ответ предыдущего чата отброшен');
   assert.strictEqual(ctx.shopAdminLoading, false,
     'после гонки не остаётся зависший loading');
+
+  const superseded = methods.loadShopAdminOverview.call(ctx);
+  const current = methods.loadShopAdminOverview.call(ctx);
+  const active = { kpi: { active_actions: 1 }, actions: [{
+    id: 'd1', kind: 'directive', can_cancel: true, state: 'active',
+  }] };
+  calls[3].d.resolve(active);
+  await current;
+  calls[2].d.reject({ aborted: true, timeout: true });
+  await superseded;
+  assert.strictEqual(ctx.shopAdminOverview, active);
+  assert.strictEqual(ctx.shopAdminError, '');
+
+  ctx.loadShopAdminOverview = methods.loadShopAdminOverview;
+  for (const failure of [{ aborted: true, timeout: true }, { status: 503 }]) {
+    const reason = 'Обычная личность восстановлена, но отмену не удалось подтвердить.';
+    const requests = [];
+    const responses = [{ status: 409, message: reason }, failure,
+      { kpi: { active_actions: 0 }, actions: [{ ...active.actions[0], state: 'inactive' }] },
+      { ok: true }, { kpi: { active_actions: 0 }, actions: [] }];
+    ctx.api = async function (path, opts) {
+      requests.push([opts.method || 'GET', path]);
+      const response = responses.shift();
+      if (response.status || response.timeout) throw response;
+      return response;
+    };
+    ctx.shopAdminOverview = active;
+    await methods.shopAdminCancelAction.call(ctx, active.actions[0]);
+    assert.strictEqual(ctx.shopAdminNotice, reason);
+    assert.strictEqual(ctx.shopAdminOverview, null, 'сбой обновления скрывает старую сводку');
+    assert.ok(ctx.shopAdminError);
+    assert.strictEqual(ctx.shopAdminLoading, false);
+    assert.strictEqual(ctx.shopAdminBusy, '');
+    await ctx.loadShopAdminOverview();
+    assert.strictEqual(ctx.shopAdminError, '');
+    assert.strictEqual(ctx.shopAdminOverview.kpi.active_actions, 0);
+    await methods.shopAdminCancelAction.call(ctx, ctx.shopAdminOverview.actions[0]);
+    assert.deepStrictEqual(ctx.shopAdminOverview.actions, []);
+    const cancel = ['POST', '/api/shop/admin/directives/d1/cancel'];
+    const refresh = ['GET', '/api/shop/admin/overview'];
+    assert.deepStrictEqual(requests, [cancel, refresh, refresh, cancel, refresh]);
+  }
 })();
 
 // ── 5. Save failure keeps draft and releases lock; retry works ──────────
