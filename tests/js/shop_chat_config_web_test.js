@@ -2170,6 +2170,27 @@ const pP0CheckoutCas = (async function checkoutCas() {
   assert.ok(/изменились/i.test(conflict.notice.text));
   assert.ok(/Оплата не/i.test(conflict.notice.text));
 
+  // The real API adapter stores a JSON error detail in ApiError.message.
+  // Render a reason from the server code, not the raw machine code or a
+  // client guess about whether price, duration, or availability changed.
+  const reasonedConflict = p0Ctx();
+  reasonedConflict.shopCheckoutProduct = product;
+  reasonedConflict.apiImpl = function () {
+    const err = new Error('request failed');
+    err.status = 409;
+    err.message = { code: 'config_revision_conflict',
+                    current_config_revision: 'rev-2' };
+    throw err;
+  };
+  await methods.shopStartCheckout.call(reasonedConflict, product, 'user');
+  assert.ok(/настройки товара изменились/i.test(reasonedConflict.notice.text),
+    reasonedConflict.notice.text);
+  assert.ok(/Оплата не начата/.test(reasonedConflict.notice.text)
+    && /Звёзды не списывались/.test(reasonedConflict.notice.text),
+  reasonedConflict.notice.text);
+  assert.ok(!/config_revision_conflict|current_config_revision/.test(
+    reasonedConflict.notice.text), 'technical conflict code stays hidden');
+
   // Stale status is also fail-closed, not a silent old-price order.
   const stale = p0Ctx();
   stale.shopCheckoutProduct = product;

@@ -17121,7 +17121,7 @@
                 <header class="shop-head">
                   <div class="shop-head__titles">
                     <div class="shop-head__title">Магазин</div>
-                    <div class="shop-head__sub">Возможности бота за Telegram Stars</div>
+                    <div class="shop-head__sub">{{ shopStorefrontSubtitle() }}</div>
                   </div>
                   <div class="shop-head__actions">
                     <span class="badge" :class="shopCheckoutBadgeTone()"
@@ -18368,6 +18368,10 @@
                     </div>
 
                     <div v-if="shopCheckoutProduct.key === 'image_generation'" class="shop-field">
+                        <div v-if="shopPackSizeLabel()" class="shop-note shop-note--muted"
+                             data-shop-pack-size>
+                          {{ shopPackSizeLabel() }} в пакете
+                        </div>
                       <label class="shop-field__label" for="shop-prompt">Что нарисовать</label>
                       <textarea id="shop-prompt" class="field" rows="3"
                                 data-shop-target-prompt
@@ -18420,20 +18424,33 @@
                       <div class="shop-hint">Личность начнёт действовать только после победы на голосовании.</div>
                     </div>
                     <div v-else-if="shopCheckoutProduct.key === 'avatar'" class="shop-field">
-                      <label class="shop-field__label" for="shop-avatar">Изображение</label>
-                      <label class="shop-file" for="shop-avatar">
-                        <input id="shop-avatar" type="file" accept="image/*"
-                               class="shop-file__input" data-shop-avatar-input
-                               @change="shopAvatarPicked($event)">
-                        <span class="shop-file__button" aria-hidden="true">Выбрать изображение</span>
-                        <span class="shop-file__name">{{ shopTargetDraft(shopCheckoutProduct).avatar_name || 'Файл не выбран' }}</span>
-                      </label>
-                      <div v-if="shopAvatarPreview" class="shop-avatar-preview">
-                        <img :src="shopAvatarPreview" alt="Предпросмотр аватара">
+                      <div class="shop-field__label">Изображение</div>
+                      <div v-if="shopCheckoutKind === 'admin'" class="shop-file__name">
+                        <template v-if="shopAvatarImageReady(shopCheckoutProduct)">
+                          {{ shopAvatarReferenceLabel(shopCheckoutProduct) }}
+                        </template>
+                        <template v-else>
+                          Загрузите изображение в настройках товара
+                          «Смена аватара», затем вернитесь к запуску.
+                        </template>
                       </div>
-                      <div class="shop-hint shop-hint--warn">
-                        Выберите изображение — аватар изменится во всех чатах
-                        после подтверждения.
+                      <div v-if="shopCheckoutKind === 'admin'
+                                  && shopAvatarPreviewUrl(shopCheckoutProduct)"
+                           class="shop-avatar-preview">
+                        <img :src="shopAvatarPreviewUrl(shopCheckoutProduct)"
+                             alt="Предпросмотр выбранного аватара"
+                             data-shop-avatar-preview>
+                      </div>
+                      <div v-if="shopCheckoutKind === 'admin'"
+                           class="shop-hint shop-hint--warn"
+                           data-shop-avatar-scope>
+                        Аватар изменится во всех чатах.
+                      </div>
+                      <div v-if="shopCheckoutKind !== 'admin'"
+                           class="shop-hint shop-hint--warn">
+                        Пришлите фотографию в чат или ответьте ею на
+                        сообщение с просьбой. Здесь файл выбрать нельзя.
+                        Аватар меняется во всех чатах.
                       </div>
                     </div>
 
@@ -18478,7 +18495,7 @@
                         <span>Область</span><strong>{{ shopCheckoutProduct.scope_label }}</strong>
                       </div>
                     </div>
-                    <div v-if="!shopCheckoutBlockedReason()" class="shop-note shop-note--muted">
+                    <div v-if="!shopCheckoutBlockedReason() && shopCheckoutFooterNote()" class="shop-note shop-note--muted">
                       {{ shopCheckoutFooterNote() }}
                     </div>
                   </div>
@@ -18909,9 +18926,9 @@
                     <div class="shop-editor-grid"
                          v-if="shopAdminDraft.key === 'avatar'">
                       <div class="shop-field">
-                        <label class="shop-field__label">Изображение для проверки</label>
+                        <label class="shop-field__label" for="shop-avatar-upload">Изображение для проверки</label>
                         <label class="shop-file">
-                          <input type="file" accept="image/jpeg,image/png"
+                          <input id="shop-avatar-upload" type="file" accept="image/jpeg,image/png"
                                  class="shop-file__input"
                                  aria-label="Изображение для проверки"
                                  data-shop-admin-avatar-upload
@@ -18919,8 +18936,14 @@
                           <span class="shop-file__button" aria-hidden="true">Выбрать файл</span>
                           <span class="shop-file__name">JPEG или PNG</span>
                         </label>
-                        <div v-if="shopAdminAvatarUpload" class="shop-note shop-note--info">
-                          Загружено: <code>{{ shopAdminAvatarUpload.asset_id }}</code>
+                        <div v-if="shopAdminAvatarBusy" class="shop-hint"
+                             data-shop-admin-avatar-progress>
+                          Загружаем выбранное изображение…
+                        </div>
+                        <div v-if="shopAdminAvatarError" role="alert" class="shop-field__error"
+                             data-shop-avatar-error>{{ shopAdminAvatarError }}</div>
+                        <div v-if="shopAdminAvatarUpload" role="status" class="shop-note shop-note--info shop-file__name">
+                          Загружено: {{ shopAdminAvatarUpload.filename }}
                         </div>
                       </div>
                     </div>
