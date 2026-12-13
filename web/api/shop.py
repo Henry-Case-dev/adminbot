@@ -4561,8 +4561,8 @@ async def _cancel_personality_directive(
                        "refused | directive=%s", directive.directive_id)
         raise HTTPException(
             status_code=503,
-            detail="Не удалось вернуть обычную личность. Смена личности "
-                   "сейчас недоступна.")
+            detail="Сейчас не удалось вернуть обычную личность. "
+                   "Повторите отмену позже.")
     try:
         outcome = await effect.cancel_directive(
             directive.directive_id, actor_user_id=int(user_id),

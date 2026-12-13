@@ -419,6 +419,7 @@ async def test_unwired_effect_does_not_report_cancelled(
             _cancel_url(directive_id), headers=headers(ADMIN_ID, CHAT))
         assert response.status_code == 503, response.text
         assert "обычную личность" in response.json()["detail"]
+        assert "Повторите отмену позже." in response.json()["detail"]
         directive = await managed_directives.get_directive(
             stack.db, directive_id)
         assert directive is not None
