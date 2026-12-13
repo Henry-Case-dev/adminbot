@@ -1829,8 +1829,13 @@ class ShopModerationIntake:
                 # "participant not found".
                 question = _unresolved_target_text(
                     parsed, reason=reason, carried=carried)
+            # Ask only for what is really missing.  ``missing_parameters`` is
+            # the shared reason for *any* absent field, so the typed reason
+            # alone does not tell whether the term is the gap: a target-only
+            # miss (live «замуть на час») must not re-ask the term the user
+            # already gave.
             if ("duration" in missing_set
-                    or reason in ("missing_parameters", "duration_required")):
+                    or reason == "duration_required"):
                 duration_text = _REASON_TEXT["duration_required"]
                 if question and duration_text not in question:
                     question = f"{question} {duration_text}"
