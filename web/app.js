@@ -6828,6 +6828,45 @@
     return !!(c.owner_privilege || c.is_global_admin);
   }
 
+  // One user-visible price format for the web/Mini App surface: the numeric
+  // amount plus the single glyph U+2605. The semantic intake preview comes
+  // from the shared Telegram copy, which uses U+2B50 (⭐); the self-hosted app
+  // font has no glyph for it. Every card, tier row and CTA therefore renders
+  // this one canonical value, keeping the server's own wording and amount
+  // (including «Бесплатно»/«Недоступно») and replacing only the glyph.
+  function shopPriceText(value, free) {
+    if (free === true) return 'Бесплатно';
+    if (typeof value === 'number') {
+      if (!isFinite(value)) return 'Цена не указана';
+      return value === 0 ? 'Бесплатно' : (value + ' ★');
+    }
+    var text = String(value == null ? '' : value).trim();
+    if (!text) return 'Цена не указана';
+    if (text.toLowerCase().indexOf('бесплатн') === 0) return 'Бесплатно';
+    return text.split('\u2b50').join('★');
+  }
+
+  // Server conditions are prose owned by the intake; replace only the exact
+  // price token with the same canonical value the grid and CTA show.
+  function shopIntakeConditionsText(preview, fallback) {
+    var text = (preview && preview.conditions) || fallback || '';
+    text = String(text);
+    var shownPrice = preview && preview.price_text;
+    if (!text || shownPrice == null || shownPrice === '') return text;
+    var canonical = shopPriceText(
+      preview.price_xtr != null && preview.price_xtr !== ''
+        ? preview.price_xtr : shownPrice,
+      preview.free === true);
+    return text.split(String(shownPrice)).join(canonical);
+  }
+
+  function shopStaleOfferNotice(resp) {
+    var message = String((resp && resp.message) || '').trim();
+    if (message) return message;
+    return 'Условия предложения изменились. Проверьте обновлённое ' +
+      'предложение и подтвердите ещё раз.';
+  }
+
   // COMPOSITION-F1: one reader for the current server offer, usable from
   // partial test contexts as well as the Vue method layer. A moderation /
   // personality-vote preview is the sole material-offer authority at consent.
@@ -6902,14 +6941,14 @@
       var indefinite = raw.indefinite === true
         || !isFinite(seconds) || seconds <= 0;
       var priceText = String(raw.price_text || '');
-      var free = /^\s*бесплатн/i.test(priceText);
-      var price = null;
-      if (free) {
-        price = 0;
-      } else {
-        var amount = priceText.match(/\d+(?:[.,]\d+)?/);
-        if (amount) price = Number(String(amount[0]).replace(',', '.'));
-      }
+      var price = (raw.price_xtr != null && raw.price_xtr !== '')
+        ? Number(raw.price_xtr) : null;
+      if (price != null && !isFinite(price)) price = null;
+      var priceLabel = shopPriceText(
+        price != null ? price : priceText,
+        raw.effective_free === true || raw.free === true);
+      var free = raw.effective_free === true || raw.free === true
+        || priceLabel === 'Бесплатно';
       var tierId = (raw.tier_id != null && raw.tier_id !== '')
         ? String(raw.tier_id) : '';
       var label = String(raw.label || '');
@@ -6950,14 +6989,14 @@
         price_xtr: price,
         effective_price_xtr: price,
         effective_free: free,
-        price_label: priceText,
+        price_label: priceLabel,
         free: free,
         inherit: false,
         enabled: true,
         available: true,
         order: i,
         label: label,
-        priceLabel: priceText || 'Цена не указана',
+        priceLabel: priceLabel,
         selectable: true,
         fromPreview: true,
         _index: i,
@@ -7005,8 +7044,10 @@
           duration_seconds: indefinite ? null : seconds,
           indefinite: indefinite, name: name,
         }),
-        priceLabel: String(preview.price_text
-          || (preview.free === true ? 'Бесплатно' : 'Цена не указана')),
+        priceLabel: shopPriceText(
+          preview.price_xtr != null && preview.price_xtr !== ''
+            ? preview.price_xtr : preview.price_text,
+          preview.free === true),
       };
     }
     return (self && self.shopCheckoutTier) || null;
@@ -7052,7 +7093,7 @@
           ? { state: 'free', price: 0, label: 'Бесплатно' }
           : { state: 'invalid', price: null, label: 'Недоступно' };
       }
-      return { state: 'paid', price: fixed, label: fixed + ' ★' };
+      return { state: 'paid', price: fixed, label: shopPriceText(fixed) };
     }
     var tierViews = shopTiersOf(product);
     var tiered = mode === 'tiers' || product.has_tiers
@@ -7084,7 +7125,7 @@
         var effectivePrice = Number(selected.effective_price_xtr);
         if (isFinite(effectivePrice) && effectivePrice > 0) {
           return { state: 'paid', price: effectivePrice,
-                   label: effectivePrice + ' ★' };
+                   label: shopPriceText(effectivePrice) };
         }
         return { state: 'invalid', price: null, label: 'Недоступно' };
       }
@@ -7099,7 +7140,7 @@
       if (tierPrice === 0) {
         return { state: 'free', price: 0, label: 'Бесплатно' };
       }
-      return { state: 'paid', price: tierPrice, label: tierPrice + ' ★' };
+      return { state: 'paid', price: tierPrice, label: shopPriceText(tierPrice) };
     }
     // Legacy payload without an explicit mode: unset/zero stays free; a
     // positive amount is ambiguous under a chat scope and must not be shown,
@@ -7142,7 +7183,7 @@
       ? null : Number(o.packSize);
     function pay() {
       return (price != null && isFinite(price) && price > 0)
-        ? ('Оплатить ' + price + ' ★') : 'Оплатить';
+        ? ('Оплатить ' + shopPriceText(price)) : 'Оплатить';
     }
     if (key === 'moderation' || key === 'personality_vote') {
       return free ? 'Начать голосование' : pay();
@@ -7156,7 +7197,7 @@
       if (hasPack) {
         var amount = 'Купить ' + pack + ' ' + shopGenerationsWord(pack);
         return (price != null && isFinite(price) && price > 0)
-          ? (amount + ' за ' + price + ' ★') : amount;
+          ? (amount + ' за ' + shopPriceText(price)) : amount;
       }
       return pay();
     }
@@ -7227,17 +7268,17 @@
         && tier.effective_price_xtr !== '') {
       var effective = Number(tier.effective_price_xtr);
       if (isFinite(effective) && effective >= 0) {
-        return effective === 0 ? 'Бесплатно' : (effective + ' ★');
+        return effective === 0 ? 'Бесплатно' : shopPriceText(effective);
       }
     }
     var raw = tier && tier.price_xtr;
     if (raw === '' || raw == null) {
-      if (tier && tier.price_label) return String(tier.price_label);
+      if (tier && tier.price_label) return shopPriceText(tier.price_label);
       return 'Цена не указана';
     }
     var price = Number(raw);
     if (!isFinite(price) || price < 0) return 'Цена не указана';
-    return price === 0 ? 'Бесплатно' : (price + ' ★');
+    return price === 0 ? 'Бесплатно' : shopPriceText(price);
   }
 
   function shopTierViewOf(tier, index, product) {
@@ -34931,16 +34972,38 @@
       },
       shopCheckoutBadgeTone: function () {
         var c = this.shopCatalog && this.shopCatalog.checkout;
+        var ownerStore = this.shopMode !== 'admin'
+          && shopOwnerPrivilegeOf(this);
         if (!c) return 'badge-muted';
+        if (ownerStore) {
+          if (c.state === 'unavailable' || c.state === 'closed') {
+            return 'badge-err';
+          }
+          return 'badge-ok';
+        }
         if (c.state === 'open') return 'badge-ok';
         if (c.state === 'partial') return 'badge-warn';
         return 'badge-err';
+      },
+      shopStorefrontSubtitle: function () {
+        // An owner pays nothing here; a Stars/payment subtitle would promise a
+        // price the cards do not show. Members keep the truthful Stars line.
+        if (shopOwnerPrivilegeOf(this)) return 'Возможности бота';
+        return 'Возможности бота за Telegram Stars';
       },
       shopCheckoutBadgeLabel: function () {
         var c = this.shopCatalog && this.shopCatalog.checkout;
         if (!c) {
           if (this.shopLoading) return 'Загрузка…';
           return this.shopError ? 'Магазин недоступен' : 'Статус неизвестен';
+        }
+        var ownerStore = this.shopMode !== 'admin'
+          && shopOwnerPrivilegeOf(this);
+        if (ownerStore) {
+          if (c.state === 'unavailable' || c.state === 'closed') {
+            return 'Магазин недоступен';
+          }
+          return 'Доступно';
         }
         if (c.state === 'open') return 'Оплата доступна';
         if (c.state === 'partial') return 'Только бесплатно';
@@ -35114,7 +35177,8 @@
       },
       shopIntakePreviewText: function () {
         var p = this.shopIntake && this.shopIntake.preview;
-        return (p && p.conditions) || (this.shopIntake && this.shopIntake.message) || '';
+        return shopIntakeConditionsText(
+          p, (this.shopIntake && this.shopIntake.message) || '');
       },
       // COMPOSITION-F1: the server preview is the one authority for the
       // material offer at the consent point. The catalog snapshot that opened
@@ -35136,11 +35200,13 @@
       shopCheckoutSummaryTier: function () {
         return shopCheckoutSummaryTierOf(this);
       },
-      shopRefreshIntakePreview: async function () {
+      shopRefreshIntakePreview: async function (staleMessage) {
         // The server can refuse a stale confirm with STATUS_UNAVAILABLE and an
         // empty preview. Re-run describe for the same durable session/text so
         // the user sees current server conditions instead of re-typing the
-        // whole request.
+        // whole request. The concrete refusal from the failed confirm (for
+        // example «Изменилось: стоимость... звёзды не списаны») is kept while
+        // the refreshed card is shown; describe itself carries no reason.
         var product = this.shopCheckoutProduct;
         if (!product) {
           this.shopIntakeError = 'Не удалось обновить предложение. ' +
@@ -35165,8 +35231,9 @@
           });
           this.shopIntake = resp || null;
           if (resp && resp.status === 'preview') {
-            this.shopSetNotice('Условия предложения изменились. Проверьте ' +
-              'обновлённое предложение и подтвердите ещё раз.', 'warn');
+            this.shopSetNotice(shopStaleOfferNotice({
+              message: staleMessage || (resp && resp.message),
+            }), 'warn');
             return true;
           }
           this.shopIntakeError = this.shopIntakeStatusMessage(resp, wasFree);
@@ -35299,8 +35366,7 @@
               preview: resp.preview || {},
               message: resp.message || '',
             };
-            this.shopSetNotice('Условия предложения изменились. Проверьте ' +
-              'обновлённое предложение и подтвердите ещё раз.', 'warn');
+            this.shopSetNotice(shopStaleOfferNotice(resp), 'warn');
             return;
           }
           if (resp && resp.status === 'unavailable'
@@ -35308,7 +35374,8 @@
             // Real server response on a stale fingerprint: unavailable with
             // an empty preview. Refresh the same durable session through
             // describe; never force the user to re-describe unchanged text.
-            await this.shopRefreshIntakePreview();
+            // Keep the concrete reason/no-debit from the failed confirm.
+            await this.shopRefreshIntakePreview(resp.message || '');
             return;
           }
           this.shopIntake = resp || null;
@@ -35478,9 +35545,12 @@
         var preview = shopIntakePreviewOf(this, p);
         if (preview) {
           // One current server amount for the whole summary, including the
-          // owner-bypass/free case. Never the old snapshot tier price.
-          return String(preview.price_text
-            || (preview.free === true ? 'Бесплатно' : 'Цена не указана'));
+          // owner-bypass/free case. Never the old snapshot tier price and
+          // never a second star glyph from the server's text field.
+          return shopPriceText(
+            preview.price_xtr != null && preview.price_xtr !== ''
+              ? preview.price_xtr : preview.price_text,
+            preview.free === true);
         }
         if (shopOwnerPrivilegeOf(this)) return 'Бесплатно';
         var res = shopPricingResolution(

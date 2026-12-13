@@ -178,11 +178,11 @@ function options(c) {
     });
     assert.strictEqual(c.shopIntake.preview.fingerprint, 'fp-2');
     assert.strictEqual(c.shopIntake.preview.price_xtr, 90);
-    assert.strictEqual(methods.shopCheckoutPriceLabel.call(c), '90 ⭐');
+    assert.strictEqual(methods.shopCheckoutPriceLabel.call(c), '90 ★');
     assert.strictEqual(methods.shopCheckoutSummaryTier.call(c).durationLabel,
       '2 дн.');
     assert.strictEqual(methods.shopCheckoutSummaryTier.call(c).priceLabel,
-      '90 ⭐');
+      '90 ★');
     assert.strictEqual(c.shopIntakeBusy, false);
     assert.deepStrictEqual(c.shopSelected, {},
       'клиент не подменяет серверный выбор локальным состоянием');
@@ -195,6 +195,8 @@ function options(c) {
     p.preview.tier_id = 'inf';
     p.preview.duration_seconds = null;
     p.preview.price_text = '120 ⭐';
+    p.preview.price_xtr = 120;
+    p.preview.effective_price_xtr = 120;
     p.preview.duration_options = [
       { seconds: null, tier_id: 'inf', price_text: '120 ⭐',
         label: 'бессрочно', indefinite: true },
@@ -267,18 +269,20 @@ function options(c) {
     p.preview.tier_id = 'd1';
     p.preview.duration_seconds = 172800;
     p.preview.price_text = '90 ⭐';
+    p.preview.price_xtr = 90;
+    p.preview.effective_price_xtr = 90;
     p.preview.duration_options = [
       { seconds: 172800, tier_id: 'd1', price_text: '90 ⭐', label: '2 сут' },
     ];
     const c = ctx(product, p);
     const grid = options(c);
     assert.strictEqual(grid.length, 1);
-    assert.strictEqual(grid[0].priceLabel, '90 ⭐');
+    assert.strictEqual(grid[0].priceLabel, '90 ★');
     assert.strictEqual(grid[0].durationLabel, '2 дн.',
       'старый каталог 1 день не подменяет текущий срок того же tier id');
     const summary = methods.shopCheckoutSummaryTier.call(c);
     assert.strictEqual(summary.durationLabel, '2 дн.');
-    assert.strictEqual(summary.priceLabel, '90 ⭐');
+    assert.strictEqual(summary.priceLabel, '90 ★');
   }
 
   // ── E. F4: current preview free is the only copy source ────────────────
@@ -294,7 +298,7 @@ function options(c) {
     assert.strictEqual(methods.shopCheckoutSummaryLabel.call(c),
       'После оплаты', 'старый catalog-free не делает paid preview бесплатным');
     assert.ok(/Telegram Stars/.test(methods.shopCheckoutFooterNote.call(c)));
-    assert.strictEqual(methods.shopCheckoutPriceLabel.call(c), '75 ⭐');
+    assert.strictEqual(methods.shopCheckoutPriceLabel.call(c), '75 ★');
   }
   {
     const paidSnapshot = snapshot();

@@ -2606,3 +2606,33 @@ def test_admin_votes_and_history_use_durable_store(monkeypatch, tmp_path):
             assert by_text["items"][0]["vote_id"] == "v-done"
     finally:
         store.close()
+
+
+def test_conflict_price_label_uses_canonical_star_glyph():
+    """EPIC-LP-UX-CONSISTENCY-01 F-STAR: one price glyph on the server too.
+
+    The conflict label is part of the same catalog payload as the preview and
+    CTA. It must use the canonical U+2605 (★), never U+2B50 (⭐), so the web
+    surface has one numeric price + one glyph everywhere.
+    """
+    from web.api.shop import _conflict_payload
+
+    conflict = types.SimpleNamespace(
+        state=types.SimpleNamespace(value="active"),
+        resource_key="personality",
+        holder_user_id=OTHER_ID,
+        holder_label="участник",
+        active_until=None,
+        current_bid_xtr=100,
+        required_xtr=200,
+        factor_millis=1500,
+        tier_price_xtr=100,
+        biddable=True,
+        protected=False,
+        protected_reason="",
+        revision=7,
+    )
+    payload = _conflict_payload(types.SimpleNamespace(conflict=conflict))
+    assert payload is not None
+    assert payload["price_label"] == "200 ★"
+    assert "\u2b50" not in payload["price_label"]

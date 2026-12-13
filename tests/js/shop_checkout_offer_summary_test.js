@@ -146,11 +146,11 @@ function ctx(product, intake) {
   const c = ctx(product, preview('75 ⭐', false));
   const tiers = methods.shopCheckoutTierOptions.call(c, product);
   assert.deepStrictEqual(tiers.map(function (t) { return t.priceLabel; }),
-    ['75 ⭐'], 'тайл-сетка берёт цену из серверного предпросмотра');
-  assert.strictEqual(methods.shopCheckoutPriceLabel.call(c), '75 ⭐',
+    ['75 ★'], 'тайл-сетка берёт цену из серверного предпросмотра');
+  assert.strictEqual(methods.shopCheckoutPriceLabel.call(c), '75 ★',
     '«Стоимость» = текущая серверная цена');
   const summary = methods.shopCheckoutSummaryTier.call(c);
-  assert.strictEqual(summary.priceLabel, '75 ⭐',
+  assert.strictEqual(summary.priceLabel, '75 ★',
     '«Цена тарифа» = текущая серверная цена');
   assert.strictEqual(summary.name, '1 день',
     'название тарифа сохраняется, но не подменяет цену');
@@ -193,10 +193,10 @@ function ctx(product, intake) {
   assert.deepStrictEqual(
     methods.shopCheckoutTierOptions.call(c, product)
       .map(function (t) { return t.priceLabel; }),
-    ['50 ⭐']);
-  assert.strictEqual(methods.shopCheckoutPriceLabel.call(c), '50 ⭐');
+    ['50 ★']);
+  assert.strictEqual(methods.shopCheckoutPriceLabel.call(c), '50 ★');
   assert.strictEqual(methods.shopCheckoutSummaryTier.call(c).priceLabel,
-    '50 ⭐');
+    '50 ★');
 }
 
 // ── D. No preview → unchanged snapshot behaviour ─────────────────────────
