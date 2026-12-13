@@ -1,0 +1,19 @@
+Sun Dec 13 20:42:48 UTC 2026
+70320025e4ed0c1b5ecfb600846340fa12a2c441
+946f6d9927acbcecc5d12a1cc3a4eae29b673c16
+A	evidence/moderation-release-integration/corrective/README.md
+Python 3.12.16
+1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$PWD /home/node/.venvs/adminbot/bin/python -m pytest -p no:cacheprovider -q --tb=short tests/test_virtual_semantic_p3_target_fallback.py tests/test_moderation_natural_target_resolution.py tests/test_shop_moderation_intake.py tests/test_shop_moderation_intent.py tests/test_moderation_target_edit_stage_panel.py tests/test_shop_target_provenance_2026_12_12.py tests/test_moderation_admin_rights_01.py tests/test_commercial_confirm_law13_01.py tests/test_shop_owner_free_privilege_01.py tests/test_shop_vote_periodic_obligation.py
+Sun Dec 13 20:42:48 UTC 2026
+exit=0
+308 passed, 2 warnings in 18.30s
+2 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$PWD /home/node/.venvs/adminbot/bin/python -m pytest -p no:cacheprovider -q --tb=short tests/test_shop_web.py tests/test_commercial_path_law13_e2e.py tests/test_commercial_path_parity_01.py tests/test_shop_acceptance_virtual_e2e.py
+Sun Dec 13 20:43:10 UTC 2026
+exit=0
+167 passed, 16 warnings in 36.98s
+3 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$PWD /home/node/.venvs/adminbot/bin/python -m pytest -p no:cacheprovider -q --tb=short tests/test_addressee_resolution.py tests/test_moderation_media_allow_filter_01.py tests/test_moderation_media_condition_01.py tests/test_moderation_reverse_independent_01.py tests/test_moderation_reverse_edit_bypass_01.py tests/test_moderation_open_checkout_context_01.py tests/test_shop_pending_input_plain_2026_12_12.py
+Sun Dec 13 20:43:53 UTC 2026
+exit=0
+170 passed, 1 warning in 13.76s
+Sun Dec 13 20:44:11 UTC 2026
+70320025e4ed0c1b5ecfb600846340fa12a2c441
