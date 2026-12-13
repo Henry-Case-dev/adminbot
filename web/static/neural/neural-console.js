@@ -1148,8 +1148,6 @@
       '               :class="b.up ? \'is-up\' : \'is-down\'"></i>',
       '          </div>',
       '          <div v-else class="nc-empty">Данных о доступности нет.</div>',
-      '          <div class="nc-row"><span class="nc-row__label">Последняя проверка</span>',
-      '            <span class="nc-row__value">{{ lastChecked }}</span></div>',
       '          <div v-if="keySpark" class="nc-mono-small">{{ keySparkLabel }}</div>',
       '          <pre v-if="keySpark" class="nc-ascii" aria-hidden="true">{{ keySpark.text }}</pre>',
       '        </neural-frame>',
