@@ -1,0 +1,545 @@
+diff --git a/services/shop_moderation_intake.py b/services/shop_moderation_intake.py
+index 72817eb9052d0176f9ccf5bd926b1469b0dccb43..21de7c107424fe5ee67447f42d4b02037917a97e 100644
+--- a/services/shop_moderation_intake.py
++++ b/services/shop_moderation_intake.py
+@@ -1768,16 +1768,14 @@ class ShopModerationIntake:
+             parsed, roster=roster, reply=reply)
+         ref_only_target = _only_model_ref_target(
+             parsed, roster=roster, reply=reply)
+-        if l1_target is not None and (not has_parse_target or ref_only_target):
+-            # The message parse omitted the participant, or named one only by
+-            # a model-chosen roster handle.  Reuse the identity the first (L1)
+-            # read of this turn already named, resolving it through the same
+-            # canonical directory only now -- no duplicate lookup when the
+-            # parse carries its own identity key.  A named identity that
+-            # resolves to a verified user wins over a handle, exactly as in
+-            # the established target; a handle that is the only evidence is
+-            # kept when the L1 name does not resolve, so a valid model-chosen
+-            # candidate is never destroyed by a vague paraphrase.
++        l1_target_conflict_check = bool(
++            l1_names_target and (parsed.target_ref or parsed.target_user_id
++                                 is not None or parsed.target_resolution))
++        if l1_target is not None and (
++                not has_parse_target or ref_only_target
++                or l1_target_conflict_check):
++            # Resolve L1's selection in the same directory. An unsupported
++            # handle can be repaired, but competing identities require input.
+             if l1_names_target:
+                 l1_resolution = await moderation.resolve_explicit_target(
+                     moderation.ParsedIntent(
+@@ -1796,7 +1794,40 @@ class ShopModerationIntake:
+                     # words, not the accumulated proposal text.
+                     text=(str(user_text or "").strip()
+                           or str(body or "").strip() or proposal_text))
+-                if (l1_resolution.target_user_id is not None
++                selected_ref = (roster.get(parsed.target_ref)
++                                if l1_names_target and parsed.target_ref
++                                else None)
++                conflicting_ref = bool(
++                    selected_ref and selected_ref.user_id is not None
++                    and not selected_ref.is_bot
++                    and selected_ref.membership_status not in ("left", "kicked")
++                    and l1_resolution.target_user_id is not None
++                    and selected_ref.user_id != l1_resolution.target_user_id)
++                conflicting_ids = bool(
++                    parsed.target_user_id is not None
++                    and l1_resolution.target_user_id is not None
++                    and int(parsed.target_user_id)
++                    != int(l1_resolution.target_user_id))
++                parsed_username = str(parsed.target_username or "").strip().lstrip("@")
++                l1_username = str(
++                    l1_resolution.target_username or "").strip().lstrip("@")
++                unresolved_target_conflict = bool(
++                    parsed.target_resolution
++                    and parsed.target_user_id is None
++                    and l1_resolution.target_user_id is not None
++                    and not (parsed_username and l1_username
++                             and parsed_username.casefold()
++                             == l1_username.casefold()))
++                if (parsed.target_resolution == "ambiguous"
++                        or conflicting_ref or conflicting_ids
++                        or unresolved_target_conflict
++                        or (l1_resolution.target_resolution == "ambiguous"
++                            and has_parse_target)):
++                    parsed = replace(
++                        parsed, target_ref="", target_user_id=None,
++                        target_resolution="ambiguous")
++                elif (l1_resolution.target_user_id is not None
++                        or l1_resolution.target_resolution == "ambiguous"
+                         or not has_parse_target):
+                     parsed = replace(
+                         parsed,
+@@ -1807,13 +1838,16 @@ class ShopModerationIntake:
+                         target_resolution=l1_resolution.target_resolution)
+             elif (l1_ref_candidate is not None
+                     and l1_ref_candidate.user_id is not None):
+-                parsed = replace(
+-                    parsed,
+-                    target_ref=str(l1_ref_candidate.ref or ""),
+-                    target_user_id=int(l1_ref_candidate.user_id),
+-                    target_username=str(
+-                        l1_ref_candidate.username or "").lstrip("@"),
+-                    target_resolution="resolved")
++                selected = roster.get(parsed.target_ref) if ref_only_target else None
++                if (selected and selected.user_id != l1_ref_candidate.user_id
++                        and selected.membership_status not in ("left", "kicked")):
++                    parsed = replace(parsed, target_ref="", target_resolution="ambiguous")
++                else:
++                    parsed = replace(
++                        parsed, target_ref=str(l1_ref_candidate.ref or ""),
++                        target_user_id=int(l1_ref_candidate.user_id),
++                        target_username=str(l1_ref_candidate.username or "").lstrip("@"),
++                        target_resolution="resolved")
+         parsed = _apply_established(
+             parsed, carried, reply=reply, roster=roster,
+             identity_expected=self._identity_expected(existing))
+@@ -2227,6 +2261,10 @@ class ShopModerationIntake:
+                        ) -> IntakeOutcome:
+         now = self._now()
+         current = self._store.session(session_id) if session_id else None
++        if "target_ambiguous" in missing and "target" not in missing:
++            # A conflict leaves no confirmed participant. Use the same marker
++            # as a rejected target so neither panel nor store revives it.
++            missing = (*missing, "target")
+         stored_intent = dict(intent or {})
+         if current is not None and isinstance(
+                 getattr(current, "intent", None), Mapping):
+@@ -2319,7 +2357,7 @@ class ShopModerationIntake:
+         # earlier target is then not an established identity: drop it from the
+         # durable representations so a stale duration/action callback cannot
+         # rebuild a confirmable proposal for it.  A typed resolution status
+-        # (target_source_unavailable/ambiguous/...) keeps its pending candidate
++        # (target_source_unavailable/...) keeps its pending candidate
+         # for the retry and is not this case.
+         target_absent = (not address_supplied
+                          and "target" in set(missing or ()))
+diff --git a/services/shop_moderation_intent.py b/services/shop_moderation_intent.py
+index aa891e0834b74b91d620d51733664ce8e22563dc..a5d50682bb200efabf24fb0a8a99e0543e0006d5 100644
+--- a/services/shop_moderation_intent.py
++++ b/services/shop_moderation_intent.py
+@@ -966,68 +966,63 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
+     mention = " ".join(str(parsed.target_mention or "").split())
+     ref = str(parsed.target_ref or "").strip()
+ 
+-    # 1a) An @username the user typed wins over a model-chosen roster ref.
+-    # A ref is a semantic hint; the literal username is an exact identity key
+-    # resolved by the canonical directory.  Live P3 (journey14): the message
+-    # said "@u6003", the specialized parse returned ``target_ref="p20"``
+-    # (a known former member), and the invented ref suppressed the valid
+-    # target.  Reading the user's own token keeps identity with the words they
+-    # actually wrote, in both the initial parse and the L1-fallback seam.
+-    typed_usernames = _text_usernames(text, bot=bot)
+-    # A message-only capability («удали это сообщение») is addressed by the
+-    # message, not by a person: a username mentioned next to it must not
+-    # replace the reply/link reference with a user identity.
++    if parsed.target_user_id is not None or parsed.target_resolution:
++        return parsed
++
++    # An @username identifies an account, but only the semantic fields give
++    # it a role. A missing selection must leave room for the L1 fallback.
+     capability = MODERATION_CAPABILITIES.get(parsed.capability)
+-    message_only = bool(capability is not None
+-                        and capability.needs_reply_message
+-                        and not capability.needs_target_user)
+-    if (not message_only
+-            and len(typed_usernames) == 1
+-            and typed_usernames[0].casefold() != username.casefold()
+-            and chat_id is not None
+-            and (db is not None or bot is not None or mtproto is not None)):
+-        typed = typed_usernames[0]
+-        known_status = ""
+-        known_token = ""
+-        if isinstance(known_unresolved, Mapping):
+-            known_status = str(
+-                known_unresolved.get("target_resolution") or "")
+-            known_token = str(
+-                known_unresolved.get("target_username") or ""
+-            ).strip().lstrip("@")
+-        if (known_status == "source_unavailable" and known_token
+-                and known_token.casefold() == typed.casefold()):
+-            # The same username already failed because the source is
+-            # unavailable; re-querying it in a clarification turn cannot
+-            # change that answer and is forbidden by the existing contract.
+-            return replace(parsed, target_ref="", target_user_id=None,
+-                           target_username=typed,
+-                           target_mention=(mention or ""),
+-                           target_resolution="source_unavailable")
+-        typed_candidate, typed_status = (
+-            await addressees.resolve_explicit_identity(
+-                typed, "username", chat_id=int(chat_id), db=db, bot=bot,
+-                mtproto=mtproto))
+-        if typed_candidate is not None and typed_candidate.user_id is not None:
+-            if bool(getattr(typed_candidate, "is_bot", False)):
+-                return replace(parsed, target_ref="", target_user_id=None,
+-                               target_username=typed,
+-                               target_mention=(mention or ""),
+-                               target_resolution="not_a_user")
+-            resolved_username = str(
+-                typed_candidate.username or typed).lstrip("@")
+-            return replace(
+-                parsed, target_ref="",
+-                target_user_id=int(typed_candidate.user_id),
+-                target_username=resolved_username,
+-                target_mention=(mention or ""),
+-                target_resolution="resolved")
+-        # The user named this account explicitly; an unresolved typed username
+-        # is the honest reason, and a model ref must not silently substitute a
+-        # different (or absent) participant for it.
+-        return replace(parsed, target_ref="", target_user_id=None,
+-                       target_username=typed, target_mention=(mention or ""),
+-                       target_resolution=(typed_status or "unknown_user"))
++    ref_candidate = roster.get(ref) if ref and roster is not None else None
++    mention_ids = {item.user_id for item in roster.find_exact(mention)
++                   if item.user_id is not None} if mention and roster else set()
++    if capability and capability.needs_target_user and not username:
++        reason_usernames = {token.casefold() for token in
++                            _text_usernames(parsed.reason, bot=bot)}
++        tokens = tuple(
++            token for token in _text_usernames(text, bot=bot)
++            if token.casefold() not in reason_usernames)
++        selected = [token for token in tokens
++                    if token.casefold() == mention.lstrip("@").casefold()]
++        # P3 dropped the direct handle and paraphrased its owner. Only try
++        # this repair for an unsupported roster ref and an ungrounded label.
++        bad_ref = (ref and ref != "reply" and roster is not None
++                   and (ref_candidate is None or ref_candidate.membership_status
++                        in ("left", "kicked")))
++        if (bad_ref and tokens and not selected and not parsed.reason
++                and not parsed.needs_clarification and not mention_ids
++                and not mention.isdigit() and db is not None and chat_id is not None
++                and not (mention and mention.casefold() in text.casefold())):
++            if mention:
++                named, status = await addressees.resolve_explicit_identity(
++                    mention, "name", chat_id=int(chat_id), db=db, bot=bot,
++                    mtproto=mtproto)
++                if named is not None or status != "unknown_user":
++                    if named is not None and named.is_bot:
++                        return replace(parsed, target_ref="", target_resolution="not_a_user")
++                    return replace(parsed, target_ref="", target_resolution=status,
++                                   target_user_id=named.user_id if named else None,
++                                   target_username=named.username if named else "")
++            if len(tokens) != 1:
++                return replace(parsed, target_ref="", target_resolution="ambiguous")
++            selected = tokens
++        if selected:
++            username = selected[0]
++            mention = ""
++            parsed = replace(parsed, target_username=username,
++                             target_mention="")
++
++    # A canonical id short-circuits _explicit_target, so check competing
++    # explicit keys before committing to a single identity.
++    if (username and mention and not mention.isdigit()
++            and username.casefold() != mention.lstrip("@").casefold()):
++        if not mention_ids and db is not None and chat_id is not None:
++            named, status = await addressees.resolve_explicit_identity(
++                mention, "name", chat_id=int(chat_id), db=db, bot=bot,
++                mtproto=mtproto)
++            if status == "ambiguous":
++                return replace(parsed, target_ref="", target_resolution=status)
++            if named is not None:
++                mention_ids.add(named.user_id)
+ 
+     # 1b) A numeric Telegram user id is a formal identifier from the user's
+     # own words; the model may keep it in either explicit identity slot.  The
+@@ -1094,6 +1089,8 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
+             if named_candidate is not None:
+                 candidate, status = named_candidate, named_status
+         if candidate is not None and candidate.user_id is not None:
++            if username and mention_ids and candidate.user_id not in mention_ids:
++                return replace(parsed, target_ref="", target_resolution="ambiguous")
+             if bool(getattr(candidate, "is_bot", False)):
+                 return replace(parsed, target_ref="", target_user_id=None,
+                                target_username=(username or
+@@ -1116,19 +1113,15 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
+     # best-effort: only a proven different identity overrides the ref, while an
+     # unresolved name (an inflected form or a nickname unknown to the
+     # directory) keeps the model's reference.
+-    ref_user_id = None
+-    if ref and roster is not None:
+-        ref_candidate = roster.get(ref)
+-        if ref_candidate is not None:
+-            ref_user_id = ref_candidate.user_id
+-    if (ref and (username or mention) and chat_id is not None
++    ref_user_id = ref_candidate.user_id if ref_candidate else None
++    if (ref and not username and mention and chat_id is not None
+             and (db is not None or bot is not None or mtproto is not None)):
+-        named_value = username or mention
+-        named_kind = "username" if username else "name"
+-        named_candidate, _named_status = (
++        named_candidate, named_status = (
+             await addressees.resolve_explicit_identity(
+-                named_value, named_kind, chat_id=int(chat_id), db=db, bot=bot,
++                mention, "name", chat_id=int(chat_id), db=db, bot=bot,
+                 mtproto=mtproto))
++        if named_status == "ambiguous":
++            return replace(parsed, target_ref="", target_resolution="ambiguous")
+         if named_candidate is not None and named_candidate.user_id is not None:
+             same_as_ref = (ref_user_id is not None
+                            and int(named_candidate.user_id) == int(ref_user_id))
+@@ -1137,8 +1130,7 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
+                     return replace(
+                         parsed, target_ref="", target_user_id=None,
+                         target_username=(username or ""),
+-                        target_mention=(mention if named_kind == "name"
+-                                        else parsed.target_mention),
++                        target_mention=mention,
+                         target_resolution="not_a_user")
+             elif not same_as_ref:
+                 return replace(
+@@ -1146,8 +1138,7 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
+                     target_user_id=int(named_candidate.user_id),
+                     target_username=str(
+                         named_candidate.username or "").lstrip("@"),
+-                    target_mention=(mention if named_kind == "name"
+-                                    else parsed.target_mention),
++                    target_mention=mention,
+                     target_resolution="resolved")
+ 
+     # 2) Full-roster exact lookup for an explicit display name/alias when the
+@@ -1221,6 +1212,12 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
+             lookup_value, lookup_kind, chat_id=int(chat_id), db=db, bot=bot,
+             mtproto=mtproto)
+         if candidate is not None and candidate.user_id is not None:
++            if (username and ref_user_id is not None
++                    and ref_candidate.membership_status not in ("left", "kicked")
++                    and candidate.user_id != ref_user_id):
++                return replace(parsed, target_ref="", target_resolution="ambiguous")
++            if username and mention_ids and candidate.user_id not in mention_ids:
++                return replace(parsed, target_ref="", target_resolution="ambiguous")
+             if bool(getattr(candidate, "is_bot", False)):
+                 # A display name can match a bot/channel account; it is a real
+                 # impossibility, not a resolved participant.
+diff --git a/tests/test_virtual_semantic_p3_target_fallback.py b/tests/test_virtual_semantic_p3_target_fallback.py
+index e81f66ce0c2aa4c3957d78c30f2c6034f43f722a..c01153b3c2cc5e219e718d778e764244be8315da 100644
+--- a/tests/test_virtual_semantic_p3_target_fallback.py
++++ b/tests/test_virtual_semantic_p3_target_fallback.py
+@@ -118,6 +118,228 @@ def _lookup(bot):
+     return lookup
+ 
+ 
++@pytest.mark.asyncio
++@pytest.mark.parametrize('reason', ['оскорбления', 'оскорбления @u6003'])
++@pytest.mark.parametrize('selection,subject', [
++    ({'target_ref': 'reply'}, 'его'),
++    ({'target_ref': 'p1'}, 'Марка'),
++    ({'target_mention': 'Марк'}, 'Марка'),
++    ({'target_username': 'u800001'}, 'Марка'),
++    ({'target_ref': 'p1', 'target_mention': 'Марка'}, 'Марка'),
++    ({}, 'Марка'),
++])
++async def test_incidental_username_keeps_selected_target(tmp_path, selection, subject, reason):
++    rows = _rows()
++    rows[0].update(first_name='Марк', last_name='', username='u800001')
++    reply = (mi.ReplyTarget(user_id=800001, message_id=38, name='Марк')
++             if selection.get('target_ref') == 'reply' else None)
++    payload = json.dumps(dict(capability='mute', duration_seconds=3600,
++                              reason=reason, **selection))
++    stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=payload)
++    try:
++        result = await stack.intake.describe(
++            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=reply,
++            text=f'Замуть {subject} на час за оскорбления @u6003',
++            established=None if selection else {'target_label': 'Марк'})
++        assert result.status == 'preview', result
++        assert result.preview['intent']['target_user_id'] == 800001
++        confirmed = await stack.intake.confirm(
++            user_id=BUYER, chat_id=CHAT, session_id=result.session_id,
++            expected_fingerprint=result.preview['fingerprint'])
++        order = stack.orders.store.get(confirmed.order_id)
++        assert order.quote.terms['params']['target_user_id'] == 800001
++    finally:
++        _close(stack)
++
++
++@pytest.mark.asyncio
++async def test_conflicting_target_keys_suspend_preview_until_clarification(tmp_path):
++    rows = _rows()
++    rows[0].update(first_name='Марк', last_name='', username='u800001')
++    turns = iter([{'target_username': 'u6003', 'duration_seconds': 3600},
++                  {'target_username': 'u6003', 'target_mention': 'Марк'},
++                  {'duration_seconds': 7200}, {'target_username': 'u800001'}])
++    stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=lambda messages:
++                   json.dumps(dict(capability='mute', **next(turns))))
++    try:
++        async def describe(text, session_id=None):
++            return await stack.intake.describe(
++                user_id=BUYER, chat_id=CHAT, product_key='moderation',
++                text=text, reply=None, session_id=session_id)
++
++        first = await describe('Замуть @u6003 на час')
++        assert first.status == 'preview'
++        result = await describe('Хотя Марк или @u6003?', first.session_id)
++        assert result.status == 'clarification' and result.question
++        assert 'target_ambiguous' in result.missing
++        stored = stack.vote_store.session(first.session_id)
++        assert not stored.preview and not stored.intent.get('target_user_id')
++        assert stored.intent['duration_seconds'] == 3600
++        await stack.intake.confirm(user_id=BUYER, chat_id=CHAT,
++                                   session_id=first.session_id,
++                                   expected_fingerprint=first.preview['fingerprint'])
++        assert not stack.orders.store.list_by_user(BUYER) and not stack.bot.invoices
++        term = await describe('лучше на два часа', first.session_id)
++        assert term.status == 'clarification' and 'target' in term.missing
++        fixed = await describe('@u800001', first.session_id)
++        assert fixed.preview['intent']['target_user_id'] == 800001
++        assert fixed.preview['intent']['duration_seconds'] == 7200
++    finally:
++        _close(stack)
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize('plan', [{'target_username': 'u6003'}, {'target_ref': 'p7'}])
++async def test_roster_and_l1_disagreement_requires_choice(tmp_path, plan):
++    stack = _stack(tmp_path, db=LightWorkerDb(_rows()), llm_payload=json.dumps({
++        'capability': 'mute', 'duration_seconds': 3600, 'target_ref': 'p1'}))
++    try:
++        result = await stack.intake.describe(
++            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
++            text='Замуть F1 или @u6003 на час', established=plan)
++        assert result.status == 'clarification' and result.question
++        assert 'target_ambiguous' in result.missing
++        assert not result.preview and not stack.orders.store.list_by_user(BUYER)
++    finally:
++        _close(stack)
++
++
++@pytest.mark.asyncio
++async def test_unrelated_username_cannot_override_live_target_ref(tmp_path):
++    rows = _rows()
++    rows[0].update(first_name='Марк', last_name='', username='u800001')
++    bot = _bot()
++    stack = _stack(tmp_path, db=LightWorkerDb(rows), bot=bot,
++                   llm_payload=json.dumps({
++                       'capability': 'mute', 'duration_seconds': 3600,
++                       'target_ref': 'p7', 'target_username': 'u6003'}))
++    try:
++        result = await stack.intake.describe(
++            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
++            text='Замуть Сергея на час, Марк написал @u800001')
++        assert result.status == 'preview', result
++        assert result.preview['intent']['target_user_id'] == TARGET
++        assert stack.orders.store.list_by_user(BUYER) == []
++        assert stack.bot.invoices == []
++    finally:
++        _close(stack)
++
++
++@pytest.mark.asyncio
++async def test_resolved_username_conflicting_with_roster_ref_requires_choice(
++        tmp_path):
++    stack = _stack(tmp_path, db=LightWorkerDb(_rows()), llm_payload=json.dumps({
++        'capability': 'mute', 'duration_seconds': 3600,
++        'target_ref': 'p1', 'target_username': 'u6003'}))
++    try:
++        result = await stack.intake.describe(
++            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
++            text='Замуть участника на час')
++        assert result.status == 'clarification' and result.question
++        assert 'target_ambiguous' in result.missing
++        assert not result.preview and not stack.orders.store.list_by_user(BUYER)
++        assert stack.bot.invoices == []
++    finally:
++        _close(stack)
++
++
++@pytest.mark.asyncio
++async def test_two_resolved_semantic_target_sources_require_choice(tmp_path):
++    rows = _rows()
++    rows[0].update(first_name='Марк', last_name='', username='u800001')
++    stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=json.dumps({
++        'capability': 'mute', 'duration_seconds': 3600,
++        'target_mention': 'Марк'}))
++    try:
++        result = await stack.intake.describe(
++            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
++            text='Замуть Марка на час',
++            established={'target_username': 'u6003', 'target_label': 'Сергей'})
++        assert result.status == 'clarification' and result.question
++        assert 'target_ambiguous' in result.missing
++        stored = stack.vote_store.session(result.session_id)
++        assert not stored.preview and not stored.intent.get('target_user_id')
++        assert not stack.orders.store.list_by_user(BUYER)
++        assert stack.bot.invoices == []
++    finally:
++        _close(stack)
++
++
++@pytest.mark.asyncio
++async def test_unresolved_intake_identity_conflicting_with_l1_asks(tmp_path):
++    stack = _stack(tmp_path, db=LightWorkerDb(_rows()), llm_payload=json.dumps({
++        'capability': 'mute', 'duration_seconds': 3600,
++        'target_username': 'unknown_person'}))
++    try:
++        result = await stack.intake.describe(
++            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
++            text='Замуть кого-нибудь на час',
++            established={'target_username': 'u6003', 'target_label': 'Сергей'})
++        assert result.status == 'clarification' and result.question
++        assert 'target_ambiguous' in result.missing
++        stored = stack.vote_store.session(result.session_id)
++        assert not stored.preview and not stored.intent.get('target_user_id')
++        assert not stack.orders.store.list_by_user(BUYER)
++        assert stack.bot.invoices == []
++    finally:
++        _close(stack)
++
++
++@pytest.mark.asyncio
++async def test_same_typed_username_and_l1_target_remain_resolved(tmp_path):
++    stack = _stack(tmp_path, db=LightWorkerDb(_rows()), llm_payload=json.dumps({
++        'capability': 'mute', 'duration_seconds': 3600,
++        'target_username': 'u6003'}))
++    try:
++        result = await stack.intake.describe(
++            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
++            text='Замуть участника на час',
++            established={'target_username': 'u6003', 'target_label': 'Сергей'})
++        assert result.status == 'preview', result
++        assert result.preview['intent']['target_user_id'] == TARGET
++    finally:
++        _close(stack)
++
++
++@pytest.mark.asyncio
++async def test_valid_ref_and_unrelated_username_in_reason_keep_ref(tmp_path):
++    db = LightWorkerDb(_rows())
++    bot = _bot()
++    roster = await addressees.build_roster(
++        chat_id=CHAT, db=db, bot=bot, now_ts=1_800_000_000)
++    ref = next(item for item in roster.candidates if item.user_id == TARGET)
++    parsed = mi.ParsedIntent(
++        capability='mute', duration_seconds=3600, target_ref=ref.ref,
++        reason='проверить @u404404')
++    materialized = await mi._materialize_target(
++        parsed, roster=roster, chat_id=CHAT, db=db, bot=bot,
++        text='замуть Сергея на час: причина @u404404')
++    assert materialized.target_resolution == ''
++    target, reason = mi.resolve_target(
++        materialized, reply=None, buyer_user_id=BUYER, roster=roster, bot=bot)
++    assert reason == '' and target.user_id == TARGET
++
++
++@pytest.mark.asyncio
++async def test_named_target_is_not_replaced_by_username_in_the_message(tmp_path):
++    rows = _rows()
++    rows[0].update(first_name='Марк', last_name='', username='u800001')
++    payload = json.dumps({
++        'capability': 'mute', 'duration_seconds': 3600,
++        'target_mention': 'Марк', 'needs_clarification': False})
++    stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=payload)
++    try:
++        result = await stack.intake.describe(
++            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
++            text='Замуть Марка на час, он ответил @u6003')
++        assert result.status == 'preview', result
++        assert result.preview['intent']['target_user_id'] == 800001
++        assert stack.orders.store.list_by_user(BUYER) == []
++        assert stack.bot.invoices == []
++    finally:
++        _close(stack)
++
++
+ @pytest.mark.asyncio
+ async def test_journey14_payload_resolves_the_typed_username_not_the_ref():
+     """Exact journey14 L1/intake payloads: the target is the member 6003.
