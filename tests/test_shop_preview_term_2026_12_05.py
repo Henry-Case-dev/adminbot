@@ -166,19 +166,20 @@ async def test_planner_error_is_not_cached_as_a_fake_term():
 
 
 def test_plan_term_helper_uses_only_structured_plan_fields():
-    assert panel.task_plan_term(INTERVAL_PLAN) == "каждую минуту, 2 раза"
+    assert panel.task_plan_term(INTERVAL_PLAN, now=NOW) == (
+        "каждую минуту, 2 раза, последний запуск около 02.12 12:02 UTC")
     assert panel.task_plan_term(AT_PLAN) is None
     daily = {
         "trigger": {"kind": "calendar", "freq": "daily", "at": "09:30"},
         "limits": {"max_runs": 3},
     }
-    assert panel.task_plan_term(daily) == "ежедневно в 09:30, 3 раза"
+    assert panel.task_plan_term(daily, now=NOW) == "ежедневно в 09:30, 3 раза"
     weekly_monday = {
         "trigger": {"kind": "calendar", "freq": "weekly", "weekday": 0,
                     "at": "09:30"},
         "limits": {"max_runs": 4},
     }
-    assert (panel.task_plan_term(weekly_monday)
+    assert (panel.task_plan_term(weekly_monday, now=NOW)
             == "по понедельникам в 09:30, 4 раза")
     event = {"trigger": {"kind": "event", "event": "message"},
              "limits": {}}
