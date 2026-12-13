@@ -35,6 +35,8 @@ from services import shop_catalog
 from services.shop_avatar import (
     AVATAR_BASELINE_KIND,
     AVATAR_SOURCE_KIND,
+    ACTIVE_STATUSES,
+    TERMINAL_STATUSES,
     AvatarAssetStore,
     AvatarImageInvalid,
     AvatarProfileError,
@@ -62,7 +64,12 @@ from services.shop_execution import (
     CHECKPOINT_EFFECT_PRODUCED_PREFIX,
     ShopEffectFailed,
 )
-from services.shop_orders import Order, OrderService, OrderStatus
+from services.shop_orders import (
+    Order,
+    OrderService,
+    OrderStatus,
+    invoice_sent,
+)
 from services.shop_service import (
     PaymentHandlingResult,
     PurchaseResult,
@@ -644,6 +651,44 @@ class AvatarPurchaseService:
             order=order, quote=quote, store=self.store, assets=self.assets,
             profile=self.profile, bot=self.shop.bot, db=self.db)
 
+    async def abandon_checkout(self, order_id: str, *,
+                               reason: str = "checkout_failed") -> None:
+        """Release the avatar slot after an unconfirmed checkout failure.
+
+        A preview that never produced a payable invoice or a confirmed free
+        authorization must not keep the single global avatar slot occupied:
+        the unique open-session index would answer ``slot_occupied`` for up to
+        the retention window and the buyer's retry would look like «аватар
+        уже меняется». The source/baseline files go with the session.
+
+        A real payment, the durable invoice-sent marker or an already
+        authorized/applied session is never abandoned here.
+        """
+        session = await self.store.get(str(order_id))
+        if session is None:
+            return
+        if session.status in TERMINAL_STATUSES \
+                or session.status in ACTIVE_STATUSES:
+            return
+        if session.status not in (AvatarSessionStatus.PREVIEWED,
+                                  AvatarSessionStatus.CHECKOUT):
+            return
+        try:
+            order = self.shop.orders.store.get(str(order_id))
+        except Exception:      # noqa: BLE001 - cleanup is best-effort
+            order = None
+        if order is not None and (
+                order.payment is not None or invoice_sent(order)
+                or order.status in (
+                    OrderStatus.AUTHORIZED_UNPAID, OrderStatus.PAID,
+                    OrderStatus.EXECUTING, OrderStatus.DELIVERED,
+                    OrderStatus.REFUNDED)):
+            return
+        fresh = await self._mark(
+            session, status=AvatarSessionStatus.CANCELLED,
+            detail=reason, last_error=reason)
+        await self._cleanup_assets(fresh)
+
     async def _mark(self, session: AvatarSession, *, status: str,
                     detail: str = "", **fields) -> AvatarSession:
         changes = {"status": status, "updated_at": time.time()}
@@ -997,10 +1042,24 @@ class AvatarPurchaseService:
             except Exception as exc:      # noqa: BLE001 - no confirmation
                 logger.info("[avatar] invoice failed | order=%s | reason=%s",
                             order.order_id, exc.__class__.__name__)
+                # Release the slot/assets of the unconfirmed checkout: the
+                # buyer's retry must not look like «аватар уже меняется».
+                # create_invoice already does this for transport failures;
+                # this also covers refusals raised before its own try.
+                await self.shop.abandon_checkout(
+                    order.order_id, reason="invoice_failed", now=moment)
                 raise AvatarPurchaseError(
                     "invoice_failed",
                     message="Не удалось выставить счёт. Звёзды не списаны.") \
                     from exc
+            if getattr(invoice, "invoice", None) is None:
+                # The chat answer itself promises «Ожидаю оплату»: never do
+                # that without a real invoice behind it.
+                await self.shop.abandon_checkout(
+                    order.order_id, reason="invoice_failed", now=moment)
+                raise AvatarPurchaseError(
+                    "invoice_failed",
+                    message="Не удалось выставить счёт. Звёзды не списаны.")
             return AvatarConfirmResult(
                 kind="invoice", order=invoice.order, session=session,
                 invoice=invoice,
@@ -1015,6 +1074,9 @@ class AvatarPurchaseService:
                 idempotency_key=f"shop-{session.purchase_mode}:{order.order_id}",
                 admin_mode=admin_mode, now=moment)
         except Exception as exc:      # noqa: BLE001 - no silent execution
+            await self.shop.abandon_checkout(
+                order.order_id, reason="free_authorization_failed",
+                now=moment)
             raise AvatarPurchaseError(
                 "free_authorization_failed",
                 message="Не удалось запустить.") from exc

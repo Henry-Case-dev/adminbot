@@ -1946,6 +1946,10 @@ async def _checkout_response(service: Any, order: Order,
         except Exception as exc:      # noqa: BLE001
             logger.info("[shop-web] invoice rejected | %s | %s",
                         exc.__class__.__name__, str(exc)[:160])
+            # The order row and the product's own session/slot must both
+            # reflect that no payable invoice exists (one shared boundary).
+            await service.abandon_checkout(
+                order.order_id, reason="invoice_rejected")
             _cancel_unstarted_quote(service, order, "invoice_rejected")
             reasons = [r.value for r in getattr(exc, "reasons", ())]
             labels = [_REASON_LABELS.get(r, r) for r in reasons]
@@ -1979,6 +1983,23 @@ async def _checkout_response(service: Any, order: Order,
                 "reasons": reasons,
             }
         invoice = result.invoice if isinstance(result.invoice, str) else None
+        if invoice is not None and not invoice.strip():
+            invoice = None
+        if invoice is None:
+            # Never answer «Счёт создан» without a link the buyer can open.
+            # The service already refuses a non-raising empty transport
+            # result; this keeps the response contract true independently.
+            logger.info("[shop-web] invoice created without a link | %s",
+                        order.order_id)
+            await service.abandon_checkout(
+                order.order_id, reason="invoice_link_missing")
+            return {
+                "status": "offer_unavailable",
+                "order_id": order.order_id,
+                "message": ("Не удалось создать счёт. "
+                            "Stars не списывались. Повторите попытку."),
+                "reasons": [],
+            }
         return {
             "status": "invoice_created",
             "order_id": result.order.order_id,
@@ -2000,6 +2021,8 @@ async def _checkout_response(service: Any, order: Order,
     except Exception as exc:      # noqa: BLE001
         logger.info("[shop-web] free/admin rejected | %s | %s",
                     exc.__class__.__name__, str(exc)[:160])
+        await service.abandon_checkout(
+            order.order_id, reason="free_rejected")
         _cancel_failed_free_authorization(service, order, "free_rejected")
         return {
             "status": "offer_unavailable",

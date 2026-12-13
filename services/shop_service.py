@@ -343,6 +343,11 @@ class ShopPaymentService:
         self.execution_queue = execution_queue
         self.grants = grant_port
         self._checkout_preflight = checkout_preflight
+        # Product-owned release for a checkout whose invoice/free
+        # authorization was never confirmed. Installed by the owning product
+        # (avatar session/slot) next to its preflight; the payment service is
+        # the single boundary every entrypoint (chat, web, panel) shares.
+        self._checkout_abort = None
         # Server-side target validation for the web boundary: a browser has no
         # trusted media, so the product's own resolver must accept the target
         # before a draft/quote exists (same rule as the later preflight).
@@ -450,6 +455,42 @@ class ShopPaymentService:
 
     def has_checkout_preflight(self) -> bool:
         return self._checkout_preflight is not None
+
+    def set_checkout_abort(self, hook) -> None:
+        """Install the product's release for an unconfirmed checkout.
+
+        Called after an invoice transport failure or a failed free/admin
+        authorization, i.e. exactly when no payable invoice and no
+        authorization fact exists. The product owner releases its own
+        session/slot; the payment service keeps owning the order row.
+        """
+        self._checkout_abort = hook
+
+    async def _run_checkout_abort(self, order_id: str, *, reason: str) -> None:
+        hooks = self._checkout_abort
+        if hooks is None:
+            return
+        if callable(hooks):
+            hooks = (hooks,)
+        for hook in hooks:
+            try:
+                value = hook(str(order_id), reason=reason)
+                if hasattr(value, "__await__"):
+                    await value
+            except Exception:      # noqa: BLE001 - cleanup never masks cause
+                logger.warning("[shop] checkout abort hook failed | order=%s",
+                               order_id, exc_info=True)
+
+    async def abandon_checkout(self, order_id: str, *, reason: str,
+                               now: datetime | None = None) -> None:
+        """Release every side effect of a checkout that never got confirmed.
+
+        A recorded payment or the durable invoice-sent marker is never
+        cancelled; the order and the product session are preserved in that
+        case. Used by every entrypoint so chat, web and panel cannot diverge.
+        """
+        self._cancel_unstarted_invoice(order_id, reason=reason, now=now)
+        await self._run_checkout_abort(order_id, reason=reason)
 
     def set_checkout_target_validator(self, hook) -> None:
         """Install the product's server-side target resolver.
@@ -1588,6 +1629,13 @@ class ShopPaymentService:
                              or order.buyer_user_id), **kwargs)
             else:
                 invoice = await self.bot.create_invoice_link(**kwargs)
+            if not _invoice_is_deliverable(invoice):
+                # Telegram answered without raising but produced no payable
+                # invoice. Recording ``invoice_sent`` here would leave the
+                # order in «Ожидаю оплату» with nothing to open (web
+                # ``invoice_link: null``, chat promise without an invoice).
+                raise PaymentStateError(order.order_id,
+                                        "invoice_not_returned")
         except NoInvoiceRequired:
             # Not an invoice failure: the caller asked for an invoice on a
             # free/admin order. Leave its state untouched.
@@ -1595,9 +1643,10 @@ class ShopPaymentService:
         except Exception:
             # A checkout that never produced a payable invoice must not stay
             # in ``awaiting_payment`` ("Ожидаю оплату"). A recorded payment or
-            # invoice-sent marker is preserved by the helper.
-            self._cancel_unstarted_invoice(order.order_id,
-                                           reason="invoice_failed", now=now)
+            # invoice-sent marker is preserved by the helper; the owning
+            # product releases its own session/slot through the abort hook.
+            await self.abandon_checkout(order.order_id,
+                                        reason="invoice_failed", now=now)
             raise
         marked = self.orders.record_invoice_sent(
             order.order_id, expected_version=order.version,
@@ -2446,6 +2495,23 @@ class ShopPaymentService:
         elif skipped_refund:
             text += " Для этого платежа возврат Stars не требуется."
         return text
+
+
+def _invoice_is_deliverable(invoice: object) -> bool:
+    """True only when the buyer really received a payable invoice.
+
+    ``create_invoice_link`` returns the URL the buyer opens; ``send_invoice``
+    returns the Telegram message that carries it. Telegram (or an adapter) can
+    answer without raising and still hand back nothing — a ``None``/empty
+    return is not an invoice and must never be recorded as sent.
+    """
+    if invoice is None:
+        return False
+    if isinstance(invoice, str):
+        return bool(invoice.strip())
+    if isinstance(invoice, Mapping):
+        return bool(invoice)
+    return True
 
 
 def _precheckout_message(exc: Exception) -> str:
