@@ -17118,6 +17118,7 @@
             <div class="col-span-full shop-shell" data-shop-page>
               <!-- ─── Пользовательская витрина ─────────────────────────── -->
               <template v-if="shopMode === 'store'">
+                <!-- shop:store -->
                 <header class="shop-head">
                   <div class="shop-head__titles">
                     <div class="shop-head__title">Магазин</div>
@@ -17129,7 +17130,7 @@
                     <button type="button" class="btn-ghost text-xs"
                             :disabled="shopLoading" @click="loadShop()"
                             data-shop-refresh>Обновить</button>
-                    <button v-if="isGlobalAdmin" type="button"
+                    <button v-if="isGlobalAdmin && !shopCompact" type="button"
                             class="btn-ghost text-xs"
                             @click="shopMode = 'admin'; loadShopAdminOverview()"
                             data-shop-admin-open>Управление</button>
@@ -17217,7 +17218,7 @@
                       <span class="shop-card__chevron msr" aria-hidden="true">{{ iconGlyph('chevron_right') }}</span>
                     </button>
                   </div>
-                  <div v-else class="shop-empty" data-shop-empty>
+                  <div v-else-if="!shopError" class="shop-empty" data-shop-empty>
                     Магазин пока не загрузился. Попробуйте обновить.
                   </div>
                 </div>
@@ -17271,6 +17272,7 @@
                   <div v-if="shopOrdersError" class="shop-note shop-note--warn">
                     {{ shopOrdersError }}
                   </div>
+                  <div v-else-if="shopOrdersLoading && !shopOrders.length" class="shop-skeleton"><div class="shop-skeleton__row"></div></div>
                   <div v-else-if="!shopActiveOrders().length" class="shop-empty"
                        data-shop-active-empty>
                     Активных действий пока нет. Купленные поручения и временные
@@ -17292,6 +17294,7 @@
                     </article>
                   </div>
                 </div>
+                <!-- /shop:store -->
               </template>
 
               <!-- ─── Управление магазином ─────────────────────────────── -->
@@ -18310,6 +18313,7 @@
               </template>
 
               <!-- ─── Оформление выбранного товара ─────────────────────── -->
+              <!-- shop:checkout -->
               <div v-if="shopCheckoutProduct" class="shop-modal"
                    role="dialog" aria-modal="true"
                    :aria-label="'Оформление: ' + shopCheckoutProduct.title"
@@ -18508,6 +18512,7 @@
                 </div>
               </div>
 
+              <!-- /shop:checkout -->
               <!-- ─── Редактор товара (SHOP-UX-CORRECTIVE-01) ───────────── -->
               <div v-if="shopAdminDraft" class="shop-modal"
                    role="dialog" aria-modal="true"

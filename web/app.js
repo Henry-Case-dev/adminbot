@@ -7624,6 +7624,26 @@
              blocking: false };
   }
 
+  // A storefront target can be listed without configuration access. Keep
+  // explicit reads/writes on the normal API path, including a real denial.
+  function loadScopeSettings(vm) {
+    var scope = (vm.accessChats || []).find(function (row) {
+      return String(row.chat_id) === String(vm.activeChatId);
+    });
+    if (!vm.isGlobalAdmin && scope && (scope.access === 'member' || scope.access === 'user')) {
+      vm.configLoading = false;
+      vm.configGroups = [];
+      vm.configItems = [];
+      vm.keyStatusOwn = null;
+      vm.directDiagnostics = null;
+      _markAppReady();
+      _setAppBusy(false);
+      return;
+    }
+    vm.loadConfig();
+    vm.loadKeyStatus();
+  }
+
   var app = Vue.createApp({
     data: function () {
       return {
@@ -9130,6 +9150,7 @@
         shopSupportCopied: '',
         // SHOP-UI-UX-CONTRACT §12-§21: compact storefront + separate admin.
         shopMode: 'store',
+        shopCompact: window.location.pathname === '/web/shop',
         shopUserTab: 'store',
         shopAdminTab: 'products',
         shopCheckoutProduct: null,
@@ -15882,7 +15903,7 @@
           this.oversightLoadFunnel();
         }
         // v0.6 §3: админский срез магазина появляется вместе с правами.
-        if (v && this.activeTab === 'shop'
+        if (v && this.activeTab === 'shop' && !this.shopCompact
             && typeof this.loadShopAdminOverview === 'function') {
           this.loadShopAdminOverview();
         }
@@ -15913,8 +15934,10 @@
           if (typeof this.shopResetCheckoutOffer === 'function') {
             this.shopResetCheckoutOffer();
           }
+          this.shopCatalog = null;
           this.loadShop();
         }
+        if (this.shopCompact) return;
         // SHOP-CHAT-CONFIG-WEB-01 §5.2: the shop admin overview is scoped too.
         // Reload it for the new scope (epoch + AbortController inside the
         // loader discards a late response from the previous chat).
@@ -16129,6 +16152,10 @@
     // активной вкладки дёргается позже в mounted после auth.
     created: function () {
       getInitData();                       // кэш initData ДО записи hash
+      if (this.shopCompact) {
+        this.activeTab = 'shop';
+        return;
+      }
       this._syncShellMode();               // F1: shell-режим по ширине
       this.initSidebarCollapsed();         // EVOL-023 §3: rail на desktop
       this.initExpandState();              // F24: реактивный стейт аккордеонов
@@ -16148,6 +16175,10 @@
 
     mounted: function () {
       var self = this;
+      if (this.shopCompact) {
+        this.startCompactShop();
+        return;
+      }
       // T-1099/§6.4.4: hashchange — ЕДИНСТВЕННЫЙ «применитель» роута;
       // BackButton.onClick регистрируется ровно ОДИН раз на BOOT (без
       // перерегистрации → без накопления stale-колбэков/петель).
@@ -16290,8 +16321,7 @@
         // Контекст чата (activeChatId) — ДО loadConfig: первый рендер сразу
         // в per-chat слое (F-7 T-854); без контекста — старый глобальный вид.
         self.loadAccessCtx().then(function () {
-          self.loadConfig();
-          self.loadKeyStatus();
+          loadScopeSettings(self);
           if (self.canViewTab('access')) self.loadLocalAdmins();
           // LP-11-C: холодный старт/перезагрузка сразу на «Памяти» —
           // watcher activeTab мог сработать ДО прихода `me` (guard
@@ -16831,8 +16861,7 @@
             return;
           }
           self.loadAccessCtx().then(function () {
-            self.loadConfig();
-            self.loadKeyStatus();
+            loadScopeSettings(self);
             if (self.canViewTab('access')) self.loadLocalAdmins();
             // SAC-REV-R2-F1: вкладку/её загрузчики запускаем ТОЛЬКО после
             // применения области — первый Core/overview/persona запрос уже
@@ -17667,8 +17696,7 @@
             this.reloadSpeech(true);
           }
         }
-        this.loadConfig();
-        this.loadKeyStatus();
+        loadScopeSettings(this);
         // F1: активный экран «Опыта» (или «Статус» с цепочкой) сразу читает
         // pipeline НОВОЙ области — иначе до следующего входа показывались бы
         // счётчики прошлого чата.
@@ -19512,12 +19540,14 @@
           this.directDiagnostics = null;
           return;
         }
+        var chatId = this.activeChatId;
         try {
-          this.directDiagnostics = await this.api(
+          var diagnostics = await this.api(
             '/api/direct/context-diagnostics?chat_id='
-            + encodeURIComponent(this.activeChatId));
+            + encodeURIComponent(chatId));
+          if (chatId === this.activeChatId) this.directDiagnostics = diagnostics;
         } catch (e) {
-          this.directDiagnostics = null;
+          if (chatId === this.activeChatId) this.directDiagnostics = null;
         }
       },
       // §35: force-keywords read-only (гарантия §21 не отключаема, D-PM-4).
@@ -34597,6 +34627,37 @@
         };
         return map[key] || (product && product.summary) || '';
       },
+      startCompactShop: async function () {
+        var tg = window.Telegram && window.Telegram.WebApp;
+        this.shopError = '';
+        if (tg && tg.ready) tg.ready();
+        if (!this.hasInitData()) {
+          this.shopError = 'Откройте магазин в Telegram.';
+          return;
+        }
+        this.shopLoading = true;
+        try {
+          this.me = await this.api('/api/me');
+          // The shop uses the same chat directory as the main selector. Never
+          // default to the first chat or silently fall back to global prices.
+          var chats = await this.api('/api/access/chats');
+          this.accessChats = chats;
+          var saved;
+          try { saved = localStorage.getItem('adminbot.active_chat_id'); } catch (e) { /* optional */ }
+          var selected = chats.find(function (c) { return String(c.chat_id) === saved; });
+          if (selected) {
+            this.activeChatId = selected.chat_id;
+            this.syncActiveChatTitle();
+          } else {
+            this.shopLoading = false;
+            if (!chats.length) this.shopError = 'Нет доступных чатов для покупки.';
+          }
+        } catch (e) {
+          this.shopLoading = false;
+          this.shopError = e.status === 401 ? 'Откройте магазин заново в Telegram.'
+            : 'Не удалось открыть магазин. Повторите попытку.';
+        }
+      },
       shopProductIcon: function (product) {
         var key = product && product.key;
         // Only glyphs present in the self-hosted PUA subset: an unknown name
@@ -39215,10 +39276,12 @@
           this.loadShopBalance();
           await this.loadShopOrders();
           if (epoch !== this.shopEpoch) return;
-          if (this.isGlobalAdmin) this.loadShopAdminOverview();
+          if (this.isGlobalAdmin && !this.shopCompact) this.loadShopAdminOverview();
         } catch (e) {
-          if (e && e.aborted) return;
           if (epoch !== this.shopEpoch) return;
+          if (e && e.aborted && !e.timeout) return;
+          this.shopCatalog = null;
+          this.shopResetCheckoutOffer();
           this.shopError = (e && e.status === 403)
             ? 'Нет доступа к магазину.'
             : 'Не удалось загрузить магазин. Проверьте соединение и повторите.';

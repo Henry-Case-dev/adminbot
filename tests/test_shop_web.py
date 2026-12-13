@@ -280,6 +280,17 @@ def _catalog_of(client) -> dict:
     return resp.json()
 
 
+def test_compact_shop_serves_shared_checkout_without_admin_shell(harness):
+    page = harness.get('/web/shop')
+    assert page.status_code == 200
+    assert 'Content-Security-Policy' in page.headers
+    assert 'data-shop-products' in page.text and 'data-shop-confirm' in page.text
+    assert 'data-shop-admin-editor' not in page.text
+    assert 'data-shop-admin-finance' not in page.text
+    assert 'cognitive-map.js' not in page.text and '__APP_VERSION__' not in page.text
+    assert harness.get('/api/shop/catalog').status_code == 401
+
+
 def test_catalog_missing_price_is_not_zero_and_checkout_is_closed_without_provider(
         monkeypatch):
     monkeypatch.setattr(deps_mod, "settings",
