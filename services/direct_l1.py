@@ -800,7 +800,7 @@ class L1Plan:
     request_kind: str = REQUEST_KIND_ORDINARY
     request_kind_source: str = REQUEST_KIND_SOURCE_DEFAULT
     # Server-only snapshot. Never accepted from the model.
-    pending_task_binding: tuple[str, int] | None = None
+    pending_checkout_binding: tuple[str, int] | None = None
     checkout_relation: str = ""
     service_id: str = ""
     service_params: "ServiceParams | None" = None

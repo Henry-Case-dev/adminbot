@@ -2089,13 +2089,16 @@ def pending_input_context(chat_id, user_id, thread_id=None, *, snapshot=False):
                        "выбери continue и service_action=cancel. Независимая просьба, "
                        "отмена действующей задачи или посторонняя реплика: relation=new.")
             if snapshot:
-                return (session.token, session.revision), context
+                return (session.token, session.revision), context, product
             return context
-        return ("Открытое оформление магазина: " + "; ".join(parts) + ". "
+        context = ("Открытое оформление магазина: " + "; ".join(parts) + ". "
                 "Если текущее сообщение человека отвечает на этот вопрос или "
                 "дополняет поручение, это продолжение того же оформления "
                 "(service_params.relation=\"continue\"); если это посторонняя "
                 "реплика или новое самостоятельное поручение, relation=\"new\".")
+        if snapshot:
+            return (session.token, session.revision), context, product
+        return context
     except Exception:      # noqa: BLE001 — context must never break the turn
         logger.info("[shop-panel] pending input context read failed",
                     exc_info=True)
@@ -2164,10 +2167,11 @@ async def execute_service_request(plan, message) -> bool:
                    if params is not None else "")
     body = str(getattr(message, "text", None) or "").strip()
     previous = _active_session_for_message(message)
-    binding = getattr(plan, 'pending_task_binding', None)
-    if binding and relation_continues:
-        if (previous is None or (previous.token, previous.revision) != binding
-                or previous.product_key is not ProductKey.TASK):
+    binding = getattr(plan, 'pending_checkout_binding', None)
+    if binding:
+        if (not relation_continues or previous is None
+                or (previous.token, previous.revision) != binding
+                or previous.stage not in _CONTINUABLE_STAGES):
             return False
         if getattr(plan, 'service_action', '') == 'cancel':
             status, result = await _cancel_checkout_session(
@@ -2175,7 +2179,8 @@ async def execute_service_request(plan, message) -> bool:
             if status != 'cancelled':
                 return False
             await _discard_session_window(message.bot, result, panel.cancelled_session_view())
-            await _reply(message, 'Оформление поручения отменено.')
+            await _reply(message, 'Оформление поручения отменено.'
+                         if previous.product_key is ProductKey.TASK else 'Оформление отменено.')
             return True
     if (relation_continues and previous is not None
             and previous.stage in _CONTINUABLE_STAGES):

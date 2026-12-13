@@ -1460,6 +1460,20 @@ def _schedule_anchor(directive: ManagedDirective) -> int:
     return int(directive.starts_at or directive.created_at)
 
 
+def _inclusive_calendar_end(source_kind, trigger, expires) -> bool:
+    return (source_kind == SOURCE_SHOP_ORDER
+            and trigger.get('kind') == TRIGGER_CALENDAR
+            and expires is not None and trigger.get('until') == expires)
+
+
+def _schedule_expiry_grace(directive: ManagedDirective) -> int:
+    if (_inclusive_calendar_end(
+            directive.source_kind, directive.trigger, directive.expires_at)
+            and directive.next_due_at == directive.expires_at):
+        return 1
+    return _interval_expiry_grace(directive)
+
+
 def _interval_expiry_grace(directive: ManagedDirective) -> int:
     """Bounded grace for the last interval occurrence at the term boundary.
 
@@ -1560,9 +1574,9 @@ def _run_expired(directive: ManagedDirective, *, now: int) -> bool:
     if expires is None or int(now) < int(expires):
         return False
     trigger = directive.trigger if isinstance(directive.trigger, Mapping) else {}
-    grace = _interval_expiry_grace(directive)
+    grace = _schedule_expiry_grace(directive)
     slot = _int_or_none(directive.next_due_at)
-    if grace and trigger.get("kind") == TRIGGER_INTERVAL \
+    if grace and trigger.get("kind") in (TRIGGER_INTERVAL, TRIGGER_CALENDAR) \
             and slot is not None and int(now) < int(expires) + int(grace):
         if not _calendar.is_missed(trigger, now=int(now),
                                    next_due_at=int(slot),
@@ -1780,10 +1794,11 @@ async def create_directive(
     if term_floor is not None and (expires is None
                                    or int(expires) < int(term_floor)):
         expires = int(term_floor)
-    # A shop interval may have one remaining slot exactly at its inclusive
+    # A shop schedule may have one remaining slot exactly at its inclusive
     # deadline. The runner checks the deadline again at every delivery.
     inclusive_end = (source_kind == SOURCE_SHOP_ORDER
-                     and clean_trigger.get("kind") == TRIGGER_INTERVAL
+                     and clean_trigger.get("kind") in (
+                         TRIGGER_INTERVAL, TRIGGER_CALENDAR)
                      and expires is not None and next_due == expires
                      and clean_trigger.get("until") == expires)
     if expires is not None and (expires < ts or (expires == ts and not inclusive_end)):
@@ -1840,6 +1855,9 @@ async def create_directive(
     # schedule's last occurrence plus the runner's bounded grace.
     authorization_floor = _scheduled_authorization_floor(
         clean_trigger, clean_limits, first_due=next_due)
+    if _inclusive_calendar_end(source_kind, clean_trigger, expires):
+        # Grant expiry is exclusive, whereas the last calendar second is due.
+        authorization_floor = expires + 1
 
     async def op(conn):
         cursor = await conn.execute(
@@ -5763,7 +5781,7 @@ class DirectiveRunner:
                     obligation_id=str(directive.obligation_id or ""),
                     directive_chat_id=directive.chat_id,
                     expires_at=directive.expires_at,
-                    expires_grace_seconds=_interval_expiry_grace(directive),
+                    expires_grace_seconds=_schedule_expiry_grace(directive),
                     grant_generation=0,
                     directive_generation=directive.generation,
                     directive_revision=directive.revision,
@@ -6006,7 +6024,7 @@ class DirectiveRunner:
                 order_id=str(directive.order_id or ""),
                 directive_chat_id=directive.chat_id,
                 expires_at=directive.expires_at,
-                expires_grace_seconds=_interval_expiry_grace(directive),
+                expires_grace_seconds=_schedule_expiry_grace(directive),
                 grant_generation=directive.grant_generation,
                 directive_generation=directive.generation,
                 directive_revision=directive.revision,

@@ -396,21 +396,36 @@ async def test_independent_free_request_then_cancel_draft(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_task_replaced_during_planning_ignores_old_answer(tmp_path):
+@pytest.mark.parametrize('label,relation', [
+    ('task', 'continue'), ('personality', 'continue'),
+    ('personality', 'edit'), ('moderation', 'edit')])
+async def test_task_replaced_during_planning_ignores_old_answer(
+        tmp_path, label, relation):
     stack = await _stack(tmp_path)
     try:
         old = _create_draft()
 
         def replace_while_planning(messages):
-            _create_draft()
-            return _managed_task_continue("сокращённое описание")
+            if label == 'moderation':
+                old.description = 'Новая версия'
+                panel_handler._sessions.save(old)
+            else:
+                _create_draft()
+            return _plan(
+                request_kind='managed_service', service_id=label,
+                service_params={
+                    'relation': relation,
+                    'description': 'сокращённое описание'})
 
         llm = _FakeL1(replace_while_planning)
         _wire_direct(stack, llm)
         await _feed(stack, _message("Пришли прогноз завтра в полдень", BUYER, 1020), 1020)
         fresh = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
-        assert fresh.token != old.token and fresh.stage == "awaiting_description"
-        assert not fresh.description and "l2_writer" not in llm.steps
+        assert fresh.stage == "awaiting_description" and "l2_writer" not in llm.steps
+        if label == 'moderation':
+            assert fresh.token == old.token and fresh.description == 'Новая версия'
+        else:
+            assert fresh.token != old.token and not fresh.description
     finally:
         await stack.close()
 

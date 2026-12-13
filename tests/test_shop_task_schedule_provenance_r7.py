@@ -251,6 +251,43 @@ async def test_calendar_explicit_deadline_without_starts_at_fails_honestly(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('kind', ['calendar', 'interval'])
+async def test_three_inclusive_slots_after_runner_restart(stack, kind):
+    if kind == 'calendar':
+        trigger = _calendar_trigger(now=ACTIVATION_TS)
+        first = NOW.replace(hour=12, minute=0, second=0, microsecond=0).timestamp()
+        slots = [int(first) + (i + (first < ACTIVATION_TS)) * 86400 for i in range(3)]
+    else:
+        trigger = {'kind': 'interval', 'every': 120}
+        slots = [ACTIVATION_TS + offset for offset in (120, 240, 360)]
+    trigger['until'] = slots[-1]
+    plan = _task_plan(steps=[{'action': 'deliver', 'text': 'Обед'}],
+                      trigger=trigger, limits={'max_runs': 3})
+    order, _, directive = await _materialize(
+        stack, plan=plan, duration=0, creation_ts=ACTIVATION_TS)
+    assert directive.expires_at == slots[-1]
+    executor = RecordingExecutor()
+    for index, due in enumerate(slots):
+        current = await md.get_directive(stack.db, directive.directive_id)
+        assert current.next_due_at == due
+        runner = md.DirectiveRunner(stack.db, executor=executor, worker_id=f'run-{index}')
+        with grant_clock(due):
+            await runner.run_due(now=due)
+        assert [step['text'] for step, _ in executor.calls] == ['Обед'] * (index + 1)
+    await runner.run_due(now=slots[-1] + 1)
+    assert len(executor.calls) == 3
+    final = await md.get_directive(stack.db, directive.directive_id)
+    assert final.state == md.STATE_COMPLETED and final.next_due_at is None
+    _, _, worker = await _worker_stack(stack)
+    try:
+        assert await worker.settle_task_orders() == [order.order_id]
+        assert stack.store.get(order.order_id).status is OrderStatus.DELIVERED
+        assert not await worker.settle_task_orders()
+    finally:
+        worker.close()
+
+
+@pytest.mark.asyncio
 async def test_single_interval_slot_at_inclusive_end(stack):
     end = ACTIVATION_TS + 180
     plan = _validated({
