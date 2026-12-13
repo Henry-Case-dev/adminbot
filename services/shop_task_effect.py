@@ -247,7 +247,8 @@ def preview(order: Order, plan: Mapping | None = None) -> dict:
     else:
         estimate = schedule_calendar.estimate_runs(
             trigger, starts_at=starts, expires_at=term_end,
-            indefinite=indefinite, max_runs=max_runs)
+            indefinite=indefinite, max_runs=max_runs,
+            now=int(datetime.now(timezone.utc).timestamp()) if until else None)
     view = {
         "product": ProductKey.TASK.value,
         "what": str(plan_preview.get("what") or source),

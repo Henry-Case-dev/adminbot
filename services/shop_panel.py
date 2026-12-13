@@ -579,9 +579,10 @@ def _task_scale_text(offer: Offer, plan) -> str | None:
         return None
     if bool(plan.get("indefinite")):
         return None
+    now = int(datetime.now(timezone.utc).timestamp())
     starts = _plan_int(plan.get("starts_at"))
     if starts is None:
-        starts = int(datetime.now(timezone.utc).timestamp())
+        starts = now
     expires = _plan_int(plan.get("expires_at")) \
         or _plan_int(trigger.get("until"))
     if expires is None:
@@ -593,7 +594,8 @@ def _task_scale_text(offer: Offer, plan) -> str | None:
                                                    Mapping) else {}
         estimate = schedule_calendar.estimate_runs(
             trigger, starts_at=starts, expires_at=expires,
-            max_runs=limits.get("max_runs"))
+            max_runs=limits.get("max_runs"),
+            now=now if trigger.get("until") and plan.get("starts_at") is not None else None)
     except Exception:      # noqa: BLE001 — never block the card on a label
         logger.info("[shop-panel] scale estimate unavailable", exc_info=True)
         return None

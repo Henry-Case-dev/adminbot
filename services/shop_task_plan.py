@@ -129,7 +129,9 @@ PLAN_SCOPE_GUIDANCE = (
     "limits.max_runs=N и НЕ ставь trigger.until (число запусков задаёт "
     "повтор). trigger.until — только при явном сроке от пользователя; "
     "тогда max_runs должен совпадать с числом запусков до этого срока "
-    "(или не указывай max_runs).\n"
+    "(или не указывай max_runs). Для срока от текущего момента считай "
+    "от переданного now в секундах. starts_at задаёт первый запуск. "
+    "Не заменяй срок пользователя сроком тарифа.\n"
     "- event.author: \"buyer\", если реагировать только на сообщения "
     "покупателя («когда я напишу», «на сообщения остальных это не "
     "распространяется»); \"all\" или не указывай — для всех участников. "
@@ -661,8 +663,8 @@ def count_scheduled_runs(trigger: Mapping, *, starts_at: int | None,
                          max_runs: int | None = None) -> int:
     """Runs the durable runtime grid will actually execute.
 
-    This mirrors ``DirectiveRunner``'s grid exactly (the first interval slot is
-    ``starts_at`` when it is in the future, else the next slot after ``now``;
+    This mirrors ``DirectiveRunner``'s grid (a frozen first interval slot
+    stays due until missed, subject to the runner's skip policy;
     ``trigger.until`` is the hard schedule bound) and caps by ``max_runs``. It
     is the single formal count shared by the plan consistency check and the
     human preview, so "promised N" and "delivers N" cannot drift apart. It is
@@ -691,11 +693,9 @@ def count_scheduled_runs(trigger: Mapping, *, starts_at: int | None,
         return int(cap) if cap is not None else 0
     if kind == managed_directives.TRIGGER_INTERVAL:
         anchor = int(starts_at) if starts_at is not None else int(now)
-        not_before = (int(starts_at)
-                      if starts_at is not None and int(starts_at) > int(now)
-                      else int(now) + 1)
-        slot = schedule_calendar.first_interval_slot(
-            trigger, not_before=not_before, anchor=anchor)
+        slot = schedule_calendar.initial_interval_slot(
+            trigger, starts_at=starts_at, now=int(now),
+            frozen=True)
 
         def _advance(moment):
             return schedule_calendar.next_interval_slot(
@@ -747,10 +747,9 @@ def _schedule_volume_problem(trigger: Mapping, limits: Mapping, *,
                                  until=until, max_runs=max_runs)
     if slots < int(max_runs):
         return (f"limits.max_runs={max_runs}, но trigger.until допускает "
-                f"только {slots} запуск(ов). Для {max_runs} запусков убери "
-                "или увеличь trigger.until (число запусков задаёт max_runs); "
-                f"если пользователь явно ограничил срок — поставь "
-                f"max_runs={slots}.")
+                f"только {slots} запуск(ов). Проверь расчёт по исходным условиям. "
+                "Не продлевай заданный срок и не меняй число запрошенных запусков. "
+                "Если условия несовместимы, запроси уточнение через needs.")
     return ""
 
 
@@ -1212,6 +1211,16 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
                     f"expires_at={expires_at}."),
             repairable=True)
     if not indefinite:
+        # Freeze the grid already shown to the buyer when a deadline applies.
+        # Count-only plans retain their creation-relative anchor.
+        if (starts_at is None and clean_trigger.get("kind") == "interval"
+                and clean_trigger.get("until") is not None):
+            starts_at = schedule_calendar.initial_interval_slot(
+                clean_trigger, starts_at=None, now=int(now))
+            if starts_at is None:
+                return PlanValidation(reason=REASON_SCHEDULE_INCONSISTENT,
+                                      detail="До trigger.until нет запусков.",
+                                      repairable=True)
         volume_problem = _schedule_volume_problem(
             clean_trigger, clean_limits, starts_at=starts_at, now=int(now))
         if volume_problem:

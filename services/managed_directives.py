@@ -1338,7 +1338,7 @@ def _bounded(trigger: dict, limits: dict, expires_at: int | None,
 
 
 def _initial_next_due(trigger: dict, *, starts_at: int | None,
-                      now: int, created_at: int | None = None
+                      now: int, created_at: int | None = None, frozen: bool = False
                       ) -> int | None:
     """First due slot for a freshly created/resumed directive.
 
@@ -1354,14 +1354,9 @@ def _initial_next_due(trigger: dict, *, starts_at: int | None,
             due = max(due, int(starts_at))
         return due
     if kind == TRIGGER_INTERVAL:
-        anchor = int(starts_at) if starts_at is not None else int(
-            created_at if created_at is not None else now)
-        if starts_at is not None and int(starts_at) > int(now):
-            not_before = int(starts_at)
-        else:
-            not_before = int(now) + 1
-        return _calendar.first_interval_slot(
-            trigger, not_before=not_before, anchor=anchor)
+        return _calendar.initial_interval_slot(
+            trigger, starts_at=starts_at, now=now, created_at=created_at,
+            frozen=frozen)
     if kind == TRIGGER_CALENDAR:
         not_before = int(now)
         if starts_at is not None:
@@ -1543,6 +1538,14 @@ def _scheduled_authorization_floor(
     return int(last_slot) + int(grace)
 
 
+def _past_shop_deadline(directive: ManagedDirective, now: int) -> bool:
+    # The execution grace for a tariff must not extend a buyer's explicit end.
+    if directive.source_kind != SOURCE_SHOP_ORDER:
+        return False
+    until = _int_or_none(directive.trigger.get("until"))
+    return until is not None and int(now) > until
+
+
 def _run_expired(directive: ManagedDirective, *, now: int) -> bool:
     """True when this claimed occurrence may no longer run.
 
@@ -1551,6 +1554,8 @@ def _run_expired(directive: ManagedDirective, *, now: int) -> bool:
     while it is not missed: once the following grid slot has arrived the
     directive expires instead of running the old slot late/out of order.
     """
+    if _past_shop_deadline(directive, now):
+        return True
     expires = _int_or_none(directive.expires_at)
     if expires is None or int(now) < int(expires):
         return False
@@ -1761,8 +1766,9 @@ async def create_directive(
     # slot; otherwise a bounded "every P, N times" plan expires before the
     # occurrence the user paid for (live N=2 defect). The grant derives its
     # window from the same floor below, so the two bounds cannot disagree.
-    next_due = _initial_next_due(clean_trigger, starts_at=starts, now=ts,
-                                 created_at=ts)
+    next_due = _initial_next_due(
+        clean_trigger, starts_at=starts, now=ts, created_at=ts,
+        frozen=source_kind == SOURCE_SHOP_ORDER)
     if clean_trigger.get("kind") in (TRIGGER_INTERVAL, TRIGGER_CALENDAR) \
             and next_due is None:
         # A permanent schedule with no computable occurrence (impossible
@@ -1774,9 +1780,15 @@ async def create_directive(
     if term_floor is not None and (expires is None
                                    or int(expires) < int(term_floor)):
         expires = int(term_floor)
-    if expires is not None and expires <= ts:
+    # A shop interval may have one remaining slot exactly at its inclusive
+    # deadline. The runner checks the deadline again at every delivery.
+    inclusive_end = (source_kind == SOURCE_SHOP_ORDER
+                     and clean_trigger.get("kind") == TRIGGER_INTERVAL
+                     and expires is not None and next_due == expires
+                     and clean_trigger.get("until") == expires)
+    if expires is not None and (expires < ts or (expires == ts and not inclusive_end)):
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
-    if starts is not None and expires is not None and starts >= expires:
+    if starts is not None and expires is not None and starts >= expires and not inclusive_end:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     if not _bounded(clean_trigger, clean_limits, expires,
                     indefinite=bool(indefinite)):
@@ -4090,8 +4102,9 @@ class _GatedLoopRouter:
                  directive_generation: int = 0, directive_revision: int = 0,
                  declared_tools=frozenset(), now_fn=None,
                  expires_grace_seconds: int = 0, free_task: bool = False,
-                 step_lease_guard=None):
+                 step_lease_guard=None, deadline_clock=None):
         self._inner = inner
+        self._deadline_clock = deadline_clock or time.time
         self._free_task = bool(free_task)
         self._step_lease_guard = step_lease_guard
         self._db = db
@@ -4128,7 +4141,8 @@ class _GatedLoopRouter:
                 or int(current.revision) != self._directive_revision:
             # Cancel/pause/edit/stop committed while the loop was running.
             raise _LoopBlocked("directive_changed")
-        if self._expired(current.expires_at):
+        if (self._expired(current.expires_at)
+                or _past_shop_deadline(current, self._deadline_clock())):
             raise _LoopBlocked("expired")
         try:
             if await _grants.is_stopped(self._db, self._scope_key):
@@ -4214,6 +4228,7 @@ def _step_live_gate(ctx, *, db, now_fn):
         directive_generation=ctx.directive_generation,
         directive_revision=ctx.directive_revision,
         declared_tools=frozenset(), now_fn=clock,
+        deadline_clock=now_fn,
         free_task=bool(getattr(ctx, "free_task", False)),
         step_lease_guard=getattr(ctx, "lease_guard", None))
 
@@ -5098,6 +5113,7 @@ async def _finish_loop_delivery(step, ctx, *, sender, db, now_fn, text,
             directive_generation=ctx.directive_generation,
             directive_revision=ctx.directive_revision,
             declared_tools=frozenset(), now_fn=clock,
+            deadline_clock=now_fn,
             free_task=bool(getattr(ctx, "free_task", False)),
             step_lease_guard=getattr(ctx, "lease_guard", None))
     # An explicit "each item in its own message" plan asks the loop to deliver
@@ -5205,6 +5221,7 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
         directive_generation=ctx.directive_generation,
         directive_revision=ctx.directive_revision,
         declared_tools=frozenset(declared), now_fn=clock,
+        deadline_clock=now_fn,
         free_task=bool(getattr(ctx, "free_task", False)),
         step_lease_guard=getattr(ctx, "lease_guard", None))
     try:

@@ -282,6 +282,139 @@ def _wire_direct(stack, llm):
     return service
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("explicit_start", [True, False])
+async def test_plain_shop_task_through_delayed_paid_execution(tmp_path, explicit_start):
+    from services import free_tasks, managed_directives as md, shop_task_plan
+    from services.shop_orders import OrderStatus
+    from tests.test_shop_acceptance_virtual_e2e import _last_sent, _last_edit, _data
+
+    stack = await _stack(tmp_path)
+    base = int(stack.now.timestamp())
+    text = "Каждые две минуты пиши «Пора гулять» трижды, закончи через шесть минут"
+    llm = _FakeL1(_plan(request_kind="ordinary", service_params={"relation": "continue"},
+                        free_task={"needed": True, "kind": "reminder", "text": "Пора гулять"}))
+    service = _wire_direct(stack, llm)
+    service.free_task = free_tasks.submit_plan
+
+    async def send(chat_id, body, reply_to):
+        return await stack.bot.send_message(chat_id, body)
+
+    executor = md.build_tool_executor(None, stack.bot, sender=send, db=stack.db,
+                                      now_fn=lambda: stack.clock["now"])
+    free_tasks.setup(stack.db, executor=executor, sender=send)
+
+    async def planner(**kwargs):
+        raw = {"trigger": {"kind": "interval", "every": 120, "until": base + 360,
+                           "misfire": "skip"}, "limits": {"max_runs": 3},
+               "steps": [{"action": "deliver", "text": "Пора гулять"}]}
+        if explicit_start:
+            raw["starts_at"] = base + 120
+        return shop_task_plan.validate_plan(raw, allowed_tools=set(), now=base).plan
+
+    stack.service.set_task_planner(planner)
+    try:
+        await _feed(stack, _message("/shop", BUYER, 40), 40)
+        window = _last_sent(stack)["message_id"]
+        for number, prefix in enumerate(("sp:p:task", "sp:start:task:"), 41):
+            card = _last_sent(stack) if number == 41 else _last_edit(stack)
+            data = next(value for value in _data(card) if value.startswith(prefix))
+            await _feed_callback(stack, _callback(data, BUYER, window), number)
+        draft = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
+        assert draft.stage == "awaiting_description"
+        message = _message(text, BUYER, window + 3)
+        await _feed(stack, message, 43)
+        await _feed(stack, message, 43)
+        fresh = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
+        assert fresh.token == draft.token and fresh.description == text
+        assert fresh.stage == "preview" and llm.l1_calls == 1
+        assert "l2_writer" not in llm.steps
+        assert "БЕСПЛАТНОЕ ПОРУЧЕНИЕ" in _prompt_text(llm)
+        assert "≈ 3 запуска" in _last_edit(stack)["text"]
+        assert not stack.session.invoices and not stack.orders.store.list_by_user(BUYER)
+        assert not (await (await stack.db.db.execute("SELECT 1 FROM action_directives")).fetchone())
+        confirm = next(v for v in _data(_last_edit(stack)) if v.startswith("sp:c:"))
+        await _feed_callback(stack, _callback(confirm, BUYER, fresh.session_message_id), 44)
+        invoice, = stack.session.invoices
+        order, = stack.orders.store.list_by_user(BUYER)
+        assert order.status is OrderStatus.AWAITING_PAYMENT
+        paid = await stack.service.handle_successful_payment(
+            payer_user_id=BUYER, chat_id=DEFAULT_CHAT, currency="XTR",
+            total_amount=invoice["amount"], invoice_payload=invoice["payload"],
+            charge_id="simulated-charge", paid_at=stack.now, now=stack.now)
+        assert paid.enqueued
+        stack.advance(121)
+        stack.now = datetime.fromtimestamp(base + 121, timezone.utc)
+        await stack.run_shop_worker()
+        directive, = await md.list_by_order(stack.db, order.order_id)
+        assert directive.next_due_at == base + 120
+        assert directive.trigger["until"] == base + 360
+        runner = md.DirectiveRunner(stack.db, executor=executor,
+                                    settlement=stack.worker.settle_directive)
+        for offset, expected in [(121, 1), (239, 1), (240, 2), (360, 3), (481, 3)]:
+            stack.clock["now"] = base + offset
+            await runner.run_due(now=base + offset)
+            assert sum(m["text"] == "Пора гулять" for m in stack.session.messages) == expected
+            assert stack.orders.store.get(order.order_id).status is (
+                OrderStatus.DELIVERED if expected == 3 else OrderStatus.EXECUTING)
+    finally:
+        free_tasks.reset()
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_independent_free_request_then_cancel_draft(tmp_path):
+    from services import free_tasks, managed_directives as md
+
+    stack = await _stack(tmp_path)
+    llm = _FakeL1(plans=[
+        _plan(request_kind="ordinary", service_params={"relation": "new"},
+              free_task={"needed": True, "kind": "message", "text": "Привет!"}),
+        _plan(request_kind="managed_service", service_id="task",
+              service_action="cancel", service_params={"relation": "continue"}),
+    ])
+    service = _wire_direct(stack, llm)
+    service.free_task = free_tasks.submit_plan
+
+    async def send(chat_id, body, reply_to):
+        return await stack.bot.send_message(chat_id, body)
+
+    free_tasks.setup(stack.db, executor=md.build_tool_executor(
+        None, stack.bot, sender=send, db=stack.db), sender=send)
+    try:
+        draft = _create_draft()
+        await _feed(stack, _message("А отдельно отправь привет", BUYER, 1010), 1010)
+        assert any(m["text"] == "Привет!" for m in stack.session.messages)
+        fresh = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
+        assert fresh.token == draft.token and fresh.stage == "awaiting_description"
+        await _feed(stack, _message("Передумал, закрой оформление", BUYER, 1011), 1011)
+        assert panel_handler._sessions.by_token_any(draft.token).stage == "cancelled"
+        assert not stack.orders.store.list_by_user(BUYER)
+    finally:
+        free_tasks.reset()
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_task_replaced_during_planning_ignores_old_answer(tmp_path):
+    stack = await _stack(tmp_path)
+    try:
+        old = _create_draft()
+
+        def replace_while_planning(messages):
+            _create_draft()
+            return _managed_task_continue("сокращённое описание")
+
+        llm = _FakeL1(replace_while_planning)
+        _wire_direct(stack, llm)
+        await _feed(stack, _message("Пришли прогноз завтра в полдень", BUYER, 1020), 1020)
+        fresh = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
+        assert fresh.token != old.token and fresh.stage == "awaiting_description"
+        assert not fresh.description and "l2_writer" not in llm.steps
+    finally:
+        await stack.close()
+
+
 def _prompt_text(llm, index=-1) -> str:
     """OCR-free read of the planner request: the L1 call is a list of messages."""
     return "\n".join(

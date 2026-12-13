@@ -799,6 +799,9 @@ class L1Plan:
     # отбрасывает; цена и права читаются сервером из `shop_catalog`.
     request_kind: str = REQUEST_KIND_ORDINARY
     request_kind_source: str = REQUEST_KIND_SOURCE_DEFAULT
+    # Server-only snapshot. Never accepted from the model.
+    pending_task_binding: tuple[str, int] | None = None
+    checkout_relation: str = ""
     service_id: str = ""
     service_params: "ServiceParams | None" = None
     # ── FREE-TASK-EXECUTION-01 (05.12.2026): структурное бесплатное
@@ -1610,6 +1613,9 @@ def normalize_l1_plan(data) -> L1Plan | None:
     # вызывающего); managed_service требует известный service_id из
     # shop_catalog, иначе деградация до ordinary (contract B.1).
     plan.request_kind, plan.request_kind_source = normalize_request_kind(data)
+    params = data.get('service_params')
+    if isinstance(params, dict):
+        plan.checkout_relation = _closed(params.get('relation'), L1_INTAKE_RELATIONS, '')
     # SHOP-CANCEL-INTENT-01: action is part of the same model decision. The
     # only accepted values are the exact strings `start` and `cancel`; `None`
     # or an absent field is the backward-compatible `start`. Any OTHER present

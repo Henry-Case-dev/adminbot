@@ -2244,6 +2244,7 @@ DIRECT_L1_SERVICE_ACTION_ADDENDUM = """
 # and emits a structured field; the server validates/executes it.
 DIRECT_L1_FREE_TASK_ADDENDUM = """
 МЕХАНИЗМ БЕСПЛАТНЫХ ОТЛОЖЕННЫХ ПОРУЧЕНИЙ ДОСТУПЕН (free_task)
+Сначала определи, отвечает ли сообщение на вопрос открытого оформления из контекста. Если человек продолжает или исправляет уже выбранное поручение магазина, сохрани это оформление через request_kind="managed_service", service_id="task" и service_params.relation="continue" или "edit"; не создавай free_task для той же цели. Нулевая цена не меняет выбранный путь. Для независимого бесплатного поручения используй free_task как обычно.
 Если человек просит обычное бесплатное поручение (напоминание, отложенное поздравление, адресную доставку, анализ истории или составное действие), не отказывайся ссылаться на отсутствие таймера: механизм доступен. Добавь в тот же JSON необязательное поле
 "free_task": {"needed": true, "kind": "message|reminder|addressed|analysis|composite", "text": "...", "goal": "...", "parts": ["..."], "due": {"day_offset": 0, "hour": 12, "minute": 0}, "every_seconds": null, "repeat": null, "capabilities": ["..."]}.
 - message/reminder/addressed: text - точный текст, который ты отправишь в этот чат; для addressed обратись к адресату по имени. parts - если по смыслу нужны несколько отдельных сообщений, каждый элемент станет отдельным сообщением.

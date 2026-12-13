@@ -414,6 +414,40 @@ def next_interval_slot(trigger: Mapping, *, after: int,
                                anchor=anchor)
 
 
+def initial_interval_slot(trigger: Mapping, *, starts_at: int | None,
+                          now: int, created_at: int | None = None,
+                          frozen: bool = False) -> int | None:
+    """Find the first runnable grid slot, retaining a not-yet-missed start.
+
+    A frozen explicit start remains due until the following grid occurrence
+    makes it missed. A plan without ``starts_at`` is anchored at creation and
+    begins strictly after that instant, as before.
+    """
+    if starts_at is None:
+        anchor = int(created_at) if created_at is not None else int(now)
+        return first_interval_slot(trigger, not_before=int(now) + 1,
+                                   anchor=anchor)
+    anchor = int(starts_at)
+    until = _until(trigger)
+    if not frozen or until is None:
+        return first_interval_slot(trigger, not_before=max(anchor, now + 1),
+                                   anchor=anchor)
+    first = first_interval_slot(trigger, not_before=anchor, anchor=anchor)
+    if first is None or first > int(now):
+        return first
+    if int(now) > until:
+        return None
+    missed = is_missed(trigger, now=now, next_due_at=first, anchor=anchor)
+    policy = misfire_policy(trigger)
+    stale_skip = (policy == MISFIRE_SKIP
+                  and is_beyond_grace(trigger, now=int(now),
+                                      scheduled_at=int(first)))
+    if not missed and not stale_skip:
+        return first
+    return first_interval_slot(trigger, not_before=int(now),
+                               anchor=anchor)
+
+
 # ── misfire policy ───────────────────────────────────────────────────────
 def misfire_policy(trigger: Mapping) -> str:
     value = str(trigger.get("misfire") or "").strip().lower()
@@ -618,7 +652,7 @@ def describe_trigger(trigger: Mapping) -> str:
 
 def estimate_runs(trigger: Mapping, *, starts_at: int | None,
                   expires_at: int | None, indefinite: bool = False,
-                  max_runs: int | None = None) -> dict:
+                  max_runs: int | None = None, now: int | None = None) -> dict:
     """Expected number of runs for the frozen schedule and term (§7).
 
     Presentation only: it never caps a purchase, a run or a term.
@@ -665,8 +699,9 @@ def estimate_runs(trigger: Mapping, *, starts_at: int | None,
         anchor = int(starts_at) if starts_at is not None else None
         if anchor is None:
             return {"count": 0, "label": _cadence_label(trigger)}
-        first = first_interval_slot(trigger, not_before=anchor + 1,
-                                    anchor=anchor)
+        first = initial_interval_slot(
+            trigger, starts_at=anchor if now is not None else None,
+            now=now if now is not None else anchor, frozen=True)
         if first is None:
             return {"count": 0, "label": _cadence_label(trigger)}
         if end is not None and end < first:
@@ -709,6 +744,7 @@ __all__ = [
     "valid_timezone", "parse_time_of_day", "parse_anchor_date",
     "normalize_weekdays", "validate_calendar_trigger", "next_occurrence",
     "first_occurrence", "first_interval_slot", "next_interval_slot",
+    "initial_interval_slot",
     "misfire_policy", "next_slot_after", "is_missed", "count_missed",
     "schedule_period_seconds", "lateness_grace_seconds", "lateness_seconds",
     "is_beyond_grace", "next_future_slot", "describe_trigger", "estimate_runs",

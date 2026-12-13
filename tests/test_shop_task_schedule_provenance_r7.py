@@ -129,7 +129,7 @@ def test_explicit_until_at_the_preview_last_slot_is_not_treated_as_derived():
         trigger, not_before=starts, anchor=starts) == starts
     # After one slot is consumed, an explicit deadline is preserved, not moved.
     assert materialized_schedule_problem(
-        trigger, {"max_runs": 3}, starts, now=starts + 1) == SCHEDULE_STALE
+        trigger, {"max_runs": 3}, starts, now=starts + 120) == SCHEDULE_STALE
 
 
 def test_plan_validation_accepts_the_explicit_deadline_that_later_goes_stale():
@@ -148,7 +148,7 @@ def test_plan_validation_accepts_the_explicit_deadline_that_later_goes_stale():
     # runs inside the user's own deadline: materialization must fail honestly.
     assert materialized_schedule_problem(
         validated.plan["trigger"], validated.plan["limits"], starts,
-        now=starts + 1) == SCHEDULE_STALE
+        now=starts + 120) == SCHEDULE_STALE
 
 
 def test_count_only_plan_has_no_deadline_to_reconcile():
@@ -187,7 +187,7 @@ def test_at_and_event_have_no_grid_reconciliation():
 async def test_explicit_deadline_control_delivers_three_after_delay(stack):
     starts = ACTIVATION_TS + PERIOD
     # Explicit deadline still leaves three grid slots after the first one is
-    # consumed by a one-second materialization delay.
+    # consumed by a full interval of materialization delay.
     plan = _task_plan(
         steps=[{"action": "deliver", "text": "ТИК"}],
         trigger={"kind": "interval", "every": PERIOD,
@@ -196,7 +196,7 @@ async def test_explicit_deadline_control_delivers_three_after_delay(stack):
     )
     plan["starts_at"] = starts
     order, _grant_id, directive = await _materialize(
-        stack, plan=plan, duration=3600, creation_ts=starts + 1)
+        stack, plan=plan, duration=3600, creation_ts=starts + PERIOD)
 
     assert directive.trigger.get("until") == starts + 3 * PERIOD
     executor = RecordingExecutor()
@@ -251,9 +251,74 @@ async def test_calendar_explicit_deadline_without_starts_at_fails_honestly(
 
 
 @pytest.mark.asyncio
-async def test_exact_r5_late_payment_shape_fails_before_directive(stack):
+async def test_single_interval_slot_at_inclusive_end(stack):
+    end = ACTIVATION_TS + 180
+    plan = _validated({
+        "steps": [{"action": "deliver", "text": "Финиш"}],
+        "trigger": {"kind": "interval", "every": 180, "until": end},
+        "limits": {"max_runs": 1}})
+    assert plan.ok
+    _, _, directive = await _materialize(
+        stack, plan=plan.plan, duration=3600, creation_ts=end)
+    assert directive.next_due_at == directive.expires_at == end
+    executor = RecordingExecutor()
+    runner = md.DirectiveRunner(stack.db, executor=executor)
+    await runner.run_due(now=end)
+    assert len(executor.calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_retry_after_deadline_does_not_send(stack):
+    end = ACTIVATION_TS + 360
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "ТИК"}],
+        trigger={"kind": "interval", "every": 120, "until": end},
+        limits={"max_runs": 1}, expires_at=end + 3600)
+    plan["starts_at"] = end - 120
+    await _materialize(stack, plan=plan, duration=3600, creation_ts=end - 121)
+    clock = [end - 120]
+    attempts = []
+
+    class DelayedSender:
+        def with_live_gate(self, gate):
+            async def retry(chat_id, text, reply_to):
+                attempts.append("waiting")
+                clock[0] = end + 1
+                await gate.assert_live()
+                attempts.append("sent")
+                return 11
+            return retry
+
+    runner = md.DirectiveRunner(stack.db, executor=md.build_tool_executor(
+        None, None, sender=DelayedSender(), db=stack.db, now_fn=lambda: clock[0]))
+    await runner.run_due(now=clock[0])
+    assert attempts == ["waiting"]
+
+
+@pytest.mark.asyncio
+async def test_late_runner_cannot_send_past_explicit_deadline(stack):
+    end = ACTIVATION_TS + 360
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "ТИК"}],
+        trigger={"kind": "interval", "every": 120, "until": end},
+        limits={"max_runs": 3}, expires_at=end + 3600)
+    plan["starts_at"] = end - 240
+    order, _, directive = await _materialize(
+        stack, plan=plan, duration=3600, creation_ts=end - 241)
+    executor = RecordingExecutor()
+    runner = md.DirectiveRunner(stack.db, executor=executor)
+    for tick in (end - 240, end - 120, end + 1):
+        await runner.run_due(now=tick)
+    assert len(executor.calls) == 2
+    final = await md.get_directive(stack.db, directive.directive_id)
+    assert final.state == md.STATE_EXPIRED
+    assert stack.store.get(order.order_id).status is not OrderStatus.DELIVERED
+
+
+@pytest.mark.asyncio
+async def test_missed_first_slot_fails_before_directive(stack):
     # Independent r5 evidence (n3-late-payment-reply): starts_at + until +
-    # max_runs=3, materialized one second after the first slot used to deliver
+    # max_runs=3, materialized after missing the first slot used to deliver
     # two, complete the directive and settle the order as delivered.
     starts = ACTIVATION_TS + 120
     plan = _task_plan(
@@ -268,7 +333,7 @@ async def test_exact_r5_late_payment_shape_fails_before_directive(stack):
         target={"text": "напоминание", "plan": plan},
         duration=3600,
     )
-    effect = TaskEffect(db=stack.db, now_fn=lambda: _moment(starts + 1))
+    effect = TaskEffect(db=stack.db, now_fn=lambda: _moment(starts + 120))
     with pytest.raises(ShopEffectFailed) as raised:
         await effect.handler(
             order, grant_id=grant_id, job_id="job", action_key="act")

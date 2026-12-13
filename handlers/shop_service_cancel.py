@@ -228,7 +228,8 @@ async def execute_service_request(plan, message) -> bool:
     """Post-L1 dispatch: cancel uses this seam, start keeps checkout."""
     if (str(getattr(plan, "request_kind", "") or "")
             == REQUEST_KIND_MANAGED_SERVICE
-            and _plan_action(plan) == SERVICE_ACTION_CANCEL):
+            and _plan_action(plan) == SERVICE_ACTION_CANCEL
+            and not getattr(plan, 'pending_task_binding', None)):
         return await cancel_active_service(plan, message)
     from handlers.shop_panel import execute_service_request as _start
     return await _start(plan, message)
