@@ -10408,7 +10408,7 @@ body > .sticky-save[data-save-panel] {
   color: var(--text-1);
   overflow-wrap: anywhere;
 }
-.shop-compact .shop-tabs { order:1; position:sticky; bottom:var(--shop-bottom); background:var(--surface-1); }
+.shop-compact .shop-tabs { order:1; position:sticky; z-index:1; bottom:var(--shop-bottom); background:var(--surface-1); }
 .shop-compact .shop-tab { flex:1; justify-content:center; padding:8px 4px; }
 .shop-compact .shop-modal__foot { padding-bottom:calc(12px + var(--shop-bottom)); }
 .shop-compact .shop-card__tiers { display:none; }

@@ -2225,23 +2225,24 @@ const pP0CheckoutCas = (async function checkoutCas() {
       }
     }
   }
-  // Direct method contract. The template's Cancel button only dismisses the modal.
-  for (const result of ['cancelled', 'error', 'current']) {
+  // Keep a failed cancellation retryable, without reviving a superseded card.
+  for (const result of ['cancelled', 'error', 'current', 'retry']) {
     let finish;
     const card = p0Ctx({
       shopCloseCheckout: methods.shopCloseCheckout,
       apiImpl: () => new Promise((resolve, reject) => {
-        finish = () => result === 'error' ? reject(new Error()) : resolve({status: 'cancelled'});
+        finish = () => result === 'error' || result === 'retry' ? reject(new Error()) : resolve({status: 'cancelled'});
       }),
     });
     card.shopOpenProduct({key: 'moderation'});
     card.shopIntake = { session_id: 'old' };
     const pending = methods.shopCancelIntake.call(card);
-    if (result !== 'current') card.shopOpenProduct(product);
+    if (result !== 'current' && result !== 'retry') card.shopOpenProduct(product);
     const next = card.shopCheckoutProduct;
     finish();
     await pending;
     assert.strictEqual(card.shopCheckoutProduct, result === 'current' ? null : next);
+    if (result === 'retry') assert.strictEqual(card.shopIntake.session_id, 'old');
     assert.strictEqual(card.shopIntakeBusy, false);
   }
   await methods.shopStartCheckout.call(ctx, product, 'user');
