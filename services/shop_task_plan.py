@@ -659,65 +659,18 @@ def _resolve_trigger_author(trigger: Any, author_user_id: int | None
 def count_scheduled_runs(trigger: Mapping, *, starts_at: int | None,
                          now: int, until: int | None = None,
                          max_runs: int | None = None) -> int:
-    """Runs the durable runtime grid will actually execute.
+    """Compatibility wrapper for the one canonical grid count (F1-A).
 
-    This mirrors ``DirectiveRunner``'s grid exactly (the first interval slot is
-    ``starts_at`` when it is in the future, else the next slot after ``now``;
-    ``trigger.until`` is the hard schedule bound) and caps by ``max_runs``. It
-    is the single formal count shared by the plan consistency check and the
-    human preview, so "promised N" and "delivers N" cannot drift apart. It is
-    presentation/validation only: it never caps a purchase or a run.
-
-    ``max_runs`` also bounds the *work*: reachability is proven in at most
-    ``max_runs`` grid steps, never by walking a potentially huge
-    one-second-for-a-year grid (R5-F2).
-
-    An ``event`` trigger has no wall-clock grid: each matching event is one
-    run, so its volume is exactly the requested ``max_runs`` (0 when none was
-    requested). Applying the calendar counter here returned 0 and produced a
-    false "Не более 0 запусков" preview (R5-F1).
+    The count itself is owned by
+    :func:`services.schedule_calendar.scheduled_runs`; this function only
+    forwards the same arguments so the plan consistency check, the buyer
+    preview and the durable runtime can never drift into two counter
+    implementations (r12 review F1-A). It remains here because existing
+    callers import it, but it holds no logic of its own.
     """
-    kind = str(trigger.get("kind") or "")
-    cap = _positive_int(max_runs)
-    limit = _to_epoch(until) if until is not None else None
-    if kind == managed_directives.TRIGGER_AT:
-        at = _to_epoch(trigger.get("at"))
-        if at is None:
-            return 0
-        return 1 if (limit is None or at <= int(limit)) else 0
-    if kind == managed_directives.TRIGGER_EVENT:
-        # No calendar grid: the event contract is "up to max_runs matching
-        # events" (or unbounded until the expiry when no count is requested).
-        return int(cap) if cap is not None else 0
-    if kind == managed_directives.TRIGGER_INTERVAL:
-        anchor = int(starts_at) if starts_at is not None else int(now)
-        not_before = (int(starts_at)
-                      if starts_at is not None and int(starts_at) > int(now)
-                      else int(now) + 1)
-        slot = schedule_calendar.first_interval_slot(
-            trigger, not_before=not_before, anchor=anchor)
-
-        def _advance(moment):
-            return schedule_calendar.next_interval_slot(
-                trigger, after=int(moment), anchor=anchor)
-    elif kind == managed_directives.TRIGGER_CALENDAR:
-        not_before = int(now)
-        if starts_at is not None:
-            not_before = max(not_before, int(starts_at))
-        slot = schedule_calendar.first_occurrence(
-            trigger, not_before=not_before)
-
-        def _advance(moment):
-            return schedule_calendar.next_occurrence(trigger, int(moment))
-    else:
-        return 0
-    count = 0
-    while slot is not None and (limit is None or int(slot) <= int(limit)):
-        if cap is not None and count >= int(cap):
-            break
-        count += 1
-        slot = _advance(slot)
-    return count
+    return schedule_calendar.scheduled_runs(
+        trigger, starts_at=starts_at, now=now, until=until,
+        max_runs=max_runs)
 
 
 def _schedule_volume_problem(trigger: Mapping, limits: Mapping, *,

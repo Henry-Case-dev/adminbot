@@ -1,0 +1,132 @@
+{
+  "parallel": {
+    "scenario": "parallel_valid_replay_after_accepted_no_exec",
+    "gather_results": [
+      "PaymentHandlingResult(outcome='replayed', order=Order(order_id='984c0895e53045618627406702ccbdbc', product_key=<ProductKey.IMAGE_GENERATION: 'image_generation'>, buyer_user_id=7001, chat_id=-1005778012842, origin_chat_id=-1005778012842, status=<OrderStatus.PAID: 'paid'>, quote=Quote(quote_id='984c0895e53045618627406702ccbdbc', revision=1, product_key=<ProductKey.IMAGE_GENERATION: 'image_generation'>, scope=<ProductScope.CHAT: 'chat'>, chat_id=-1005778012842, origin_chat_id=-1005778012842, duration_seconds=0, directives=(), list_price_xtr=20, actual_price_xtr=20, currency='XTR', authorization_source=<AuthorizationSource.STARS: 'stars'>, pricing_revision='d7dbcaf09c6505ad', nonce='O7kQyfgiooL0UY7j', terms={'commerce_chat_id': -1005778012842, 'currency': 'XTR', 'indefinite': False, 'pack_size': 3, 'pricing': {'action_kind': None, 'active_restriction_seconds': 0, 'base_price_xtr': 20, 'config_revision': 'd7dbcaf09c6505ad', 'effective_price_xtr': 20, 'enabled': True, 'free_reason': '', 'free_upto_seconds': None, 'mode': 'fixed', 'payable_price_xtr': 20, 'price_xtr': 20, 'projected_restriction_seconds': None, 'restriction_revision': 0, 'source': 'global_product', 'tier': None}, 'pricing_key': 'billing.image_pack_price_xtr', 'refund_policy': 'voluntary_cancel_after_start_no_refund', 'scope': 'chat', 'scope_label': 'В выбранном чате', 'tier_duration_seconds': None, 'tier_id': None, 'tier_label': None, 'unit': 'generation', 'vote_policy': 'not_applicable', 'zero_price_means': 'free'}, frozen_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), tier_label=None, indefinite=False), draft_revision=1, created_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), updated_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), version=5, financial_state=<FinancialState.STARS_PAID: 'stars_paid'>, reservation_until=None, payment=PaymentRecord(charge_id='charge:probe-accepted', amount_xtr=20, currency='XTR', payer_user_id=7001, payload_nonce='O7kQyfgiooL0UY7j', paid_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), provider_charge_id=None), authorization_ref=None, execution_ref='76831761a31a4f12a3c91d86cdbc070c', failure_reason=None, refund=None, idempotency_log={'payment:charge:probe-accepted': IdempotencyRecord(target_status=<OrderStatus.PAID: 'paid'>, result_version=4, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc)), 'shop-checkout:984c0895e53045618627406702ccbdbc': IdempotencyRecord(target_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, result_version=2, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc)), 'shop-invoice-sent:984c0895e53045618627406702ccbdbc': IdempotencyRecord(target_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, result_version=3, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc)), 'shop-quote:984c0895e53045618627406702ccbdbc': IdempotencyRecord(target_status=<OrderStatus.QUOTED: 'quoted'>, result_version=1, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc)), 'execution:76831761a31a4f12a3c91d86cdbc070c': IdempotencyRecord(target_status=<OrderStatus.PAID: 'paid'>, result_version=5, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc))}, history=(OrderEvent(from_status=<OrderStatus.DRAFT: 'draft'>, to_status=<OrderStatus.DRAFT: 'draft'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='created', idempotency_key=None), OrderEvent(from_status=<OrderStatus.DRAFT: 'draft'>, to_status=<OrderStatus.QUOTED: 'quoted'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='quote_frozen', idempotency_key='shop-quote:984c0895e53045618627406702ccbdbc'), OrderEvent(from_status=<OrderStatus.QUOTED: 'quoted'>, to_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='checkout_started', idempotency_key='shop-checkout:984c0895e53045618627406702ccbdbc'), OrderEvent(from_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, to_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='invoice_sent', idempotency_key='shop-invoice-sent:984c0895e53045618627406702ccbdbc'), OrderEvent(from_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, to_status=<OrderStatus.PAID: 'paid'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='stars_payment_confirmed', idempotency_key='payment:charge:probe-accepted'), OrderEvent(from_status=<OrderStatus.PAID: 'paid'>, to_status=<OrderStatus.PAID: 'paid'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='execution_enqueued', idempotency_key='execution:76831761a31a4f12a3c91d86cdbc070c'))), enqueued=True, job_id='76831761a31a4f12a3c91d86cdbc070c', reason=None, refund_decision=None, durable=True, refund_pending=False, notify=False)",
+      "PaymentHandlingResult(outcome='replayed', order=Order(order_id='984c0895e53045618627406702ccbdbc', product_key=<ProductKey.IMAGE_GENERATION: 'image_generation'>, buyer_user_id=7001, chat_id=-1005778012842, origin_chat_id=-1005778012842, status=<OrderStatus.PAID: 'paid'>, quote=Quote(quote_id='984c0895e53045618627406702ccbdbc', revision=1, product_key=<ProductKey.IMAGE_GENERATION: 'image_generation'>, scope=<ProductScope.CHAT: 'chat'>, chat_id=-1005778012842, origin_chat_id=-1005778012842, duration_seconds=0, directives=(), list_price_xtr=20, actual_price_xtr=20, currency='XTR', authorization_source=<AuthorizationSource.STARS: 'stars'>, pricing_revision='d7dbcaf09c6505ad', nonce='O7kQyfgiooL0UY7j', terms={'commerce_chat_id': -1005778012842, 'currency': 'XTR', 'indefinite': False, 'pack_size': 3, 'pricing': {'action_kind': None, 'active_restriction_seconds': 0, 'base_price_xtr': 20, 'config_revision': 'd7dbcaf09c6505ad', 'effective_price_xtr': 20, 'enabled': True, 'free_reason': '', 'free_upto_seconds': None, 'mode': 'fixed', 'payable_price_xtr': 20, 'price_xtr': 20, 'projected_restriction_seconds': None, 'restriction_revision': 0, 'source': 'global_product', 'tier': None}, 'pricing_key': 'billing.image_pack_price_xtr', 'refund_policy': 'voluntary_cancel_after_start_no_refund', 'scope': 'chat', 'scope_label': 'В выбранном чате', 'tier_duration_seconds': None, 'tier_id': None, 'tier_label': None, 'unit': 'generation', 'vote_policy': 'not_applicable', 'zero_price_means': 'free'}, frozen_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), tier_label=None, indefinite=False), draft_revision=1, created_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), updated_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), version=5, financial_state=<FinancialState.STARS_PAID: 'stars_paid'>, reservation_until=None, payment=PaymentRecord(charge_id='charge:probe-accepted', amount_xtr=20, currency='XTR', payer_user_id=7001, payload_nonce='O7kQyfgiooL0UY7j', paid_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), provider_charge_id=None), authorization_ref=None, execution_ref='76831761a31a4f12a3c91d86cdbc070c', failure_reason=None, refund=None, idempotency_log={'execution:76831761a31a4f12a3c91d86cdbc070c': IdempotencyRecord(target_status=<OrderStatus.PAID: 'paid'>, result_version=5, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc)), 'payment:charge:probe-accepted': IdempotencyRecord(target_status=<OrderStatus.PAID: 'paid'>, result_version=4, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc)), 'shop-checkout:984c0895e53045618627406702ccbdbc': IdempotencyRecord(target_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, result_version=2, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc)), 'shop-invoice-sent:984c0895e53045618627406702ccbdbc': IdempotencyRecord(target_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, result_version=3, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc)), 'shop-quote:984c0895e53045618627406702ccbdbc': IdempotencyRecord(target_status=<OrderStatus.QUOTED: 'quoted'>, result_version=1, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc))}, history=(OrderEvent(from_status=<OrderStatus.DRAFT: 'draft'>, to_status=<OrderStatus.DRAFT: 'draft'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='created', idempotency_key=None), OrderEvent(from_status=<OrderStatus.DRAFT: 'draft'>, to_status=<OrderStatus.QUOTED: 'quoted'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='quote_frozen', idempotency_key='shop-quote:984c0895e53045618627406702ccbdbc'), OrderEvent(from_status=<OrderStatus.QUOTED: 'quoted'>, to_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='checkout_started', idempotency_key='shop-checkout:984c0895e53045618627406702ccbdbc'), OrderEvent(from_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, to_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='invoice_sent', idempotency_key='shop-invoice-sent:984c0895e53045618627406702ccbdbc'), OrderEvent(from_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, to_status=<OrderStatus.PAID: 'paid'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='stars_payment_confirmed', idempotency_key='payment:charge:probe-accepted'), OrderEvent(from_status=<OrderStatus.PAID: 'paid'>, to_status=<OrderStatus.PAID: 'paid'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='execution_enqueued', idempotency_key='execution:76831761a31a4f12a3c91d86cdbc070c'))), enqueued=True, job_id='76831761a31a4f12a3c91d86cdbc070c', reason=None, refund_decision=None, durable=True, refund_pending=False, notify=False)"
+    ],
+    "third": "PaymentHandlingResult(outcome='replayed', order=Order(order_id='984c0895e53045618627406702ccbdbc', product_key=<ProductKey.IMAGE_GENERATION: 'image_generation'>, buyer_user_id=7001, chat_id=-1005778012842, origin_chat_id=-1005778012842, status=<OrderStatus.PAID: 'paid'>, quote=Quote(quote_id='984c0895e53045618627406702ccbdbc', revision=1, product_key=<ProductKey.IMAGE_GENERATION: 'image_generation'>, scope=<ProductScope.CHAT: 'chat'>, chat_id=-1005778012842, origin_chat_id=-1005778012842, duration_seconds=0, directives=(), list_price_xtr=20, actual_price_xtr=20, currency='XTR', authorization_source=<AuthorizationSource.STARS: 'stars'>, pricing_revision='d7dbcaf09c6505ad', nonce='O7kQyfgiooL0UY7j', terms={'commerce_chat_id': -1005778012842, 'currency': 'XTR', 'indefinite': False, 'pack_size': 3, 'pricing': {'action_kind': None, 'active_restriction_seconds': 0, 'base_price_xtr': 20, 'config_revision': 'd7dbcaf09c6505ad', 'effective_price_xtr': 20, 'enabled': True, 'free_reason': '', 'free_upto_seconds': None, 'mode': 'fixed', 'payable_price_xtr': 20, 'price_xtr': 20, 'projected_restriction_seconds': None, 'restriction_revision': 0, 'source': 'global_product', 'tier': None}, 'pricing_key': 'billing.image_pack_price_xtr', 'refund_policy': 'voluntary_cancel_after_start_no_refund', 'scope': 'chat', 'scope_label': 'В выбранном чате', 'tier_duration_seconds': None, 'tier_id': None, 'tier_label': None, 'unit': 'generation', 'vote_policy': 'not_applicable', 'zero_price_means': 'free'}, frozen_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), tier_label=None, indefinite=False), draft_revision=1, created_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), updated_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), version=5, financial_state=<FinancialState.STARS_PAID: 'stars_paid'>, reservation_until=None, payment=PaymentRecord(charge_id='charge:probe-accepted', amount_xtr=20, currency='XTR', payer_user_id=7001, payload_nonce='O7kQyfgiooL0UY7j', paid_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), provider_charge_id=None), authorization_ref=None, execution_ref='76831761a31a4f12a3c91d86cdbc070c', failure_reason=None, refund=None, idempotency_log={'execution:76831761a31a4f12a3c91d86cdbc070c': IdempotencyRecord(target_status=<OrderStatus.PAID: 'paid'>, result_version=5, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc)), 'payment:charge:probe-accepted': IdempotencyRecord(target_status=<OrderStatus.PAID: 'paid'>, result_version=4, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc)), 'shop-checkout:984c0895e53045618627406702ccbdbc': IdempotencyRecord(target_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, result_version=2, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc)), 'shop-invoice-sent:984c0895e53045618627406702ccbdbc': IdempotencyRecord(target_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, result_version=3, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc)), 'shop-quote:984c0895e53045618627406702ccbdbc': IdempotencyRecord(target_status=<OrderStatus.QUOTED: 'quoted'>, result_version=1, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc))}, history=(OrderEvent(from_status=<OrderStatus.DRAFT: 'draft'>, to_status=<OrderStatus.DRAFT: 'draft'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='created', idempotency_key=None), OrderEvent(from_status=<OrderStatus.DRAFT: 'draft'>, to_status=<OrderStatus.QUOTED: 'quoted'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='quote_frozen', idempotency_key='shop-quote:984c0895e53045618627406702ccbdbc'), OrderEvent(from_status=<OrderStatus.QUOTED: 'quoted'>, to_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='checkout_started', idempotency_key='shop-checkout:984c0895e53045618627406702ccbdbc'), OrderEvent(from_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, to_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='invoice_sent', idempotency_key='shop-invoice-sent:984c0895e53045618627406702ccbdbc'), OrderEvent(from_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, to_status=<OrderStatus.PAID: 'paid'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='stars_payment_confirmed', idempotency_key='payment:charge:probe-accepted'), OrderEvent(from_status=<OrderStatus.PAID: 'paid'>, to_status=<OrderStatus.PAID: 'paid'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='execution_enqueued', idempotency_key='execution:76831761a31a4f12a3c91d86cdbc070c'))), enqueued=True, job_id='76831761a31a4f12a3c91d86cdbc070c', reason=None, refund_decision=None, durable=True, refund_pending=False, notify=False)",
+    "fourth": "PaymentHandlingResult(outcome='replayed', order=Order(order_id='984c0895e53045618627406702ccbdbc', product_key=<ProductKey.IMAGE_GENERATION: 'image_generation'>, buyer_user_id=7001, chat_id=-1005778012842, origin_chat_id=-1005778012842, status=<OrderStatus.PAID: 'paid'>, quote=Quote(quote_id='984c0895e53045618627406702ccbdbc', revision=1, product_key=<ProductKey.IMAGE_GENERATION: 'image_generation'>, scope=<ProductScope.CHAT: 'chat'>, chat_id=-1005778012842, origin_chat_id=-1005778012842, duration_seconds=0, directives=(), list_price_xtr=20, actual_price_xtr=20, currency='XTR', authorization_source=<AuthorizationSource.STARS: 'stars'>, pricing_revision='d7dbcaf09c6505ad', nonce='O7kQyfgiooL0UY7j', terms={'commerce_chat_id': -1005778012842, 'currency': 'XTR', 'indefinite': False, 'pack_size': 3, 'pricing': {'action_kind': None, 'active_restriction_seconds': 0, 'base_price_xtr': 20, 'config_revision': 'd7dbcaf09c6505ad', 'effective_price_xtr': 20, 'enabled': True, 'free_reason': '', 'free_upto_seconds': None, 'mode': 'fixed', 'payable_price_xtr': 20, 'price_xtr': 20, 'projected_restriction_seconds': None, 'restriction_revision': 0, 'source': 'global_product', 'tier': None}, 'pricing_key': 'billing.image_pack_price_xtr', 'refund_policy': 'voluntary_cancel_after_start_no_refund', 'scope': 'chat', 'scope_label': 'В выбранном чате', 'tier_duration_seconds': None, 'tier_id': None, 'tier_label': None, 'unit': 'generation', 'vote_policy': 'not_applicable', 'zero_price_means': 'free'}, frozen_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), tier_label=None, indefinite=False), draft_revision=1, created_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), updated_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), version=5, financial_state=<FinancialState.STARS_PAID: 'stars_paid'>, reservation_until=None, payment=PaymentRecord(charge_id='charge:probe-accepted', amount_xtr=20, currency='XTR', payer_user_id=7001, payload_nonce='O7kQyfgiooL0UY7j', paid_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), provider_charge_id=None), authorization_ref=None, execution_ref='76831761a31a4f12a3c91d86cdbc070c', failure_reason=None, refund=None, idempotency_log={'execution:76831761a31a4f12a3c91d86cdbc070c': IdempotencyRecord(target_status=<OrderStatus.PAID: 'paid'>, result_version=5, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc)), 'payment:charge:probe-accepted': IdempotencyRecord(target_status=<OrderStatus.PAID: 'paid'>, result_version=4, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc)), 'shop-checkout:984c0895e53045618627406702ccbdbc': IdempotencyRecord(target_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, result_version=2, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc)), 'shop-invoice-sent:984c0895e53045618627406702ccbdbc': IdempotencyRecord(target_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, result_version=3, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc)), 'shop-quote:984c0895e53045618627406702ccbdbc': IdempotencyRecord(target_status=<OrderStatus.QUOTED: 'quoted'>, result_version=1, applied_at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc))}, history=(OrderEvent(from_status=<OrderStatus.DRAFT: 'draft'>, to_status=<OrderStatus.DRAFT: 'draft'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='created', idempotency_key=None), OrderEvent(from_status=<OrderStatus.DRAFT: 'draft'>, to_status=<OrderStatus.QUOTED: 'quoted'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='quote_frozen', idempotency_key='shop-quote:984c0895e53045618627406702ccbdbc'), OrderEvent(from_status=<OrderStatus.QUOTED: 'quoted'>, to_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='checkout_started', idempotency_key='shop-checkout:984c0895e53045618627406702ccbdbc'), OrderEvent(from_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, to_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='invoice_sent', idempotency_key='shop-invoice-sent:984c0895e53045618627406702ccbdbc'), OrderEvent(from_status=<OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>, to_status=<OrderStatus.PAID: 'paid'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='stars_payment_confirmed', idempotency_key='payment:charge:probe-accepted'), OrderEvent(from_status=<OrderStatus.PAID: 'paid'>, to_status=<OrderStatus.PAID: 'paid'>, at=datetime.datetime(2026, 12, 13, 6, 20, 14, tzinfo=datetime.timezone.utc), reason='execution_enqueued', idempotency_key='execution:76831761a31a4f12a3c91d86cdbc070c'))), enqueued=True, job_id='76831761a31a4f12a3c91d86cdbc070c', reason=None, refund_decision=None, durable=True, refund_pending=False, notify=False)",
+    "grants": [
+      {
+        "grant_id": "ag1_21bb1f84a05540f5a05ec490f7b086ae",
+        "idempotency_key": "shop-order:984c0895e53045618627406702ccbdbc:r1",
+        "order_id": "984c0895e53045618627406702ccbdbc",
+        "revision": 1,
+        "state": "active"
+      }
+    ],
+    "jobs": [
+      {
+        "job_id": "76831761a31a4f12a3c91d86cdbc070c",
+        "coalesce_key": "shop_order:984c0895e53045618627406702ccbdbc",
+        "status": "queued"
+      }
+    ],
+    "managed": [
+      {
+        "action_ref": "76831761a31a4f12a3c91d86cdbc070c",
+        "grant_id": "ag1_21bb1f84a05540f5a05ec490f7b086ae",
+        "state": "queued",
+        "scope_key": "chat:-1005778012842"
+      }
+    ],
+    "execution_ref": "76831761a31a4f12a3c91d86cdbc070c",
+    "ledger": [
+      {
+        "kind": "payment_credit",
+        "amount_xtr": 20,
+        "balance_effect_xtr": 20,
+        "requires_refund": 0,
+        "payer_user_id": 7001,
+        "charge_id": "charge:probe-accepted",
+        "refund_state": "none"
+      }
+    ],
+    "outbox": [],
+    "expected_grant_idempotency": "shop-order:984c0895e53045618627406702ccbdbc:r1",
+    "expected_job_coalesce": "shop_order:984c0895e53045618627406702ccbdbc",
+    "pass": true
+  },
+  "malformed_only": {
+    "scenario": "malformed_only_accepted_charge_recovery",
+    "first_replies": [],
+    "second_replies": [],
+    "after_malformed": {
+      "order": [
+        {
+          "order_id": "adbf36bb228b4b5b94941aec600560ea",
+          "status": "paid",
+          "financial_state": "stars_paid",
+          "execution_ref": null,
+          "payment_charge_id": "charge:probe-accepted",
+          "version": 4
+        }
+      ],
+      "ledger": [
+        {
+          "kind": "payment_credit",
+          "amount_xtr": 20,
+          "balance_effect_xtr": 20,
+          "requires_refund": 0,
+          "payer_user_id": 7001,
+          "charge_id": "charge:probe-accepted",
+          "refund_state": "none"
+        }
+      ],
+      "unknown_ledger": [],
+      "grants": [],
+      "jobs": [],
+      "managed": [],
+      "outbox": []
+    },
+    "unchanged_after_malformed": true,
+    "paysupport_text": "Заказ adbf36bb228b4b5b94941aec600560ea: Оплачено, запуск готовится. Подтверждено Stars: 20 ★.",
+    "recovered_replies": [],
+    "recovered_grants": 1,
+    "recovered_jobs": 1,
+    "recovered_managed": 1,
+    "recovered_execution_ref": "ea5ddb64f7bf42739ded4c1eb70e450f",
+    "pass": true
+  },
+  "read_errors": {
+    "missing_secret": {
+      "replies": [
+        "Оплата получена, но подтверждение не удалось сохранить. Напишите /paysupport — платёж нужно проверить вручную."
+      ],
+      "unchanged": true,
+      "grants": [],
+      "jobs": [],
+      "pass": true
+    },
+    "order_not_found": {
+      "replies": [
+        "Оплата получена, но подтверждение не удалось сохранить. Напишите /paysupport — платёж нужно проверить вручную."
+      ],
+      "ledger": [],
+      "grants": [],
+      "jobs": [],
+      "pass": true
+    },
+    "valid_payload_duplicate": {
+      "replies": [
+        "Оплата получена, но подтверждение не удалось сохранить. Напишите /paysupport — платёж нужно проверить вручную."
+      ],
+      "unchanged": true,
+      "pass": true
+    },
+    "normal_new_payment": {
+      "replies": [
+        "Оплата получена. Запускаю заказ."
+      ],
+      "grants": 1,
+      "jobs": 1,
+      "managed": 1,
+      "execution_ref": "d20a06d7a4ad447ab7e536b012ec9e7b",
+      "ledger_kinds": [
+        "payment_credit"
+      ],
+      "pass": true
+    }
+  }
+}

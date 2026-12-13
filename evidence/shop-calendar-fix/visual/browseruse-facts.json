@@ -1,0 +1,34 @@
+{
+  "run": "vtsim-20261213T061923Z-shop-task-schedule-preview-f1-f2-f3-c0bc08",
+  "desktop": {
+    "scale_three": true,
+    "runs_three": true,
+    "actual_end": true,
+    "no_charge": true,
+    "seven": true,
+    "deliveries": 3,
+    "pass": true,
+    "sw": 1425,
+    "cw": 1425,
+    "iw": 1440
+  },
+  "mobile": {
+    "scale_three": true,
+    "runs_three": true,
+    "actual_end": true,
+    "no_charge": true,
+    "seven": true,
+    "deliveries": 3,
+    "pass": true,
+    "sw": 390,
+    "cw": 390,
+    "iw": 390
+  },
+  "screens": [
+    "screens/browseruse-run-desktop-1440.png",
+    "screens/browseruse-run-mobile-390.png",
+    "screens/browseruse-run-mobile-390-schedule.png",
+    "screens/browseruse-run-mobile-390-keyboard.png"
+  ],
+  "note": "Container Chromium has no emoji font; emoji glyphs render as boxes, all text is intact."
+}
