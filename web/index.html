@@ -18441,15 +18441,12 @@
                              alt="Предпросмотр выбранного аватара"
                              data-shop-avatar-preview>
                       </div>
-                      <div v-if="shopCheckoutKind === 'admin'"
-                           class="shop-hint shop-hint--warn"
-                           data-shop-avatar-scope>
-                        Аватар изменится во всех чатах.
-                      </div>
                       <div v-if="shopCheckoutKind !== 'admin'"
                            class="shop-hint shop-hint--warn">
                         Пришлите фотографию в чат или ответьте ею на
                         сообщение с просьбой. Здесь файл выбрать нельзя.
+                      </div>
+                      <div class="shop-hint shop-hint--warn" data-shop-avatar-scope>
                         Аватар меняется во всех чатах.
                       </div>
                     </div>

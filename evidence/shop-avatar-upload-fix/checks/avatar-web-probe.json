@@ -1,0 +1,123 @@
+{
+  "base": "http://127.0.0.1:8842",
+  "chat_id": "-1005778012842",
+  "member": {
+    "file_inputs": 0,
+    "modal_text": "Сменить аватар\nСмени фотографию профиля бота на выбранное время.\n×\nТАРИФ\n1 час\n1 ч.\n5 ★\n24 часа\n1 дн.\n15 ★\nИЗОБРАЖЕНИЕ\nПришлите фотографию в чат или ответьте ею на сообщение с просьбой. Здесь файл выбрать нельзя. Аватар меняется во всех чатах.\nТариф\n1 час\nСрок\n1 ч.\nСтоимость\n5 ★\nОтмена\nПришлите фото в чат",
+    "cta": "Пришлите фото в чат",
+    "cta_disabled": true,
+    "post_requests": [],
+    "orders_after_click": [],
+    "purchases": 0,
+    "active": "Активные действия\nОбновить\nАктивных действий пока нет. Купленные поручения и временные изменения появятся здесь."
+  },
+  "member_320": {
+    "overflow": false,
+    "cta": "Пришлите фото в чат",
+    "cta_disabled": true,
+    "cta_left": 119.875,
+    "cta_right": 303,
+    "cta_width": 183.125,
+    "cta_height": 65.59375,
+    "viewport": 320,
+    "text": "Сменить аватар\nСмени фотографию профиля бота на выбранное время.\n×\nТАРИФ\n1 час\n1 ч.\n5 ★\n24 часа\n1 дн.\n15 ★\nИЗОБРАЖЕНИЕ\nПришлите фотографию в чат или ответьте ею на сообщение с просьбой. Здесь файл выбрать нельзя. Аватар меняется во всех чатах.\nТариф\n1 час\nСрок\n1 ч.\nСтоимость\n5 ★\nОтмена\nПришлите фото в чат"
+  },
+  "owner_upload": {
+    "asset_id": "avat_0aff207791e981ec1e0d8d7984df41b8",
+    "editor_text": "Сменить аватар\nТ\nТестовая (isolated executor)\n×\nТовар доступен\nИСТОЧНИК ЦЕНЫ\nОбщие настройки бота. Действует: 5–15 ★.\nЕдиная ценаТарифы\nНАЗВАНИЕ\nСРОК\nЦЕНА В STARS\nДЕЙСТВИЯ\nмин\nч\nдн\n★\nВкл.\n↑\n↓\n✕\nмин\nч\nдн\n★\nВкл.\n↑\n↓\n✕\nДобавить тариф\nИЗОБРАЖЕНИЕ ДЛЯ ПРОВЕРКИ\nВыбрать файл\nJPEG или PNG\nЗагружено: avat_0aff207791e981ec1e0d8d7984df41b8\nПустая цена или 0 означают бесплатно.\nОтмена\nСохранить"
+  },
+  "owner_invalid": {
+    "cta": "Изображение не выбрано",
+    "cta_disabled": true,
+    "modal_text": "Сменить аватар\nСмени фотографию профиля бота на выбранное время.\n×\nПри административном запуске Stars не списываются.\nТАРИФ\n1 час\n1 ч.\nБесплатно\n24 часа\n1 дн.\nБесплатно\nИЗОБРАЖЕНИЕ\nЗагрузите изображение в настройках товара «Смена аватара», затем вернитесь к запуску.\nТариф\n1 час\nСрок\n1 ч.\nСтоимость\nБесплатно\nОтмена\nИзображение не выбрано",
+    "post_requests": [],
+    "orders_after_invalid": []
+  },
+  "owner_valid": {
+    "cta": "Установить аватар",
+    "cta_disabled": false,
+    "modal_text": "Сменить аватар\nСмени фотографию профиля бота на выбранное время.\n×\nПри административном запуске Stars не списываются.\nТАРИФ\n1 час\n1 ч.\nБесплатно\n24 часа\n1 дн.\nБесплатно\nИЗОБРАЖЕНИЕ\nИзображение загружено в настройках товара «Смена аватара».\nТариф\n1 час\nСрок\n1 ч.\nСтоимость\nБесплатно\nРезультат и статус появятся после ответа сервера.\nОтмена\nУстановить аватар",
+    "post_requests": [
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:8842/api/shop/admin/avatar/upload",
+        "post": "{\"filename\":\"avatar-test.png\",\"mime\":\"image/png\",\"data_base64\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==\",\"chat_id\":-1005778012842}"
+      },
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:8842/api/shop/checkout",
+        "post": "{\"product_key\":\"avatar\",\"duration_seconds\":3600,\"target\":{\"description\":\"avatar-test.png\",\"mime_type\":\"image/png\",\"asset_id\":\"avat_0aff207791e981ec1e0d8d7984df41b8\"},\"kind\":\"admin\",\"tier_id\":\"t7155ff4a3c88\",\"expected_config_revision\":\"e97c4429b5ec0f38\",\"catalog_version\":\"cvcf1f3e37cde8dc8d\"}"
+      }
+    ],
+    "notice": "Административный запуск: Установка аватара запущена.",
+    "purchases": [
+      "Сменить аватар | 2026-12-13 04:37 · 1 час · 1 ч. | Запущено | Скопировать команду"
+    ],
+    "orders_after_valid": [
+      {
+        "order_id": "5627ce685e264d4fa748cb381df1b518",
+        "product_key": "avatar",
+        "product_title": "Сменить аватар",
+        "scope": "global",
+        "chat_id": null,
+        "status": "authorized_unpaid",
+        "financial_state": "admin_bypass",
+        "display_status": "authorized_unpaid",
+        "status_label": "Запущено",
+        "status_tone": "ok",
+        "amount_xtr": null,
+        "currency": null,
+        "viewer_is_buyer": true,
+        "viewer_is_payer": false,
+        "can_view_amount": true,
+        "is_free_authorization": true,
+        "duration_seconds": 3600,
+        "tier_label": "1 час",
+        "created_at": "2026-12-13T04:37:54.283039+00:00",
+        "updated_at": "2026-12-13T04:37:54.285335+00:00",
+        "refund": {
+          "state": "none",
+          "amount_xtr": null
+        },
+        "support": {
+          "command": "/paysupport 5627ce685e264d4fa748cb381df1b518",
+          "text": "Заказ 5627ce685e264d4fa748cb381df1b518: Запущено. Это бесплатный запуск: Stars не списывались.",
+          "hint": "Отправьте команду боту в чате покупки. Сумму и статус видит только покупатель или подтверждённый плательщик."
+        }
+      }
+    ]
+  },
+  "api_member_filename_only": {
+    "response": {
+      "status": "target_required",
+      "reason": "avatar_image_required",
+      "message": "Аватар меняется в чате. Отправьте боту фотографию или ответьте ею на сообщение с просьбой. Заказ не создан. Stars не списывались."
+    },
+    "orders": []
+  },
+  "checks": {
+    "member_no_file_input": true,
+    "member_cta_disabled": true,
+    "member_cta_names_chat": true,
+    "member_no_post": true,
+    "member_no_orders": true,
+    "member_no_purchases": true,
+    "member_no_active": true,
+    "member_320_no_overflow": true,
+    "member_320_cta_inside": true,
+    "owner_invalid_cta_disabled": true,
+    "owner_invalid_cta_label": true,
+    "owner_invalid_no_post": true,
+    "owner_invalid_no_order": true,
+    "owner_upload_real_asset": true,
+    "owner_valid_cta_enabled": true,
+    "owner_valid_cta_label": true,
+    "owner_valid_sends_asset": true,
+    "owner_valid_authorized": true,
+    "owner_valid_shows_started": true,
+    "owner_no_false_awaiting": true,
+    "api_refuses_filename": true,
+    "api_no_order": true
+  },
+  "verdict": "PASS"
+}

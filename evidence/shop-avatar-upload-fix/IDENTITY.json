@@ -1,0 +1,38 @@
+{
+  "task": "SHOP-EXEC-AVATAR-01",
+  "epic": "EPIC-LIVING-PERSONALITY",
+  "base_commit": "70a34a62db228831c9209329a904a34441e6eb29",
+  "base_tree": "48880cc89af303e7b97871d70cf917c112d42e60",
+  "candidate_commit": "4273ee38f9f455ffc1930c16c482d22c30977042",
+  "candidate_tree": "68914ae8fd2f6b794f479b05d3ba9a73c42ee953",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-659721a2",
+  "branch": "detached HEAD",
+  "built_at": "2026-12-13T04:38:00Z",
+  "scope": [
+    "web/api/shop.py",
+    "web/app.js",
+    "web/index.html",
+    "services/shop_service.py",
+    "tests/test_shop_web.py",
+    "tests/js/shop_ui_test.js"
+  ],
+  "environment": {
+    "backend": "real web.app.create_app + real shop routers/services/order store via evidence/epic-lp-final-release/rendered/_exec/real_backend.py",
+    "database": "isolated SQLite under /tmp/opencode/shop-avatar-fix/final-backend",
+    "image_artifacts": "isolated IMAGE_ARTIFACT_DIR under /tmp/opencode/shop-avatar-fix/final-artifacts",
+    "telegram": "FakeBot/FakeQueue/FakeGrants boundary only; no real Telegram or Stars",
+    "browser": "/usr/bin/chromium via Playwright (system Chromium)",
+    "python": "/scratch/venvs/adminbot-sp/bin/python (3.12.16)"
+  },
+  "probe": {
+    "script": "scripts/avatar_web_probe.py",
+    "command": "python evidence/shop-avatar-upload-fix/scripts/avatar_web_probe.py --base http://127.0.0.1:8842 --root /tmp/opencode/shop-avatar-fix/final-backend --avatar evidence/shop-avatar-upload-fix/fixtures/avatar-test.png --screens evidence/shop-avatar-upload-fix/screens --out evidence/shop-avatar-upload-fix/checks/avatar-web-probe.json",
+    "verdict": "PASS",
+    "checks": 21
+  },
+  "not_done": [
+    "production deploy",
+    "real Telegram client rendering / real Stars payment",
+    "avatar application to the live bot profile (existing avatar effect unit coverage only)"
+  ]
+}

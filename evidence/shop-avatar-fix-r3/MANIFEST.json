@@ -1,0 +1,206 @@
+{
+  "task": "SHOP-EXEC-AVATAR-01",
+  "role": "Builder corrective r3",
+  "generated_at": "2026-12-13T07:43:37Z",
+  "base": {
+    "commit": "70a34a62db228831c9209329a904a34441e6eb29",
+    "tree": "48880cc89af303e7b97871d70cf917c112d42e60",
+    "version": "2.58.346"
+  },
+  "reviewed_candidate": {
+    "commit": "aad20e95efa87bfb650dbddf6a55a7f6e8e81eba",
+    "tree": "63ba27df55c18d0bf908bc656fdb244394a368e7",
+    "review": "evidence/shop-avatar-review-final2/REVIEW.md (sha 2a2f3a0f), verdict NEEDS_FIXES (D1 gaps)"
+  },
+  "candidate": {
+    "commit": "30f4b1f684835a16f02b5f4392a144c4b60a5d53",
+    "tree": "5d88dada11f44882a6d1740ae24e60b1af51f292",
+    "worktree": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-659721a2",
+    "r3_fix_files": [
+      "bot.py",
+      "services/shop_service.py",
+      "services/shop_avatar_effect.py",
+      "web/api/shop.py",
+      "tests/test_shop_avatar_effect.py",
+      "tests/test_shop_web.py"
+    ],
+    "cumulative_product_test_files": [
+      "bot.py",
+      "services/shop_service.py",
+      "services/shop_avatar_effect.py",
+      "web/api/shop.py",
+      "web/app.js",
+      "web/index.html",
+      "tests/test_shop_web.py",
+      "tests/test_shop_avatar_effect.py",
+      "tests/test_shop_acceptance_virtual_e2e.py",
+      "tests/js/shop_ui_test.js"
+    ]
+  },
+  "defects": {
+    "D1-1": {
+      "verdict": "FIXED",
+      "mechanism": "ShopPaymentService.create_invoice validates the create_invoice_link/send_invoice return inside the cleanup try (_invoice_is_deliverable); None/empty/blank/empty-mapping raises PaymentStateError('invoice_not_returned') before record_invoice_sent and runs the unconfirmed-checkout cleanup. web/api/shop.py never answers invoice_created without a non-empty link; chat never returns kind=invoice without an invoice object. NoInvoiceRequired untouched.",
+      "positive_evidence": "checks/api-probe.json W1/W2/C1",
+      "base_red": "checks/base-api-probe.json W1/W2 -> invoice_created + invoice_link null, order awaiting_payment; C1 -> kind=invoice + «Ожидаю оплату» and slot_occupied retry"
+    },
+    "D1-2": {
+      "verdict": "FIXED",
+      "mechanism": "ShopPaymentService.set_checkout_abort/abandon_checkout (single boundary for web and chat) -> AvatarPurchaseService.abandon_checkout marks previewed/checkout sessions cancelled, deletes source/baseline assets and frees the unique open-slot index. A real payment, invoice_sent marker, authorized/paid/executing/delivered/refunded order and active/terminal sessions are preserved.",
+      "positive_evidence": "checks/api-probe.json W3/W4(+retry)/C1/C2",
+      "negative_controls": "checks/api-probe.json W5/C3; tests/test_shop_avatar_effect.py::test_abandon_checkout_preserves_confirmed_payment, ::test_abandon_checkout_preserves_sent_invoice",
+      "base_red": "checks/base-api-probe.json W3/W4 retry/C2 -> slot_occupied / offer_unavailable"
+    },
+    "D2": {
+      "verdict": "PASS (carried from aad20e95, unchanged by r3)",
+      "mechanism": "server-side avatar target resolution before draft/quote + required preflight/validator",
+      "evidence": "tests/test_shop_web.py avatar target tests; checks/rendered-probe.json api negatives"
+    },
+    "D3": {
+      "verdict": "PASS (carried from aad20e95, unchanged by r3)",
+      "mechanism": "real AvatarPurchaseError routed to the chat-photo instruction; free/admin failure copy no longer echoes transport text",
+      "evidence": "checks/rendered-probe.json, checks/api-probe.json rejected-copy observations"
+    }
+  },
+  "tests": {
+    "python": "/home/node/.venvs/adminbot/bin/python 3.12.x",
+    "focused": {
+      "command": "pytest tests/test_shop_web.py tests/test_shop_avatar_effect.py tests/test_shop_web_prepay_clarify_2026_12_04.py tests/test_shop_owner_free_privilege_01.py tests/test_shop_acceptance_virtual_e2e.py -q",
+      "result": "225 passed (218 previous + 7 new)",
+      "log": "tests/focused.log"
+    },
+    "avatar_effect": {
+      "command": "pytest tests/test_shop_avatar_effect.py -q",
+      "result": "51 passed (46 + 5 new)",
+      "log": "tests/avatar-46.log"
+    },
+    "owner_free": {
+      "command": "pytest tests/test_shop_owner_free_privilege_01.py -q",
+      "result": "28 passed",
+      "log": "tests/owner-free-28.log"
+    },
+    "targeted": {
+      "command": "pytest tests/test_shop_web.py -k 'avatar or payload_keys_accept or unfinished_quote' -q",
+      "result": "13 passed (11 + 2 new)",
+      "log": "tests/targeted-11.log"
+    },
+    "js": {
+      "command": "node tests/js/{shop_ui_test,shop_chat_config_web_test,shop_checkout_offer_summary_test,shop_duration_selection_test,app_methods_dup_keys_guard_test}.js",
+      "result": "5/5 OK",
+      "log": "tests/js-tests.log"
+    },
+    "broad": {
+      "files": 12,
+      "file_list": "core, durable, panel, web, avatar_effect, auction, claims_conflict, owner_free_privilege_01, moderation_intake, union_grants, ui_backend, acceptance_virtual_e2e",
+      "result": "532 passed",
+      "log": "tests/broad-12f.log",
+      "note": "the previous package did not record its broad file list; this run's exact list is stated here"
+    },
+    "broad2": {
+      "files": 18,
+      "file_list": "broad 12 + settlement_fix_2026_12_12, settlement_fix_r2_2026_12_12, settlement_fix_r3_2026_12_13, settlement_fix_r4_2026_12_13, image_effect, personality_task_effects",
+      "result": "699 passed, 3 failed",
+      "log": "tests/broad2-18f.log",
+      "failed": [
+        "tests/test_shop_settlement_fix_2026_12_12.py::test_two_compatible_shared_purchases_both_hold",
+        "tests/test_shop_settlement_fix_r2_2026_12_12.py::test_compatible_shared_behavior_overlays_coexist_and_survive_cancel",
+        "tests/test_shop_settlement_fix_r4_2026_12_13.py::test_reverse_free_agreement_zero_price_is_not_rejected"
+      ],
+      "base_identical": {
+        "log": "tests/broad2-three-base-70a34a62.log",
+        "base_commit": "70a34a62db228831c9209329a904a34441e6eb29",
+        "base_result": "3 failed (same test ids, same command)",
+        "source": "git archive 70a34a62 (extracted tree, no git worktree created)",
+        "verdict": "pre-existing claims/settlement, untouched by the candidate"
+      }
+    }
+  },
+  "probes": {
+    "script": "scripts/api_probe.py",
+    "candidate": {
+      "artifact": "checks/api-probe.json",
+      "head": "30f4b1f684835a16f02b5f4392a144c4b60a5d53",
+      "verdict": "PASS",
+      "cases": 9,
+      "failed": []
+    },
+    "base": {
+      "artifact": "checks/base-api-probe.json",
+      "head": "70a34a62db228831c9209329a904a34441e6eb29",
+      "verdict": "FAIL (expected RED on D1-1/D1-2)",
+      "cases": 7,
+      "failed": [
+        "W1 web link None",
+        "W2 web link empty string",
+        "W3 web retry after W1",
+        "W4 web free authorization failure",
+        "W4 retry after free failure",
+        "C1 chat send_invoice None",
+        "C2 chat free authorization failure"
+      ],
+      "skipped": [
+        "W5 (base has no checkout abort seam)",
+        "C3 (base has no checkout abort seam)"
+      ]
+    }
+  },
+  "rendered": {
+    "playwright": {
+      "script": "scripts/rendered_probe.py",
+      "stand": "scripts/rendered_server.py (real web app + real shop/avatar stores; fake Telegram/profile boundary)",
+      "artifact": "checks/rendered-probe.json",
+      "log": "tests/rendered-probe.log",
+      "checks": 27,
+      "passed": 27,
+      "verdict": "PASS",
+      "screens": "screens/member-*.png, screens/owner-*.png"
+    },
+    "browser_use": {
+      "artifact": "checks/browseruse.json",
+      "stand_port": 8860,
+      "result": "PASS for the affected avatar surface",
+      "screens": [
+        "screens/browseruse-member-390.png",
+        "screens/browseruse-member-320.png",
+        "screens/browseruse-owner-1280-no-image.png",
+        "screens/browseruse-owner-1280-admin-upload.png",
+        "screens/browseruse-owner-1280-valid.png",
+        "screens/browseruse-owner-1280-after-run.png",
+        "screens/browseruse-owner-1280-purchases.png"
+      ]
+    },
+    "official_telegram_webview": false,
+    "stand_only_background_errors": [
+      "GET /api/config/keys/status 500 (IsolatedCache lacks get_all)",
+      "GET /api/direct/context-diagnostics 403",
+      "GET /api/chat_lore/chats 503",
+      "GET /api/memory/embeddings 503"
+    ]
+  },
+  "source": {
+    "candidate_diff": "source/candidate.diff (10 cumulative product/test files, base..candidate)",
+    "candidate_diff_stat": "source/candidate-diff-stat.txt",
+    "r3_fix_diff": "source/r3-fix.diff (aad20e95..candidate, 6 files)",
+    "r3_fix_stat": "source/r3-fix-stat.txt",
+    "files_dir": "source/ (actual candidate files, repo-relative paths)"
+  },
+  "nonblocking_copy_notes": [
+    "web/api/shop.py:5746 admin note exposes asset_id (admin-only surface)",
+    "web/index.html purchase row duplicates duration (e.g. '1 час · 1 ч.')",
+    "both files are touched by unmerged web-UX candidate b2f13a9c; left unchanged to avoid a conflict"
+  ],
+  "gaps": [
+    "official Telegram WebView/Mini App rendering, safe-area and real device sizes",
+    "real Stars invoice/charge/refund",
+    "real media upload/download and setMyProfilePhoto/restore",
+    "production avatar profile apply (web stand uses the fake profile port)",
+    "live Telegram test chat untouched"
+  ],
+  "hygiene": {
+    "product_or_queue_or_deploy_edits": false,
+    "unmerged_web_ux_candidate_touched": false,
+    "real_telegram_or_stars": false,
+    "rendered_servers_stopped": true,
+    "scratch_removed": true
+  }
+}

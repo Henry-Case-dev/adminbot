@@ -307,6 +307,7 @@ async def make_stack(tmp_path, *, price=15, admin=False, allowed=True,
         shop=service, store=avatar_store, assets=assets, profile=profile,
         membership_port=membership, db=db, now_fn=lambda: NOW)
     service.set_checkout_preflight(avatar.preflight_order)
+    service.set_checkout_abort(avatar.abandon_checkout)
     lifecycle = AvatarLifecycle(
         store=avatar_store, assets=assets, profile=profile, db=db,
         now_fn=lambda: NOW)
@@ -782,6 +783,275 @@ async def test_double_confirm_does_not_create_second_invoice(tmp_path):
         assert first.kind == "invoice"
         assert second.kind == "already_started"
         assert len(stack.bot.invoices) == 1
+    finally:
+        await close_stack(stack)
+
+
+@pytest.mark.asyncio
+async def test_confirm_invoice_transport_failure_cancels_checkout(tmp_path):
+    """D1: failed send_invoice must not leave a false awaiting-payment order."""
+    stack = await make_stack(tmp_path, price=15)
+    try:
+        preview = await stack.avatar.prepare(
+            source=AvatarSource(PNG, "image/png", "sent"),
+            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
+
+        async def _boom(**kwargs):
+            raise RuntimeError("invoice transport down")
+
+        stack.bot.send_invoice = _boom
+        with pytest.raises(AvatarPurchaseError) as exc:
+            await stack.avatar.confirm(
+                preview.order_id, user_id=BUYER, chat_id=CHAT)
+        assert exc.value.reason == "invoice_failed"
+        order = stack.store.get(preview.order_id)
+        assert order.status is OrderStatus.CANCELLED
+        assert order.financial_state is FinancialState.NONE
+        assert order.payment is None
+        assert stack.bot.invoices == []
+    finally:
+        await close_stack(stack)
+
+
+def _asset_files(stack, session) -> list:
+    """Existing files for a session's source/baseline assets."""
+    files = []
+    for asset_id in (session.source_asset_id, session.baseline_asset_id):
+        if asset_id:
+            files.extend(list(stack.assets.directory.glob(f"{asset_id}.*")))
+    return files
+
+
+@pytest.mark.asyncio
+async def test_create_invoice_without_returned_invoice_is_not_recorded(tmp_path):
+    """D1: a non-raising empty transport result is not an invoice.
+
+    ``send_invoice`` answering ``None`` must not record ``invoice_sent`` or
+    leave the order ``awaiting_payment``; the avatar slot is released too.
+    """
+    from services.shop_orders import PaymentStateError, invoice_sent
+
+    stack = await make_stack(tmp_path, price=15)
+    try:
+        preview = await stack.avatar.prepare(
+            source=AvatarSource(PNG, "image/png", "sent"),
+            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
+
+        async def _none(**kwargs):
+            return None
+
+        stack.bot.send_invoice = _none
+        order = stack.store.get(preview.order_id)
+        context = await stack.avatar._context(
+            user_id=BUYER, chat_id=CHAT, duration_seconds=3600, mode="user")
+        with pytest.raises(PaymentStateError):
+            await stack.service.create_invoice(
+                order.order_id, context=context,
+                expected_version=order.version,
+                idempotency_key=f"direct-invoice:{order.order_id}",
+                send=True)
+        order = stack.store.get(order.order_id)
+        assert order.status is OrderStatus.CANCELLED
+        assert order.financial_state is FinancialState.NONE
+        assert order.payment is None
+        assert invoice_sent(order) is False
+        session = await stack.avatar_store.get(preview.order_id)
+        assert session.status == AvatarSessionStatus.CANCELLED
+        assert _asset_files(stack, preview.session) == []
+    finally:
+        await close_stack(stack)
+
+
+@pytest.mark.asyncio
+async def test_confirm_invoice_none_return_releases_slot_and_retry_works(
+        tmp_path):
+    """D1: no false «Ожидаю оплату» and an immediate retry after no invoice."""
+    stack = await make_stack(tmp_path, price=15)
+    try:
+        preview = await stack.avatar.prepare(
+            source=AvatarSource(PNG, "image/png", "sent"),
+            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
+
+        async def _none(**kwargs):
+            return None
+
+        stack.bot.send_invoice = _none
+        with pytest.raises(AvatarPurchaseError) as exc:
+            await stack.avatar.confirm(
+                preview.order_id, user_id=BUYER, chat_id=CHAT)
+        assert exc.value.reason == "invoice_failed"
+        assert "Ожидаю оплату" not in str(exc.value)
+        session = await stack.avatar_store.get(preview.order_id)
+        assert session.status == AvatarSessionStatus.CANCELLED
+        assert _asset_files(stack, preview.session) == []
+        assert stack.bot.invoices == []
+
+        # The retry must not be told «Сначала завершится текущее изменение».
+        del stack.bot.send_invoice
+        retry = await stack.avatar.prepare(
+            source=AvatarSource(OTHER_IMAGE, "image/png", "sent"),
+            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
+        assert retry.order_id != preview.order_id
+        result = await stack.avatar.confirm(
+            retry.order_id, user_id=BUYER, chat_id=CHAT)
+        assert result.kind == "invoice"
+        assert result.invoice.invoice is not None
+        assert "Ожидаю оплату" in result.text
+        assert len(stack.bot.invoices) == 1
+    finally:
+        await close_stack(stack)
+
+
+@pytest.mark.asyncio
+async def test_confirm_free_failure_releases_slot_and_retry_works(tmp_path):
+    """D1: a failed free authorization releases the slot for an immediate retry."""
+    stack = await make_stack(tmp_path, price=0)
+    try:
+        preview = await stack.avatar.prepare(
+            source=AvatarSource(PNG, "image/png", "sent"),
+            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
+
+        async def _boom(*args, **kwargs):
+            raise RuntimeError("authorize down")
+
+        stack.service.authorize_free = _boom
+        with pytest.raises(AvatarPurchaseError) as exc:
+            await stack.avatar.confirm(
+                preview.order_id, user_id=BUYER, chat_id=CHAT)
+        assert exc.value.reason == "free_authorization_failed"
+        order = stack.store.get(preview.order_id)
+        assert order.status is OrderStatus.CANCELLED
+        assert order.payment is None
+        session = await stack.avatar_store.get(preview.order_id)
+        assert session.status == AvatarSessionStatus.CANCELLED
+        assert _asset_files(stack, preview.session) == []
+        assert stack.bot.invoices == []
+
+        del stack.service.authorize_free
+        retry = await stack.avatar.prepare(
+            source=AvatarSource(OTHER_IMAGE, "image/png", "sent"),
+            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
+        result = await stack.avatar.confirm(
+            retry.order_id, user_id=BUYER, chat_id=CHAT)
+        assert result.kind == "free"
+        assert stack.store.get(retry.order_id).status is \
+            OrderStatus.AUTHORIZED_UNPAID
+    finally:
+        await close_stack(stack)
+
+
+@pytest.mark.asyncio
+async def test_confirm_begin_checkout_failure_releases_slot_and_retry_works(tmp_path):
+    """D1-2: ``begin_checkout`` failure releases the previewed session/slot."""
+    from services.shop_orders import invoice_sent
+
+    stack = await make_stack(tmp_path, price=15)
+    try:
+        preview = await stack.avatar.prepare(
+            source=AvatarSource(PNG, "image/png", "sent"),
+            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
+        assert preview.session.status is AvatarSessionStatus.PREVIEWED
+        assert _asset_files(stack, preview.session) != []
+
+        def _boom(*args, **kwargs):
+            raise RuntimeError("checkout boundary down")
+
+        stack.service.orders.begin_checkout = _boom
+        with pytest.raises(AvatarPurchaseError) as exc:
+            await stack.avatar.confirm(
+                preview.order_id, user_id=BUYER, chat_id=CHAT)
+        assert exc.value.reason == "checkout_failed"
+        order = stack.store.get(preview.order_id)
+        assert order.status is OrderStatus.CANCELLED
+        assert order.payment is None
+        assert invoice_sent(order) is False
+        session = await stack.avatar_store.get(preview.order_id)
+        assert session.status == AvatarSessionStatus.CANCELLED
+        assert _asset_files(stack, session) == []
+        assert stack.bot.invoices == []
+
+        # Immediate retry: the failed attempt must not answer slot_occupied.
+        del stack.service.orders.begin_checkout
+        retry = await stack.avatar.prepare(
+            source=AvatarSource(OTHER_IMAGE, "image/png", "sent"),
+            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
+        result = await stack.avatar.confirm(
+            retry.order_id, user_id=BUYER, chat_id=CHAT)
+        assert result.kind == "invoice"
+        assert len(stack.bot.invoices) == 1
+    finally:
+        await close_stack(stack)
+
+
+@pytest.mark.asyncio
+async def test_authorize_free_keeps_a_durable_authorization(tmp_path):
+    """Negative control: a failure after the authorization fact is not a cancel."""
+    stack = await make_stack(tmp_path, price=0)
+    try:
+        preview = await stack.avatar.prepare(
+            source=AvatarSource(PNG, "image/png", "sent"),
+            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
+
+        async def _boom(order, grant_id):
+            raise RuntimeError("queue down")
+
+        stack.service.execution_queue.enqueue = _boom
+        with pytest.raises(AvatarPurchaseError) as exc:
+            await stack.avatar.confirm(
+                preview.order_id, user_id=BUYER, chat_id=CHAT)
+        assert exc.value.reason == "free_authorization_failed"
+        order = stack.store.get(preview.order_id)
+        assert order.status is OrderStatus.AUTHORIZED_UNPAID
+        assert order.payment is None
+        session = await stack.avatar_store.get(preview.order_id)
+        assert session.status == AvatarSessionStatus.CHECKOUT
+        assert _asset_files(stack, session) != []
+    finally:
+        await close_stack(stack)
+
+
+@pytest.mark.asyncio
+async def test_abandon_checkout_preserves_confirmed_payment(tmp_path):
+    """D1 negative control: a real payment is never abandoned."""
+    stack = await make_stack(tmp_path, price=15)
+    try:
+        _preview, order_id, _job = await paid_avatar(stack)
+        order = stack.store.get(order_id)
+        assert order.payment is not None
+        await stack.avatar.abandon_checkout(order_id, reason="probe")
+        order = stack.store.get(order_id)
+        assert order.status is OrderStatus.PAID
+        assert order.payment is not None
+        session = await stack.avatar_store.get(order_id)
+        assert session.status != AvatarSessionStatus.CANCELLED
+        assert _asset_files(stack, session) != []
+    finally:
+        await close_stack(stack)
+
+
+@pytest.mark.asyncio
+async def test_abandon_checkout_preserves_sent_invoice(tmp_path):
+    """D1 negative control: an already sent payable invoice keeps its slot."""
+    from services.shop_orders import invoice_sent
+
+    stack = await make_stack(tmp_path, price=15)
+    try:
+        preview = await stack.avatar.prepare(
+            source=AvatarSource(PNG, "image/png", "sent"),
+            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
+        result = await stack.avatar.confirm(
+            preview.order_id, user_id=BUYER, chat_id=CHAT)
+        assert result.kind == "invoice"
+        order = stack.store.get(preview.order_id)
+        assert invoice_sent(order) is True
+        await stack.avatar.abandon_checkout(
+            preview.order_id, reason="probe")
+        order = stack.store.get(preview.order_id)
+        assert order.status is OrderStatus.AWAITING_PAYMENT
+        assert invoice_sent(order) is True
+        session = await stack.avatar_store.get(preview.order_id)
+        assert session.status == AvatarSessionStatus.CHECKOUT
+        assert _asset_files(stack, session) != []
     finally:
         await close_stack(stack)
 

@@ -77,6 +77,7 @@ from services.shop_orders import (
     OrderStatus,
     RefundNotAllowed,
 )
+from services.shop_service import avatar_payload_present
 from services.shop_task_plan import (
     CONTENT_QUESTION,
     PlanClarificationRequired,
@@ -111,6 +112,8 @@ _REASON_LABELS: dict[str, str] = {
 }
 
 _STATUS_LABELS: dict[str, str] = {
+    "draft": "Не оформлено",
+    "quoted": "Предложение не завершено",
     "paid": "Оплачено",
     "authorized_unpaid": "Запущено",
     "refund_pending": "Возвращаю звёзды",
@@ -133,6 +136,8 @@ _STATUS_LABELS: dict[str, str] = {
 }
 
 _STATUS_TONES: dict[str, str] = {
+    "draft": "muted",
+    "quoted": "muted",
     "paid": "ok",
     "authorized_unpaid": "ok",
     "refund_confirmed": "ok",
@@ -249,11 +254,6 @@ def _map_web_payload(target: Any) -> Any:
         mapped["text"] = mapped["request"]
     if "avatar_name" in mapped and "description" not in mapped:
         mapped["description"] = mapped["avatar_name"]
-    if ("avatar_name" in mapped and "file_id" not in mapped
-            and "asset_id" not in mapped and "media_ref" not in mapped):
-        # Legacy web avatar field carried the Telegram/server-side image id;
-        # the merged avatar executor needs a real media reference.
-        mapped["file_id"] = mapped["avatar_name"]
     return mapped
 
 
@@ -1574,6 +1574,51 @@ def _cancel_draft(service: Any, draft: Order, reason: str,
                     draft.order_id, exc.__class__.__name__)
 
 
+def _cancel_unstarted_quote(service: Any, order: Order, reason: str) -> None:
+    """Cancel a quote that never advanced to a real checkout.
+
+    A failed preflight/invoice validation must not leave a ``quoted`` row in
+    the buyer's purchase history or the active count. If the order already
+    moved to ``awaiting_payment``, an invoice may exist: leave it to the
+    payment/refund lifecycle instead of cancelling a payable order.
+    """
+    try:
+        current = service.orders.store.get(order.order_id)
+    except Exception:      # noqa: BLE001 — cleanup is best-effort
+        return
+    if current is None or current.status is not OrderStatus.QUOTED:
+        return
+    _cancel_draft(service, current, reason)
+
+
+def _cancel_failed_free_authorization(service: Any, order: Order,
+                                      reason: str) -> None:
+    """Release an unconfirmed free/admin run (no Stars invoice exists).
+
+    The free path moves ``quoted`` -> ``awaiting_payment`` before
+    ``authorize_free`` validates availability/avatar payload. A failure there
+    would otherwise leave a false "Ожидаю оплату" order. A real payment or a
+    completed authorization is never cancelled.
+    """
+    try:
+        current = service.orders.store.get(order.order_id)
+    except Exception:      # noqa: BLE001 — cleanup is best-effort
+        return
+    if current is None:
+        return
+    if current.status is OrderStatus.QUOTED:
+        _cancel_draft(service, current, reason)
+        return
+    if current.status is not OrderStatus.AWAITING_PAYMENT:
+        return
+    if current.payment is not None:
+        return
+    if current.financial_state not in (FinancialState.NONE,
+                                       FinancialState.AWAITING_PAYMENT):
+        return
+    _cancel_draft(service, current, reason)
+
+
 def _clarification_response(parameter: str, question: str | None) -> dict[str, Any]:
     """Typed pre-payment question for a web TASK checkout (no order/invoice)."""
     prompt = str(question or "").strip() or CONTENT_QUESTION
@@ -1778,6 +1823,38 @@ async def _create_order_quote(
                 _map_web_payload(target), chat_id=chat_id)
             if normalized_target is None:
                 return None, "payload_invalid", None
+            if spec.key is ProductKey.AVATAR:
+                if not avatar_payload_present(normalized_target):
+                    # A file name/description is not an image. Refuse before a
+                    # draft/quote exists: the avatar executor needs a real
+                    # file_id/asset_id/MediaRef, and the Mini App has no user
+                    # upload seam. The chat flow (sent/reply image) remains the
+                    # canonical source; never fabricate an id from the name.
+                    return None, "avatar_image_required", None
+                # A non-empty string is not a resolved media reference. The
+                # web boundary must have the product's server-side resolver and
+                # its later preflight; on the real service they are the avatar
+                # owner (same rule, no second media engine). Without them no
+                # avatar checkout opens.
+                preflight_ready = getattr(
+                    service, "has_checkout_preflight", None)
+                validator_ready = getattr(
+                    service, "has_checkout_target_validator", None)
+                validate_target = getattr(
+                    service, "validate_checkout_target", None)
+                if not (callable(preflight_ready) and preflight_ready()
+                        and callable(validator_ready) and validator_ready()
+                        and callable(validate_target)):
+                    return None, "avatar_unavailable", None
+                try:
+                    await validate_target(
+                        product_key=spec.key, target=normalized_target,
+                        chat_id=chat_id)
+                except Exception as exc:      # noqa: BLE001 — no order yet
+                    logger.info(
+                        "[shop-web] avatar target unresolved | %s",
+                        exc.__class__.__name__)
+                    return None, "avatar_image_required", None
             if task_plan is not None and spec.key is ProductKey.TASK:
                 # Server-compiled plan: freeze it into the same payload/target
                 # the paid TaskEffect reads, so execution never recompiles.
@@ -1869,18 +1946,60 @@ async def _checkout_response(service: Any, order: Order,
         except Exception as exc:      # noqa: BLE001
             logger.info("[shop-web] invoice rejected | %s | %s",
                         exc.__class__.__name__, str(exc)[:160])
+            # The order row and the product's own session/slot must both
+            # reflect that no payable invoice exists (one shared boundary).
+            await service.abandon_checkout(
+                order.order_id, reason="invoice_rejected")
+            _cancel_unstarted_quote(service, order, "invoice_rejected")
             reasons = [r.value for r in getattr(exc, "reasons", ())]
             labels = [_REASON_LABELS.get(r, r) for r in reasons]
+            avatar_reason = str(getattr(exc, "reason", "") or "")
+            if order.product_key is ProductKey.AVATAR and (
+                    reasons == [UnavailableReason.TARGET_UNAVAILABLE.value]
+                    or avatar_reason in ("source_missing", "source_invalid")):
+                # The real AvatarPurchaseService raises AvatarPurchaseError
+                # (``.reason``, no ``.reasons``). Route it to the same honest
+                # chat-image instruction instead of a generic unavailable text.
+                message = ("Аватар меняется в чате. Отправьте боту фотографию "
+                           "или ответьте ею на сообщение с просьбой. "
+                           "Заказ не создан.")
+            else:
+                detail = (", ".join(labels) if labels else "")
+                if detail:
+                    message = (f"Счёт не создан: {detail}. "
+                               "Stars не списывались.")
+                elif hasattr(exc, "reasons"):
+                    # A real offer refusal without a typed reason.
+                    message = ("Счёт не создан: товар сейчас недоступен. "
+                               "Stars не списывались.")
+                else:
+                    # Transport/config failure, not an offer refusal.
+                    message = ("Не удалось создать счёт. "
+                               "Stars не списывались. Повторите попытку.")
             return {
                 "status": "offer_unavailable",
                 "order_id": order.order_id,
-                "message": ("Счёт не создан: "
-                            + (", ".join(labels) if labels
-                               else "товар сейчас недоступен.")
-                            + ". Stars не списывались."),
+                "message": message,
                 "reasons": reasons,
             }
         invoice = result.invoice if isinstance(result.invoice, str) else None
+        if invoice is not None and not invoice.strip():
+            invoice = None
+        if invoice is None:
+            # Never answer «Счёт создан» without a link the buyer can open.
+            # The service already refuses a non-raising empty transport
+            # result; this keeps the response contract true independently.
+            logger.info("[shop-web] invoice created without a link | %s",
+                        order.order_id)
+            await service.abandon_checkout(
+                order.order_id, reason="invoice_link_missing")
+            return {
+                "status": "offer_unavailable",
+                "order_id": order.order_id,
+                "message": ("Не удалось создать счёт. "
+                            "Stars не списывались. Повторите попытку."),
+                "reasons": [],
+            }
         return {
             "status": "invoice_created",
             "order_id": result.order.order_id,
@@ -1902,10 +2021,16 @@ async def _checkout_response(service: Any, order: Order,
     except Exception as exc:      # noqa: BLE001
         logger.info("[shop-web] free/admin rejected | %s | %s",
                     exc.__class__.__name__, str(exc)[:160])
+        await service.abandon_checkout(
+            order.order_id, reason="free_rejected")
+        _cancel_failed_free_authorization(service, order, "free_rejected")
         return {
             "status": "offer_unavailable",
             "order_id": order.order_id,
-            "message": ("Запуск не подтверждён: " + str(exc)[:160] + "."),
+            # Never echo the transport/exception text: "authorize down" is
+            # not a user-facing reason and this branch moves no Stars.
+            "message": ("Не удалось подтвердить запуск. "
+                        "Повторите попытку."),
         }
     if admin_bypass:
         message = "Административный запуск подтверждён. Stars не списываются."
@@ -2044,6 +2169,23 @@ async def shop_checkout(
         return {"status": "target_required",
                 "message": "Выберите цель действия (пользователь/сообщение или "
                            "предложение) перед покупкой."}
+    if error == "avatar_image_required":
+        return {
+            "status": "target_required",
+            "reason": "avatar_image_required",
+            "message": _no_debit(
+                "Аватар меняется в чате. Отправьте боту фотографию или "
+                "ответьте ею на сообщение с просьбой. Заказ не создан.",
+                free_request),
+        }
+    if error == "avatar_unavailable":
+        return {
+            "status": "offer_unavailable",
+            "reason": "avatar_unavailable",
+            "message": _no_debit(
+                "Смена аватара сейчас недоступна. Попробуйте позже. "
+                "Заказ не создан.", free_request),
+        }
     if error == "target_invalid":
         return {"status": "target_invalid",
                 "message": "Цель указана неверно или относится к другому чату."}
@@ -2137,6 +2279,11 @@ async def shop_orders(
         return _orders_unavailable(
             "Не удалось прочитать ваши покупки — статус покупок неизвестен. "
             "Повторите позже.")
+    # A draft/quoted row is an unfinished offer, not a purchase. It must not
+    # appear in "Мои покупки" or count as an active service; a real attempt
+    # either becomes awaiting_payment (invoice) or is cancelled.
+    orders = [order for order in orders
+              if order.status not in (OrderStatus.DRAFT, OrderStatus.QUOTED)]
     viewer_is_admin = _is_global_admin(request, user)
     try:
         payload = [await _order_payload(
