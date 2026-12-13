@@ -1823,14 +1823,38 @@ async def _create_order_quote(
                 _map_web_payload(target), chat_id=chat_id)
             if normalized_target is None:
                 return None, "payload_invalid", None
-            if spec.key is ProductKey.AVATAR and not avatar_payload_present(
-                    normalized_target):
-                # A file name/description is not an image. Refuse before a
-                # draft/quote exists: the avatar executor needs a real
-                # file_id/asset_id/MediaRef, and the Mini App has no user
-                # upload seam. The chat flow (sent/reply image) remains the
-                # canonical source; never fabricate an id from the name.
-                return None, "avatar_image_required", None
+            if spec.key is ProductKey.AVATAR:
+                if not avatar_payload_present(normalized_target):
+                    # A file name/description is not an image. Refuse before a
+                    # draft/quote exists: the avatar executor needs a real
+                    # file_id/asset_id/MediaRef, and the Mini App has no user
+                    # upload seam. The chat flow (sent/reply image) remains the
+                    # canonical source; never fabricate an id from the name.
+                    return None, "avatar_image_required", None
+                # A non-empty string is not a resolved media reference. The
+                # web boundary must have the product's server-side resolver and
+                # its later preflight; on the real service they are the avatar
+                # owner (same rule, no second media engine). Without them no
+                # avatar checkout opens.
+                preflight_ready = getattr(
+                    service, "has_checkout_preflight", None)
+                validator_ready = getattr(
+                    service, "has_checkout_target_validator", None)
+                validate_target = getattr(
+                    service, "validate_checkout_target", None)
+                if not (callable(preflight_ready) and preflight_ready()
+                        and callable(validator_ready) and validator_ready()
+                        and callable(validate_target)):
+                    return None, "avatar_unavailable", None
+                try:
+                    await validate_target(
+                        product_key=spec.key, target=normalized_target,
+                        chat_id=chat_id)
+                except Exception as exc:      # noqa: BLE001 — no order yet
+                    logger.info(
+                        "[shop-web] avatar target unresolved | %s",
+                        exc.__class__.__name__)
+                    return None, "avatar_image_required", None
             if task_plan is not None and spec.key is ProductKey.TASK:
                 # Server-compiled plan: freeze it into the same payload/target
                 # the paid TaskEffect reads, so execution never recompiles.
@@ -1925,16 +1949,29 @@ async def _checkout_response(service: Any, order: Order,
             _cancel_unstarted_quote(service, order, "invoice_rejected")
             reasons = [r.value for r in getattr(exc, "reasons", ())]
             labels = [_REASON_LABELS.get(r, r) for r in reasons]
-            if reasons == [UnavailableReason.TARGET_UNAVAILABLE.value] \
-                    and order.product_key is ProductKey.AVATAR:
+            avatar_reason = str(getattr(exc, "reason", "") or "")
+            if order.product_key is ProductKey.AVATAR and (
+                    reasons == [UnavailableReason.TARGET_UNAVAILABLE.value]
+                    or avatar_reason in ("source_missing", "source_invalid")):
+                # The real AvatarPurchaseService raises AvatarPurchaseError
+                # (``.reason``, no ``.reasons``). Route it to the same honest
+                # chat-image instruction instead of a generic unavailable text.
                 message = ("Аватар меняется в чате. Отправьте боту фотографию "
                            "или ответьте ею на сообщение с просьбой. "
                            "Заказ не создан.")
             else:
-                message = ("Счёт не создан: "
-                           + (", ".join(labels) if labels
-                              else "товар сейчас недоступен.")
-                           + ". Stars не списывались.")
+                detail = (", ".join(labels) if labels else "")
+                if detail:
+                    message = (f"Счёт не создан: {detail}. "
+                               "Stars не списывались.")
+                elif hasattr(exc, "reasons"):
+                    # A real offer refusal without a typed reason.
+                    message = ("Счёт не создан: товар сейчас недоступен. "
+                               "Stars не списывались.")
+                else:
+                    # Transport/config failure, not an offer refusal.
+                    message = ("Не удалось создать счёт. "
+                               "Stars не списывались. Повторите попытку.")
             return {
                 "status": "offer_unavailable",
                 "order_id": order.order_id,
@@ -1967,7 +2004,10 @@ async def _checkout_response(service: Any, order: Order,
         return {
             "status": "offer_unavailable",
             "order_id": order.order_id,
-            "message": ("Запуск не подтверждён: " + str(exc)[:160] + "."),
+            # Never echo the transport/exception text: "authorize down" is
+            # not a user-facing reason and this branch moves no Stars.
+            "message": ("Не удалось подтвердить запуск. "
+                        "Повторите попытку."),
         }
     if admin_bypass:
         message = "Административный запуск подтверждён. Stars не списываются."
@@ -2114,6 +2154,14 @@ async def shop_checkout(
                 "Аватар меняется в чате. Отправьте боту фотографию или "
                 "ответьте ею на сообщение с просьбой. Заказ не создан.",
                 free_request),
+        }
+    if error == "avatar_unavailable":
+        return {
+            "status": "offer_unavailable",
+            "reason": "avatar_unavailable",
+            "message": _no_debit(
+                "Смена аватара сейчас недоступна. Попробуйте позже. "
+                "Заказ не создан.", free_request),
         }
     if error == "target_invalid":
         return {"status": "target_invalid",

@@ -588,6 +588,32 @@ class AvatarPurchaseService:
         self.assets.delete(session.source_asset_id)
         self.assets.delete(session.baseline_asset_id)
 
+    async def validate_target(self, *, product_key=None, target=None,
+                              chat_id: int | None = None) -> None:
+        """Resolve an avatar target before a draft/quote exists.
+
+        The web boundary has no trusted client media. Apply the exact same
+        server-side resolution rule as ``preflight_order`` (chat file_id via
+        the bot, uploaded asset_id/media_ref via the asset store) so an
+        arbitrary id cannot open a checkout. No baseline/session is created
+        here; the post-quote preflight still does the full availability work.
+        """
+        if product_key is not None:
+            key_value = getattr(product_key, "value", product_key)
+            if key_value != ProductKey.AVATAR.value:
+                return
+        payload = dict(target) if isinstance(target, Mapping) else {}
+        source = await _source_from_target(
+            payload, bot=self.shop.bot, assets=self.assets, chat_id=chat_id)
+        if source is None:
+            raise AvatarSourceMissing()
+        try:
+            validate_avatar_image(source.content, mime=source.mime)
+        except AvatarImageInvalid as exc:
+            raise AvatarPurchaseError(
+                SOURCE_INVALID,
+                message=avatar_user_error(SOURCE_INVALID, paid=True)) from exc
+
     async def preflight_order(self, order, context=None) -> None:
         """Server-side image + baseline check before any payment.
 

@@ -787,6 +787,32 @@ async def test_double_confirm_does_not_create_second_invoice(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_confirm_invoice_transport_failure_cancels_checkout(tmp_path):
+    """D1: failed send_invoice must not leave a false awaiting-payment order."""
+    stack = await make_stack(tmp_path, price=15)
+    try:
+        preview = await stack.avatar.prepare(
+            source=AvatarSource(PNG, "image/png", "sent"),
+            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
+
+        async def _boom(**kwargs):
+            raise RuntimeError("invoice transport down")
+
+        stack.bot.send_invoice = _boom
+        with pytest.raises(AvatarPurchaseError) as exc:
+            await stack.avatar.confirm(
+                preview.order_id, user_id=BUYER, chat_id=CHAT)
+        assert exc.value.reason == "invoice_failed"
+        order = stack.store.get(preview.order_id)
+        assert order.status is OrderStatus.CANCELLED
+        assert order.financial_state is FinancialState.NONE
+        assert order.payment is None
+        assert stack.bot.invoices == []
+    finally:
+        await close_stack(stack)
+
+
+@pytest.mark.asyncio
 async def test_one_global_avatar_slot_blocks_second_preview(tmp_path):
     stack = await make_stack(tmp_path, price=15)
     try:

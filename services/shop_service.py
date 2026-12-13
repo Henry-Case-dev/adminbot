@@ -343,6 +343,10 @@ class ShopPaymentService:
         self.execution_queue = execution_queue
         self.grants = grant_port
         self._checkout_preflight = checkout_preflight
+        # Server-side target validation for the web boundary: a browser has no
+        # trusted media, so the product's own resolver must accept the target
+        # before a draft/quote exists (same rule as the later preflight).
+        self._checkout_target_validator = None
         # SHOP-PREPAY-CLARIFY-01: the *same* plan compiler the paid task
         # effect uses, called before an order exists. It lets the panel ask
         # for a genuinely missing parameter and re-run the real planner without
@@ -443,6 +447,38 @@ class ShopPaymentService:
         if callable(current):
             current = (current,)
         self._checkout_preflight = tuple(current) + (hook,)
+
+    def has_checkout_preflight(self) -> bool:
+        return self._checkout_preflight is not None
+
+    def set_checkout_target_validator(self, hook) -> None:
+        """Install the product's server-side target resolver.
+
+        Unlike the post-quote preflight this runs before a draft/quote exists.
+        The web adapter uses it so a client-supplied ``file_id``/``asset_id``
+        is resolved by the owning product (chat media / uploaded asset) instead
+        of being trusted as a non-empty string.
+        """
+        self._checkout_target_validator = hook
+
+    def has_checkout_target_validator(self) -> bool:
+        return self._checkout_target_validator is not None
+
+    async def validate_checkout_target(self, *, product_key, target,
+                                       chat_id: int | None) -> None:
+        """Resolve a product target before any order exists.
+
+        The validator is the same product owner used by the checkout preflight;
+        no second media engine or price/authorization path is introduced.
+        """
+        validator = self._checkout_target_validator
+        if validator is None:
+            raise PaymentConfigError(
+                "checkout target validator is not configured")
+        value = validator(product_key=product_key, target=target,
+                          chat_id=chat_id)
+        if hasattr(value, "__await__"):
+            await value
 
     # --- SHOP-PREPAY-CLARIFY-01: pre-payment plan compile ----------------
     def set_task_planner(self, planner) -> None:
@@ -1451,6 +1487,34 @@ class ShopPaymentService:
             raise
 
     # --- invoice --------------------------------------------------------
+    def _cancel_unstarted_invoice(self, order_id: str, *,
+                                  reason: str = "invoice_failed",
+                                  now: datetime | None = None) -> None:
+        """Drop a checkout whose invoice transport never produced an invoice.
+
+        ``begin_checkout`` is not payment: if Telegram rejects the invoice
+        before returning a link, the buyer got no payable invoice and the order
+        must not stay ``awaiting_payment`` (which would show «Ожидаю оплату»).
+        A recorded payment or the durable invoice-sent marker is never
+        cancelled.
+        """
+        try:
+            current = self.orders.store.get(order_id)
+        except Exception:      # noqa: BLE001 - cleanup is best-effort
+            return
+        if current is None or current.status is not OrderStatus.AWAITING_PAYMENT:
+            return
+        if current.payment is not None or invoice_sent(current):
+            return
+        try:
+            self.orders.cancel(
+                order_id, expected_version=current.version,
+                idempotency_key=f"shop-invoice-failed:{order_id}",
+                reason=reason, now=self._now(now))
+        except Exception:      # noqa: BLE001 - never mask the transport error
+            logger.warning("[shop] failed-invoice cleanup skipped | order=%s",
+                           order_id, exc_info=True)
+
     async def create_invoice(self, order_id: str, *, context: OfferContext,
                              expected_version: int, idempotency_key: str,
                              title: str | None = None,
@@ -1465,75 +1529,83 @@ class ShopPaymentService:
             raise PaymentConfigError(
                 "real offer context required for a paid invoice")
         order = self._get(order_id)
-        commerce_chat = (order.quote.commerce_chat_id if order.quote else None)
-        if commerce_chat is None:
-            commerce_chat = order.chat_id or order.origin_chat_id
-        catalog = await self.catalog_for(commerce_chat)
-        if order.quote is not None:
-            # Refuse before the quote transitions: an unavailable slot/
-            # permission/target must not mutate the order into checkout.
+        try:
+            commerce_chat = (order.quote.commerce_chat_id
+                             if order.quote else None)
+            if commerce_chat is None:
+                commerce_chat = order.chat_id or order.origin_chat_id
+            catalog = await self.catalog_for(commerce_chat)
+            if order.quote is not None:
+                # Refuse before the quote transitions: an unavailable slot/
+                # permission/target must not mutate the order into checkout.
+                self._validate_offer_context(order, context, catalog)
+            self._require_avatar_payload(order, context)
+            await self._run_checkout_preflight(order, context)
+            if order.status is OrderStatus.QUOTED:
+                order = self.orders.begin_checkout(
+                    order.order_id, expected_version=expected_version,
+                    idempotency_key=idempotency_key, now=self._now(now))
+            if order.status is not OrderStatus.AWAITING_PAYMENT \
+                    or order.quote is None:
+                raise PaymentStateError(order_id, "checkout_required")
+            quote = order.quote
+            if (quote.authorization_source is not AuthorizationSource.STARS
+                    or quote.actual_price_xtr <= 0):
+                raise NoInvoiceRequired(quote.authorization_source.value)
+            # Real availability at invoice creation: disabled/unpermitted/
+            # occupied slot, missing vote or target, unavailable executor block
+            # the Stars invoice before money can move.
             self._validate_offer_context(order, context, catalog)
-        self._require_avatar_payload(order, context)
-        await self._run_checkout_preflight(order, context)
-        if order.status is OrderStatus.QUOTED:
-            order = self.orders.begin_checkout(
-                order.order_id, expected_version=expected_version,
-                idempotency_key=idempotency_key, now=self._now(now))
-        if order.status is not OrderStatus.AWAITING_PAYMENT or order.quote is None:
-            raise PaymentStateError(order_id, "checkout_required")
-        quote = order.quote
-        if (quote.authorization_source is not AuthorizationSource.STARS
-                or quote.actual_price_xtr <= 0):
-            raise NoInvoiceRequired(quote.authorization_source.value)
-        # Real availability at invoice creation: disabled/unpermitted/
-        # occupied slot, missing vote or target, unavailable executor block
-        # the Stars invoice before money can move.
-        self._validate_offer_context(order, context, catalog)
-        fresh = catalog.quote_freshness(quote, context=context)
-        if not fresh.is_current:
-            if fresh.reasons:
-                raise QuoteStaleError(
-                    order.order_id,
-                    ",".join(r.value for r in fresh.reasons))
-            params = (quote.terms or {}).get("params") \
-                if isinstance(quote.terms, Mapping) else None
-            action_key = shop_catalog.moderation_action_key(
-                params if isinstance(params, Mapping) else None)
-            current = catalog.price_for_duration(
-                quote.product_key, quote.duration_seconds,
-                action_key=action_key)
-            raise PriceChangedError(order.order_id, quote.list_price_xtr,
-                                    current)
-        payload = encode_invoice_payload(
-            order_id=order.order_id, nonce=quote.nonce,
-            amount_xtr=quote.actual_price_xtr, secret=secret)
-        label = title or self.catalog.get_spec(quote.product_key).title
-        text = description or (
-            f"{label}: {quote.duration_seconds // 3600} ч."
-            if quote.duration_seconds >= 3600 else label)
-        from aiogram.types import LabeledPrice
-        prices = [LabeledPrice(label=label, amount=quote.actual_price_xtr)]
-        kwargs = dict(title=label, description=text, payload=payload,
-                      provider_token="", currency="XTR", prices=prices)
-        if send:
-            invoice = await self.bot.send_invoice(
-                chat_id=(order.chat_id or order.origin_chat_id
-                         or order.buyer_user_id), **kwargs)
-            marked = self.orders.record_invoice_sent(
-                order.order_id, expected_version=order.version,
-                idempotency_key=invoice_sent_key(order.order_id),
-                now=self._now(now))
-            return InvoiceCreationResult(order=marked, payload=payload,
-                                         amount_xtr=quote.actual_price_xtr,
-                                         invoice=invoice, sent=True)
-        invoice = await self.bot.create_invoice_link(**kwargs)
+            fresh = catalog.quote_freshness(quote, context=context)
+            if not fresh.is_current:
+                if fresh.reasons:
+                    raise QuoteStaleError(
+                        order.order_id,
+                        ",".join(r.value for r in fresh.reasons))
+                params = (quote.terms or {}).get("params") \
+                    if isinstance(quote.terms, Mapping) else None
+                action_key = shop_catalog.moderation_action_key(
+                    params if isinstance(params, Mapping) else None)
+                current = catalog.price_for_duration(
+                    quote.product_key, quote.duration_seconds,
+                    action_key=action_key)
+                raise PriceChangedError(order.order_id, quote.list_price_xtr,
+                                        current)
+            payload = encode_invoice_payload(
+                order_id=order.order_id, nonce=quote.nonce,
+                amount_xtr=quote.actual_price_xtr, secret=secret)
+            label = title or self.catalog.get_spec(quote.product_key).title
+            text = description or (
+                f"{label}: {quote.duration_seconds // 3600} ч."
+                if quote.duration_seconds >= 3600 else label)
+            from aiogram.types import LabeledPrice
+            prices = [LabeledPrice(label=label, amount=quote.actual_price_xtr)]
+            kwargs = dict(title=label, description=text, payload=payload,
+                          provider_token="", currency="XTR", prices=prices)
+            if send:
+                invoice = await self.bot.send_invoice(
+                    chat_id=(order.chat_id or order.origin_chat_id
+                             or order.buyer_user_id), **kwargs)
+            else:
+                invoice = await self.bot.create_invoice_link(**kwargs)
+        except NoInvoiceRequired:
+            # Not an invoice failure: the caller asked for an invoice on a
+            # free/admin order. Leave its state untouched.
+            raise
+        except Exception:
+            # A checkout that never produced a payable invoice must not stay
+            # in ``awaiting_payment`` ("Ожидаю оплату"). A recorded payment or
+            # invoice-sent marker is preserved by the helper.
+            self._cancel_unstarted_invoice(order.order_id,
+                                           reason="invoice_failed", now=now)
+            raise
         marked = self.orders.record_invoice_sent(
             order.order_id, expected_version=order.version,
             idempotency_key=invoice_sent_key(order.order_id),
             now=self._now(now))
         return InvoiceCreationResult(order=marked, payload=payload,
                                      amount_xtr=quote.actual_price_xtr,
-                                     invoice=invoice, sent=False)
+                                     invoice=invoice, sent=bool(send))
 
     # --- pre-checkout ---------------------------------------------------
     async def handle_pre_checkout(self, *, query_id: str, payer_user_id: int,

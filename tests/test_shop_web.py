@@ -44,6 +44,7 @@ from services.shop_catalog import (
 )
 from services.shop_config import ShopScope
 from services.shop_orders import (
+    FinancialState,
     InMemoryOrderStore,
     OrderService,
     OrderStatus,
@@ -950,14 +951,21 @@ def test_payload_keys_accept_shared_and_legacy_forms(harness):
     assert body["status"] == "authorized_unpaid", resp.text
     order = harness.harness.service.orders.store.get(body["order_id"])
     assert order.quote.terms["target"]["plan"] == WEB_TASK_PLAN
-    # avatar shared media/description form.
+    # avatar shared media/description form: a non-empty but unresolved
+    # ``asset_id`` is not an image reference and opens no checkout (D2).
+    before = len(harness.harness.service.orders.store.list_by_user(USER_ID))
     resp = harness.post(
         "/api/shop/checkout", headers=headers(USER_ID),
         json={"product_key": "avatar", "duration_seconds": 3600,
               "target": {"description": "avatar.png", "mime_type": "image/png",
                         "asset_id": "asset-avatar-1"}})
     assert resp.status_code == 200, resp.text
-    assert resp.json()["status"] == "invoice_created", resp.text
+    body = resp.json()
+    assert body["status"] == "offer_unavailable", body
+    assert body.get("reason") == "avatar_unavailable", body
+    assert len(harness.harness.service.orders.store.list_by_user(USER_ID)) \
+        == before
+    assert harness.harness.bot.invoices == []
     # A legacy file name without a real media reference is not a purchase.
     before = len(harness.harness.service.orders.store.list_by_user(USER_ID))
     resp = harness.post(
@@ -2624,61 +2632,288 @@ def test_admin_votes_and_history_use_durable_store(monkeypatch, tmp_path):
         store.close()
 
 
-def test_avatar_invoice_preflight_failure_leaves_no_quoted_order(harness):
-    """F2/F3: a failed avatar preflight must not leave a ``quoted`` purchase.
+def _avatar_web_harness(tmp_path, monkeypatch, *,
+                        valid_file_id: str = "fid-valid"):
+    """Real web harness with the real avatar owner installed.
 
-    The image reference is real, but availability/preview validation refuses
-    before payment. The fresh quote is cancelled, and the message names the
-    actual chat-image action instead of leaking a raw reason code.
+    Only Telegram (create_invoice/download) and the profile port are faked;
+    orders, catalog, invoice and the avatar asset/session stores are real.
     """
-    async def _deny(order, context):
-        raise OfferUnavailable(
-            ProductKey.AVATAR.value,
-            (UnavailableReason.TARGET_UNAVAILABLE,))
+    import base64
+    import io
 
-    harness.harness.service.set_checkout_preflight(_deny)
+    from services import shop_avatar
+    from services.shop_avatar import (
+        AvatarAssetStore,
+        ProfilePhoto,
+        SQLiteAvatarStore,
+    )
+    from services.shop_avatar_effect import AvatarPurchaseService
+
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    png = base64.b64decode(_TINY_PNG_B64)
+    h = _Harness()
+    avatar_store = SQLiteAvatarStore(str(tmp_path / "avatar-web.db"))
+    avatar_store.ensure_schema()
+    assets = AvatarAssetStore(directory=tmp_path / "avatar-web-assets")
+
+    class _Profile:
+        async def current_photo(self, *, with_bytes=True):
+            return ProfilePhoto(
+                file_unique_id="web-base", file_id="fid-base",
+                content=(png if with_bytes else b""), mime="image/png")
+
+    avatar = AvatarPurchaseService(
+        shop=h.service, store=avatar_store, assets=assets,
+        profile=_Profile())
+    h.service.set_checkout_preflight(avatar.preflight_order)
+    h.service.set_checkout_target_validator(avatar.validate_target)
+
+    async def _download(file_id):
+        if str(file_id) == valid_file_id:
+            return io.BytesIO(png)
+        raise RuntimeError("unknown file_id")
+
+    h.bot.download = _download
+    monkeypatch.setattr(handlers_shop, "_shop_service", h.service)
+    monkeypatch.setattr(shop_avatar, "avatar_asset_dir",
+                        lambda: assets.directory)
+    return h, avatar_store, assets, png
+
+
+def test_avatar_web_arbitrary_media_refused_before_order(tmp_path, monkeypatch):
+    """D2: a non-empty id is not a resolved image; no order/invoice exists."""
+    h, avatar_store, _assets, _png = _avatar_web_harness(tmp_path, monkeypatch)
+    try:
+        with TestClient(h.app()) as client:
+            before = len(h.store.list_by_user(USER_ID))
+            for name, target in [
+                ("arbitrary file_id", {"file_id": "arbitrary-not-resolved"}),
+                ("arbitrary asset_id", {"asset_id": "avat_missing"}),
+                ("arbitrary media_ref", {"media_ref": {"ref_id": "missing"}}),
+                ("description only", {"description": "avatar.png"}),
+                ("avatar_name only", {"avatar_name": "avatar.png"}),
+                ("avatar_name+mime", {"avatar_name": "avatar.png",
+                                      "mime_type": "image/png"}),
+            ]:
+                resp = client.post(
+                    "/api/shop/checkout", headers=headers(USER_ID),
+                    json={"product_key": "avatar", "duration_seconds": 3600,
+                          "target": target})
+                assert resp.status_code == 200, (name, resp.text)
+                body = resp.json()
+                assert body.get("reason") == "avatar_image_required", (
+                    name, body)
+                assert "фотографию" in body["message"], (name, body)
+                assert len(h.store.list_by_user(USER_ID)) == before, name
+                assert h.bot.invoices == [], name
+            rows = client.get("/api/shop/orders",
+                              headers=headers(USER_ID)).json()
+            assert rows["orders"] == []
+    finally:
+        avatar_store.close()
+
+
+def test_avatar_web_without_preflight_refuses_before_invoice(harness):
+    """D2: no installed preflight/validator means no invoice, not a fake one."""
+    h = harness.harness
     resp = harness.post(
         "/api/shop/checkout", headers=headers(USER_ID),
         json={"product_key": "avatar", "duration_seconds": 3600,
-              "target": {"description": "avatar.png",
-                         "asset_id": "avat_missing"}})
+              "target": {"file_id": "arbitrary-not-resolved"}})
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["status"] == "offer_unavailable", body
-    assert "фотографию" in body["message"], body
-    order = harness.harness.service.orders.store.get(body["order_id"])
-    assert order.status is OrderStatus.CANCELLED
-    assert order.payment is None
-    quoted = [o for o in harness.harness.service.orders.store.list_by_user(USER_ID)
-              if o.status is OrderStatus.QUOTED]
-    assert quoted == [], "незавершённый quote не остаётся в покупках"
-    rows = harness.get("/api/shop/orders", headers=headers(USER_ID)).json()
-    assert [r for r in rows["orders"] if r["status"] == "quoted"] == []
+    assert body.get("reason") == "avatar_unavailable", body
+    assert h.service.orders.store.list_by_user(USER_ID) == []
+    assert h.bot.invoices == []
 
 
-def test_avatar_free_run_failure_never_leaves_false_awaiting_payment(harness):
-    """F3: owner/admin free avatar failure is not shown as «Ожидаю оплату»."""
+def test_avatar_web_resolved_chat_media_creates_invoice(tmp_path, monkeypatch):
+    """Valid chat media: the server resolves file_id before draft/quote."""
+    h, avatar_store, _assets, _png = _avatar_web_harness(tmp_path, monkeypatch)
+    try:
+        with TestClient(h.app()) as client:
+            resp = client.post(
+                "/api/shop/checkout", headers=headers(USER_ID),
+                json={"product_key": "avatar", "duration_seconds": 3600,
+                      "target": {"file_id": "fid-valid", "origin": "sent"}})
+            assert resp.status_code == 200, resp.text
+            body = resp.json()
+            assert body["status"] == "invoice_created", body
+            assert body["amount_xtr"] == 5
+            assert body["invoice_link"] == "https://t.me/$test-invoice"
+            orders = h.store.list_by_user(USER_ID)
+            assert len(orders) == 1
+            assert orders[0].status is OrderStatus.AWAITING_PAYMENT
+            assert len(h.bot.invoices) == 1
+    finally:
+        avatar_store.close()
+
+
+def test_avatar_web_resolved_asset_creates_invoice(tmp_path, monkeypatch):
+    """A server-stored asset (same rule as chat media) opens a real invoice."""
+    h, avatar_store, assets, png = _avatar_web_harness(tmp_path, monkeypatch)
+    try:
+        import asyncio
+        asset = asyncio.run(assets.save(
+            None, chat_id=CHAT_ID, content=png, mime="image/png",
+            kind="source", key="web-member"))
+        with TestClient(h.app()) as client:
+            resp = client.post(
+                "/api/shop/checkout", headers=headers(USER_ID),
+                json={"product_key": "avatar", "duration_seconds": 3600,
+                      "target": {"asset_id": asset.asset_id}})
+            assert resp.status_code == 200, resp.text
+            body = resp.json()
+            assert body["status"] == "invoice_created", body
+            assert len(h.store.list_by_user(USER_ID)) == 1
+            assert len(h.bot.invoices) == 1
+    finally:
+        avatar_store.close()
+
+
+def test_avatar_web_admin_uploaded_asset_allows_checkout(tmp_path, monkeypatch):
+    """Valid admin upload path: server asset_id -> admin free run, no invoice."""
+    h, avatar_store, _assets, _png = _avatar_web_harness(tmp_path, monkeypatch)
+    try:
+        with TestClient(h.app()) as client:
+            up = client.post(
+                "/api/shop/admin/avatar/upload", headers=headers(ADMIN_ID),
+                json={"filename": "a.png", "mime": "image/png",
+                      "data_base64": _TINY_PNG_B64})
+            assert up.status_code == 200, up.text
+            asset_id = up.json()["asset_id"]
+            resp = client.post(
+                "/api/shop/checkout", headers=headers(ADMIN_ID),
+                json={"product_key": "avatar", "duration_seconds": 3600,
+                      "kind": "admin",
+                      "target": {"asset_id": asset_id,
+                                 "description": "a.png"}})
+            assert resp.status_code == 200, resp.text
+            body = resp.json()
+            assert body["status"] == "authorized_unpaid", body
+            assert body["authorization_source"] == "admin_bypass"
+            orders = h.store.list_by_user(ADMIN_ID)
+            assert len(orders) == 1
+            assert orders[0].status is OrderStatus.AUTHORIZED_UNPAID
+            assert h.bot.invoices == []
+    finally:
+        avatar_store.close()
+
+
+def test_avatar_invoice_transport_failure_leaves_no_false_awaiting_payment(
+        tmp_path, monkeypatch):
+    """D1: a failed create_invoice_link cannot leave «Ожидаю оплату»."""
+    h, avatar_store, assets, png = _avatar_web_harness(tmp_path, monkeypatch)
+    try:
+        import asyncio
+        asset = asyncio.run(assets.save(
+            None, chat_id=CHAT_ID, content=png, mime="image/png",
+            kind="source", key="web-invoice-fail"))
+
+        async def _boom(**kwargs):
+            raise RuntimeError("invoice transport down")
+
+        h.bot.create_invoice_link = _boom
+        with TestClient(h.app()) as client:
+            resp = client.post(
+                "/api/shop/checkout", headers=headers(USER_ID),
+                json={"product_key": "avatar", "duration_seconds": 3600,
+                      "target": {"asset_id": asset.asset_id}})
+            assert resp.status_code == 200, resp.text
+            body = resp.json()
+            assert body["status"] == "offer_unavailable", body
+            assert "Не удалось создать счёт" in body["message"], body
+            assert "товар сейчас недоступен" not in body["message"], body
+            assert ".." not in body["message"], body
+            assert "invoice transport" not in body["message"], body
+            order = h.store.get(body["order_id"])
+            assert order.status is OrderStatus.CANCELLED
+            assert order.financial_state is FinancialState.NONE
+            assert order.payment is None
+            rows = client.get("/api/shop/orders",
+                              headers=headers(USER_ID)).json()
+            assert [r for r in rows["orders"]
+                    if r["display_status"] == "awaiting_payment"] == []
+            assert all(r["status_label"] != "Ожидаю оплату"
+                       for r in rows["orders"])
+            assert h.bot.invoices == []
+    finally:
+        avatar_store.close()
+
+
+def test_avatar_invoice_preflight_failure_leaves_no_quoted_order(
+        tmp_path, monkeypatch):
+    """F2/F3: a real AvatarPurchaseError routes to the chat-photo instruction."""
+    from services.shop_avatar_effect import AvatarPurchaseError
+
+    h, avatar_store, _assets, _png = _avatar_web_harness(tmp_path, monkeypatch)
+
     async def _deny(order, context):
-        raise OfferUnavailable(
-            ProductKey.AVATAR.value,
-            (UnavailableReason.TARGET_UNAVAILABLE,))
+        raise AvatarPurchaseError("source_missing")
 
-    harness.harness.service.set_checkout_preflight(_deny)
-    resp = harness.post(
-        "/api/shop/checkout", headers=headers(ADMIN_ID),
-        json={"product_key": "avatar", "duration_seconds": 3600,
-              "kind": "admin",
-              "target": {"description": "avatar.png",
-                         "asset_id": "avat_missing"}})
-    assert resp.status_code == 200, resp.text
-    body = resp.json()
-    assert body["status"] == "offer_unavailable", body
-    order = harness.harness.service.orders.store.get(body["order_id"])
-    assert order.status is OrderStatus.CANCELLED
-    assert order.status is not OrderStatus.AWAITING_PAYMENT
-    rows = harness.get("/api/shop/orders", headers=headers(ADMIN_ID)).json()
-    assert [r for r in rows["orders"]
-            if r["display_status"] == "awaiting_payment"] == []
+    h.service.set_checkout_preflight(_deny)
+    try:
+        with TestClient(h.app()) as client:
+            resp = client.post(
+                "/api/shop/checkout", headers=headers(USER_ID),
+                json={"product_key": "avatar", "duration_seconds": 3600,
+                      "target": {"file_id": "fid-valid", "origin": "sent"}})
+            assert resp.status_code == 200, resp.text
+            body = resp.json()
+            assert body["status"] == "offer_unavailable", body
+            assert "фотографию" in body["message"], body
+            assert ".." not in body["message"], body
+            order = h.store.get(body["order_id"])
+            assert order.status is OrderStatus.CANCELLED
+            assert order.payment is None
+            quoted = [o for o in h.store.list_by_user(USER_ID)
+                      if o.status is OrderStatus.QUOTED]
+            assert quoted == []
+            rows = client.get("/api/shop/orders",
+                              headers=headers(USER_ID)).json()
+            assert [r for r in rows["orders"] if r["status"] == "quoted"] == []
+    finally:
+        avatar_store.close()
+
+
+def test_avatar_free_run_failure_never_leaves_false_awaiting_payment(
+        tmp_path, monkeypatch):
+    """D3: admin failure after begin_checkout is human and never «Ожидаю оплату»."""
+    h, avatar_store, assets, png = _avatar_web_harness(tmp_path, monkeypatch)
+    try:
+        import asyncio
+        asset = asyncio.run(assets.save(
+            None, chat_id=CHAT_ID, content=png, mime="image/png",
+            kind="source", key="web-free-fail"))
+
+        async def _boom(*args, **kwargs):
+            raise RuntimeError("authorize down")
+
+        h.service.authorize_free = _boom
+        with TestClient(h.app()) as client:
+            resp = client.post(
+                "/api/shop/checkout", headers=headers(ADMIN_ID),
+                json={"product_key": "avatar", "duration_seconds": 3600,
+                      "kind": "admin",
+                      "target": {"asset_id": asset.asset_id}})
+            assert resp.status_code == 200, resp.text
+            body = resp.json()
+            assert body["status"] == "offer_unavailable", body
+            assert "authorize down" not in body["message"], body
+            assert ".." not in body["message"], body
+            assert "Повторите попытку" in body["message"], body
+            order = h.store.get(body["order_id"])
+            assert order.status is OrderStatus.CANCELLED
+            assert order.status is not OrderStatus.AWAITING_PAYMENT
+            rows = client.get("/api/shop/orders",
+                              headers=headers(ADMIN_ID)).json()
+            assert [r for r in rows["orders"]
+                    if r["display_status"] == "awaiting_payment"] == []
+    finally:
+        avatar_store.close()
 
 
 def test_unfinished_quote_is_hidden_from_purchases_with_human_label(harness):
