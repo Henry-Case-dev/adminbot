@@ -178,7 +178,7 @@ async def run_semantic_case(stack, intake, run, case: SemanticCase, *,
     confirm_label = (buttons[0]["label"] if buttons else "")
     ok &= run.check(
         f"{case.case_id}:confirm_label",
-        expected=("Подтвердить бесплатно" if int(case.price) == 0
+        expected=("Начать голосование" if int(case.price) == 0
                   else "Подтвердить и оплатить"),
         actual=confirm_label)
 
