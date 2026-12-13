@@ -177,12 +177,20 @@ async def test_admin_cancel_during_personality_apply(stack, overlay, http_client
     effect = _effect(stack, overlay)
     apply = effect._overrides.apply
     requests = []
+    cancel_entered = asyncio.Event()
+    cancel_directive = effect.cancel_directive
+
+    async def observed_cancel(directive_id, **kwargs):
+        cancel_entered.set()
+        return await cancel_directive(directive_id, **kwargs)
+
+    monkeypatch.setattr(effect, "cancel_directive", observed_cancel)
 
     async def pending_write(chat_id, document):
         requests.append(asyncio.create_task(http_client.post(
             _cancel_url(document['directive_id']), headers=headers(ADMIN_ID, CHAT))))
-        # A serialized cancel can only finish after we resume the write.
-        await asyncio.wait(requests, timeout=1)
+        # Wait until the HTTP path reaches cancellation before finishing write.
+        await cancel_entered.wait()
         return await apply(chat_id, document)
 
     monkeypatch.setattr(effect._overrides, 'apply', pending_write)
