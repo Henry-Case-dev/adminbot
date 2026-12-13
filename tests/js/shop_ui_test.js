@@ -1158,6 +1158,7 @@ const confirmFingerprint = (async function () {
   // the user-facing free error.
   const freeErrorNotices = [];
   const freeCheckoutCtx = {
+    shopResetCheckoutOffer: methods.shopResetCheckoutOffer,
     shopCheckoutProduct: { key: 'task', pricing_mode: 'free',
                            availability: { state: 'available' } },
     shopCheckoutKind: 'user',
@@ -1233,10 +1234,10 @@ const confirmFingerprint = (async function () {
   assertFreeNeutral(notConfigured, 'free not_configured');
 
   const paidNotices = [];
+  const paidProduct = { key: 'personality', pricing_mode: 'fixed',
+    price_xtr: 25, availability: { state: 'available' } };
   const paidCtx = Object.assign({}, freeCheckoutCtx, {
-    shopCheckoutProduct: { key: 'personality', pricing_mode: 'fixed',
-                           price_xtr: 25,
-                           availability: { state: 'available' } },
+    shopCheckoutProduct: paidProduct,
     shopTargetDraft: function () { return { core_text: 'спокойнее' }; },
     shopSetNotice: function (text) { paidNotices.push(text); },
     api: async function () { return { status: 'stale' }; },
@@ -1247,6 +1248,8 @@ const confirmFingerprint = (async function () {
   assert.ok(/Оплата не начата/.test(paidStale)
     && /Звёзды не списывались/.test(paidStale), paidStale);
   paidNotices.length = 0;
+  paidCtx.shopCheckoutProduct = paidProduct;
+  paidCtx.shopCatalog = freeCheckoutCtx.shopCatalog;
   paidCtx.api = async function () { throw { status: 409 }; };
   await methods.shopStartCheckout.call(paidCtx, paidCtx.shopCheckoutProduct,
     'user');

@@ -6866,6 +6866,17 @@
       'предложение и подтвердите ещё раз.';
   }
 
+  function shopReloadStaleCheckout(self, product, result) {
+    if (self.shopCheckoutProduct !== product) return;
+    var free = self.shopIsFree(product) || shopOwnerPrivilegeOf(self);
+    self.shopSetNotice(shopCatalogStaleNotice(result, free), 'warn');
+    // Discard both snapshots before awaiting the server. A slow or failed
+    // reload must not let the user reopen the rejected catalog entry.
+    self.shopResetCheckoutOffer();
+    self.shopCatalog = null;
+    return self.loadShop();
+  }
+
   function shopCatalogStaleNotice(result, freeFallback) {
     var detail = result && result.detail;
     if (!detail && result && result.message
@@ -39494,11 +39505,7 @@
           var status = resp && resp.status;
           if (status === 'stale' || status === 'catalog_changed'
               || status === 'conflict') {
-            var staleFreeResponse = this.shopIsFree(product)
-              || shopOwnerPrivilegeOf(this);
-            this.shopSetNotice(shopCatalogStaleNotice(resp, staleFreeResponse),
-              'warn');
-            await this.loadShop();
+            await shopReloadStaleCheckout(this, product, resp);
             return resp || null;
           }
           if (status === 'invoice_created') {
@@ -39544,13 +39551,7 @@
           return resp || null;
         } catch (e) {
           if (e && (e.status === 409 || e.status === 412)) {
-            // Stale catalog/price: fail closed, never silently retry against
-            // the old snapshot or an old price.
-            var staleCatchFree = this.shopIsFree(product)
-              || shopOwnerPrivilegeOf(this);
-            this.shopSetNotice(shopCatalogStaleNotice(e, staleCatchFree),
-              'warn');
-            await this.loadShop();
+            await shopReloadStaleCheckout(this, product, e);
             return null;
           }
           var detail = (e && e.detail) ? String(e.detail) : '';
@@ -39565,7 +39566,7 @@
           }
           return null;
         } finally {
-          this.shopCheckoutBusy = '';
+          if (this.shopCheckoutProduct === product) this.shopCheckoutBusy = '';
         }
       },
       shopOpenInvoice: function (link, orderId) {

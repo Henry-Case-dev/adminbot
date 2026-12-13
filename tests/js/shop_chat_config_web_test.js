@@ -1643,6 +1643,7 @@ function p0Ctx(extra) {
     shopOpenAdminTest: methods.shopOpenAdminTest,
     shopSelectTier: methods.shopSelectTier,
     shopStartCheckout: methods.shopStartCheckout,
+    shopResetCheckoutOffer: methods.shopResetCheckoutOffer,
     shopNeedsUserInput: function () { return false; },
     shopRequiresPrompt: function () { return false; },
     shopUsesIntake: function () { return false; },
@@ -2201,6 +2202,35 @@ const pP0CheckoutCas = (async function checkoutCas() {
   assert.strictEqual(stale.loadShopCalls, 1);
   assert.ok(/изменились/i.test(stale.notice.text));
   assert.strictEqual(staleResp && staleResp.status, 'stale');
+
+  for (const status of ['stale', 409, 412]) {
+    const card = p0Ctx();
+    card.shopOpenProduct(tierProduct);
+    assert.strictEqual(card.shopCheckoutCtaLabel(), 'Оплатить 50 ★');
+    card.apiImpl = async function () {
+      if (typeof status === 'number') throw { status };
+      return { status };
+    };
+    // Hold the refresh to exercise a second click before new terms arrive.
+    let finishRefresh;
+    const refreshing = new Promise(started => {
+      card.loadShop = () => new Promise(resolve => {
+        finishRefresh = resolve;
+        started();
+      });
+    });
+    const pending = card.shopStartCheckout(card.shopCheckoutProduct, 'user');
+    await Promise.race([refreshing, pending]);
+    assert.strictEqual(typeof finishRefresh, 'function');
+    assert.strictEqual(card.shopCheckoutProduct, null, String(status));
+    assert.strictEqual(card.shopCheckoutTier, null);
+    assert.strictEqual(card.shopCatalog, null, 'no stale card during refresh');
+    finishRefresh(); // no catalog returned, as after a failed reload
+    await pending;
+    await methods.shopConfirmCheckout.call(card);
+    assert.strictEqual(card.apiCalls, 1);
+    assert.ok(/Звёзды не списывались/.test(card.notice.text));
+  }
 })();
 
 const pLiveFiniteGate = (async function liveFiniteGate() {
