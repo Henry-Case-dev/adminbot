@@ -1,0 +1,218 @@
+# BASE CONTROL (70a34a62) — the new F1 regressions must fail here
+# product files taken from 70a34a62: services/shop_personality_effect.py, web/api/shop.py; tests are the candidate ones
+# command: /home/node/.venvs/adminbot/bin/python -m pytest tests/test_shop_personality_admin_cancel.py -q
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFF.FF..                                                                 [100%]
+=================================== FAILURES ===================================
+_____________ test_admin_cancel_restores_base_core_and_is_truthful _____________
+
+stack = <tests.test_shop_personality_task_effects.Stack object at 0x70871041bb30>
+overlay = namespace(cache=<tests.test_shop_personality_admin_cancel._ChatParamsCache object at 0x708710062ed0>, pg=<tests.test_shop_personality_admin_cancel._Pg object at 0x7087100639e0>, base_core='БАЗОВЫЙ CORE: обычная личность бота без покупки')
+http_client = <httpx.AsyncClient object at 0x708710fd6e10>
+
+    @pytest.mark.asyncio
+    async def test_admin_cancel_restores_base_core_and_is_truthful(
+            stack, overlay, http_client):
+        """The admin cancel must clear the paid Core, not only the row."""
+        effect = _effect(stack, overlay)
+        set_default_effect(effect)
+        try:
+            order, directive_id = await _install_personality(stack, effect)
+            paid = await prompt_composer.resolve_core_ref(CHAT)
+            assert paid.source == "temporary"
+            assert paid.text == PERSONA
+            assert BASE_CORE not in paid.text
+    
+            response = await http_client.post(
+                _cancel_url(directive_id), headers=headers(ADMIN_ID, CHAT))
+            assert response.status_code == 200, response.text
+    
+            restored = await prompt_composer.resolve_core_ref(CHAT)
+>           assert restored.source != "temporary"
+E           AssertionError: assert 'temporary' != 'temporary'
+E            +  where 'temporary' = CoreRef(text='Говори как чопорный библиотекарь и спорь о каталогах.', revision='shop:e13825586538', source='temporary'...er_id='400f5203f33b4229ae372a3975adf85b', directive_id='md1_d1d5092510cb4f8090f93853af99e557', expires_at=1797173159.0).source
+
+tests/test_shop_personality_admin_cancel.py:189: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.shop_service:shop_service.py:836 [shop] claim schema unavailable; legacy slot path
+WARNING  services.prompt_text:prompt_text.py:207 [prompt_text] scope degraded — fail-closed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-6e6be082/services/prompt_text.py", line 204, in build_scope
+    resources = await prompt_access.chat_resources(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-6e6be082/web/api/prompt_access.py", line 97, in chat_resources
+    db_overrides = await access_srv.db_override_map(cache.pg)
+                                                    ^^^^^^^^
+AttributeError: '_Cache' object has no attribute 'pg'
+_______________ test_admin_action_row_names_the_paid_personality _______________
+
+stack = <tests.test_shop_personality_task_effects.Stack object at 0x708710fef560>
+overlay = namespace(cache=<tests.test_shop_personality_admin_cancel._ChatParamsCache object at 0x70871007fec0>, pg=<tests.test_shop_personality_admin_cancel._Pg object at 0x70871007fd10>, base_core='БАЗОВЫЙ CORE: обычная личность бота без покупки')
+
+    @pytest.mark.asyncio
+    async def test_admin_action_row_names_the_paid_personality(
+            stack, overlay):
+        """The row the admin sees says what it cancels: a temporary personality.
+    
+        The paid product kind is ``shop_personality``; without its own label the
+        row fell back to «Поручение», so the cancel affordance described the wrong
+        action (Law 11, human-facing copy).
+        """
+        effect = _effect(stack, overlay)
+        set_default_effect(effect)
+        try:
+            _order, directive_id = await _install_personality(stack, effect)
+            rows, note = await _directive_actions(CHAT, stack.db)
+            assert note == ""
+            row = next(item for item in rows if item["id"] == directive_id)
+>           assert row["title"] == "Временная личность"
+E           AssertionError: assert 'Поручение' == 'Временная личность'
+E             
+E             - Временная личность
+E             + Поручение
+
+tests/test_shop_personality_admin_cancel.py:225: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.shop_service:shop_service.py:836 [shop] claim schema unavailable; legacy slot path
+__________________ test_cancel_clears_only_the_directive_chat __________________
+
+stack = <tests.test_shop_personality_task_effects.Stack object at 0x70871007eff0>
+overlay = namespace(cache=<tests.test_shop_personality_admin_cancel._ChatParamsCache object at 0x7087100608f0>, pg=<tests.test_shop_personality_admin_cancel._Pg object at 0x708710060230>, base_core='БАЗОВЫЙ CORE: обычная личность бота без покупки')
+http_client = <httpx.AsyncClient object at 0x70870c69e390>
+
+    @pytest.mark.asyncio
+    async def test_cancel_clears_only_the_directive_chat(
+            stack, overlay, http_client):
+        """The route cancels the directive's own chat, never another purchase.
+    
+        A paid overlay is chat-scoped; a cancel that resolved the wrong chat (or
+        cleared all chats) would silently remove someone else's purchased Core.
+        """
+        effect = _effect(stack, overlay)
+        set_default_effect(effect)
+        try:
+            _order, directive_id = await _install_personality(stack, effect)
+            _other, other_id = await _install_personality(
+                stack, effect, text=OTHER_PERSONA, chat=SECOND_CHAT)
+            assert (await prompt_composer.resolve_core_ref(CHAT)).text == PERSONA
+            assert (await prompt_composer.resolve_core_ref(
+                SECOND_CHAT)).text == OTHER_PERSONA
+    
+            response = await http_client.post(
+                _cancel_url(directive_id), headers=headers(ADMIN_ID, CHAT))
+            assert response.status_code == 200, response.text
+>           assert (await prompt_composer.resolve_core_ref(CHAT)).text == \
+                BASE_CORE
+E               AssertionError: assert 'Говори как ч... о каталогах.' == 'БАЗОВЫЙ CORE...а без покупки'
+E                 
+E                 - БАЗОВЫЙ CORE: обычная личность бота без покупки
+E                 + Говори как чопорный библиотекарь и спорь о каталогах.
+
+tests/test_shop_personality_admin_cancel.py:257: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.shop_service:shop_service.py:836 [shop] claim schema unavailable; legacy slot path
+WARNING  services.shop_service:shop_service.py:836 [shop] claim schema unavailable; legacy slot path
+WARNING  services.prompt_text:prompt_text.py:207 [prompt_text] scope degraded — fail-closed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-6e6be082/services/prompt_text.py", line 204, in build_scope
+    resources = await prompt_access.chat_resources(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-6e6be082/web/api/prompt_access.py", line 97, in chat_resources
+    db_overrides = await access_srv.db_override_map(cache.pg)
+                                                    ^^^^^^^^
+AttributeError: '_Cache' object has no attribute 'pg'
+___________ test_cancel_that_cannot_clear_overlay_reports_no_success ___________
+
+stack = <tests.test_shop_personality_task_effects.Stack object at 0x70870c701790>
+overlay = namespace(cache=<tests.test_shop_personality_admin_cancel._ChatParamsCache object at 0x70870c7fb530>, pg=<tests.test_shop_personality_admin_cancel._Pg object at 0x708704eedb80>, base_core='БАЗОВЫЙ CORE: обычная личность бота без покупки')
+http_client = <httpx.AsyncClient object at 0x708704ab3410>
+
+    @pytest.mark.asyncio
+    async def test_cancel_that_cannot_clear_overlay_reports_no_success(
+            stack, overlay, http_client):
+        """Negative control: a refused overlay write must not look cancelled."""
+        effect = _effect(stack, overlay)
+        set_default_effect(effect)
+        try:
+            _order, directive_id = await _install_personality(stack, effect)
+    
+            # The single writer is unavailable: the paid Core cannot be removed.
+            overlay.pg.pool = None
+            response = await http_client.post(
+                _cancel_url(directive_id), headers=headers(ADMIN_ID, CHAT))
+>           assert response.status_code == 409, response.text
+E           AssertionError: {"ok":true,"directive_id":"md1_f92ebb3e5b9a4e4f913f972e2fc5026d","state":"cancelled"}
+E           assert 200 == 409
+E            +  where 200 = <Response [200 OK]>.status_code
+
+tests/test_shop_personality_admin_cancel.py:314: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.shop_service:shop_service.py:836 [shop] claim schema unavailable; legacy slot path
+WARNING  services.prompt_text:prompt_text.py:207 [prompt_text] scope degraded — fail-closed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-6e6be082/services/prompt_text.py", line 204, in build_scope
+    resources = await prompt_access.chat_resources(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-6e6be082/web/api/prompt_access.py", line 97, in chat_resources
+    db_overrides = await access_srv.db_override_map(cache.pg)
+                                                    ^^^^^^^^
+AttributeError: '_Cache' object has no attribute 'pg'
+________________ test_unwired_effect_does_not_report_cancelled _________________
+
+stack = <tests.test_shop_personality_task_effects.Stack object at 0x708704ab0440>
+overlay = namespace(cache=<tests.test_shop_personality_admin_cancel._ChatParamsCache object at 0x708704ab1970>, pg=<tests.test_shop_personality_admin_cancel._Pg object at 0x708704ab1e80>, base_core='БАЗОВЫЙ CORE: обычная личность бота без покупки')
+http_client = <httpx.AsyncClient object at 0x708704ee0c80>
+
+    @pytest.mark.asyncio
+    async def test_unwired_effect_does_not_report_cancelled(
+            stack, overlay, http_client):
+        """Negative control: without the owning effect the Core cannot be cleared.
+    
+        The web process always wires the effect in production; if that seam is
+        missing, cancelling only the row would repeat F1, so the route must refuse
+        instead of answering «cancelled».
+        """
+        effect = _effect(stack, overlay)
+        set_default_effect(effect)
+        try:
+            _order, directive_id = await _install_personality(stack, effect)
+            set_default_effect(None)
+            response = await http_client.post(
+                _cancel_url(directive_id), headers=headers(ADMIN_ID, CHAT))
+>           assert response.status_code == 503, response.text
+E           AssertionError: {"ok":true,"directive_id":"md1_437ac7fab3fc462d865a07c74998846a","state":"cancelled"}
+E           assert 200 == 503
+E            +  where 200 = <Response [200 OK]>.status_code
+
+tests/test_shop_personality_admin_cancel.py:358: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.shop_service:shop_service.py:836 [shop] claim schema unavailable; legacy slot path
+WARNING  services.prompt_text:prompt_text.py:207 [prompt_text] scope degraded — fail-closed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-6e6be082/services/prompt_text.py", line 204, in build_scope
+    resources = await prompt_access.chat_resources(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-6e6be082/web/api/prompt_access.py", line 97, in chat_resources
+    db_overrides = await access_srv.db_override_map(cache.pg)
+                                                    ^^^^^^^^
+AttributeError: '_Cache' object has no attribute 'pg'
+=============================== warnings summary ===============================
+../../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_shop_personality_admin_cancel.py::test_admin_cancel_restores_base_core_and_is_truthful
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_shop_personality_admin_cancel.py::test_admin_cancel_restores_base_core_and_is_truthful
+FAILED tests/test_shop_personality_admin_cancel.py::test_admin_action_row_names_the_paid_personality
+FAILED tests/test_shop_personality_admin_cancel.py::test_cancel_clears_only_the_directive_chat
+FAILED tests/test_shop_personality_admin_cancel.py::test_cancel_that_cannot_clear_overlay_reports_no_success
+FAILED tests/test_shop_personality_admin_cancel.py::test_unwired_effect_does_not_report_cancelled
+5 failed, 3 passed, 2 warnings in 7.00s

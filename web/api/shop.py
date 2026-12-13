@@ -2766,6 +2766,7 @@ async def _directive_actions(chat_id: int | None, db: Any
                    else {})
         product_kind = str(targets.get("kind") or "")
         title = {
+            "shop_personality": "Временная личность",
             "personality": "Временная личность",
             "task": "Поручение",
             "avatar": "Смена аватара",
@@ -4483,16 +4484,40 @@ async def shop_admin_cancel_directive(
     request: Request,
     user: Annotated[Any, Depends(requires_global_admin())],
 ) -> dict[str, Any]:
-    """Cancel one long-running directive (task/temporary personality)."""
+    """Cancel one long-running directive (task/temporary personality).
+
+    The durable row is not the whole effect: a temporary personality keeps
+    applying its purchased Core through the ``shop.personality`` overlay until
+    that overlay is removed.  A bare directive transition would therefore
+    report a cancellation while the paid Core stays live (F1).  The owning
+    effect cancels that session (clearing the overlay first); only a generic
+    task/restoration directive is stopped by the directive engine alone.
+    """
     try:
         db = grants.get_control_db()
     except grants.ControlDatabaseUnavailable:
         raise HTTPException(status_code=503,
                             detail="Хранилище поручений не подключено.")
+    from services import managed_directives
     try:
-        from services import managed_directives
+        directive = await managed_directives.get_directive(db, directive_id)
+    except Exception as exc:      # noqa: BLE001
+        logger.warning("[shop-web] directive read failed | %s",
+                       exc.__class__.__name__)
+        raise HTTPException(status_code=503,
+                            detail="Не удалось отменить поручение.")
+    if directive is None:
+        raise HTTPException(status_code=404,
+                            detail="Поручение не найдено или уже завершено.")
+    targets = (directive.targets
+               if isinstance(getattr(directive, "targets", {}), Mapping)
+               else {})
+    if str(targets.get("kind") or "") == "shop_personality":
+        return await _cancel_personality_directive(
+            db, directive, user_id=int(user.id))
+    try:
         result = await managed_directives.cancel_directive(
-            db, directive_id, actor_user_id=int(user.id),
+            db, directive.directive_id, actor_user_id=int(user.id),
             actor_source="admin", reason="admin_cancel")
     except Exception as exc:      # noqa: BLE001
         logger.warning("[shop-web] directive cancel failed | %s",
@@ -4505,9 +4530,6 @@ async def shop_admin_cancel_directive(
             else 409
         raise HTTPException(status_code=status,
                             detail="Поручение не найдено или уже завершено.")
-    cancelled = getattr(result, "directive", None)
-    targets = (getattr(cancelled, "targets", {})
-               if isinstance(getattr(cancelled, "targets", {}), Mapping) else {})
     if str(targets.get("kind") or "") == "moderation_admin_restore":
         # The restoration's dedicated grant is an internal authority, not a
         # user-facing action.  Cancelling the duty must also retire it.
@@ -4515,6 +4537,57 @@ async def shop_admin_cancel_directive(
         await moderation.revoke_admin_restore_grant(
             db, targets, reason="admin_cancel", actor_user_id=int(user.id))
     return {"ok": True, "directive_id": directive_id, "state": "cancelled"}
+
+
+async def _cancel_personality_directive(
+    db: Any, directive: Any, *, user_id: int,
+) -> dict[str, Any]:
+    """Cancel a temporary-personality session through its owning effect.
+
+    Success is only reported after the effect reports the session stopped with
+    the paid Core cleared; a refused overlay write is a 409 the admin can
+    retry, never a "cancelled" row above a still-live personality.
+    """
+    from services import managed_directives
+    from services import shop_personality_effect
+
+    effect = shop_personality_effect.default_effect()
+    if effect is None:
+        logger.warning("[shop-web] personality effect not wired — cancel "
+                       "refused | directive=%s", directive.directive_id)
+        raise HTTPException(
+            status_code=503,
+            detail="Не удалось вернуть обычную личность. Смена личности "
+                   "сейчас недоступна.")
+    try:
+        cancelled = await effect.cancel_directive(
+            directive.directive_id, actor_user_id=int(user_id),
+            actor_source="admin", reason="admin_cancel")
+    except Exception as exc:      # noqa: BLE001
+        logger.warning("[shop-web] personality cancel failed | %s",
+                       exc.__class__.__name__)
+        raise HTTPException(
+            status_code=503,
+            detail="Не удалось вернуть обычную личность. Попробуйте ещё раз.")
+    if not cancelled:
+        raise HTTPException(
+            status_code=409,
+            detail="Не удалось вернуть обычную личность. Отмена не применена, "
+                   "личность продолжает действовать. Повторите попытку.")
+    # Report the durable state the row actually has (it may already have been
+    # terminal before this call) instead of a fixed claim.  The effect already
+    # confirmed the session stopped, so an unreadable row must not turn a
+    # completed cancellation into an error the admin would retry blindly.
+    try:
+        after = await managed_directives.get_directive(
+            db, directive.directive_id)
+    except Exception as exc:      # noqa: BLE001
+        logger.warning("[shop-web] directive re-read failed | %s",
+                       exc.__class__.__name__)
+        after = None
+    state = str(getattr(after, "state", "") or directive.state or "")
+    return {"ok": True, "directive_id": directive.directive_id,
+            "state": state or "cancelled", "personality_cleared": True}
 
 
 @shop_router.post("/admin/votes/{vote_id}/cancel")

@@ -1873,8 +1873,17 @@ def test_admin_directive_and_vote_cancel_dispatch(monkeypatch):
         calls["directive"] = (db, directive_id, kwargs)
         return types.SimpleNamespace(ok=True, reason_code="")
 
+    async def task_directive(db, directive_id):
+        # The cancel path reads the row first to pick the owning effect; a
+        # generic task directive still goes through the directive engine.
+        return types.SimpleNamespace(
+            directive_id=directive_id, chat_id=None, order_id=None,
+            state="active", targets={"kind": "task"})
+
     monkeypatch.setattr("services.managed_directives.cancel_directive",
                         fake_cancel_directive)
+    monkeypatch.setattr("services.managed_directives.get_directive",
+                        task_directive)
     monkeypatch.setattr(grants_mod, "get_control_db", lambda: sentinel)
 
     class Lifecycle:
@@ -1911,16 +1920,14 @@ def test_admin_directive_and_vote_cancel_dispatch(monkeypatch):
         assert reason == "admin_cancel"
 
     # Not-found mapping reaches the client as 404, not a 500.
-    async def missing_directive(db, directive_id, **kwargs):
-        return types.SimpleNamespace(
-            ok=False,
-            reason_code="directive_not_found")
+    async def missing_directive(*_args, **_kwargs):
+        return None
 
     class MissingLifecycle:
         async def cancel(self, *args, **kwargs):
             return types.SimpleNamespace(ok=False, reason="not_found")
 
-    monkeypatch.setattr("services.managed_directives.cancel_directive",
+    monkeypatch.setattr("services.managed_directives.get_directive",
                         missing_directive)
     monkeypatch.setattr(shop_votes_handler, "get_shop_lifecycle",
                         lambda: MissingLifecycle())
