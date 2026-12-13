@@ -119,6 +119,111 @@ def _lookup(bot):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('reason', ['оскорбления', 'оскорбления @u6003'])
+@pytest.mark.parametrize('selection,subject', [
+    ({'target_ref': 'reply'}, 'его'),
+    ({'target_ref': 'p1'}, 'Марка'),
+    ({'target_mention': 'Марк'}, 'Марка'),
+    ({'target_username': 'u800001'}, 'Марка'),
+    ({'target_ref': 'p1', 'target_mention': 'Марка'}, 'Марка'),
+    ({}, 'Марка'),
+])
+async def test_incidental_username_keeps_selected_target(tmp_path, selection, subject, reason):
+    rows = _rows()
+    rows[0].update(first_name='Марк', last_name='', username='u800001')
+    reply = (mi.ReplyTarget(user_id=800001, message_id=38, name='Марк')
+             if selection.get('target_ref') == 'reply' else None)
+    payload = json.dumps(dict(capability='mute', duration_seconds=3600,
+                              reason=reason, **selection))
+    stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=payload)
+    try:
+        result = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=reply,
+            text=f'Замуть {subject} на час за оскорбления @u6003',
+            established=None if selection else {'target_label': 'Марк'})
+        assert result.status == 'preview', result
+        assert result.preview['intent']['target_user_id'] == 800001
+        confirmed = await stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=result.session_id,
+            expected_fingerprint=result.preview['fingerprint'])
+        order = stack.orders.store.get(confirmed.order_id)
+        assert order.quote.terms['params']['target_user_id'] == 800001
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_conflicting_target_keys_suspend_preview_until_clarification(tmp_path):
+    rows = _rows()
+    rows[0].update(first_name='Марк', last_name='', username='u800001')
+    turns = iter([{'target_username': 'u6003', 'duration_seconds': 3600},
+                  {'target_username': 'u6003', 'target_mention': 'Марк'},
+                  {'duration_seconds': 7200}, {'target_username': 'u800001'}])
+    stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=lambda messages:
+                   json.dumps(dict(capability='mute', **next(turns))))
+    try:
+        async def describe(text, session_id=None):
+            return await stack.intake.describe(
+                user_id=BUYER, chat_id=CHAT, product_key='moderation',
+                text=text, reply=None, session_id=session_id)
+
+        first = await describe('Замуть @u6003 на час')
+        assert first.status == 'preview'
+        result = await describe('Хотя Марк или @u6003?', first.session_id)
+        assert result.status == 'clarification' and result.question
+        assert 'target_ambiguous' in result.missing
+        stored = stack.vote_store.session(first.session_id)
+        assert not stored.preview and not stored.intent.get('target_user_id')
+        assert stored.intent['duration_seconds'] == 3600
+        await stack.intake.confirm(user_id=BUYER, chat_id=CHAT,
+                                   session_id=first.session_id,
+                                   expected_fingerprint=first.preview['fingerprint'])
+        assert not stack.orders.store.list_by_user(BUYER) and not stack.bot.invoices
+        term = await describe('лучше на два часа', first.session_id)
+        assert term.status == 'clarification' and 'target' in term.missing
+        fixed = await describe('@u800001', first.session_id)
+        assert fixed.preview['intent']['target_user_id'] == 800001
+        assert fixed.preview['intent']['duration_seconds'] == 7200
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_roster_and_l1_disagreement_requires_choice(tmp_path):
+    stack = _stack(tmp_path, db=LightWorkerDb(_rows()), llm_payload=json.dumps({
+        'capability': 'mute', 'duration_seconds': 3600, 'target_ref': 'p1'}))
+    try:
+        result = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
+            text='Замуть F1 или @u6003 на час', established={'target_username': 'u6003'})
+        assert result.status == 'clarification' and result.question
+        assert 'target_ambiguous' in result.missing
+        assert not result.preview and not stack.orders.store.list_by_user(BUYER)
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_named_target_is_not_replaced_by_username_in_the_message(tmp_path):
+    rows = _rows()
+    rows[0].update(first_name='Марк', last_name='', username='u800001')
+    payload = json.dumps({
+        'capability': 'mute', 'duration_seconds': 3600,
+        'target_mention': 'Марк', 'needs_clarification': False})
+    stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=payload)
+    try:
+        result = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
+            text='Замуть Марка на час, он ответил @u6003')
+        assert result.status == 'preview', result
+        assert result.preview['intent']['target_user_id'] == 800001
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
 async def test_journey14_payload_resolves_the_typed_username_not_the_ref():
     """Exact journey14 L1/intake payloads: the target is the member 6003.
 

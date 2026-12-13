@@ -966,68 +966,59 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
     mention = " ".join(str(parsed.target_mention or "").split())
     ref = str(parsed.target_ref or "").strip()
 
-    # 1a) An @username the user typed wins over a model-chosen roster ref.
-    # A ref is a semantic hint; the literal username is an exact identity key
-    # resolved by the canonical directory.  Live P3 (journey14): the message
-    # said "@u6003", the specialized parse returned ``target_ref="p20"``
-    # (a known former member), and the invented ref suppressed the valid
-    # target.  Reading the user's own token keeps identity with the words they
-    # actually wrote, in both the initial parse and the L1-fallback seam.
-    typed_usernames = _text_usernames(text, bot=bot)
-    # A message-only capability («удали это сообщение») is addressed by the
-    # message, not by a person: a username mentioned next to it must not
-    # replace the reply/link reference with a user identity.
+    if parsed.target_user_id is not None or parsed.target_resolution:
+        return parsed
+
+    # An @username identifies an account, but only the semantic fields give
+    # it a role. A missing selection must leave room for the L1 fallback.
     capability = MODERATION_CAPABILITIES.get(parsed.capability)
-    message_only = bool(capability is not None
-                        and capability.needs_reply_message
-                        and not capability.needs_target_user)
-    if (not message_only
-            and len(typed_usernames) == 1
-            and typed_usernames[0].casefold() != username.casefold()
-            and chat_id is not None
-            and (db is not None or bot is not None or mtproto is not None)):
-        typed = typed_usernames[0]
-        known_status = ""
-        known_token = ""
-        if isinstance(known_unresolved, Mapping):
-            known_status = str(
-                known_unresolved.get("target_resolution") or "")
-            known_token = str(
-                known_unresolved.get("target_username") or ""
-            ).strip().lstrip("@")
-        if (known_status == "source_unavailable" and known_token
-                and known_token.casefold() == typed.casefold()):
-            # The same username already failed because the source is
-            # unavailable; re-querying it in a clarification turn cannot
-            # change that answer and is forbidden by the existing contract.
-            return replace(parsed, target_ref="", target_user_id=None,
-                           target_username=typed,
-                           target_mention=(mention or ""),
-                           target_resolution="source_unavailable")
-        typed_candidate, typed_status = (
-            await addressees.resolve_explicit_identity(
-                typed, "username", chat_id=int(chat_id), db=db, bot=bot,
-                mtproto=mtproto))
-        if typed_candidate is not None and typed_candidate.user_id is not None:
-            if bool(getattr(typed_candidate, "is_bot", False)):
-                return replace(parsed, target_ref="", target_user_id=None,
-                               target_username=typed,
-                               target_mention=(mention or ""),
-                               target_resolution="not_a_user")
-            resolved_username = str(
-                typed_candidate.username or typed).lstrip("@")
-            return replace(
-                parsed, target_ref="",
-                target_user_id=int(typed_candidate.user_id),
-                target_username=resolved_username,
-                target_mention=(mention or ""),
-                target_resolution="resolved")
-        # The user named this account explicitly; an unresolved typed username
-        # is the honest reason, and a model ref must not silently substitute a
-        # different (or absent) participant for it.
-        return replace(parsed, target_ref="", target_user_id=None,
-                       target_username=typed, target_mention=(mention or ""),
-                       target_resolution=(typed_status or "unknown_user"))
+    ref_candidate = roster.get(ref) if ref and roster is not None else None
+    mention_ids = {item.user_id for item in roster.find_exact(mention)
+                   if item.user_id is not None} if mention and roster else set()
+    if capability and capability.needs_target_user and not username:
+        tokens = _text_usernames(text, bot=bot)
+        selected = [token for token in tokens
+                    if token.casefold() == mention.lstrip("@").casefold()]
+        # P3 dropped the direct handle and paraphrased its owner. Only try
+        # this repair for an unsupported roster ref and an ungrounded label.
+        bad_ref = (ref and ref != "reply" and roster is not None
+                   and (ref_candidate is None or ref_candidate.membership_status
+                        in ("left", "kicked")))
+        if (bad_ref and tokens and not selected and not parsed.reason
+                and not parsed.needs_clarification and not mention_ids
+                and not mention.isdigit() and db is not None and chat_id is not None
+                and not (mention and mention.casefold() in text.casefold())):
+            if mention:
+                named, status = await addressees.resolve_explicit_identity(
+                    mention, "name", chat_id=int(chat_id), db=db, bot=bot,
+                    mtproto=mtproto)
+                if named is not None or status != "unknown_user":
+                    if named is not None and named.is_bot:
+                        return replace(parsed, target_ref="", target_resolution="not_a_user")
+                    return replace(parsed, target_ref="", target_resolution=status,
+                                   target_user_id=named.user_id if named else None,
+                                   target_username=named.username if named else "")
+            if len(tokens) != 1:
+                return replace(parsed, target_ref="", target_resolution="ambiguous")
+            selected = tokens
+        if selected:
+            username = selected[0]
+            ref = mention = ""
+            parsed = replace(parsed, target_ref="", target_username=username,
+                             target_mention="")
+
+    # A canonical id short-circuits _explicit_target, so check competing
+    # explicit keys before committing to a single identity.
+    if (username and mention and not mention.isdigit()
+            and username.casefold() != mention.lstrip("@").casefold()):
+        if not mention_ids and db is not None and chat_id is not None:
+            named, status = await addressees.resolve_explicit_identity(
+                mention, "name", chat_id=int(chat_id), db=db, bot=bot,
+                mtproto=mtproto)
+            if status == "ambiguous":
+                return replace(parsed, target_ref="", target_resolution=status)
+            if named is not None:
+                mention_ids.add(named.user_id)
 
     # 1b) A numeric Telegram user id is a formal identifier from the user's
     # own words; the model may keep it in either explicit identity slot.  The
@@ -1094,6 +1085,8 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
             if named_candidate is not None:
                 candidate, status = named_candidate, named_status
         if candidate is not None and candidate.user_id is not None:
+            if username and mention_ids and candidate.user_id not in mention_ids:
+                return replace(parsed, target_ref="", target_resolution="ambiguous")
             if bool(getattr(candidate, "is_bot", False)):
                 return replace(parsed, target_ref="", target_user_id=None,
                                target_username=(username or
@@ -1121,13 +1114,11 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
         ref_candidate = roster.get(ref)
         if ref_candidate is not None:
             ref_user_id = ref_candidate.user_id
-    if (ref and (username or mention) and chat_id is not None
+    if (ref and not username and mention and chat_id is not None
             and (db is not None or bot is not None or mtproto is not None)):
-        named_value = username or mention
-        named_kind = "username" if username else "name"
         named_candidate, _named_status = (
             await addressees.resolve_explicit_identity(
-                named_value, named_kind, chat_id=int(chat_id), db=db, bot=bot,
+                mention, "name", chat_id=int(chat_id), db=db, bot=bot,
                 mtproto=mtproto))
         if named_candidate is not None and named_candidate.user_id is not None:
             same_as_ref = (ref_user_id is not None
@@ -1137,8 +1128,7 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                     return replace(
                         parsed, target_ref="", target_user_id=None,
                         target_username=(username or ""),
-                        target_mention=(mention if named_kind == "name"
-                                        else parsed.target_mention),
+                        target_mention=mention,
                         target_resolution="not_a_user")
             elif not same_as_ref:
                 return replace(
@@ -1146,8 +1136,7 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                     target_user_id=int(named_candidate.user_id),
                     target_username=str(
                         named_candidate.username or "").lstrip("@"),
-                    target_mention=(mention if named_kind == "name"
-                                    else parsed.target_mention),
+                    target_mention=mention,
                     target_resolution="resolved")
 
     # 2) Full-roster exact lookup for an explicit display name/alias when the
@@ -1221,6 +1210,8 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
             lookup_value, lookup_kind, chat_id=int(chat_id), db=db, bot=bot,
             mtproto=mtproto)
         if candidate is not None and candidate.user_id is not None:
+            if username and mention_ids and candidate.user_id not in mention_ids:
+                return replace(parsed, target_ref="", target_resolution="ambiguous")
             if bool(getattr(candidate, "is_bot", False)):
                 # A display name can match a bot/channel account; it is a real
                 # impossibility, not a resolved participant.

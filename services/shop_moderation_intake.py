@@ -1796,7 +1796,14 @@ class ShopModerationIntake:
                     # words, not the accumulated proposal text.
                     text=(str(user_text or "").strip()
                           or str(body or "").strip() or proposal_text))
-                if (l1_resolution.target_user_id is not None
+                selected_ref = roster.get(parsed.target_ref) if ref_only_target else None
+                if (selected_ref and selected_ref.user_id is not None
+                        and selected_ref.membership_status not in ("left", "kicked")
+                        and l1_resolution.target_user_id is not None
+                        and selected_ref.user_id != l1_resolution.target_user_id):
+                    parsed = replace(parsed, target_ref="", target_resolution="ambiguous")
+                elif (l1_resolution.target_user_id is not None
+                        or l1_resolution.target_resolution == "ambiguous"
                         or not has_parse_target):
                     parsed = replace(
                         parsed,
@@ -2227,6 +2234,10 @@ class ShopModerationIntake:
                        ) -> IntakeOutcome:
         now = self._now()
         current = self._store.session(session_id) if session_id else None
+        if "target_ambiguous" in missing and "target" not in missing:
+            # A conflict leaves no confirmed participant. Use the same marker
+            # as a rejected target so neither panel nor store revives it.
+            missing = (*missing, "target")
         stored_intent = dict(intent or {})
         if current is not None and isinstance(
                 getattr(current, "intent", None), Mapping):
@@ -2319,7 +2330,7 @@ class ShopModerationIntake:
         # earlier target is then not an established identity: drop it from the
         # durable representations so a stale duration/action callback cannot
         # rebuild a confirmable proposal for it.  A typed resolution status
-        # (target_source_unavailable/ambiguous/...) keeps its pending candidate
+        # (target_source_unavailable/...) keeps its pending candidate
         # for the retry and is not this case.
         target_absent = (not address_supplied
                          and "target" in set(missing or ()))
