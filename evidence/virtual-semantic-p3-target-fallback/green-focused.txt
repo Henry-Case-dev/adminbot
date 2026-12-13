@@ -1,0 +1,2 @@
+$ python -m pytest tests/test_virtual_semantic_p3_target_fallback.py tests/test_moderation_media_allow_filter_01.py tests/test_moderation_media_condition_01.py tests/test_moderation_reverse_independent_01.py -q
+82 passed, 2 warnings in 5.62s

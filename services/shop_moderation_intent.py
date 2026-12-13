@@ -231,14 +231,52 @@ def _media_filter_tokens(raw: object) -> tuple[str, ...]:
     return tuple(tokens)
 
 
+#: Structured L1 plan markers that name the complete media set instead of one
+#: message kind.  ``match_media`` is a free string in the L1 plan schema, and
+#: the live P3 plan emitted the generic word ``media`` for «разреши присылать
+#: медиа» while the specialized parser emitted no filter at all.  These are
+#: protocol markers of the whole-media scope — the same closed-enum
+#: normalisation as the kind aliases above — not a phrase-to-action table:
+#: only an exact marker spelling (any separator between its words) is
+#: recognised, and anything else stays unknown for the caller to refuse.
+_WHOLE_MEDIA_FILTER_MARKERS = frozenset({
+    "media", "all", "any",
+    "allmedia", "mediaall", "anymedia",
+    "медиа", "все", "всё", "всемедиа",
+})
+
+
+def _media_filter_names_whole_set(raw: object) -> bool:
+    """True only when a filter denotes the complete media set.
+
+    ``media_allow`` restores every media permission the shop's restriction
+    removed and has no per-kind field, so a generic whole-media marker is
+    exactly the reverse effect.  A proper subset (for example only photos) is
+    not the whole set: allowing it as a whole-media grant would widen a
+    permission the user did not ask for, so it stays unhonoured.
+    """
+    tokens = _media_filter_tokens(raw)
+    if not tokens:
+        return False
+    compact = re.sub(r"[^0-9a-zа-яё]+", "", "".join(tokens))
+    if compact in _WHOLE_MEDIA_FILTER_MARKERS:
+        return True
+    # A filter naming every blocked media kind (and nothing else, for example
+    # no ``text``) is the same complete set.
+    return set(tokens) == _MEDIA_RESTRICT_FILTER_KINDS
+
+
 def _media_restrict_covers_filter(raw: object) -> bool:
     """True when the whole-media restriction already blocks every named kind.
 
     A ``media_restrict`` effect blocks the complete media set while keeping
-    ordinary text allowed.  A filter naming only blocked kinds is therefore
-    already honoured; a filter that includes ``text`` (or an unknown token) is
-    a different request and is not covered.
+    ordinary text allowed.  A filter naming only blocked kinds — or the whole
+    media set generically («медиа») — is therefore already honoured; a filter
+    that includes ``text`` (or an unknown token) is a different request and is
+    not covered.
     """
+    if _media_filter_names_whole_set(raw):
+        return True
     tokens = _media_filter_tokens(raw)
     return bool(tokens) and all(
         token in _MEDIA_RESTRICT_FILTER_KINDS for token in tokens)
@@ -359,6 +397,82 @@ MODERATION_CAPABILITIES: dict[str, ModerationCapability] = {
                      "Участник не возвращается автоматически."),
     ),
 }
+
+
+# ── checkout direction (canonical capability data, not wording) ─────────────
+#: Formal compatibility ids of the SAME capability, not another direction: the
+#: old keys of the indefinite ban variant (``services/shop_catalog.py``
+#: ``MODERATION_PRICING_ACTION_ALIASES``), the existing media-restore timer key
+#: (``services/shop_votes.py`` ``_CAPABILITY_TO_TIMER``) and the real L1 token
+#: for a media restore.  A turn or an old card may name them; they resolve to
+#: their canonical capability before any direction comparison.
+CHECKOUT_ACTION_ALIASES: dict[str, str] = {
+    "temp_ban": CAP_BAN,
+    "ban_permanent": CAP_BAN,
+    "permanent_ban": CAP_BAN,
+    "media_unrestrict": CAP_MEDIA_ALLOW,
+    "unmute_media": CAP_MEDIA_ALLOW,
+}
+
+#: Formal reverse families of the existing moderation capabilities.  The
+#: direction of a restriction is a separate purchasable action, not a value of
+#: the open order's action field.  This is protocol data over the canonical
+#: capability names, not phrase matching; every request still passes the same
+#: target/pricing/vote path.
+REVERSE_CHECKOUT_ACTIONS: dict[str, frozenset[str]] = {
+    CAP_MUTE: frozenset({CAP_UNMUTE}),
+    CAP_MEDIA_RESTRICT: frozenset({CAP_UNMUTE, CAP_MEDIA_ALLOW}),
+    CAP_BAN: frozenset({CAP_UNBAN}),
+    CAP_UNMUTE: frozenset({CAP_MUTE, CAP_MEDIA_RESTRICT}),
+    CAP_MEDIA_ALLOW: frozenset({CAP_MEDIA_RESTRICT}),
+    CAP_UNBAN: frozenset({CAP_BAN}),
+}
+
+
+def canonical_checkout_action(value) -> str:
+    """Canonical capability id for a formal action/order key."""
+    name = str(value or "").strip().lower()
+    return CHECKOUT_ACTION_ALIASES.get(name, name)
+
+
+def reverse_actions_for(capability) -> frozenset[str]:
+    """Every reverse direction of one open checkout, aliases included.
+
+    The returned ids are exact formal values: canonical capability keys plus
+    the compatibility keys that resolve to the same capability.  The handler
+    also uses this to keep opposite directions out of the action-field editor.
+    """
+    reverse = REVERSE_CHECKOUT_ACTIONS.get(
+        canonical_checkout_action(capability), frozenset())
+    if not reverse:
+        return frozenset()
+    return frozenset(reverse | {
+        alias for alias, target in CHECKOUT_ACTION_ALIASES.items()
+        if target in reverse})
+
+
+def is_reverse_action(open_capability, action) -> bool:
+    """Whether ``action`` is the opposite direction of the open checkout."""
+    opened = canonical_checkout_action(open_capability)
+    if not opened:
+        return False
+    chosen = canonical_checkout_action(action)
+    if not chosen or chosen == opened:
+        return False
+    return chosen in reverse_actions_for(opened)
+
+
+#: Stable machine reason for refusing to turn an open order's action into its
+#: opposite direction.  The opposite direction is a separate order; the open
+#: row, fingerprint, revision and card must stay as they are.  The text lives
+#: here (not in the Telegram handler) because the durable intake is the
+#: authoritative boundary: the pre-L1 reply-to-card path reaches it without
+#: passing the handler's L1 reverse guard.
+REVERSE_ACTION_REASON = "reverse_action"
+REVERSE_ACTION_TEXT = (
+    "Противоположное действие оформляется отдельным заказом. Это оформление "
+    "не изменено. Опишите новое действие сообщением.")
+
 
 class IntentError(ValueError):
     """Намерение не может быть построено; ``reason_code`` — машинный код."""
@@ -780,11 +894,46 @@ def _bot_identity_line(bot) -> str:
 
 
 
+#: A formal Telegram @username typed in the user's own message.  This is
+#: protocol syntax (an exact identity key), not a semantic phrase: it is
+#: matched as a token, not by wording.  The lookbehind keeps e-mail addresses
+#: and URL paths out; the lookahead ends the token at punctuation.
+_TEXT_USERNAME_RE = re.compile(r"(?<![\w@/])@([A-Za-z0-9_]{4,32})(?![\w])")
+
+
+def _text_usernames(text: str, *, bot=None) -> tuple[str, ...]:
+    """Distinct @usernames the user typed, excluding the bot's own name.
+
+    The parser is asked to keep an explicit @username in ``target_username``,
+    but live P3 evidence (journey14) shows it can drop the literal token and
+    return an unrelated roster ref instead.  A username typed by the user is
+    the strongest identity key in the existing contract (``resolve_target``:
+    "A Telegram @username is a formal key"), so the message itself is read
+    here as a cross-check.  Several distinct names mean the sentence does not
+    identify one person; the model's semantic choice stays in charge.
+    """
+    bot_username, _bot_id, _bot_name = _bot_identity(bot)
+    found: list[str] = []
+    seen: set[str] = set()
+    for match in _TEXT_USERNAME_RE.finditer(str(text or "")):
+        token = match.group(1)
+        key = token.casefold()
+        if bot_username and key == bot_username:
+            # Addressing the bot is not the action target.
+            continue
+        if key in seen:
+            continue
+        seen.add(key)
+        found.append(token)
+    return tuple(found)
+
+
 async def _materialize_target(parsed: ParsedIntent, *, roster,
                               lookup_member=None, chat_id: int | None = None,
                               db=None, bot=None,
                               mtproto=None,
-                              known_unresolved: Mapping | None = None
+                              known_unresolved: Mapping | None = None,
+                              text: str = ""
                               ) -> ParsedIntent:
     """Resolve an explicit identity through the canonical full roster.
 
@@ -816,6 +965,69 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
     username = str(parsed.target_username or "").strip().lstrip("@")
     mention = " ".join(str(parsed.target_mention or "").split())
     ref = str(parsed.target_ref or "").strip()
+
+    # 1a) An @username the user typed wins over a model-chosen roster ref.
+    # A ref is a semantic hint; the literal username is an exact identity key
+    # resolved by the canonical directory.  Live P3 (journey14): the message
+    # said "@u6003", the specialized parse returned ``target_ref="p20"``
+    # (a known former member), and the invented ref suppressed the valid
+    # target.  Reading the user's own token keeps identity with the words they
+    # actually wrote, in both the initial parse and the L1-fallback seam.
+    typed_usernames = _text_usernames(text, bot=bot)
+    # A message-only capability («удали это сообщение») is addressed by the
+    # message, not by a person: a username mentioned next to it must not
+    # replace the reply/link reference with a user identity.
+    capability = MODERATION_CAPABILITIES.get(parsed.capability)
+    message_only = bool(capability is not None
+                        and capability.needs_reply_message
+                        and not capability.needs_target_user)
+    if (not message_only
+            and len(typed_usernames) == 1
+            and typed_usernames[0].casefold() != username.casefold()
+            and chat_id is not None
+            and (db is not None or bot is not None or mtproto is not None)):
+        typed = typed_usernames[0]
+        known_status = ""
+        known_token = ""
+        if isinstance(known_unresolved, Mapping):
+            known_status = str(
+                known_unresolved.get("target_resolution") or "")
+            known_token = str(
+                known_unresolved.get("target_username") or ""
+            ).strip().lstrip("@")
+        if (known_status == "source_unavailable" and known_token
+                and known_token.casefold() == typed.casefold()):
+            # The same username already failed because the source is
+            # unavailable; re-querying it in a clarification turn cannot
+            # change that answer and is forbidden by the existing contract.
+            return replace(parsed, target_ref="", target_user_id=None,
+                           target_username=typed,
+                           target_mention=(mention or ""),
+                           target_resolution="source_unavailable")
+        typed_candidate, typed_status = (
+            await addressees.resolve_explicit_identity(
+                typed, "username", chat_id=int(chat_id), db=db, bot=bot,
+                mtproto=mtproto))
+        if typed_candidate is not None and typed_candidate.user_id is not None:
+            if bool(getattr(typed_candidate, "is_bot", False)):
+                return replace(parsed, target_ref="", target_user_id=None,
+                               target_username=typed,
+                               target_mention=(mention or ""),
+                               target_resolution="not_a_user")
+            resolved_username = str(
+                typed_candidate.username or typed).lstrip("@")
+            return replace(
+                parsed, target_ref="",
+                target_user_id=int(typed_candidate.user_id),
+                target_username=resolved_username,
+                target_mention=(mention or ""),
+                target_resolution="resolved")
+        # The user named this account explicitly; an unresolved typed username
+        # is the honest reason, and a model ref must not silently substitute a
+        # different (or absent) participant for it.
+        return replace(parsed, target_ref="", target_user_id=None,
+                       target_username=typed, target_mention=(mention or ""),
+                       target_resolution=(typed_status or "unknown_user"))
 
     # 1b) A numeric Telegram user id is a formal identifier from the user's
     # own words; the model may keep it in either explicit identity slot.  The
@@ -1055,7 +1267,8 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
 async def resolve_explicit_target(parsed: ParsedIntent, *, roster,
                                   lookup_member=None, chat_id: int | None = None,
                                   db=None, bot=None, mtproto=None,
-                                  known_unresolved: Mapping | None = None
+                                  known_unresolved: Mapping | None = None,
+                                  text: str = ""
                                   ) -> ParsedIntent:
     """Resolve an explicitly named identity through the canonical directory.
 
@@ -1066,7 +1279,8 @@ async def resolve_explicit_target(parsed: ParsedIntent, *, roster,
     """
     return await _materialize_target(
         parsed, roster=roster, lookup_member=lookup_member, chat_id=chat_id,
-        db=db, bot=bot, mtproto=mtproto, known_unresolved=known_unresolved)
+        db=db, bot=bot, mtproto=mtproto,
+        known_unresolved=known_unresolved, text=text)
 
 
 async def parse_intent(llm, text: str, *, chat_title: str = "",
@@ -1075,7 +1289,8 @@ async def parse_intent(llm, text: str, *, chat_title: str = "",
                        roster=None, lookup_member=None,
                        chat_id: int | None = None, db=None, bot=None,
                        mtproto=None,
-                       known_unresolved: Mapping | None = None) -> ParsedIntent:
+                       known_unresolved: Mapping | None = None,
+                       user_text: str = "") -> ParsedIntent:
     """LLM-разбор свободного текста. Сбой модели — ``llm_unavailable``."""
     body = str(text or "").strip()
     if not body:
@@ -1106,7 +1321,11 @@ async def parse_intent(llm, text: str, *, chat_title: str = "",
     return await _materialize_target(
         parse_llm_intent(raw), roster=roster, lookup_member=lookup_member,
         chat_id=chat_id, db=db, bot=bot, mtproto=mtproto,
-        known_unresolved=known_unresolved)
+        known_unresolved=known_unresolved,
+        # Only this turn's words are a new explicit identity; the accumulated
+        # proposal text is context, and re-resolving an old @username from it
+        # would re-query a typed failure the contract forbids.
+        text=(str(user_text or "").strip() or body))
 
 
 _EDIT_SYSTEM_PROMPT = (
@@ -1639,6 +1858,18 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
         # still ends the turn instead of silently broadening the request.
         if capability.key == CAP_MEDIA_RESTRICT:
             if not _media_restrict_covers_filter(parsed.match_media):
+                return None, "condition_not_applicable", ()
+            match_media = ""
+        elif capability.key == CAP_MEDIA_ALLOW:
+            # The reverse effect restores every media permission the shop's
+            # restriction removed and has no per-kind field.  A generic
+            # whole-media marker (live P3: the L1 plan emitted
+            # ``match_media="media"`` for «разреши присылать медиа») is
+            # exactly that effect, so the marker is already honoured.  A
+            # narrower filter (for example only photos) cannot be honoured by
+            # a whole-media restore: it would grant media permissions the user
+            # did not ask for, so it stays unhonoured instead of widening.
+            if not _media_filter_names_whole_set(parsed.match_media):
                 return None, "condition_not_applicable", ()
             match_media = ""
         elif (capability.key == CAP_MUTE
