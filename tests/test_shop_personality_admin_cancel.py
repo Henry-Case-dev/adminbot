@@ -315,6 +315,7 @@ async def test_cancel_that_cannot_clear_overlay_reports_no_success(
         assert "ok" not in response.json() or \
             response.json().get("ok") is not True
         assert "обычную личность" in response.json()["detail"]
+        assert "личность продолжает действовать" in response.json()["detail"]
         directive = await managed_directives.get_directive(
             stack.db, directive_id)
         assert directive is not None
@@ -335,6 +336,67 @@ async def test_cancel_that_cannot_clear_overlay_reports_no_success(
             stack.db, directive_id)
         assert directive is not None
         assert directive.state == managed_directives.STATE_CANCELLED
+    finally:
+        set_default_effect(None)
+
+
+@pytest.mark.asyncio
+async def test_cancel_whose_transition_fails_after_clear_tells_restored(
+        stack, overlay, http_client, monkeypatch):
+    """N3: the overlay clear can succeed while the durable transition fails.
+
+    The paid Core is removed FIRST, so after a control-DB write failure the
+    base personality is already back.  The 409 must say exactly that instead
+    of the «личность продолжает действовать» text, the row must not be
+    reported cancelled, and the retry must converge to a terminal row.
+    """
+    effect = _effect(stack, overlay)
+    set_default_effect(effect)
+    real_cancel = managed_directives.cancel_directive
+
+    async def failing_transition(*_args, **_kwargs):
+        raise RuntimeError("control DB write failed")
+
+    try:
+        _order, directive_id = await _install_personality(stack, effect)
+        paid = await prompt_composer.resolve_core_ref(CHAT)
+        assert paid.source == "temporary"
+        assert paid.text == PERSONA
+
+        # Only the durable transition fails; the overlay clear is untouched.
+        monkeypatch.setattr(
+            managed_directives, "cancel_directive", failing_transition)
+        response = await http_client.post(
+            _cancel_url(directive_id), headers=headers(ADMIN_ID, CHAT))
+        assert response.status_code == 409, response.text
+        detail = response.json()["detail"]
+        assert "Обычная личность восстановлена" in detail
+        assert "не удалось подтвердить" in detail
+        assert "продолжает действовать" not in detail
+        assert response.json().get("ok") is not True
+
+        # The paid persona is really gone for the Writer's real resolver.
+        restored = await prompt_composer.resolve_core_ref(CHAT)
+        assert restored.source != "temporary"
+        assert restored.text == BASE_CORE
+        assert PERSONA not in restored.text
+        row = await managed_directives.get_directive(stack.db, directive_id)
+        assert row is not None
+        assert row.state == managed_directives.STATE_ACTIVE
+
+        # The fault is transient: the same cancel converges on retry.
+        monkeypatch.setattr(
+            managed_directives, "cancel_directive", real_cancel)
+        retry = await http_client.post(
+            _cancel_url(directive_id), headers=headers(ADMIN_ID, CHAT))
+        assert retry.status_code == 200, retry.text
+        assert retry.json()["ok"] is True
+        assert retry.json()["personality_cleared"] is True
+        row = await managed_directives.get_directive(stack.db, directive_id)
+        assert row is not None
+        assert row.state == managed_directives.STATE_CANCELLED
+        assert (await prompt_composer.resolve_core_ref(CHAT)).text == \
+            BASE_CORE
     finally:
         set_default_effect(None)
 

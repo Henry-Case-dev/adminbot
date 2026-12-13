@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
-from typing import Mapping, Protocol
+from typing import Mapping, NamedTuple, Protocol
 
 from services import chat_params
 from services import managed_directives
@@ -63,6 +63,27 @@ EFFECT_REF_PREFIX = "directive:"
 #: still recognises the same session.
 COMPENSATION_MARKER_PREFIX = "compensation:"
 COMPENSATION_REASON_CHECKPOINT = "checkpoint_unwritable"
+
+#: Why the single cancellation primitive did or did not stop the session.
+#: The web control must not guess: "the overlay is still applied" and "the
+#: overlay is gone but the durable row is not confirmed" are different states
+#: and need different user-facing text.
+CANCEL_CANCELLED = "cancelled"
+CANCEL_ALREADY_TERMINAL = "already_terminal"
+CANCEL_CLEAR_FAILED = "clear_failed"
+CANCEL_TRANSITION_FAILED = "transition_failed"
+CANCEL_NOT_FOUND = "not_found"
+
+
+class CancelOutcome(NamedTuple):
+    """Structured answer of ``_cancel_session``: ``ok`` plus the reason.
+
+    ``ok`` is the historical boolean answer used by the panel/stop callers;
+    ``reason`` explains a refusal without adding a second cancellation path.
+    """
+
+    ok: bool
+    reason: str
 
 
 class PersonalityOverrideStore(Protocol):
@@ -677,7 +698,7 @@ class PersonalityEffect:
     async def _cancel_session(self, *, order_id: str, chat_id: int | None,
                               directive, actor_user_id=None,
                               reason: str = "admin_cancel",
-                              actor_source: str = "admin") -> bool:
+                              actor_source: str = "admin") -> CancelOutcome:
         """The one cancellation primitive: clear the live Core, then stop.
 
         ``actor_source`` distinguishes the buyer's own panel action
@@ -690,8 +711,13 @@ class PersonalityEffect:
         transition.  Cancelling first would strand a terminal directive above
         a still-active overlay: readers keep applying the purchased Core even
         though the session is over.  If the single-writer layer refuses the
-        removal, the session stays ACTIVE and ``False`` is returned — no
+        removal, the session stays ACTIVE and ``clear_failed`` is returned — no
         false success and nothing left inconsistent for a retry to heal.
+
+        The outcome distinguishes the two failure states so the caller can
+        tell the admin the truth: ``clear_failed`` means the purchased Core is
+        still in effect, ``transition_failed`` means the Core is already gone
+        but the durable row could not be confirmed as stopped.
         """
         directive_id = directive.directive_id if directive is not None else ""
         # An empty selector would match ANY overlay holder, so a session this
@@ -700,7 +726,7 @@ class PersonalityEffect:
         if chat_id is not None and not (order_id or directive_id):
             logger.warning("[shop-personality] cancel without selector — "
                            "refused | chat=%s", chat_id)
-            return False
+            return CancelOutcome(False, CANCEL_CLEAR_FAILED)
         # The overlay is the live effect: clear it by order id even when no
         # directive row was found (or the lookup raced), otherwise the chat
         # keeps the old character although the order is stopped.  Clearing
@@ -723,11 +749,11 @@ class PersonalityEffect:
                     "[shop-personality] cancel clear failed — session kept "
                     "active | order=%s | directive=%s", order_id,
                     directive_id)
-                return False
+                return CancelOutcome(False, CANCEL_CLEAR_FAILED)
         if directive is None:
             # Nothing durable to stop; the overlay clear is the whole
             # cancellation and never claims success over a failed write.
-            return True
+            return CancelOutcome(True, CANCEL_CANCELLED)
         result = None
         try:
             result = await managed_directives.cancel_directive(
@@ -740,37 +766,48 @@ class PersonalityEffect:
                 directive.directive_id, exc_info=True)
         stopped = bool(getattr(result, "ok", False)) \
             or directive.state in managed_directives.TERMINAL_STATES
+        if not stopped:
+            # The overlay has already been removed above: the paid Core is
+            # gone, only the durable row is unconfirmed.  Reporting this as a
+            # refused clear would tell the admin the personality still acts.
+            outcome = CancelOutcome(False, CANCEL_TRANSITION_FAILED)
+        elif directive.state in managed_directives.TERMINAL_STATES:
+            outcome = CancelOutcome(True, CANCEL_ALREADY_TERMINAL)
+        else:
+            outcome = CancelOutcome(True, CANCEL_CANCELLED)
         logger.info("[shop-personality] cancelled | order=%s | directive=%s | "
-                    "ok=%s | cleared=%s", order_id, directive_id, stopped,
-                    cleared)
-        return stopped
+                    "ok=%s | cleared=%s | reason=%s", order_id, directive_id,
+                    outcome.ok, cleared, outcome.reason)
+        return outcome
 
     async def cancel(self, order: Order, *, actor_user_id=None,
                      reason: str = "admin_cancel",
                      actor_source: str = "admin") -> bool:
         """Owner/admin/stop cancellation by order: clear overlay, stop session."""
         directive = await _directive_for_order(self._db, order)
-        return await self._cancel_session(
+        outcome = await self._cancel_session(
             order_id=str(order.order_id or ""), chat_id=order.chat_id,
             directive=directive, actor_user_id=actor_user_id, reason=reason,
             actor_source=actor_source)
+        return outcome.ok
 
     async def cancel_directive(self, directive_id: str, *, actor_user_id=None,
                                reason: str = "admin_cancel",
-                               actor_source: str = "admin") -> bool:
+                               actor_source: str = "admin") -> CancelOutcome:
         """Admin cancellation keyed by the durable directive (web control).
 
         The admin surface knows the directive id, not the ``Order``; it must
         still stop the effect through this same primitive instead of only
         transitioning the row, otherwise the purchased Core keeps applying
-        until expiry while the caller reports a cancellation (F1).  ``False``
-        means the directive is unknown or the overlay removal was refused; no
-        caller may turn that into a success.
+        until expiry while the caller reports a cancellation (F1).  ``ok`` is
+        false when the directive is unknown or the overlay removal was refused;
+        no caller may turn that into a success.  ``reason`` says which of the
+        two happened so the web control can describe the real state.
         """
         directive = await managed_directives.get_directive(
             self._db, str(directive_id))
         if directive is None:
-            return False
+            return CancelOutcome(False, CANCEL_NOT_FOUND)
         return await self._cancel_session(
             order_id=str(directive.order_id or ""), chat_id=directive.chat_id,
             directive=directive, actor_user_id=actor_user_id, reason=reason,
@@ -1125,6 +1162,12 @@ def default_effect() -> PersonalityEffect | None:
 
 
 __all__ = [
+    "CANCEL_ALREADY_TERMINAL",
+    "CANCEL_CANCELLED",
+    "CANCEL_CLEAR_FAILED",
+    "CANCEL_NOT_FOUND",
+    "CANCEL_TRANSITION_FAILED",
+    "CancelOutcome",
     "ChatParamsPersonalityStore",
     "EFFECT_REF_PREFIX",
     "PersonalityEffect",

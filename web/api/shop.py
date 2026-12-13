@@ -4546,7 +4546,11 @@ async def _cancel_personality_directive(
 
     Success is only reported after the effect reports the session stopped with
     the paid Core cleared; a refused overlay write is a 409 the admin can
-    retry, never a "cancelled" row above a still-live personality.
+    retry, never a "cancelled" row above a still-live personality.  The two
+    409 states differ because the effect clears the Core before the durable
+    transition: ``clear_failed`` means the purchased personality still acts,
+    ``transition_failed`` means the ordinary personality is already restored
+    and only the confirmation is missing.
     """
     from services import managed_directives
     from services import shop_personality_effect
@@ -4560,7 +4564,7 @@ async def _cancel_personality_directive(
             detail="Не удалось вернуть обычную личность. Смена личности "
                    "сейчас недоступна.")
     try:
-        cancelled = await effect.cancel_directive(
+        outcome = await effect.cancel_directive(
             directive.directive_id, actor_user_id=int(user_id),
             actor_source="admin", reason="admin_cancel")
     except Exception as exc:      # noqa: BLE001
@@ -4569,7 +4573,16 @@ async def _cancel_personality_directive(
         raise HTTPException(
             status_code=503,
             detail="Не удалось вернуть обычную личность. Попробуйте ещё раз.")
-    if not cancelled:
+    if not outcome.ok:
+        # The effect clears the paid Core BEFORE the durable transition.  A
+        # refused/raced transition therefore leaves the ordinary personality
+        # already restored; repeating the «личность продолжает действовать»
+        # text there would be a false statement to the admin.
+        if outcome.reason == shop_personality_effect.CANCEL_TRANSITION_FAILED:
+            raise HTTPException(
+                status_code=409,
+                detail="Обычная личность восстановлена, но отмену не удалось "
+                       "подтвердить. Повторите попытку.")
         raise HTTPException(
             status_code=409,
             detail="Не удалось вернуть обычную личность. Отмена не применена, "
