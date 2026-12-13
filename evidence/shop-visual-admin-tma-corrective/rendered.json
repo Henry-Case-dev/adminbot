@@ -1,0 +1,114 @@
+{
+  "base": "70a34a62db228831c9209329a904a34441e6eb29",
+  "candidate": "8ccacff87eea8265615dce48b6b84ccd4fc0709c",
+  "tree": "5a306f47a32eece3ca8d50e8e7370cc8e967b71d",
+  "scope": "Admin/Mini App shop, avatar upload confirmation, package size, stale price",
+  "renderer": "Playwright Python Chromium",
+  "api_boundary": "local deterministic fixtures; no Telegram or product backend",
+  "preserved_preexisting_observation": {
+    "status": 403,
+    "request": "GET /api/config/keys/status",
+    "detail": "нет доступа к чату",
+    "scope": "Member 7002 boot toast at 390 and 320 on 4933ce454cc4b79def568a03c5eba73fca02b4b6. Historical observation only.",
+    "reference": "evidence/shop-avatar-review-final5/REVIEW.md#F5",
+    "changed_by_probe": false
+  },
+  "results": [
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "mobile": false
+      },
+      "package_text": "5 генераций в пакете",
+      "preview_warning_button": [
+        {
+          "x": 457,
+          "y": 397.421875,
+          "width": 66,
+          "height": 66
+        },
+        {
+          "x": 457,
+          "y": 468.421875,
+          "width": 526,
+          "height": 14.84375
+        },
+        {
+          "x": 777.515625,
+          "y": 611.0625,
+          "width": 205.484375,
+          "height": 42
+        }
+      ],
+      "confirmations": [
+        {
+          "session_id": "probe-session",
+          "fingerprint": "offer-25"
+        }
+      ],
+      "refreshed": "Модерация\nПредложи действие в отношении участника. Решает голосование конфы.\n×\nСтоимость изменилась. Звёзды не списаны.\nТАРИФ\n1 ч\n1 ч.\n35 ★\nЧТО ПРЕДЛОЖИТЬ\nБот уточнит недостающего участника или срок.\nГолосование за ограничение на час. Стоимость 35 ★.\nПодтверждение создаёт заказ. Счёт придёт в чат — оплатите его в Telegram Stars.\nТариф\n1 ч\nСрок\n1 ч.\nОбласть\nВ выбранном чате\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nОплатить 35 ★",
+      "member_avatar_text": "Аватар\nСмени фотографию профиля бота на выбранное время.\n×\nИЗОБРАЖЕНИЕ\nПришлите фотографию в чат или ответьте ею на сообщение с просьбой. Здесь файл выбрать нельзя. Аватар меняется во всех чатах.\nСтоимость\n30 ★\nОтмена\nПришлите фото в чат",
+      "member_avatar_has_file_picker": false,
+      "avatar_confirm_text": "Аватар\nСмени фотографию профиля бота на выбранное время.\n×\nПри административном запуске Stars не списываются.\nИЗОБРАЖЕНИЕ\nselected-avatar.png\nАватар изменится во всех чатах.\nСтоимость\nБесплатно\nРезультат и статус появятся после ответа сервера.\nОтмена\nУстановить аватар",
+      "avatar_checkout_asset_id": "probe-asset-1",
+      "stale_server_message": "Цена изменилась. Обновите предложение. Звёзды не списаны.",
+      "screens": [
+        "desktop-avatar-confirm.png",
+        "desktop-avatar-uploaded.png",
+        "desktop-member-avatar.png",
+        "desktop-package-checkout.png",
+        "desktop-refreshed.png",
+        "desktop-stale-offer.png"
+      ]
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "mobile": true
+      },
+      "package_text": "5 генераций в пакете",
+      "preview_warning_button": [
+        {
+          "x": 17,
+          "y": 573.359375,
+          "width": 66,
+          "height": 66
+        },
+        {
+          "x": 17,
+          "y": 644.359375,
+          "width": 356,
+          "height": 14.84375
+        },
+        {
+          "x": 167.515625,
+          "y": 786.5317993164062,
+          "width": 205.484375,
+          "height": 44
+        }
+      ],
+      "confirmations": [
+        {
+          "session_id": "probe-session",
+          "fingerprint": "offer-25"
+        }
+      ],
+      "refreshed": "Модерация\nПредложи действие в отношении участника. Решает голосование конфы.\n×\nСтоимость изменилась. Звёзды не списаны.\nТАРИФ\n1 ч\n1 ч.\n35 ★\nЧТО ПРЕДЛОЖИТЬ\nБот уточнит недостающего участника или срок.\nГолосование за ограничение на час. Стоимость 35 ★.\nПодтверждение создаёт заказ. Счёт придёт в чат — оплатите его в Telegram Stars.\nТариф\n1 ч\nСрок\n1 ч.\nОбласть\nВ выбранном чате\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nОплатить 35 ★",
+      "member_avatar_text": "Аватар\nСмени фотографию профиля бота на выбранное время.\n×\nИЗОБРАЖЕНИЕ\nПришлите фотографию в чат или ответьте ею на сообщение с просьбой. Здесь файл выбрать нельзя. Аватар меняется во всех чатах.\nСтоимость\n30 ★\nОтмена\nПришлите фото в чат",
+      "member_avatar_has_file_picker": false,
+      "avatar_confirm_text": "Аватар\nСмени фотографию профиля бота на выбранное время.\n×\nПри административном запуске Stars не списываются.\nИЗОБРАЖЕНИЕ\nselected-avatar.png\nАватар изменится во всех чатах.\nСтоимость\nБесплатно\nРезультат и статус появятся после ответа сервера.\nОтмена\nУстановить аватар",
+      "avatar_checkout_asset_id": "probe-asset-1",
+      "stale_server_message": "Цена изменилась. Обновите предложение. Звёзды не списаны.",
+      "screens": [
+        "mobile-avatar-confirm.png",
+        "mobile-avatar-uploaded.png",
+        "mobile-member-avatar.png",
+        "mobile-package-checkout.png",
+        "mobile-refreshed.png",
+        "mobile-stale-offer.png"
+      ]
+    }
+  ]
+}
