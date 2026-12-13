@@ -3043,3 +3043,94 @@ def test_unfinished_quote_is_hidden_from_purchases_with_human_label(harness):
     assert row["status"] == "quoted"
     assert row["status_label"] == "Предложение не завершено"
     assert row["status_tone"] == "muted"
+
+
+def _unreachable_task_plan() -> dict:
+    """A recurring plan whose first slot is already consumed at checkout.
+
+    ``until`` bounds the grid to three 2-minute slots; the request runs about
+    200 s after ``base``, so only two of the three promised runs still fit.
+    """
+    base = int(time.time()) - 200
+    return {
+        "steps": [{"action": "deliver", "text": "напоминание"}],
+        "trigger": {"kind": "interval", "every": 120,
+                    "until": base + 360, "misfire": "merge"},
+        "limits": {"max_runs": 3},
+        "starts_at": base + 120,
+        "expires_at": base + 360,
+        "preview": {"what": "напоминание"},
+    }
+
+
+def test_web_paid_checkout_refuses_an_unreachable_schedule_before_any_invoice(
+        monkeypatch):
+    """Calendar F2-M1/F2-M2 at the web entry point.
+
+    The quote was frozen while its plan still fit; by the checkout instant one
+    slot is gone. The invoice must not be created and the order must keep its
+    status/version so the buyer re-confirms an updated schedule. The response
+    names the real gap instead of the generic "товар недоступен".
+    """
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    catalog = ShopCatalog(settings=MappingSettings({
+        "shop.products.task.price_xtr": 7,
+    }))
+    h = _Harness(catalog=catalog)
+    h.service.set_task_planner(_TaskPlannerStub([_unreachable_task_plan()]))
+    monkeypatch.setattr(handlers_shop, "_shop_service", h.service)
+    with TestClient(h.app()) as client:
+        client.harness = h
+        resp = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "task",
+                  "target": {"text": "напоминай каждые 2 минуты, 3 раза"}})
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["status"] == "offer_unavailable", body
+        assert body["reason"] == "schedule_unreachable", body
+        message = body["message"]
+        assert "успевает 2 из 3" in message, message
+        assert "Подтвердите обновлённое расписание" in message, message
+        assert "не списаны" in message, message
+        # No invoice was created and nothing was marked as sent.
+        assert h.bot.invoices == []
+        order = h.store.get(body["order_id"])
+        assert order.status is OrderStatus.QUOTED
+        assert not invoice_sent(order)
+        assert order.payment is None
+        version = order.version
+        assert h.store.get(body["order_id"]).version == version
+
+
+def test_web_free_checkout_refuses_an_unreachable_schedule_without_invoice(
+        monkeypatch):
+    """The free web path gets the same concrete schedule refusal."""
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    catalog = ShopCatalog(settings=MappingSettings({
+        "shop.products.task.price_xtr": 0,
+    }))
+    h = _Harness(catalog=catalog)
+    h.service.set_task_planner(_TaskPlannerStub([_unreachable_task_plan()]))
+    monkeypatch.setattr(handlers_shop, "_shop_service", h.service)
+    with TestClient(h.app()) as client:
+        client.harness = h
+        resp = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "task",
+                  "target": {"text": "напоминай каждые 2 минуты, 3 раза"}})
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["status"] == "offer_unavailable", body
+        assert body["reason"] == "schedule_unreachable", body
+        message = body["message"]
+        assert "успевает 2 из 3" in message, message
+        assert "Подтвердите обновлённое расписание" in message, message
+        # A free run has no invoice; the unconfirmed attempt is released.
+        assert h.bot.invoices == []
+        order = h.store.get(body["order_id"])
+        assert order.status is OrderStatus.CANCELLED
+        assert order.payment is None
+        assert not invoice_sent(order)

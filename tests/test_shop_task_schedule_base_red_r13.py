@@ -24,6 +24,7 @@ import pytest
 
 from services import shop_panel as panel
 from services.shop_catalog import OfferContext, ProductKey
+from services.shop_orders import invoice_sent
 from tests.test_shop_personality_task_effects import (
     CHAT,
     NOW,
@@ -100,6 +101,13 @@ async def test_paid_web_invoice_refuses_a_schedule_it_cannot_deliver(tmp_path):
         # creates an invoice, not charge and fail afterwards.
         stale_at = datetime.datetime.fromtimestamp(
             base + EVERY + 1, tz=UTC)
+        sent_invoices: list = []
+
+        async def _record_invoice(**kwargs):
+            sent_invoices.append(kwargs)
+            return {"invoice_id": "fake"}
+
+        stack.bot.send_invoice = _record_invoice
         try:
             await stack.service.create_invoice(
                 awaiting.order_id, context=context,
@@ -112,5 +120,16 @@ async def test_paid_web_invoice_refuses_a_schedule_it_cannot_deliver(tmp_path):
             pytest.fail(
                 "stale paid web quote created an invoice instead of "
                 "refusing before charge")
+        # F2-M1 (calendar review): the refusal is not a failed invoice
+        # attempt — no invoice exists, nothing was recorded as sent, no
+        # charge/ledger fact appeared, and the order keeps its status and
+        # version so the buyer can re-confirm an updated schedule.
+        assert sent_invoices == []
+        stored = stack.store.get(awaiting.order_id)
+        assert stored.status is awaiting.status
+        assert stored.version == awaiting.version
+        assert not invoice_sent(stored)
+        assert stored.payment is None
+        assert stack.store.entries_for_order(awaiting.order_id) == []
     finally:
         await stack.aclose()
