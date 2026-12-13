@@ -353,7 +353,8 @@ def test_count_bounded_card_shows_its_actual_end_not_a_later_term():
         "limits": {"max_runs": EXACT_RUNS},
         "preview": {"what": "напоминание"},
     }
-    assert "последний запуск около" in panel.task_plan_term(count_only)
+    assert "последний запуск по расписанию около" in panel.task_plan_term(
+        count_only)
 
 
 def test_calendar_count_bounded_card_shows_its_actual_end():

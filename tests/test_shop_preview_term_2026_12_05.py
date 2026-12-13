@@ -167,7 +167,8 @@ async def test_planner_error_is_not_cached_as_a_fake_term():
 
 def test_plan_term_helper_uses_only_structured_plan_fields():
     assert panel.task_plan_term(INTERVAL_PLAN, now=NOW) == (
-        "каждую минуту, 2 раза, последний запуск около 02.12 12:02 UTC")
+        "каждую минуту, 2 раза, последний запуск по расписанию около "
+        "02.12 12:02 UTC")
     assert panel.task_plan_term(AT_PLAN) is None
     daily = {
         "trigger": {"kind": "calendar", "freq": "daily", "at": "09:30"},

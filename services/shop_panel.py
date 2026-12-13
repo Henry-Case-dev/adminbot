@@ -578,6 +578,12 @@ def _scheduled_end_label(plan: Mapping, trigger: Mapping, *,
     runner executes: ``trigger.until`` is the only hard truncation; a
     count-only plan is anchored at activation, so its end is honestly marked
     "около" (it moves with the payment moment).
+
+    This is the last *scheduled occurrence*, not the wall-clock send instant:
+    a genuinely late run is still executed by the misfire policy within its
+    bounded grace, so the actual delivery can be later than this slot.  The
+    label therefore says "по расписанию" instead of promising an exact
+    delivery time.
     """
     kind = str(trigger.get("kind") or "")
     if kind not in ("interval", "calendar") or bool(plan.get("indefinite")):
@@ -601,7 +607,7 @@ def _scheduled_end_label(plan: Mapping, trigger: Mapping, *,
         return ""
     approx = starts is None or starts <= moment
     stamp = datetime.fromtimestamp(int(last), tz=timezone.utc)
-    return "последний запуск %s%02d.%02d %02d:%02d UTC" % (
+    return "последний запуск по расписанию %s%02d.%02d %02d:%02d UTC" % (
         "около " if approx else "", stamp.day, stamp.month,
         stamp.hour, stamp.minute)
 
