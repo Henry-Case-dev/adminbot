@@ -1768,7 +1768,12 @@ class ShopModerationIntake:
             parsed, roster=roster, reply=reply)
         ref_only_target = _only_model_ref_target(
             parsed, roster=roster, reply=reply)
-        if l1_target is not None and (not has_parse_target or ref_only_target):
+        l1_target_conflict_check = bool(
+            l1_names_target and (parsed.target_ref or parsed.target_user_id
+                                 is not None or parsed.target_resolution))
+        if l1_target is not None and (
+                not has_parse_target or ref_only_target
+                or l1_target_conflict_check):
             # The message parse omitted the participant, or named one only by
             # a model-chosen roster handle.  Reuse the identity the first (L1)
             # read of this turn already named, resolving it through the same
@@ -1796,12 +1801,27 @@ class ShopModerationIntake:
                     # words, not the accumulated proposal text.
                     text=(str(user_text or "").strip()
                           or str(body or "").strip() or proposal_text))
-                selected_ref = roster.get(parsed.target_ref) if ref_only_target else None
-                if (selected_ref and selected_ref.user_id is not None
+                selected_ref = (roster.get(parsed.target_ref)
+                                if l1_names_target and parsed.target_ref
+                                else None)
+                conflicting_ref = bool(
+                    selected_ref and selected_ref.user_id is not None
+                    and not selected_ref.is_bot
                         and selected_ref.membership_status not in ("left", "kicked")
                         and l1_resolution.target_user_id is not None
-                        and selected_ref.user_id != l1_resolution.target_user_id):
-                    parsed = replace(parsed, target_ref="", target_resolution="ambiguous")
+                        and selected_ref.user_id != l1_resolution.target_user_id)
+                conflicting_ids = bool(
+                    parsed.target_user_id is not None
+                    and l1_resolution.target_user_id is not None
+                    and int(parsed.target_user_id)
+                    != int(l1_resolution.target_user_id))
+                if (parsed.target_resolution == "ambiguous"
+                        or conflicting_ref or conflicting_ids
+                        or (l1_resolution.target_resolution == "ambiguous"
+                            and has_parse_target)):
+                    parsed = replace(
+                        parsed, target_ref="", target_user_id=None,
+                        target_resolution="ambiguous")
                 elif (l1_resolution.target_user_id is not None
                         or l1_resolution.target_resolution == "ambiguous"
                         or not has_parse_target):

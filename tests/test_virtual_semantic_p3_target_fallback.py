@@ -243,6 +243,28 @@ async def test_resolved_username_conflicting_with_roster_ref_requires_choice(
 
 
 @pytest.mark.asyncio
+async def test_two_resolved_semantic_target_sources_require_choice(tmp_path):
+    rows = _rows()
+    rows[0].update(first_name='Марк', last_name='', username='u800001')
+    stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=json.dumps({
+        'capability': 'mute', 'duration_seconds': 3600,
+        'target_mention': 'Марк'}))
+    try:
+        result = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
+            text='Замуть Марка на час',
+            established={'target_username': 'u6003', 'target_label': 'Сергей'})
+        assert result.status == 'clarification' and result.question
+        assert 'target_ambiguous' in result.missing
+        stored = stack.vote_store.session(result.session_id)
+        assert not stored.preview and not stored.intent.get('target_user_id')
+        assert not stack.orders.store.list_by_user(BUYER)
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
 async def test_valid_ref_and_unrelated_username_in_reason_keep_ref(tmp_path):
     db = LightWorkerDb(_rows())
     bot = _bot()
