@@ -1,0 +1,60 @@
+== 1433a21c1
+tree 0a44cb33f4b649c4ec369aa62ca837de362ad51b
+parents 70a34a62db228831c9209329a904a34441e6eb29 d5194f588e1b34b39ee38e39e1372a63e2616e25
+author Executor <executor@local> Sun Dec 13 13:57:23 2026 +0000
+subject merge: P3 moderation F1/F2 + reverse pre-L1 refusal (d5194f58)
+
+
+== 431f3408d
+tree b5655174da428e501d1295072ea32462766bbd83
+parents 1433a21c13943059d9833c6a518da9599404dfd8 b255ac193a3685b4359ee65a30ea786e47b3a3b2
+author Executor <executor@local> Sun Dec 13 13:57:27 2026 +0000
+subject merge: MP-1 clarification asks only the missing field (b255ac19)
+
+
+== e89e94a7e
+tree 63a31538f3700b0128ce8605f03444408334d1e4
+parents 431f3408d16f018583f456cde43f2a00f97b3427 841536a96cbe09df33dcf2f5c5cceee8e92c2a0e
+author Executor <executor@local> Sun Dec 13 13:57:32 2026 +0000
+subject merge: shop schedule single run-count owner and honest scheduled end (841536a96)
+
+
+== d23615a30
+tree 7fcd62849c20b8ed935a67081e060486cd2585f1
+parents e89e94a7ee710b06ccfdcaf8e0b2cfe169d3d93f 4933ce454cc4b79def568a03c5eba73fca02b4b6
+author Executor <executor@local> Sun Dec 13 14:00:13 2026 +0000
+subject merge: shop avatar release unconfirmed free/admin and begin_checkout failures (4933ce45)
+
+Conflict in services/shop_service.py (2 hunks) resolved by hand:
+* create_invoice: the calendar pre-payment schedule guard runs before the
+  avatar checkout try, so an unreachable schedule leaves the order and its
+  version unchanged (calendar review F2-M1) while a real invoice failure
+  still releases the attempt.
+* authorize_free: the calendar guard sits inside the shared avatar release
+  boundary, so a refused free/admin authorization still releases the
+  unconfirmed attempt (avatar D1-2); paid orders keep raising
+  NoInvoiceRequired before the boundary.
+
+== 40467460d
+tree 6943458bb411700f607880dd4660d99dc1597e92
+parents d23615a30f29ab9df516dd8f1b81b446ee95c085
+author Executor <executor@local> Sun Dec 13 14:04:21 2026 +0000
+subject fix(shop-web): name an unreachable schedule and keep the quote
+
+The calendar candidate's approved review left one post-merge condition
+(F2-M1/F2-M2): after the avatar/web line the web adapter caught
+TaskScheduleUnreachable in the generic invoice-free failure branch, which
+released the quote and answered with the vague "счёт не создан" text.
+
+The web checkout now treats it as the refusal it is at both paid and free
+entry points: the paid order keeps its status/version so the buyer can
+re-confirm an updated schedule, no invoice/charge fact appears, and the
+response carries the canonical schedule copy from services.shop_panel
+(checkout_error_text) instead of echoing a transport failure. The free
+branch releases the unconfirmed attempt through the same shared boundary
+as every other free failure.
+
+The r13 base-red paid-web test now asserts the F2-M1 invariants (no
+invoice, no invoice_sent marker, no payment/ledger fact, unchanged
+status/version) and two route-level web regressions cover paid and free.
+

@@ -1,0 +1,38 @@
+{
+  "task": "MODERATION-RELEASE-INTEGRATION-01",
+  "kind": "integration-release-candidate",
+  "generated_utc": "2026-12-13",
+  "host": "fc08ae8d5f7c",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-a0d9c0ec",
+  "git_user": {"name": "Executor", "email": "executor@local"},
+  "runtime": {"python": "3.12.16", "python_path": "/home/node/.venvs/adminbot/bin/python", "node": "22.24.0"},
+  "base": {
+    "commit": "70a34a62db228831c9209329a904a34441e6eb29",
+    "tree": "48880cc89af303e7b97871d70cf917c112d42e60"
+  },
+  "candidates": [
+    {"id": "d5194f58", "commit": "d5194f588e1b34b39ee38e39e1372a63e2616e25", "tree": "0a44cb33f4b649c4ec369aa62ca837de362ad51b", "label": "P3 moderation F1/F2 + reverse pre-L1 refusal"},
+    {"id": "b255ac19", "commit": "b255ac193a3685b4359ee65a30ea786e47b3a3b2", "tree": "502ce158ebd3caf9c191081786b42c1c911728e4", "label": "MP-1 clarification asks only the missing field"},
+    {"id": "841536a96", "commit": "841536a96cbe09df33dcf2f5c5cceee8e92c2a0e", "tree": "96a347e45f56ac7401cb90af5127227c29f30cbc", "label": "calendar single run-count owner and honest scheduled end"},
+    {"id": "4933ce45", "commit": "4933ce454cc4b79def568a03c5eba73fca02b4b6", "tree": "369025640d0b0de5da0c89de0645302d9eec4ea0", "label": "avatar release unconfirmed free/admin and begin_checkout failures"}
+  ],
+  "integration_chain": [
+    {"step": "merge 1", "commit": "1433a21c13943059d9833c6a518da9599404dfd8", "tree": "0a44cb33f4b649c4ec369aa62ca837de362ad51b", "candidate": "d5194f58", "conflict": "none"},
+    {"step": "merge 2", "commit": "431f3408d16f018583f456cde43f2a00f97b3427", "tree": "b5655174da428e501d1295072ea32462766bbd83", "candidate": "b255ac19", "conflict": "none (ort auto-merge)"},
+    {"step": "merge 3", "commit": "e89e94a7ee710b06ccfdcaf8e0b2cfe169d3d93f", "tree": "63a31538f3700b0128ce8605f03444408334d1e4", "candidate": "841536a96", "conflict": "none"},
+    {"step": "merge 4", "commit": "d23615a30f29ab9df516dd8f1b81b446ee95c085", "tree": "7fcd62849c20b8ed935a67081e060486cd2585f1", "candidate": "4933ce45", "conflict": "services/shop_service.py, 2 hunks (create_invoice, authorize_free), hand-resolved"},
+    {"step": "post-merge fix", "commit": "40467460dac9e6b9814ec5bbf569d2e23ba4591b", "tree": "6943458bb411700f607880dd4660d99dc1597e92", "label": "web names an unreachable schedule and keeps the quote (calendar review F2-M1/F2-M2)"}
+  ],
+  "integration_candidate": {
+    "commit": "40467460dac9e6b9814ec5bbf569d2e23ba4591b",
+    "tree": "6943458bb411700f607880dd4660d99dc1597e92"
+  },
+  "base_classification_worktree": {
+    "path": "/scratch/mri-base-70a34a62",
+    "commit": "70a34a62db228831c9209329a904a34441e6eb29",
+    "tree": "48880cc89af303e7b97871d70cf917c112d42e60",
+    "clean_at_start": true,
+    "removed_after_classification": true
+  },
+  "out_of_scope": ["deploy", "workflow DB", "live Telegram/Stars", "real product acceptance", "REVIEW.md"]
+}

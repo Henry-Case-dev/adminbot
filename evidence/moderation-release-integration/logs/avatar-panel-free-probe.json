@@ -1,0 +1,192 @@
+{
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-a0d9c0ec",
+  "head": "moderation-release-integration-builder",
+  "tree": "6943458bb411700f607880dd4660d99dc1597e92",
+  "cases": [
+    {
+      "name": "P1 panel free checkout, authorization write fails",
+      "observed": {
+        "wiring": {
+          "preflight": "installed",
+          "checkout_abort": "installed"
+        },
+        "order": {
+          "order_id": "dc854dba0c16d5c371e60db7b7553c2e",
+          "status": "cancelled",
+          "financial_state": "none",
+          "payment": false,
+          "invoice_sent": false
+        },
+        "session": "cancelled",
+        "asset_files": [],
+        "invoices": 0,
+        "panel_text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 1 день\nСтоимость: Бесплатно\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.\n\n⚠️ Не получилось.",
+        "retry_orders": [
+          {
+            "order_id": "b498d236c6dc785062aaeb700f09f066",
+            "status": "authorized_unpaid",
+            "financial_state": "zero_price",
+            "payment": false,
+            "invoice_sent": false
+          },
+          {
+            "order_id": "dc854dba0c16d5c371e60db7b7553c2e",
+            "status": "cancelled",
+            "financial_state": "none",
+            "payment": false,
+            "invoice_sent": false
+          }
+        ],
+        "retry_text": "👤 <b>Аватар</b>\nЗапущено",
+        "retry_invoices": 0
+      },
+      "expectations": [
+        {
+          "property": "order released",
+          "want": "cancelled",
+          "got": "cancelled"
+        },
+        {
+          "property": "financial fact is none",
+          "want": "none",
+          "got": "none"
+        },
+        {
+          "property": "no payment",
+          "want": false,
+          "got": false
+        },
+        {
+          "property": "no invoice sent",
+          "want": false,
+          "got": false
+        },
+        {
+          "property": "session cancelled",
+          "want": "cancelled",
+          "got": "cancelled"
+        },
+        {
+          "property": "source/baseline files deleted",
+          "want": [],
+          "got": []
+        },
+        {
+          "property": "no invoice created",
+          "want": 0,
+          "got": 0
+        },
+        {
+          "property": "no false 'Ожидаю оплату'",
+          "want": false,
+          "got": false
+        },
+        {
+          "property": "immediate retry authorized",
+          "want": 1,
+          "got": 1
+        },
+        {
+          "property": "retry is a new order",
+          "want": true,
+          "got": true
+        },
+        {
+          "property": "retry has no invoice",
+          "want": 0,
+          "got": 0
+        },
+        {
+          "property": "retry shows 'Запущено'",
+          "want": true,
+          "got": true
+        },
+        {
+          "property": "retry has no false 'Ожидаю оплату'",
+          "want": false,
+          "got": false
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "P2 avatar confirm, begin_checkout fails",
+      "observed": {
+        "error": "checkout_failed",
+        "order": {
+          "order_id": "f63f24a8240b4de9bb5d8e5caa456df4",
+          "status": "cancelled",
+          "financial_state": "none",
+          "payment": false,
+          "invoice_sent": false
+        },
+        "session": "cancelled",
+        "asset_files": [],
+        "invoices": 0,
+        "retry_kind": "invoice",
+        "retry_error": null,
+        "retry_invoices": 1
+      },
+      "expectations": [
+        {
+          "property": "confirm refuses as checkout_failed",
+          "want": "checkout_failed",
+          "got": "checkout_failed"
+        },
+        {
+          "property": "order released",
+          "want": "cancelled",
+          "got": "cancelled"
+        },
+        {
+          "property": "financial fact is none",
+          "want": "none",
+          "got": "none"
+        },
+        {
+          "property": "no payment",
+          "want": false,
+          "got": false
+        },
+        {
+          "property": "no invoice sent",
+          "want": false,
+          "got": false
+        },
+        {
+          "property": "session cancelled",
+          "want": "cancelled",
+          "got": "cancelled"
+        },
+        {
+          "property": "source/baseline files deleted",
+          "want": [],
+          "got": []
+        },
+        {
+          "property": "no invoice created",
+          "want": 0,
+          "got": 0
+        },
+        {
+          "property": "immediate retry gets a real invoice",
+          "want": "invoice",
+          "got": "invoice"
+        },
+        {
+          "property": "retry not refused",
+          "want": null,
+          "got": null
+        },
+        {
+          "property": "retry creates exactly one invoice",
+          "want": 1,
+          "got": 1
+        }
+      ],
+      "pass": true
+    }
+  ],
+  "verdict": "PASS",
+  "failed": []
+}

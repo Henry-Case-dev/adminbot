@@ -1,0 +1,17 @@
+[shop] claim schema unavailable; legacy slot path
+[shop] claim schema unavailable; legacy slot path
+{
+  "head": "moderation-release-integration-builder",
+  "verdict": "PASS",
+  "failed": [],
+  "cases": [
+    {
+      "name": "P1 panel free checkout, authorization write fails",
+      "pass": true
+    },
+    {
+      "name": "P2 avatar confirm, begin_checkout fails",
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+...............................F........................................ [ 88%]
+.........                                                                [100%]
+=================================== FAILURES ===================================
+_______________ test_opposite_chatwide_task_purchase_is_refused ________________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1999/test_opposite_chatwide_task_pu0')
+
+    @pytest.mark.asyncio
+    async def test_opposite_chatwide_task_purchase_is_refused(tmp_path):
+        stack = await build_stack(tmp_path, catalog=_catalog(), now=NOW)
+        try:
+            _register_task_effect(stack)
+            _claim_aware_provider(stack)
+            first = await stack.service.start_purchase(
+                ProductKey.TASK, user_id=BUYER, chat_id=CHAT,
+                duration_seconds=HOUR,
+                target={"text": "стиль", "plan": _chatwide_plan("latin")},
+                now=stack.now)
+            assert first.order.status.value == "authorized_unpaid"
+            with pytest.raises(OfferUnavailable):
+                await stack.service.start_purchase(
+                    ProductKey.TASK, user_id=OTHER, chat_id=CHAT,
+                    duration_seconds=HOUR,
+                    target={"text": "стиль", "plan": _chatwide_plan("russian")},
+                    now=stack.now)
+            same = await stack.service.start_purchase(
+                ProductKey.TASK, user_id=OTHER, chat_id=CHAT,
+                duration_seconds=HOUR,
+                target={"text": "стиль", "plan": _chatwide_plan("latin")},
+                now=stack.now)
+            assert same.order.status.value == "authorized_unpaid"
+            key = claims.behavior_chat_key(CHAT, "answer_language")
+            held = [c for c in stack.shop_store.live_claims((key,))
+                    if c.state is claims.ClaimState.HELD]
+>           assert {c.holder_order_id for c in held} == {
+                first.order.order_id, same.order.order_id}
+E               AssertionError: assert set() == {'7b953208d49...e310b2633940'}
+E                 
+E                 Extra items in the right set:
+E                 '80a84ceaa07848e38603e310b2633940'
+E                 '7b953208d4904b54bd48c9bd9725f333'
+E                 Use -v to get more diff
+
+tests/test_shop_task_plan_contract_2026_12_12.py:204: AssertionError
+=============================== warnings summary ===============================
+../../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_shop_task_plan_contract_2026_12_12.py::test_opposite_chatwide_task_purchase_is_refused
+1 failed, 80 passed, 1 warning in 11.47s

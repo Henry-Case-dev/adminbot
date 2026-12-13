@@ -1,0 +1,5 @@
+$ python -m compileall -q <changed py files>
+compileall: OK (47 files)
+
+$ git diff --check
+diff --check: OK

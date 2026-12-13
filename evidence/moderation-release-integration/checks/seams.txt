@@ -1,0 +1,61 @@
+# Seam proof — merged integration tree 6943458bb411700f607880dd4660d99dc1597e92 at 2026-12-13T14:20:21Z
+
+## MP-1 — a clarification asks only the missing field
+1905:            if ("duration" in missing_set
+1906:                    or reason == "duration_required"):
+1915:            if ("duration" in missing_set and parsed.capability in (
+
+## P3 — formal reverse-action source (services/shop_moderation_intent.py)
+409:CHECKOUT_ACTION_ALIASES: dict[str, str] = {
+422:REVERSE_CHECKOUT_ACTIONS: dict[str, frozenset[str]] = {
+432:def canonical_checkout_action(value) -> str:
+438:def reverse_actions_for(capability) -> frozenset[str]:
+454:def is_reverse_action(open_capability, action) -> bool:
+471:REVERSE_ACTION_REASON = "reverse_action"
+472:REVERSE_ACTION_TEXT = (
+
+## P3 — durable intake refusal before any write
+3394:    async def edit_field(self, *, user_id: int, chat_id: int,
+3761:        if moderation.is_reverse_action(current_cap, new_cap):
+
+## P3 — panel pre-L1 text refusal
+3667:    if getattr(outcome, "reason", "") == _REVERSE_ACTION_REASON:
+3741:    if getattr(outcome, "reason", "") == _REVERSE_ACTION_REASON:
+## P3 — panel callback refusal
+3650:    if _is_reverse_action(opened, capability):
+## P3 — single canonical refusal text alias
+2624:REVERSE_EDIT_ACTION_TEXT = moderation_intent.REVERSE_ACTION_TEXT
+
+## Avatar D1-2 — shared release boundary
+616:    async def abandon_checkout(self, order_id: str, *, reason: str,
+1414:    async def start_purchase(self, product_key: ProductKey | str, *,
+1699:    def _cancel_unconfirmed_order(self, order_id: str, *,
+1741:    async def _release_unconfirmed_checkout(self, order_id: str | None, *,
+2376:    async def authorize_free(self, order_id: str, *, user_id: int,
+2439:    async def start_free_user(self, product_key: ProductKey | str, *,
+2476:    async def admin_execute(self, product_key: ProductKey | str, *,
+## release call sites
+1694:                await self._release_unconfirmed_checkout(
+2434:            await self._release_unconfirmed_checkout(
+2472:            await self._release_unconfirmed_checkout(
+2528:            await self._release_unconfirmed_checkout(
+## avatar confirm begin_checkout cleanup
+916:    async def confirm(self, order_id: str, *, user_id: int,
+1021:            checkout = self.shop.orders.begin_checkout(
+1029:            await self.shop.abandon_checkout(
+1057:                await self.shop.abandon_checkout(
+1066:                await self.shop.abandon_checkout(
+1085:            await self.shop.abandon_checkout(
+
+## Calendar F2-M1 — pre-payment schedule guard (paid web/service entry)
+1789:        _assert_task_schedule_reachable(order, now=self._now(now))
+2411:            _assert_task_schedule_reachable(order, now=self._now(now))
+## Calendar — single run-count owner
+659:def count_scheduled_runs(trigger: Mapping, *, starts_at: int | None,
+671:    return schedule_calendar.scheduled_runs(
+687:def scheduled_runs(trigger: Mapping, *, starts_at: int | None, now: int,
+
+## Calendar F2-M2 — web names the unreachable schedule
+80:from services.shop_service import TaskScheduleUnreachable, avatar_payload_present
+1946:        except TaskScheduleUnreachable as exc:
+2038:    except TaskScheduleUnreachable as exc:
