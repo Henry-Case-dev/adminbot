@@ -231,14 +231,52 @@ def _media_filter_tokens(raw: object) -> tuple[str, ...]:
     return tuple(tokens)
 
 
+#: Structured L1 plan markers that name the complete media set instead of one
+#: message kind.  ``match_media`` is a free string in the L1 plan schema, and
+#: the live P3 plan emitted the generic word ``media`` for «разреши присылать
+#: медиа» while the specialized parser emitted no filter at all.  These are
+#: protocol markers of the whole-media scope — the same closed-enum
+#: normalisation as the kind aliases above — not a phrase-to-action table:
+#: only an exact marker spelling (any separator between its words) is
+#: recognised, and anything else stays unknown for the caller to refuse.
+_WHOLE_MEDIA_FILTER_MARKERS = frozenset({
+    "media", "all", "any",
+    "allmedia", "mediaall", "anymedia",
+    "медиа", "все", "всё", "всемедиа",
+})
+
+
+def _media_filter_names_whole_set(raw: object) -> bool:
+    """True only when a filter denotes the complete media set.
+
+    ``media_allow`` restores every media permission the shop's restriction
+    removed and has no per-kind field, so a generic whole-media marker is
+    exactly the reverse effect.  A proper subset (for example only photos) is
+    not the whole set: allowing it as a whole-media grant would widen a
+    permission the user did not ask for, so it stays unhonoured.
+    """
+    tokens = _media_filter_tokens(raw)
+    if not tokens:
+        return False
+    compact = re.sub(r"[^0-9a-zа-яё]+", "", "".join(tokens))
+    if compact in _WHOLE_MEDIA_FILTER_MARKERS:
+        return True
+    # A filter naming every blocked media kind (and nothing else, for example
+    # no ``text``) is the same complete set.
+    return set(tokens) == _MEDIA_RESTRICT_FILTER_KINDS
+
+
 def _media_restrict_covers_filter(raw: object) -> bool:
     """True when the whole-media restriction already blocks every named kind.
 
     A ``media_restrict`` effect blocks the complete media set while keeping
-    ordinary text allowed.  A filter naming only blocked kinds is therefore
-    already honoured; a filter that includes ``text`` (or an unknown token) is
-    a different request and is not covered.
+    ordinary text allowed.  A filter naming only blocked kinds — or the whole
+    media set generically («медиа») — is therefore already honoured; a filter
+    that includes ``text`` (or an unknown token) is a different request and is
+    not covered.
     """
+    if _media_filter_names_whole_set(raw):
+        return True
     tokens = _media_filter_tokens(raw)
     return bool(tokens) and all(
         token in _MEDIA_RESTRICT_FILTER_KINDS for token in tokens)
@@ -1639,6 +1677,18 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
         # still ends the turn instead of silently broadening the request.
         if capability.key == CAP_MEDIA_RESTRICT:
             if not _media_restrict_covers_filter(parsed.match_media):
+                return None, "condition_not_applicable", ()
+            match_media = ""
+        elif capability.key == CAP_MEDIA_ALLOW:
+            # The reverse effect restores every media permission the shop's
+            # restriction removed and has no per-kind field.  A generic
+            # whole-media marker (live P3: the L1 plan emitted
+            # ``match_media="media"`` for «разреши присылать медиа») is
+            # exactly that effect, so the marker is already honoured.  A
+            # narrower filter (for example only photos) cannot be honoured by
+            # a whole-media restore: it would grant media permissions the user
+            # did not ask for, so it stays unhonoured instead of widening.
+            if not _media_filter_names_whole_set(parsed.match_media):
                 return None, "condition_not_applicable", ()
             match_media = ""
         elif (capability.key == CAP_MUTE
