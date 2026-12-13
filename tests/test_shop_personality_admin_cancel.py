@@ -172,7 +172,8 @@ def _cancel_url(directive_id):
 
 
 @pytest.mark.asyncio
-async def test_admin_cancel_during_personality_apply(stack, overlay, http_client, monkeypatch):
+async def test_admin_cancel_during_personality_apply(
+        stack, overlay, http_client, monkeypatch):
     """An acknowledged stop must survive completion of a pending profile write."""
     effect = _effect(stack, overlay)
     apply = effect._overrides.apply
@@ -187,10 +188,18 @@ async def test_admin_cancel_during_personality_apply(stack, overlay, http_client
     monkeypatch.setattr(effect, "cancel_directive", observed_cancel)
 
     async def pending_write(chat_id, document):
-        requests.append(asyncio.create_task(http_client.post(
-            _cancel_url(document['directive_id']), headers=headers(ADMIN_ID, CHAT))))
+        request = asyncio.create_task(http_client.post(
+            _cancel_url(document['directive_id']),
+            headers=headers(ADMIN_ID, CHAT)))
+        requests.append(request)
         # Wait until the HTTP path reaches cancellation before finishing write.
         await cancel_entered.wait()
+        # Give an unserialized cancellation time to complete while the profile
+        # write is pending. A correct per-order lock keeps it waiting here.
+        try:
+            await asyncio.wait_for(asyncio.shield(request), timeout=1)
+        except asyncio.TimeoutError:
+            pass
         return await apply(chat_id, document)
 
     monkeypatch.setattr(effect._overrides, 'apply', pending_write)
