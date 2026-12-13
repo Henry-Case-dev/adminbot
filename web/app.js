@@ -58592,6 +58592,16 @@
     });
   }
 
+  // Neural Console prototype (?ui=neural): real Vue components registered on
+  // the existing root. Absent module or non-neural routes leave the app as is.
+  if (window.__NeuralConsole) {
+    try {
+      app.component('neural-console', window.__NeuralConsole.console);
+      app.component('neural-frame', window.__NeuralConsole.frame);
+      app.component('neural-select', window.__NeuralConsole.select);
+    } catch (e) { /* prototype module is optional */ }
+  }
+
   app.mount('#app');
 
   function ApiError(status, message) {
