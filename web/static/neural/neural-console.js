@@ -126,12 +126,14 @@
       this._onDocDown = this.onDocDown.bind(this);
       this._onKey = this.onKey.bind(this);
       this._onWin = this.close.bind(this);
+      window.addEventListener('hashchange', this._onWin);
     },
     beforeUnmount: function () {
       document.removeEventListener('mousedown', this._onDocDown, true);
       document.removeEventListener('keydown', this._onKey);
       window.removeEventListener('resize', this._onWin);
       window.removeEventListener('scroll', this._onWin, true);
+      window.removeEventListener('hashchange', this._onWin);
     },
     methods: {
       trigger: function () { return this.$refs.trigger; },
@@ -691,6 +693,10 @@
       },
       activeTabNeedsLogs: function () { return true; },
       deactivate: function () {
+        this.modal = null;
+        this.pendingChat = undefined;
+        this.pendingRoute = '';
+        this.drawer = false;
         document.documentElement.removeAttribute('data-neural-ui');
         if (this.statsTimer) { clearInterval(this.statsTimer); this.statsTimer = null; }
         if (this.scene) {
