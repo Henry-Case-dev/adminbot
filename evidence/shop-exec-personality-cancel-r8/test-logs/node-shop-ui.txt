@@ -1,0 +1,5 @@
+# candidate 98dc39412603585afc9e21378f508734c6a9da78
+# command: node tests/js/shop_ui_test.js
+SHOP-UI-OK
+SHOP-UI-OK
+exit=0

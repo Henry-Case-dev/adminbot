@@ -38585,13 +38585,15 @@
         try {
           await this.api(url, { method: 'POST' });
           this.shopAdminNotice = 'Действие отменено.';
-          await this.loadShopAdminOverview();
         } catch (e) {
           this.shopAdminNotice = (e && e.status === 404)
             ? 'Действие уже отменено или завершено.'
-            : ((e && e.detail) ? String(e.detail)
-              : 'Не удалось отменить действие.');
+            : ((e && e.status && typeof e.message === 'string' && e.message !== 'HTTP ' + e.status)
+              ? e.message : 'Не удалось подтвердить отмену. Повторите попытку.');
         } finally {
+          // The server may have cleared the effect but failed to transition
+          // its durable row. Reconcile after both success and partial failure.
+          await this.loadShopAdminOverview();
           this.shopAdminBusy = '';
         }
       },
@@ -39303,8 +39305,9 @@
             await this.loadShopAdminOrders();
           }
         } catch (e) {
-          if (e && e.aborted) return;
           if (epoch !== this.shopAdminEpoch) return;
+          // A timeout also aborts fetch, but invalidates the current summary.
+          if (e && e.aborted && !e.timeout) return;
           this.shopAdminOverview = null;
           this.shopAdminError = (e && e.status === 403)
             ? 'Управление магазином доступно только глобальному администратору.'
