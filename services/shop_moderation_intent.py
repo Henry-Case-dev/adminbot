@@ -963,7 +963,6 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
         )
 
     username = str(parsed.target_username or "").strip().lstrip("@")
-    model_selected_username = bool(username)
     mention = " ".join(str(parsed.target_mention or "").split())
     ref = str(parsed.target_ref or "").strip()
 
@@ -989,7 +988,7 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
         bad_ref = (ref and ref != "reply" and roster is not None
                    and (ref_candidate is None or ref_candidate.membership_status
                         in ("left", "kicked")))
-        if (bad_ref and tokens and not selected
+        if (bad_ref and tokens and not selected and not parsed.reason
                 and not parsed.needs_clarification and not mention_ids
                 and not mention.isdigit() and db is not None and chat_id is not None
                 and not (mention and mention.casefold() in text.casefold())):
@@ -1213,8 +1212,8 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
             lookup_value, lookup_kind, chat_id=int(chat_id), db=db, bot=bot,
             mtproto=mtproto)
         if candidate is not None and candidate.user_id is not None:
-            if (model_selected_username and ref_user_id is not None
-                    and ref_candidate is not None
+            if (username and ref_user_id is not None
+                    and ref_candidate.membership_status not in ("left", "kicked")
                     and candidate.user_id != ref_user_id):
                 return replace(parsed, target_ref="", target_resolution="ambiguous")
             if username and mention_ids and candidate.user_id not in mention_ids:

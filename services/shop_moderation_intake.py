@@ -1774,15 +1774,8 @@ class ShopModerationIntake:
         if l1_target is not None and (
                 not has_parse_target or ref_only_target
                 or l1_target_conflict_check):
-            # The message parse omitted the participant, or named one only by
-            # a model-chosen roster handle.  Reuse the identity the first (L1)
-            # read of this turn already named, resolving it through the same
-            # canonical directory only now -- no duplicate lookup when the
-            # parse carries its own identity key.  A named identity that
-            # resolves to a verified user wins over a handle, exactly as in
-            # the established target; a handle that is the only evidence is
-            # kept when the L1 name does not resolve, so a valid model-chosen
-            # candidate is never destroyed by a vague paraphrase.
+            # Resolve L1's selection in the same directory. An unsupported
+            # handle can be repaired, but competing identities require input.
             if l1_names_target:
                 l1_resolution = await moderation.resolve_explicit_target(
                     moderation.ParsedIntent(
@@ -1807,16 +1800,27 @@ class ShopModerationIntake:
                 conflicting_ref = bool(
                     selected_ref and selected_ref.user_id is not None
                     and not selected_ref.is_bot
-                        and selected_ref.membership_status not in ("left", "kicked")
-                        and l1_resolution.target_user_id is not None
-                        and selected_ref.user_id != l1_resolution.target_user_id)
+                    and selected_ref.membership_status not in ("left", "kicked")
+                    and l1_resolution.target_user_id is not None
+                    and selected_ref.user_id != l1_resolution.target_user_id)
                 conflicting_ids = bool(
                     parsed.target_user_id is not None
                     and l1_resolution.target_user_id is not None
                     and int(parsed.target_user_id)
                     != int(l1_resolution.target_user_id))
+                parsed_username = str(parsed.target_username or "").strip().lstrip("@")
+                l1_username = str(
+                    l1_resolution.target_username or "").strip().lstrip("@")
+                unresolved_target_conflict = bool(
+                    parsed.target_resolution
+                    and parsed.target_user_id is None
+                    and l1_resolution.target_user_id is not None
+                    and not (parsed_username and l1_username
+                             and parsed_username.casefold()
+                             == l1_username.casefold()))
                 if (parsed.target_resolution == "ambiguous"
                         or conflicting_ref or conflicting_ids
+                        or unresolved_target_conflict
                         or (l1_resolution.target_resolution == "ambiguous"
                             and has_parse_target)):
                     parsed = replace(
@@ -1834,13 +1838,16 @@ class ShopModerationIntake:
                         target_resolution=l1_resolution.target_resolution)
             elif (l1_ref_candidate is not None
                     and l1_ref_candidate.user_id is not None):
-                parsed = replace(
-                    parsed,
-                    target_ref=str(l1_ref_candidate.ref or ""),
-                    target_user_id=int(l1_ref_candidate.user_id),
-                    target_username=str(
-                        l1_ref_candidate.username or "").lstrip("@"),
-                    target_resolution="resolved")
+                selected = roster.get(parsed.target_ref) if ref_only_target else None
+                if (selected and selected.user_id != l1_ref_candidate.user_id
+                        and selected.membership_status not in ("left", "kicked")):
+                    parsed = replace(parsed, target_ref="", target_resolution="ambiguous")
+                else:
+                    parsed = replace(
+                        parsed, target_ref=str(l1_ref_candidate.ref or ""),
+                        target_user_id=int(l1_ref_candidate.user_id),
+                        target_username=str(l1_ref_candidate.username or "").lstrip("@"),
+                        target_resolution="resolved")
         parsed = _apply_established(
             parsed, carried, reply=reply, roster=roster,
             identity_expected=self._identity_expected(existing))

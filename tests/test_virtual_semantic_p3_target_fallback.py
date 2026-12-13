@@ -189,13 +189,14 @@ async def test_conflicting_target_keys_suspend_preview_until_clarification(tmp_p
 
 
 @pytest.mark.asyncio
-async def test_roster_and_l1_disagreement_requires_choice(tmp_path):
+@pytest.mark.parametrize('plan', [{'target_username': 'u6003'}, {'target_ref': 'p7'}])
+async def test_roster_and_l1_disagreement_requires_choice(tmp_path, plan):
     stack = _stack(tmp_path, db=LightWorkerDb(_rows()), llm_payload=json.dumps({
         'capability': 'mute', 'duration_seconds': 3600, 'target_ref': 'p1'}))
     try:
         result = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
-            text='Замуть F1 или @u6003 на час', established={'target_username': 'u6003'})
+            text='Замуть F1 или @u6003 на час', established=plan)
         assert result.status == 'clarification' and result.question
         assert 'target_ambiguous' in result.missing
         assert not result.preview and not stack.orders.store.list_by_user(BUYER)
@@ -260,6 +261,42 @@ async def test_two_resolved_semantic_target_sources_require_choice(tmp_path):
         assert not stored.preview and not stored.intent.get('target_user_id')
         assert not stack.orders.store.list_by_user(BUYER)
         assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_unresolved_intake_identity_conflicting_with_l1_asks(tmp_path):
+    stack = _stack(tmp_path, db=LightWorkerDb(_rows()), llm_payload=json.dumps({
+        'capability': 'mute', 'duration_seconds': 3600,
+        'target_username': 'unknown_person'}))
+    try:
+        result = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
+            text='Замуть кого-нибудь на час',
+            established={'target_username': 'u6003', 'target_label': 'Сергей'})
+        assert result.status == 'clarification' and result.question
+        assert 'target_ambiguous' in result.missing
+        stored = stack.vote_store.session(result.session_id)
+        assert not stored.preview and not stored.intent.get('target_user_id')
+        assert not stack.orders.store.list_by_user(BUYER)
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_same_typed_username_and_l1_target_remain_resolved(tmp_path):
+    stack = _stack(tmp_path, db=LightWorkerDb(_rows()), llm_payload=json.dumps({
+        'capability': 'mute', 'duration_seconds': 3600,
+        'target_username': 'u6003'}))
+    try:
+        result = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
+            text='Замуть участника на час',
+            established={'target_username': 'u6003', 'target_label': 'Сергей'})
+        assert result.status == 'preview', result
+        assert result.preview['intent']['target_user_id'] == TARGET
     finally:
         _close(stack)
 
