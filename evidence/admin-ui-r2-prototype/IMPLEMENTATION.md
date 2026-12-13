@@ -1,8 +1,8 @@
 # IMPLEMENTATION — candidate identity and changed files
 
 - Base product: `2.58.346`, commit `70a34a62d`, tree `48880cc8`.
-- Candidate commit: `b2ac7d36174ff4ba040e5dfbeadebb0cca18f8f5`
-  (`feat(admin-ui): Neural Console visual prototype (opt-in ?ui=neural)`).
+- Candidate commit: `3fdd504614ed79126b99164c4090d91067d73b80`
+  (prototype `b2ac7d361` + evidence `3fdd50461`).
 - Branch: `feature/admin-ui-r2-prototype` (worktree
   `WorkspaceData/worktrees/.../EPIC-ADMIN-UI-REDESIGN-...`).
 - No backend/API/database/settings changes. Only the two existing frontend
