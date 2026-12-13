@@ -17002,7 +17002,7 @@ index 000000000..063b643f2
 +  process.exit(1);
 +});
 diff --git a/tests/js/shop_ui_test.js b/tests/js/shop_ui_test.js
-index 4c665ab11..4a5a1a6ba 100644
+index 4c665ab11..d0fcff6f2 100644
 --- a/tests/js/shop_ui_test.js
 +++ b/tests/js/shop_ui_test.js
 @@ -84,6 +84,19 @@ assert.ok(/недоступ/i.test(methods.shopPriceLabel.call(
@@ -17180,12 +17180,12 @@ index 4c665ab11..4a5a1a6ba 100644
    'После запуска', 'free checkout: «После запуска», не «После оплаты»');
 -assert.ok(/не требует оплаты Stars/.test(
 +assert.ok(!/Stars|оплат|звёзд/i.test(
-+  methods.shopCheckoutFooterNote.call(copyCtx)),
-+  'free checkout не содержит финансового шума');
-+assert.ok(/Результат и статус/.test(
    methods.shopCheckoutFooterNote.call(copyCtx)),
 -  'free checkout не обещает оплату Stars');
 -copyCtx.shopCheckoutProduct = { key: 'personality', price_state: 'configured', price_xtr: 25 };
++  'free checkout не содержит финансового шума');
++assert.ok(/Результат и статус/.test(
++  methods.shopCheckoutFooterNote.call(copyCtx)),
 +  'free checkout сообщает применимое состояние результата');
 +copyCtx.shopCheckoutProduct = { key: 'personality', pricing_mode: 'fixed', price_xtr: 25 };
  assert.strictEqual(methods.shopCheckoutSummaryLabel.call(copyCtx),
@@ -17207,28 +17207,77 @@ index 4c665ab11..4a5a1a6ba 100644
 -  'Запуск подтверждён без оплаты');
 +  { status_label: 'Запущено' }),
 +  'Запущено', 'free status is execution, not "Без оплаты Stars"');
- assert.strictEqual(methods.shopOrderStatusLabel.call({},
--  { status_label: 'Возврат Stars ожидает выполнения' }),
--  'Возврат Stars ожидает выполнения');
++assert.strictEqual(methods.shopOrderStatusLabel.call({},
 +  { status_label: 'Ожидаю оплату' }),
 +  'Ожидаю оплату');
  assert.strictEqual(methods.shopOrderStatusLabel.call({},
--  { status_label: 'Возврат Stars подтверждён' }),
--  'Возврат Stars подтверждён');
+-  { status_label: 'Возврат Stars ожидает выполнения' }),
+-  'Возврат Stars ожидает выполнения');
 +  { status_label: 'Возвращаю звёзды' }),
 +  'Возвращаю звёзды');
-+assert.strictEqual(methods.shopOrderStatusLabel.call({},
+ assert.strictEqual(methods.shopOrderStatusLabel.call({},
+-  { status_label: 'Возврат Stars подтверждён' }),
+-  'Возврат Stars подтверждён');
 +  { status_label: 'Звёзды возвращены' }),
 +  'Звёзды возвращены');
  assert.strictEqual(methods.shopOrderStatusLabel.call({},
    { status_label: 'Требует внимания поддержки' }),
    'Требует внимания поддержки');
-@@ -584,7 +662,59 @@ assert.strictEqual(methods.shopOrderShowsAmount.call({},
+@@ -584,7 +662,108 @@ assert.strictEqual(methods.shopOrderShowsAmount.call({},
      buyer_user_id: 111 }, 222), false,
    'один флаг can_view_amount без связи с viewer не показывает сумму');
  assert.strictEqual(methods.shopOrderAmountLabel.call({},
 -  { amount_xtr: null, is_free_authorization: true }), 'Без оплаты Stars');
 +  { amount_xtr: null, is_free_authorization: true }), 'Бесплатно');
++assert.strictEqual(methods.shopOrderAmountLabel.call({},
++  { amount_xtr: null, financial_state: 'admin_bypass' }),
++  'Административный запуск', 'admin bypass is not an empty amount');
++assert.strictEqual(methods.shopOrderAmountLabel.call({},
++  { amount_xtr: 25, financial_state: 'stars_paid' }), '25 ★');
++assert.strictEqual(methods.shopFinancialStateLabel.call({}, 'stars_paid'),
++  'Оплачено звёздами');
++assert.strictEqual(methods.shopFinancialStateLabel.call({}, 'refunded'),
++  'Возвращено');
++assert.strictEqual(methods.shopFinancialStateLabel.call({}, 'admin_bypass'),
++  'Административный запуск');
++assert.strictEqual(methods.shopFinancialStateLabel.call({}, 'awaiting_payment'),
++  'Ожидает оплаты');
++assert.strictEqual(methods.shopFinancialStateLabel.call({}, 'none'),
++  'Нет оплаты');
++assert.strictEqual(methods.shopOrderDurationLabel.call({},
++  { duration_seconds: 21600 }), '6 ч.',
++  'duration is human, not raw seconds');
++assert.strictEqual(methods.shopOrderDurationLabel.call({},
++  { duration_seconds: 21600, tier_label: '6 часов' }), '6 часов',
++  'the shown tier label wins and is preserved');
++assert.strictEqual(methods.shopOrderScopeLabel.call({
++  chatTitleFor: function (id) { return id === 111 ? 'Тестовая' : ''; },
++  activeChatId: 111, activeChatTitleLabel: 'Тестовая',
++}, { chat_id: 111, scope_label: 'Чат 111' }), 'Чат: Тестовая',
++'scope uses the chat title, never the numeric id');
++assert.strictEqual(methods.shopOrderScopeLabel.call({}, { chat_id: null }),
++  'Весь бот');
++assert.strictEqual(methods.shopActionTitle.call({},
++  { kind: 'grant', title: 'moderation', moderation_action: 'mute' }),
++  'Мут');
++assert.strictEqual(methods.shopActionTitle.call({},
++  { kind: 'grant', title: 'moderation', moderation_action: 'ban' }),
++  'Бан');
++assert.strictEqual(methods.shopActionTitle.call({},
++  { kind: 'grant', title: 'moderation',
++    moderation_action: 'media_restrict' }), 'Запрет медиа');
++assert.strictEqual(methods.shopActionTitle.call({},
++  { kind: 'directive', title: 'Поручение', product: 'avatar' }),
++  'Смена аватара');
++assert.strictEqual(methods.shopActionTitle.call({},
++  { kind: 'grant', title: 'identity_change',
++    capabilities: ['shop_avatar_replace'] }), 'Смена аватара',
++  'an avatar grant is not a temporary personality');
++assert.strictEqual(methods.shopActionTitle.call({},
++  { kind: 'directive', title: 'Временная личность', product: 'personality' }),
++  'Временная личность');
++assert.strictEqual(methods.shopActionTargetLabel.call({},
++  { target_label: '@u6003' }), '@u6003');
 +
 +// ── 6a. Покупатель и инициатор: точная атрибуция в админке ───────────────
 +assert.strictEqual(
@@ -17284,7 +17333,7 @@ index 4c665ab11..4a5a1a6ba 100644
  
  // ── 6b. Ошибка чтения покупок ≠ «покупок нет» ───────────────────────────
  const okOrders = methods.shopOrdersState.call({},
-@@ -711,6 +841,367 @@ assert.ok(/Бесплатных сегодня: 1/.test(methods.shopBalanceHint.
+@@ -711,6 +890,367 @@ assert.ok(/Бесплатных сегодня: 1/.test(methods.shopBalanceHint.
                           remaining: 1 } },
  })), 'баланс показывает остаток бесплатной квоты');
  
@@ -17652,7 +17701,7 @@ index 4c665ab11..4a5a1a6ba 100644
  // ── 7. Разметка: витрина, отдельное управление, модальный checkout ───────
  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
    'index.html'), 'utf8');
-@@ -730,6 +1221,8 @@ for (const marker of ['data-shop-page', 'data-shop-products',
+@@ -730,6 +1270,8 @@ for (const marker of ['data-shop-page', 'data-shop-products',
    'data-shop-admin-cancel', 'data-shop-timers',
    'data-shop-timers-save', 'data-shop-admin-avatar-upload',
    'data-shop-admin-votes', 'data-shop-admin-history',
@@ -17661,7 +17710,7 @@ index 4c665ab11..4a5a1a6ba 100644
    'data-shop-timer-editor', 'data-shop-timer-add',
    'data-shop-timer-indefinite', 'data-shop-preview-run',
    'data-shop-history-next', 'data-shop-history-prev']) {
-@@ -750,5 +1243,248 @@ assert.ok(html.indexOf('<script src="https://') < 0,
+@@ -750,5 +1292,248 @@ assert.ok(html.indexOf('<script src="https://') < 0,
    'внешний CDN-скрипт запрещён');
  assert.ok(/shopMode === 'store'/.test(html) && /data-shop-admin/.test(html),
    'витрина и управление должны быть раздельными поверхностями');
@@ -59148,7 +59197,7 @@ index 000000000..57f9aadd3
 +    "serve",
 +]
 diff --git a/web/api/shop.py b/web/api/shop.py
-index 1e378d630..0a222a1b3 100644
+index 1e378d630..8a6221f8f 100644
 --- a/web/api/shop.py
 +++ b/web/api/shop.py
 @@ -112,13 +112,13 @@ _REASON_LABELS: dict[str, str] = {
@@ -59434,7 +59483,99 @@ index 1e378d630..0a222a1b3 100644
      response = await _checkout_response(service, order, context=context,
                                          admin_bypass=admin_bypass)
      response["list_price_xtr"] = (quote.list_price_xtr
-@@ -2893,6 +2971,15 @@ async def _admin_actions(chat_id: int | None, *,
+@@ -2683,21 +2761,28 @@ async def _directive_actions(chat_id: int | None, db: Any
+     actions: list[dict[str, Any]] = []
+     for directive in rows:
+         source_kind = str(getattr(directive, "source_kind", "") or "")
++        targets = (getattr(directive, "targets", {})
++                   if isinstance(getattr(directive, "targets", {}), Mapping)
++                   else {})
++        product_kind = str(targets.get("kind") or "")
+         title = {
++            "personality": "Временная личность",
++            "task": "Поручение",
++            "avatar": "Смена аватара",
++            "moderation_admin_restore": "Восстановление прав администратора",
++        }.get(product_kind) or {
+             "shop_order": "Поручение",
+             "personality": "Временная личность",
+             "task": "Поручение",
+         }.get(source_kind, "Действие")
+-        targets = (getattr(directive, "targets", {})
+-                   if isinstance(getattr(directive, "targets", {}), Mapping)
+-                   else {})
+-        if str(targets.get("kind") or "") == "moderation_admin_restore":
++        if product_kind == "moderation_admin_restore":
+             title = "Восстановление прав администратора"
+         excerpt = str(getattr(directive, "source_text", "") or "").strip()
+         actions.append({
+             "id": str(directive.directive_id),
+             "kind": "directive",
+             "title": title,
++            "product": product_kind or source_kind,
+             "capabilities": [],
+             "owner_user_id": getattr(directive, "owner_user_id", None),
+             "chat_id": getattr(directive, "chat_id", None),
+@@ -2767,6 +2852,22 @@ async def _vote_actions(chat_id: int | None, *,
+     return actions, ""
+ 
+ 
++def _grant_order_is_terminal(order_id: Any) -> bool:
++    """A grant for a delivered/refunded/cancelled order is not active work."""
++    if not order_id:
++        return False
++    service = get_shop_service()
++    store = getattr(getattr(service, "orders", None), "store", None)
++    if store is None:
++        return False
++    try:
++        order = store.get(str(order_id))
++    except Exception:      # noqa: BLE001 — unknown is not terminal
++        return False
++    return (order is not None and order.status in (
++        OrderStatus.DELIVERED, OrderStatus.REFUNDED, OrderStatus.CANCELLED))
++
++
+ async def _admin_actions(chat_id: int | None, *,
+                          include_global: bool = True
+                          ) -> tuple[list[dict[str, Any]], str]:
+@@ -2821,15 +2922,35 @@ async def _admin_actions(chat_id: int | None, *,
+                 # The visible restoration duty is the directive below; this
+                 # internal authority has no independent owner-facing action.
+                 continue
++            if _grant_order_is_terminal(_row_value(row, "order_id")):
++                # A terminal order's leftover grant is not active work; the
++                # directive (if any) remains the visible logical action.
++                continue
+             caps = _row_value(row, "capabilities", "[]")
+             try:
+                 caps_list = json.loads(caps) if isinstance(caps, str) else list(caps)
+             except (TypeError, ValueError):
+                 caps_list = []
++            raw_scope = _row_value(row, "scope_json", "{}")
++            try:
++                scope_doc = (json.loads(raw_scope)
++                             if isinstance(raw_scope, str) else raw_scope)
++            except (TypeError, ValueError):
++                scope_doc = {}
++            scope_params = (scope_doc.get("params")
++                            if isinstance(scope_doc, Mapping) else None)
++            if not isinstance(scope_params, Mapping):
++                scope_params = {}
++            moderation_action = str(
++                scope_params.get("capability") or "").strip()
++            target_user_id = scope_params.get("target_user_id")
+             actions.append({
+                 "id": str(_row_value(row, "grant_id", "")),
+                 "kind": "grant",
+                 "title": str(_row_value(row, "kind", "Действие")),
++                "product": str(_row_value(row, "kind", "")),
++                "moderation_action": moderation_action,
++                "target_user_id": target_user_id,
+                 "capabilities": caps_list,
+                 "owner_user_id": _row_value(row, "owner_user_id"),
+                 "chat_id": _row_value(row, "chat_id"),
+@@ -2893,6 +3014,20 @@ async def _admin_actions(chat_id: int | None, *,
      actions.extend(votes)
      if vote_note:
          notes.append(vote_note)
@@ -59442,15 +59583,29 @@ index 1e378d630..0a222a1b3 100644
 +    # previously compared this user id with accessChats ids, which either hid
 +    # the initiator or labelled the action with an unrelated chat title.
 +    labels = await _identity_labels(
-+        action.get("owner_user_id") for action in actions)
++        [action.get("owner_user_id") for action in actions]
++        + [action.get("target_user_id") for action in actions])
 +    for action in actions:
 +        uid = action.get("owner_user_id")
 +        action["owner_label"] = (
 +            labels.get(int(uid), "") if uid is not None else "")
++        target_uid = action.get("target_user_id")
++        if target_uid is not None:
++            action["target_label"] = (
++                labels.get(int(target_uid), "") or f"ID {int(target_uid)}")
      return actions, " ".join(notes)
  
  
-@@ -3440,6 +3527,15 @@ async def _admin_order_payloads(service: Any, orders: list[Order], *,
+@@ -3258,7 +3393,7 @@ async def _admin_overview(request: Request, user,
+         "replacements": replacements,
+         "orders_available": store is not None,
+         "orders_note": orders_note,
+-        "actions": actions,
++        "actions": logical_actions,
+         "actions_available": not actions_note,
+         "actions_note": actions_note,
+         "finance": finance,
+@@ -3440,6 +3575,15 @@ async def _admin_order_payloads(service: Any, orders: list[Order], *,
          payload["is_zero_price"] = (
              order.financial_state is FinancialState.ZERO_PRICE)
          payloads.append(payload)
@@ -59466,7 +59621,7 @@ index 1e378d630..0a222a1b3 100644
      return payloads
  
  
-@@ -3533,6 +3629,9 @@ async def shop_admin_order_detail(
+@@ -3533,6 +3677,9 @@ async def shop_admin_order_detail(
      payload = await _order_payload(
          service, order, viewer_id=int(user.id), viewer_is_admin=True)
      payload["buyer_user_id"] = int(order.buyer_user_id)
@@ -59476,7 +59631,7 @@ index 1e378d630..0a222a1b3 100644
      payload["scope_key"] = _scope_key(order.chat_id)
      payload["scope_label"] = _scope_label(order.chat_id)
      payload["has_payment"] = order.payment is not None
-@@ -4874,6 +4973,19 @@ def _moderation_write_plan(
+@@ -4874,6 +5021,19 @@ def _moderation_write_plan(
      """One atomic save of the shared grid + action rules (no second source)."""
      items: list[tuple[str, Any, str]] = []
      removed: list[str] = []
@@ -59667,7 +59822,7 @@ index ac5ad7283..34d9c0f1b 100644
  
  
 diff --git a/web/app.js b/web/app.js
-index 92e5f89d9..bb11dc932 100644
+index 92e5f89d9..3c20a1598 100644
 --- a/web/app.js
 +++ b/web/app.js
 @@ -6828,6 +6828,190 @@
@@ -60214,8 +60369,45 @@ index 92e5f89d9..bb11dc932 100644
            return 'Фиксированная цена';
          }
          if (product.pricing_mode === 'free') return 'Бесплатно';
-@@ -34437,10 +34779,53 @@
+@@ -34426,21 +34768,90 @@
        },
+       shopActionTitle: function (action) {
+         if (!action) return '';
++        var moderation = String(action.moderation_action || '');
++        var moderationMap = {
++          mute: 'Мут', ban: 'Бан', media_restrict: 'Запрет медиа',
++          media_allow: 'Разрешение медиа', warn: 'Предупреждение',
++          kick: 'Исключение', delete_message: 'Удаление сообщения',
++          delete_new: 'Удаление новых сообщений',
++          unmute: 'Снятие мута', unban: 'Разбан',
++        };
++        if (moderationMap[moderation]) return moderationMap[moderation];
++        var product = String(action.product || '');
++        var productMap = {
++          personality: 'Временная личность',
++          task: 'Поручение',
++          avatar: 'Смена аватара',
++          moderation_admin_restore: 'Восстановление прав администратора',
++        };
++        if (productMap[product]) return productMap[product];
++        var caps = action.capabilities || [];
++        if (caps.indexOf('shop_avatar_replace') >= 0) {
++          return 'Смена аватара';
++        }
+         var map = {
+           paid_directive: 'Платное поручение',
+           moderation: 'Модерация',
+           identity_change: 'Временная личность',
+-          avatar_change: 'Аватар',
++          avatar_change: 'Смена аватара',
+           external_send: 'Внешняя отправка',
+         };
+         return map[action.title] || action.title || 'Действие';
+       },
++      shopActionTargetLabel: function (action) {
++        if (!action) return '';
++        return action.target_label ? String(action.target_label) : '';
++      },
        shopActionScopeLabel: function (action) {
          if (!action) return '';
 +        if (action.scope_label) return String(action.scope_label);
@@ -60235,6 +60427,7 @@ index 92e5f89d9..bb11dc932 100644
 +      // The server keeps sending kind/state/cancel_kind; the UI never prints
 +      // their machine spelling.
 +      shopActionKindLabel: function (action) {
++        if (action && (action.moderation_action || action.product)) return '';
 +        var map = {
 +          obligation: 'обязательство', directive: 'поручение',
 +          vote: 'голосование', grant: 'ограничение', task: 'поручение',
@@ -60270,7 +60463,7 @@ index 92e5f89d9..bb11dc932 100644
        },
        shopActionTimeLabel: function (action) {
          if (!action) return '';
-@@ -34527,7 +34912,10 @@
+@@ -34527,16 +34938,22 @@
        },
        shopCheckoutBadgeLabel: function () {
          var c = this.shopCatalog && this.shopCatalog.checkout;
@@ -60282,7 +60475,22 @@ index 92e5f89d9..bb11dc932 100644
          if (c.state === 'open') return 'Оплата доступна';
          if (c.state === 'partial') return 'Только бесплатно';
          if (c.state === 'unavailable') return 'Магазин недоступен';
-@@ -34555,7 +34943,11 @@
+         return 'Оплата закрыта';
+       },
+       shopScopeLabel: function () {
+-        return this.activeChatId == null
+-          ? 'Весь бот'
+-          : ('Чат: ' + (this.activeChatTitleLabel || this.activeChatId));
++        if (this.activeChatId == null) return 'Весь бот';
++        var title = this.activeChatTitleLabel;
++        if (!title && typeof this.chatTitleFor === 'function') {
++          title = this.chatTitleFor(this.activeChatId);
++        }
++        return title ? ('Чат: ' + title) : 'Чат';
+       },
+       shopBalancePrimaryLabel: function () {
+         var b = this.shopBalance;
+@@ -34555,7 +34972,11 @@
        },
        shopBalanceHint: function () {
          var b = this.shopBalance;
@@ -60295,7 +60503,7 @@ index 92e5f89d9..bb11dc932 100644
          var free = b.free || {};
          if (b.credits_available) {
            if (free.status === 'unlimited') {
-@@ -34575,24 +34967,50 @@
+@@ -34575,24 +34996,50 @@
          }
          return (b.free && b.free.note) || b.note || 'Данные о балансе пока недоступны.';
        },
@@ -60353,7 +60561,7 @@ index 92e5f89d9..bb11dc932 100644
          }
          return 'Оплата проходит в Telegram Stars. Покупка подтверждается ' +
            'только после ответа сервера; закрытие окна оплаты не считается покупкой.';
-@@ -34601,22 +35019,63 @@
+@@ -34601,22 +35048,63 @@
          return !!(product && (product.key === 'moderation'
            || product.key === 'personality_vote'));
        },
@@ -60429,7 +60637,7 @@ index 92e5f89d9..bb11dc932 100644
          }
          return 'Продолжить';
        },
-@@ -34628,6 +35087,68 @@
+@@ -34628,6 +35116,68 @@
          var p = this.shopIntake && this.shopIntake.preview;
          return (p && p.conditions) || (this.shopIntake && this.shopIntake.message) || '';
        },
@@ -60498,7 +60706,7 @@ index 92e5f89d9..bb11dc932 100644
        shopStartIntake: async function () {
          var product = this.shopCheckoutProduct;
          if (!product || this.shopIntakeBusy) return;
-@@ -34642,6 +35163,12 @@
+@@ -34642,6 +35192,12 @@
            this.shopIntakeError = 'Опишите действие словами.';
            return;
          }
@@ -60511,7 +60719,7 @@ index 92e5f89d9..bb11dc932 100644
          this.shopIntakeBusy = true;
          this.shopIntakeError = '';
          try {
-@@ -34656,35 +35183,117 @@
+@@ -34656,35 +35212,117 @@
              method: 'POST',
              body: JSON.stringify(body),
            });
@@ -60638,7 +60846,7 @@ index 92e5f89d9..bb11dc932 100644
              } else if (resp.invoice_sent) {
                this.shopSetNotice(resp.message
                  || 'Ожидаю оплату. Счёт отправлен в чат.', 'info');
-@@ -34696,15 +35305,31 @@
+@@ -34696,15 +35334,31 @@
              this.shopCheckoutProduct = null;
              this.shopAvatarPreview = '';
              await this.loadShopOrders();
@@ -60676,7 +60884,7 @@ index 92e5f89d9..bb11dc932 100644
          }
        },
        shopCancelIntake: async function () {
-@@ -34713,22 +35338,43 @@
+@@ -34713,22 +35367,43 @@
            return;
          }
          if (this.shopIntakeBusy) return;
@@ -60723,7 +60931,7 @@ index 92e5f89d9..bb11dc932 100644
          // Snapshot the product/tier for the open confirmation window: a
          // concurrent catalog reload must not silently swap the price under the
          // user. The eventual order snapshot from the server stays authoritative.
-@@ -34756,6 +35402,9 @@
+@@ -34756,6 +35431,9 @@
            this.shopSetNotice('Эта услуга пока недоступна для запуска.', 'warn');
            return;
          }
@@ -60733,7 +60941,7 @@ index 92e5f89d9..bb11dc932 100644
          this.shopCheckoutProduct = Object.assign({}, product, {
            tiers: Array.isArray(product.tiers)
              ? product.tiers.map(function (t) { return Object.assign({}, t); })
-@@ -34769,22 +35418,44 @@
+@@ -34769,22 +35447,44 @@
        },
        shopCloseCheckout: function () {
          if (this.shopCheckoutBusy || this.shopIntakeBusy) return;
@@ -60782,7 +60990,7 @@ index 92e5f89d9..bb11dc932 100644
          return res.label;
        },
        shopCheckoutCtaLabel: function () {
-@@ -34797,17 +35468,19 @@
+@@ -34797,17 +35497,19 @@
            return 'Покупка недоступна';
          }
          if (this.shopUsesIntake(p)) return this.shopIntakeCtaLabel();
@@ -60810,7 +61018,7 @@ index 92e5f89d9..bb11dc932 100644
        },
        shopCheckoutBlockedReason: function () {
          var p = this.shopCheckoutProduct;
-@@ -34824,7 +35497,7 @@
+@@ -34824,7 +35526,7 @@
            }
            var ac = this.shopCatalog && this.shopCatalog.checkout;
            if (!ac || ac.admin_bypass === false) {
@@ -60819,7 +61027,7 @@ index 92e5f89d9..bb11dc932 100644
            }
            return '';
          }
-@@ -34881,7 +35554,8 @@
+@@ -34881,7 +35583,8 @@
            if (o.display_status === 'awaiting_payment'
                || o.display_status === 'cancelled'
                || o.display_status === 'refunded'
@@ -60829,7 +61037,7 @@ index 92e5f89d9..bb11dc932 100644
            out.push(o);
          }
          return out;
-@@ -35555,6 +36229,16 @@
+@@ -35555,6 +36258,16 @@
          var chatId = this.activeChatId;
          var epoch = Number(this.shopTimersEpoch || 0) + 1;
          this.shopTimersEpoch = epoch;
@@ -60846,7 +61054,7 @@ index 92e5f89d9..bb11dc932 100644
          this.shopTimersLoading = true;
          this.shopTimersError = '';
          try {
-@@ -35702,11 +36386,13 @@
+@@ -35702,11 +36415,13 @@
          var d = this.shopTimersDraft;
          return !!(d && d.actions[this.shopTimersPreviewAction]);
        },
@@ -60864,7 +61072,7 @@ index 92e5f89d9..bb11dc932 100644
          if (d.actions[action]) {
            var a = d.actions[action];
            body.indefinite = !!this.shopTimersPreviewIndefinite;
-@@ -35727,21 +36413,60 @@
+@@ -35727,21 +36442,60 @@
            body.vote_seconds = this.shopTimerParse(
              d.oneOff[action].value, d.oneOff[action].unit);
          }
@@ -60927,7 +61135,7 @@ index 92e5f89d9..bb11dc932 100644
          }
        },
        shopTimersPreviewRangeLabel: function () {
-@@ -36290,11 +37015,6 @@
+@@ -36290,11 +37044,6 @@
            && !knownPrice
            && (!!priceIssue || rawPriceState === 'unset'
                || rawPriceState === 'invalid');
@@ -60939,7 +61147,7 @@ index 92e5f89d9..bb11dc932 100644
          var owner = this.shopAdminOverview || {};
          var ownerScope = owner.scope || {};
          // CORE distinguishes chat_params CAS (expected_updated_at) from the
-@@ -36308,6 +37028,11 @@
+@@ -36308,6 +37057,11 @@
            actionKey: product.action_key || null,
            title: product.title,
            chatId: chatId,
@@ -60951,7 +61159,7 @@ index 92e5f89d9..bb11dc932 100644
            scopeEpoch: this.scopeEpoch,
            expectedUpdatedAt: expectedUpdatedAt,
            expectedConfigRevision: expectedConfigRevision,
-@@ -36328,7 +37053,13 @@
+@@ -36328,7 +37082,13 @@
            priceXtr: priceDraft,
            priceUnknown: priceUnknown,
            priceTouched: false,
@@ -60966,7 +61174,7 @@ index 92e5f89d9..bb11dc932 100644
            tiers: tiers,
            fixedActions: fixedActions,
            longActions: longActions,
-@@ -36345,6 +37076,7 @@
+@@ -36345,6 +37105,7 @@
            stars_enabled: true,
            resume_pending: true,
            saving: false,
@@ -60974,7 +61182,7 @@ index 92e5f89d9..bb11dc932 100644
            error: '',
            fieldErrors: { price: '', tiers: {}, actions: {} },
            original: '',
-@@ -36424,10 +37156,19 @@
+@@ -36424,10 +37185,19 @@
        },
        shopAdminDraftDirty: function () {
          if (!this.shopAdminDraft) return false;
@@ -60994,7 +61202,7 @@ index 92e5f89d9..bb11dc932 100644
        shopAdminAbortSave: function () {
          if (this.shopAdminSaveAbort) {
            try { this.shopAdminSaveAbort.abort(); } catch (e) { /* already gone */ }
-@@ -36447,9 +37188,9 @@
+@@ -36447,9 +37217,9 @@
        shopAdminCloseEditor: function () {
          var d = this.shopAdminDraft;
          if (!d) return;
@@ -61007,7 +61215,7 @@ index 92e5f89d9..bb11dc932 100644
            this.shopAdminAbortSave();
            this.shopAdminCloseEditorNow();
            return;
-@@ -36562,6 +37303,8 @@
+@@ -36562,6 +37332,8 @@
          var d = this.shopAdminDraft;
          if (!d) return;
          d.priceTouched = true;
@@ -61016,7 +61224,7 @@ index 92e5f89d9..bb11dc932 100644
          d.fieldErrors = { price: '', tiers: {}, actions: {}, general: '' };
        },
        shopAdminSetMode: function (mode) {
-@@ -36570,6 +37313,14 @@
+@@ -36570,6 +37342,14 @@
          if (d.key === 'moderation') return;   // four-mode action block owns it
          if (mode !== 'fixed' && mode !== 'tiers') return;
          if (mode === 'tiers' && !d.tiersSupported) return;
@@ -61031,7 +61239,7 @@ index 92e5f89d9..bb11dc932 100644
          d.pricingMode = mode;
          d.fieldErrors = { price: '', tiers: {}, actions: {}, general: '' };
        },
-@@ -36894,6 +37645,7 @@
+@@ -36894,6 +37674,7 @@
            return;
          }
          if (d.pricingMode !== 'tiers') d.pricingMode = 'tiers';
@@ -61039,7 +61247,7 @@ index 92e5f89d9..bb11dc932 100644
          d.fieldErrors = { price: '', tiers: {}, actions: {}, general: '' };
          d.tiers = d.tiers || [];
          var nextOrder = d.tiers.length;
-@@ -36928,6 +37680,7 @@
+@@ -36928,6 +37709,7 @@
          var d = this.shopAdminDraft;
          if (!d || !d.tiers) return;
          d.tiers.splice(index, 1);
@@ -61047,7 +61255,7 @@ index 92e5f89d9..bb11dc932 100644
          d.fieldErrors = { price: '', tiers: {}, actions: {}, general: '' };
          if (!d.tiers.length && d.pricingMode === 'tiers') {
            d.fieldErrors.general = 'Добавьте хотя бы один тариф.';
-@@ -36937,6 +37690,7 @@
+@@ -36937,6 +37719,7 @@
          var d = this.shopAdminDraft;
          if (!d || !d.tiers || !d.tiers[index]) return;
          d.tiers[index].enabled = enabled !== false;
@@ -61055,7 +61263,7 @@ index 92e5f89d9..bb11dc932 100644
        },
        shopAdminMoveTier: function (index, direction) {
          var d = this.shopAdminDraft;
-@@ -36946,6 +37700,7 @@
+@@ -36946,6 +37729,7 @@
          d._orderDirty = true;
          var moved = d.tiers.splice(index, 1)[0];
          d.tiers.splice(target, 0, moved);
@@ -61063,7 +61271,7 @@ index 92e5f89d9..bb11dc932 100644
        },
        shopAdminComposition: function (active) {
          // Keeps tier rows keyed by stable id; IME composition never recreates
-@@ -36995,10 +37750,10 @@
+@@ -36995,10 +37779,10 @@
                if (!isFinite(seconds) || seconds <= 0) {
                  row.duration = 'Укажите срок больше нуля.';
                } else if (d.minDuration && seconds < d.minDuration) {
@@ -61076,7 +61284,7 @@ index 92e5f89d9..bb11dc932 100644
                    + this.shopAdminDurationText(d.maxDuration) + '.';
                }
              }
-@@ -37007,7 +37762,7 @@
+@@ -37007,7 +37791,7 @@
                var price = Number(rawPrice);
                if (!isFinite(price) || price < 0
                    || Math.round(price) !== price) {
@@ -61085,7 +61293,7 @@ index 92e5f89d9..bb11dc932 100644
                }
              }
              if (row.name || row.duration || row.price) {
-@@ -37016,7 +37771,9 @@
+@@ -37016,7 +37800,9 @@
            }
          } else if (d.pricingMode === 'fixed') {
            if (d.priceUnknown && !d.priceTouched) {
@@ -61096,7 +61304,7 @@ index 92e5f89d9..bb11dc932 100644
            } else if (d.priceXtr !== '' && d.priceXtr != null) {
              var fixed = Number(d.priceXtr);
              if (!isFinite(fixed) || fixed < 0
-@@ -37120,24 +37877,128 @@
+@@ -37120,24 +37906,128 @@
        },
        shopAdminSaveReady: function () {
          var d = this.shopAdminDraft;
@@ -61230,7 +61438,7 @@ index 92e5f89d9..bb11dc932 100644
            var actionPricing = {};
            var longs = d.longActions || [];
            for (var li = 0; li < longs.length; li++) {
-@@ -37198,14 +38059,17 @@
+@@ -37198,14 +38088,17 @@
            }
            return body;
          }
@@ -61256,7 +61464,7 @@ index 92e5f89d9..bb11dc932 100644
          }
          var fixedActions = d.fixedActions || [];
          if (fixedActions.length) {
-@@ -37364,8 +38228,8 @@
+@@ -37364,8 +38257,8 @@
        },
        shopAdminSaveProduct: async function () {
          var d = this.shopAdminDraft;
@@ -61267,7 +61475,7 @@ index 92e5f89d9..bb11dc932 100644
            this.shopAdminCloseEditorNow();
            return true;
          }
-@@ -37426,6 +38290,83 @@
+@@ -37426,6 +38319,83 @@
            }
          }
        },
@@ -61351,7 +61559,7 @@ index 92e5f89d9..bb11dc932 100644
        shopAdminCancelAction: async function (action) {
          if (!action || !action.can_cancel) return;
          var kind = action.cancel_kind || action.kind || 'grant';
-@@ -37462,9 +38403,13 @@
+@@ -37462,9 +38432,13 @@
          }
        },
        shopAdminEmergencyStop: async function () {
@@ -61367,7 +61575,7 @@ index 92e5f89d9..bb11dc932 100644
          var ok = false;
          try { ok = window.confirm('Аварийно остановить управляемые действия?'); }
          catch (err) { ok = false; }
-@@ -37477,7 +38422,7 @@
+@@ -37477,7 +38451,7 @@
                scope: scope,
                confirm: true,
                reason: 'admin_shop_emergency_stop',
@@ -61376,7 +61584,7 @@ index 92e5f89d9..bb11dc932 100644
              }),
            });
            this.shopAdminNotice = 'Аварийная остановка включена.';
-@@ -37489,13 +38434,13 @@
+@@ -37489,13 +38463,13 @@
          }
        },
        shopAdminClearStop: async function () {
@@ -61395,7 +61603,7 @@ index 92e5f89d9..bb11dc932 100644
          var ok = false;
          try { ok = window.confirm('Снять аварийную остановку?'); } catch (err) { ok = false; }
          if (!ok) return;
-@@ -37507,7 +38452,7 @@
+@@ -37507,7 +38481,7 @@
                scope: scope,
                confirm: true,
                reason: 'admin_shop_resume',
@@ -61404,7 +61612,7 @@ index 92e5f89d9..bb11dc932 100644
              }),
            });
            this.shopAdminNotice = 'Остановка снята.';
-@@ -37519,10 +38464,81 @@
+@@ -37519,10 +38493,83 @@
          }
        },
        shopEmergencyState: function () {
@@ -61446,7 +61654,9 @@ index 92e5f89d9..bb11dc932 100644
 +        var loaded = overview && overview.chat_id != null
 +          ? String(overview.chat_id) : '';
 +        if (overview && loaded === active) {
-+          return e.scope_label || this.shopScopeLabel();
++          var raw = String(e.scope_label || '');
++          if (/^Чат\s+-?\d+$/.test(raw)) return this.shopScopeLabel();
++          return raw || this.shopScopeLabel();
 +        }
 +        return this.shopScopeLabel();
 +      },
@@ -61490,7 +61700,7 @@ index 92e5f89d9..bb11dc932 100644
        },
        shopAvatarPicked: function (ev) {
          var file = ev && ev.target && ev.target.files && ev.target.files[0];
-@@ -37593,7 +38609,11 @@
+@@ -37593,7 +38640,11 @@
        shopStorefrontTiers: function (product) {
          // A disabled tariff is visible in the admin editor but not offered on
          // the public storefront card.
@@ -61503,7 +61713,7 @@ index 92e5f89d9..bb11dc932 100644
        },
        shopTierOptions: function (product) {
          return shopTiersOf(product);
-@@ -37602,7 +38622,22 @@
+@@ -37602,7 +38653,22 @@
        // storefront. A disabled/unselectable row never appears with a live
        // price, so "enabled/selectable" stays one shared criterion.
        shopCheckoutTierOptions: function (product) {
@@ -61527,7 +61737,7 @@ index 92e5f89d9..bb11dc932 100644
        },
        shopTierNameLabel: function (tier) {
          return shopTierNameText(tier);
-@@ -37612,6 +38647,7 @@
+@@ -37612,6 +38678,7 @@
        },
        shopTierPriceLabel: function (tier) {
          if (!tier) return 'Цена не указана';
@@ -61535,7 +61745,7 @@ index 92e5f89d9..bb11dc932 100644
          // Effective tariff value, never the internal "Наследует" marker.
          return shopTierPriceText(tier, tier.free === true, false);
        },
-@@ -37622,6 +38658,21 @@
+@@ -37622,6 +38689,21 @@
            + ' · ' + this.shopTierPriceLabel(tier);
        },
        shopTierIsSelected: function (product, tier) {
@@ -61557,7 +61767,7 @@ index 92e5f89d9..bb11dc932 100644
          var selected = this.shopSelectedTier(product);
          if (!selected || !tier) return false;
          if (String(selected.id) === String(tier.id)) return true;
-@@ -37686,9 +38737,12 @@
+@@ -37686,9 +38768,12 @@
          return shopOwnerPrivilegeOf(this);
        },
        shopOwnerFreeLabel: function () {
@@ -61571,7 +61781,7 @@ index 92e5f89d9..bb11dc932 100644
          return shopPricingResolution(product, tier, this).label;
        },
        shopProductPriceLabel: function (product) {
-@@ -37816,30 +38870,37 @@
+@@ -37816,30 +38901,37 @@
          }
          var res = shopPricingResolution(
            product, this.shopCheckoutTier || null, this);
@@ -61616,7 +61826,7 @@ index 92e5f89d9..bb11dc932 100644
          }
          if (!isFree && c.paid === false) {
            return 'Оплата звёздами временно недоступна. Звёзды не списываются.';
-@@ -38069,6 +39130,14 @@
+@@ -38069,6 +39161,14 @@
        },
        shopSelectTier: function (product, tier) {
          if (!product || !tier || tier.selectable === false) return;
@@ -61631,7 +61841,7 @@ index 92e5f89d9..bb11dc932 100644
          this.shopSelected[product.key] = tier.serverId != null
            ? tier.serverId : Number(tier.duration_seconds);
          if (this.shopCheckoutProduct
-@@ -38076,14 +39145,74 @@
+@@ -38076,14 +39176,74 @@
            this.shopCheckoutTier = tier;
          }
        },
@@ -61706,7 +61916,7 @@ index 92e5f89d9..bb11dc932 100644
          }
        },
        shopStartCheckout: async function (product, kind) {
-@@ -38166,8 +39295,13 @@
+@@ -38166,8 +39326,13 @@
            var status = resp && resp.status;
            if (status === 'stale' || status === 'catalog_changed'
                || status === 'conflict') {
@@ -61722,7 +61932,7 @@ index 92e5f89d9..bb11dc932 100644
              await this.loadShop();
              return resp || null;
            }
-@@ -38180,15 +39314,31 @@
+@@ -38180,15 +39345,31 @@
                this.shopOpenInvoice(resp.invoice_link, resp.order_id);
              }
            } else if (status === 'authorized_unpaid') {
@@ -61758,7 +61968,7 @@ index 92e5f89d9..bb11dc932 100644
            }
            await this.loadShopOrders();
            return resp || null;
-@@ -38196,15 +39346,26 @@
+@@ -38196,15 +39377,26 @@
            if (e && (e.status === 409 || e.status === 412)) {
              // Stale catalog/price: fail closed, never silently retry against
              // the old snapshot or an old price.
@@ -61790,18 +62000,67 @@ index 92e5f89d9..bb11dc932 100644
            return null;
          } finally {
            this.shopCheckoutBusy = '';
-@@ -38272,8 +39433,7 @@
+@@ -38271,13 +39463,55 @@
+         return false;
        },
        shopOrderAmountLabel: function (order) {
-         if (!order || order.amount_xtr == null) {
+-        if (!order || order.amount_xtr == null) {
 -          return order && order.is_free_authorization
 -            ? 'Без оплаты Stars' : '—';
-+          return order && order.is_free_authorization ? 'Бесплатно' : '—';
++        if (!order) return '—';
++        var state = String(order.financial_state || '');
++        if (state === 'admin_bypass') return 'Административный запуск';
++        if (state === 'zero_price') return 'Бесплатно';
++        if (order.amount_xtr == null) {
++          return order.is_free_authorization ? 'Бесплатно' : 'Нет оплаты';
          }
          return Number(order.amount_xtr) === 0
            ? 'Бесплатно' : (order.amount_xtr + ' ★');
+       },
++      shopAdminOrderAmountLabel: function (order) {
++        return this.shopOrderAmountLabel(order);
++      },
++      shopFinancialStateLabel: function (value) {
++        var map = {
++          stars_paid: 'Оплачено звёздами',
++          refunded: 'Возвращено',
++          admin_bypass: 'Административный запуск',
++          awaiting_payment: 'Ожидает оплаты',
++          none: 'Нет оплаты',
++          zero_price: 'Бесплатно',
++          refund_pending: 'Возврат в процессе',
++          refund_attention: 'Требует внимания поддержки',
++        };
++        var raw = String(value == null ? '' : value);
++        return map[raw] || (raw ? raw : 'Нет оплаты');
++      },
++      shopOrderDurationLabel: function (order) {
++        if (!order) return '—';
++        if (order.tier_label) return String(order.tier_label);
++        if (order.duration_seconds == null) return '—';
++        return shopTierDurationText({
++          duration_seconds: order.duration_seconds,
++          indefinite: order.indefinite,
++        });
++      },
++      shopOrderScopeLabel: function (order) {
++        if (!order) return 'Весь бот';
++        var raw = String(order.scope_label || '');
++        var match = raw.match(/^Чат\s+(-?\d+)$/);
++        var chatId = match ? Number(match[1]) : order.chat_id;
++        if (chatId == null || chatId === '') return 'Весь бот';
++        var title = (typeof this.chatTitleFor === 'function')
++          ? this.chatTitleFor(chatId) : '';
++        if (!title && String(this.activeChatId) === String(chatId)) {
++          title = this.activeChatTitleLabel || '';
++        }
++        return title ? ('Чат: ' + title) : 'Чат';
++      },
+       shopOrderTierName: function (order) {
+         if (!order) return '';
+         return order.tier_name || order.tier_label || '';
 diff --git a/web/index.html b/web/index.html
-index 405e4193d..ef3867a4c 100644
+index 405e4193d..c8cdcdb00 100644
 --- a/web/index.html
 +++ b/web/index.html
 @@ -17138,15 +17138,21 @@
@@ -61907,33 +62166,51 @@ index 405e4193d..ef3867a4c 100644
                        </div>
                        <div v-if="shopAdminOrdersLoading && !(shopAdminOrders || []).length"
                             class="shop-skeleton">
-@@ -17715,14 +17716,14 @@
+@@ -17714,15 +17715,15 @@
+                             <div class="shop-list__title">{{ o.product_title || o.product_key }}</div>
                              <div class="shop-list__sub">
                                {{ o.created_at ? o.created_at.slice(0, 16).replace('T', ' ') : '' }}
-                               · {{ o.scope_label || 'Весь бот' }}
+-                              · {{ o.scope_label || 'Весь бот' }}
 -                              <template v-if="o.buyer_user_id"> · покупатель {{ o.buyer_user_id }}</template>
++                              · {{ shopOrderScopeLabel(o) }}
 +                              <template v-if="shopBuyerLabel(o)"> · покупатель {{ shopBuyerLabel(o) }}</template>
                              </div>
                            </div>
                            <span class="shop-state" :class="'is-' + (o.status_tone || 'muted')">
                              {{ shopOrderStatusLabel(o) }}
                            </span>
-                           <div class="shop-list__amount" v-if="o.amount_xtr != null">
+-                          <div class="shop-list__amount" v-if="o.amount_xtr != null">
 -                            {{ o.amount_xtr }} ★
-+                            {{ shopOrderAmountLabel(o) }}
++                          <div class="shop-list__amount" data-shop-admin-order-amount>
++                            {{ shopAdminOrderAmountLabel(o) }}
                            </div>
                            <span class="msr shop-list__chevron" aria-hidden="true">{{ iconGlyph(shopAdminSelectedOrder === o.order_id ? 'expand_less' : 'expand_more') }}</span>
                          </article>
-@@ -17731,7 +17732,7 @@
+@@ -17731,15 +17732,18 @@
                                     && shopAdminOrderDetail.order_id === shopAdminSelectedOrder"
                               class="shop-details" :data-shop-admin-order-detail="shopAdminOrderDetail.order_id">
                            <div><span>Заказ</span><code>{{ shopAdminOrderDetail.order_id }}</code></div>
 -                          <div><span>Покупатель</span><strong>{{ shopAdminOrderDetail.buyer_user_id }}</strong></div>
+-                          <div><span>Область</span><strong>{{ shopAdminOrderDetail.scope_label || 'Весь бот' }}</strong></div>
+-                          <div><span>Финансовое состояние</span><strong>{{ shopAdminOrderDetail.financial_state }}</strong></div>
 +                          <div><span>Покупатель</span><strong>{{ shopBuyerLabel(shopAdminOrderDetail) || 'неизвестен' }}</strong></div>
-                           <div><span>Область</span><strong>{{ shopAdminOrderDetail.scope_label || 'Весь бот' }}</strong></div>
-                           <div><span>Финансовое состояние</span><strong>{{ shopAdminOrderDetail.financial_state }}</strong></div>
++                          <div><span>Область</span><strong>{{ shopOrderScopeLabel(shopAdminOrderDetail) }}</strong></div>
++                          <div><span>Финансовое состояние</span><strong>{{ shopFinancialStateLabel(shopAdminOrderDetail.financial_state) }}</strong></div>
++                          <div><span>Сумма</span><strong>{{ shopAdminOrderAmountLabel(shopAdminOrderDetail) }}</strong></div>
                            <div><span>Возврат</span><strong>{{ shopAdminOrderDetail.refund && shopAdminOrderDetail.refund.state !== 'none' ? shopAdminOrderDetail.refund.state : 'нет' }}</strong></div>
-@@ -17793,17 +17794,21 @@
+                           <div v-if="shopAdminOrderDetail.refundable_amount_xtr != null">
+                             <span>К возврату</span><strong>{{ shopAdminOrderDetail.refundable_amount_xtr }} ★</strong>
+                           </div>
+-                          <div v-if="shopAdminOrderDetail.quote && shopAdminOrderDetail.quote.duration_seconds">
+-                            <span>Срок</span><strong>{{ shopAdminOrderDetail.quote.duration_seconds }} с</strong>
++                          <div v-if="(shopAdminOrderDetail.quote && shopAdminOrderDetail.quote.duration_seconds)
++                                     || shopAdminOrderDetail.duration_seconds
++                                     || shopAdminOrderDetail.tier_label">
++                            <span>Срок</span><strong>{{ shopOrderDurationLabel(shopAdminOrderDetail) }}</strong>
+                           </div>
+                           <div v-if="shopAdminOrderDetail.quote && shopAdminOrderDetail.quote.terms">
+                             <span>Содержание</span>
+@@ -17793,17 +17797,21 @@
                          <div class="shop-emergency__body">
                            <div class="shop-emergency__title">Аварийная остановка</div>
                            <div class="shop-emergency__sub">
@@ -61959,12 +62236,13 @@ index 405e4193d..ef3867a4c 100644
                                    @click="shopAdminClearStop()"
                                    data-shop-admin-resume>Снять остановку</button>
                          </div>
-@@ -17819,11 +17824,11 @@
+@@ -17819,11 +17827,12 @@
                            <div class="shop-list__main">
                              <div class="shop-list__title">
                                {{ shopActionTitle(a) }}
 -                              <span class="shop-hint">· {{ a.cancel_kind || a.kind }}</span>
 +                              <span v-if="shopActionKindLabel(a)" class="shop-hint">· {{ shopActionKindLabel(a) }}</span>
++                              <span v-if="shopActionTargetLabel(a)" class="shop-hint">· цель {{ shopActionTargetLabel(a) }}</span>
                              </div>
                              <div class="shop-list__sub">
 -                              {{ shopActionScopeLabel(a) }} · {{ a.state }}
@@ -61974,7 +62252,7 @@ index 405e4193d..ef3867a4c 100644
                                <template v-if="shopActionTimeLabel(a)"> · {{ shopActionTimeLabel(a) }}</template>
                                <template v-if="a.run_count"> · запусков {{ a.run_count }}</template>
                              </div>
-@@ -17863,8 +17868,8 @@
+@@ -17863,8 +17872,8 @@
                          </div>
                        </details>
                        <div class="shop-note shop-note--muted">
@@ -61985,7 +62263,7 @@ index 405e4193d..ef3867a4c 100644
                        </div>
                      </div>
  
-@@ -17959,9 +17964,8 @@
+@@ -17959,9 +17968,8 @@
                            <div>
                              <div class="shop-section-head__title">Таймеры голосований</div>
                              <div class="shop-list__sub">
@@ -61997,7 +62275,7 @@ index 405e4193d..ef3867a4c 100644
                              </div>
                            </div>
                            <div class="shop-timer-scope">
-@@ -18227,14 +18231,13 @@
+@@ -18227,14 +18235,13 @@
                              <div class="shop-section-head">
                                <div class="shop-section-head__title">Действующий таймер</div>
                                <div class="shop-list__sub">
@@ -62014,7 +62292,7 @@ index 405e4193d..ef3867a4c 100644
                                        data-shop-preview-action>
                                  <option v-for="a in shopTimersPreviewActionOptions()"
                                          :key="'shop-prev-' + a.value"
-@@ -18319,14 +18322,20 @@
+@@ -18319,14 +18326,20 @@
                    </header>
                    <div v-if="shopCheckoutKind === 'admin'" class="shop-admin-banner"
                         data-shop-admin-banner>
@@ -62037,7 +62315,7 @@ index 405e4193d..ef3867a4c 100644
  
                      <div v-if="shopCheckoutTierOptions(shopCheckoutProduct).length"
                           class="shop-field">
-@@ -18337,6 +18346,7 @@
+@@ -18337,6 +18350,7 @@
                                  type="button" class="shop-tier"
                                  :class="{ 'is-active': shopTierIsSelected(shopCheckoutProduct, t) }"
                                  :aria-pressed="shopTierIsSelected(shopCheckoutProduct, t)"
@@ -62045,7 +62323,7 @@ index 405e4193d..ef3867a4c 100644
                                  :data-shop-tier="t.id"
                                  @click="shopSelectTier(shopCheckoutProduct, t)">
                            <span class="shop-tier__name">{{ t.name }}</span>
-@@ -18345,9 +18355,10 @@
+@@ -18345,9 +18359,10 @@
                          </button>
                        </div>
                      </div>
@@ -62059,7 +62337,7 @@ index 405e4193d..ef3867a4c 100644
                           data-shop-checkout-availability>
                        {{ shopProductAvailabilityLabel(shopCheckoutProduct) }}
                      </div>
-@@ -18372,7 +18383,7 @@
+@@ -18372,7 +18387,7 @@
                                  placeholder="Опишите характер, манеру и правила обычными словами"
                                  :value="shopTargetDraft(shopCheckoutProduct).core_text"
                                  @input="shopUpdateTarget(shopCheckoutProduct, 'core_text', $event.target.value)"></textarea>
@@ -62068,7 +62346,7 @@ index 405e4193d..ef3867a4c 100644
                      </div>
                      <div v-else-if="shopCheckoutProduct.key === 'task'" class="shop-field">
                        <label class="shop-field__label" for="shop-task">Что сделать</label>
-@@ -18392,7 +18403,7 @@
+@@ -18392,7 +18407,7 @@
                                  placeholder="Например: заткнуть Лёху на день"
                                  :value="shopTargetDraft(shopCheckoutProduct).request"
                                  @input="shopUpdateTarget(shopCheckoutProduct, 'request', $event.target.value)"></textarea>
@@ -62077,7 +62355,7 @@ index 405e4193d..ef3867a4c 100644
                      </div>
                      <div v-else-if="shopCheckoutProduct.key === 'personality_vote'" class="shop-field">
                        <label class="shop-field__label" for="shop-vote">Какую личность предложить</label>
-@@ -18406,16 +18417,19 @@
+@@ -18406,16 +18421,19 @@
                      </div>
                      <div v-else-if="shopCheckoutProduct.key === 'avatar'" class="shop-field">
                        <label class="shop-field__label" for="shop-avatar">Изображение</label>
@@ -62103,7 +62381,7 @@ index 405e4193d..ef3867a4c 100644
                        </div>
                      </div>
  
-@@ -18426,9 +18440,9 @@
+@@ -18426,9 +18444,9 @@
                        <div v-if="shopIntake && shopIntake.status === 'preview'"
                             class="shop-intake-preview" data-shop-intake-preview>
                          <div class="shop-intake-preview__text">{{ shopIntakePreviewText() }}</div>
@@ -62116,7 +62394,7 @@ index 405e4193d..ef3867a4c 100644
                          </div>
                        </div>
                        <div v-else-if="shopIntake && shopIntake.message"
-@@ -18445,29 +18459,22 @@
+@@ -18445,29 +18463,22 @@
                      </div>
  
                      <div class="shop-summary" data-shop-summary>
@@ -62156,7 +62434,7 @@ index 405e4193d..ef3867a4c 100644
                        {{ shopCheckoutFooterNote() }}
                      </div>
                    </div>
-@@ -18521,6 +18528,22 @@
+@@ -18521,6 +18532,22 @@
                        </label>
                      </div>
  
@@ -62179,7 +62457,7 @@ index 405e4193d..ef3867a4c 100644
                      <div v-if="shopAdminDraft.modeChoice" class="shop-mode-picker"
                           role="radiogroup" aria-label="Способ цены"
                           data-shop-admin-pricing-mode>
-@@ -18543,13 +18566,21 @@
+@@ -18543,13 +18570,21 @@
                        <label class="shop-field__label" for="shop-admin-price">Цена в Stars</label>
                        <input id="shop-admin-price" class="field" type="number" min="0"
                               step="1" inputmode="numeric" enterkeyhint="next"
@@ -62203,7 +62481,7 @@ index 405e4193d..ef3867a4c 100644
                        </div>
                        <div v-if="shopAdminDraft.fieldErrors && shopAdminDraft.fieldErrors.price"
                             class="shop-field__error" data-shop-admin-price-error>
-@@ -18578,7 +18609,8 @@
+@@ -18578,7 +18613,8 @@
                              <input class="field" type="text" maxlength="64"
                                     aria-label="Название тарифа" placeholder="Название"
                                     data-shop-tier-name
@@ -62213,7 +62491,7 @@ index 405e4193d..ef3867a4c 100644
                              <div v-if="shopAdminTierError(t.id, 'name')"
                                   class="shop-field__error">
                                {{ shopAdminTierError(t.id, 'name') }}
-@@ -18593,12 +18625,14 @@
+@@ -18593,12 +18629,14 @@
                                       data-shop-tier-duration
                                       :placeholder="shopAdminDraft.supportsIndefinite ? 'Бессрочно' : 'Срок'"
                                       v-model="t.duration_value"
@@ -62229,7 +62507,7 @@ index 405e4193d..ef3867a4c 100644
                                  <option value="minutes">мин</option>
                                  <option value="hours">ч</option>
                                  <option value="days">дн</option>
-@@ -18623,7 +18657,8 @@
+@@ -18623,7 +18661,8 @@
                                       aria-label="Цена тарифа"
                                       data-shop-tier-price
                                       placeholder="Бесплатно"
@@ -62239,7 +62517,7 @@ index 405e4193d..ef3867a4c 100644
                                <span class="shop-tier-edit__unit" aria-hidden="true">★</span>
                              </div>
                              <div v-if="shopAdminTierPriceFree(t)" class="shop-hint">Бесплатно</div>
-@@ -18774,7 +18809,7 @@
+@@ -18774,7 +18813,7 @@
                           data-shop-admin-one-shot-actions>
                        <div class="shop-section-head__title">Разовые действия</div>
                        <div class="shop-editor-help">
@@ -62248,7 +62526,7 @@ index 405e4193d..ef3867a4c 100644
                        </div>
                        <div v-for="a in shopAdminDraft.oneShotActions"
                             :key="'shop-os-' + a.key"
-@@ -18871,9 +18906,15 @@
+@@ -18871,9 +18910,15 @@
                           v-if="shopAdminDraft.key === 'avatar'">
                        <div class="shop-field">
                          <label class="shop-field__label">Изображение для проверки</label>
@@ -62267,7 +62545,7 @@ index 405e4193d..ef3867a4c 100644
                          <div v-if="shopAdminAvatarUpload" class="shop-note shop-note--info">
                            Загружено: <code>{{ shopAdminAvatarUpload.asset_id }}</code>
                          </div>
-@@ -18883,12 +18924,13 @@
+@@ -18883,12 +18928,13 @@
                           v-if="shopAdminDraft.key !== 'moderation'"
                           data-shop-admin-help>
                        <span v-if="shopAdminDraft.pricingMode !== 'fixed'

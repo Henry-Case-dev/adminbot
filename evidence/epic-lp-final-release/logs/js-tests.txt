@@ -18,6 +18,6 @@ SHOP-UI-OK
 SHOP-UI-OK
 rc=0
 === app_methods_dup_keys_guard_test.js
-METHODS-DUP-KEYS-OK blocks=10 keys=2245 duplicate-problems=0 behavioral=ok
-  WARN: мёртвый дубль (тела идентичны, известен в HEAD): `_prefersReducedMotion` ×2 @ 54753, 54772
+METHODS-DUP-KEYS-OK blocks=10 keys=2250 duplicate-problems=0 behavioral=ok
+  WARN: мёртвый дубль (тела идентичны, известен в HEAD): `_prefersReducedMotion` ×2 @ 54827, 54846
 rc=0

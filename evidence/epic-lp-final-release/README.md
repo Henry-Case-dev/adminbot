@@ -1,7 +1,7 @@
 # EPIC-LP-FINAL-RELEASE-01 — frozen candidate evidence
 
-Candidate: `265d49c0bafb78a5fa3065f93a3d5523807225b5`
-Tree: `82a8abd84f35b6842db463fac5a801eac6bc70c8`
+Candidate: `70a34a62db228831c9209329a904a34441e6eb29`
+Tree: `48880cc89af303e7b97871d70cf917c112d42e60`
 Branch: `release/2.58.346-living-personality`
 Base: production `d9cb8af` (2.58.345), version `2.58.346`.
 
@@ -20,6 +20,9 @@ virtual acceptance**. No deploy, push, master merge or DONE claim.
   NEEDS_FIXES, but R5–R7 build on it and the final R7 is approved.
 - Test-only virtual oracle update `265d49c0b` («Начать голосование»); product
   behavior unchanged. Reviewer F1/F4/F5 are addressed by this evidence.
+- F6 admin UI fix `70a34a62d`: logical active-action dedupe/KPI, moderation
+  action+target labels, avatar/personality labels, human financial/duration/
+  scope/free amount. Version unchanged.
 
 ## Evidence index
 
@@ -39,6 +42,8 @@ virtual acceptance**. No deploy, push, master merge or DONE claim.
 | `logs/pytest-focused-slices.txt` | focused assembly 468 passed, 1 pre-existing failure |
 | `logs/pytest-shop-moderation.txt` | broad 2260 passed, 5 pre-existing failures |
 | `logs/pytest-virtual-59.txt` | virtual suite 59 passed, 1 pre-existing skip (F4 fix) |
+| `admin-ui-fix/` | F6 real-backend admin visual re-run: 79/79, Playwright + Browser Use, fixed labels/dedupe/KPI, desktop/mobile screens |
+| `admin-ui-fix/EXECUTOR-SUMMARY.md` | F6 findings closed and residual boundaries |
 | `logs/js-tests.txt` | affected JS tests |
 | `logs/compileall.txt` | Python 3.12 compileall |
 | `logs/preexisting-on-B.txt`, `logs/preexisting-on-d9cb8af.txt` | base reproductions |

@@ -34768,14 +34768,39 @@
       },
       shopActionTitle: function (action) {
         if (!action) return '';
+        var moderation = String(action.moderation_action || '');
+        var moderationMap = {
+          mute: 'Мут', ban: 'Бан', media_restrict: 'Запрет медиа',
+          media_allow: 'Разрешение медиа', warn: 'Предупреждение',
+          kick: 'Исключение', delete_message: 'Удаление сообщения',
+          delete_new: 'Удаление новых сообщений',
+          unmute: 'Снятие мута', unban: 'Разбан',
+        };
+        if (moderationMap[moderation]) return moderationMap[moderation];
+        var product = String(action.product || '');
+        var productMap = {
+          personality: 'Временная личность',
+          task: 'Поручение',
+          avatar: 'Смена аватара',
+          moderation_admin_restore: 'Восстановление прав администратора',
+        };
+        if (productMap[product]) return productMap[product];
+        var caps = action.capabilities || [];
+        if (caps.indexOf('shop_avatar_replace') >= 0) {
+          return 'Смена аватара';
+        }
         var map = {
           paid_directive: 'Платное поручение',
           moderation: 'Модерация',
           identity_change: 'Временная личность',
-          avatar_change: 'Аватар',
+          avatar_change: 'Смена аватара',
           external_send: 'Внешняя отправка',
         };
         return map[action.title] || action.title || 'Действие';
+      },
+      shopActionTargetLabel: function (action) {
+        if (!action) return '';
+        return action.target_label ? String(action.target_label) : '';
       },
       shopActionScopeLabel: function (action) {
         if (!action) return '';
@@ -34794,6 +34819,7 @@
       // The server keeps sending kind/state/cancel_kind; the UI never prints
       // their machine spelling.
       shopActionKindLabel: function (action) {
+        if (action && (action.moderation_action || action.product)) return '';
         var map = {
           obligation: 'обязательство', directive: 'поручение',
           vote: 'голосование', grant: 'ограничение', task: 'поручение',
@@ -34922,9 +34948,12 @@
         return 'Оплата закрыта';
       },
       shopScopeLabel: function () {
-        return this.activeChatId == null
-          ? 'Весь бот'
-          : ('Чат: ' + (this.activeChatTitleLabel || this.activeChatId));
+        if (this.activeChatId == null) return 'Весь бот';
+        var title = this.activeChatTitleLabel;
+        if (!title && typeof this.chatTitleFor === 'function') {
+          title = this.chatTitleFor(this.activeChatId);
+        }
+        return title ? ('Чат: ' + title) : 'Чат';
       },
       shopBalancePrimaryLabel: function () {
         var b = this.shopBalance;
@@ -38498,7 +38527,9 @@
         var loaded = overview && overview.chat_id != null
           ? String(overview.chat_id) : '';
         if (overview && loaded === active) {
-          return e.scope_label || this.shopScopeLabel();
+          var raw = String(e.scope_label || '');
+          if (/^Чат\s+-?\d+$/.test(raw)) return this.shopScopeLabel();
+          return raw || this.shopScopeLabel();
         }
         return this.shopScopeLabel();
       },
@@ -39432,11 +39463,54 @@
         return false;
       },
       shopOrderAmountLabel: function (order) {
-        if (!order || order.amount_xtr == null) {
-          return order && order.is_free_authorization ? 'Бесплатно' : '—';
+        if (!order) return '—';
+        var state = String(order.financial_state || '');
+        if (state === 'admin_bypass') return 'Административный запуск';
+        if (state === 'zero_price') return 'Бесплатно';
+        if (order.amount_xtr == null) {
+          return order.is_free_authorization ? 'Бесплатно' : 'Нет оплаты';
         }
         return Number(order.amount_xtr) === 0
           ? 'Бесплатно' : (order.amount_xtr + ' ★');
+      },
+      shopAdminOrderAmountLabel: function (order) {
+        return this.shopOrderAmountLabel(order);
+      },
+      shopFinancialStateLabel: function (value) {
+        var map = {
+          stars_paid: 'Оплачено звёздами',
+          refunded: 'Возвращено',
+          admin_bypass: 'Административный запуск',
+          awaiting_payment: 'Ожидает оплаты',
+          none: 'Нет оплаты',
+          zero_price: 'Бесплатно',
+          refund_pending: 'Возврат в процессе',
+          refund_attention: 'Требует внимания поддержки',
+        };
+        var raw = String(value == null ? '' : value);
+        return map[raw] || (raw ? raw : 'Нет оплаты');
+      },
+      shopOrderDurationLabel: function (order) {
+        if (!order) return '—';
+        if (order.tier_label) return String(order.tier_label);
+        if (order.duration_seconds == null) return '—';
+        return shopTierDurationText({
+          duration_seconds: order.duration_seconds,
+          indefinite: order.indefinite,
+        });
+      },
+      shopOrderScopeLabel: function (order) {
+        if (!order) return 'Весь бот';
+        var raw = String(order.scope_label || '');
+        var match = raw.match(/^Чат\s+(-?\d+)$/);
+        var chatId = match ? Number(match[1]) : order.chat_id;
+        if (chatId == null || chatId === '') return 'Весь бот';
+        var title = (typeof this.chatTitleFor === 'function')
+          ? this.chatTitleFor(chatId) : '';
+        if (!title && String(this.activeChatId) === String(chatId)) {
+          title = this.activeChatTitleLabel || '';
+        }
+        return title ? ('Чат: ' + title) : 'Чат';
       },
       shopOrderTierName: function (order) {
         if (!order) return '';

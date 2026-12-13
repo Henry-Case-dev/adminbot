@@ -166,7 +166,9 @@ def scenario_orders(browser):
             check(f"orders.buyer.{oid[:6]}", expected_buyer in sub, sub)
             amount = row(page, oid).locator(".shop-list__amount")
             if oid in (ids["free_task"], ids["avatar_executing"]):
-                check(f"orders.amount.free.{oid[:6]}", amount.count() == 0,
+                check(f"orders.amount.free.{oid[:6]}",
+                      amount.count() == 1
+                      and "Административный запуск" in amount.inner_text(),
                       amount.inner_text() if amount.count() else "none")
             else:
                 check(f"orders.amount.{oid[:6]}",
@@ -189,6 +191,13 @@ def scenario_orders(browser):
               len(dtext))
         check("detail.paid.history", "История исполнения" in dtext)
         check("detail.paid.ledger", "Финансовые записи" in dtext)
+        check("detail.paid.financial_human",
+              "Оплачено звёздами" in dtext and "stars_paid" not in dtext,
+              dtext[:400])
+        check("detail.paid.duration_human",
+              "21600 с" not in dtext and "6 ч" in dtext, dtext[:400])
+        check("detail.paid.scope_human",
+              "Чат -1005778012842" not in dtext, dtext[:300])
         page.screenshot(path=str(OUT / "screens" /
                                   "order-detail-paid-1440.png"),
                         full_page=True)
@@ -198,8 +207,9 @@ def scenario_orders(browser):
         page.wait_for_selector(
             f'[data-shop-admin-order-detail="{free}"]', timeout=15000)
         ftext = detail(page, free)
-        check("detail.free.admin_bypass", "admin_bypass" in ftext,
-              ftext[:300])
+        check("detail.free.admin_bypass",
+              "Административный запуск" in ftext
+              and "admin_bypass" not in ftext, ftext[:300])
         check("detail.free.no_refund", "Возврат" in ftext and "нет" in ftext,
               ftext[:300])
 
@@ -208,7 +218,9 @@ def scenario_orders(browser):
         page.wait_for_selector(
             f'[data-shop-admin-order-detail="{refund}"]', timeout=15000)
         rtext = detail(page, refund)
-        check("detail.refund.state", "refunded" in rtext, rtext[:300])
+        check("detail.refund.state",
+              "Возвращено" in rtext and "refunded" not in rtext,
+              rtext[:300])
         page.screenshot(path=str(OUT / "screens" /
                                   "order-detail-refund-1440.png"),
                         full_page=True)
@@ -252,29 +264,64 @@ def scenario_actions(browser):
             timeout=20000)
         page.wait_for_timeout(400)
         actions = page.locator("[data-shop-action]")
-        check("actions.rows", actions.count() == 15, actions.count())
         ov_api = overview()
         api_actions = ov_api.get("actions") or []
-        check("actions.api.count", len(api_actions) == 15, len(api_actions))
-        check("actions.api.moderation",
-              sum(1 for a in api_actions if a.get("kind") == "grant"
-                  and a.get("title") == "moderation") == 3,
-              [a.get("title") for a in api_actions])
-        check("actions.api.directives",
-              sum(1 for a in api_actions if a.get("kind") == "directive") == 3,
-              [a.get("title") for a in api_actions])
+        grants = [a for a in api_actions if a.get("kind") == "grant"]
+        directives = [a for a in api_actions if a.get("kind") == "directive"]
+        # 3 moderation grants + 3 order-linked directives + one distinct
+        # executing order grant. No grant is shown for a directive's order.
+        check("actions.rows", actions.count() == len(api_actions),
+              {"ui": actions.count(), "api": len(api_actions)})
+        check("actions.api.count", len(api_actions) == 7, len(api_actions))
+        check("actions.api.moderation", len(grants) == 4,
+              [(a.get("title"), a.get("moderation_action")) for a in grants])
+        moderation = [a for a in grants if a.get("moderation_action")]
+        check("actions.api.moderation.named",
+              {a.get("moderation_action") for a in moderation}
+              == {"mute", "ban", "media_restrict"},
+              [a.get("moderation_action") for a in moderation])
+        check("actions.api.moderation.target",
+              all(a.get("target_label") for a in moderation),
+              [a.get("target_label") for a in moderation])
+        check("actions.api.directives", len(directives) == 3,
+              [(a.get("title"), a.get("product")) for a in directives])
+        check("actions.api.directives.titles",
+              {a.get("product"): a.get("title") for a in directives}
+              == {"personality": "Временная личность",
+                  "task": "Поручение",
+                  "avatar": "Смена аватара"},
+              [(a.get("product"), a.get("title")) for a in directives])
+        directive_orders = {a.get("order_id") for a in directives
+                            if a.get("order_id")}
+        check("actions.api.no_grant_for_directive_order",
+              not any(a.get("order_id") in directive_orders for a in grants),
+              {"directives": sorted(directive_orders),
+               "grants": [a.get("order_id") for a in grants]})
+        check("actions.api.unique_order_rows",
+              len([a for a in api_actions if a.get("order_id")])
+              == len({a.get("order_id") for a in api_actions
+                      if a.get("order_id")}),
+              [a.get("order_id") for a in api_actions])
         check("actions.kpi.active",
-              int(ov_api.get("kpi", {}).get("active_actions") or 0) == 15,
-              ov_api.get("kpi"))
+              int(ov_api.get("kpi", {}).get("active_actions") or 0)
+              == len(api_actions),
+              {"kpi": ov_api.get("kpi"), "rows": len(api_actions)})
         atext = page.locator("[data-shop-admin-actions]").inner_text()
-        check("actions.moderation.count", atext.count("Модерация") >= 3,
-              atext.count("Модерация"))
+        check("actions.moderation.named",
+              all(label in atext for label in ("Мут", "Бан", "Запрет медиа")),
+              atext[:600])
+        check("actions.no_duplicate_moderation",
+              "Модерация · ограничение" not in atext, atext[:600])
         check("actions.directive.personality",
-              "Характер: краткая речь и сухой юмор" in atext)
+              "Характер: краткая речь и сухой юмор" in atext
+              and "Временная личность" in atext)
         check("actions.directive.task",
               "Поручение: напоминать о поливке цветов" in atext)
         check("actions.directive.avatar",
-              "Аватар: новый снимок на сутки" in atext)
+              "Аватар: новый снимок на сутки" in atext
+              and "Смена аватара" in atext)
+        check("actions.no_raw_scope",
+              "Чат -1005778012842" not in atext, atext[:600])
         check("actions.initiator.member", "инициатор @member" in atext)
         check("actions.initiator.owner", "инициатор вы" in atext)
         em = page.locator("[data-shop-admin-emergency]").inner_text()
@@ -334,11 +381,12 @@ def scenario_actions(browser):
                   after_stop["generation"]),
               {"stop": after_stop, "resume": after_resume})
         remaining = page.locator("[data-shop-action]").count()
-        check("actions.after_stop_remaining", remaining == 4, remaining)
+        check("actions.after_stop_remaining", remaining == 3, remaining)
         visual("actions-after-stop-revokes", "info",
-               "Emergency stop revoked the 11 chat grants; three directives "
-               "plus the global avatar grant remained and the switch "
-               "resumed. This is the real stop effect, not a data bug.",
+               "Emergency stop revoked the chat grants; the three logical "
+               "directives remained (the avatar authority is folded into its "
+               "directive) and the switch resumed. This is the real stop "
+               "effect, not a data bug.",
                "screens/actions-stopped-1440.png")
 
         cur = overview()["emergency"]["chat"]
@@ -423,14 +471,17 @@ def main():
                                    text=True).strip()
     tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"],
                                    cwd=WT, text=True).strip()
+    product = os.environ.get("EXECUTOR_PRODUCT") or head
+    product_tree = os.environ.get("EXECUTOR_PRODUCT_TREE") or \
+        subprocess.check_output(["git", "rev-parse", f"{product}^{{tree}}"],
+                                cwd=WT, text=True).strip()
     product_ok = subprocess.run(
-        ["git", "diff", "--quiet", "265d49c0bafb78a5fa3065f93a3d5523807225b5",
-         "HEAD", "--", ".", ":(exclude)evidence"], cwd=WT).returncode == 0
+        ["git", "diff", "--quiet", product, "HEAD", "--", ".",
+         ":(exclude)evidence"], cwd=WT).returncode == 0
     binding = {
         "worktree_head": head, "worktree_tree": tree,
-        "candidate": "265d49c0bafb78a5fa3065f93a3d5523807225b5",
-        "product": "46d43fe97cf99bc7dc1908ffe6ff45b7016325fd",
-        "product_tree": "b9a56b07b3b56807ac082c49a78161bd29a53ff3",
+        "candidate": product, "candidate_tree": product_tree,
+        "product": product, "product_tree": product_tree,
         "product_equals_candidate": product_ok,
         "base_url": BASE, "started_at": started,
     }
@@ -447,34 +498,8 @@ def main():
         finally:
             browser.close()
 
-    visual("detail-raw-financial-enum", "visual-minor",
-           "Order detail prints raw financial_state values "
-           "(stars_paid/refunded/admin_bypass/awaiting_payment/none) instead "
-           "of a human label.", "screens/order-detail-paid-1440.png")
-    visual("detail-duration-seconds", "visual-minor",
-           "Order detail prints the term as raw seconds ('21600 с') instead "
-           "of a human duration.", "screens/order-detail-paid-1440.png")
-    visual("scope-numeric-chat", "visual-minor",
-           "Orders list/detail and the emergency banner print the numeric "
-           "chat id ('Чат -1005778012842'), while action rows use the chat "
-           "title.", "screens/orders-1440.png")
-    visual("free-amount-absent", "visual-minor",
-           "Free/admin orders (task, avatar) show no amount in the orders "
-           "list; only paid orders show '25 ★'.", "screens/orders-1440.png")
-    visual("avatar-action-mislabeled", "visual-minor",
-           "The avatar grant renders as 'Временная личность' in active "
-           "actions (identity_change title) while the avatar order is "
-           "correctly 'Сменить аватар' in orders.", "screens/actions-1440.png")
-    visual("moderation-action-not-named", "visual-minor",
-           "Three moderation grants render as three identical "
-           "'Модерация · ограничение' rows; mute/ban/media_restrict are not "
-           "named in the UI (the distinction exists only in the grant scope).",
-           "screens/actions-1440.png")
-    visual("actions-duplicates", "visual-medium",
-           "Active actions lists both the order grants and the directives "
-           "for the same logical work (15 rows; 5 paid-directive grants plus "
-           "3 directives), so personality/task appear twice.",
-           "screens/actions-1440.png")
+    # Findings are encoded as checks; a failed check is the honest signal.
+    # No static visual finding is emitted when the checks pass.
 
     summary = {
         "binding": binding,

@@ -1,5 +1,5 @@
-candidate 46d43fe97cf99bc7dc1908ffe6ff45b7016325fd tree b9a56b07b3b56807ac082c49a78161bd29a53ff3
-CMD: broad shop/moderation
+candidate 70a34a62db228831c9209329a904a34441e6eb29 tree 48880cc89af303e7b97871d70cf917c112d42e60
+CMD broad shop/moderation
 /scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 
@@ -39,7 +39,7 @@ The event loop scope for asynchronous fixtures will default to the fixture scope
 =================================== FAILURES ===================================
 ________________ test_two_compatible_shared_purchases_both_hold ________________
 
-tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1577/test_two_compatible_shared_pur0')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1601/test_two_compatible_shared_pur0')
 
     @pytest.mark.asyncio
     async def test_two_compatible_shared_purchases_both_hold(tmp_path):
@@ -85,17 +85,17 @@ tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytes
                     if c.state is claims.ClaimState.HELD]
 >           assert {c.holder_order_id for c in held} == {
                 first.order.order_id, second.order.order_id}
-E               AssertionError: assert set() == {'c38f674f720...2b025396bf46'}
+E               AssertionError: assert set() == {'c27abf28c5c...8ef28aedfad5'}
 E                 
 E                 Extra items in the right set:
-E                 'd0feda26a37a41b2a40d2b025396bf46'
-E                 'c38f674f720544709858be02a3839deb'
+E                 'e905c2ab05454319bcb78ef28aedfad5'
+E                 'c27abf28c5cb4f8cbbb6b063f9b06863'
 E                 Use -v to get more diff
 
 tests/test_shop_settlement_fix_2026_12_12.py:222: AssertionError
 _____ test_compatible_shared_behavior_overlays_coexist_and_survive_cancel ______
 
-tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1577/test_compatible_shared_behavio0')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1601/test_compatible_shared_behavio0')
 
     @pytest.mark.asyncio
     async def test_compatible_shared_behavior_overlays_coexist_and_survive_cancel(
@@ -125,7 +125,7 @@ E                        +  where 0 = len([])
 tests/test_shop_settlement_fix_r2_2026_12_12.py:236: AssertionError
 ____________ test_reverse_free_agreement_zero_price_is_not_rejected ____________
 
-tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1577/test_reverse_free_agreement_ze0')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1601/test_reverse_free_agreement_ze0')
 
     def test_reverse_free_agreement_zero_price_is_not_rejected(tmp_path):
         store = _store_with_two(tmp_path)
@@ -144,7 +144,7 @@ E           assert 250 == 0
 tests/test_shop_settlement_fix_r4_2026_12_13.py:135: AssertionError
 _______________ test_opposite_chatwide_task_purchase_is_refused ________________
 
-tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1577/test_opposite_chatwide_task_pu0')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-1601/test_opposite_chatwide_task_pu0')
 
     @pytest.mark.asyncio
     async def test_opposite_chatwide_task_purchase_is_refused(tmp_path):
@@ -175,11 +175,11 @@ tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytes
                     if c.state is claims.ClaimState.HELD]
 >           assert {c.holder_order_id for c in held} == {
                 first.order.order_id, same.order.order_id}
-E               AssertionError: assert set() == {'45b40461bef...9b51c272e107'}
+E               AssertionError: assert set() == {'79625cfd319...f2586da1fe76'}
 E                 
 E                 Extra items in the right set:
-E                 '769887fd32ce425087649b51c272e107'
-E                 '45b40461bef943daaf85ae900efff99d'
+E                 'b03fd44c778b43d09a4bf2586da1fe76'
+E                 '79625cfd319741e993ed790cc12dfa12'
 E                 Use -v to get more diff
 
 tests/test_shop_task_plan_contract_2026_12_12.py:204: AssertionError
@@ -202,7 +202,7 @@ __________ test_executor_never_sends_a_telegram_term_above_the_window __________
             until_ts=now + 400 * 86400)
 >       assert outcome.ok
 E       AssertionError: assert False
-E        +  where False = ExecutionOutcome(ok=False, ref='', reason='target_unavailable', rule_id='', effect_state='', compat='authority_compat_...8742091, 'end': 1831679691}]}, sub_index=0, next_sub_index=None, expected_until=1828742091, admin_rights_snapshot=None).ok
+E        +  where False = ExecutionOutcome(ok=False, ref='', reason='target_unavailable', rule_id='', effect_state='', compat='authority_compat_...8751412, 'end': 1831689012}]}, sub_index=0, next_sub_index=None, expected_until=1828751412, admin_rights_snapshot=None).ok
 
 tests/test_moderation_durable_slice_corrective.py:416: AssertionError
 ------------------------------ Captured log call -------------------------------
@@ -233,5 +233,5 @@ FAILED tests/test_shop_settlement_fix_r2_2026_12_12.py::test_compatible_shared_b
 FAILED tests/test_shop_settlement_fix_r4_2026_12_13.py::test_reverse_free_agreement_zero_price_is_not_rejected
 FAILED tests/test_shop_task_plan_contract_2026_12_12.py::test_opposite_chatwide_task_purchase_is_refused
 FAILED tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
-5 failed, 2260 passed, 19 warnings in 204.38s (0:03:24)
+5 failed, 2260 passed, 19 warnings in 196.45s (0:03:16)
 rc=1

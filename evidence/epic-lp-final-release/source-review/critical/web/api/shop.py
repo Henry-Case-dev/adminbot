@@ -2761,21 +2761,28 @@ async def _directive_actions(chat_id: int | None, db: Any
     actions: list[dict[str, Any]] = []
     for directive in rows:
         source_kind = str(getattr(directive, "source_kind", "") or "")
+        targets = (getattr(directive, "targets", {})
+                   if isinstance(getattr(directive, "targets", {}), Mapping)
+                   else {})
+        product_kind = str(targets.get("kind") or "")
         title = {
+            "personality": "Временная личность",
+            "task": "Поручение",
+            "avatar": "Смена аватара",
+            "moderation_admin_restore": "Восстановление прав администратора",
+        }.get(product_kind) or {
             "shop_order": "Поручение",
             "personality": "Временная личность",
             "task": "Поручение",
         }.get(source_kind, "Действие")
-        targets = (getattr(directive, "targets", {})
-                   if isinstance(getattr(directive, "targets", {}), Mapping)
-                   else {})
-        if str(targets.get("kind") or "") == "moderation_admin_restore":
+        if product_kind == "moderation_admin_restore":
             title = "Восстановление прав администратора"
         excerpt = str(getattr(directive, "source_text", "") or "").strip()
         actions.append({
             "id": str(directive.directive_id),
             "kind": "directive",
             "title": title,
+            "product": product_kind or source_kind,
             "capabilities": [],
             "owner_user_id": getattr(directive, "owner_user_id", None),
             "chat_id": getattr(directive, "chat_id", None),
@@ -2845,6 +2852,22 @@ async def _vote_actions(chat_id: int | None, *,
     return actions, ""
 
 
+def _grant_order_is_terminal(order_id: Any) -> bool:
+    """A grant for a delivered/refunded/cancelled order is not active work."""
+    if not order_id:
+        return False
+    service = get_shop_service()
+    store = getattr(getattr(service, "orders", None), "store", None)
+    if store is None:
+        return False
+    try:
+        order = store.get(str(order_id))
+    except Exception:      # noqa: BLE001 — unknown is not terminal
+        return False
+    return (order is not None and order.status in (
+        OrderStatus.DELIVERED, OrderStatus.REFUNDED, OrderStatus.CANCELLED))
+
+
 async def _admin_actions(chat_id: int | None, *,
                          include_global: bool = True
                          ) -> tuple[list[dict[str, Any]], str]:
@@ -2899,15 +2922,35 @@ async def _admin_actions(chat_id: int | None, *,
                 # The visible restoration duty is the directive below; this
                 # internal authority has no independent owner-facing action.
                 continue
+            if _grant_order_is_terminal(_row_value(row, "order_id")):
+                # A terminal order's leftover grant is not active work; the
+                # directive (if any) remains the visible logical action.
+                continue
             caps = _row_value(row, "capabilities", "[]")
             try:
                 caps_list = json.loads(caps) if isinstance(caps, str) else list(caps)
             except (TypeError, ValueError):
                 caps_list = []
+            raw_scope = _row_value(row, "scope_json", "{}")
+            try:
+                scope_doc = (json.loads(raw_scope)
+                             if isinstance(raw_scope, str) else raw_scope)
+            except (TypeError, ValueError):
+                scope_doc = {}
+            scope_params = (scope_doc.get("params")
+                            if isinstance(scope_doc, Mapping) else None)
+            if not isinstance(scope_params, Mapping):
+                scope_params = {}
+            moderation_action = str(
+                scope_params.get("capability") or "").strip()
+            target_user_id = scope_params.get("target_user_id")
             actions.append({
                 "id": str(_row_value(row, "grant_id", "")),
                 "kind": "grant",
                 "title": str(_row_value(row, "kind", "Действие")),
+                "product": str(_row_value(row, "kind", "")),
+                "moderation_action": moderation_action,
+                "target_user_id": target_user_id,
                 "capabilities": caps_list,
                 "owner_user_id": _row_value(row, "owner_user_id"),
                 "chat_id": _row_value(row, "chat_id"),
@@ -2975,11 +3018,16 @@ async def _admin_actions(chat_id: int | None, *,
     # previously compared this user id with accessChats ids, which either hid
     # the initiator or labelled the action with an unrelated chat title.
     labels = await _identity_labels(
-        action.get("owner_user_id") for action in actions)
+        [action.get("owner_user_id") for action in actions]
+        + [action.get("target_user_id") for action in actions])
     for action in actions:
         uid = action.get("owner_user_id")
         action["owner_label"] = (
             labels.get(int(uid), "") if uid is not None else "")
+        target_uid = action.get("target_user_id")
+        if target_uid is not None:
+            action["target_label"] = (
+                labels.get(int(target_uid), "") or f"ID {int(target_uid)}")
     return actions, " ".join(notes)
 
 
@@ -3345,7 +3393,7 @@ async def _admin_overview(request: Request, user,
         "replacements": replacements,
         "orders_available": store is not None,
         "orders_note": orders_note,
-        "actions": actions,
+        "actions": logical_actions,
         "actions_available": not actions_note,
         "actions_note": actions_note,
         "finance": finance,

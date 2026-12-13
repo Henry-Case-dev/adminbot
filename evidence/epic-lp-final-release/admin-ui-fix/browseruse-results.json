@@ -1,0 +1,37 @@
+{
+  "tool": "browseruse (independent browser/profile)",
+  "candidate": "70a34a62db228831c9209329a904a34441e6eb29",
+  "candidate_tree": "48880cc89af303e7b97871d70cf917c112d42e60",
+  "base_url": "http://127.0.0.1:8834/",
+  "desktop_1440": {
+    "actions_count": 7,
+    "kpi_active": 7,
+    "actions_labels": ["Мут · цель @u5005", "Бан · цель @u5005",
+      "Запрет медиа · цель @u5005", "Смена аватара", "Поручение",
+      "Временная личность", "Платное поручение"],
+    "no_duplicate_moderation": true,
+    "scope_human": true,
+    "detail_human": {
+      "financial_state": "Оплачено звёздами",
+      "duration": "6 часов",
+      "scope": "Чат: Тестовая (isolated executor)"
+    },
+    "screens": [
+      "screens/browseruse-actions-1440.png",
+      "screens/browseruse-orders-1440.png",
+      "screens/browseruse-order-detail-1440.png"
+    ],
+    "pass": true
+  },
+  "mobile_390": {
+    "actions_count": 7,
+    "horizontal_overflow": 0,
+    "screens": [
+      "screens/browseruse-actions-390.png",
+      "screens/browseruse-orders-390.png",
+      "screens/browseruse-order-detail-390.png"
+    ],
+    "pass": true
+  },
+  "note": "Independent Browser Use run on the fixed candidate; own browser/profile, not the Playwright executor browser."
+}

@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Branch | `release/2.58.346-living-personality` |
-| Candidate | `265d49c0bafb78a5fa3065f93a3d5523807225b5` |
-| Tree | `82a8abd84f35b6842db463fac5a801eac6bc70c8` |
+| Candidate | `70a34a62db228831c9209329a904a34441e6eb29` |
+| Tree | `48880cc89af303e7b97871d70cf917c112d42e60` |
 | Production base | `d9cb8afbd428fc7118957be5d1515d32230c1bcb` (2.58.345) |
 | A input | `cc03a4c77f760ff44042eef7c49e41ce2dcb7ec9` (moderation/panel/commercial; includes `1dd0292ad`) |
 | B input | `b4f3396a1f7c9ed8edc24623f33545e55c80b297` (shop enablement r5 `40288d66e`) |
@@ -12,7 +12,7 @@
 | Base assembly reconciliation | `05db154b4` |
 | Owner-free chain | `a71a2e27f`, `721bfe94f`, `0505178fa`, `87e9fb22a`, `0f270d94f`, `e77ad87ce`, `0ac1cfe1b` (from `99711ca7e`…`1ba7fbe4a`, R4–R7) |
 | Release/freeze commit | `46d43fe97` |
-| Test-only oracle commit (this candidate) | `265d49c0b` |
+| Test-only oracle + F6 admin UI fix (this candidate) | `265d49c0b`, `70a34a62d` |
 | APP_VERSION | `2.58.346` |
 | Param registry pin | `plans/docs/param-registry-round1025.meta.md` = `2.58.346` |
 | Shop schema revision | `55` (additive per-order reservation contribution table) |

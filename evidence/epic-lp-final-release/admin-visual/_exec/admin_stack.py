@@ -117,13 +117,23 @@ async def _issue_moderation_grant(db, capability: str, *, tag: str):
         now=int(NOW.timestamp()))
 
 
-async def _issue_directive(db, *, source_kind: str, text: str, tag: str):
+async def _issue_directive(db, *, source_kind: str, text: str, tag: str,
+                           order_id: str):
+    """Create a real directive bound to the buyer's order grant.
+
+    Real shop directives carry ``order_id``; leaving it null in the seed made
+    the same logical work appear as a grant plus a directive.
+    """
+    # A directive carries its own managed-directive authority for the order;
+    # the admin read path collapses every grant with this order_id into the
+    # directive, so the same logical work is never shown twice.
     grant = await action_grants.issue_grant(
         db, kind=action_grants.KIND_PAID_DIRECTIVE,
         owner_user_id=OWNER_ID, chat_id=CHAT_ID,
         capabilities=(md.MANAGED_DIRECTIVE_CAPABILITY,),
         scope={"params": {"directive": True}},
         source_kind=action_grants.SOURCE_MANUAL_ADMIN,
+        order_id=order_id,
         idempotency_key=f"f6-directive-grant-{tag}",
         ttl_seconds=86400, admin_verified=True,
         now=int(NOW.timestamp()))
@@ -136,6 +146,7 @@ async def _issue_directive(db, *, source_kind: str, text: str, tag: str):
         grant_id=grant.grant.grant_id,
         grant_generation=grant.grant.generation,
         source_kind=md.SOURCE_SHOP_ORDER, source_text=text,
+        order_id=order_id,
         targets={"kind": source_kind},
         expires_at=int((NOW + timedelta(days=1)).timestamp()),
         idempotency_key=f"f6-directive-{tag}",
@@ -240,13 +251,19 @@ async def seed_admin_state(ex):
                          if result.grant is not None else None),
         })
 
+    directive_orders = {
+        "personality": seeded["orders"].get("paid"),
+        "task": seeded["orders"].get("free_task"),
+        "avatar": seeded["orders"].get("avatar_executing"),
+    }
     for source_kind, text, tag in (
             ("personality", "Характер: краткая речь и сухой юмор",
              "personality"),
             ("task", "Поручение: напоминать о поливке цветов", "task"),
             ("avatar", "Аватар: новый снимок на сутки", "avatar")):
         created = await _issue_directive(
-            db, source_kind=source_kind, text=text, tag=tag)
+            db, source_kind=source_kind, text=text, tag=tag,
+            order_id=directive_orders[source_kind])
         seeded["actions"].append({
             "kind": "directive", "source_kind": source_kind,
             "ok": bool(created is not None and created.ok),

@@ -55,6 +55,20 @@ failed**; broad **2260 passed / 5 pre-existing failed**; virtual suite
   `2.58.346`, shop schema `55`, global `63`; only the approved additive
   reservation table/index is added, no new global migration.
 
+## F6 admin visual re-run
+
+- Fixed in owning components (`web/app.js`, `web/index.html`, `web/api/shop.py`):
+  logical active-action dedupe/KPI, moderation action+target, avatar vs
+  personality label, human financial/duration/scope, free/admin amount.
+- Seed links directives to their order id; terminal-order grants are not
+  active work.
+- Real-backend admin visual: **79/79 Playwright checks**, independent Browser
+  Use desktop/mobile; **7 logical rows = KPI 7**, no duplicate order row,
+  `Мут/Бан/Запрет медиа · цель @u5005`, `Смена аватара`,
+  `Временная личность`, `Оплачено звёздами`, `6 часов`,
+  `Чат: Тестовая (isolated executor)`, free/admin `Административный запуск`,
+  no horizontal overflow. Evidence: `admin-ui-fix/`.
+
 ## Remaining Review / acceptance work
 
 - **F2:** independent runtime verification of personality E1/E2 on the exact

@@ -11,8 +11,8 @@ from __future__ import annotations
 import subprocess
 import sys
 
-PRODUCT_CANDIDATE = "265d49c0bafb78a5fa3065f93a3d5523807225b5"
-PRODUCT_TREE = "82a8abd84f35b6842db463fac5a801eac6bc70c8"
+PRODUCT_CANDIDATE = "70a34a62db228831c9209329a904a34441e6eb29"
+PRODUCT_TREE = "48880cc89af303e7b97871d70cf917c112d42e60"
 EVIDENCE = "evidence/epic-lp-final-release"
 
 
