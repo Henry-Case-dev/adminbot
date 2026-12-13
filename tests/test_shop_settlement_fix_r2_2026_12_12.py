@@ -134,7 +134,8 @@ def _live(store, order_id):
 class _HolderOverrides:
     """Holder-aware in-memory overrides mirroring the production contract."""
 
-    def __init__(self):
+    def __init__(self, now_fn):
+        self.now_fn = now_fn
         self.docs = {}
 
     async def get(self, chat_id):
@@ -147,7 +148,7 @@ class _HolderOverrides:
     async def clear(self, chat_id, *, order_id="", directive_id=""):
         document, hit = remove_overlay_holder(
             self.docs.get(int(chat_id)), order_id=order_id,
-            directive_id=directive_id)
+            directive_id=directive_id, now=self.now_fn())
         if not hit:
             return True
         if document is None:
@@ -168,7 +169,7 @@ class _HolderOverrides:
         key = (int(chat_id), int(user_id))
         document, hit = remove_overlay_holder(
             self.docs.get(key), order_id=order_id,
-            directive_id=directive_id)
+            directive_id=directive_id, now=self.now_fn())
         if not hit:
             return True
         if document is None:
@@ -222,7 +223,7 @@ async def test_compatible_shared_behavior_overlays_coexist_and_survive_cancel(
                               members={BUYER: "member", OTHER: "member",
                                        TARGET: "member"})
     try:
-        overrides = _HolderOverrides()
+        overrides = _HolderOverrides(lambda: stack.now.timestamp())
         stack.effects.register(
             ProductKey.TASK,
             TaskEffect(db=stack.db, overrides=overrides,
@@ -233,16 +234,17 @@ async def test_compatible_shared_behavior_overlays_coexist_and_survive_cancel(
         second = await _paid_task(
             stack, buyer=OTHER, text="тоже по-латыни", value="latin")
         key = claims.behavior_key(CHAT, TARGET, "answer_language")
-        assert len([c for c in stack.shop_store.live_claims((key,))
+        live = stack.shop_store.live_claims((key,), now=int(stack.now.timestamp()))
+        assert len([c for c in live
                     if c.holder_order_id == first.order_id]) == 1
-        assert len([c for c in stack.shop_store.live_claims((key,))
+        assert len([c for c in live
                     if c.holder_order_id == second.order_id]) == 1
 
         await stack.run_shop_worker()
         sender = _Sender()
         executor = managed_directives.build_tool_executor(
             None, bot=stack.bot, sender=sender, db=stack.db,
-            overrides=overrides)
+            overrides=overrides, now_fn=lambda: stack.now.timestamp())
         runner = managed_directives.DirectiveRunner(
             stack.db, executor=executor, worker_id="shared-overlay",
             settlement=stack.worker.settle_directive)

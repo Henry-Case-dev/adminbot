@@ -1093,7 +1093,7 @@ def _chat_orders(service, chat_id: int) -> list:
 
 
 def _late_refund_states(service, orders) -> dict[str, str]:
-    """Canonical uncredited late-payment/refund states from the shop ledger."""
+    """Ledger status for late payments and refunds of displaced purchases."""
     store = getattr(getattr(service, "orders", None), "store", None)
     return panel.late_refund_states_for(store, orders)
 
