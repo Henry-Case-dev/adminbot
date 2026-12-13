@@ -903,15 +903,20 @@ def _conflict_lines(offer: Offer, *,
                     or agreement.get("moderation_contributions") or ())
         amount = (conflict.required_xtr
                   if conflict.required_xtr is not None else offer.price_xtr)
-        count = len([item for item in affected
-                     if isinstance(item, Mapping)])
-        lines = [
-            "",
-            f"Снятие ограничения затронет оплаченные вклады: {count}.",
+        lines = [""]
+        known_rows = (isinstance(affected, (list, tuple)) and bool(affected)
+                      and all(isinstance(item, Mapping) for item in affected))
+        if known_rows:
+            lines.append(f"Вкладов в ограничение: {len(affected)}.")
+        lines += [
             f"Стоимость снятия: {escape(price_label(amount))}.",
-            "После подтверждения и голосования ограничение будет снято; "
-            "каждому прежнему покупателю вернутся Stars.",
+            "Для снятия ограничения нужны твоё подтверждение и одобрение на голосовании.",
         ]
+        if known_rows and all(item.get("bid_xtr") == 0 for item in affected):
+            lines.append("За бесплатные вклады возврата нет.")
+        else:
+            lines.append("Если ограничение снимут досрочно, полный возврат Stars "
+                         "оформят только за вклады с подтверждённой оплатой.")
         return lines
     if conflict.state.value == "blocked" or conflict.protected:
         reason = conflict.protected_reason or "protected_claim"
@@ -944,8 +949,14 @@ def _conflict_lines(offer: Offer, *,
                   if conflict.required_xtr is not None else offer.price_xtr)
         lines.append(
             f"Стоимость перебития: {escape(price_label(amount))}.")
-        lines.append("Ты можешь заменить действующую услугу своей; прежнему "
-                     "покупателю вернутся Stars.")
+        # A bid alone does not prove payment. Settlement checks the displaced
+        # order only when the replacement actually takes effect.
+        lines.append("Действующая услуга прекратится, когда запустится новая.")
+        if conflict.current_bid_xtr == 0:
+            lines.append("За бесплатный запуск возврата нет.")
+        else:
+            lines.append("Если оплата прежней услуги подтверждена, при досрочной "
+                         "замене её покупателю оформят полный возврат Stars.")
     else:
         lines.append("Перебить её сейчас нельзя: услуга не участвует "
                      "в аукционе.")
@@ -2137,11 +2148,6 @@ def preview_view(session: PanelSession, offer: Offer, *,
     if conflict is not None and conflict.state.value == "exclusive" \
             and conflict.biddable:
         lines += _conflict_lines(offer, viewer_user_id=viewer_user_id)
-        lines += [
-            "Условия завершения предыдущей покупки: она прекращается после "
-            "запуска новой услуги, прежнему покупателю оформляется полный "
-            "возврат Stars.",
-        ]
 
     confirm = confirm_cta_label(key, 0 if owner else amount)
     # Serialize both the clicked price and the material fingerprint. A changed
