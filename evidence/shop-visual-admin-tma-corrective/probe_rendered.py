@@ -30,10 +30,11 @@ H = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = H
 SPEC.loader.exec_module(H)
 
-OUT = Path(__file__).resolve().parent
+OUT = Path(__file__).resolve().parent / 'stale-checkout'
 SCREENS = OUT / "screens"
 SCREENS.mkdir(parents=True, exist_ok=True)
-STATE = {"upload": None, "checkout": None, "stale": False}
+STATE = {"upload": None, "checkout": None, "stale": False,
+         "stale_attempts": 0}
 ORIGINAL_API = H._api_payload
 
 
@@ -89,6 +90,10 @@ def api_payload(method, url, headers, post_data):
         if status == 200:
             payload.update(owner_privilege=STATE['owner'], is_global_admin=STATE['owner'])
             for product in payload.get("products", []):
+                if product['key'] == 'personality' and STATE['stale_attempts']:
+                    product['tiers'][0] = H._tier('t-30m', '30 минут', 1800, 17)
+                    product.update(revision='rev-2', config_revision='rev-2', tier_min_xtr=17,
+                                   price_label='от 17 ★', storefront_price_label='от 17 ★')
                 if product.get('key') == 'image_generation':
                     product.update(price_xtr=25, price_label='25 ★', storefront_price_label='25 ★', free=False)
                 if product.get("key") == "avatar":
@@ -125,6 +130,7 @@ def api_payload(method, url, headers, post_data):
         body = json.loads(post_data or "{}")
         STATE["checkout"] = body
         if STATE["stale"]:
+            STATE['stale_attempts'] += 1
             return 200, {
                 "status": "stale",
                 "message": "Цена изменилась. Обновите предложение. "
@@ -154,7 +160,8 @@ try:
                 ("desktop", 1440, 900, False),
                 ("mobile", 390, 844, True),
             ):
-                STATE.update(upload=None, checkout=None, stale=False, owner=False, descriptions=[], confirmations=[])
+                STATE.update(upload=None, checkout=None, stale=False, stale_attempts=0,
+                             owner=False, descriptions=[], confirmations=[])
                 context = browser.new_context(
                     viewport={"width": width, "height": height},
                     is_mobile=mobile, has_touch=mobile,
@@ -272,17 +279,30 @@ try:
                 page.locator("[data-shop-personality-text]").fill(
                     "спокойный ведущий с короткими ответами")
                 STATE["stale"] = True
+                old_cta = page.locator('[data-shop-confirm]').inner_text()
+                assert old_cta == 'Оплатить 10 ★', old_cta
                 page.locator("[data-shop-confirm]").click()
-                notice = page.locator("[data-shop-checkout-notice]")
-                notice.wait_for()
-                stale_text = notice.inner_text()
+                stale_notice = page.locator("[data-shop-notice]")
+                stale_notice.wait_for()
+                assert not page.locator('[data-shop-confirm]').count()
+                stale_text = stale_notice.inner_text()
                 assert stale_text == (
                     "Цена изменилась. Обновите предложение. Звёзды не списаны."), stale_text
+                card = page.locator("[data-shop-product='personality']")
+                card.filter(has_text='17 ★').wait_for()
                 page.screenshot(path=str(SCREENS / (name + "-stale-offer.png")))
+                card.click()
+                new_cta = page.locator('[data-shop-confirm]').inner_text()
+                assert new_cta == 'Оплатить 17 ★', new_cta
+                assert not page.locator('[data-shop-confirm]').is_disabled()
+                assert STATE['stale_attempts'] == 1
+                page.screenshot(path=str(SCREENS / (name + '-reopened.png')))
+                STATE['stale'] = False
                 page.locator('[data-shop-checkout] .shop-modal__close').click()
                 page.locator("[data-shop-product='moderation']").click()
                 page.locator('[data-shop-moderation-text]').fill('Давайте на час выключим Лёше звук')
                 confirm = page.locator('[data-shop-confirm]')
+                notice = page.locator('[data-shop-checkout-notice]')
                 confirm.click()
                 page.locator('[data-shop-intake-preview]').wait_for()
                 assert confirm.inner_text() == 'Оплатить 25 ★'
@@ -309,6 +329,8 @@ try:
                     "avatar_confirm_text": confirm_text,
                     "avatar_checkout_asset_id": avatar_checkout["target"]["asset_id"],
                     "stale_server_message": stale_text,
+                    'checkout_before_and_after_reopen': [old_cta, new_cta],
+                    'stale_attempts': STATE['stale_attempts'],
                     "screens": sorted(path.name for path in SCREENS.glob(
                         name + "-*.png")),
                 })
@@ -320,7 +342,7 @@ finally:
     server.server_close()
 
 report = {
-    "base": "70a34a62db228831c9209329a904a34441e6eb29",
+    "base": "664c74dcdb53e40eb9d547a6b0f6049799ea44fc",
     "candidate": subprocess.check_output(
         ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip(),
     "tree": subprocess.check_output(
