@@ -29,6 +29,18 @@ def order_id_panel(token: str) -> str:
     return _order_id(f"panel:{token}")
 
 
+def retry_order_id(order_id: str) -> str:
+    """Stable id of the next checkout generation after a released attempt.
+
+    A failed checkout cancels its order before any invoice/authorization
+    exists, so that id is terminal and cannot be resumed. The next generation
+    is derived from the released id, which keeps it deterministic across
+    restarts (recovery stays idempotent per generation) without a second
+    counter to persist.
+    """
+    return _order_id(f"panel-retry:{order_id}")
+
+
 def order_id_intake(session_id: str) -> str:
     """Stable durable order id for an intake checkout (recovery idempotency)."""
     return _order_id(f"intake:{session_id}")
@@ -87,4 +99,5 @@ __all__ = [
     "order_id_panel",
     "other_active",
     "reset",
+    "retry_order_id",
 ]

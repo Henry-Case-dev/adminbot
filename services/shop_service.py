@@ -459,27 +459,41 @@ class ShopPaymentService:
     def set_checkout_abort(self, hook) -> None:
         """Install the product's release for an unconfirmed checkout.
 
-        Called after an invoice transport failure or a failed free/admin
-        authorization, i.e. exactly when no payable invoice and no
-        authorization fact exists. The product owner releases its own
-        session/slot; the payment service keeps owning the order row.
+        Called when any stage of a checkout fails before a payable invoice or
+        a free/admin authorization exists (preflight, ``begin_checkout``, the
+        authorization itself, or the invoice transport). The product owner
+        releases its own session/slot; the payment service keeps owning the
+        order row.
         """
         self._checkout_abort = hook
 
-    async def _run_checkout_abort(self, order_id: str, *, reason: str) -> None:
+    async def _run_checkout_abort(self, order_id: str, *,
+                                  reason: str) -> bool:
+        """Run the product release; report whether it released an attempt.
+
+        A truthy hook result means the product cancelled the session that
+        owned this attempt (its assets/slot went with it). That attempt can
+        never be resumed on the same order id, so the row itself must become
+        terminal too; otherwise a retry would find a resumable quote whose
+        session is already gone.
+        """
         hooks = self._checkout_abort
         if hooks is None:
-            return
+            return False
         if callable(hooks):
             hooks = (hooks,)
+        released = False
         for hook in hooks:
             try:
                 value = hook(str(order_id), reason=reason)
                 if hasattr(value, "__await__"):
-                    await value
+                    value = await value
+                if value:
+                    released = True
             except Exception:      # noqa: BLE001 - cleanup never masks cause
                 logger.warning("[shop] checkout abort hook failed | order=%s",
                                order_id, exc_info=True)
+        return released
 
     async def abandon_checkout(self, order_id: str, *, reason: str,
                                now: datetime | None = None) -> None:
@@ -487,10 +501,14 @@ class ShopPaymentService:
 
         A recorded payment or the durable invoice-sent marker is never
         cancelled; the order and the product session are preserved in that
-        case. Used by every entrypoint so chat, web and panel cannot diverge.
+        case. Used by every entrypoint so chat, web and panel cannot diverge:
+        a bare ``awaiting_payment`` row never survives a failed attempt, and
+        when the product released its own session the quote/draft that owned
+        it becomes terminal as well (it cannot be resumed without a session).
         """
-        self._cancel_unstarted_invoice(order_id, reason=reason, now=now)
-        await self._run_checkout_abort(order_id, reason=reason)
+        released = await self._run_checkout_abort(order_id, reason=reason)
+        self._cancel_unconfirmed_order(order_id, reason=reason, now=now,
+                                       released=released)
 
     def set_checkout_target_validator(self, hook) -> None:
         """Install the product's server-side target resolver.
@@ -1390,7 +1408,10 @@ class ShopPaymentService:
             now=moment)
         # No refusal/error after this point may leave the reservation
         # behind: a phantom term inflates the next honest quote and
-        # blocks competitors for a purchase that never existed.
+        # blocks competitors for a purchase that never existed. The same
+        # failure boundary releases the durable order/product state of an
+        # attempt that never produced an invoice or an authorization.
+        attempt_order_id: str | None = None
         try:
             # The checkout claim is the one winner for this generation.  The
             # fence runs after every await and immediately before the first
@@ -1410,6 +1431,9 @@ class ShopPaymentService:
                 if existing.status not in (OrderStatus.DRAFT,
                                            OrderStatus.QUOTED):
                     raise PaymentStateError(order_id, "order_not_resumable")
+                # From here the row is this buyer's own resumable attempt; a
+                # later failure may release exactly this attempt.
+                attempt_order_id = existing.order_id
                 if existing.status is OrderStatus.QUOTED \
                         and existing.quote is not None:
                     # Never replay a frozen quote for different material.  Build
@@ -1458,6 +1482,7 @@ class ShopPaymentService:
                 draft = self.orders.create_draft(
                     buyer_user_id=int(user_id), product_key=spec.key,
                     chat_id=chat_id, order_id=order_id, now=moment)
+            attempt_order_id = draft.order_id
             quoted = self.orders.freeze_quote(
                 draft.order_id, context=context,
                 expected_version=draft.version,
@@ -1520,41 +1545,88 @@ class ShopPaymentService:
                 admin_mode=admin_mode, now=moment)
             return PurchaseResult(order=result.order, offer=offer,
                                   free_result=result)
-        except BaseException:
+        except BaseException as exc:
             if reserved and not self._moderation_reservation_committed(
                     order_id, reserved):
                 self._release_moderation_reservation(
                     order_id, resource_key=reserved)
+            # Only a real failure (not task cancellation/shutdown) releases the
+            # durable side effects; a cancelled worker keeps its attempt
+            # resumable, and the caller's recovery path owns it.
+            if isinstance(exc, Exception):
+                await self._release_unconfirmed_checkout(
+                    attempt_order_id, reason="checkout_failed", now=moment)
             raise
 
     # --- invoice --------------------------------------------------------
-    def _cancel_unstarted_invoice(self, order_id: str, *,
-                                  reason: str = "invoice_failed",
-                                  now: datetime | None = None) -> None:
-        """Drop a checkout whose invoice transport never produced an invoice.
+    def _cancel_unconfirmed_order(self, order_id: str, *,
+                                  reason: str = "checkout_failed",
+                                  now: datetime | None = None,
+                                  released: bool = False) -> None:
+        """Drop an attempt that never produced an invoice or an authorization.
 
-        ``begin_checkout`` is not payment: if Telegram rejects the invoice
-        before returning a link, the buyer got no payable invoice and the order
-        must not stay ``awaiting_payment`` (which would show «Ожидаю оплату»).
-        A recorded payment or the durable invoice-sent marker is never
+        ``begin_checkout`` is not payment: if the invoice transport fails
+        before it returns a link, the order must not stay
+        ``awaiting_payment`` (which would show «Ожидаю оплату»). A recorded
+        payment, the durable invoice-sent marker and
+        authorized/paid/executing/delivered/refunded orders are never
         cancelled.
+
+        A draft/quote stays resumable on purpose (the buyer may retry the same
+        offer), unless the product already released the session that owned it
+        (``released``): then the stable id can never be resumed and the row
+        must become terminal too.
         """
         try:
             current = self.orders.store.get(order_id)
         except Exception:      # noqa: BLE001 - cleanup is best-effort
             return
-        if current is None or current.status is not OrderStatus.AWAITING_PAYMENT:
+        if current is None:
             return
         if current.payment is not None or invoice_sent(current):
+            return
+        if current.status is OrderStatus.AWAITING_PAYMENT:
+            pass
+        elif current.status in (OrderStatus.DRAFT, OrderStatus.QUOTED) \
+                and released:
+            pass
+        else:
             return
         try:
             self.orders.cancel(
                 order_id, expected_version=current.version,
-                idempotency_key=f"shop-invoice-failed:{order_id}",
+                idempotency_key=f"shop-checkout-failed:{order_id}",
                 reason=reason, now=self._now(now))
         except Exception:      # noqa: BLE001 - never mask the transport error
-            logger.warning("[shop] failed-invoice cleanup skipped | order=%s",
-                           order_id, exc_info=True)
+            logger.warning("[shop] unconfirmed checkout cleanup skipped | "
+                           "order=%s", order_id, exc_info=True)
+
+    async def _release_unconfirmed_checkout(self, order_id: str | None, *,
+                                            reason: str,
+                                            now: datetime | None = None,
+                                            user_id: int | None = None) -> None:
+        """Release every side effect of a checkout attempt that failed.
+
+        One call site contract for chat, web, panel, free and admin paths: the
+        order row must not stay awaiting and the owning product must cancel its
+        own session/slot. Nothing confirmed is touched. ``user_id`` restricts
+        the release to the buyer's own attempt, so a foreign order id can
+        never be cancelled by a failed call.
+        """
+        if not order_id:
+            return
+        if user_id is not None:
+            try:
+                current = self.orders.store.get(str(order_id))
+            except Exception:      # noqa: BLE001 - cleanup is best-effort
+                return
+            if current is None or int(current.buyer_user_id) != int(user_id):
+                return
+        try:
+            await self.abandon_checkout(str(order_id), reason=reason, now=now)
+        except Exception:      # noqa: BLE001 - cleanup never masks the cause
+            logger.warning("[shop] unconfirmed checkout release failed | "
+                           "order=%s", order_id, exc_info=True)
 
     async def create_invoice(self, order_id: str, *, context: OfferContext,
                              expected_version: int, idempotency_key: str,
@@ -2160,6 +2232,19 @@ class ShopPaymentService:
                              expected_version: int, idempotency_key: str,
                              admin_mode: bool = False,
                              now: datetime | None = None) -> PaymentHandlingResult:
+        """Authorize a price-0/owner-free run, releasing an unconfirmed failure.
+
+        A free/admin run is confirmed only by the durable authorization. Any
+        failure before it (payload/preflight/catalog/ACL/claim swap) must not
+        leave a bare ``awaiting_payment`` order or an occupied product
+        session: the same shared release boundary every entrypoint uses runs
+        here, so the panel, chat, web and direct service callers cannot
+        diverge. Nothing already authorized/paid is released.
+
+        The authorization *shape* is validated before the release boundary:
+        a paid order reaching this call is a caller error, not a failed free
+        attempt, and must never be cancelled from here.
+        """
         order = self._get(order_id)
         quote = order.quote
         if quote is None:
@@ -2167,31 +2252,38 @@ class ShopPaymentService:
         if admin_mode:
             if quote.authorization_source is not AuthorizationSource.ADMIN_BYPASS:
                 raise AdminRequired()
-            if not await self.grants.is_global_admin(user_id, order.chat_id):
-                raise AdminRequired()
         elif quote.authorization_source is not AuthorizationSource.ZERO_PRICE:
             raise NoInvoiceRequired(quote.authorization_source.value)
-        self._require_avatar_payload(order)
-        await self._run_checkout_preflight(order, None)
-        # Resolve the scoped catalog BEFORE the write transaction.  Awaiting
-        # inside ``atomic()`` keeps BEGIN IMMEDIATE held across an event-loop
-        # suspension; the notification tick then blocks the loop for its busy
-        # timeout and the panel read path sees ``database is locked``.  A
-        # transaction must never span an await.
-        scoped_catalog = await self.catalog_for(
-            quote.commerce_chat_id if quote.commerce_chat_id is not None
-            else order.chat_id or order.origin_chat_id)
-        # SHOP-AUCTION-01: free/admin replacement shares the same arbiter and
-        # transaction boundary as a paid one (claim swap + authorization).
-        with self._atomic():
-            self._assert_order_claims(order, catalog=scoped_catalog)
-            self._swap_claims_for_order(order, now=self._now(now),
-                                        catalog=scoped_catalog)
-            authorized = self.orders.authorize_free(
-                order_id, expected_version=expected_version,
-                idempotency_key=idempotency_key, now=self._now(now))
-        return await self._enqueue_after_paid(
-            authorized, "authorized_unpaid")
+        try:
+            if admin_mode and not await self.grants.is_global_admin(
+                    user_id, order.chat_id):
+                raise AdminRequired()
+            self._require_avatar_payload(order)
+            await self._run_checkout_preflight(order, None)
+            # Resolve the scoped catalog BEFORE the write transaction.  Awaiting
+            # inside ``atomic()`` keeps BEGIN IMMEDIATE held across an event-loop
+            # suspension; the notification tick then blocks the loop for its busy
+            # timeout and the panel read path sees ``database is locked``.  A
+            # transaction must never span an await.
+            scoped_catalog = await self.catalog_for(
+                quote.commerce_chat_id if quote.commerce_chat_id is not None
+                else order.chat_id or order.origin_chat_id)
+            # SHOP-AUCTION-01: free/admin replacement shares the same arbiter and
+            # transaction boundary as a paid one (claim swap + authorization).
+            with self._atomic():
+                self._assert_order_claims(order, catalog=scoped_catalog)
+                self._swap_claims_for_order(order, now=self._now(now),
+                                            catalog=scoped_catalog)
+                authorized = self.orders.authorize_free(
+                    order_id, expected_version=expected_version,
+                    idempotency_key=idempotency_key, now=self._now(now))
+            return await self._enqueue_after_paid(
+                authorized, "authorized_unpaid")
+        except Exception:
+            await self._release_unconfirmed_checkout(
+                order_id, reason="free_authorization_failed", now=now,
+                user_id=int(user_id))
+            raise
 
     async def start_free_user(self, product_key: ProductKey | str, *,
                               user_id: int, chat_id: int,
@@ -2202,26 +2294,33 @@ class ShopPaymentService:
         draft = self.orders.create_draft(
             buyer_user_id=user_id, product_key=product_key, chat_id=chat_id,
             now=self._now(now))
-        context = OfferContext(chat_id=chat_id,
-                               viewer=ViewerContext(user_id=user_id),
-                               target=target)
-        catalog = await self.catalog_for(chat_id)
-        quoted = self.orders.freeze_quote(
-            draft.order_id, context=context,
-            expected_version=draft.version,
-            idempotency_key=f"shop-quote:{draft.order_id}",
-            duration_seconds=duration_seconds, now=self._now(now),
-            catalog=catalog)
-        self._require_avatar_payload(quoted, context)
-        await self._run_checkout_preflight(quoted, context)
-        awaiting = self.orders.begin_checkout(
-            quoted.order_id, expected_version=quoted.version,
-            idempotency_key=f"shop-checkout:{draft.order_id}",
-            now=self._now(now))
-        return await self.authorize_free(
-            awaiting.order_id, user_id=user_id,
-            expected_version=awaiting.version,
-            idempotency_key=f"shop-free:{draft.order_id}", now=now)
+        try:
+            context = OfferContext(chat_id=chat_id,
+                                   viewer=ViewerContext(user_id=user_id),
+                                   target=target)
+            catalog = await self.catalog_for(chat_id)
+            quoted = self.orders.freeze_quote(
+                draft.order_id, context=context,
+                expected_version=draft.version,
+                idempotency_key=f"shop-quote:{draft.order_id}",
+                duration_seconds=duration_seconds, now=self._now(now),
+                catalog=catalog)
+            self._require_avatar_payload(quoted, context)
+            await self._run_checkout_preflight(quoted, context)
+            awaiting = self.orders.begin_checkout(
+                quoted.order_id, expected_version=quoted.version,
+                idempotency_key=f"shop-checkout:{draft.order_id}",
+                now=self._now(now))
+            return await self.authorize_free(
+                awaiting.order_id, user_id=user_id,
+                expected_version=awaiting.version,
+                idempotency_key=f"shop-free:{draft.order_id}", now=now)
+        except Exception:
+            # Quote/preflight/begin/authorize: nothing is confirmed yet, so no
+            # draft/quote/checkout row and no product session may survive.
+            await self._release_unconfirmed_checkout(
+                draft.order_id, reason="free_checkout_failed", now=now)
+            raise
 
     async def admin_execute(self, product_key: ProductKey | str, *,
                             user_id: int, chat_id: int,
@@ -2236,40 +2335,48 @@ class ShopPaymentService:
         draft = self.orders.create_draft(
             buyer_user_id=user_id, product_key=product_key, chat_id=chat_id,
             now=self._now(now))
-        # SHOP-AUCTION-01: admin seizure needs the same live claim view as a
-        # paid bid (holder/revision/required=0), otherwise the money guard
-        # would refuse a legitimate, non-protected seizure.
-        context = OfferContext(chat_id=chat_id, viewer=viewer, target=target)
-        if self.context_provider is not None:
-            try:
-                live_context = await self._context_for_product(
-                    product_key, user_id=int(user_id), chat_id=chat_id,
-                    duration_seconds=duration_seconds, target=target)
-            except Exception:      # noqa: BLE001 — quote falls back to guard
-                live_context = None
-            if live_context is not None:
-                from dataclasses import replace as _replace_ctx
-                context = _replace_ctx(
-                    live_context, viewer=viewer,
-                    target=(target if target is not None
-                            else live_context.target))
-        quoted = self.orders.freeze_quote(
-            draft.order_id, context=context,
-            expected_version=draft.version,
-            idempotency_key=f"shop-quote:{draft.order_id}",
-            duration_seconds=duration_seconds, now=self._now(now),
-            catalog=await self.catalog_for(chat_id))
-        self._require_avatar_payload(quoted, context)
-        await self._run_checkout_preflight(quoted, context)
-        awaiting = self.orders.begin_checkout(
-            quoted.order_id, expected_version=quoted.version,
-            idempotency_key=f"shop-checkout:{draft.order_id}",
-            now=self._now(now))
-        return await self.authorize_free(
-            awaiting.order_id, user_id=user_id,
-            expected_version=awaiting.version,
-            idempotency_key=f"shop-admin:{draft.order_id}",
-            admin_mode=True, now=now)
+        try:
+            # SHOP-AUCTION-01: admin seizure needs the same live claim view as a
+            # paid bid (holder/revision/required=0), otherwise the money guard
+            # would refuse a legitimate, non-protected seizure.
+            context = OfferContext(chat_id=chat_id, viewer=viewer, target=target)
+            if self.context_provider is not None:
+                try:
+                    live_context = await self._context_for_product(
+                        product_key, user_id=int(user_id), chat_id=chat_id,
+                        duration_seconds=duration_seconds, target=target)
+                except Exception:      # noqa: BLE001 — quote falls back to guard
+                    live_context = None
+                if live_context is not None:
+                    from dataclasses import replace as _replace_ctx
+                    context = _replace_ctx(
+                        live_context, viewer=viewer,
+                        target=(target if target is not None
+                                else live_context.target))
+            quoted = self.orders.freeze_quote(
+                draft.order_id, context=context,
+                expected_version=draft.version,
+                idempotency_key=f"shop-quote:{draft.order_id}",
+                duration_seconds=duration_seconds, now=self._now(now),
+                catalog=await self.catalog_for(chat_id))
+            self._require_avatar_payload(quoted, context)
+            await self._run_checkout_preflight(quoted, context)
+            awaiting = self.orders.begin_checkout(
+                quoted.order_id, expected_version=quoted.version,
+                idempotency_key=f"shop-checkout:{draft.order_id}",
+                now=self._now(now))
+            return await self.authorize_free(
+                awaiting.order_id, user_id=user_id,
+                expected_version=awaiting.version,
+                idempotency_key=f"shop-admin:{draft.order_id}",
+                admin_mode=True, now=now)
+        except Exception:
+            # An admin seizure that never authorized is not a purchase: release
+            # the placeholder order and the product session/slot like every
+            # other failed checkout.
+            await self._release_unconfirmed_checkout(
+                draft.order_id, reason="admin_checkout_failed", now=now)
+            raise
 
     # --- support --------------------------------------------------------
     async def image_credits_summary(self, *, user_id: int,

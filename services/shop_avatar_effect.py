@@ -652,7 +652,7 @@ class AvatarPurchaseService:
             profile=self.profile, bot=self.shop.bot, db=self.db)
 
     async def abandon_checkout(self, order_id: str, *,
-                               reason: str = "checkout_failed") -> None:
+                               reason: str = "checkout_failed") -> bool:
         """Release the avatar slot after an unconfirmed checkout failure.
 
         A preview that never produced a payable invoice or a confirmed free
@@ -662,17 +662,19 @@ class AvatarPurchaseService:
         уже меняется». The source/baseline files go with the session.
 
         A real payment, the durable invoice-sent marker or an already
-        authorized/applied session is never abandoned here.
+        authorized/applied session is never abandoned here. Returns True when
+        this call actually cancelled the session: the attempt then can never
+        be resumed on the same order id.
         """
         session = await self.store.get(str(order_id))
         if session is None:
-            return
+            return False
         if session.status in TERMINAL_STATUSES \
                 or session.status in ACTIVE_STATUSES:
-            return
+            return False
         if session.status not in (AvatarSessionStatus.PREVIEWED,
                                   AvatarSessionStatus.CHECKOUT):
-            return
+            return False
         try:
             order = self.shop.orders.store.get(str(order_id))
         except Exception:      # noqa: BLE001 - cleanup is best-effort
@@ -683,11 +685,12 @@ class AvatarPurchaseService:
                     OrderStatus.AUTHORIZED_UNPAID, OrderStatus.PAID,
                     OrderStatus.EXECUTING, OrderStatus.DELIVERED,
                     OrderStatus.REFUNDED)):
-            return
+            return False
         fresh = await self._mark(
             session, status=AvatarSessionStatus.CANCELLED,
             detail=reason, last_error=reason)
         await self._cleanup_assets(fresh)
+        return True
 
     async def _mark(self, session: AvatarSession, *, status: str,
                     detail: str = "", **fields) -> AvatarSession:
@@ -1020,6 +1023,11 @@ class AvatarPurchaseService:
                 idempotency_key=f"shop-checkout:{order.order_id}",
                 now=moment)
         except Exception as exc:      # noqa: BLE001 - do not take money
+            # The preview already created the durable session and its slot;
+            # a checkout that never started must release both, otherwise the
+            # buyer's retry meets «аватар уже меняется» until the TTL.
+            await self.shop.abandon_checkout(
+                order.order_id, reason="checkout_failed", now=moment)
             raise AvatarPurchaseError(
                 "checkout_failed",
                 message=("Не удалось начать оформление."

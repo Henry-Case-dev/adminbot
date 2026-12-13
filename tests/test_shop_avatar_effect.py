@@ -941,6 +941,76 @@ async def test_confirm_free_failure_releases_slot_and_retry_works(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_confirm_begin_checkout_failure_releases_slot_and_retry_works(tmp_path):
+    """D1-2: ``begin_checkout`` failure releases the previewed session/slot."""
+    from services.shop_orders import invoice_sent
+
+    stack = await make_stack(tmp_path, price=15)
+    try:
+        preview = await stack.avatar.prepare(
+            source=AvatarSource(PNG, "image/png", "sent"),
+            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
+        assert preview.session.status is AvatarSessionStatus.PREVIEWED
+        assert _asset_files(stack, preview.session) != []
+
+        def _boom(*args, **kwargs):
+            raise RuntimeError("checkout boundary down")
+
+        stack.service.orders.begin_checkout = _boom
+        with pytest.raises(AvatarPurchaseError) as exc:
+            await stack.avatar.confirm(
+                preview.order_id, user_id=BUYER, chat_id=CHAT)
+        assert exc.value.reason == "checkout_failed"
+        order = stack.store.get(preview.order_id)
+        assert order.status is OrderStatus.CANCELLED
+        assert order.payment is None
+        assert invoice_sent(order) is False
+        session = await stack.avatar_store.get(preview.order_id)
+        assert session.status == AvatarSessionStatus.CANCELLED
+        assert _asset_files(stack, session) == []
+        assert stack.bot.invoices == []
+
+        # Immediate retry: the failed attempt must not answer slot_occupied.
+        del stack.service.orders.begin_checkout
+        retry = await stack.avatar.prepare(
+            source=AvatarSource(OTHER_IMAGE, "image/png", "sent"),
+            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
+        result = await stack.avatar.confirm(
+            retry.order_id, user_id=BUYER, chat_id=CHAT)
+        assert result.kind == "invoice"
+        assert len(stack.bot.invoices) == 1
+    finally:
+        await close_stack(stack)
+
+
+@pytest.mark.asyncio
+async def test_authorize_free_keeps_a_durable_authorization(tmp_path):
+    """Negative control: a failure after the authorization fact is not a cancel."""
+    stack = await make_stack(tmp_path, price=0)
+    try:
+        preview = await stack.avatar.prepare(
+            source=AvatarSource(PNG, "image/png", "sent"),
+            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
+
+        async def _boom(order, grant_id):
+            raise RuntimeError("queue down")
+
+        stack.service.execution_queue.enqueue = _boom
+        with pytest.raises(AvatarPurchaseError) as exc:
+            await stack.avatar.confirm(
+                preview.order_id, user_id=BUYER, chat_id=CHAT)
+        assert exc.value.reason == "free_authorization_failed"
+        order = stack.store.get(preview.order_id)
+        assert order.status is OrderStatus.AUTHORIZED_UNPAID
+        assert order.payment is None
+        session = await stack.avatar_store.get(preview.order_id)
+        assert session.status == AvatarSessionStatus.CHECKOUT
+        assert _asset_files(stack, session) != []
+    finally:
+        await close_stack(stack)
+
+
+@pytest.mark.asyncio
 async def test_abandon_checkout_preserves_confirmed_payment(tmp_path):
     """D1 negative control: a real payment is never abandoned."""
     stack = await make_stack(tmp_path, price=15)
