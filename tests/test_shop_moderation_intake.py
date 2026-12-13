@@ -1350,6 +1350,59 @@ async def test_established_target_is_not_reasked_for_duration(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_missing_target_does_not_reask_a_known_term(tmp_path):
+    """Live «замуть на час»: the term is known, only the addressee is missing.
+
+    ``missing_parameters`` is the shared reason for every absent field, so the
+    clarification must read the real missing tuple: a target-only miss asks
+    for the addressee and nothing else, while a missing term (and a request
+    missing both) still asks for the term.
+    """
+    term_known = json.dumps({
+        "capability": "mute", "duration_seconds": 86_400,
+        "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=term_known)
+    try:
+        target_only = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Замуть на час", reply=None)
+        assert target_only.status == STATUS_CLARIFICATION, target_only
+        assert "ник" in target_only.question.lower()
+        assert "На какой срок?" not in target_only.question
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+    term_missing = json.dumps({
+        "capability": "mute", "needs_clarification": False})
+    duration_only = _stack(tmp_path / "duration", llm_payload=term_missing)
+    try:
+        asks_term = await duration_only.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Замуть Лёху", reply=_reply())
+        assert asks_term.status == STATUS_CLARIFICATION, asks_term
+        assert "На какой срок?" in asks_term.question
+        assert "ник" not in asks_term.question.lower()
+        assert duration_only.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(duration_only)
+
+    both_missing = _stack(tmp_path / "both", llm_payload=term_missing)
+    try:
+        asks_both = await both_missing.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Замуть кого-нибудь", reply=None)
+        assert asks_both.status == STATUS_CLARIFICATION, asks_both
+        assert "На какой срок?" in asks_both.question
+        assert ("ник" in asks_both.question.lower()
+                or "ответь на" in asks_both.question.lower())
+        assert both_missing.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(both_missing)
+
+
+@pytest.mark.asyncio
 async def test_confirm_revalidates_target_membership(tmp_path):
     bot = FakeBot()
     stack = _stack(tmp_path, bot=bot)
