@@ -35546,11 +35546,11 @@
         }
       },
       shopCancelIntake: async function () {
+        if (this.shopCheckoutBusy || this.shopIntakeBusy) return;
         if (!this.shopIntake || !this.shopIntake.session_id) {
           this.shopCloseCheckout();
           return;
         }
-        if (this.shopIntakeBusy) return;
         var epoch = shopOfferNextEpoch(this);
         var wasFree = this.shopIntakeIsFree();
         this.shopIntakeBusy = true;
@@ -35573,15 +35573,14 @@
           }
         } catch (e) {
           if (!shopOfferEpochIsCurrent(this, epoch)) return;
-          this.shopSetNotice(wasFree
-            ? 'Не удалось отменить. Попробуйте ещё раз.'
-            : 'Не удалось отменить. Звёзды не списаны.', 'warn');
+          this.shopSetNotice('Не удалось отменить. Попробуйте ещё раз.', 'warn');
+          return;
         } finally {
           if (shopOfferEpochIsCurrent(this, epoch)) {
             this.shopIntakeBusy = false;
-            this.shopCloseCheckout();
           }
         }
+        if (shopOfferEpochIsCurrent(this, epoch)) this.shopCloseCheckout();
       },
       shopOpenProduct: function (product) {
         if (!product) return;
@@ -38653,7 +38652,9 @@
               ? e.message : 'Не удалось подтвердить отмену. Повторите попытку.');
         } finally {
           // The server may have cleared the effect but failed to transition
-          // its durable row. Reconcile after both success and partial failure.
+          // its durable row. Don't keep reporting the old action or KPI
+          // while the authoritative refresh is still in flight.
+          this.shopAdminOverview = null;
           await this.loadShopAdminOverview();
           this.shopAdminBusy = '';
         }
@@ -39582,10 +39583,7 @@
             return resp || null;
           }
           if (status === 'invoice_created') {
-            this.shopSetNotice((resp.message || 'Счёт создан.')
-              + (resp.invoice_link
-                ? ' Нажмите «Открыть счёт», чтобы перейти к оплате.' : ''),
-              'ok');
+            this.shopSetNotice(resp.message || 'Счёт создан.', 'ok');
             if (resp.invoice_link) {
               this.shopOpenInvoice(resp.invoice_link, resp.order_id);
             }

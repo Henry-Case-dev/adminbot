@@ -18318,7 +18318,7 @@
                    role="dialog" aria-modal="true"
                    :aria-label="'Оформление: ' + shopCheckoutProduct.title"
                    data-shop-checkout
-                   @click.self="shopCloseCheckout()">
+                   @click.self="shopCancelIntake()">
                 <div class="shop-modal__panel">
                   <header class="shop-modal__head">
                     <div class="min-w-0">
@@ -18326,7 +18326,8 @@
                       <div class="shop-modal__sub">{{ shopProductDescription(shopCheckoutProduct) }}</div>
                     </div>
                     <button type="button" class="shop-modal__close"
-                            aria-label="Закрыть" @click="shopCloseCheckout()">×</button>
+                            :disabled="!!shopCheckoutBusy || shopIntakeBusy"
+                            aria-label="Закрыть" @click="shopCancelIntake()">×</button>
                   </header>
                   <div v-if="shopCheckoutKind === 'admin'" class="shop-admin-banner"
                        data-shop-admin-banner>
@@ -18501,12 +18502,14 @@
                     </div>
                   </div>
                   <footer class="shop-modal__foot">
-                    <button type="button" class="btn-ghost" @click="shopCloseCheckout()">Отмена</button>
+                    <button type="button" class="btn-ghost" :disabled="!!shopCheckoutBusy || shopIntakeBusy"
+                            @click="shopCancelIntake()">Отмена</button>
                     <button type="button" class="btn-accent shop-modal__cta"
-                            :disabled="shopCheckoutDisabled() || !!shopCheckoutBusy"
+                            :disabled="shopCheckoutDisabled() || !!shopCheckoutBusy || shopIntakeBusy"
+                            aria-live="polite"
                             data-shop-confirm
                             @click="shopConfirmCheckout()">
-                      {{ shopCheckoutCtaLabel() }}
+                      {{ shopCheckoutBusy || shopIntakeBusy ? 'Обработка…' : shopCheckoutCtaLabel() }}
                     </button>
                   </footer>
                 </div>

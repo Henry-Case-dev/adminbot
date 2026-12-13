@@ -909,7 +909,8 @@ const pEpochRace = (async function epochRace() {
   for (const failure of [{ aborted: true, timeout: true }, { status: 503 }]) {
     const reason = 'Обычная личность восстановлена, но отмену не удалось подтвердить.';
     const requests = [];
-    const responses = [{ status: 409, message: reason }, failure,
+    const pendingRefresh = deferred();
+    const responses = [{ status: 409, message: reason }, pendingRefresh.promise,
       { kpi: { active_actions: 0 }, actions: [{ ...active.actions[0], state: 'inactive' }] },
       { ok: true }, { kpi: { active_actions: 0 }, actions: [] }];
     ctx.api = async function (path, opts) {
@@ -919,7 +920,13 @@ const pEpochRace = (async function epochRace() {
       return response;
     };
     ctx.shopAdminOverview = active;
-    await methods.shopAdminCancelAction.call(ctx, active.actions[0]);
+    const cancellation = methods.shopAdminCancelAction.call(ctx, active.actions[0]);
+    await Promise.resolve();
+    assert.strictEqual(ctx.shopAdminLoading, true);
+    assert.strictEqual(ctx.shopAdminNotice, reason);
+    assert.strictEqual(ctx.shopAdminOverview, null, '409 сразу скрывает старые действия и счётчик');
+    pendingRefresh.reject(failure);
+    await cancellation;
     assert.strictEqual(ctx.shopAdminNotice, reason);
     assert.strictEqual(ctx.shopAdminOverview, null, 'сбой обновления скрывает старую сводку');
     assert.ok(ctx.shopAdminError);
