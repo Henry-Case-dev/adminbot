@@ -436,31 +436,11 @@ def _has_explicit_target(parsed, *, roster=None, reply=None) -> bool:
     return roster is not None and roster.get(ref) is not None
 
 
-def _only_model_ref_target(parsed, *, roster=None, reply=None) -> bool:
-    """True when the parse names the target solely by a model-chosen handle.
-
-    A real roster ref is a choice over the prompt's candidates, not a key the
-    user typed.  Live P3: the specialized parse returned ``p20`` — a real
-    roster handle of a *former* participant — while the first semantic read
-    (L1) named the current member the user actually asked about.  Such a ref
-    is usable only if it is the sole evidence and no resolvable L1 identity
-    contradicts it.
-    """
-    if getattr(parsed, "target_user_id", None) is not None:
-        return False
-    if str(getattr(parsed, "target_resolution", "") or ""):
-        return False
-    if str(getattr(parsed, "target_username", "") or "").strip():
-        return False
-    mention = str(getattr(parsed, "target_mention", "") or "").strip()
-    if mention and (roster is None or roster.find_exact(mention)):
-        # A display name is evidence only when it is an exact roster identity;
-        # an inflected form («Сергея» for «Сергей») is a paraphrase, not proof.
-        return False
-    ref = str(getattr(parsed, "target_ref", "") or "").strip()
-    if not ref or ref == "reply":
-        return False
-    return roster is not None and roster.get(ref) is not None
+def _current_participant_id(candidate):
+    if (candidate and not candidate.is_bot
+            and candidate.membership_status not in ("left", "kicked")):
+        return candidate.user_id
+    return None
 
 
 def _reply_matches_carried(reply, carried: Mapping | None) -> bool:
@@ -1664,9 +1644,7 @@ class ShopModerationIntake:
                 plan_username or plan_label or plan_mention)
             if l1_names_target:
                 # The plan is the first semantic read of this turn.  Keep its
-                # named identity (textually) as the established target; it is
-                # resolved through the canonical directory only if the message
-                # parse below does not carry the target itself.
+                # named identity for comparison with the specialized parse.
                 established = l1_target
             elif (l1_ref_candidate is not None
                     and l1_ref_candidate.user_id is not None):
@@ -1766,14 +1744,8 @@ class ShopModerationIntake:
                     thread_id=thread_id)
         has_parse_target = _has_explicit_target(
             parsed, roster=roster, reply=reply)
-        ref_only_target = _only_model_ref_target(
-            parsed, roster=roster, reply=reply)
-        l1_target_conflict_check = bool(
-            l1_names_target and (parsed.target_ref or parsed.target_user_id
-                                 is not None or parsed.target_resolution))
-        if l1_target is not None and (
-                not has_parse_target or ref_only_target
-                or l1_target_conflict_check):
+        plan_id = _current_participant_id(l1_ref_candidate)
+        if l1_target is not None:
             # Resolve L1's selection in the same directory. An unsupported
             # handle can be repaired, but competing identities require input.
             if l1_names_target:
@@ -1794,20 +1766,19 @@ class ShopModerationIntake:
                     # words, not the accumulated proposal text.
                     text=(str(user_text or "").strip()
                           or str(body or "").strip() or proposal_text))
-                selected_ref = (roster.get(parsed.target_ref)
-                                if l1_names_target and parsed.target_ref
-                                else None)
-                conflicting_ref = bool(
-                    selected_ref and selected_ref.user_id is not None
-                    and not selected_ref.is_bot
-                    and selected_ref.membership_status not in ("left", "kicked")
-                    and l1_resolution.target_user_id is not None
-                    and selected_ref.user_id != l1_resolution.target_user_id)
-                conflicting_ids = bool(
-                    parsed.target_user_id is not None
-                    and l1_resolution.target_user_id is not None
-                    and int(parsed.target_user_id)
-                    != int(l1_resolution.target_user_id))
+            elif plan_id is not None:
+                l1_resolution = moderation.ParsedIntent(
+                    target_ref=l1_ref_candidate.ref,
+                    target_user_id=int(l1_ref_candidate.user_id),
+                    target_username=l1_ref_candidate.username,
+                    target_resolution="resolved")
+            else:
+                l1_resolution = None
+            if l1_resolution is not None:
+                selected_ids = {plan_id, parsed.target_user_id,
+                                l1_resolution.target_user_id,
+                                _current_participant_id(roster.get(parsed.target_ref))}
+                selected_ids.discard(None)
                 parsed_username = str(parsed.target_username or "").strip().lstrip("@")
                 l1_username = str(
                     l1_resolution.target_username or "").strip().lstrip("@")
@@ -1818,8 +1789,7 @@ class ShopModerationIntake:
                     and not (parsed_username and l1_username
                              and parsed_username.casefold()
                              == l1_username.casefold()))
-                if (parsed.target_resolution == "ambiguous"
-                        or conflicting_ref or conflicting_ids
+                if (parsed.target_resolution == "ambiguous" or len(selected_ids) > 1
                         or unresolved_target_conflict
                         or (l1_resolution.target_resolution == "ambiguous"
                             and has_parse_target)):
@@ -1836,18 +1806,6 @@ class ShopModerationIntake:
                         target_mention=l1_resolution.target_mention,
                         target_user_id=l1_resolution.target_user_id,
                         target_resolution=l1_resolution.target_resolution)
-            elif (l1_ref_candidate is not None
-                    and l1_ref_candidate.user_id is not None):
-                selected = roster.get(parsed.target_ref) if ref_only_target else None
-                if (selected and selected.user_id != l1_ref_candidate.user_id
-                        and selected.membership_status not in ("left", "kicked")):
-                    parsed = replace(parsed, target_ref="", target_resolution="ambiguous")
-                else:
-                    parsed = replace(
-                        parsed, target_ref=str(l1_ref_candidate.ref or ""),
-                        target_user_id=int(l1_ref_candidate.user_id),
-                        target_username=str(l1_ref_candidate.username or "").lstrip("@"),
-                        target_resolution="resolved")
         parsed = _apply_established(
             parsed, carried, reply=reply, roster=roster,
             identity_expected=self._identity_expected(existing))
@@ -1876,6 +1834,25 @@ class ShopModerationIntake:
             proposal_text = (str(user_text or "").strip()
                              or body or proposal_text)
         keep_params = _params_from_parsed(parsed)
+        meta = moderation.MODERATION_CAPABILITIES.get(parsed.capability)
+        ask_target = parsed.clarify_target
+        if (ask_target is None and existing is not None and meta
+                and parsed.needs_clarification and not has_parse_target):
+            # Older responses carry only a general question flag. A complete
+            # structured turn can supply both fields missing from a paraphrase.
+            term_supplied = established_params and (
+                established_params.get("duration_seconds") or established_params.get("indefinite"))
+            ask_target = (not meta.needs_duration or parsed.duration_seconds or parsed.indefinite) \
+                and not (term_supplied and parsed.target_user_id is not None)
+        if ask_target and meta and meta.needs_target_user:
+            # A participant question invalidates the old card, including any
+            # session identity echoed by the panel as established parameters.
+            return await self._clarify(
+                session_id=session_id, user_id=user_id, chat_id=chat_id,
+                product=product, proposal_text=proposal_text,
+                question=_REASON_TEXT["target_required"], missing=("target",),
+                params=keep_params, expected_state=expected_state,
+                expected_revision=expected_revision, thread_id=thread_id)
         if parsed.needs_clarification and not parsed.capability:
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,

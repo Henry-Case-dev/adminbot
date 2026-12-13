@@ -205,6 +205,82 @@ async def test_roster_and_l1_disagreement_requires_choice(tmp_path, plan):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('plan,selection,text', [
+    ({'target_ref': 'p1'}, {'target_username': 'u6003'}, 'за оскорбление @u6003'),
+    ({}, {'target_username': 'u6003'}, 'Марк, жалоба от @u6003'),
+    ({}, {'target_username': '6003'}, '@u800001, жалоба от 6003'),
+    ({'target_ref': 'p1'}, {'target_username': 'u6003'}, 'Марк или @u6003'),
+    ({'target_ref': 'p1'}, {'target_username': '6003'}, 'Марк или 6003'),
+    ({'target_ref': 'p1'}, {'target_mention': 'Сергей Орлов'}, 'Марк или Сергей Орлов'),
+    ({}, {'target_ref': 'p1', 'target_username': '6003'}, 'Марк или 6003'),
+    ({}, {'target_ref': 'p20'}, 'Марк, за спам в адрес @u6003'),
+    ({}, {'target_ref': 'p99'}, 'Марк, за спам в адрес @u6003'),
+    ({}, {'target_username': '6003'}, 'Марк, жалоба от 6003'),
+    ({}, {'target_ref': 'p20', 'target_username': '6003'}, 'Марк, жалоба от 6003'),
+])
+async def test_competing_current_identities_block_checkout(tmp_path, plan, selection, text):
+    rows = _rows()
+    rows[0].update(first_name='Марк', last_name='', username='u800001')
+    stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=json.dumps({
+        'capability': 'mute', 'duration_seconds': 3600, **selection}))
+    try:
+        result = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation',
+            text=f'Мут на час. {text}', established=plan)
+        assert result.status == 'clarification' and result.question
+        stored = stack.vote_store.session(result.session_id)
+        assert 'target' in stored.missing and not stored.preview
+        assert not stored.intent.get('target_user_id') and not stored.intent.get('addressee')
+        assert not stack.orders.store.list_by_user(BUYER) and not stack.bot.invoices
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('explicit', [False, True])
+async def test_participant_question_revokes_previous_selection_until_new_choice(tmp_path, explicit):
+    rows = _rows()
+    rows[0].update(first_name='Марк', last_name='', username='u800001')
+    question = {'needs_clarification': True, 'question': 'Кому ограничить доступ?'}
+    if explicit:
+        question.update(clarify_target=True, target_ref='p1')
+    turns = iter([{'duration_seconds': 3600}, question,
+                  {'duration_seconds': 7200}, {'target_username': 'u6003'}])
+    stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=lambda messages:
+                   json.dumps(dict(capability='mute', **next(turns))))
+    try:
+        async def describe(text, session_id='', established=None):
+            return await stack.intake.describe(
+                user_id=BUYER, chat_id=CHAT, product_key='moderation',
+                text=text, session_id=session_id, established=established)
+
+        first = await describe('Мут Марку на час', established={'target_ref': 'p1'})
+        assert first.preview['intent']['target_user_id'] == 800001
+        sid = first.session_id
+        echoed = {'target_ref': 'p1', 'duration_seconds': 3600} if explicit else None
+        for text, plan in [('Нет, не ему', echoed), ('На два часа', None)]:
+            result = await describe(text, sid, plan)
+            assert result.status == 'clarification' and 'target' in result.missing
+            stored = stack.vote_store.session(sid)
+            assert not stored.preview and not stored.intent.get('addressee')
+            assert not stored.intent.get('target_user_id')
+            await stack.intake.confirm(user_id=BUYER, chat_id=CHAT, session_id=sid,
+                                       expected_fingerprint=first.preview['fingerprint'])
+            assert not stack.orders.store.list_by_user(BUYER) and not stack.bot.invoices
+        fixed = await describe('@u6003', sid, {'target_ref': 'p7'})
+        assert fixed.preview['intent']['target_user_id'] == 6003
+        assert fixed.preview['intent']['duration_seconds'] == 7200
+        for _ in range(2):
+            await stack.intake.confirm(user_id=BUYER, chat_id=CHAT, session_id=sid,
+                                       expected_fingerprint=fixed.preview['fingerprint'])
+        order, = stack.orders.store.list_by_user(BUYER)
+        assert order.quote.terms['params']['target_user_id'] == 6003
+        assert len(stack.bot.invoices) == 1
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
 async def test_unrelated_username_cannot_override_live_target_ref(tmp_path):
     rows = _rows()
     rows[0].update(first_name='Марк', last_name='', username='u800001')

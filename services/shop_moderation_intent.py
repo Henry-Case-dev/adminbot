@@ -587,7 +587,8 @@ _SYSTEM_PROMPT = (
     "контексте: reply, pN или mN; или null), target_username (точный "
     "@username из текста без @ или null), target_mention (слова, которыми "
     "пользователь назвал участника, или null), reason (короткая причина по "
-    "правилам чата или null), needs_clarification (true/false), question "
+    "правилам чата или null), needs_clarification (true/false), clarify_target "
+    "(true, если именно цель-участник остаётся невыясненной, иначе false), question "
     "(один короткий вопрос, если не хватает обязательного параметра, иначе "
     "null). Если indefinite=true, duration_seconds должен быть null; "
     "бессрочность — отдельный срок, а не большое число секунд. "
@@ -614,7 +615,9 @@ _SYSTEM_PROMPT = (
     "имя одного человека. Не подменяй составное поручение произвольной "
     "частью исходной задачи. "
     "При неоднозначности сохрани имеющиеся сведения и уточни только то, "
-    "чего действительно не хватает. "
+    "чего действительно не хватает. Если твой вопрос явно просит выбрать "
+    "участника, выставь clarify_target=true, даже если capability уже выбрана; "
+    "не ставь его для вопросов о сроке или условии действия. "
     "Не придумывай capability, не придумывай идентификаторы, не добавляй "
     "полей. Если просьба не про модерацию — needs_clarification=true и "
     "question с просьбой уточнить. Срок понимай буквально: «день»=86400, "
@@ -721,6 +724,7 @@ class ParsedIntent:
     reason: str = ""
     needs_clarification: bool = False
     question: str = ""
+    clarify_target: bool | None = None
 
 
 SCHEDULE_KINDS = frozenset({"interval", "calendar"})
@@ -837,6 +841,8 @@ def parse_llm_intent(raw: str) -> ParsedIntent:
         reason=_clean_text(data.get("reason"), 200),
         needs_clarification=needs,
         question=question,
+        clarify_target=(data.get("clarify_target")
+                        if isinstance(data.get("clarify_target"), bool) else None),
     )
 
 
@@ -975,6 +981,34 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
     ref_candidate = roster.get(ref) if ref and roster is not None else None
     mention_ids = {item.user_id for item in roster.find_exact(mention)
                    if item.user_id is not None} if mention and roster else set()
+    live_ref = (ref_candidate is not None and ref_candidate.user_id is not None
+                and not ref_candidate.is_bot
+                and ref_candidate.membership_status not in ("left", "kicked"))
+
+    def conflicts_with_key(uid: int) -> bool:
+        if mention_ids and uid not in mention_ids:
+            return True
+        if live_ref:
+            return ref_candidate.user_id != uid
+        if not roster or not text or parsed.reason or mention_ids:
+            return False
+        # With only one unsupported key, use exact current identity keys as
+        # a collision check. They never assign a role or select another user.
+        body = " ".join(text.casefold().split())
+        handles = {token.casefold() for token in _text_usernames(text, bot=bot)}
+        for item in roster.persons():
+            if (item.user_id == uid or item.is_bot
+                    or item.membership_status in ("left", "kicked")):
+                continue
+            if item.username.casefold() in handles:
+                return True
+            for name in (item.name, *item.aliases):
+                key = name.casefold()
+                if key and key in body and re.search(
+                        rf"(?<![\w@]){re.escape(key)}(?!\w)", body):
+                    return True
+        return False
+
     if capability and capability.needs_target_user and not username:
         reason_usernames = {token.casefold() for token in
                             _text_usernames(parsed.reason, bot=bot)}
@@ -1089,7 +1123,7 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
             if named_candidate is not None:
                 candidate, status = named_candidate, named_status
         if candidate is not None and candidate.user_id is not None:
-            if username and mention_ids and candidate.user_id not in mention_ids:
+            if conflicts_with_key(candidate.user_id):
                 return replace(parsed, target_ref="", target_resolution="ambiguous")
             if bool(getattr(candidate, "is_bot", False)):
                 return replace(parsed, target_ref="", target_user_id=None,
@@ -1212,11 +1246,7 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
             lookup_value, lookup_kind, chat_id=int(chat_id), db=db, bot=bot,
             mtproto=mtproto)
         if candidate is not None and candidate.user_id is not None:
-            if (username and ref_user_id is not None
-                    and ref_candidate.membership_status not in ("left", "kicked")
-                    and candidate.user_id != ref_user_id):
-                return replace(parsed, target_ref="", target_resolution="ambiguous")
-            if username and mention_ids and candidate.user_id not in mention_ids:
+            if username and conflicts_with_key(candidate.user_id):
                 return replace(parsed, target_ref="", target_resolution="ambiguous")
             if bool(getattr(candidate, "is_bot", False)):
                 # A display name can match a bot/channel account; it is a real
