@@ -1,0 +1,606 @@
+{
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-659721a2",
+  "head": "30f4b1f684835a16f02b5f4392a144c4b60a5d53",
+  "tree": "5d88dada11f44882a6d1740ae24e60b1af51f292",
+  "cases": [
+    {
+      "name": "W1 web link None",
+      "observed": {
+        "response": {
+          "http": 200,
+          "body": {
+            "status": "offer_unavailable",
+            "order_id": "923e732720e44cf9b99db05aa3953800",
+            "message": "Не удалось создать счёт. Stars не списывались. Повторите попытку.",
+            "reasons": [],
+            "list_price_xtr": 5,
+            "actual_price_xtr": 5,
+            "tier_label": "1 час",
+            "tier_id": "t7155ff4a3c88",
+            "tier": {
+              "tier_id": "t7155ff4a3c88",
+              "id": "t7155ff4a3c88",
+              "name": "1 час",
+              "label": "1 час",
+              "description": "",
+              "order": 0,
+              "duration_seconds": 3600,
+              "indefinite": false,
+              "price_xtr": 5,
+              "free": false,
+              "inherit": false,
+              "available": true,
+              "enabled": true
+            },
+            "duration_seconds": 3600
+          }
+        },
+        "state": {
+          "order": {
+            "status": "cancelled",
+            "financial_state": "none",
+            "payment": false
+          },
+          "session": {
+            "status": "cancelled",
+            "source_asset_id": "avat_5de44226a7ece106407fa2624500acac",
+            "baseline_asset_id": "avat_8c9a006dcbd8c67edde5fecdb715383c"
+          },
+          "asset_files": []
+        }
+      },
+      "expectations": [
+        {
+          "property": "web status",
+          "want": "offer_unavailable",
+          "got": "offer_unavailable"
+        },
+        {
+          "property": "web has no invoice link",
+          "want": false,
+          "got": false
+        },
+        {
+          "property": "order cancelled",
+          "want": "cancelled",
+          "got": "cancelled"
+        },
+        {
+          "property": "order financial none",
+          "want": "none",
+          "got": "none"
+        },
+        {
+          "property": "no payment",
+          "want": false,
+          "got": false
+        },
+        {
+          "property": "session cancelled",
+          "want": "cancelled",
+          "got": "cancelled"
+        },
+        {
+          "property": "source/baseline files deleted",
+          "want": [],
+          "got": []
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "W3 web retry after W1",
+      "observed": {
+        "response": {
+          "http": 200,
+          "body": {
+            "status": "invoice_created",
+            "order_id": "1aa846df52e844c7a28bc5401608291c",
+            "amount_xtr": 5,
+            "currency": "XTR",
+            "invoice_link": "https://t.me/$test-invoice",
+            "message": "Счёт создан на 5 ★. Откройте его в Telegram и подтвердите оплату.",
+            "list_price_xtr": 5,
+            "actual_price_xtr": 5,
+            "tier_label": "1 час",
+            "tier_id": "t7155ff4a3c88",
+            "tier": {
+              "tier_id": "t7155ff4a3c88",
+              "id": "t7155ff4a3c88",
+              "name": "1 час",
+              "label": "1 час",
+              "description": "",
+              "order": 0,
+              "duration_seconds": 3600,
+              "indefinite": false,
+              "price_xtr": 5,
+              "free": false,
+              "inherit": false,
+              "available": true,
+              "enabled": true
+            },
+            "duration_seconds": 3600
+          }
+        },
+        "state": {
+          "order": {
+            "status": "awaiting_payment",
+            "financial_state": "awaiting_payment",
+            "payment": false
+          },
+          "session": {
+            "status": "previewed",
+            "source_asset_id": "avat_0947f65f36d31a51ab82bef9349cf772",
+            "baseline_asset_id": "avat_0e00f4d49a9604087b4337aab1f8e2f6"
+          },
+          "asset_files": [
+            "avat_0947f65f36d31a51ab82bef9349cf772.png",
+            "avat_0e00f4d49a9604087b4337aab1f8e2f6.png"
+          ]
+        }
+      },
+      "expectations": [
+        {
+          "property": "retry status",
+          "want": "invoice_created",
+          "got": "invoice_created"
+        },
+        {
+          "property": "retry link is a non-empty string",
+          "want": true,
+          "got": true
+        },
+        {
+          "property": "retry order awaits payment",
+          "want": "awaiting_payment",
+          "got": "awaiting_payment"
+        },
+        {
+          "property": "retry slot held by an open session",
+          "want": true,
+          "got": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "W2 web link empty string",
+      "observed": {
+        "response": {
+          "http": 200,
+          "body": {
+            "status": "offer_unavailable",
+            "order_id": "8bb233c946b14bf3a56951404211d262",
+            "message": "Не удалось создать счёт. Stars не списывались. Повторите попытку.",
+            "reasons": [],
+            "list_price_xtr": 5,
+            "actual_price_xtr": 5,
+            "tier_label": "1 час",
+            "tier_id": "t7155ff4a3c88",
+            "tier": {
+              "tier_id": "t7155ff4a3c88",
+              "id": "t7155ff4a3c88",
+              "name": "1 час",
+              "label": "1 час",
+              "description": "",
+              "order": 0,
+              "duration_seconds": 3600,
+              "indefinite": false,
+              "price_xtr": 5,
+              "free": false,
+              "inherit": false,
+              "available": true,
+              "enabled": true
+            },
+            "duration_seconds": 3600
+          }
+        },
+        "state": {
+          "order": {
+            "status": "cancelled",
+            "financial_state": "none",
+            "payment": false
+          },
+          "session": {
+            "status": "cancelled",
+            "source_asset_id": "avat_496ae6b209fde84e79c8c75128db93e8",
+            "baseline_asset_id": "avat_88668eb1e29fe93106a4cc6f25192338"
+          },
+          "asset_files": []
+        }
+      },
+      "expectations": [
+        {
+          "property": "web status",
+          "want": "offer_unavailable",
+          "got": "offer_unavailable"
+        },
+        {
+          "property": "web has no invoice link",
+          "want": false,
+          "got": false
+        },
+        {
+          "property": "order cancelled",
+          "want": "cancelled",
+          "got": "cancelled"
+        },
+        {
+          "property": "session cancelled",
+          "want": "cancelled",
+          "got": "cancelled"
+        },
+        {
+          "property": "source/baseline files deleted",
+          "want": [],
+          "got": []
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "W4 web free authorization failure",
+      "observed": {
+        "response": {
+          "http": 200,
+          "body": {
+            "status": "offer_unavailable",
+            "order_id": "8b4f2d01246c42c0b506d1606a9767c2",
+            "message": "Не удалось подтвердить запуск. Повторите попытку.",
+            "list_price_xtr": 5,
+            "actual_price_xtr": 0,
+            "tier_label": "1 час",
+            "tier_id": "t7155ff4a3c88",
+            "tier": {
+              "tier_id": "t7155ff4a3c88",
+              "id": "t7155ff4a3c88",
+              "name": "1 час",
+              "label": "1 час",
+              "description": "",
+              "order": 0,
+              "duration_seconds": 3600,
+              "indefinite": false,
+              "price_xtr": 5,
+              "free": false,
+              "inherit": false,
+              "available": true,
+              "enabled": true
+            },
+            "duration_seconds": 3600
+          }
+        },
+        "state": {
+          "order": {
+            "status": "cancelled",
+            "financial_state": "none",
+            "payment": false
+          },
+          "session": {
+            "status": "cancelled",
+            "source_asset_id": "avat_7774bd9b2c1fe54f545e0d3632fcc398",
+            "baseline_asset_id": "avat_9a3a3e6430e94274cb0c1c6bdd2744f2"
+          },
+          "asset_files": []
+        }
+      },
+      "expectations": [
+        {
+          "property": "web status",
+          "want": "offer_unavailable",
+          "got": "offer_unavailable"
+        },
+        {
+          "property": "order cancelled",
+          "want": "cancelled",
+          "got": "cancelled"
+        },
+        {
+          "property": "session cancelled",
+          "want": "cancelled",
+          "got": "cancelled"
+        },
+        {
+          "property": "source/baseline files deleted",
+          "want": [],
+          "got": []
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "W4 retry after free failure",
+      "observed": {
+        "response": {
+          "http": 200,
+          "body": {
+            "status": "authorized_unpaid",
+            "order_id": "b4256f9f16e34c61b90bd9fe14ea1faf",
+            "amount_xtr": null,
+            "currency": null,
+            "authorization_source": "admin_bypass",
+            "enqueued": true,
+            "message": "Административный запуск подтверждён. Stars не списываются.",
+            "list_price_xtr": 5,
+            "actual_price_xtr": 0,
+            "tier_label": "1 час",
+            "tier_id": "t7155ff4a3c88",
+            "tier": {
+              "tier_id": "t7155ff4a3c88",
+              "id": "t7155ff4a3c88",
+              "name": "1 час",
+              "label": "1 час",
+              "description": "",
+              "order": 0,
+              "duration_seconds": 3600,
+              "indefinite": false,
+              "price_xtr": 5,
+              "free": false,
+              "inherit": false,
+              "available": true,
+              "enabled": true
+            },
+            "duration_seconds": 3600
+          }
+        }
+      },
+      "expectations": [
+        {
+          "property": "retry status",
+          "want": "authorized_unpaid",
+          "got": "authorized_unpaid"
+        },
+        {
+          "property": "retry authorization source",
+          "want": "admin_bypass",
+          "got": "admin_bypass"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "W5 sent invoice survives abandon (candidate only)",
+      "observed": {
+        "invoice_response": {
+          "http": 200,
+          "body": {
+            "status": "invoice_created",
+            "order_id": "68546e896e83478e99449c7186531705",
+            "amount_xtr": 5,
+            "currency": "XTR",
+            "invoice_link": "https://t.me/$test-invoice",
+            "message": "Счёт создан на 5 ★. Откройте его в Telegram и подтвердите оплату.",
+            "list_price_xtr": 5,
+            "actual_price_xtr": 5,
+            "tier_label": "1 час",
+            "tier_id": "t7155ff4a3c88",
+            "tier": {
+              "tier_id": "t7155ff4a3c88",
+              "id": "t7155ff4a3c88",
+              "name": "1 час",
+              "label": "1 час",
+              "description": "",
+              "order": 0,
+              "duration_seconds": 3600,
+              "indefinite": false,
+              "price_xtr": 5,
+              "free": false,
+              "inherit": false,
+              "available": true,
+              "enabled": true
+            },
+            "duration_seconds": 3600
+          }
+        },
+        "state": {
+          "order": {
+            "status": "awaiting_payment",
+            "financial_state": "awaiting_payment",
+            "payment": false
+          },
+          "session": {
+            "status": "previewed",
+            "source_asset_id": "avat_edf47ab43ba0471b5aa81bdb9d481d3a",
+            "baseline_asset_id": "avat_2402974c9d14cb871e3e12b7ce15217c"
+          },
+          "asset_files": [
+            "avat_2402974c9d14cb871e3e12b7ce15217c.png",
+            "avat_edf47ab43ba0471b5aa81bdb9d481d3a.png"
+          ]
+        }
+      },
+      "expectations": [
+        {
+          "property": "invoice link present",
+          "want": true,
+          "got": true
+        },
+        {
+          "property": "invoice_sent marker kept",
+          "want": true,
+          "got": true
+        },
+        {
+          "property": "order still awaits payment",
+          "want": "awaiting_payment",
+          "got": "awaiting_payment"
+        },
+        {
+          "property": "session not cancelled",
+          "want": true,
+          "got": true
+        },
+        {
+          "property": "assets kept",
+          "want": true,
+          "got": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "C1 chat send_invoice None",
+      "observed": {
+        "first": {
+          "error": "invoice_failed",
+          "result_kind": null,
+          "text": null,
+          "order_status": "cancelled",
+          "financial_state": "none",
+          "payment": false,
+          "session_status": "cancelled",
+          "asset_files": [],
+          "invoices": 0
+        },
+        "retry_error": null,
+        "retry_kind": "invoice"
+      },
+      "expectations": [
+        {
+          "property": "confirm refuses",
+          "want": "invoice_failed",
+          "got": "invoice_failed"
+        },
+        {
+          "property": "no invoice result",
+          "want": null,
+          "got": null
+        },
+        {
+          "property": "no «Ожидаю оплату» text",
+          "want": false,
+          "got": false
+        },
+        {
+          "property": "order cancelled",
+          "want": "cancelled",
+          "got": "cancelled"
+        },
+        {
+          "property": "no payment",
+          "want": false,
+          "got": false
+        },
+        {
+          "property": "session cancelled",
+          "want": "cancelled",
+          "got": "cancelled"
+        },
+        {
+          "property": "source/baseline files deleted",
+          "want": [],
+          "got": []
+        },
+        {
+          "property": "immediate retry works",
+          "want": "invoice",
+          "got": "invoice"
+        },
+        {
+          "property": "retry not slot_occupied",
+          "want": null,
+          "got": null
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "C3 sent invoice survives abandon (candidate only)",
+      "observed": {
+        "kind": "invoice",
+        "invoice_present": true,
+        "marker_before": true,
+        "marker_after": true,
+        "order_status_after": "awaiting_payment",
+        "session_status": "checkout",
+        "asset_files": [
+          "avat_05525f47ba15c0b9aa6bd1d492725f7d.png",
+          "avat_081f6e660f0399d653a63be80cf24d74.png"
+        ]
+      },
+      "expectations": [
+        {
+          "property": "marker kept",
+          "want": true,
+          "got": true
+        },
+        {
+          "property": "order still awaits payment",
+          "want": "awaiting_payment",
+          "got": "awaiting_payment"
+        },
+        {
+          "property": "session not cancelled",
+          "want": true,
+          "got": true
+        },
+        {
+          "property": "assets kept",
+          "want": true,
+          "got": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "C2 chat free authorization failure",
+      "observed": {
+        "first": {
+          "error": "free_authorization_failed",
+          "order_status": "cancelled",
+          "payment": false,
+          "session_status": "cancelled",
+          "asset_files": []
+        },
+        "retry_error": null,
+        "retry_kind": "free",
+        "retry_order_status": "authorized_unpaid"
+      },
+      "expectations": [
+        {
+          "property": "confirm refuses",
+          "want": "free_authorization_failed",
+          "got": "free_authorization_failed"
+        },
+        {
+          "property": "order cancelled",
+          "want": "cancelled",
+          "got": "cancelled"
+        },
+        {
+          "property": "no payment",
+          "want": false,
+          "got": false
+        },
+        {
+          "property": "session cancelled",
+          "want": "cancelled",
+          "got": "cancelled"
+        },
+        {
+          "property": "source/baseline files deleted",
+          "want": [],
+          "got": []
+        },
+        {
+          "property": "immediate retry works",
+          "want": "free",
+          "got": "free"
+        },
+        {
+          "property": "retry not slot_occupied",
+          "want": null,
+          "got": null
+        }
+      ],
+      "pass": true
+    }
+  ],
+  "skipped": [],
+  "web_wiring": {
+    "preflight": "installed",
+    "target_validator": "installed",
+    "checkout_abort": "installed"
+  },
+  "verdict": "PASS",
+  "failed": []
+}

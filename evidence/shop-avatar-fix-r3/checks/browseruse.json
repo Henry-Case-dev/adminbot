@@ -1,0 +1,80 @@
+{
+  "tool": "Browser Use (independent Chrome session, not Playwright)",
+  "candidate": "30f4b1f684835a16f02b5f4392a144c4b60a5d53",
+  "base_url": "http://127.0.0.1:8860/web/#/shop",
+  "stand": "evidence/shop-avatar-fix-r3/scripts/rendered_server.py (real web app, real ShopPaymentService/OrderService/avatar stores, real preflight + target validator + checkout abort seam; fake Telegram invoice/profile boundary)",
+  "roles": {
+    "member": 7001,
+    "owner": 5885953495,
+    "chat": -1005778012842
+  },
+  "observations": {
+    "member_390": {
+      "modal": true,
+      "file_inputs": 0,
+      "cta": "Пришлите фото в чат",
+      "cta_disabled": true,
+      "instruction_has_chat_photo": true,
+      "instruction_has_no_picker": true,
+      "instruction_has_global_scope": true,
+      "document_width": 390,
+      "viewport_width": 390,
+      "horizontal_overflow": false,
+      "screenshot": "evidence/shop-avatar-fix-r3/screens/browseruse-member-390.png"
+    },
+    "member_320": {
+      "doc_width": 320,
+      "body_width": 320,
+      "inner_width": 320,
+      "cta_left": 119.875,
+      "cta_right": 303,
+      "cta": "Пришлите фото в чат",
+      "cta_disabled": true,
+      "file_inputs": 0,
+      "horizontal_overflow": false,
+      "screenshot": "evidence/shop-avatar-fix-r3/screens/browseruse-member-320.png"
+    },
+    "owner_1280_no_image": {
+      "cta": "Изображение не выбрано",
+      "cta_disabled": true,
+      "instruction_has_upload_hint": true,
+      "screenshot": "evidence/shop-avatar-fix-r3/screens/browseruse-owner-1280-no-image.png"
+    },
+    "owner_1280_admin_upload": {
+      "asset_id": "avat_fe03d50413d4e5abbbf903c5cc638207",
+      "asset_id_real": true,
+      "asset_id_in_editor": true,
+      "screenshot": "evidence/shop-avatar-fix-r3/screens/browseruse-owner-1280-admin-upload.png"
+    },
+    "owner_1280_valid": {
+      "cta": "Установить аватар",
+      "cta_disabled": false,
+      "shows_uploaded_image": true,
+      "checkout_notice": "Административный запуск: Установка аватара запущена.",
+      "body_has_false_awaiting": false,
+      "screenshots": [
+        "evidence/shop-avatar-fix-r3/screens/browseruse-owner-1280-valid.png",
+        "evidence/shop-avatar-fix-r3/screens/browseruse-owner-1280-after-run.png"
+      ]
+    },
+    "owner_1280_purchases": {
+      "row": "Сменить аватар | 2026-12-13 07:42 · 1 час · 1 ч. | Запущено | Скопировать команду",
+      "orders_api": [
+        {
+          "status": "authorized_unpaid",
+          "display": "authorized_unpaid",
+          "label": "Запущено"
+        }
+      ],
+      "false_awaiting_payment": false,
+      "screenshot": "evidence/shop-avatar-fix-r3/screens/browseruse-owner-1280-purchases.png"
+    }
+  },
+  "stand_only_background_errors": [
+    "GET /api/config/keys/status 500 (IsolatedCache lacks get_all; unrelated admin config endpoint)",
+    "GET /api/direct/context-diagnostics 403",
+    "GET /api/chat_lore/chats 503 (not initialized)",
+    "GET /api/memory/embeddings 503"
+  ],
+  "verdict": "PASS for the affected avatar surface: no file picker for a member, truthful disabled CTA and chat-photo instruction, no horizontal overflow at 320, real admin upload and admin free run, 'Запущено' without any false «Ожидаю оплату»"
+}
