@@ -404,14 +404,36 @@ def _normalized_name(value) -> str:
     return " ".join(str(value or "").split()).casefold()
 
 
-def _has_explicit_target(parsed) -> bool:
-    """True when the message parse itself carries target evidence."""
-    return bool(
-        getattr(parsed, "target_user_id", None) is not None
-        or str(getattr(parsed, "target_resolution", "") or "")
-        or str(getattr(parsed, "target_ref", "") or "").strip()
-        or str(getattr(parsed, "target_username", "") or "").strip()
-        or str(getattr(parsed, "target_mention", "") or "").strip())
+def _has_explicit_target(parsed, *, roster=None, reply=None) -> bool:
+    """True when the message parse itself carries usable target evidence.
+
+    A ``target_ref`` is a roster handle chosen by the model, not a verified
+    identity: an invented handle must not suppress the first semantic read
+    (L1) of the same message.  Live P3 (journey14) returned ``"p20"`` for a
+    message that said ``@u6003``; treating that handle as evidence skipped the
+    L1 fallback and lost the valid target.  Identity keys (numeric id, typed
+    resolution, username, display name) are evidence in their own right.
+    """
+    if getattr(parsed, "target_user_id", None) is not None:
+        return True
+    if str(getattr(parsed, "target_resolution", "") or ""):
+        return True
+    if str(getattr(parsed, "target_username", "") or "").strip():
+        return True
+    mention = str(getattr(parsed, "target_mention", "") or "").strip()
+    if mention:
+        # A display name is a model paraphrase of what the user said.  It is
+        # identity evidence when it matches a roster identity; an inflected
+        # form («Сергея» for «Сергей») must not suppress the L1 read that
+        # carries the name the model could resolve.
+        if roster is None or roster.find_exact(mention):
+            return True
+    ref = str(getattr(parsed, "target_ref", "") or "").strip()
+    if not ref:
+        return False
+    if ref == "reply":
+        return reply is not None
+    return roster is not None and roster.get(ref) is not None
 
 
 def _reply_matches_carried(reply, carried: Mapping | None) -> bool:
@@ -1674,7 +1696,7 @@ class ShopModerationIntake:
                     bot=bot,
                     mtproto=getattr(participant_directory.get_runtime(),
                                     "mtproto", None),
-                    known_unresolved=carried)
+                    known_unresolved=carried, user_text=body)
             except moderation.IntentError as exc:
                 if (existing is not None
                         and exc.reason_code in _TECHNICAL_INTENT_FAILURES):
@@ -1706,7 +1728,8 @@ class ShopModerationIntake:
                     expected_state=expected_state,
                     expected_revision=expected_revision,
                     thread_id=thread_id)
-        if l1_target is not None and not _has_explicit_target(parsed):
+        if l1_target is not None and not _has_explicit_target(
+                parsed, roster=roster, reply=reply):
             # The message parse omitted the participant.  Reuse the identity
             # the first (L1) read of this turn already named, resolving it
             # through the same canonical directory only now -- no duplicate
@@ -1724,7 +1747,11 @@ class ShopModerationIntake:
                     chat_id=int(chat_id), db=self._db, bot=bot,
                     mtproto=getattr(participant_directory.get_runtime(),
                                     "mtproto", None),
-                    known_unresolved=carried)
+                    known_unresolved=carried,
+                    # The first read may keep only a label («Сергей») while
+                    # the user typed the exact @username; resolve this turn's
+                    # words, not the accumulated proposal text.
+                    text=(str(body or "").strip() or proposal_text))
                 parsed = replace(
                     parsed,
                     target_ref=l1_resolution.target_ref,
