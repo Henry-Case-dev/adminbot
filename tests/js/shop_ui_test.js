@@ -392,9 +392,35 @@ assert.deepStrictEqual(methods.shopTargetPayload.call(targetCtx, {
   key: 'personality_vote',
 }), { text: 'сделать бота пиратом' }, 'голосование — shared payload text');
 targetCtx.shopTargets.avatar = { avatar_name: 'avatar.png', avatar_mime: 'image/png' };
+assert.strictEqual(methods.shopTargetPayload.call(targetCtx, { key: 'avatar' }),
+  null, 'имя файла без реальной ссылки на изображение не отправляется');
+targetCtx.shopTargets.avatar = {
+  avatar_name: 'avatar.png', avatar_mime: 'image/png',
+  avatar_asset_id: 'avat_123',
+};
 assert.deepStrictEqual(methods.shopTargetPayload.call(targetCtx, { key: 'avatar' }),
-  { description: 'avatar.png', mime_type: 'image/png' },
-  'аватар — shared payload description/mime_type');
+  { description: 'avatar.png', mime_type: 'image/png', asset_id: 'avat_123' },
+  'аватар — описание и реальный asset_id из загруженного изображения');
+
+const avatarGateCtx = {
+  shopCheckoutProduct: { key: 'avatar', availability: { state: 'available' } },
+  shopCheckoutKind: 'user',
+  shopCheckoutBlockedReason: function () { return ''; },
+  shopUsesIntake: function () { return false; },
+  shopNeedsUserInput: methods.shopNeedsUserInput,
+  shopRequiresPrompt: methods.shopRequiresPrompt,
+  shopImagePromptError: methods.shopImagePromptError,
+  shopTargetPayload: methods.shopTargetPayload,
+  shopTargetDraft: methods.shopTargetDraft,
+  shopTargets: { avatar: { avatar_name: 'avatar.png' } },
+};
+assert.strictEqual(methods.shopCheckoutDisabled.call(avatarGateCtx), true,
+  'avatar без реального изображения не находится в состоянии покупки');
+avatarGateCtx.shopTargets.avatar = { avatar_name: 'avatar.png',
+  avatar_asset_id: 'avat_1' };
+assert.strictEqual(methods.shopCheckoutDisabled.call(avatarGateCtx), false,
+  'загруженный asset_id разрешает оформление');
+
 
 const imageProduct = { key: 'image_generation', requires_target: true,
   requires_prompt: true };
@@ -572,6 +598,9 @@ const ctaCtx = {
   shopTierOptions: methods.shopTierOptions,
   shopSelectedTier: methods.shopSelectedTier,
   shopUsesIntake: methods.shopUsesIntake,
+  shopTargets: {},
+  shopTargetDraft: methods.shopTargetDraft,
+  shopAvatarImageReady: methods.shopAvatarImageReady,
 };
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
   'Запустить поручение', 'NULL price: CTA называет действие, не «Запустить бесплатно»');
@@ -587,10 +616,14 @@ ctaCtx.shopCheckoutProduct = { key: 'personality', pricing_mode: 'fixed',
   price_xtr: 25, availability: { state: 'available' } };
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
   'Оплатить 25 ★', 'явный fixed: оплата с фактической суммой');
+ctaCtx.shopTargets.avatar = { avatar_asset_id: 'avat_1' };
 ctaCtx.shopCheckoutProduct = { key: 'avatar', pricing_mode: 'free',
   availability: { state: 'available' } };
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
   'Установить аватар', 'avatar free CTA называет действие');
+ctaCtx.shopTargets.avatar = {};
+assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
+  'Пришлите фото в чат', 'avatar без изображения не обещает покупку');
 ctaCtx.shopCheckoutKind = 'admin';
 ctaCtx.shopCheckoutProduct = { key: 'task', pricing_mode: 'fixed',
   price_xtr: 25, availability: { state: 'available' } };
@@ -761,9 +794,12 @@ const activeRows = methods.shopActiveOrders.call({ shopOrders: [
   { order_id: 'a-pay', display_status: 'awaiting_payment' },
   { order_id: 'a-cancel', display_status: 'cancelled' },
   { order_id: 'a-refund', display_status: 'refunded' },
+  { order_id: 'a-quote', display_status: 'quoted' },
+  { order_id: 'a-draft', display_status: 'draft' },
 ] });
 assert.deepStrictEqual(activeRows.map(function (o) { return o.order_id; }),
-  ['a-run', 'a-free'], 'active tab excludes delivered and closed orders');
+  ['a-run', 'a-free'],
+  'active tab excludes delivered, closed and unconfirmed quote orders');
 
 // ── 6b. Ошибка чтения покупок ≠ «покупок нет» ───────────────────────────
 const okOrders = methods.shopOrdersState.call({},
@@ -918,6 +954,9 @@ function ownerCheckoutCtx(owner, product) {
     shopTierPrice: methods.shopTierPrice,
     shopUsesIntake: methods.shopUsesIntake,
     shopPackSize: methods.shopPackSize,
+    shopTargets: {},
+    shopTargetDraft: methods.shopTargetDraft,
+    shopAvatarImageReady: methods.shopAvatarImageReady,
     shopBalance: { packages: { size: 3 } },
   };
 }
@@ -972,6 +1011,7 @@ function freeProduct(key) {
   return { key: key, pricing_mode: 'free', availability: { state: 'available' } };
 }
 const ctaFreeCtx = ownerCheckoutCtx(false, freeProduct('personality'));
+ctaFreeCtx.shopTargets.avatar = { avatar_asset_id: 'avat_1' };
 [
   ['personality', 'Изменить личность'],
   ['task', 'Запустить поручение'],
@@ -1262,7 +1302,7 @@ for (const marker of ['data-shop-page', 'data-shop-products',
   'data-shop-admin-banner', 'data-shop-confirm', 'data-shop-balance',
   'data-shop-target-prompt', 'data-shop-personality-text',
   'data-shop-task-text', 'data-shop-moderation-text', 'data-shop-vote-text',
-  'data-shop-avatar-input', 'data-shop-admin-blocked',
+  'data-shop-admin-blocked',
   'data-shop-intake', 'data-shop-intake-preview',
   'data-shop-intake-error',
   'data-shop-admin-orders-error', 'data-shop-admin-order',
@@ -1281,10 +1321,17 @@ for (const marker of ['data-shop-page', 'data-shop-products',
 for (const forbidden of ['aria-label="Действие модерации"',
   'aria-label="ID пользователя для действия"',
   'aria-label="ID сообщения для действия"',
-  'placeholder="Действие: mute / kick / delete_message"']) {
+  'placeholder="Действие: mute / kick / delete_message"',
+  // The Mini App has no user upload seam: a local file picker would fake a
+  // payload the server cannot receive.
+  'data-shop-avatar-input']) {
   assert.ok(html.indexOf(forbidden) < 0,
     'в пользовательском UI осталось техническое поле: ' + forbidden);
 }
+assert.ok(html.indexOf('Пришлите фотографию в чат') >= 0,
+  'avatar checkout explains the real chat-image action');
+assert.ok(html.indexOf('Аватар меняется во всех чатах') >= 0,
+  'avatar checkout states the global scope');
 assert.ok(/activeTab === 'shop'/.test(html), 'нет ветки activeTab=shop');
 assert.ok(/navigateTo\('#\/shop'\)|navTo\('#\/shop'\)/.test(html),
   'нет двери в магазин');

@@ -18420,20 +18420,21 @@
                       <div class="shop-hint">Личность начнёт действовать только после победы на голосовании.</div>
                     </div>
                     <div v-else-if="shopCheckoutProduct.key === 'avatar'" class="shop-field">
-                      <label class="shop-field__label" for="shop-avatar">Изображение</label>
-                      <label class="shop-file" for="shop-avatar">
-                        <input id="shop-avatar" type="file" accept="image/*"
-                               class="shop-file__input" data-shop-avatar-input
-                               @change="shopAvatarPicked($event)">
-                        <span class="shop-file__button" aria-hidden="true">Выбрать изображение</span>
-                        <span class="shop-file__name">{{ shopTargetDraft(shopCheckoutProduct).avatar_name || 'Файл не выбран' }}</span>
-                      </label>
-                      <div v-if="shopAvatarPreview" class="shop-avatar-preview">
-                        <img :src="shopAvatarPreview" alt="Предпросмотр аватара">
+                      <div class="shop-field__label">Изображение</div>
+                      <div v-if="shopCheckoutKind === 'admin'" class="shop-hint">
+                        <template v-if="shopAvatarImageReady(shopCheckoutProduct)">
+                          Изображение загружено в настройках товара
+                          «Смена аватара».
+                        </template>
+                        <template v-else>
+                          Загрузите изображение в настройках товара
+                          «Смена аватара», затем вернитесь к запуску.
+                        </template>
                       </div>
-                      <div class="shop-hint shop-hint--warn">
-                        Выберите изображение — аватар изменится во всех чатах
-                        после подтверждения.
+                      <div v-else class="shop-hint shop-hint--warn">
+                        Пришлите фотографию в чат или ответьте ею на
+                        сообщение с просьбой. Здесь файл выбрать нельзя.
+                        Аватар меняется во всех чатах.
                       </div>
                     </div>
 

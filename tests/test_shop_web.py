@@ -35,9 +35,11 @@ from services.shop_catalog import (
     AuthorizationSource,
     MappingSettings,
     OfferContext,
+    OfferUnavailable,
     PRODUCT_SPECS,
     ProductKey,
     ShopCatalog,
+    UnavailableReason,
     ViewerContext,
 )
 from services.shop_config import ShopScope
@@ -932,7 +934,12 @@ def test_personality_long_payload_257_and_1700_is_not_rejected(harness):
 
 
 def test_payload_keys_accept_shared_and_legacy_forms(harness):
-    """F2: web legacy and commercial shared payload keys both work."""
+    """F2: web legacy and commercial shared payload keys both work.
+
+    A file name is a description, never an image reference. The avatar
+    product accepts only a real ``asset_id``/``file_id``/``media_ref``; a
+    name-only payload is refused before a draft/quote exists.
+    """
     # task is free in the test catalog; socket must not return target_invalid.
     harness.harness.service.set_task_planner(_TaskPlannerStub([WEB_TASK_PLAN]))
     resp = harness.post(
@@ -951,13 +958,22 @@ def test_payload_keys_accept_shared_and_legacy_forms(harness):
                         "asset_id": "asset-avatar-1"}})
     assert resp.status_code == 200, resp.text
     assert resp.json()["status"] == "invoice_created", resp.text
-    # avatar legacy file name form.
+    # A legacy file name without a real media reference is not a purchase.
+    before = len(harness.harness.service.orders.store.list_by_user(USER_ID))
     resp = harness.post(
         "/api/shop/checkout", headers=headers(USER_ID),
         json={"product_key": "avatar", "duration_seconds": 3600,
               "target": {"avatar_name": "avatar.png"}})
     assert resp.status_code == 200, resp.text
-    assert resp.json()["status"] == "invoice_created", resp.text
+    body = resp.json()
+    assert body["status"] == "target_required", body
+    assert body.get("reason") == "avatar_image_required", body
+    assert "фотографию" in body["message"], body
+    after = len(harness.harness.service.orders.store.list_by_user(USER_ID))
+    assert after == before, "неудачная попытка не создаёт заказ"
+    rows = harness.get("/api/shop/orders", headers=headers(USER_ID)).json()
+    assert all(row["product_key"] != "avatar" or row["status"] != "quoted"
+               for row in rows["orders"])
     # Non-string payload is a real validation error, not a 256-char rejection.
     resp = harness.post(
         "/api/shop/checkout", headers=headers(USER_ID),
@@ -2606,3 +2622,74 @@ def test_admin_votes_and_history_use_durable_store(monkeypatch, tmp_path):
             assert by_text["items"][0]["vote_id"] == "v-done"
     finally:
         store.close()
+
+
+def test_avatar_invoice_preflight_failure_leaves_no_quoted_order(harness):
+    """F2/F3: a failed avatar preflight must not leave a ``quoted`` purchase.
+
+    The image reference is real, but availability/preview validation refuses
+    before payment. The fresh quote is cancelled, and the message names the
+    actual chat-image action instead of leaking a raw reason code.
+    """
+    async def _deny(order, context):
+        raise OfferUnavailable(
+            ProductKey.AVATAR.value,
+            (UnavailableReason.TARGET_UNAVAILABLE,))
+
+    harness.harness.service.set_checkout_preflight(_deny)
+    resp = harness.post(
+        "/api/shop/checkout", headers=headers(USER_ID),
+        json={"product_key": "avatar", "duration_seconds": 3600,
+              "target": {"description": "avatar.png",
+                         "asset_id": "avat_missing"}})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["status"] == "offer_unavailable", body
+    assert "фотографию" in body["message"], body
+    order = harness.harness.service.orders.store.get(body["order_id"])
+    assert order.status is OrderStatus.CANCELLED
+    assert order.payment is None
+    quoted = [o for o in harness.harness.service.orders.store.list_by_user(USER_ID)
+              if o.status is OrderStatus.QUOTED]
+    assert quoted == [], "незавершённый quote не остаётся в покупках"
+    rows = harness.get("/api/shop/orders", headers=headers(USER_ID)).json()
+    assert [r for r in rows["orders"] if r["status"] == "quoted"] == []
+
+
+def test_avatar_free_run_failure_never_leaves_false_awaiting_payment(harness):
+    """F3: owner/admin free avatar failure is not shown as «Ожидаю оплату»."""
+    async def _deny(order, context):
+        raise OfferUnavailable(
+            ProductKey.AVATAR.value,
+            (UnavailableReason.TARGET_UNAVAILABLE,))
+
+    harness.harness.service.set_checkout_preflight(_deny)
+    resp = harness.post(
+        "/api/shop/checkout", headers=headers(ADMIN_ID),
+        json={"product_key": "avatar", "duration_seconds": 3600,
+              "kind": "admin",
+              "target": {"description": "avatar.png",
+                         "asset_id": "avat_missing"}})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["status"] == "offer_unavailable", body
+    order = harness.harness.service.orders.store.get(body["order_id"])
+    assert order.status is OrderStatus.CANCELLED
+    assert order.status is not OrderStatus.AWAITING_PAYMENT
+    rows = harness.get("/api/shop/orders", headers=headers(ADMIN_ID)).json()
+    assert [r for r in rows["orders"]
+            if r["display_status"] == "awaiting_payment"] == []
+
+
+def test_unfinished_quote_is_hidden_from_purchases_with_human_label(harness):
+    """F3: a leftover quote is not a purchase and never prints a raw status."""
+    order = _make_order(harness.harness, ProductKey.AVATAR, chat_id=CHAT_ID)
+    rows = harness.get("/api/shop/orders", headers=headers(USER_ID)).json()
+    assert rows["orders"] == []
+    detail = harness.get(f"/api/shop/orders/{order.order_id}",
+                         headers=headers(USER_ID))
+    assert detail.status_code == 200, detail.text
+    row = detail.json()["order"]
+    assert row["status"] == "quoted"
+    assert row["status_label"] == "Предложение не завершено"
+    assert row["status_tone"] == "muted"

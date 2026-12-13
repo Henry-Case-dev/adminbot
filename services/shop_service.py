@@ -107,13 +107,13 @@ def resolve_payload_secret(value: str | bytes | None = None) -> str | bytes:
     return raw
 
 
-def _avatar_payload_present(value: Any) -> bool:
+def avatar_payload_present(value: Any) -> bool:
     """True when a quote/target carries a real avatar image reference."""
     if not isinstance(value, MappingABC) or not value:
         return False
     for key in ("target", "avatar", "payload", "params"):
         nested = value.get(key)
-        if isinstance(nested, MappingABC) and _avatar_payload_present(nested):
+        if isinstance(nested, MappingABC) and avatar_payload_present(nested):
             return True
     for key in ("file_id", "asset_id"):
         text = value.get(key)
@@ -128,7 +128,7 @@ def _avatar_payload_present(value: Any) -> bool:
 def _avatar_quote_payload_present(order) -> bool:
     quote = getattr(order, "quote", None)
     terms = getattr(quote, "terms", None)
-    return _avatar_payload_present(terms)
+    return avatar_payload_present(terms)
 
 
 #: Same free-text aliases ``shop_catalog.normalize_product_payload`` accepts.
@@ -536,7 +536,7 @@ class ShopPaymentService:
         if self._checkout_preflight is not None:
             return          # preflight resolves and binds it
         target = getattr(context, "target", None) if context is not None else None
-        if _avatar_payload_present(target) or _avatar_quote_payload_present(order):
+        if avatar_payload_present(target) or _avatar_quote_payload_present(order):
             return
         raise shop_catalog.OfferUnavailable(
             ProductKey.AVATAR.value,
