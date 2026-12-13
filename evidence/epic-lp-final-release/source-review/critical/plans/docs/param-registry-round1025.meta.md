@@ -1,0 +1,335 @@
+# F8 — `param-registry-round1025` — провенанс `.meta.md`
+
+- **APP_VERSION:** `2.58.346`
+- **HEAD (short):** `fb6b47c0c`
+- **Источник:** `services/param_catalog.py` (REGISTRY/GROUPS/_TAB_BY_GROUP/TAB_RULES) + `inventory.tsv` (10.14) для дельты.
+- **Счётчики каталога:** REGISTRY **703** / GROUPS **123** / `_TAB_BY_GROUP` **121** / TAB_RULES **23**.
+- **Реестр:** 703 строк == REGISTRY.
+- **inventory.tsv (10.14):** 401 baseline-ключей.
+- **Дельта 411 → 703 = 302** новых ключей (`status=new`).
+- **Команда генерации:** `python tools/gen_param_registry_round1025.py`
+- **Проверка (маркер):** `python tools/gen_param_registry_round1025.py --check`
+
+## Схема реестра (TSV)
+
+`internal_key | display_name | description | data_type | current_value | default_value | scope | inheritance | read_api | write_api | validation | permissions | category | group | per_chat | secret | hidden | ui_visibility | widget | storage | runtime_consumer | read_fn | status`
+
+## Семантика (R17-safe)
+
+- `current_value`: `runtime` — значение живёт в bot_settings/scope рантайма и статически не экспортируется; читается через `read_api`.
+- `current_value`/`default_value` для `secret=true`/`category=keys`: только `{configured,last4}` (R17); открытое значение НИГДЕ не выводится.
+- `default_value`: `code:<module.attr>` для промптов (код-канон) | `-` для прочих (дефолт живёт в `Settings`/PG-сиде и env-зависим, поэтому в committed-артефакт не экспортируется — детерминизм).
+- `-` = поле неприменимо/отсутствует (документированное отсутствие).
+- `ui_visibility=api-only` — ключ существует (env/каталог), но UI-места нет → **не** считается сохранённым в UI.
+
+## Дельта 411 → 703 = 302 (ключи, отсутствовавшие в inventory.tsv)
+
+- `api_token`
+- `betterstack_host`
+- `billing.image_pack_price_xtr`
+- `billing.image_paid_pack_size`
+- `billing.image_resume_pending_request`
+- `billing.image_stars_enabled`
+- `checkup_log_unit`
+- `checkup_log_window_lines`
+- `cobalt_api_url`
+- `cobalt_http_proxy`
+- `db_path`
+- `download_dir`
+- `embedding_fallback_max_retries`
+- `embedding_fallback_timeout_seconds`
+- `flags.budgets_enabled`
+- `flags.character_layers_enabled`
+- `flags.character_speech_enabled`
+- `flags.chat_autonomous_reply_enabled`
+- `flags.chat_decision_ignore_trivial_enabled`
+- `flags.chat_decision_image_reactions_enabled`
+- `flags.chat_decision_reactions_enabled`
+- `flags.chat_silent_ack_enabled`
+- `flags.direct_l1_enabled`
+- `flags.direct_l1_fallback_enabled`
+- `flags.episodes_backfill_enabled`
+- `flags.episodes_compiler_facade_enabled`
+- `flags.episodes_continuation_enabled`
+- `flags.episodes_enabled`
+- `flags.factcheck_critique_section_enabled`
+- `flags.factcheck_pipeline_v2`
+- `flags.factcheck_suitability_gate`
+- `flags.factcheck_wide_context`
+- `flags.image_generation_module_enabled`
+- `flags.initiative_diagnostics_publish_enabled`
+- `flags.initiative_enabled`
+- `flags.initiative_observer_enabled`
+- `flags.intent_decision_enabled`
+- `flags.intent_heartbeat_enabled`
+- `flags.legacy_traits_migration_enabled`
+- `flags.lore_compiler_enabled`
+- `flags.memory_communities_enabled`
+- `flags.memory_search_enabled`
+- `flags.postprocess_form_guard_enabled`
+- `flags.self_diag_repo_origin`
+- `flags.self_model_enabled`
+- `flags.send_recheck_enabled`
+- `flags.social_source_dvach_enabled`
+- `flags.social_sources_enabled`
+- `flags.stories_manage_enabled`
+- `flags.stories_vitrina_enabled`
+- `flags.style_scope_enabled`
+- `flags.summary_hybrid_l1_repair_enabled`
+- `flags.summary_hybrid_l1_retry_enabled`
+- `flags.summary_hybrid_l2_enabled`
+- `flags.summary_legacy_fallback_enabled`
+- `flags.trait_rules_enabled`
+- `flags.vision_enabled`
+- `flags.vision_media_animated_stickers`
+- `flags.vision_media_gif_animations`
+- `flags.vision_media_photo_docs`
+- `flags.vision_media_static_stickers`
+- `flags.vision_media_video_previews`
+- `info_text_file`
+- `initiative.day_window_seconds`
+- `initiative.enabled`
+- `initiative.eval_llm_budget_per_day`
+- `initiative.eval_min_interval_seconds`
+- `initiative.eval_min_messages`
+- `initiative.frequency_profile`
+- `initiative.max_replies_per_day`
+- `initiative.max_replies_per_topic`
+- `initiative.min_gap_seconds`
+- `initiative.observation_target_interval_seconds`
+- `initiative.soft_target_replies_per_day`
+- `initiative.trigger_probability`
+- `keys.direct_l1_api_key`
+- `keys.embedding_quota_group_labels`
+- `keys.image_api_key`
+- `keys.image_style_api_key`
+- `keys.random_ibm_api_key`
+- `keys.random_ibm_channel`
+- `keys.random_ibm_crn`
+- `keys.random_ibm_instance`
+- `keys.random_ibm_region`
+- `keys.random_quantum_api_key`
+- `keys.random_quantum_batch_length`
+- `keys.random_quantum_buffer_max_values`
+- `keys.random_quantum_data_type`
+- `keys.random_quantum_endpoint`
+- `keys.random_quantum_plan`
+- `keys.random_quantum_provider`
+- `keys.random_quantum_refill_low_watermark`
+- `keys.random_quantum_request_timeout_seconds`
+- `keys.service_primary_api_key`
+- `keys.service_reserve_api_key`
+- `keys.summary_l1_api_key`
+- `keys.summary_l2_api_key`
+- `keys.vision_api_key`
+- `limits.anticliche_max_patterns`
+- `limits.chat_timezone`
+- `limits.direct_l1_context_tokens`
+- `limits.direct_l1_max_output_tokens`
+- `limits.direct_l1_temperature`
+- `limits.direct_l1_timeout_seconds`
+- `limits.factcheck_claim_portion`
+- `limits.factcheck_context_after`
+- `limits.factcheck_context_before`
+- `limits.factcheck_excerpt_chars`
+- `limits.factcheck_max_queries_total`
+- `limits.factcheck_page_size`
+- `limits.factcheck_primary_fetches`
+- `limits.factcheck_refine_calls`
+- `limits.factcheck_retrieval_seconds`
+- `limits.factcheck_retrieval_seconds_max`
+- `limits.factcheck_search_text_chars`
+- `limits.graph_hist_fresh_tiebreak`
+- `limits.graph_hist_horizon_days`
+- `limits.graph_hist_max_share`
+- `limits.graph_hist_rel_floor`
+- `limits.graph_mmr_fetch_k_historical`
+- `limits.image_daily_limit`
+- `limits.image_free_per_user_per_chat_daily`
+- `limits.image_freq_limit_burst`
+- `limits.image_freq_limit_cooldown_seconds`
+- `limits.image_freq_limit_enabled`
+- `limits.image_freq_limit_mode`
+- `limits.import_history_retention_days`
+- `limits.intent_candidates_max`
+- `limits.intent_defer_backoff_seconds`
+- `limits.intent_heartbeat_batch_max`
+- `limits.intent_max_attempts`
+- `limits.intent_retention_days`
+- `limits.qnd_activity_max_factor`
+- `limits.qnd_activity_min_factor`
+- `limits.qnd_activity_target_mps`
+- `limits.qnd_budget_factor`
+- `limits.qnd_cadence_floor_seconds`
+- `limits.qnd_cadence_shape`
+- `limits.qnd_event_debounce_seconds`
+- `limits.qnd_event_min_interval_seconds`
+- `limits.qnd_freshness_horizon_seconds`
+- `limits.qnd_heartbeat_seconds`
+- `limits.qnd_initiative_max_seconds`
+- `limits.qnd_initiative_min_seconds`
+- `limits.qnd_initiative_publication_max`
+- `limits.qnd_initiative_publication_min`
+- `limits.qnd_lease_seconds`
+- `limits.qnd_memory_quality_reference`
+- `limits.qnd_nostalgia_max_seconds`
+- `limits.qnd_nostalgia_min_seconds`
+- `limits.qnd_nostalgia_publication_max`
+- `limits.qnd_nostalgia_publication_min`
+- `limits.qnd_publication_tau`
+- `limits.qnd_publication_theta`
+- `limits.qnd_silence_factor`
+- `limits.qnd_silence_hours`
+- `limits.qnd_stale_seconds`
+- `limits.qnd_w_activity`
+- `limits.qnd_w_freshness`
+- `limits.qnd_w_memory`
+- `limits.qnd_w_recent`
+- `limits.qnd_w_relevance`
+- `limits.qnd_w_significance`
+- `limits.summary_hybrid_context_chars`
+- `limits.summary_hybrid_context_tokens`
+- `limits.summary_hybrid_max_chars`
+- `limits.summary_hybrid_response_mode`
+- `limits.summary_hybrid_target_chars`
+- `limits.summary_hybrid_target_paragraphs`
+- `limits.vision_association_window_seconds`
+- `limits.vision_chat_rate`
+- `limits.vision_image_max_dimension`
+- `limits.vision_job_backoff_base_seconds`
+- `limits.vision_job_backoff_max_seconds`
+- `limits.vision_job_lease_seconds`
+- `limits.vision_job_lifetime_seconds`
+- `limits.vision_job_max_recoveries`
+- `limits.vision_pending_intent_ttl_seconds`
+- `limits.vision_queue_capacity`
+- `limits.vision_queue_wait_seconds`
+- `limits.vision_readiness_wait_seconds`
+- `limits.vision_user_rate`
+- `local_bot_api_url`
+- `log_ring_max_entries`
+- `logtail_source_token`
+- `media_base`
+- `memory.experience_archive_per_run_max`
+- `memory.experience_archive_revisit_window_days`
+- `memory.experience_archive_staleness_days`
+- `memory.experience_fresh_stream_lag_warn_threshold`
+- `memory.experience_fresh_tail_rows`
+- `memory.experience_learning_enabled`
+- `memory.experience_lesson_min_explicit_confirmations`
+- `memory.experience_lesson_min_global_confirmations`
+- `memory.experience_lesson_min_local_confirmations`
+- `memory.experience_lesson_min_technical_confirmations`
+- `memory.experience_review_cadence`
+- `memory.experience_semantic_chats_per_pass`
+- `memory.experience_semantic_per_chat_max`
+- `memory.nostalgia_history_depth_years`
+- `memory.random_enabled`
+- `memory.random_exploration_probability`
+- `memory.random_fallback_to_pseudorandom`
+- `memory.random_sleep_exploration_probability`
+- `memory.random_source`
+- `memory.random_uses_archive_sample`
+- `memory.random_uses_association_pair`
+- `memory.random_uses_belief_review`
+- `memory.random_uses_conversation_variant`
+- `memory.random_uses_memory_recall`
+- `memory.random_uses_ui_visualization`
+- `models.chat_model_context_window`
+- `models.direct_l1_base_url`
+- `models.direct_l1_model_name`
+- `models.embedding_fallback1_base_url`
+- `models.embedding_fallback1_model`
+- `models.embedding_fallback1_quota_group`
+- `models.embedding_fallback2_base_url`
+- `models.embedding_fallback2_model`
+- `models.embedding_fallback2_quota_group`
+- `models.image_base_url`
+- `models.image_get_mode`
+- `models.image_model`
+- `models.image_style_base_url`
+- `models.image_style_model`
+- `models.service_primary_base_url`
+- `models.service_primary_model_name`
+- `models.service_reserve_base_url`
+- `models.service_reserve_model_name`
+- `models.summary_l1_base_url`
+- `models.summary_l1_model_name`
+- `models.summary_l2_base_url`
+- `models.summary_l2_model_name`
+- `models.vision_api_base_url`
+- `models.vision_api_type`
+- `models.vision_max_output_tokens`
+- `models.vision_model`
+- `models.vision_reasoning`
+- `models.vision_structured_output`
+- `postgres_db`
+- `postgres_dsn`
+- `postgres_password`
+- `postgres_user`
+- `prompts.direct_chat_synthesizer_system_prompt`
+- `prompts.direct_chat_verbalizer_system_prompt`
+- `prompts.direct_l1_planner_system_prompt`
+- `prompts.factcheck_analyst_system_prompt`
+- `prompts.factcheck_critique_directive`
+- `prompts.factcheck_subject_system_prompt`
+- `prompts.factcheck_verbalizer_system_prompt`
+- `prompts.meme_image`
+- `prompts.meme_joke`
+- `prompts.summary_cover_style`
+- `prompts.summary_cover_style_id`
+- `prompts.summary_editor_system_prompt`
+- `prompts.summary_l1_clusterizer_system_prompt`
+- `prompts.summary_l2_writer_system_prompt`
+- `prompts.summary_narrator_system_prompt`
+- `prompts.verbilizer_default_mode`
+- `prompts.verbilizer_mode_casual`
+- `prompts.verbilizer_mode_deep_research`
+- `prompts.verbilizer_mode_serious`
+- `random.fallback_enabled`
+- `random.fallback_order`
+- `random.ibm.http_timeout_seconds`
+- `random.ibm.job_max_age_seconds`
+- `random.ibm.max_inflight`
+- `random.ibm.max_jobs_per_day`
+- `random.ibm.max_qpu_seconds_per_day`
+- `random.ibm.poll_interval_seconds`
+- `random.primary_provider`
+- `sentry_dsn`
+- `shop.auction.enabled`
+- `shop.auction.factor_millis`
+- `shop.auction.products`
+- `shop.products.avatar.enabled`
+- `shop.products.avatar.price_xtr`
+- `shop.products.avatar.tiers`
+- `shop.products.image_generation.enabled`
+- `shop.products.image_generation.price_xtr`
+- `shop.products.image_generation.tiers`
+- `shop.products.moderation.enabled`
+- `shop.products.moderation.price_xtr`
+- `shop.products.moderation.tiers`
+- `shop.products.personality.enabled`
+- `shop.products.personality.price_xtr`
+- `shop.products.personality.tiers`
+- `shop.products.personality_vote.enabled`
+- `shop.products.personality_vote.price_xtr`
+- `shop.products.personality_vote.tiers`
+- `shop.products.task.enabled`
+- `shop.products.task.price_xtr`
+- `shop.products.task.tiers`
+- `shop_payload_secret`
+- `telegram_api_files_dir`
+- `telegram_api_hash`
+- `telegram_api_id`
+- `temporal.default_mode`
+- `temporal.tool_enabled`
+- `uptime_events_retention_hours`
+- `web_port`
+- `webapp_url`
+
+## Инварианты (Δ=0)
+
+- **Δ каталога = 0:** генератор только читает `param_catalog`.
+- **Δ DDL = 0:** БД/схема не затрагиваются.
+- **R17:** секреты — только форма `{configured,last4}`.
+- **Аддитивность:** артефакты новые, существующие контракты не менялись.

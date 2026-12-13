@@ -1,0 +1,39 @@
+{
+  "schema": "epic-lp-final-release/source-review/identity/v1",
+  "candidate": "265d49c0bafb78a5fa3065f93a3d5523807225b5",
+  "tree": "82a8abd84f35b6842db463fac5a801eac6bc70c8",
+  "branch": "release/2.58.346-living-personality",
+  "base": "d9cb8afbd428fc7118957be5d1515d32230c1bcb",
+  "base_version": "2.58.345",
+  "candidate_parents": [
+    "6ef39159e969159979820da3c4201a4684a5a456"
+  ],
+  "base_assembly_commit": "46d43fe97cf99bc7dc1908ffe6ff45b7016325fd",
+  "base_assembly_tree": "b9a56b07b3b56807ac082c49a78161bd29a53ff3",
+  "evidence_commit_before_oracle": "6ef39159e969159979820da3c4201a4684a5a456",
+  "a_input": "cc03a4c77f760ff44042eef7c49e41ce2dcb7ec9",
+  "b_input": "b4f3396a1f7c9ed8edc24623f33545e55c80b297",
+  "a_b_merge": "9b1b420f6a61eee8f455bbf511a107d89af4325d",
+  "owner_free_code_commits": [
+    "a71a2e27f",
+    "721bfe94f",
+    "0505178fa",
+    "87e9fb22a",
+    "0f270d94f",
+    "e77ad87ce",
+    "0ac1cfe1b"
+  ],
+  "web_r5_code_commits": [
+    "0a2497257",
+    "c113dfd1f",
+    "ab6d46cc9",
+    "1ac64c1e8",
+    "614de1e2b"
+  ],
+  "app_version": "2.58.346",
+  "registry_pin": "2.58.346",
+  "shop_schema_version": 55,
+  "global_user_version": 63,
+  "rollback": "d9cb8af (2.58.345), code-only after CLEAN STOP/quiesce of shop writers; additive reservation tables remain safe/unread by old code",
+  "product_change_in_this_commit": "test-only virtual semantic oracle: free vote CTA «Начать голосование»"
+}

@@ -1,7 +1,7 @@
 # Candidate-bound harness plan for final visual / virtual acceptance
 
-Candidate: `46d43fe97cf99bc7dc1908ffe6ff45b7016325fd`
-Tree: `b9a56b07b3b56807ac082c49a78161bd29a53ff3`
+Candidate: `265d49c0bafb78a5fa3065f93a3d5523807225b5`
+Tree: `82a8abd84f35b6842db463fac5a801eac6bc70c8`
 This plan is for the **independent executor**. It is not acceptance and was
 not fully executed by the Builder.
 

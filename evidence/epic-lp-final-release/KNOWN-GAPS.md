@@ -26,7 +26,8 @@ Reproduced on the input base; logs in `logs/`:
 | `test_prompt_field_audit.py::test_every_editable_prompt_has_reachable_surface` (`direct.base.synthesizer` has no catalog surface) | production `d9cb8af` |
 
 Final results: owner-free **42/42**; focused **468 passed / 1 pre-existing
-failed**; broad **2260 passed / 5 pre-existing failed**.
+failed**; broad **2260 passed / 5 pre-existing failed**; virtual suite
+**59 passed / 1 pre-existing skip** after the F4 test-only oracle update.
 
 ## Oracle adaptations made during integration (not weakened)
 
@@ -41,13 +42,27 @@ failed**; broad **2260 passed / 5 pre-existing failed**.
 - Panel free hint references the merged title «Мои активные услуги» while
   keeping owner-free R7's no-payment copy.
 
+## Reviewer findings closed in this follow-up
+
+- **F1:** canonical `source-review/` now contains the full exact
+  `candidate.diff` vs `d9cb8af` (product/tests/docs/config, no evidence), exact
+  critical-file copies, `IDENTITY.json`, changed files and hashes.
+- **F4:** test-only virtual oracle now expects «Начать голосование»; virtual
+  suite **59 passed / 1 skipped**, product unchanged.
+- **F5:** `source-review/version-schema.log` and
+  `version-contract-pytest.txt` contain actual source lines and raw
+  version-contract/`test_release_manifest.py` results: `2.58.346`, pin
+  `2.58.346`, shop schema `55`, global `63`; only the approved additive
+  reservation table/index is added, no new global migration.
+
 ## Remaining Review / acceptance work
 
+- **F2:** independent runtime verification of personality E1/E2 on the exact
+  candidate (cancel/clear, restart/maintenance after triple failure,
+  DELIVERED+old marker+lookup failure, expiry+marker+UNAVAILABLE,
+  lineage/Writer payload).
+- **F3:** final Telegram visual scope (Playwright/Browser Use on the virtual
+  viewer for shop/moderation/personality, owner-free CTA, mobile 390/320/844
+  and desktop).
 - Independent adversarial Review of the frozen candidate.
-- Rendered desktop/mobile/Mini App acceptance on a real backend (real shop
-  routers/services, not the stub `render_shop.py`): see `HARNESS-PLAN.md`.
-- Virtual populated-chat run for owner-free / personality / agentic / media /
-  timers: `harness/run_virtual_acceptance.sh`.
 - Deployment identity/health only after approval.
-- The prepared harness scripts were syntax-checked but not fully executed by
-  the Builder; the independent executor must run and bind them to this SHA.
