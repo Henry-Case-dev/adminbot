@@ -11,6 +11,7 @@ boundary is a double), and read the outcome back through the real
 """
 from __future__ import annotations
 
+import json
 import types
 
 import httpx
@@ -29,6 +30,7 @@ from services.shop_personality_effect import (
 )
 from services.shop_task_effect import TaskEffect
 from tests.support.grant_clock import grant_clock
+from tests.test_chat_params import _FakeConn, _FakePg
 from tests.test_shop_personality_task_effects import CHAT, NOW, Stack
 from tests.test_shop_web import (
     ADMIN_ID,
@@ -67,8 +69,8 @@ class _ChatParamsCache:
     async def get_chat_params(self, chat_id):
         return self.root_for(chat_id)
 
-    async def get_chat_params_full(self, chat_id):
-        return self.root_for(chat_id), self.updated_at
+    async def get_chat_params_fresh(self, chat_id):
+        return self.root_for(chat_id), self.updated_at, True
 
 
 class _Pg:
@@ -384,6 +386,16 @@ async def test_cancel_whose_transition_fails_after_clear_tells_restored(
         assert row is not None
         assert row.state == managed_directives.STATE_ACTIVE
 
+        assert not await effect.session_live(_order)
+        overview = await http_client.get(
+            "/api/shop/admin/overview", headers=headers(ADMIN_ID, CHAT))
+        assert overview.status_code == 200, overview.text
+        body = overview.json()
+        action = next(a for a in body["actions"] if a["id"] == directive_id)
+        assert action["state"] == "inactive" and action["can_cancel"]
+        assert "не действует" in action["title"]
+        assert body["kpi"]["active_actions"] == 0
+
         # The fault is transient: the same cancel converges on retry.
         monkeypatch.setattr(
             managed_directives, "cancel_directive", real_cancel)
@@ -462,3 +474,138 @@ async def test_admin_only(stack, overlay, http_client):
             "temporary"
     finally:
         set_default_effect(None)
+
+
+class _ProfileConn(_FakeConn):
+    """Inject PG faults while retaining the canonical cache, CAS and writer."""
+    fail_reads = False
+    fail_after_update = False
+    concurrent = None
+
+    async def fetchrow(self, sql, *args):
+        if sql == chat_params.SELECT_PROFILE_SQL and self.fail_reads:
+            raise OSError("profile offline")
+        if sql != chat_params.UPDATE_PARAMS_LOCKED_SQL:
+            return await super().fetchrow(sql, *args)
+        chat_id, payload, token = args
+        row = self.profiles[chat_id]
+        if self.concurrent:
+            row["chat_params"]["overrides"].update(self.concurrent)
+            row["updated_at"] = self._ts()
+            self.concurrent = None
+        if token.isoformat() != row["updated_at"]:
+            return None
+        row.update(chat_params=json.loads(payload), updated_at=self._ts())
+        self.fail_reads = self.fail_after_update
+        return dict(row)
+
+
+@pytest.fixture
+def profile(stack, monkeypatch):
+    conn = _ProfileConn()
+    conn.add_profile(CHAT, {"overrides": {"other.setting": 17}})
+    pg = _FakePg(conn)
+    cache = chat_params.ChatParamsCache(pg)
+    monkeypatch.setattr(chat_params, "_chat_params_cache", cache)
+    effect = build_personality_effect(db=stack.db, pg=pg, now_fn=lambda: NOW)
+    set_default_effect(effect)
+    try:
+        yield conn, effect
+    finally:
+        set_default_effect(None)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("after_update", [False, True])
+async def test_connected_pool_read_failure_keeps_retryable_directive(
+        stack, profile, http_client, after_update):
+    conn, effect = profile
+    order, did = await _install_personality(stack, effect)
+    assert await effect.session_live(order)  # warm TTL cache
+    conn.fail_reads = not after_update
+    conn.fail_after_update = after_update
+    response = await http_client.post(_cancel_url(did), headers=headers(ADMIN_ID, CHAT))
+    assert response.status_code == 503 and not response.json().get("ok")
+    assert "продолжает действовать" not in response.json()["detail"]
+    assert (await managed_directives.get_directive(stack.db, did)).state == "active"
+    rows, _ = await _directive_actions(CHAT, stack.db)
+    assert next(a for a in rows if a["id"] == did)["state"] == "unknown"
+    stored = conn.profiles[CHAT]["chat_params"]["overrides"]
+    assert ("shop.personality" in stored) is not after_update
+    conn.fail_reads = conn.fail_after_update = False
+    assert await effect.cancel(order)
+    assert (await managed_directives.get_directive(stack.db, did)).state == "cancelled"
+    assert conn.profiles[CHAT]["chat_params"]["overrides"] == {"other.setting": 17}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("replacement", [False, True])
+async def test_real_cas_conflict_with_unchanged_sibling(
+        stack, profile, http_client, replacement):
+    conn, effect = profile
+    order, did = await _install_personality(stack, effect)
+    expected = {"other.setting": 17, "new.setting": 18}
+    if replacement:
+        expected["shop.personality"] = dict(
+            await effect.current_document(CHAT), order_id="next", directive_id="new",
+            core_text=OTHER_PERSONA)
+    conn.concurrent = dict(expected)
+    result = await http_client.post(_cancel_url(did), headers=headers(ADMIN_ID, CHAT))
+    assert result.status_code == 200, result.text
+    assert conn.profiles[CHAT]["chat_params"]["overrides"] == expected
+    assert not await effect.session_live(order)
+    assert (await managed_directives.get_directive(stack.db, did)).state == "cancelled"
+
+
+@pytest.mark.asyncio
+async def test_partial_cancel_retry_preserves_new_purchase(
+        stack, profile, http_client, monkeypatch):
+    conn, effect = profile
+    order, did = await _install_personality(stack, effect)
+    replacement = dict(await effect.current_document(CHAT), order_id="new",
+                       directive_id="next", core_text=OTHER_PERSONA)
+
+    async def interrupted(*args, **kwargs):
+        raise OSError("transition unavailable")
+
+    with monkeypatch.context() as faults:
+        faults.setattr(managed_directives, "cancel_directive", interrupted)
+        first = await http_client.post(_cancel_url(did), headers=headers(ADMIN_ID, CHAT))
+        assert first.status_code == 409
+        assert not await effect.session_live(order)
+        await chat_params.set_chat_params(
+            CHAT, {"overrides": {"other.setting": 17, "shop.personality": replacement}},
+            pg=_FakePg(conn))
+        again = await http_client.post(_cancel_url(did), headers=headers(ADMIN_ID, CHAT))
+        assert again.status_code == 409 and "другая" in again.json()["detail"]
+    for _ in range(2):
+        retry = await http_client.post(_cancel_url(did), headers=headers(ADMIN_ID, CHAT))
+        assert retry.status_code == 200 and retry.json()["state"] == "cancelled"
+        assert await effect.current_document(CHAT) == replacement
+        assert (await prompt_composer.resolve_core_ref(CHAT)).text == OTHER_PERSONA
+
+
+@pytest.mark.asyncio
+async def test_failed_final_read_never_returns_original_active_snapshot(
+        stack, profile, http_client, monkeypatch):
+    conn, effect = profile
+    _, did = await _install_personality(stack, effect)
+    real_read = managed_directives.get_directive
+
+    async def unreadable_terminal(*args, **kwargs):
+        row = await real_read(*args, **kwargs)
+        if row.state == "cancelled":
+            raise OSError("final read failed")
+        return row
+
+    with monkeypatch.context() as faults:
+        faults.setattr(managed_directives, "get_directive", unreadable_terminal)
+        result = await http_client.post(_cancel_url(did), headers=headers(ADMIN_ID, CHAT))
+    assert result.status_code == 503
+    assert not result.json().get("ok") and "state" not in result.json()
+    before = await real_read(stack.db, did)
+    assert before.state == "cancelled"
+    assert conn.profiles[CHAT]["chat_params"]["overrides"] == {"other.setting": 17}
+    retry = await http_client.post(_cancel_url(did), headers=headers(ADMIN_ID, CHAT))
+    assert retry.status_code == 200 and retry.json()["state"] == "cancelled"
+    assert (await real_read(stack.db, did)).generation == before.generation

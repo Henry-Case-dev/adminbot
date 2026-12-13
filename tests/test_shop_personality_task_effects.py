@@ -1886,11 +1886,11 @@ async def test_personality_store_cas_conflict_preserves_newer_owner(
             self.reads = 0
             self.current = doc_a
 
-        async def get_chat_params_full(self, chat_id):
+        async def get_chat_params_fresh(self, chat_id):
             self.reads += 1
             if self.reads == 1:
-                return {"overrides": {"shop.personality": doc_a}}, "1"
-            return {"overrides": {"shop.personality": doc_b}}, "2"
+                return {"overrides": {"shop.personality": doc_a}}, "1", True
+            return {"overrides": {"shop.personality": doc_b}}, "2", True
 
         async def get_chat_params(self, chat_id):
             return {"overrides": {"shop.personality": self.current}}
@@ -3618,6 +3618,9 @@ class FakeChatParamsCache:
     async def get_chat_params_full(self, chat_id):
         return dict(self.root), self.updated_at
 
+    async def get_chat_params_fresh(self, chat_id):
+        return dict(self.root), self.updated_at, True
+
 
 class FakePG:
     def __init__(self):
@@ -3639,7 +3642,7 @@ async def test_personality_overlay_uses_chat_params_single_writer(
     writes = []
 
     async def fake_set_chat_params(chat_id, patch, *, changed_by=None,
-                                   pg=None, expected_updated_at=None):
+                                   pg=None, expected_updated_at=None, removed=()):
         writes.append((chat_id, dict(patch), expected_updated_at))
         root = dict(cache.root)
         for key, value in (patch or {}).items():
@@ -3683,7 +3686,7 @@ async def test_overlay_clear_keeps_other_compatible_holder(
     chat_params.set_chat_params_cache(cache)
 
     async def fake_set_chat_params(chat_id, patch, *, changed_by=None,
-                                   pg=None, expected_updated_at=None):
+                                   pg=None, expected_updated_at=None, removed=()):
         root = dict(cache.root)
         for key, value in (patch or {}).items():
             root[key] = value
@@ -3783,7 +3786,7 @@ async def test_personality_stale_clear_preserves_newer_order_after_conflict(
     attempts = []
 
     async def racing_set_chat_params(chat_id, patch, *, changed_by=None,
-                                     pg=None, expected_updated_at=None):
+                                     pg=None, expected_updated_at=None, removed=()):
         attempts.append((dict(patch), expected_updated_at))
         if len(attempts) == 1:
             # Order B replaces order A between A's ownership read and the

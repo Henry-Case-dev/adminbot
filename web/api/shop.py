@@ -2758,6 +2758,8 @@ async def _directive_actions(chat_id: int | None, db: Any
         logger.warning("[shop-web] directives read failed | %s",
                        exc.__class__.__name__)
         return [], "Не удалось прочитать активные поручения."
+    from services import shop_personality_effect
+    effect = shop_personality_effect.default_effect()
     actions: list[dict[str, Any]] = []
     for directive in rows:
         source_kind = str(getattr(directive, "source_kind", "") or "")
@@ -2779,6 +2781,17 @@ async def _directive_actions(chat_id: int | None, db: Any
         if product_kind == "moderation_admin_restore":
             title = "Восстановление прав администратора"
         excerpt = str(getattr(directive, "source_text", "") or "").strip()
+        state = str(getattr(directive, "state", ""))
+        if product_kind == "shop_personality":
+            observed = await effect.overlay_state(
+                directive.chat_id, directive.order_id, directive.directive_id
+            ) if effect else "unknown"
+            if observed == "unknown":
+                state = "unknown"
+                title = "Временная личность. Состояние неизвестно"
+            elif observed != "active":
+                state = "inactive"
+                title = "Временная личность не действует"
         actions.append({
             "id": str(directive.directive_id),
             "kind": "directive",
@@ -2794,7 +2807,7 @@ async def _directive_actions(chat_id: int | None, db: Any
                            or getattr(directive, "created_at", None)),
             "ends_at": getattr(directive, "expires_at", None),
             "next_due_at": getattr(directive, "next_due_at", None),
-            "state": str(getattr(directive, "state", "")),
+            "state": state,
             "summary": excerpt[:200],
             "run_count": int(getattr(directive, "run_count", 0) or 0),
             "completed_steps": int(
@@ -3325,7 +3338,8 @@ async def _admin_overview(request: Request, user,
         "purchases": finance.get("paid_orders"),
         "free_orders": finance.get("free_orders"),
         "admin_runs": finance.get("admin_runs"),
-        "active_actions": len(logical_actions),
+        "active_actions": sum(
+            a.get("state") not in ("inactive", "unknown") for a in logical_actions),
         "refunds_xtr": finance.get("refunds_xtr"),
         "note": finance.get("note", ""),
     }
@@ -4544,13 +4558,7 @@ async def _cancel_personality_directive(
 ) -> dict[str, Any]:
     """Cancel a temporary-personality session through its owning effect.
 
-    Success is only reported after the effect reports the session stopped with
-    the paid Core cleared; a refused overlay write is a 409 the admin can
-    retry, never a "cancelled" row above a still-live personality.  The two
-    409 states differ because the effect clears the Core before the durable
-    transition: ``clear_failed`` means the purchased personality still acts,
-    ``transition_failed`` means the ordinary personality is already restored
-    and only the confirmation is missing.
+    Require both confirmed overlay removal and a terminal durable row.
     """
     from services import managed_directives
     from services import shop_personality_effect
@@ -4573,24 +4581,23 @@ async def _cancel_personality_directive(
         raise HTTPException(
             status_code=503,
             detail="Не удалось вернуть обычную личность. Попробуйте ещё раз.")
+    unconfirmed = "Не удалось подтвердить отмену. Повторите попытку."
     if not outcome.ok:
-        # The effect clears the paid Core BEFORE the durable transition.  A
-        # refused/raced transition therefore leaves the ordinary personality
-        # already restored; repeating the «личность продолжает действовать»
-        # text there would be a false statement to the admin.
-        if outcome.reason == shop_personality_effect.CANCEL_TRANSITION_FAILED:
+        if outcome.reason == shop_personality_effect.CANCEL_CLEAR_FAILED:
             raise HTTPException(
                 status_code=409,
-                detail="Обычная личность восстановлена, но отмену не удалось "
-                       "подтвердить. Повторите попытку.")
-        raise HTTPException(
-            status_code=409,
-            detail="Не удалось вернуть обычную личность. Отмена не применена, "
-                   "личность продолжает действовать. Повторите попытку.")
-    # Report the durable state the row actually has (it may already have been
-    # terminal before this call) instead of a fixed claim.  The effect already
-    # confirmed the session stopped, so an unreadable row must not turn a
-    # completed cancellation into an error the admin would retry blindly.
+                detail="Не удалось вернуть обычную личность. Временная "
+                       "личность продолжает действовать. Повторите попытку.")
+        if outcome.reason == shop_personality_effect.CANCEL_TRANSITION_FAILED:
+            observed = await effect.overlay_state(
+                directive.chat_id, directive.order_id, directive.directive_id)
+            if observed in ("base", "other"):
+                message = ("Обычная личность восстановлена" if observed == "base"
+                           else "В чате действует другая временная личность")
+                raise HTTPException(
+                    status_code=409, detail=f"{message}, но отмену не удалось "
+                                            "подтвердить. Повторите попытку.")
+        raise HTTPException(status_code=503, detail=unconfirmed)
     try:
         after = await managed_directives.get_directive(
             db, directive.directive_id)
@@ -4598,9 +4605,10 @@ async def _cancel_personality_directive(
         logger.warning("[shop-web] directive re-read failed | %s",
                        exc.__class__.__name__)
         after = None
-    state = str(getattr(after, "state", "") or directive.state or "")
+    if after is None or after.state not in managed_directives.TERMINAL_STATES:
+        raise HTTPException(status_code=503, detail=unconfirmed)
     return {"ok": True, "directive_id": directive.directive_id,
-            "state": state or "cancelled", "personality_cleared": True}
+            "state": after.state, "personality_cleared": True}
 
 
 @shop_router.post("/admin/votes/{vote_id}/cancel")

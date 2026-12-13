@@ -41,7 +41,9 @@ from services.shop_execution import (
 from services.shop_orders import Order, OrderStatus
 from services.shop_personality_session import (
     PERSONALITY_OVERRIDE_KEY,
+    active_personality,
     build_override,
+    overlay_holders,
     personality_user_key,
 )
 
@@ -71,6 +73,7 @@ COMPENSATION_REASON_CHECKPOINT = "checkpoint_unwritable"
 CANCEL_CANCELLED = "cancelled"
 CANCEL_ALREADY_TERMINAL = "already_terminal"
 CANCEL_CLEAR_FAILED = "clear_failed"
+CANCEL_CLEAR_UNVERIFIED = "clear_unverified"
 CANCEL_TRANSITION_FAILED = "transition_failed"
 CANCEL_NOT_FOUND = "not_found"
 
@@ -119,16 +122,23 @@ class ChatParamsPersonalityStore:
             raise RuntimeError("chat_params cache unavailable")
         return cache
 
+    async def _read_full(self, chat_id: int) -> tuple[Mapping, str | None]:
+        # A cached absence cannot certify that a holder is gone.
+        root, updated_at, available = await self._cache().get_chat_params_fresh(
+            int(chat_id))
+        if not available or not isinstance(root, Mapping):
+            raise chat_params.AccessStorageUnavailable(
+                "chat_params profile unavailable")
+        return root, updated_at
+
     async def get(self, chat_id: int) -> Mapping | None:
-        root = await self._cache().get_chat_params(int(chat_id))
+        root, _updated_at = await self._read_full(int(chat_id))
         return (root.get("overrides") or {}).get(
-            PERSONALITY_OVERRIDE_KEY) if isinstance(root, Mapping) else None
+            PERSONALITY_OVERRIDE_KEY)
 
     async def get_for_user(self, chat_id: int, user_id: int
                            ) -> Mapping | None:
-        root = await self._cache().get_chat_params(int(chat_id))
-        if not isinstance(root, Mapping):
-            return None
+        root, _updated_at = await self._read_full(int(chat_id))
         return (root.get("overrides") or {}).get(
             personality_user_key(user_id))
 
@@ -139,9 +149,13 @@ class ChatParamsPersonalityStore:
             logger.warning("[shop-personality] chat_params PG unavailable | "
                            "chat=%s", chat_id)
             return False
-        cache = self._cache()
         for _ in range(3):
-            root, updated_at = await cache.get_chat_params_full(int(chat_id))
+            try:
+                root, updated_at = await self._read_full(int(chat_id))
+            except Exception:  # noqa: BLE001 — unavailable is not empty
+                logger.warning("[shop-personality] chat_params read failed | "
+                               "chat=%s", chat_id, exc_info=True)
+                return False
             overrides = dict((root or {}).get("overrides") or {})
             current = overrides.get(key)
             if owned is not None and not owned(current):
@@ -162,9 +176,14 @@ class ChatParamsPersonalityStore:
             else:
                 overrides[key] = dict(target)
             try:
+                # Include the deletion in the writer's CAS revalidation.
+                removal = {"removed": frozenset({key})} if target is None else {}
                 await chat_params.set_chat_params(
                     int(chat_id), {"overrides": overrides}, pg=pg,
-                    expected_updated_at=updated_at)
+                    expected_updated_at=updated_at, **removal)
+                if owned is not None:
+                    verified, _ = await self._read_full(chat_id)
+                    return not owned((verified.get("overrides") or {}).get(key))
                 return True
             except chat_params.ChatParamsConflict as exc:
                 # A chat that never wrote parameters has no profile row yet.
@@ -745,11 +764,13 @@ class PersonalityEffect:
                 logger.warning("[shop-personality] overlay clear failed | "
                                "order=%s", order_id, exc_info=True)
             if not cleared:
-                logger.warning(
-                    "[shop-personality] cancel clear failed — session kept "
-                    "active | order=%s | directive=%s", order_id,
-                    directive_id)
-                return CancelOutcome(False, CANCEL_CLEAR_FAILED)
+                # A false writer result can mean either that the paid holder
+                # remains or that the write committed but its verification
+                # read failed. Inspect the fresh effective state before
+                # choosing user-facing failure semantics.
+                if await self.overlay_state(chat_id, order_id, directive_id) == "active":
+                    return CancelOutcome(False, CANCEL_CLEAR_FAILED)
+                return CancelOutcome(False, CANCEL_CLEAR_UNVERIFIED)
         if directive is None:
             # Nothing durable to stop; the overlay clear is the whole
             # cancellation and never claims success over a failed write.
@@ -815,37 +836,31 @@ class PersonalityEffect:
 
     async def session_live(self, order: Order, *, now: datetime | None = None
                            ) -> bool:
-        """Есть ли у доставленного заказа реально живая личность.
-
-        Срок заказа (``quote.duration_seconds``) не является источником
-        истины для активного окна: directive живёт по своему ``expires_at``, а
-        overlay может пережить частично неудачную отмену. Панель обязана
-        показывать/разрешать остановку, пока действует хотя бы один из них.
-        """
-        moment = _now_ts(now or self._now())
+        """Only the effective overlay changes the Core, even after a partial stop."""
         directive = await _directive_for_order(self._db, order)
-        if directive is not None \
-                and directive.state in managed_directives.LIVE_STATES:
-            if directive.expires_at is None \
-                    or moment < int(directive.expires_at):
-                return True
-        if order.chat_id is None:
-            return False
+        return await self.overlay_state(
+            order.chat_id, order.order_id, getattr(directive, "directive_id", ""),
+            now=now) == "active"
+
+    async def overlay_state(self, chat_id, order_id, directive_id, *, now=None) -> str:
+        """Distinguish this purchase, another holder, base Core and read failure."""
+        if chat_id is None:
+            return "unknown"
         try:
-            document = await self._overrides.get(int(order.chat_id))
-        except Exception:      # noqa: BLE001 — неизвестное состояние не живое
-            logger.warning("[shop-personality] live check failed | order=%s",
-                           order.order_id, exc_info=True)
-            return False
-        if not isinstance(document, Mapping):
-            return False
-        if str(document.get("order_id") or "") != str(order.order_id):
-            return False
-        expires_at = document.get("expires_at")
-        try:
-            return expires_at is None or moment < int(expires_at)
-        except (TypeError, ValueError):
-            return False
+            document = await self._overrides.get(int(chat_id))
+        except Exception:  # noqa: BLE001 — unknown is not a positive state
+            logger.warning(
+                "[shop-personality] overlay state read failed | directive=%s",
+                directive_id, exc_info=True)
+            return "unknown"
+        moment = _now_ts(now or self._now())
+        active = active_personality(document, now=moment)
+        if active is None:
+            return "base"
+        if any(_holder_owned_by(holder, order_id, directive_id)
+               for holder in overlay_holders(active, now=moment)):
+            return "active"
+        return "other"
 
     async def current_document(self, chat_id: int) -> Mapping | None:
         return await self._overrides.get(int(chat_id))
@@ -1165,6 +1180,7 @@ __all__ = [
     "CANCEL_ALREADY_TERMINAL",
     "CANCEL_CANCELLED",
     "CANCEL_CLEAR_FAILED",
+    "CANCEL_CLEAR_UNVERIFIED",
     "CANCEL_NOT_FOUND",
     "CANCEL_TRANSITION_FAILED",
     "CancelOutcome",
