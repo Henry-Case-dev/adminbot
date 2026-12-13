@@ -1102,6 +1102,20 @@ def _owned_order(service: ShopPaymentService, order_id: str | None,
     return order
 
 
+def _released_checkout(order, product_key) -> bool:
+    """True for a cancelled attempt of this draft that never carried a fact.
+
+    A failed checkout cancels its own order before any invoice/authorization
+    exists, and that id can never be resumed. The next confirm is the next
+    generation; a paid, invoiced or authorized order is never skipped.
+    """
+    if order is None or order.product_key != product_key:
+        return False
+    if order.status is not OrderStatus.CANCELLED:
+        return False
+    return order.payment is None and not invoice_sent(order)
+
+
 async def _show_done_order(callback, service, session) -> None:
     order = _owned_order(service, session.order_id,
                          session.user_id, session.chat_id)
@@ -4352,6 +4366,16 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                           "карточку и подтвердите ещё раз. Звёзды не списаны.",
                           alert=True)
             return
+    # A release of the previous generation (failed attempt with no invoice and
+    # no authorization) leaves a terminal order id that can never be resumed.
+    # The next confirm continues from the next stable generation so an
+    # immediate retry really starts a new checkout.
+    purchase_order_id = checkout_claim.order_id_panel(session.token)
+    existing = _owned_order(service, purchase_order_id, user_id, chat_id)
+    while _released_checkout(existing, session.product_key):
+        purchase_order_id = checkout_claim.retry_order_id(
+            purchase_order_id)
+        existing = _owned_order(service, purchase_order_id, user_id, chat_id)
     # CAS on the durable draft: only one confirm may create an order.
     if not await _sessions.run_async("claim_confirm", session.token):
         fresh = _sessions.by_token(session.token, chat_id, user_id)
@@ -4371,7 +4395,6 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
     session.duration_seconds = int(offer.duration_seconds or 0)
     tier = getattr(offer, "tier", None)
     session.tier_id = str(getattr(tier, "tier_id", "") or "") or None
-    purchase_order_id = checkout_claim.order_id_panel(session.token)
     existing = _owned_order(service, purchase_order_id, user_id, chat_id)
     if existing is not None and existing.product_key != session.product_key:
         existing = None

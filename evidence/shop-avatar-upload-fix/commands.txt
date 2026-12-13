@@ -1,0 +1,42 @@
+SHOP-EXEC-AVATAR-01 — candidate 4273ee38f9f455ffc1930c16c482d22c30977042
+
+# 1. Focused Python tests
+/scratch/venvs/adminbot-sp/bin/python -m pytest \
+  tests/test_shop_web.py tests/test_shop_avatar_effect.py \
+  tests/test_shop_web_prepay_clarify_2026_12_04.py \
+  tests/test_shop_owner_free_privilege_01.py \
+  tests/test_shop_acceptance_virtual_e2e.py -q
+# -> 211 passed
+
+# 2. JavaScript behavioural gates
+node tests/js/shop_ui_test.js
+node tests/js/shop_chat_config_web_test.js
+node tests/js/shop_checkout_offer_summary_test.js
+node tests/js/shop_duration_selection_test.js
+node tests/js/app_methods_dup_keys_guard_test.js
+
+# 3. Isolated real backend (real web.app.create_app, real shop services,
+#    FakeBot/FakeQueue/FakeGrants boundary, no real Telegram/Stars)
+cd /scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-659721a2
+PYTHONPATH="$PWD" \
+IMAGE_ARTIFACT_DIR=/tmp/opencode/shop-avatar-fix/final-artifacts \
+EXECUTOR_CANDIDATE=4273ee38f9f455ffc1930c16c482d22c30977042 \
+EXECUTOR_TREE=68914ae8fd2f6b794f479b05d3ba9a73c42ee953 \
+python evidence/epic-lp-final-release/rendered/_exec/real_backend.py \
+  --port 8842 --root /tmp/opencode/shop-avatar-fix/final-backend
+
+# 4. Rendered Playwright probe (system Chromium)
+/scratch/venvs/adminbot-sp/bin/python \
+  evidence/shop-avatar-upload-fix/scripts/avatar_web_probe.py \
+  --base http://127.0.0.1:8842 \
+  --root /tmp/opencode/shop-avatar-fix/final-backend \
+  --avatar evidence/shop-avatar-upload-fix/fixtures/avatar-test.png \
+  --screens evidence/shop-avatar-upload-fix/screens \
+  --out evidence/shop-avatar-upload-fix/checks/avatar-web-probe.json
+# -> verdict PASS, 21/21
+
+# 5. Base-only proof for two unrelated pre-existing failures
+git show 70a34a62:web/app.js | grep -n "matrixRoleToggle"
+# base already has `matrixRoleToggle: function`, test expects async
+git show 70a34a62:web/app.js | grep -c "var MODULES = \["
+# 0 on base and on candidate

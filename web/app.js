@@ -9121,7 +9121,6 @@
         shopAdminAvatarUpload: null,
         shopAdminAvatarBusy: false,
         shopAdminStopBusy: false,
-        shopAvatarPreview: '',
         // Moderation/personality_vote semantic intake (shop_votes API).
         shopIntake: null,
         shopIntakeBusy: false,
@@ -35028,6 +35027,9 @@
       shopCheckoutFooterNote: function () {
         var p = this.shopCheckoutProduct;
         if (!p) return '';
+        // No image -> no purchase exists yet. Neither Stars text nor a
+        // "result after launch" promise is truthful at this stage.
+        if (p.key === 'avatar' && !this.shopAvatarImageReady(p)) return '';
         // Admin runs carry their one explicit note in the summary. A free or
         // owner-free run gets no financial warning at all: there is nothing
         // to charge, refund or confirm in Stars. The server preview's own
@@ -35332,7 +35334,6 @@
             this.shopMode = 'store';
             this.shopUserTab = 'orders';
             this.shopCheckoutProduct = null;
-            this.shopAvatarPreview = '';
             await this.loadShopOrders();
           } else if (resp && resp.message) {
             // A stale/unbound card (or another honest refusal) returns the
@@ -35457,7 +35458,6 @@
         this.shopIntakeBusy = false;
         this.shopCheckoutProduct = null;
         this.shopCheckoutTier = null;
-        this.shopAvatarPreview = '';
         this.shopIntake = null;
         this.shopIntakeError = '';
       },
@@ -35495,6 +35495,10 @@
         var availability = shopProductAvailabilityOf(p, this);
         if (this.shopCheckoutKind !== 'admin' && availability.blocking) {
           return 'Покупка недоступна';
+        }
+        if (p.key === 'avatar' && !this.shopAvatarImageReady(p)) {
+          return this.shopCheckoutKind === 'admin'
+            ? 'Изображение не выбрано' : 'Пришлите фото в чат';
         }
         if (this.shopUsesIntake(p)) return this.shopIntakeCtaLabel();
         var res = shopPricingResolution(
@@ -35580,7 +35584,9 @@
         for (var i = 0; i < list.length; i++) {
           var o = list[i];
           if (!o) continue;
-          if (o.display_status === 'awaiting_payment'
+          if (o.display_status === 'quoted'
+              || o.display_status === 'draft'
+              || o.display_status === 'awaiting_payment'
               || o.display_status === 'cancelled'
               || o.display_status === 'refunded'
               || o.display_status === 'refund_confirmed'
@@ -38571,19 +38577,12 @@
           canResume: confirmed && stopped === true,
         };
       },
-      shopAvatarPicked: function (ev) {
-        var file = ev && ev.target && ev.target.files && ev.target.files[0];
-        if (!file) {
-          this.shopAvatarPreview = '';
-          return;
-        }
-        this.shopUpdateTarget(this.shopCheckoutProduct, 'avatar_name', file.name || '');
-        this.shopUpdateTarget(this.shopCheckoutProduct, 'avatar_mime', file.type || '');
-        try {
-          this.shopAvatarPreview = window.URL.createObjectURL(file);
-        } catch (e) {
-          this.shopAvatarPreview = '';
-        }
+      shopAvatarImageReady: function (product) {
+        if (!product || product.key !== 'avatar') return true;
+        var draft = this.shopTargetDraft(product) || {};
+        return !!(String(draft.avatar_asset_id || '').trim()
+          || String(draft.avatar_file_id || '').trim()
+          || String(draft.avatar_media_ref || '').trim());
       },
       shopAdminStatusRows: function () {
         var s = (this.shopAdminOverview && this.shopAdminOverview.settings) || {};
@@ -38875,16 +38874,21 @@
           return proposal ? { text: proposal } : null;
         }
         if (product.key === 'avatar') {
+          // The avatar executor needs a real media reference. A local file
+          // name is not an image and there is no user upload seam in the
+          // Mini App: only the admin test flow can carry an uploaded
+          // asset_id. Never synthesize file_id from a name.
+          var mediaRef = text('avatar_media_ref');
+          var assetId = text('avatar_asset_id');
+          var fileId = text('avatar_file_id');
+          if (!mediaRef && !assetId && !fileId) return null;
           var name = text('avatar_name');
-          if (!name) return null;
-          var avatar = { description: name };
+          var avatar = {};
+          if (name) avatar.description = name;
           var mime = text('avatar_mime');
           if (mime) avatar.mime_type = mime;
-          var mediaRef = text('avatar_media_ref');
           if (mediaRef) avatar.media_ref = mediaRef;
-          var assetId = text('avatar_asset_id');
           if (assetId) avatar.asset_id = assetId;
-          var fileId = text('avatar_file_id');
           if (fileId) avatar.file_id = fileId;
           return avatar;
         }
@@ -39279,9 +39283,11 @@
             return;
           }
           if (!target) {
-            this.shopSetNotice(this.shopRequiresPrompt(product)
-              ? 'Опишите запрос для генерации изображения.'
-              : 'Опишите, что должно быть сделано.', 'warn');
+            this.shopSetNotice(product.key === 'avatar'
+              ? 'Аватар меняется в чате. Отправьте боту фотографию.'
+              : (this.shopRequiresPrompt(product)
+                ? 'Опишите запрос для генерации изображения.'
+                : 'Опишите, что должно быть сделано.'), 'warn');
             return;
           }
         }

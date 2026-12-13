@@ -1,0 +1,383 @@
+{
+  "cases": [
+    {
+      "name": "arbitrary file_id (no validator)",
+      "status": 200,
+      "body": {
+        "status": "offer_unavailable",
+        "reason": "avatar_unavailable",
+        "message": "Смена аватара сейчас недоступна: сервер не может подтвердить изображение. Заказ не создан. Stars не списывались."
+      },
+      "orders": [],
+      "invoices": 0
+    },
+    {
+      "name": "arbitrary file_id",
+      "status": 200,
+      "body": {
+        "status": "target_required",
+        "reason": "avatar_image_required",
+        "message": "Аватар меняется в чате. Отправьте боту фотографию или ответьте ею на сообщение с просьбой. Заказ не создан. Stars не списывались."
+      },
+      "orders": [],
+      "invoices": 0
+    },
+    {
+      "name": "arbitrary asset_id",
+      "status": 200,
+      "body": {
+        "status": "target_required",
+        "reason": "avatar_image_required",
+        "message": "Аватар меняется в чате. Отправьте боту фотографию или ответьте ею на сообщение с просьбой. Заказ не создан. Stars не списывались."
+      },
+      "orders": [],
+      "invoices": 0
+    },
+    {
+      "name": "arbitrary media_ref",
+      "status": 200,
+      "body": {
+        "status": "target_required",
+        "reason": "avatar_image_required",
+        "message": "Аватар меняется в чате. Отправьте боту фотографию или ответьте ею на сообщение с просьбой. Заказ не создан. Stars не списывались."
+      },
+      "orders": [],
+      "invoices": 0
+    },
+    {
+      "name": "description+mime",
+      "status": 200,
+      "body": {
+        "status": "target_required",
+        "reason": "avatar_image_required",
+        "message": "Аватар меняется в чате. Отправьте боту фотографию или ответьте ею на сообщение с просьбой. Заказ не создан. Stars не списывались."
+      },
+      "orders": [],
+      "invoices": 0
+    },
+    {
+      "name": "avatar_name",
+      "status": 200,
+      "body": {
+        "status": "target_required",
+        "reason": "avatar_image_required",
+        "message": "Аватар меняется в чате. Отправьте боту фотографию или ответьте ею на сообщение с просьбой. Заказ не создан. Stars не списывались."
+      },
+      "orders": [],
+      "invoices": 0
+    },
+    {
+      "name": "avatar_name+mime",
+      "status": 200,
+      "body": {
+        "status": "target_required",
+        "reason": "avatar_image_required",
+        "message": "Аватар меняется в чате. Отправьте боту фотографию или ответьте ею на сообщение с просьбой. Заказ не создан. Stars не списывались."
+      },
+      "orders": [],
+      "invoices": 0
+    },
+    {
+      "name": "valid chat file_id",
+      "status": 200,
+      "body": {
+        "status": "invoice_created",
+        "order_id": "8944d6f4e609457bb100b89fe7c21597",
+        "amount_xtr": 5,
+        "currency": "XTR",
+        "invoice_link": "https://t.me/$test-invoice",
+        "message": "Счёт создан на 5 ★. Откройте его в Telegram и подтвердите оплату.",
+        "list_price_xtr": 5,
+        "actual_price_xtr": 5,
+        "tier_label": "1 час",
+        "tier_id": "t7155ff4a3c88",
+        "tier": {
+          "tier_id": "t7155ff4a3c88",
+          "id": "t7155ff4a3c88",
+          "name": "1 час",
+          "label": "1 час",
+          "description": "",
+          "order": 0,
+          "duration_seconds": 3600,
+          "indefinite": false,
+          "price_xtr": 5,
+          "free": false,
+          "inherit": false,
+          "available": true,
+          "enabled": true
+        },
+        "duration_seconds": 3600
+      },
+      "orders": [
+        {
+          "order_id": "8944d6f4e609457bb100b89fe7c21597",
+          "status": "awaiting_payment",
+          "financial_state": "awaiting_payment",
+          "payment": null
+        }
+      ],
+      "invoices": 1
+    },
+    {
+      "name": "valid admin/asset asset_id",
+      "status": 200,
+      "body": {
+        "status": "invoice_created",
+        "order_id": "e07cfc4bac2f46998792e88ae41b7b31",
+        "amount_xtr": 5,
+        "currency": "XTR",
+        "invoice_link": "https://t.me/$test-invoice",
+        "message": "Счёт создан на 5 ★. Откройте его в Telegram и подтвердите оплату.",
+        "list_price_xtr": 5,
+        "actual_price_xtr": 5,
+        "tier_label": "1 час",
+        "tier_id": "t7155ff4a3c88",
+        "tier": {
+          "tier_id": "t7155ff4a3c88",
+          "id": "t7155ff4a3c88",
+          "name": "1 час",
+          "label": "1 час",
+          "description": "",
+          "order": 0,
+          "duration_seconds": 3600,
+          "indefinite": false,
+          "price_xtr": 5,
+          "free": false,
+          "inherit": false,
+          "available": true,
+          "enabled": true
+        },
+        "duration_seconds": 3600
+      },
+      "orders": [
+        {
+          "order_id": "e07cfc4bac2f46998792e88ae41b7b31",
+          "status": "awaiting_payment",
+          "financial_state": "awaiting_payment",
+          "payment": null
+        }
+      ],
+      "invoices": 1
+    },
+    {
+      "name": "paid invoice transport failure",
+      "status": 200,
+      "body": {
+        "status": "offer_unavailable",
+        "order_id": "d8a46962927c411c85b286a930b4e860",
+        "message": "Не удалось создать счёт. Stars не списывались. Повторите попытку.",
+        "reasons": [],
+        "list_price_xtr": 5,
+        "actual_price_xtr": 5,
+        "tier_label": "1 час",
+        "tier_id": "t7155ff4a3c88",
+        "tier": {
+          "tier_id": "t7155ff4a3c88",
+          "id": "t7155ff4a3c88",
+          "name": "1 час",
+          "label": "1 час",
+          "description": "",
+          "order": 0,
+          "duration_seconds": 3600,
+          "indefinite": false,
+          "price_xtr": 5,
+          "free": false,
+          "inherit": false,
+          "available": true,
+          "enabled": true
+        },
+        "duration_seconds": 3600
+      },
+      "orders": [
+        {
+          "order_id": "d8a46962927c411c85b286a930b4e860",
+          "status": "cancelled",
+          "financial_state": "none",
+          "payment": null
+        }
+      ],
+      "orders_api": [
+        {
+          "order_id": "d8a46962927c411c85b286a930b4e860",
+          "product_key": "avatar",
+          "product_title": "Сменить аватар",
+          "scope": "global",
+          "chat_id": null,
+          "status": "cancelled",
+          "financial_state": "none",
+          "display_status": "cancelled",
+          "status_label": "Отменено",
+          "status_tone": "muted",
+          "amount_xtr": 5,
+          "currency": "XTR",
+          "viewer_is_buyer": true,
+          "viewer_is_payer": false,
+          "can_view_amount": true,
+          "is_free_authorization": false,
+          "duration_seconds": 3600,
+          "tier_label": "1 час",
+          "created_at": "2026-12-13T06:43:28.319361+00:00",
+          "updated_at": "2026-12-13T06:43:28.324342+00:00",
+          "refund": {
+            "state": "none",
+            "amount_xtr": null
+          },
+          "support": {
+            "command": "/paysupport d8a46962927c411c85b286a930b4e860",
+            "text": "Заказ d8a46962927c411c85b286a930b4e860: Отменено.",
+            "hint": "Отправьте команду боту в чате покупки. Сумму и статус видит только покупатель или подтверждённый плательщик."
+          }
+        }
+      ],
+      "invoices": 0
+    },
+    {
+      "name": "real AvatarPurchaseError preflight",
+      "status": 200,
+      "body": {
+        "status": "offer_unavailable",
+        "order_id": "02e984250df842298099f43c69359738",
+        "message": "Аватар меняется в чате. Отправьте боту фотографию или ответьте ею на сообщение с просьбой. Заказ не создан.",
+        "reasons": [],
+        "list_price_xtr": 5,
+        "actual_price_xtr": 5,
+        "tier_label": "1 час",
+        "tier_id": "t7155ff4a3c88",
+        "tier": {
+          "tier_id": "t7155ff4a3c88",
+          "id": "t7155ff4a3c88",
+          "name": "1 час",
+          "label": "1 час",
+          "description": "",
+          "order": 0,
+          "duration_seconds": 3600,
+          "indefinite": false,
+          "price_xtr": 5,
+          "free": false,
+          "inherit": false,
+          "available": true,
+          "enabled": true
+        },
+        "duration_seconds": 3600
+      },
+      "orders": [
+        {
+          "order_id": "02e984250df842298099f43c69359738",
+          "status": "cancelled",
+          "financial_state": "none",
+          "payment": null
+        }
+      ],
+      "invoices": 0
+    },
+    {
+      "name": "free/admin authorization failure",
+      "status": 200,
+      "body": {
+        "status": "offer_unavailable",
+        "order_id": "a51939833da849d28ae650ec79746a55",
+        "message": "Не удалось подтвердить запуск. Повторите попытку.",
+        "list_price_xtr": 5,
+        "actual_price_xtr": 0,
+        "tier_label": "1 час",
+        "tier_id": "t7155ff4a3c88",
+        "tier": {
+          "tier_id": "t7155ff4a3c88",
+          "id": "t7155ff4a3c88",
+          "name": "1 час",
+          "label": "1 час",
+          "description": "",
+          "order": 0,
+          "duration_seconds": 3600,
+          "indefinite": false,
+          "price_xtr": 5,
+          "free": false,
+          "inherit": false,
+          "available": true,
+          "enabled": true
+        },
+        "duration_seconds": 3600
+      },
+      "orders": [
+        {
+          "order_id": "a51939833da849d28ae650ec79746a55",
+          "status": "cancelled",
+          "financial_state": "none",
+          "payment": null
+        }
+      ],
+      "invoices": 0
+    },
+    {
+      "name": "admin upload + admin checkout",
+      "status": 200,
+      "body": {
+        "status": "authorized_unpaid",
+        "order_id": "aa256b2fe871424a9551a48d1fbb1050",
+        "amount_xtr": null,
+        "currency": null,
+        "authorization_source": "admin_bypass",
+        "enqueued": true,
+        "message": "Административный запуск подтверждён. Stars не списываются.",
+        "list_price_xtr": 5,
+        "actual_price_xtr": 0,
+        "tier_label": "1 час",
+        "tier_id": "t7155ff4a3c88",
+        "tier": {
+          "tier_id": "t7155ff4a3c88",
+          "id": "t7155ff4a3c88",
+          "name": "1 час",
+          "label": "1 час",
+          "description": "",
+          "order": 0,
+          "duration_seconds": 3600,
+          "indefinite": false,
+          "price_xtr": 5,
+          "free": false,
+          "inherit": false,
+          "available": true,
+          "enabled": true
+        },
+        "duration_seconds": 3600
+      },
+      "upload": {
+        "ok": true,
+        "asset_id": "avat_9e0aa39dcc83dae9f723239e46812d9a",
+        "mime": "image/png",
+        "byte_size": 68,
+        "filename": "a.png",
+        "target": {
+          "asset_id": "avat_9e0aa39dcc83dae9f723239e46812d9a",
+          "description": "a.png",
+          "mime_type": "image/png"
+        },
+        "note": "Изображение сохранено. Передайте asset_id в оформлении аватара для проверки реального исполнителя."
+      },
+      "orders": [
+        {
+          "order_id": "aa256b2fe871424a9551a48d1fbb1050",
+          "status": "authorized_unpaid",
+          "financial_state": "admin_bypass",
+          "payment": null
+        }
+      ],
+      "invoices": 0
+    }
+  ],
+  "chat": {
+    "entrypoint": "AvatarPurchaseService.confirm",
+    "error": "AvatarPurchaseError: invoice_failed",
+    "order_status": "cancelled",
+    "financial_state": "none",
+    "payment": null,
+    "invoices": 0
+  },
+  "verdict": "PASS",
+  "checks": {
+    "d1_web": true,
+    "d1_chat": true,
+    "d2_no_order_on_refusal": true,
+    "d2_valid_media_invoice": true,
+    "d3_human_copy": true
+  }
+}

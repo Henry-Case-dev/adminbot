@@ -1,0 +1,520 @@
+{
+  "worktree": "/tmp/opencode/base-70a34a62",
+  "head": "70a34a62db228831c9209329a904a34441e6eb29",
+  "tree": "48880cc89af303e7b97871d70cf917c112d42e60",
+  "cases": [
+    {
+      "name": "W1 web link None",
+      "observed": {
+        "response": {
+          "http": 200,
+          "body": {
+            "status": "invoice_created",
+            "order_id": "f97edecdd58947e1a08988ed7e50359a",
+            "amount_xtr": 5,
+            "currency": "XTR",
+            "invoice_link": null,
+            "message": "Счёт создан на 5 ★. Откройте его в Telegram и подтвердите оплату.",
+            "list_price_xtr": 5,
+            "actual_price_xtr": 5,
+            "tier_label": "1 час",
+            "tier_id": "t7155ff4a3c88",
+            "tier": {
+              "tier_id": "t7155ff4a3c88",
+              "id": "t7155ff4a3c88",
+              "name": "1 час",
+              "label": "1 час",
+              "description": "",
+              "order": 0,
+              "duration_seconds": 3600,
+              "indefinite": false,
+              "price_xtr": 5,
+              "free": false,
+              "inherit": false,
+              "available": true,
+              "enabled": true
+            },
+            "duration_seconds": 3600
+          }
+        },
+        "state": {
+          "order": {
+            "status": "awaiting_payment",
+            "financial_state": "awaiting_payment",
+            "payment": false
+          },
+          "session": {
+            "status": "previewed",
+            "source_asset_id": "avat_a8b31626178fb9979ec0381c4bfbbaa1",
+            "baseline_asset_id": "avat_296a7f089a0544917879e2294b2416a1"
+          },
+          "asset_files": [
+            "avat_296a7f089a0544917879e2294b2416a1.png",
+            "avat_a8b31626178fb9979ec0381c4bfbbaa1.png"
+          ]
+        }
+      },
+      "expectations": [
+        {
+          "property": "web status",
+          "want": "offer_unavailable",
+          "got": "invoice_created"
+        },
+        {
+          "property": "web has no invoice link",
+          "want": false,
+          "got": true
+        },
+        {
+          "property": "order cancelled",
+          "want": "cancelled",
+          "got": "awaiting_payment"
+        },
+        {
+          "property": "order financial none",
+          "want": "none",
+          "got": "awaiting_payment"
+        },
+        {
+          "property": "no payment",
+          "want": false,
+          "got": false
+        },
+        {
+          "property": "session cancelled",
+          "want": "cancelled",
+          "got": "previewed"
+        },
+        {
+          "property": "source/baseline files deleted",
+          "want": [],
+          "got": [
+            "avat_296a7f089a0544917879e2294b2416a1.png",
+            "avat_a8b31626178fb9979ec0381c4bfbbaa1.png"
+          ]
+        }
+      ],
+      "pass": false
+    },
+    {
+      "name": "W3 web retry after W1",
+      "observed": {
+        "response": {
+          "http": 200,
+          "body": {
+            "status": "offer_unavailable",
+            "order_id": "1ae8199021c94dd9b319145e9f12cd1e",
+            "message": "Счёт не создан: товар сейчас недоступен.. Stars не списывались.",
+            "reasons": [],
+            "list_price_xtr": 5,
+            "actual_price_xtr": 5,
+            "tier_label": "1 час",
+            "tier_id": "t7155ff4a3c88",
+            "tier": {
+              "tier_id": "t7155ff4a3c88",
+              "id": "t7155ff4a3c88",
+              "name": "1 час",
+              "label": "1 час",
+              "description": "",
+              "order": 0,
+              "duration_seconds": 3600,
+              "indefinite": false,
+              "price_xtr": 5,
+              "free": false,
+              "inherit": false,
+              "available": true,
+              "enabled": true
+            },
+            "duration_seconds": 3600
+          }
+        },
+        "state": {
+          "order": {
+            "status": "quoted",
+            "financial_state": "none",
+            "payment": false
+          },
+          "session": null,
+          "asset_files": []
+        }
+      },
+      "expectations": [
+        {
+          "property": "retry status",
+          "want": "invoice_created",
+          "got": "offer_unavailable"
+        },
+        {
+          "property": "retry link is a non-empty string",
+          "want": true,
+          "got": false
+        },
+        {
+          "property": "retry order awaits payment",
+          "want": "awaiting_payment",
+          "got": "quoted"
+        },
+        {
+          "property": "retry slot held by an open session",
+          "want": true,
+          "got": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "name": "W2 web link empty string",
+      "observed": {
+        "response": {
+          "http": 200,
+          "body": {
+            "status": "invoice_created",
+            "order_id": "ca5e538dede24fa988f79395fafb2877",
+            "amount_xtr": 5,
+            "currency": "XTR",
+            "invoice_link": "",
+            "message": "Счёт создан на 5 ★. Откройте его в Telegram и подтвердите оплату.",
+            "list_price_xtr": 5,
+            "actual_price_xtr": 5,
+            "tier_label": "1 час",
+            "tier_id": "t7155ff4a3c88",
+            "tier": {
+              "tier_id": "t7155ff4a3c88",
+              "id": "t7155ff4a3c88",
+              "name": "1 час",
+              "label": "1 час",
+              "description": "",
+              "order": 0,
+              "duration_seconds": 3600,
+              "indefinite": false,
+              "price_xtr": 5,
+              "free": false,
+              "inherit": false,
+              "available": true,
+              "enabled": true
+            },
+            "duration_seconds": 3600
+          }
+        },
+        "state": {
+          "order": {
+            "status": "awaiting_payment",
+            "financial_state": "awaiting_payment",
+            "payment": false
+          },
+          "session": {
+            "status": "previewed",
+            "source_asset_id": "avat_fdbf95e3b84777e0ceeb22c44f5b312e",
+            "baseline_asset_id": "avat_28fae2570d78cbc8bf6139950b89b39b"
+          },
+          "asset_files": [
+            "avat_28fae2570d78cbc8bf6139950b89b39b.png",
+            "avat_fdbf95e3b84777e0ceeb22c44f5b312e.png"
+          ]
+        }
+      },
+      "expectations": [
+        {
+          "property": "web status",
+          "want": "offer_unavailable",
+          "got": "invoice_created"
+        },
+        {
+          "property": "web has no invoice link",
+          "want": false,
+          "got": true
+        },
+        {
+          "property": "order cancelled",
+          "want": "cancelled",
+          "got": "awaiting_payment"
+        },
+        {
+          "property": "session cancelled",
+          "want": "cancelled",
+          "got": "previewed"
+        },
+        {
+          "property": "source/baseline files deleted",
+          "want": [],
+          "got": [
+            "avat_28fae2570d78cbc8bf6139950b89b39b.png",
+            "avat_fdbf95e3b84777e0ceeb22c44f5b312e.png"
+          ]
+        }
+      ],
+      "pass": false
+    },
+    {
+      "name": "W4 web free authorization failure",
+      "observed": {
+        "response": {
+          "http": 200,
+          "body": {
+            "status": "offer_unavailable",
+            "order_id": "b24be44b41064693b944e1ef0dcc0daf",
+            "message": "Запуск не подтверждён: authorize down.",
+            "list_price_xtr": 5,
+            "actual_price_xtr": 0,
+            "tier_label": "1 час",
+            "tier_id": "t7155ff4a3c88",
+            "tier": {
+              "tier_id": "t7155ff4a3c88",
+              "id": "t7155ff4a3c88",
+              "name": "1 час",
+              "label": "1 час",
+              "description": "",
+              "order": 0,
+              "duration_seconds": 3600,
+              "indefinite": false,
+              "price_xtr": 5,
+              "free": false,
+              "inherit": false,
+              "available": true,
+              "enabled": true
+            },
+            "duration_seconds": 3600
+          }
+        },
+        "state": {
+          "order": {
+            "status": "awaiting_payment",
+            "financial_state": "awaiting_payment",
+            "payment": false
+          },
+          "session": {
+            "status": "previewed",
+            "source_asset_id": "avat_e6a86353456e0bf0a435a9f47c89cdf9",
+            "baseline_asset_id": "avat_068490e9d1108d7547dd1c073fc152e3"
+          },
+          "asset_files": [
+            "avat_068490e9d1108d7547dd1c073fc152e3.png",
+            "avat_e6a86353456e0bf0a435a9f47c89cdf9.png"
+          ]
+        }
+      },
+      "expectations": [
+        {
+          "property": "web status",
+          "want": "offer_unavailable",
+          "got": "offer_unavailable"
+        },
+        {
+          "property": "order cancelled",
+          "want": "cancelled",
+          "got": "awaiting_payment"
+        },
+        {
+          "property": "session cancelled",
+          "want": "cancelled",
+          "got": "previewed"
+        },
+        {
+          "property": "source/baseline files deleted",
+          "want": [],
+          "got": [
+            "avat_068490e9d1108d7547dd1c073fc152e3.png",
+            "avat_e6a86353456e0bf0a435a9f47c89cdf9.png"
+          ]
+        }
+      ],
+      "pass": false
+    },
+    {
+      "name": "W4 retry after free failure",
+      "observed": {
+        "response": {
+          "http": 200,
+          "body": {
+            "status": "offer_unavailable",
+            "order_id": "af8348b5e8064ded941efdc7e778d9ec",
+            "message": "Запуск не подтверждён: slot_occupied.",
+            "list_price_xtr": 5,
+            "actual_price_xtr": 0,
+            "tier_label": "1 час",
+            "tier_id": "t7155ff4a3c88",
+            "tier": {
+              "tier_id": "t7155ff4a3c88",
+              "id": "t7155ff4a3c88",
+              "name": "1 час",
+              "label": "1 час",
+              "description": "",
+              "order": 0,
+              "duration_seconds": 3600,
+              "indefinite": false,
+              "price_xtr": 5,
+              "free": false,
+              "inherit": false,
+              "available": true,
+              "enabled": true
+            },
+            "duration_seconds": 3600
+          }
+        }
+      },
+      "expectations": [
+        {
+          "property": "retry status",
+          "want": "authorized_unpaid",
+          "got": "offer_unavailable"
+        },
+        {
+          "property": "retry authorization source",
+          "want": "admin_bypass",
+          "got": null
+        }
+      ],
+      "pass": false
+    },
+    {
+      "name": "C1 chat send_invoice None",
+      "observed": {
+        "first": {
+          "error": null,
+          "result_kind": "invoice",
+          "text": "Ожидаю оплату: 15 ⭐. После подтверждения аватар изменится во всех чатах.",
+          "order_status": "awaiting_payment",
+          "financial_state": "awaiting_payment",
+          "payment": false,
+          "session_status": "checkout",
+          "asset_files": [
+            "avat_06e05207f50d602050e2b99e5fc9c990.png",
+            "avat_331bff3ccc067be9f71ffcfd63531e34.png"
+          ],
+          "invoices": 0
+        },
+        "retry_error": "slot_occupied",
+        "retry_kind": null
+      },
+      "expectations": [
+        {
+          "property": "confirm refuses",
+          "want": "invoice_failed",
+          "got": null
+        },
+        {
+          "property": "no invoice result",
+          "want": null,
+          "got": "invoice"
+        },
+        {
+          "property": "no «Ожидаю оплату» text",
+          "want": false,
+          "got": true
+        },
+        {
+          "property": "order cancelled",
+          "want": "cancelled",
+          "got": "awaiting_payment"
+        },
+        {
+          "property": "no payment",
+          "want": false,
+          "got": false
+        },
+        {
+          "property": "session cancelled",
+          "want": "cancelled",
+          "got": "checkout"
+        },
+        {
+          "property": "source/baseline files deleted",
+          "want": [],
+          "got": [
+            "avat_06e05207f50d602050e2b99e5fc9c990.png",
+            "avat_331bff3ccc067be9f71ffcfd63531e34.png"
+          ]
+        },
+        {
+          "property": "immediate retry works",
+          "want": "invoice",
+          "got": null
+        },
+        {
+          "property": "retry not slot_occupied",
+          "want": null,
+          "got": "slot_occupied"
+        }
+      ],
+      "pass": false
+    },
+    {
+      "name": "C2 chat free authorization failure",
+      "observed": {
+        "first": {
+          "error": "free_authorization_failed",
+          "order_status": "awaiting_payment",
+          "payment": false,
+          "session_status": "checkout",
+          "asset_files": [
+            "avat_9fa4abce671f9025c577abceb2aaac64.png",
+            "avat_dff1489ed36b7b6cced37284984241b3.png"
+          ]
+        },
+        "retry_error": "slot_occupied",
+        "retry_kind": null,
+        "retry_order_status": null
+      },
+      "expectations": [
+        {
+          "property": "confirm refuses",
+          "want": "free_authorization_failed",
+          "got": "free_authorization_failed"
+        },
+        {
+          "property": "order cancelled",
+          "want": "cancelled",
+          "got": "awaiting_payment"
+        },
+        {
+          "property": "no payment",
+          "want": false,
+          "got": false
+        },
+        {
+          "property": "session cancelled",
+          "want": "cancelled",
+          "got": "checkout"
+        },
+        {
+          "property": "source/baseline files deleted",
+          "want": [],
+          "got": [
+            "avat_9fa4abce671f9025c577abceb2aaac64.png",
+            "avat_dff1489ed36b7b6cced37284984241b3.png"
+          ]
+        },
+        {
+          "property": "immediate retry works",
+          "want": "free",
+          "got": null
+        },
+        {
+          "property": "retry not slot_occupied",
+          "want": null,
+          "got": "slot_occupied"
+        }
+      ],
+      "pass": false
+    }
+  ],
+  "skipped": [
+    "W5 (base has no checkout abort seam)",
+    "C3 (base has no checkout abort seam)"
+  ],
+  "web_wiring": {
+    "preflight": "installed",
+    "target_validator": "absent (base)",
+    "checkout_abort": "absent (base)"
+  },
+  "verdict": "FAIL",
+  "failed": [
+    "W1 web link None",
+    "W3 web retry after W1",
+    "W2 web link empty string",
+    "W4 web free authorization failure",
+    "W4 retry after free failure",
+    "C1 chat send_invoice None",
+    "C2 chat free authorization failure"
+  ]
+}

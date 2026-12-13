@@ -1,0 +1,107 @@
+{
+  "task": "SHOP-EXEC-AVATAR-01",
+  "role": "Builder corrective",
+  "generated_at": "2026-12-13T07:00:00Z",
+  "base": {
+    "commit": "70a34a62db228831c9209329a904a34441e6eb29",
+    "tree": "48880cc89af303e7b97871d70cf917c112d42e60",
+    "version": "2.58.346"
+  },
+  "previous_candidate": {
+    "commit": "4273ee38f9f455ffc1930c16c482d22c30977042",
+    "tree": "68914ae8fd2f6b794f479b05d3ba9a73c42ee953"
+  },
+  "candidate": {
+    "commit": "aad20e95efa87bfb650dbddf6a55a7f6e8e81eba",
+    "tree": "63ba27df55c18d0bf908bc656fdb244394a368e7",
+    "worktree": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-659721a2",
+    "product_files": [
+      "bot.py",
+      "services/shop_service.py",
+      "services/shop_avatar_effect.py",
+      "web/api/shop.py"
+    ],
+    "test_files": [
+      "tests/test_shop_web.py",
+      "tests/test_shop_avatar_effect.py",
+      "tests/test_shop_acceptance_virtual_e2e.py"
+    ]
+  },
+  "defects": {
+    "D1": {
+      "verdict": "FIXED",
+      "mechanism": "ShopPaymentService._cancel_unstarted_invoice + create_invoice cleanup; chat and web share the service",
+      "web_evidence": "checks/api-probe.json#paid invoice transport failure",
+      "chat_evidence": "checks/api-probe.json#chat",
+      "result": "order cancelled/financial none; no awaiting_payment; no false «Ожидаю оплату»"
+    },
+    "D2": {
+      "verdict": "FIXED",
+      "mechanism": "AvatarPurchaseService.validate_target reused as pre-draft target validator; web checkout requires preflight + validator",
+      "negative_evidence": "checks/api-probe.json#arbitrary file_id / asset_id / media_ref / description / avatar_name(+mime)",
+      "positive_evidence": "checks/api-probe.json#valid chat file_id; valid admin/asset asset_id; admin upload + admin checkout",
+      "result": "arbitrary payloads: 0 orders/invoices; resolved chat/admin media opens the real invoice or admin free run"
+    },
+    "D3": {
+      "verdict": "FIXED",
+      "mechanism": "real AvatarPurchaseError reason routed to chat-photo instruction; double period removed; free/admin failure no longer echoes exception text",
+      "evidence": "checks/api-probe.json#real AvatarPurchaseError preflight; #free/admin authorization failure",
+      "result": "human Russian copy; no '..'; no 'authorize down'"
+    }
+  },
+  "tests": {
+    "python": "/home/node/.venvs/adminbot/bin/python 3.12.x",
+    "focused": {
+      "command": "pytest tests/test_shop_web.py tests/test_shop_avatar_effect.py tests/test_shop_web_prepay_clarify_2026_12_04.py tests/test_shop_owner_free_privilege_01.py tests/test_shop_acceptance_virtual_e2e.py -q",
+      "result": "218 passed",
+      "log": "tests/focused-pytest.log"
+    },
+    "avatar_effect": "46 passed (focused)",
+    "owner_free": "28 passed (focused)",
+    "targeted": "11 passed (tests/test_shop_web.py -k 'avatar or payload_keys_accept or unfinished_quote')",
+    "js": "5/5 OK (tests/js-tests.log)",
+    "broad": {
+      "12_files": "432 passed (tests/broad-pytest.log)",
+      "18_files": "393 passed, 3 failed; the 3 also fail on base 70a34a62 (pre-existing claims/settlement) (tests/broad2-pytest.log)"
+    },
+    "base_red": {
+      "artifact": "checks/base-api-probe.json",
+      "result": "arbitrary file_id -> invoice_created/awaiting_payment; invoice transport failure -> awaiting_payment + double period"
+    }
+  },
+  "rendered": {
+    "playwright": {
+      "checks": 27,
+      "passed": 27,
+      "failed": 0,
+      "artifact": "checks/rendered-probe.json",
+      "screens": "screens/"
+    },
+    "browser_use": {
+      "artifact": "checks/browseruse.json",
+      "screens": [
+        "screens/browseruse-member-390.png",
+        "screens/browseruse-member-320.png",
+        "screens/browseruse-owner-1280-no-image.png",
+        "screens/browseruse-owner-1280-admin-upload.png",
+        "screens/browseruse-owner-1280-valid.png",
+        "screens/browseruse-owner-1280-purchases.png"
+      ],
+      "verdict": "PASS for affected avatar surface"
+    },
+    "official_telegram_webview": false
+  },
+  "gaps": [
+    "official Telegram WebView/Mini App rendering and safe-area",
+    "real Stars invoice/charge/refund",
+    "real media upload/download and setMyProfilePhoto/restore",
+    "production AvatarPurchaseService preflight + profile apply in the web stand",
+    "live Telegram test chat untouched"
+  ],
+  "hygiene": {
+    "server_stopped": true,
+    "temp_removed": true,
+    "product_or_queue_or_deploy_edits": false,
+    "worktree_product_clean": true
+  }
+}

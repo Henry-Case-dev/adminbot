@@ -1,0 +1,614 @@
+diff --git a/bot.py b/bot.py
+index e6e14f0d6..fbca56561 100644
+--- a/bot.py
++++ b/bot.py
+@@ -1434,6 +1434,11 @@ async def on_startup():
+                     membership_port=_ShopMembership(bot), db=db)
+                 _shop_service.set_checkout_preflight(
+                     _avatar_service.preflight_order)
++                # The same product owner releases an unconfirmed checkout:
++                # an invoice/free failure must not keep the global avatar slot
++                # and its source/baseline files for the retention window.
++                _shop_service.set_checkout_abort(
++                    _avatar_service.abandon_checkout)
+                 # The web boundary must resolve media before a draft/quote:
+                 # the same avatar owner validates file_id/asset_id/media_ref.
+                 _shop_service.set_checkout_target_validator(
+diff --git a/services/shop_avatar_effect.py b/services/shop_avatar_effect.py
+index 4f5a9bb00..b8916e60b 100644
+--- a/services/shop_avatar_effect.py
++++ b/services/shop_avatar_effect.py
+@@ -35,6 +35,8 @@ from services import shop_catalog
+ from services.shop_avatar import (
+     AVATAR_BASELINE_KIND,
+     AVATAR_SOURCE_KIND,
++    ACTIVE_STATUSES,
++    TERMINAL_STATUSES,
+     AvatarAssetStore,
+     AvatarImageInvalid,
+     AvatarProfileError,
+@@ -62,7 +64,12 @@ from services.shop_execution import (
+     CHECKPOINT_EFFECT_PRODUCED_PREFIX,
+     ShopEffectFailed,
+ )
+-from services.shop_orders import Order, OrderService, OrderStatus
++from services.shop_orders import (
++    Order,
++    OrderService,
++    OrderStatus,
++    invoice_sent,
++)
+ from services.shop_service import (
+     PaymentHandlingResult,
+     PurchaseResult,
+@@ -644,6 +651,44 @@ class AvatarPurchaseService:
+             order=order, quote=quote, store=self.store, assets=self.assets,
+             profile=self.profile, bot=self.shop.bot, db=self.db)
+ 
++    async def abandon_checkout(self, order_id: str, *,
++                               reason: str = "checkout_failed") -> None:
++        """Release the avatar slot after an unconfirmed checkout failure.
++
++        A preview that never produced a payable invoice or a confirmed free
++        authorization must not keep the single global avatar slot occupied:
++        the unique open-session index would answer ``slot_occupied`` for up to
++        the retention window and the buyer's retry would look like «аватар
++        уже меняется». The source/baseline files go with the session.
++
++        A real payment, the durable invoice-sent marker or an already
++        authorized/applied session is never abandoned here.
++        """
++        session = await self.store.get(str(order_id))
++        if session is None:
++            return
++        if session.status in TERMINAL_STATUSES \
++                or session.status in ACTIVE_STATUSES:
++            return
++        if session.status not in (AvatarSessionStatus.PREVIEWED,
++                                  AvatarSessionStatus.CHECKOUT):
++            return
++        try:
++            order = self.shop.orders.store.get(str(order_id))
++        except Exception:      # noqa: BLE001 - cleanup is best-effort
++            order = None
++        if order is not None and (
++                order.payment is not None or invoice_sent(order)
++                or order.status in (
++                    OrderStatus.AUTHORIZED_UNPAID, OrderStatus.PAID,
++                    OrderStatus.EXECUTING, OrderStatus.DELIVERED,
++                    OrderStatus.REFUNDED)):
++            return
++        fresh = await self._mark(
++            session, status=AvatarSessionStatus.CANCELLED,
++            detail=reason, last_error=reason)
++        await self._cleanup_assets(fresh)
++
+     async def _mark(self, session: AvatarSession, *, status: str,
+                     detail: str = "", **fields) -> AvatarSession:
+         changes = {"status": status, "updated_at": time.time()}
+@@ -997,10 +1042,24 @@ class AvatarPurchaseService:
+             except Exception as exc:      # noqa: BLE001 - no confirmation
+                 logger.info("[avatar] invoice failed | order=%s | reason=%s",
+                             order.order_id, exc.__class__.__name__)
++                # Release the slot/assets of the unconfirmed checkout: the
++                # buyer's retry must not look like «аватар уже меняется».
++                # create_invoice already does this for transport failures;
++                # this also covers refusals raised before its own try.
++                await self.shop.abandon_checkout(
++                    order.order_id, reason="invoice_failed", now=moment)
+                 raise AvatarPurchaseError(
+                     "invoice_failed",
+                     message="Не удалось выставить счёт. Звёзды не списаны.") \
+                     from exc
++            if getattr(invoice, "invoice", None) is None:
++                # The chat answer itself promises «Ожидаю оплату»: never do
++                # that without a real invoice behind it.
++                await self.shop.abandon_checkout(
++                    order.order_id, reason="invoice_failed", now=moment)
++                raise AvatarPurchaseError(
++                    "invoice_failed",
++                    message="Не удалось выставить счёт. Звёзды не списаны.")
+             return AvatarConfirmResult(
+                 kind="invoice", order=invoice.order, session=session,
+                 invoice=invoice,
+@@ -1015,6 +1074,9 @@ class AvatarPurchaseService:
+                 idempotency_key=f"shop-{session.purchase_mode}:{order.order_id}",
+                 admin_mode=admin_mode, now=moment)
+         except Exception as exc:      # noqa: BLE001 - no silent execution
++            await self.shop.abandon_checkout(
++                order.order_id, reason="free_authorization_failed",
++                now=moment)
+             raise AvatarPurchaseError(
+                 "free_authorization_failed",
+                 message="Не удалось запустить.") from exc
+diff --git a/services/shop_service.py b/services/shop_service.py
+index 702020311..8cbeb751e 100644
+--- a/services/shop_service.py
++++ b/services/shop_service.py
+@@ -343,6 +343,11 @@ class ShopPaymentService:
+         self.execution_queue = execution_queue
+         self.grants = grant_port
+         self._checkout_preflight = checkout_preflight
++        # Product-owned release for a checkout whose invoice/free
++        # authorization was never confirmed. Installed by the owning product
++        # (avatar session/slot) next to its preflight; the payment service is
++        # the single boundary every entrypoint (chat, web, panel) shares.
++        self._checkout_abort = None
+         # Server-side target validation for the web boundary: a browser has no
+         # trusted media, so the product's own resolver must accept the target
+         # before a draft/quote exists (same rule as the later preflight).
+@@ -451,6 +456,42 @@ class ShopPaymentService:
+     def has_checkout_preflight(self) -> bool:
+         return self._checkout_preflight is not None
+ 
++    def set_checkout_abort(self, hook) -> None:
++        """Install the product's release for an unconfirmed checkout.
++
++        Called after an invoice transport failure or a failed free/admin
++        authorization, i.e. exactly when no payable invoice and no
++        authorization fact exists. The product owner releases its own
++        session/slot; the payment service keeps owning the order row.
++        """
++        self._checkout_abort = hook
++
++    async def _run_checkout_abort(self, order_id: str, *, reason: str) -> None:
++        hooks = self._checkout_abort
++        if hooks is None:
++            return
++        if callable(hooks):
++            hooks = (hooks,)
++        for hook in hooks:
++            try:
++                value = hook(str(order_id), reason=reason)
++                if hasattr(value, "__await__"):
++                    await value
++            except Exception:      # noqa: BLE001 - cleanup never masks cause
++                logger.warning("[shop] checkout abort hook failed | order=%s",
++                               order_id, exc_info=True)
++
++    async def abandon_checkout(self, order_id: str, *, reason: str,
++                               now: datetime | None = None) -> None:
++        """Release every side effect of a checkout that never got confirmed.
++
++        A recorded payment or the durable invoice-sent marker is never
++        cancelled; the order and the product session are preserved in that
++        case. Used by every entrypoint so chat, web and panel cannot diverge.
++        """
++        self._cancel_unstarted_invoice(order_id, reason=reason, now=now)
++        await self._run_checkout_abort(order_id, reason=reason)
++
+     def set_checkout_target_validator(self, hook) -> None:
+         """Install the product's server-side target resolver.
+ 
+@@ -1588,6 +1629,13 @@ class ShopPaymentService:
+                              or order.buyer_user_id), **kwargs)
+             else:
+                 invoice = await self.bot.create_invoice_link(**kwargs)
++            if not _invoice_is_deliverable(invoice):
++                # Telegram answered without raising but produced no payable
++                # invoice. Recording ``invoice_sent`` here would leave the
++                # order in «Ожидаю оплату» with nothing to open (web
++                # ``invoice_link: null``, chat promise without an invoice).
++                raise PaymentStateError(order.order_id,
++                                        "invoice_not_returned")
+         except NoInvoiceRequired:
+             # Not an invoice failure: the caller asked for an invoice on a
+             # free/admin order. Leave its state untouched.
+@@ -1595,9 +1643,10 @@ class ShopPaymentService:
+         except Exception:
+             # A checkout that never produced a payable invoice must not stay
+             # in ``awaiting_payment`` ("Ожидаю оплату"). A recorded payment or
+-            # invoice-sent marker is preserved by the helper.
+-            self._cancel_unstarted_invoice(order.order_id,
+-                                           reason="invoice_failed", now=now)
++            # invoice-sent marker is preserved by the helper; the owning
++            # product releases its own session/slot through the abort hook.
++            await self.abandon_checkout(order.order_id,
++                                        reason="invoice_failed", now=now)
+             raise
+         marked = self.orders.record_invoice_sent(
+             order.order_id, expected_version=order.version,
+@@ -2448,6 +2497,23 @@ class ShopPaymentService:
+         return text
+ 
+ 
++def _invoice_is_deliverable(invoice: object) -> bool:
++    """True only when the buyer really received a payable invoice.
++
++    ``create_invoice_link`` returns the URL the buyer opens; ``send_invoice``
++    returns the Telegram message that carries it. Telegram (or an adapter) can
++    answer without raising and still hand back nothing — a ``None``/empty
++    return is not an invoice and must never be recorded as sent.
++    """
++    if invoice is None:
++        return False
++    if isinstance(invoice, str):
++        return bool(invoice.strip())
++    if isinstance(invoice, Mapping):
++        return bool(invoice)
++    return True
++
++
+ def _precheckout_message(exc: Exception) -> str:
+     if isinstance(exc, (AmountMismatchError,)):
+         return "Сумма счёта изменилась. Создайте счёт заново."
+diff --git a/tests/test_shop_avatar_effect.py b/tests/test_shop_avatar_effect.py
+index 61afaba7a..57eb217a3 100644
+--- a/tests/test_shop_avatar_effect.py
++++ b/tests/test_shop_avatar_effect.py
+@@ -307,6 +307,7 @@ async def make_stack(tmp_path, *, price=15, admin=False, allowed=True,
+         shop=service, store=avatar_store, assets=assets, profile=profile,
+         membership_port=membership, db=db, now_fn=lambda: NOW)
+     service.set_checkout_preflight(avatar.preflight_order)
++    service.set_checkout_abort(avatar.abandon_checkout)
+     lifecycle = AvatarLifecycle(
+         store=avatar_store, assets=assets, profile=profile, db=db,
+         now_fn=lambda: NOW)
+@@ -812,6 +813,179 @@ async def test_confirm_invoice_transport_failure_cancels_checkout(tmp_path):
+         await close_stack(stack)
+ 
+ 
++def _asset_files(stack, session) -> list:
++    """Existing files for a session's source/baseline assets."""
++    files = []
++    for asset_id in (session.source_asset_id, session.baseline_asset_id):
++        if asset_id:
++            files.extend(list(stack.assets.directory.glob(f"{asset_id}.*")))
++    return files
++
++
++@pytest.mark.asyncio
++async def test_create_invoice_without_returned_invoice_is_not_recorded(tmp_path):
++    """D1: a non-raising empty transport result is not an invoice.
++
++    ``send_invoice`` answering ``None`` must not record ``invoice_sent`` or
++    leave the order ``awaiting_payment``; the avatar slot is released too.
++    """
++    from services.shop_orders import PaymentStateError, invoice_sent
++
++    stack = await make_stack(tmp_path, price=15)
++    try:
++        preview = await stack.avatar.prepare(
++            source=AvatarSource(PNG, "image/png", "sent"),
++            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
++
++        async def _none(**kwargs):
++            return None
++
++        stack.bot.send_invoice = _none
++        order = stack.store.get(preview.order_id)
++        context = await stack.avatar._context(
++            user_id=BUYER, chat_id=CHAT, duration_seconds=3600, mode="user")
++        with pytest.raises(PaymentStateError):
++            await stack.service.create_invoice(
++                order.order_id, context=context,
++                expected_version=order.version,
++                idempotency_key=f"direct-invoice:{order.order_id}",
++                send=True)
++        order = stack.store.get(order.order_id)
++        assert order.status is OrderStatus.CANCELLED
++        assert order.financial_state is FinancialState.NONE
++        assert order.payment is None
++        assert invoice_sent(order) is False
++        session = await stack.avatar_store.get(preview.order_id)
++        assert session.status == AvatarSessionStatus.CANCELLED
++        assert _asset_files(stack, preview.session) == []
++    finally:
++        await close_stack(stack)
++
++
++@pytest.mark.asyncio
++async def test_confirm_invoice_none_return_releases_slot_and_retry_works(
++        tmp_path):
++    """D1: no false «Ожидаю оплату» and an immediate retry after no invoice."""
++    stack = await make_stack(tmp_path, price=15)
++    try:
++        preview = await stack.avatar.prepare(
++            source=AvatarSource(PNG, "image/png", "sent"),
++            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
++
++        async def _none(**kwargs):
++            return None
++
++        stack.bot.send_invoice = _none
++        with pytest.raises(AvatarPurchaseError) as exc:
++            await stack.avatar.confirm(
++                preview.order_id, user_id=BUYER, chat_id=CHAT)
++        assert exc.value.reason == "invoice_failed"
++        assert "Ожидаю оплату" not in str(exc.value)
++        session = await stack.avatar_store.get(preview.order_id)
++        assert session.status == AvatarSessionStatus.CANCELLED
++        assert _asset_files(stack, preview.session) == []
++        assert stack.bot.invoices == []
++
++        # The retry must not be told «Сначала завершится текущее изменение».
++        del stack.bot.send_invoice
++        retry = await stack.avatar.prepare(
++            source=AvatarSource(OTHER_IMAGE, "image/png", "sent"),
++            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
++        assert retry.order_id != preview.order_id
++        result = await stack.avatar.confirm(
++            retry.order_id, user_id=BUYER, chat_id=CHAT)
++        assert result.kind == "invoice"
++        assert result.invoice.invoice is not None
++        assert "Ожидаю оплату" in result.text
++        assert len(stack.bot.invoices) == 1
++    finally:
++        await close_stack(stack)
++
++
++@pytest.mark.asyncio
++async def test_confirm_free_failure_releases_slot_and_retry_works(tmp_path):
++    """D1: a failed free authorization releases the slot for an immediate retry."""
++    stack = await make_stack(tmp_path, price=0)
++    try:
++        preview = await stack.avatar.prepare(
++            source=AvatarSource(PNG, "image/png", "sent"),
++            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
++
++        async def _boom(*args, **kwargs):
++            raise RuntimeError("authorize down")
++
++        stack.service.authorize_free = _boom
++        with pytest.raises(AvatarPurchaseError) as exc:
++            await stack.avatar.confirm(
++                preview.order_id, user_id=BUYER, chat_id=CHAT)
++        assert exc.value.reason == "free_authorization_failed"
++        order = stack.store.get(preview.order_id)
++        assert order.status is OrderStatus.CANCELLED
++        assert order.payment is None
++        session = await stack.avatar_store.get(preview.order_id)
++        assert session.status == AvatarSessionStatus.CANCELLED
++        assert _asset_files(stack, preview.session) == []
++        assert stack.bot.invoices == []
++
++        del stack.service.authorize_free
++        retry = await stack.avatar.prepare(
++            source=AvatarSource(OTHER_IMAGE, "image/png", "sent"),
++            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
++        result = await stack.avatar.confirm(
++            retry.order_id, user_id=BUYER, chat_id=CHAT)
++        assert result.kind == "free"
++        assert stack.store.get(retry.order_id).status is \
++            OrderStatus.AUTHORIZED_UNPAID
++    finally:
++        await close_stack(stack)
++
++
++@pytest.mark.asyncio
++async def test_abandon_checkout_preserves_confirmed_payment(tmp_path):
++    """D1 negative control: a real payment is never abandoned."""
++    stack = await make_stack(tmp_path, price=15)
++    try:
++        _preview, order_id, _job = await paid_avatar(stack)
++        order = stack.store.get(order_id)
++        assert order.payment is not None
++        await stack.avatar.abandon_checkout(order_id, reason="probe")
++        order = stack.store.get(order_id)
++        assert order.status is OrderStatus.PAID
++        assert order.payment is not None
++        session = await stack.avatar_store.get(order_id)
++        assert session.status != AvatarSessionStatus.CANCELLED
++        assert _asset_files(stack, session) != []
++    finally:
++        await close_stack(stack)
++
++
++@pytest.mark.asyncio
++async def test_abandon_checkout_preserves_sent_invoice(tmp_path):
++    """D1 negative control: an already sent payable invoice keeps its slot."""
++    from services.shop_orders import invoice_sent
++
++    stack = await make_stack(tmp_path, price=15)
++    try:
++        preview = await stack.avatar.prepare(
++            source=AvatarSource(PNG, "image/png", "sent"),
++            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
++        result = await stack.avatar.confirm(
++            preview.order_id, user_id=BUYER, chat_id=CHAT)
++        assert result.kind == "invoice"
++        order = stack.store.get(preview.order_id)
++        assert invoice_sent(order) is True
++        await stack.avatar.abandon_checkout(
++            preview.order_id, reason="probe")
++        order = stack.store.get(preview.order_id)
++        assert order.status is OrderStatus.AWAITING_PAYMENT
++        assert invoice_sent(order) is True
++        session = await stack.avatar_store.get(preview.order_id)
++        assert session.status == AvatarSessionStatus.CHECKOUT
++        assert _asset_files(stack, session) != []
++    finally:
++        await close_stack(stack)
++
++
+ @pytest.mark.asyncio
+ async def test_one_global_avatar_slot_blocks_second_preview(tmp_path):
+     stack = await make_stack(tmp_path, price=15)
+diff --git a/tests/test_shop_web.py b/tests/test_shop_web.py
+index 46b8b8009..19f00a11a 100644
+--- a/tests/test_shop_web.py
++++ b/tests/test_shop_web.py
+@@ -49,6 +49,7 @@ from services.shop_orders import (
+     OrderService,
+     OrderStatus,
+     RefundRecord,
++    invoice_sent,
+ )
+ from services.shop_service import ShopPaymentService
+ from services.stars_payments import InMemoryPaymentLedger, encode_invoice_payload
+@@ -2668,6 +2669,7 @@ def _avatar_web_harness(tmp_path, monkeypatch, *,
+         shop=h.service, store=avatar_store, assets=assets,
+         profile=_Profile())
+     h.service.set_checkout_preflight(avatar.preflight_order)
++    h.service.set_checkout_abort(avatar.abandon_checkout)
+     h.service.set_checkout_target_validator(avatar.validate_target)
+ 
+     async def _download(file_id):
+@@ -2844,6 +2846,119 @@ def test_avatar_invoice_transport_failure_leaves_no_false_awaiting_payment(
+         avatar_store.close()
+ 
+ 
++def _web_session_asset_files(assets, session) -> list:
++    files = []
++    for asset_id in (session.source_asset_id, session.baseline_asset_id):
++        if asset_id:
++            files.extend(list(assets.directory.glob(f"{asset_id}.*")))
++    return files
++
++
++def test_avatar_invoice_link_none_is_not_reported_as_created(
++        tmp_path, monkeypatch):
++    """D1: a non-raising empty link is not an invoice and leaks no slot."""
++    import asyncio
++
++    h, avatar_store, assets, png = _avatar_web_harness(tmp_path, monkeypatch)
++    try:
++        from services.shop_avatar import AvatarSessionStatus
++
++        asset = asyncio.run(assets.save(
++            None, chat_id=CHAT_ID, content=png, mime="image/png",
++            kind="source", key="web-link-none"))
++
++        async def _none(**kwargs):
++            return None
++
++        h.bot.create_invoice_link = _none
++        with TestClient(h.app()) as client:
++            resp = client.post(
++                "/api/shop/checkout", headers=headers(USER_ID),
++                json={"product_key": "avatar", "duration_seconds": 3600,
++                      "target": {"asset_id": asset.asset_id}})
++            assert resp.status_code == 200, resp.text
++            body = resp.json()
++            assert body["status"] == "offer_unavailable", body
++            assert "invoice_link" not in body, body
++            assert "Не удалось создать счёт" in body["message"], body
++            order = h.store.get(body["order_id"])
++            assert order.status is OrderStatus.CANCELLED
++            assert order.financial_state is FinancialState.NONE
++            assert order.payment is None
++            assert invoice_sent(order) is False
++            assert h.bot.invoices == []
++            session = asyncio.run(avatar_store.get(order.order_id))
++            assert session.status == AvatarSessionStatus.CANCELLED
++            assert _web_session_asset_files(assets, session) == []
++            rows = client.get("/api/shop/orders",
++                              headers=headers(USER_ID)).json()["orders"]
++            assert all(r["status_label"] != "Ожидаю оплату" for r in rows)
++
++            # Immediate retry: the global slot was released, the real link is
++            # returned and the buyer can pay.
++            del h.bot.create_invoice_link
++            retry = client.post(
++                "/api/shop/checkout", headers=headers(USER_ID),
++                json={"product_key": "avatar", "duration_seconds": 3600,
++                      "target": {"file_id": "fid-valid", "origin": "sent"}})
++            rbody = retry.json()
++            assert rbody["status"] == "invoice_created", rbody
++            assert isinstance(rbody["invoice_link"], str)
++            assert rbody["invoice_link"].strip()
++    finally:
++        avatar_store.close()
++
++
++def test_avatar_free_authorization_failure_releases_session(
++        tmp_path, monkeypatch):
++    """D1: a failed free/admin run releases the avatar slot for a retry."""
++    import asyncio
++
++    h, avatar_store, assets, png = _avatar_web_harness(tmp_path, monkeypatch)
++    try:
++        from services.shop_avatar import AvatarSessionStatus
++
++        asset = asyncio.run(assets.save(
++            None, chat_id=CHAT_ID, content=png, mime="image/png",
++            kind="source", key="web-free-fail"))
++
++        def _boom(*args, **kwargs):
++            raise RuntimeError("authorize down")
++
++        h.service.orders.authorize_free = _boom
++        with TestClient(h.app()) as client:
++            resp = client.post(
++                "/api/shop/checkout", headers=headers(ADMIN_ID),
++                json={"product_key": "avatar", "duration_seconds": 3600,
++                      "kind": "admin",
++                      "target": {"asset_id": asset.asset_id,
++                                 "description": "a.png"}})
++            assert resp.status_code == 200, resp.text
++            body = resp.json()
++            assert body["status"] == "offer_unavailable", body
++            assert "Не удалось подтвердить запуск" in body["message"], body
++            assert "authorize down" not in body["message"], body
++            order = h.store.get(body["order_id"])
++            assert order.status is OrderStatus.CANCELLED
++            assert order.payment is None
++            assert h.bot.invoices == []
++            session = asyncio.run(avatar_store.get(order.order_id))
++            assert session.status == AvatarSessionStatus.CANCELLED
++            assert _web_session_asset_files(assets, session) == []
++
++            del h.service.orders.authorize_free
++            retry = client.post(
++                "/api/shop/checkout", headers=headers(ADMIN_ID),
++                json={"product_key": "avatar", "duration_seconds": 3600,
++                      "kind": "admin",
++                      "target": {"file_id": "fid-valid", "origin": "sent"}})
++            rbody = retry.json()
++            assert rbody["status"] == "authorized_unpaid", rbody
++            assert rbody["authorization_source"] == "admin_bypass"
++    finally:
++        avatar_store.close()
++
++
+ def test_avatar_invoice_preflight_failure_leaves_no_quoted_order(
+         tmp_path, monkeypatch):
+     """F2/F3: a real AvatarPurchaseError routes to the chat-photo instruction."""
+diff --git a/web/api/shop.py b/web/api/shop.py
+index 5a6d5beb3..0ba25e291 100644
+--- a/web/api/shop.py
++++ b/web/api/shop.py
+@@ -1946,6 +1946,10 @@ async def _checkout_response(service: Any, order: Order,
+         except Exception as exc:      # noqa: BLE001
+             logger.info("[shop-web] invoice rejected | %s | %s",
+                         exc.__class__.__name__, str(exc)[:160])
++            # The order row and the product's own session/slot must both
++            # reflect that no payable invoice exists (one shared boundary).
++            await service.abandon_checkout(
++                order.order_id, reason="invoice_rejected")
+             _cancel_unstarted_quote(service, order, "invoice_rejected")
+             reasons = [r.value for r in getattr(exc, "reasons", ())]
+             labels = [_REASON_LABELS.get(r, r) for r in reasons]
+@@ -1979,6 +1983,23 @@ async def _checkout_response(service: Any, order: Order,
+                 "reasons": reasons,
+             }
+         invoice = result.invoice if isinstance(result.invoice, str) else None
++        if invoice is not None and not invoice.strip():
++            invoice = None
++        if invoice is None:
++            # Never answer «Счёт создан» without a link the buyer can open.
++            # The service already refuses a non-raising empty transport
++            # result; this keeps the response contract true independently.
++            logger.info("[shop-web] invoice created without a link | %s",
++                        order.order_id)
++            await service.abandon_checkout(
++                order.order_id, reason="invoice_link_missing")
++            return {
++                "status": "offer_unavailable",
++                "order_id": order.order_id,
++                "message": ("Не удалось создать счёт. "
++                            "Stars не списывались. Повторите попытку."),
++                "reasons": [],
++            }
+         return {
+             "status": "invoice_created",
+             "order_id": result.order.order_id,
+@@ -2000,6 +2021,8 @@ async def _checkout_response(service: Any, order: Order,
+     except Exception as exc:      # noqa: BLE001
+         logger.info("[shop-web] free/admin rejected | %s | %s",
+                     exc.__class__.__name__, str(exc)[:160])
++        await service.abandon_checkout(
++            order.order_id, reason="free_rejected")
+         _cancel_failed_free_authorization(service, order, "free_rejected")
+         return {
+             "status": "offer_unavailable",

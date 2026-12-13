@@ -1,0 +1,11 @@
+ bot.py                                    |   9 +
+ services/shop_avatar_effect.py            |  90 +++++-
+ services/shop_service.py                  | 270 +++++++++++++-----
+ tests/js/shop_ui_test.js                  |  57 +++-
+ tests/test_shop_acceptance_virtual_e2e.py |  23 +-
+ tests/test_shop_avatar_effect.py          | 200 +++++++++++++
+ tests/test_shop_web.py                    | 447 +++++++++++++++++++++++++++++-
+ web/api/shop.py                           | 167 ++++++++++-
+ web/app.js                                |  56 ++--
+ web/index.html                            |  27 +-
+ 10 files changed, 1220 insertions(+), 126 deletions(-)
