@@ -976,7 +976,11 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
     mention_ids = {item.user_id for item in roster.find_exact(mention)
                    if item.user_id is not None} if mention and roster else set()
     if capability and capability.needs_target_user and not username:
-        tokens = _text_usernames(text, bot=bot)
+        reason_usernames = {token.casefold() for token in
+                            _text_usernames(parsed.reason, bot=bot)}
+        tokens = tuple(
+            token for token in _text_usernames(text, bot=bot)
+            if token.casefold() not in reason_usernames)
         selected = [token for token in tokens
                     if token.casefold() == mention.lstrip("@").casefold()]
         # P3 dropped the direct handle and paraphrased its owner. Only try
@@ -984,7 +988,7 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
         bad_ref = (ref and ref != "reply" and roster is not None
                    and (ref_candidate is None or ref_candidate.membership_status
                         in ("left", "kicked")))
-        if (bad_ref and tokens and not selected and not parsed.reason
+        if (bad_ref and tokens and not selected
                 and not parsed.needs_clarification and not mention_ids
                 and not mention.isdigit() and db is not None and chat_id is not None
                 and not (mention and mention.casefold() in text.casefold())):
@@ -1003,8 +1007,8 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
             selected = tokens
         if selected:
             username = selected[0]
-            ref = mention = ""
-            parsed = replace(parsed, target_ref="", target_username=username,
+            mention = ""
+            parsed = replace(parsed, target_username=username,
                              target_mention="")
 
     # A canonical id short-circuits _explicit_target, so check competing
@@ -1109,17 +1113,15 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
     # best-effort: only a proven different identity overrides the ref, while an
     # unresolved name (an inflected form or a nickname unknown to the
     # directory) keeps the model's reference.
-    ref_user_id = None
-    if ref and roster is not None:
-        ref_candidate = roster.get(ref)
-        if ref_candidate is not None:
-            ref_user_id = ref_candidate.user_id
+    ref_user_id = ref_candidate.user_id if ref_candidate else None
     if (ref and not username and mention and chat_id is not None
             and (db is not None or bot is not None or mtproto is not None)):
-        named_candidate, _named_status = (
+        named_candidate, named_status = (
             await addressees.resolve_explicit_identity(
                 mention, "name", chat_id=int(chat_id), db=db, bot=bot,
                 mtproto=mtproto))
+        if named_status == "ambiguous":
+            return replace(parsed, target_ref="", target_resolution="ambiguous")
         if named_candidate is not None and named_candidate.user_id is not None:
             same_as_ref = (ref_user_id is not None
                            and int(named_candidate.user_id) == int(ref_user_id))
@@ -1210,6 +1212,10 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
             lookup_value, lookup_kind, chat_id=int(chat_id), db=db, bot=bot,
             mtproto=mtproto)
         if candidate is not None and candidate.user_id is not None:
+            if (username and ref_user_id is not None and ref_candidate is not None
+                    and ref_candidate.membership_status not in ("left", "kicked")
+                    and candidate.user_id != ref_user_id):
+                return replace(parsed, target_ref="", target_resolution="ambiguous")
             if username and mention_ids and candidate.user_id not in mention_ids:
                 return replace(parsed, target_ref="", target_resolution="ambiguous")
             if bool(getattr(candidate, "is_bot", False)):

@@ -204,6 +204,64 @@ async def test_roster_and_l1_disagreement_requires_choice(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_unrelated_username_cannot_override_live_target_ref(tmp_path):
+    rows = _rows()
+    rows[0].update(first_name='Марк', last_name='', username='u800001')
+    bot = _bot()
+    stack = _stack(tmp_path, db=LightWorkerDb(rows), bot=bot,
+                   llm_payload=json.dumps({
+                       'capability': 'mute', 'duration_seconds': 3600,
+                       'target_ref': 'p7', 'target_username': 'u6003'}))
+    try:
+        result = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
+            text='Замуть Сергея на час, Марк написал @u800001')
+        assert result.status == 'preview', result
+        assert result.preview['intent']['target_user_id'] == TARGET
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_resolved_username_conflicting_with_roster_ref_requires_choice(
+        tmp_path):
+    stack = _stack(tmp_path, db=LightWorkerDb(_rows()), llm_payload=json.dumps({
+        'capability': 'mute', 'duration_seconds': 3600,
+        'target_ref': 'p1', 'target_username': 'u6003'}))
+    try:
+        result = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
+            text='Замуть участника на час')
+        assert result.status == 'clarification' and result.question
+        assert 'target_ambiguous' in result.missing
+        assert not result.preview and not stack.orders.store.list_by_user(BUYER)
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_valid_ref_and_unrelated_username_in_reason_keep_ref(tmp_path):
+    db = LightWorkerDb(_rows())
+    bot = _bot()
+    roster = await addressees.build_roster(
+        chat_id=CHAT, db=db, bot=bot, now_ts=1_800_000_000)
+    ref = next(item for item in roster.candidates if item.user_id == TARGET)
+    parsed = mi.ParsedIntent(
+        capability='mute', duration_seconds=3600, target_ref=ref.ref,
+        reason='проверить @u404404')
+    materialized = await mi._materialize_target(
+        parsed, roster=roster, chat_id=CHAT, db=db, bot=bot,
+        text='замуть Сергея на час: причина @u404404')
+    assert materialized.target_resolution == ''
+    target, reason = mi.resolve_target(
+        materialized, reply=None, buyer_user_id=BUYER, roster=roster, bot=bot)
+    assert reason == '' and target.user_id == TARGET
+
+
+@pytest.mark.asyncio
 async def test_named_target_is_not_replaced_by_username_in_the_message(tmp_path):
     rows = _rows()
     rows[0].update(first_name='Марк', last_name='', username='u800001')
