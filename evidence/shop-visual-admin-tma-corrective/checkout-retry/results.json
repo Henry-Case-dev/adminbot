@@ -1,0 +1,127 @@
+{
+  "candidate": "3287b23f7af73ce738334b0228c9c77389a1677c",
+  "desktop": {
+    "viewport": [
+      1440,
+      900
+    ],
+    "notice": "Каталог обновился после открытия карточки. Оплата не начата. Звёзды не списывались. Обновите витрину и выберите тариф заново.",
+    "buttons": [
+      "Оплатить 10 ★",
+      "Оплатить 17 ★"
+    ],
+    "revisions": [
+      "22fc0eef8388d4c7",
+      "22fc0eef8388d4c7",
+      "8a9f85b282bf076b"
+    ],
+    "attempts": [
+      {
+        "request": {
+          "product_key": "personality",
+          "duration_seconds": 3600,
+          "target": {
+            "text": "Спокойный ведущий с короткими ответами"
+          },
+          "kind": "user",
+          "tier_id": "tier-hour",
+          "expected_config_revision": "22fc0eef8388d4c7",
+          "catalog_version": "cv290d55bf56439191"
+        },
+        "http": 409,
+        "result": "catalog_version_conflict",
+        "order": null,
+        "orders": 0,
+        "ledger": 0,
+        "jobs": 0,
+        "invoices": []
+      },
+      {
+        "request": {
+          "product_key": "personality",
+          "duration_seconds": 3600,
+          "target": {
+            "text": "Спокойный ведущий с короткими ответами"
+          },
+          "kind": "user",
+          "tier_id": "tier-hour",
+          "expected_config_revision": "8a9f85b282bf076b",
+          "catalog_version": "cv6e67f6989738a33b"
+        },
+        "http": 200,
+        "result": "invoice_created",
+        "order": "ed955608f5cd49388d42cf5186d3bf9a",
+        "orders": 1,
+        "ledger": 0,
+        "jobs": 0,
+        "invoices": [
+          17
+        ]
+      }
+    ],
+    "status": "Ожидаю оплату",
+    "errors": []
+  },
+  "mobile": {
+    "viewport": [
+      390,
+      844
+    ],
+    "notice": "Каталог обновился после открытия карточки. Оплата не начата. Звёзды не списывались. Обновите витрину и выберите тариф заново.",
+    "buttons": [
+      "Оплатить 10 ★",
+      "Оплатить 17 ★"
+    ],
+    "revisions": [
+      "22fc0eef8388d4c7",
+      "22fc0eef8388d4c7",
+      "8a9f85b282bf076b"
+    ],
+    "attempts": [
+      {
+        "request": {
+          "product_key": "personality",
+          "duration_seconds": 3600,
+          "target": {
+            "text": "Спокойный ведущий с короткими ответами"
+          },
+          "kind": "user",
+          "tier_id": "tier-hour",
+          "expected_config_revision": "22fc0eef8388d4c7",
+          "catalog_version": "cv290d55bf56439191"
+        },
+        "http": 409,
+        "result": "catalog_version_conflict",
+        "order": null,
+        "orders": 0,
+        "ledger": 0,
+        "jobs": 0,
+        "invoices": []
+      },
+      {
+        "request": {
+          "product_key": "personality",
+          "duration_seconds": 3600,
+          "target": {
+            "text": "Спокойный ведущий с короткими ответами"
+          },
+          "kind": "user",
+          "tier_id": "tier-hour",
+          "expected_config_revision": "8a9f85b282bf076b",
+          "catalog_version": "cv6e67f6989738a33b"
+        },
+        "http": 200,
+        "result": "invoice_created",
+        "order": "4a7004595b574adabdbefef1e56a47b5",
+        "orders": 1,
+        "ledger": 0,
+        "jobs": 0,
+        "invoices": [
+          17
+        ]
+      }
+    ],
+    "status": "Ожидаю оплату",
+    "errors": []
+  }
+}
