@@ -2133,6 +2133,68 @@ const pP0CheckoutCas = (async function checkoutCas() {
   };
   ctx.shopCheckoutProduct = product;
   ctx.lastPayload = null;
+  for (const status of ['invoice_created', 'authorized_unpaid', 'error']) {
+    for (const stage of ['checkout', 'orders', 'current']) {
+      if (status === 'error' && stage !== 'checkout') continue;
+      let release, markLoading;
+      const hold = new Promise(resolve => { release = resolve; });
+      const loading = new Promise(resolve => { markLoading = resolve; });
+      const invoices = [];
+      const card = p0Ctx({
+        shopCheckoutDisabled: methods.shopCheckoutDisabled,
+        shopCheckoutBlockedReason: methods.shopCheckoutBlockedReason,
+        shopCloseCheckout: methods.shopCloseCheckout,
+        shopMode: 'store', shopUserTab: 'store',
+        shopOpenInvoice: link => invoices.push(link),
+        async apiImpl() {
+          if (stage === 'checkout') await hold;
+          if (status === 'error') throw new Error('old request failed');
+          return { status, invoice_link: 'invoice-1' };
+        },
+        async loadShopOrders() { markLoading(); await hold; },
+      });
+      card.shopOpenProduct(product);
+      const pending = methods.shopConfirmCheckout.call(card);
+      assert.strictEqual(card.apiCalls, 1);
+      if (stage === 'orders') await Promise.race([loading, pending]);
+      if (stage !== 'current') {
+        card.shopOpenProduct(product); // same key, different window
+        card.shopSetNotice('new', 'info');
+        card.shopLastOrder = null;
+      }
+      const next = card.shopCheckoutProduct;
+      release();
+      await pending;
+      assert.deepStrictEqual(invoices, status === 'invoice_created' && stage !== 'checkout'
+        ? ['invoice-1'] : []);
+      assert.strictEqual(card.shopCheckoutProduct, stage === 'current' ? null : next);
+      assert.strictEqual(card.shopUserTab, stage === 'current' ? 'orders' : 'store');
+      assert.strictEqual(card.shopCheckoutBusy, '');
+      if (stage !== 'current') {
+        assert.strictEqual(card.notice.text, 'new');
+        assert.strictEqual(card.shopLastOrder, null);
+      }
+    }
+  }
+  // Direct method contract. The template's Cancel button only dismisses the modal.
+  for (const result of ['cancelled', 'error', 'current']) {
+    let finish;
+    const card = p0Ctx({
+      shopCloseCheckout: methods.shopCloseCheckout,
+      apiImpl: () => new Promise((resolve, reject) => {
+        finish = () => result === 'error' ? reject(new Error()) : resolve({status: 'cancelled'});
+      }),
+    });
+    card.shopOpenProduct({key: 'moderation'});
+    card.shopIntake = { session_id: 'old' };
+    const pending = methods.shopCancelIntake.call(card);
+    if (result !== 'current') card.shopOpenProduct(product);
+    const next = card.shopCheckoutProduct;
+    finish();
+    await pending;
+    assert.strictEqual(card.shopCheckoutProduct, result === 'current' ? null : next);
+    assert.strictEqual(card.shopIntakeBusy, false);
+  }
   await methods.shopStartCheckout.call(ctx, product, 'user');
   assert.strictEqual(ctx.lastPayload.expected_config_revision, 'rev-1');
   assert.strictEqual(ctx.lastPayload.expected_updated_at,

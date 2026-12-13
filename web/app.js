@@ -35516,8 +35516,10 @@
             ? 'Не удалось отменить. Попробуйте ещё раз.'
             : 'Не удалось отменить. Звёзды не списаны.', 'warn');
         } finally {
-          if (shopOfferEpochIsCurrent(this, epoch)) this.shopIntakeBusy = false;
-          this.shopCloseCheckout();
+          if (shopOfferEpochIsCurrent(this, epoch)) {
+            this.shopIntakeBusy = false;
+            this.shopCloseCheckout();
+          }
         }
       },
       shopOpenProduct: function (product) {
@@ -35695,7 +35697,10 @@
           }
           return;
         }
+        var epoch = Number(this.shopOfferEpoch || 0);
         var resp = await this.shopStartCheckout(p, this.shopCheckoutKind);
+        // Orders may have finished loading after a different offer opened.
+        if (this.shopCheckoutProduct !== p || !shopOfferEpochIsCurrent(this, epoch)) return;
         if (resp && (resp.status === 'invoice_created'
                      || resp.status === 'authorized_unpaid')) {
           this.shopCloseCheckout();
@@ -39494,6 +39499,7 @@
           payload.expected_updated_at = catalogUpdatedAt;
         }
         if (catalogVersion != null) payload.catalog_version = catalogVersion;
+        var epoch = Number(this.shopOfferEpoch || 0);
         this.shopCheckoutBusy = product.key + ':' + payload.kind;
         this.shopSetNotice('', 'info');
         try {
@@ -39501,6 +39507,7 @@
             method: 'POST',
             body: JSON.stringify(payload),
           });
+          if (this.shopCheckoutProduct !== product || !shopOfferEpochIsCurrent(this, epoch)) return null;
           this.shopLastOrder = resp || null;
           var status = resp && resp.status;
           if (status === 'stale' || status === 'catalog_changed'
@@ -39550,6 +39557,7 @@
           await this.loadShopOrders();
           return resp || null;
         } catch (e) {
+          if (this.shopCheckoutProduct !== product || !shopOfferEpochIsCurrent(this, epoch)) return null;
           if (e && (e.status === 409 || e.status === 412)) {
             await shopReloadStaleCheckout(this, product, e);
             return null;
@@ -39586,7 +39594,13 @@
         }
         try {
           var vm = this;
+          var card = vm.shopCheckoutProduct;
+          var chat = vm.activeChatId;
+          var order = vm.shopLastOrder;
           wa.openInvoice(link, function (result) {
+            // The originating card normally closes before Telegram responds.
+            if (vm.activeChatId !== chat || vm.shopLastOrder !== order
+                || (vm.shopCheckoutProduct && vm.shopCheckoutProduct !== card)) return;
             // invoiceClosed !== successful_payment: не объявляем оплату
             // подтверждённой. Статус обновится после backend-факта.
             if (result === 'paid') {
