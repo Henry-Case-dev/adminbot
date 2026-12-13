@@ -1,0 +1,12 @@
+Task:    SHOP-EXEC-PERSONALITY-TASK-01, round r8
+Worktree /scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-6e6be082
+candidate 98dc39412603585afc9e21378f508734c6a9da78
+tree      644cce61227ded5574c1cd840377ae5fa2192b5b
+parent    654fc8bfc5376ad33e4e381716a655eb8a752a1f
+parent tree 6d43430dd675f9677919a776fcf63bb68fb2ecf0
+base      70a34a62db228831c9209329a904a34441e6eb29
+base tree 48880cc89af303e7b97871d70cf917c112d42e60
+date      2026-12-13 14:16:50 +0000
+files     services/shop_personality_effect.py
+          web/api/shop.py
+          tests/test_shop_personality_admin_cancel.py
