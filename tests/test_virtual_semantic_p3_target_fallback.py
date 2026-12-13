@@ -39,6 +39,7 @@ from services import addressee_resolution as addressees
 from services import effect_authority
 from services import obligation_model as obligations
 from services import shop_grants
+from services import shop_panel as panel
 from services import shop_moderation_intent as mi
 from services.database import DatabaseService
 from services.direct_l1 import parse_l1_plan
@@ -215,6 +216,12 @@ async def test_roster_and_l1_disagreement_requires_choice(tmp_path, plan):
     ({}, {'target_ref': 'p1', 'target_username': '6003'}, 'Марк или 6003'),
     ({}, {'target_ref': 'p20'}, 'Марк, за спам в адрес @u6003'),
     ({}, {'target_ref': 'p99'}, 'Марк, за спам в адрес @u6003'),
+    ({}, {'target_ref': 'p20'}, 'Марка за спам в адрес @u6003'),
+    ({}, {'target_ref': 'p99'}, 'виновника по жалобе @u6003'),
+    ({}, {'target_ref': 'p20', 'target_mention': 'Марк'}, 'Марка за спам в адрес @u6003'),
+    ({}, {'target_username': 'u6003'}, 'Марка по жалобе @u6003'),
+    ({}, {'target_username': 'u6003', 'target_mention': 'Марка'}, 'Марка по жалобе @u6003'),
+    ({'target_username': 'u6003'}, {}, 'Марка по жалобе @u6003'),
     ({}, {'target_username': '6003'}, 'Марк, жалоба от 6003'),
     ({}, {'target_ref': 'p20', 'target_username': '6003'}, 'Марк, жалоба от 6003'),
 ])
@@ -237,15 +244,19 @@ async def test_competing_current_identities_block_checkout(tmp_path, plan, selec
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('explicit', [False, True])
-async def test_participant_question_revokes_previous_selection_until_new_choice(tmp_path, explicit):
+@pytest.mark.parametrize('explicit,term_plan', [
+    (False, None), (True, None), (True, {'target_ref': 'p1'}),
+    (True, {'target_ref': 'p1', 'duration_seconds': 7200, 'target_username': 'u800001'}),
+])
+async def test_participant_question_revokes_previous_selection_until_new_choice(tmp_path, explicit, term_plan):
     rows = _rows()
     rows[0].update(first_name='Марк', last_name='', username='u800001')
     question = {'needs_clarification': True, 'question': 'Кому ограничить доступ?'}
     if explicit:
         question.update(clarify_target=True, target_ref='p1')
+    choice = {} if term_plan else {'target_username': 'u6003'}
     turns = iter([{'duration_seconds': 3600}, question,
-                  {'duration_seconds': 7200}, {'target_username': 'u6003'}])
+                  {'duration_seconds': 7200}, choice])
     stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=lambda messages:
                    json.dumps(dict(capability='mute', **next(turns))))
     try:
@@ -258,7 +269,7 @@ async def test_participant_question_revokes_previous_selection_until_new_choice(
         assert first.preview['intent']['target_user_id'] == 800001
         sid = first.session_id
         echoed = {'target_ref': 'p1', 'duration_seconds': 3600} if explicit else None
-        for text, plan in [('Нет, не ему', echoed), ('На два часа', None)]:
+        for text, plan in [('Нет, не ему', echoed), ('На два часа', term_plan)]:
             result = await describe(text, sid, plan)
             assert result.status == 'clarification' and 'target' in result.missing
             stored = stack.vote_store.session(sid)
@@ -267,6 +278,7 @@ async def test_participant_question_revokes_previous_selection_until_new_choice(
             await stack.intake.confirm(user_id=BUYER, chat_id=CHAT, session_id=sid,
                                        expected_fingerprint=first.preview['fingerprint'])
             assert not stack.orders.store.list_by_user(BUYER) and not stack.bot.invoices
+        assert 'Мут Марку' not in stack.llm.calls[-1][-1]['content']
         fixed = await describe('@u6003', sid, {'target_ref': 'p7'})
         assert fixed.preview['intent']['target_user_id'] == 6003
         assert fixed.preview['intent']['duration_seconds'] == 7200
@@ -276,6 +288,49 @@ async def test_participant_question_revokes_previous_selection_until_new_choice(
         order, = stack.orders.store.list_by_user(BUYER)
         assert order.quote.terms['params']['target_user_id'] == 6003
         assert len(stack.bot.invoices) == 1
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_stale_roster_cannot_charge_incidental_account(tmp_path):
+    rows = _rows()
+    rows[0].update(first_name='Марк', last_name='Рыбаков', membership_status='left')
+    turns = iter([{'target_username': 'u6003', 'duration_seconds': 3600},
+                  {'duration_seconds': 7200}, {'target_ref': 'p2'}])
+    stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=lambda messages:
+                   json.dumps(dict(capability='mute', **next(turns))))
+    session = panel.PanelSession('sample', CHAT, BUYER, panel.ProductKey.MODERATION,
+                                 None, 'intake')
+    try:
+        sid = ''
+        for text, plan, expected in [
+            ('Замуть Марка на час за оскорбление @u6003', {}, None),
+            ('Лучше на два часа', {'target_ref': 'p7'}, None),
+            ('F2 X', {'target_ref': 'p2'}, 800002),
+        ]:
+            outcome = await stack.intake.describe(
+                user_id=BUYER, chat_id=CHAT, product_key='moderation',
+                text=text, session_id=sid, established=plan)
+            sid = outcome.session_id
+            stored = stack.vote_store.session(sid)
+            view = panel.intake_view(session, outcome)
+            print(text, view.text, [[b.text for b in row] for row in view.rows],
+                  stored.intent.get('target_user_id'), sep='\n')
+            assert stored.intent.get('target_user_id') == expected
+            assert not stack.orders.store.list_by_user(BUYER) and not stack.bot.invoices
+            if expected is None:
+                assert 'target' in stored.missing and not stored.preview
+                assert not any(':ic:' in b.data for row in view.rows for b in row)
+        assert stored.preview['duration_seconds'] == 7200
+        for _ in range(2):
+            await stack.intake.confirm(user_id=BUYER, chat_id=CHAT, session_id=sid,
+                                       expected_fingerprint=stored.preview['fingerprint'])
+        order, = stack.orders.store.list_by_user(BUYER)
+        params = order.quote.terms['params']
+        print('order target, seconds, invoices', params['target_user_id'],
+              params['duration_seconds'], len(stack.bot.invoices))
+        assert params['target_user_id'] == 800002 and len(stack.bot.invoices) == 1
     finally:
         _close(stack)
 

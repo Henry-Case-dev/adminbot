@@ -38,6 +38,7 @@ from config.settings import settings
 from services import addressee_resolution as addressees
 from services import shop_votes as votes
 from services.shop_bot_rights import is_full_admin as _is_full_admin
+from services.text_morphology import stem_word
 
 logger = logging.getLogger(__name__)
 
@@ -990,20 +991,25 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
             return True
         if live_ref:
             return ref_candidate.user_id != uid
-        if not roster or not text or parsed.reason or mention_ids:
+        if not roster or not text or mention_ids:
             return False
-        # With only one unsupported key, use exact current identity keys as
-        # a collision check. They never assign a role or select another user.
+        # Possible name collisions can invalidate a lone key, never select
+        # a person. Include historical rows: absence is no basis to redirect
+        # an action to a different member. Exclude handles in the reason.
         body = " ".join(text.casefold().split())
         handles = {token.casefold() for token in _text_usernames(text, bot=bot)}
+        words = {stem_word(word) for word in re.findall(
+            r"\w+", _TEXT_USERNAME_RE.sub(" ", body))}
         for item in roster.persons():
-            if (item.user_id == uid or item.is_bot
-                    or item.membership_status in ("left", "kicked")):
+            if item.user_id == uid or item.is_bot:
                 continue
-            if item.username.casefold() in handles:
+            if not parsed.reason and item.username.casefold() in handles:
                 return True
             for name in (item.name, *item.aliases):
                 key = name.casefold()
+                first = key.partition(" ")[0]
+                if first and stem_word(first) in words:
+                    return True
                 if key and key in body and re.search(
                         rf"(?<![\w@]){re.escape(key)}(?!\w)", body):
                     return True
@@ -1023,10 +1029,16 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                    and (ref_candidate is None or ref_candidate.membership_status
                         in ("left", "kicked")))
         if (bad_ref and tokens and not selected and not parsed.reason
-                and not parsed.needs_clarification and not mention_ids
-                and not mention.isdigit() and db is not None and chat_id is not None
-                and not (mention and mention.casefold() in text.casefold())):
-            if mention:
+                and not mention.isdigit()):
+            if mention_ids:
+                if not any(item.user_id in mention_ids for token in tokens
+                           for item in roster.find_username(token)):
+                    return replace(parsed, target_ref="", target_resolution="ambiguous")
+            elif (not mention or mention.casefold() in text.casefold()
+                  or parsed.needs_clarification or len(tokens) != 1
+                  or db is None or chat_id is None):
+                return replace(parsed, target_ref="", target_resolution="ambiguous")
+            else:
                 named, status = await addressees.resolve_explicit_identity(
                     mention, "name", chat_id=int(chat_id), db=db, bot=bot,
                     mtproto=mtproto)
@@ -1036,9 +1048,7 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                     return replace(parsed, target_ref="", target_resolution=status,
                                    target_user_id=named.user_id if named else None,
                                    target_username=named.username if named else "")
-            if len(tokens) != 1:
-                return replace(parsed, target_ref="", target_resolution="ambiguous")
-            selected = tokens
+                selected = tokens
         if selected:
             username = selected[0]
             mention = ""
@@ -1317,7 +1327,8 @@ async def parse_intent(llm, text: str, *, chat_title: str = "",
                        chat_id: int | None = None, db=None, bot=None,
                        mtproto=None,
                        known_unresolved: Mapping | None = None,
-                       user_text: str = "") -> ParsedIntent:
+                       user_text: str = "",
+                       pending_action: str | None = None) -> ParsedIntent:
     """LLM-разбор свободного текста. Сбой модели — ``llm_unavailable``."""
     body = str(text or "").strip()
     if not body:
@@ -1333,6 +1344,9 @@ async def parse_intent(llm, text: str, *, chat_title: str = "",
                 candidates_block=(roster.prompt_block()
                                   if roster is not None else ""),
                 bot=bot)
+            + (f"\nОформляется {pending_action}. Участник пока не выбран. "
+               "Если ответ меняет только срок или условия, оставь поля цели пустыми."
+               if pending_action else "")
             + "\nПросьба пользователя: " + body},
     ]
     try:

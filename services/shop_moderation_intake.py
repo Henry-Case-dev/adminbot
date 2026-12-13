@@ -707,7 +707,8 @@ def _unresolved_target_text(parsed, reason: str = "",
     unavailable = (reason in ("target_source_unavailable", "target_unavailable")
                    or status in ("source_unavailable", "target_unavailable"))
     if reason == "target_ambiguous":
-        text = _REASON_TEXT["target_ambiguous"]
+        return ("Возможны несколько участников. Кого ты имеешь в виду? "
+                "Напиши @username или Telegram ID либо ответь на сообщение участника.")
     elif unavailable:
         text = _REASON_TEXT["target_source_unavailable"]
     elif reason == "target_not_member":
@@ -1616,6 +1617,19 @@ class ShopModerationIntake:
             if part)
         roster = await self._roster(
             chat_id=chat_id, reply=reply, text=roster_text)
+        current_text = str(user_text or "").strip() or body
+        if stored_target_absent and isinstance(established_params, Mapping):
+            # The plan can echo a rejected selection, including its roster
+            # handle, while changing only a term. A direct answer naming
+            # that candidate is independent evidence even if intake omits it.
+            plan_candidate = roster.get(established_params.get("target_ref"))
+            answer = _normalized_name(current_text).lstrip("@")
+            named = any(answer == _normalized_name(established_params.get(key)).lstrip("@")
+                        for key in ("target_username", "target_label", "target_mention"))
+            if not named and not (plan_candidate and plan_candidate in roster.find_exact(answer)):
+                established_params = {
+                    key: value for key, value in established_params.items()
+                    if not key.startswith("target_")}
         l1_target = None
         l1_ref_candidate = None
         l1_names_target = False
@@ -1697,7 +1711,7 @@ class ShopModerationIntake:
         if parsed is None:
             try:
                 parsed = await moderation.parse_intent(
-                    self._llm, proposal_text,
+                    self._llm, current_text if stored_target_absent else proposal_text,
                     reply_author=({"name": reply.name,
                                    "username": reply.username}
                                   if reply is not None else None),
@@ -1710,7 +1724,9 @@ class ShopModerationIntake:
                     mtproto=getattr(participant_directory.get_runtime(),
                                     "mtproto", None),
                     known_unresolved=carried,
-                    user_text=(str(user_text or "").strip() or body))
+                    user_text=current_text,
+                    pending_action=(carried.get("capability") or carried.get("action")
+                                    if stored_target_absent else None))
             except moderation.IntentError as exc:
                 if (existing is not None
                         and exc.reason_code in _TECHNICAL_INTENT_FAILURES):
