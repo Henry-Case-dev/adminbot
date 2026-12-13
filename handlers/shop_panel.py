@@ -721,6 +721,54 @@ _REVERSE_CHECKOUT_ACTIONS: dict[str, frozenset[str]] = {
     "unban": frozenset({"ban"}),
 }
 
+#: Formal compatibility ids of the SAME capability, not another direction: the
+#: old keys of the indefinite ban variant (``services/shop_catalog.py``
+#: ``MODERATION_PRICING_ACTION_ALIASES``) and the existing media-restore timer
+#: key (``services/shop_votes.py`` ``_CAPABILITY_TO_TIMER``).  A turn or an old
+#: card may still name them; they resolve to their canonical family before any
+#: direction comparison, so ``temp_ban``/``permanent_ban`` are a ban and
+#: ``media_unrestrict`` is a media restore.
+_CHECKOUT_ACTION_ALIASES: dict[str, str] = {
+    "temp_ban": "ban",
+    "ban_permanent": "ban",
+    "permanent_ban": "ban",
+    "media_unrestrict": "media_allow",
+}
+
+
+def _canonical_checkout_action(value) -> str:
+    """Canonical capability id for a formal action/order key."""
+    name = str(value or "").strip().lower()
+    return _CHECKOUT_ACTION_ALIASES.get(name, name)
+
+
+def _reverse_actions_for(capability) -> frozenset[str]:
+    """Every reverse direction of one open checkout, aliases included.
+
+    The returned ids are exact formal values: canonical capability keys plus
+    the compatibility keys that resolve to the same capability.  This is used
+    both to classify a turn and to keep opposite directions out of the action
+    field editor of the open order.
+    """
+    reverse = _REVERSE_CHECKOUT_ACTIONS.get(
+        _canonical_checkout_action(capability), frozenset())
+    if not reverse:
+        return frozenset()
+    return frozenset(reverse | {
+        alias for alias, target in _CHECKOUT_ACTION_ALIASES.items()
+        if target in reverse})
+
+
+def _is_reverse_action(open_capability, action) -> bool:
+    """Whether ``action`` is the opposite direction of the open checkout."""
+    opened = _canonical_checkout_action(open_capability)
+    if not opened:
+        return False
+    chosen = _canonical_checkout_action(action)
+    if not chosen or chosen == opened:
+        return False
+    return chosen in _reverse_actions_for(opened)
+
 
 def _open_checkout_capability(previous, *, user_id: int, chat_id: int,
                               product: ProductKey,
@@ -751,8 +799,8 @@ def _open_checkout_capability(previous, *, user_id: int, chat_id: int,
         except Exception:      # noqa: BLE001 — a read miss is not a target
             snapshot = None
     fields = _checkout_intent_fields(getattr(snapshot, "intent", None))
-    return str(fields.get("capability")
-               or fields.get("action") or "").strip().lower()
+    return _canonical_checkout_action(fields.get("capability")
+                                      or fields.get("action") or "")
 
 
 def _is_reverse_checkout_request(previous, params, *, user_id: int,
@@ -768,11 +816,11 @@ def _is_reverse_checkout_request(previous, params, *, user_id: int,
     if product not in INTAKE_PRODUCTS:
         return False
     stage = str(getattr(previous, "stage", "")) if previous is not None else ""
-    if stage in _EDIT_STAGES or stage in (
-            _CHECKOUT_CHOICE_STAGE, _CHECKOUT_CHOICE_APPLYING_STAGE):
-        # A field editor or an explicit edit/new choice is already its own
-        # correction flow; it keeps that question rather than being
-        # re-classified by this guard.
+    if stage in (_CHECKOUT_CHOICE_STAGE, _CHECKOUT_CHOICE_APPLYING_STAGE):
+        # The explicit edit-vs-new choice (and its in-flight apply) owns this
+        # turn.  That stage is not a continuable field editor: a reverse turn
+        # leaves it through the ordinary new-order path below, never through
+        # the open order's action field.
         return False
     action = str(getattr(params, "action", "") or "").strip().lower()
     if not action:
@@ -780,9 +828,7 @@ def _is_reverse_checkout_request(previous, params, *, user_id: int,
     capability = _open_checkout_capability(
         previous, user_id=user_id, chat_id=chat_id, product=product,
         thread_id=thread_id)
-    if not capability:
-        return False
-    return action in _REVERSE_CHECKOUT_ACTIONS.get(capability, ())
+    return _is_reverse_action(capability, action)
 
 
 def _material_checkout_mismatch(established: Mapping, params) -> bool:
@@ -2238,9 +2284,11 @@ async def execute_service_request(plan, message) -> bool:
                 previous, params, user_id=user_id, chat_id=chat_id,
                 product=product, thread_id=_thread_id_of(message))):
         # The opposite direction of an open restriction is a new independent
-        # order (own capability, price and vote), not an edit of this one.
-        # The old panel draft/intake stays untouched; the normal independent
-        # path below creates its own preview and confirmation.
+        # order (own capability, price and vote), not an edit of this one —
+        # also while a one-field editor is open: choosing "change the target/
+        # term/action" never turns the direction around.  The old intake stays
+        # untouched; the normal independent path below creates its own preview
+        # and confirmation.
         logger.info("[shop-panel] reverse action starts new checkout | "
                     "previous_stage=%s product=%s",
                     getattr(previous, "stage", ""), getattr(product, "value", ""))
@@ -3519,7 +3567,15 @@ async def _handle_intake_edit_field(callback, user_id: int, chat_id: int,
     elif field == "duration":
         view = panel.intake_duration_view(session, outcome)
     else:
-        view = panel.intake_action_view(session, outcome)
+        # The action editor lists values of the action field, not the opposite
+        # direction: an unmute/unban/media restore is its own order with its
+        # own price and vote.  The filter is formal capability data, and the
+        # callback guard below refuses a stale card that still carries one.
+        opened = _open_checkout_capability(
+            session, user_id=user_id, chat_id=chat_id,
+            product=session.product_key, thread_id=_thread_id_of(callback))
+        view = panel.intake_action_view(
+            session, outcome, excluded_actions=_reverse_actions_for(opened))
     if await _sessions.run_async("save", session) is None:
         await _answer(callback, "Оформление устарело. Откройте /shop заново.",
                       alert=True)
@@ -3619,6 +3675,16 @@ async def _handle_intake_edit_action(callback, user_id: int, chat_id: int,
     intake = _get_intake()
     if intake is None or not session.intake_session_id:
         await _answer(callback, "Сервис предложений недоступен.", alert=True)
+        return
+    opened = _open_checkout_capability(
+        session, user_id=user_id, chat_id=chat_id,
+        product=session.product_key, thread_id=_thread_id_of(callback))
+    if _is_reverse_action(opened, capability):
+        # The opposite direction is a separate order with its own price and
+        # vote, never a value of this order's action field.  This also covers
+        # a stale/replayed card rendered before the editor was filtered; the
+        # open order is left exactly as it is and nothing is charged.
+        await _answer(callback, panel.REVERSE_EDIT_ACTION_TEXT, alert=True)
         return
     try:
         outcome = await intake.edit_field(

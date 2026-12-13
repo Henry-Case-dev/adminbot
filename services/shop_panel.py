@@ -2530,12 +2530,28 @@ def intake_duration_view(session: PanelSession,
     return PanelView(text, tuple(rows))
 
 
+#: Why the opposite direction cannot be chosen as a value of the open order's
+#: action field.  A separate order is the only truthful next step, and the
+#: user knows the open checkout did not change.
+REVERSE_EDIT_ACTION_TEXT = (
+    "Противоположное действие оформляется отдельным заказом. Это оформление "
+    "не изменено. Опишите новое действие сообщением.")
+
+
 def intake_action_view(session: PanelSession,
-                       outcome: IntakeOutcome) -> PanelView:
-    """Formal moderation capability ids from the existing registry."""
+                       outcome: IntakeOutcome,
+                       *, excluded_actions: Iterable[str] = ()) -> PanelView:
+    """Formal moderation capability ids from the existing registry.
+
+    ``excluded_actions`` removes the opposite direction of the open checkout:
+    that direction is a separate order, not another value of this order's
+    action field.
+    """
     preview = outcome.preview or {}
+    excluded = {str(item) for item in excluded_actions}
     options = [item for item in (preview.get("action_options") or ())
-               if isinstance(item, Mapping) and item.get("id")]
+               if isinstance(item, Mapping) and item.get("id")
+               and str(item["id"]) not in excluded]
     text = (outcome.text or "Выберите действие.")
     if options:
         text += "\n\nВыберите новое действие:"
@@ -3430,6 +3446,7 @@ __all__ = [
     "HISTORY_PAGE_SIZE",
     "PANEL_CALLBACK_PREFIX",
     "PRODUCT_ORDER",
+    "REVERSE_EDIT_ACTION_TEXT",
     "PanelAction",
     "PanelButton",
     "PanelLive",
