@@ -1,0 +1,11 @@
+$ python -m pytest tests/test_moderation_natural_target_resolution.py tests/test_shop_moderation_intent.py tests/test_shop_moderation_intake.py tests/test_moderation_target_edit_stage_panel.py tests/test_moderation_open_checkout_context_01.py tests/test_moderation_342_regressions.py -q
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+........................................................................ [ 31%]
+........................................................................ [ 62%]
+........................................................................ [ 93%]
+..............                                                           [100%]
+=============================== warnings summary ===============================
+
+
+230 passed, 2 warnings in 11.13s
