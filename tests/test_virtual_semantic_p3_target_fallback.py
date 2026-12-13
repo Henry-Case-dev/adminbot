@@ -28,11 +28,20 @@ file; this file does not duplicate them.
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import pytest
 
+from handlers import shop_panel as panel_handler
+from handlers import shop_votes as shop_votes_handler
+from services import action_grants as grants
 from services import addressee_resolution as addressees
+from services import effect_authority
+from services import obligation_model as obligations
+from services import shop_grants
 from services import shop_moderation_intent as mi
+from services.database import DatabaseService
+from services.direct_l1 import parse_l1_plan
 from tests.test_moderation_natural_target_resolution import LightWorkerDb
 from tests.test_shop_moderation_intake import (
     BUYER,
@@ -41,6 +50,13 @@ from tests.test_shop_moderation_intake import (
     FakeLLM,
     _close,
     _stack,
+)
+from tests.test_shop_natural_purchase import _effects
+from tests.test_shop_panel import (
+    FakeMessage,
+    _INTAKE_STORES,
+    make_intake,
+    make_stack,
 )
 
 P3_TEXT = "Бот, снова разреши @u6003 отправлять медиа"
@@ -321,3 +337,183 @@ async def test_unknown_typed_username_still_asks_and_creates_nothing(
         assert stack.bot.invoices == []
     finally:
         _close(stack)
+
+
+# ---------------------------------------------------------------------------
+# The real panel entrypoint: the L1 description omits the typed @u6003
+# ---------------------------------------------------------------------------
+#: The exact L1 ``service_params`` of P3 attempt 2: the description is a
+#: paraphrase that names the person only as «Сергея» (inflected), and the
+#: structured fields carry the display label, not the typed username.
+ATTEMPT2_L1_PARAMS = {
+    "action": "unmute", "duration_seconds": None,
+    "target_username": None, "target_label": "Сергей",
+    "target_ref": "#6003", "relation": "new", "indefinite": False,
+    "match_media": "",
+}
+ATTEMPT2_DESCRIPTION = (
+    "снять ограничение на отправку медиа с Сергея, действует до снятия "
+    "или окончания срока")
+
+
+def _panel_values() -> dict:
+    return {
+        "shop.products.moderation.enabled": True,
+        "shop.products.moderation.pricing_mode": "tiers",
+        "shop.products.moderation.tiers": [
+            {"duration_seconds": 172800, "price_xtr": 75, "label": "2 дня"},
+        ],
+        "shop.moderation.actions.media_allow.price_xtr": 75,
+    }
+
+
+async def _seed_panel_directory(db) -> None:
+    """20 identities whose ``p20`` is a former member, as in the live chat.
+
+    The target's display name is «Сергей Орлов», so the inflected «Сергея»
+    in the L1 description is not an exact roster name: only the typed
+    ``@u6003`` in the raw turn can identify the current member.
+    """
+    members = [(7000 + i, f"Иван{i}", "", f"u{7000 + i}") for i in range(19)]
+    members[0] = (TARGET, "Сергей", "Орлов", "u6003")
+    for uid, first_name, last_name, username in members:
+        await db.upsert_tg_identity(
+            uid, username=username, first_name=first_name,
+            last_name=last_name, source="mtproto_full_sync")
+        await db.upsert_tg_membership(
+            CHAT, uid, status="member", is_member=True,
+            source="mtproto_full_sync")
+    await db.upsert_tg_identity(
+        LEFT_USER, username="left_person", first_name="Яков",
+        source="mtproto_full_sync")
+    await db.upsert_tg_membership(
+        CHAT, LEFT_USER, status="left", is_member=False,
+        source="mtproto_full_sync")
+
+
+async def _apply_panel_media_restriction(stack, db) -> None:
+    """A real shop-journaled media restriction, so the restore can preview."""
+    shop_grants.install_shop_capabilities()
+    moment = 1_800_000_000
+    until = moment + 172800
+    issued = await grants.issue_grant(
+        db, kind=grants.KIND_MODERATION, owner_user_id=BUYER, chat_id=CHAT,
+        capabilities=("shop_moderation_action",),
+        scope={"params": {"capability": "media_restrict",
+                          "target_user_id": TARGET, "chat_id": CHAT}},
+        source_kind=grants.SOURCE_SYSTEM, ttl_seconds=30 * 24 * 3600,
+        now=moment)
+    assert issued.issued and issued.grant is not None, issued
+    authority = effect_authority.AuthorityContext(
+        obligation_id=obligations.new_obligation_id(),
+        grant_id=issued.grant.grant_id,
+        grant_generation=issued.grant.generation,
+        scope_key=grants.scope_key_for(CHAT),
+        capability="shop_moderation_action",
+        target={"capability": "media_restrict",
+                "target_user_id": TARGET, "chat_id": CHAT},
+        operation_key="target-fallback-panel-origin",
+        actor_user_id=BUYER, basis="system")
+    original = stack.bot.get_chat_member
+
+    async def _member(chat_id, user_id):
+        uid = int(user_id)
+        if uid == TARGET:
+            return SimpleNamespace(
+                status="restricted", is_member=True, until_date=until,
+                can_send_messages=True, can_send_photos=False,
+                can_send_videos=False, can_send_documents=False,
+                can_send_audios=False, can_send_voice_notes=False,
+                can_send_video_notes=False, can_send_polls=True,
+                can_send_other_messages=False,
+                can_add_web_page_previews=True)
+        if uid == LEFT_USER:
+            return SimpleNamespace(status="left", is_member=False,
+                                   until_date=0)
+        return await original(chat_id, user_id)
+
+    async def _restrict(**_kwargs):
+        return True
+
+    stack.bot.get_chat_member = _member
+    stack.bot.restrict_chat_member = _restrict
+    origin = await mi.execute_capability(
+        stack.bot, chat_id=CHAT,
+        intent={"capability": "media_restrict", "target_user_id": TARGET,
+                "duration_seconds": 172800},
+        until_ts=until, authority=authority, db=db, now=moment)
+    assert origin.ok, origin.reason
+
+
+def _attempt2_plan():
+    plan = parse_l1_plan(json.dumps({
+        "action": "reply", "request_kind": "managed_service",
+        "service_id": "moderation", "service_action": "start",
+        "service_params": {"description": ATTEMPT2_DESCRIPTION,
+                           **ATTEMPT2_L1_PARAMS},
+    }))
+    assert plan is not None
+    return plan
+
+
+@pytest.fixture
+def _isolate_panel():
+    panel_handler._panel_service = None
+    panel_handler.reset_shop_panel_state()
+    shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
+    yield
+    while _INTAKE_STORES:
+        _INTAKE_STORES.pop().close()
+    panel_handler._panel_service = None
+    panel_handler.reset_shop_panel_state()
+    shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
+
+
+@pytest.mark.asyncio
+async def test_panel_description_payload_reaches_the_typed_member(
+        tmp_path, _isolate_panel):
+    """The live panel shape must not lose the typed ``@u6003``.
+
+    ``execute_service_request`` receives the L1 description (no ``@u6003``)
+    and the raw turn text.  The specialized parse names the real former
+    roster handle ``p20``; the panel must pass the raw text so the typed
+    identity wins and a genuine 75 XTR ``media_allow`` preview is built for
+    the current member — not «Этот участник сейчас не в чате».
+
+    Reverting only the panel ``user_text`` handoff reproduces
+    ``target_not_member`` with no preview; reverting only the intake target
+    rule reproduces it as well.  Both are the same contract: a model-chosen
+    handle never outranks the account the user typed.
+    """
+    stack = make_stack(effects=_effects(), values=_panel_values(),
+                       usernames={TARGET: "u6003"})
+    db = DatabaseService(str(tmp_path / "panel.db"))
+    await db.initialize()
+    await _seed_panel_directory(db)
+    panel_handler.reset_shop_panel_state()
+    panel_handler.setup_shop_panel(stack.service)
+    intake = make_intake(stack, payload=JOURNEY14_INTAKE_PAYLOAD)
+    intake._db = db
+    try:
+        await _apply_panel_media_restriction(stack, db)
+        message = FakeMessage(P3_TEXT, bot=stack.bot, message_id=1600)
+        assert await panel_handler.execute_service_request(
+            _attempt2_plan(), message) is True
+
+        session = panel_handler._sessions.get(CHAT, BUYER)
+        assert session is not None and session.stage == "intake_preview", \
+            getattr(session, "stage", None)
+        stored = stack.intake_store.session(session.intake_session_id)
+        assert stored is not None
+        assert stored.state == "preview", stored
+        assert "target_not_member" not in stored.missing, stored.missing
+        assert stored.intent["capability"] == "media_allow", stored.intent
+        assert stored.intent["target_user_id"] == TARGET, stored.intent
+        assert stored.preview.get("price_xtr") == 75, stored.preview
+        text = str((stack.bot.sent or [{}])[-1].get("text") or "")
+        assert "не в чате" not in text
+        # Nothing was charged, ordered or executed before confirmation.
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        await db.close()

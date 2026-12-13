@@ -429,3 +429,276 @@ async def test_media_allow_from_active_restriction_builds_new_preview(tmp_path):
         assert stack.bot.invoices == []
     finally:
         await db.close()
+
+
+# ---------------------------------------------------------------------------
+# Live P3 reverse shapes (evidence/virtual-semantic-p3-live/reverse)
+# ---------------------------------------------------------------------------
+#: The dedicated L1 description of both live reverse turns.  It names the
+#: direction in words and the target only by @username; the structured action
+#: was ``unmute_media`` in attempt 1 and empty in attempt 3.  The specialized
+#: parse named ``media_allow`` in both cases.
+LIVE_REVERSE_DESCRIPTION = "разрешить @u6003 отправлять медиа"
+
+
+def _live_reverse_plan(action: str, *, relation: str = "edit") -> dict:
+    return _p3_plan(action, relation=relation, duration=172800,
+                    match_media="media")
+
+
+def _live_reverse_intake() -> str:
+    """The exact specialized parse recorded for both live reverse turns."""
+    return json.dumps({
+        "capability": "media_allow", "duration_seconds": None,
+        "indefinite": False, "cadence": None, "match_media": None,
+        "effect_duration_seconds": None, "schedule": None,
+        "target_ref": "p7", "target_username": "u6003",
+        "target_mention": None, "reason": None,
+        "needs_clarification": False, "question": None,
+    })
+
+
+async def _applied_media_restriction(tmp_path):
+    """Stack with an open P2 preview and a real applied media restriction.
+
+    The restriction is executed by the real moderation executor with its real
+    grant/obligation provenance; only the Telegram member state is virtual.
+    Without an applied restriction a media restore correctly answers
+    ``not_restricted``, which is a different contract.
+    """
+    stack = _reverse_stack(P2_INTAKE)
+    db = DatabaseService(str(tmp_path / "reverse-live.db"))
+    await db.initialize()
+    shop_grants.install_shop_capabilities()
+    moment = int(STACK_NOW.timestamp())
+    p2 = await _open_p2(stack)
+    grant_result = await grants.issue_grant(
+        db, kind=grants.KIND_MODERATION, owner_user_id=BUYER,
+        chat_id=CHAT, capabilities=("shop_moderation_action",),
+        scope={"params": {"capability": "media_restrict",
+                          "target_user_id": TARGET, "chat_id": CHAT}},
+        source_kind=grants.SOURCE_SYSTEM,
+        ttl_seconds=30 * 24 * 3600, now=moment)
+    assert grant_result.issued and grant_result.grant is not None
+    authority = effect_authority.AuthorityContext(
+        obligation_id=obligations.new_obligation_id(),
+        grant_id=grant_result.grant.grant_id,
+        grant_generation=grant_result.grant.generation,
+        scope_key=grants.scope_key_for(CHAT),
+        capability="shop_moderation_action",
+        target={"capability": "media_restrict",
+                "target_user_id": TARGET, "chat_id": CHAT},
+        operation_key="reverse-live-origin",
+        actor_user_id=BUYER, basis="system")
+    restricted_until = moment + 3600
+    original_member = stack.bot.get_chat_member
+
+    async def _get_chat_member(chat_id, user_id):
+        if int(user_id) == TARGET:
+            return SimpleNamespace(
+                status="restricted", is_member=True,
+                until_date=restricted_until,
+                can_send_messages=True, can_send_photos=False,
+                can_send_videos=False, can_send_documents=False,
+                can_send_audios=False, can_send_voice_notes=False,
+                can_send_video_notes=False, can_send_polls=True,
+                can_send_other_messages=False,
+                can_add_web_page_previews=True)
+        return await original_member(chat_id, user_id)
+
+    async def _restrict_chat_member(**_kwargs):
+        return True
+
+    stack.bot.get_chat_member = _get_chat_member
+    stack.bot.restrict_chat_member = _restrict_chat_member
+    origin = await moderation.execute_capability(
+        stack.bot, chat_id=CHAT,
+        intent={"capability": "media_restrict",
+                "target_user_id": TARGET, "duration_seconds": 3600},
+        until_ts=restricted_until, authority=authority, db=db, now=moment)
+    assert origin.ok, origin.reason
+    stack.intake._db = db
+    return stack, db, p2
+
+
+def _live_reverse_confirm(stack) -> str:
+    callbacks = _callbacks(_last_view(stack))
+    assert any(item.startswith("sp:ic:") for item in callbacks), callbacks
+    assert not any(item.startswith(("sp:ire:", "sp:irn:"))
+                   for item in callbacks), callbacks
+    return next(item for item in callbacks if item.startswith("sp:ic:"))
+
+
+async def _run_live_reverse(tmp_path, action: str):
+    stack, db, p2 = await _applied_media_restriction(tmp_path)
+    try:
+        p2_id = p2.intake_session_id
+        before = _session_state(stack, p2_id)
+        old_confirm = _live_reverse_confirm(stack)
+        stack.intake._llm.payload = _live_reverse_intake()
+        plan = parse_l1_plan(json.dumps(_live_reverse_plan(action)))
+        assert plan is not None
+        assert await panel_handler.execute_service_request(
+            plan, _message(stack, "Бот, теперь разреши @u6003 отправлять медиа",
+                           message_id=1500)) is True
+
+        current = panel_handler._sessions.get(CHAT, BUYER)
+        assert current is not None and current.stage == "intake_preview"
+        assert current.intake_session_id != p2_id, current.intake_session_id
+        new = _session_state(stack, current.intake_session_id)
+        assert new.state == "preview", new
+        assert new.intent["capability"] == "media_allow", new.intent
+        assert new.intent["target_user_id"] == TARGET, new.intent
+        # The restore is one-shot; the restriction's stored term is not
+        # carried into the independent order.
+        assert new.preview.get("duration_seconds") is None, new.preview
+        new_confirm = _live_reverse_confirm(stack)
+        after = _session_state(stack, p2_id)
+        assert after.state == "preview"
+        assert after.intent["capability"] == "media_restrict"
+        assert after.preview.get("fingerprint") == \
+            before.preview.get("fingerprint")
+        assert after.preview.get("duration_seconds") == 172800
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+
+        # The old card's confirm cannot apply the new action: its fingerprint
+        # no longer matches the session's current preview.
+        await panel_handler.shop_panel_callback(FakeCallback(
+            old_confirm, bot=stack.bot,
+            message=FakeMessage("old card", bot=stack.bot, message_id=1001)))
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        assert _session_state(stack, p2_id).state == "preview"
+
+        # The new card's confirm is the live action it renders.
+        await panel_handler.shop_panel_callback(FakeCallback(
+            new_confirm, bot=stack.bot,
+            message=FakeMessage("new card", bot=stack.bot, message_id=1002)))
+        orders = stack.orders.store.list_by_user(BUYER)
+        assert len(orders) == 1, orders
+        assert orders[0].quote.terms["params"]["capability"] == "media_allow"
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_live_unmute_media_action_starts_independent_media_allow(
+        tmp_path):
+    """Live attempt 1: the real L1 token ``unmute_media`` + ``relation=edit``."""
+    await _run_live_reverse(tmp_path, "unmute_media")
+
+
+@pytest.mark.asyncio
+async def test_live_empty_action_reverse_starts_independent_media_allow(
+        tmp_path):
+    """Live attempt 3: an empty L1 action cannot suppress the reverse turn.
+
+    The strict reverse map cannot classify an empty action before the
+    specialized parse, so the intake starts the independent session from the
+    parse's own ``media_allow`` capability.  The open ``media_restrict`` order
+    stays untouched and its card's confirm is rejected by the changed
+    fingerprint.
+    """
+    await _run_live_reverse(tmp_path, "")
+
+
+# ---------------------------------------------------------------------------
+# Pre-L1 reply to the live card while the action editor is open
+# ---------------------------------------------------------------------------
+def _card_reply(stack, session) -> SimpleNamespace:
+    """A real reply *to the live checkout card* (the bot's question)."""
+    return SimpleNamespace(
+        message_id=int(session.session_message_id),
+        from_user=SimpleNamespace(
+            id=int(stack.bot.id), username="permsoc_bot",
+            first_name="Базовичок", last_name="", is_bot=True))
+
+
+@pytest.mark.asyncio
+async def test_reply_to_live_card_in_action_editor_cannot_flip_the_order(
+        tmp_path):
+    """The pre-L1 reply path cannot rewrite the open order's capability.
+
+    ``_shop_panel_pending_input`` accepts a reply to the live checkout card
+    before L1 and, in ``awaiting_edit_action``, sends its text straight to
+    ``intake.edit_field(field="action")``.  A reverse direction must be
+    refused by the durable intake itself: the open order, its fingerprint,
+    revision and card stay as they were, and no order/invoice/precheckout is
+    created.  The target has a real applied media restriction, so this is the
+    live shape and not a free-order fixture.
+    """
+    stack, db, p2 = await _applied_media_restriction(tmp_path)
+    try:
+        p2_id = p2.intake_session_id
+        before = _session_state(stack, p2_id)
+        assert before.state == "preview"
+        assert before.intent["capability"] == "media_restrict"
+        p2.stage = "awaiting_edit_action"
+        stack.intake._llm.payload = _live_reverse_intake()
+
+        message = FakeMessage(
+            "Бот, снова разреши @u6003 отправлять медиа", bot=stack.bot,
+            message_id=1700, reply_to_message=_card_reply(stack, p2))
+        # The pre-L1 path itself must consume the turn: it may not fall through
+        # to L1 and start an order silently, and it may not write an edit.
+        assert await panel_handler._shop_panel_pending_input(message) is True
+
+        answers = [text for text, _kwargs in message.answers]
+        assert any("отдельным заказом" in text for text in answers), answers
+
+        after = _session_state(stack, p2_id)
+        assert after.state == "preview"
+        assert after.intent["capability"] == "media_restrict"
+        assert after.preview.get("fingerprint") == \
+            before.preview.get("fingerprint")
+        assert after.revision == before.revision
+        assert after.preview.get("duration_seconds") == 172800
+        # Neither a new order/invoice nor a precheckout answer was produced
+        # for the open checkout.
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        assert stack.bot.precheckout == []
+        # The live card itself was not rewritten.
+        assert stack.bot.edited == []
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_reply_to_live_card_in_action_editor_keeps_sibling_edit(tmp_path):
+    """A same-direction sibling edit through the same reply path still works.
+
+    The refusal added at the durable intake boundary must not turn the action
+    editor into a dead end: a non-reverse capability typed as a reply to the
+    live card updates the same open order and its card, exactly as the
+    callback selection does.
+    """
+    stack, db, p2 = await _applied_media_restriction(tmp_path)
+    try:
+        p2_id = p2.intake_session_id
+        before = _session_state(stack, p2_id)
+        p2.stage = "awaiting_edit_action"
+        stack.intake._llm.payload = _intake("mute", duration=172800)
+
+        message = FakeMessage(
+            "Бот, лучше просто замуть @u6003 на двое суток", bot=stack.bot,
+            message_id=1701, reply_to_message=_card_reply(stack, p2))
+        assert await panel_handler._shop_panel_pending_input(message) is True
+
+        assert message.answers == [], message.answers
+        after = _session_state(stack, p2_id)
+        assert after.intent["capability"] == "mute", after.intent
+        assert after.revision > before.revision
+        assert after.preview.get("fingerprint") != \
+            before.preview.get("fingerprint")
+        current = panel_handler._sessions.get(CHAT, BUYER)
+        assert current is not None and current.intake_session_id == p2_id
+        assert current.stage == "intake_preview", current.stage
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        assert stack.bot.precheckout == []
+        assert any("Замутить" in str(item.get("text") or "")
+                   for item in stack.bot.edited), stack.bot.edited
+    finally:
+        await db.close()

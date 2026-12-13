@@ -28,6 +28,7 @@ from typing import Iterable, Mapping, Sequence
 
 from services import schedule_calendar
 from services import shop_catalog
+from services import shop_moderation_intent as moderation_intent
 from services.shop_catalog import (
     AuthorizationSource,
     Offer,
@@ -2532,10 +2533,9 @@ def intake_duration_view(session: PanelSession,
 
 #: Why the opposite direction cannot be chosen as a value of the open order's
 #: action field.  A separate order is the only truthful next step, and the
-#: user knows the open checkout did not change.
-REVERSE_EDIT_ACTION_TEXT = (
-    "Противоположное действие оформляется отдельным заказом. Это оформление "
-    "не изменено. Опишите новое действие сообщением.")
+#: user knows the open checkout did not change.  One formal source: the
+#: durable intake refuses the same capability with this exact text.
+REVERSE_EDIT_ACTION_TEXT = moderation_intent.REVERSE_ACTION_TEXT
 
 
 def intake_action_view(session: PanelSession,

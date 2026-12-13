@@ -398,6 +398,82 @@ MODERATION_CAPABILITIES: dict[str, ModerationCapability] = {
     ),
 }
 
+
+# ── checkout direction (canonical capability data, not wording) ─────────────
+#: Formal compatibility ids of the SAME capability, not another direction: the
+#: old keys of the indefinite ban variant (``services/shop_catalog.py``
+#: ``MODERATION_PRICING_ACTION_ALIASES``), the existing media-restore timer key
+#: (``services/shop_votes.py`` ``_CAPABILITY_TO_TIMER``) and the real L1 token
+#: for a media restore.  A turn or an old card may name them; they resolve to
+#: their canonical capability before any direction comparison.
+CHECKOUT_ACTION_ALIASES: dict[str, str] = {
+    "temp_ban": CAP_BAN,
+    "ban_permanent": CAP_BAN,
+    "permanent_ban": CAP_BAN,
+    "media_unrestrict": CAP_MEDIA_ALLOW,
+    "unmute_media": CAP_MEDIA_ALLOW,
+}
+
+#: Formal reverse families of the existing moderation capabilities.  The
+#: direction of a restriction is a separate purchasable action, not a value of
+#: the open order's action field.  This is protocol data over the canonical
+#: capability names, not phrase matching; every request still passes the same
+#: target/pricing/vote path.
+REVERSE_CHECKOUT_ACTIONS: dict[str, frozenset[str]] = {
+    CAP_MUTE: frozenset({CAP_UNMUTE}),
+    CAP_MEDIA_RESTRICT: frozenset({CAP_UNMUTE, CAP_MEDIA_ALLOW}),
+    CAP_BAN: frozenset({CAP_UNBAN}),
+    CAP_UNMUTE: frozenset({CAP_MUTE, CAP_MEDIA_RESTRICT}),
+    CAP_MEDIA_ALLOW: frozenset({CAP_MEDIA_RESTRICT}),
+    CAP_UNBAN: frozenset({CAP_BAN}),
+}
+
+
+def canonical_checkout_action(value) -> str:
+    """Canonical capability id for a formal action/order key."""
+    name = str(value or "").strip().lower()
+    return CHECKOUT_ACTION_ALIASES.get(name, name)
+
+
+def reverse_actions_for(capability) -> frozenset[str]:
+    """Every reverse direction of one open checkout, aliases included.
+
+    The returned ids are exact formal values: canonical capability keys plus
+    the compatibility keys that resolve to the same capability.  The handler
+    also uses this to keep opposite directions out of the action-field editor.
+    """
+    reverse = REVERSE_CHECKOUT_ACTIONS.get(
+        canonical_checkout_action(capability), frozenset())
+    if not reverse:
+        return frozenset()
+    return frozenset(reverse | {
+        alias for alias, target in CHECKOUT_ACTION_ALIASES.items()
+        if target in reverse})
+
+
+def is_reverse_action(open_capability, action) -> bool:
+    """Whether ``action`` is the opposite direction of the open checkout."""
+    opened = canonical_checkout_action(open_capability)
+    if not opened:
+        return False
+    chosen = canonical_checkout_action(action)
+    if not chosen or chosen == opened:
+        return False
+    return chosen in reverse_actions_for(opened)
+
+
+#: Stable machine reason for refusing to turn an open order's action into its
+#: opposite direction.  The opposite direction is a separate order; the open
+#: row, fingerprint, revision and card must stay as they are.  The text lives
+#: here (not in the Telegram handler) because the durable intake is the
+#: authoritative boundary: the pre-L1 reply-to-card path reaches it without
+#: passing the handler's L1 reverse guard.
+REVERSE_ACTION_REASON = "reverse_action"
+REVERSE_ACTION_TEXT = (
+    "Противоположное действие оформляется отдельным заказом. Это оформление "
+    "не изменено. Опишите новое действие сообщением.")
+
+
 class IntentError(ValueError):
     """Намерение не может быть построено; ``reason_code`` — машинный код."""
 

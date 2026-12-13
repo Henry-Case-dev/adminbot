@@ -40,6 +40,18 @@ from services import command_prefix
 from services import shop_checkout_claim as checkout_claim
 from services import shop_panel as panel
 from services import shop_outcome_reaction as outcome_reaction
+# One formal source for the direction/alias semantics of moderation
+# capabilities.  The private names keep the existing handler-facing API; the
+# data itself lives beside ``MODERATION_CAPABILITIES`` so the intake can apply
+# the same rule to a specialized parse without importing this handler.
+from services.shop_moderation_intent import (
+    CHECKOUT_ACTION_ALIASES as _CHECKOUT_ACTION_ALIASES,
+    REVERSE_ACTION_REASON as _REVERSE_ACTION_REASON,
+    REVERSE_CHECKOUT_ACTIONS as _REVERSE_CHECKOUT_ACTIONS,
+    canonical_checkout_action as _canonical_checkout_action,
+    is_reverse_action as _is_reverse_action,
+    reverse_actions_for as _reverse_actions_for,
+)
 from services.direct_l1 import (
     INTAKE_RELATION_CONTINUE,
     INTAKE_RELATION_EDIT,
@@ -704,70 +716,6 @@ def _intake_failure_view(session: panel.PanelSession,
             f"{panel.PANEL_CALLBACK_PREFIX}:r:{session.token}"),
     ),)
     return panel.PanelView(text, rows)
-
-
-#: Formal reverse families of the existing moderation capabilities.  The
-#: direction of a restriction is a separate purchasable action, not a value of
-#: the open order's action field: ``relation=edit`` cannot turn a mute into an
-#: unmute, a ban into an unban, or a media restriction into a media restore.
-#: This is protocol data over the canonical capability names, not phrase
-#: matching; every request still passes the same target/pricing/vote path.
-_REVERSE_CHECKOUT_ACTIONS: dict[str, frozenset[str]] = {
-    "mute": frozenset({"unmute"}),
-    "media_restrict": frozenset({"unmute", "media_allow"}),
-    "ban": frozenset({"unban"}),
-    "unmute": frozenset({"mute", "media_restrict"}),
-    "media_allow": frozenset({"media_restrict"}),
-    "unban": frozenset({"ban"}),
-}
-
-#: Formal compatibility ids of the SAME capability, not another direction: the
-#: old keys of the indefinite ban variant (``services/shop_catalog.py``
-#: ``MODERATION_PRICING_ACTION_ALIASES``) and the existing media-restore timer
-#: key (``services/shop_votes.py`` ``_CAPABILITY_TO_TIMER``).  A turn or an old
-#: card may still name them; they resolve to their canonical family before any
-#: direction comparison, so ``temp_ban``/``permanent_ban`` are a ban and
-#: ``media_unrestrict`` is a media restore.
-_CHECKOUT_ACTION_ALIASES: dict[str, str] = {
-    "temp_ban": "ban",
-    "ban_permanent": "ban",
-    "permanent_ban": "ban",
-    "media_unrestrict": "media_allow",
-}
-
-
-def _canonical_checkout_action(value) -> str:
-    """Canonical capability id for a formal action/order key."""
-    name = str(value or "").strip().lower()
-    return _CHECKOUT_ACTION_ALIASES.get(name, name)
-
-
-def _reverse_actions_for(capability) -> frozenset[str]:
-    """Every reverse direction of one open checkout, aliases included.
-
-    The returned ids are exact formal values: canonical capability keys plus
-    the compatibility keys that resolve to the same capability.  This is used
-    both to classify a turn and to keep opposite directions out of the action
-    field editor of the open order.
-    """
-    reverse = _REVERSE_CHECKOUT_ACTIONS.get(
-        _canonical_checkout_action(capability), frozenset())
-    if not reverse:
-        return frozenset()
-    return frozenset(reverse | {
-        alias for alias, target in _CHECKOUT_ACTION_ALIASES.items()
-        if target in reverse})
-
-
-def _is_reverse_action(open_capability, action) -> bool:
-    """Whether ``action`` is the opposite direction of the open checkout."""
-    opened = _canonical_checkout_action(open_capability)
-    if not opened:
-        return False
-    chosen = _canonical_checkout_action(action)
-    if not chosen or chosen == opened:
-        return False
-    return chosen in _reverse_actions_for(opened)
 
 
 def _open_checkout_capability(previous, *, user_id: int, chat_id: int,
@@ -2555,7 +2503,11 @@ async def execute_service_request(plan, message) -> bool:
                 message, session, description or body,
                 established=established_params or None,
                 expected_revision=preview_edit_revision,
-                consume_retry=preview_edit_revision is not None)
+                consume_retry=preview_edit_revision is not None,
+                # The L1 description is a semantic paraphrase and may omit
+                # the identity the user actually typed.  The raw turn text is
+                # the authoritative source for an explicit target key.
+                user_text=body)
         except Exception as exc:      # noqa: BLE001 — never lose the turn to
             # the generic Direct refusal: keep the durable draft and report the
             # concrete failure so the user can retry the same order.
@@ -3071,7 +3023,8 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
                                   established: Mapping | None = None,
                                   replace_proposal: bool = False,
                                   expected_revision: int | None = None,
-                                  consume_retry: bool = False
+                                  consume_retry: bool = False,
+                                  user_text: str = ""
                                   ) -> SendOutcome:
     intake = _get_intake()
     if intake is None:
@@ -3159,7 +3112,8 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
             duration_seconds=session.duration_seconds,
             established=established, thread_id=session.thread_id,
             replace_proposal=replace_proposal,
-            expected_revision=expected_revision)
+            expected_revision=expected_revision,
+            user_text=user_text)
     except Exception:      # noqa: BLE001 — a storage/transport failure here
         # is not a parse failure: let the caller classify it (busy vs generic)
         # instead of silently replacing it with "не удалось разобрать
@@ -3696,6 +3650,12 @@ async def _handle_intake_edit_action(callback, user_id: int, chat_id: int,
         await _answer(callback, "Не удалось изменить действие. Попробуйте ещё "
                                 "раз.", alert=True)
         return
+    if getattr(outcome, "reason", "") == _REVERSE_ACTION_REASON:
+        # Same formal boundary as the pre-checks above; the durable intake is
+        # authoritative and refuses without touching the open row or card.
+        await _answer(callback, outcome.text or panel.REVERSE_EDIT_ACTION_TEXT,
+                      alert=True)
+        return
     await _apply_intake_edit(callback, session, outcome)
     await _answer(callback)
 
@@ -3764,6 +3724,14 @@ async def _handle_intake_edit_text(message, session: panel.PanelSession,
             message, session,
             panel.unavailable_session_view(session,
                                            "не удалось изменить предложение")))
+    if getattr(outcome, "reason", "") == _REVERSE_ACTION_REASON:
+        # A reverse direction expressed while a field editor is open is a
+        # separate order, never a rewrite of this checkout.  The intake refuses
+        # it without touching the row, fingerprint, revision or card; this
+        # pre-L1 reply path has no callback to alert, so answer the turn with
+        # the same truthful text and keep the open checkout as it was.
+        await _reply(message, outcome.text or panel.REVERSE_EDIT_ACTION_TEXT)
+        return True
     if getattr(outcome, "reason", "") == "target_own_bot":
         # The target is the bot itself: finish the checkout cleanly, remove
         # the open window and send one truthful reason.  No order, invoice,
