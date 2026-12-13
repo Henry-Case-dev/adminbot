@@ -1,0 +1,16 @@
+b81a8fdb4ad63a76b0414bea3dd47176e0d5d5eec047d8fbdf2efddec66a624e  ./IDENTITY.json
+b31b763c487ba44615606a02564329c3d944468b62b812d1a5a6ad92cc716679  ./README.md
+873368ea504b243d11ccd648eee2a0076bedeefe9949bf56627c9e8a209e0248  ./checks/avatar-web-probe.json
+263c6e87fbfa965da211056e7688015a08cdea14e0225684b000ccdf8ddc8158  ./checks/candidate.diff
+54cd59e5a55f4c04999041042a2f70ae488a173d990739f56abb7a97a837a7c0  ./commands.txt
+c414cd0e204de974f73753c7e28d7638e7b3691bb8b1a2bab6b25bb7fed7ce77  ./fixtures/avatar-test.png
+266ead121e271ee0a2a90073aabe874a2c9553403f6d1a3b8c466755d632b7e0  ./raw/js-tests.log
+ef6d54559673c5bd6b874353e262cbb57d77b4cc6ccf1210f5263f25907d8070  ./raw/pytest-focused.log
+9308dbeb10aed3cc150c5e7c4f7b1e61d67d736bade7f8ba15a546aa67db591b  ./screens/member-avatar-checkout-320.png
+e5534879d51b8baa702a3e4bf2d7245069cb2b77623e1cfe70eec9b7501d428e  ./screens/member-avatar-checkout-390.png
+606f6bc5a3b16b9e583493d05bd79a68c85ace1ecd6f1a6edd4be0f19150b6b6  ./screens/member-purchases-390.png
+7dc9204d20c5222edfaaff88d6a9deb8aca8348bf361e9328ac7471223be8509  ./screens/owner-avatar-checkout-1280.png
+d00af0317e6c5a43d162e388b5b45fd372d566b86685c8af0d3d748c59c217fb  ./screens/owner-avatar-no-image-1280.png
+bd9f048ade91600e06f581926c7da2f7204c69ef44292c67f3f39c84ffaba718  ./screens/owner-avatar-upload-1280.png
+b0b81419fe5ce414200ac4e80713b31389141fbd277f47a8e4bf0365c59eb109  ./screens/owner-purchases-1280.png
+4efd4dcd61e96ed6f4d9dad4804e5a54af408f2d108a379cafa7fc266077c958  ./scripts/avatar_web_probe.py
