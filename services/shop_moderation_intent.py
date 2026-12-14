@@ -463,6 +463,19 @@ def is_reverse_action(open_capability, action) -> bool:
     return chosen in reverse_actions_for(opened)
 
 
+def is_reverse_capability(capability) -> bool:
+    """Whether this capability lifts an existing restriction by itself.
+
+    The formal reverse set is owned by ``moderation_interaction``; this helper
+    only normalizes the compatibility action aliases before the lookup.  A
+    reverse target may legitimately be a currently banned/restricted member,
+    which is why the canonical identity resolver is asked not to turn that
+    live membership state into "never known".
+    """
+    from services import moderation_interaction as interaction
+    return canonical_checkout_action(capability) in interaction.REVERSE_ACTIONS
+
+
 #: Stable machine reason for refusing to turn an open order's action into its
 #: opposite direction.  The opposite direction is a separate order; the open
 #: row, fingerprint, revision and card must stay as they are.  The text lives
@@ -1148,7 +1161,8 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                               mtproto=None,
                               known_unresolved: Mapping | None = None,
                               text: str = "",
-                              allow_short_numeric: bool = False
+                              allow_short_numeric: bool = False,
+                              allow_banned: bool = False
                               ) -> ParsedIntent:
     """Resolve an explicit identity through the canonical full roster.
 
@@ -1249,7 +1263,7 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
             else:
                 named, status = await addressees.resolve_explicit_identity(
                     mention, "name", chat_id=int(chat_id), db=db, bot=bot,
-                    mtproto=mtproto)
+                    mtproto=mtproto, allow_banned=allow_banned)
                 if named is not None or status != "unknown_user":
                     if named is not None and named.is_bot:
                         return replace(parsed, target_ref="", target_resolution="not_a_user")
@@ -1270,7 +1284,7 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
         if not mention_ids and db is not None and chat_id is not None:
             named, status = await addressees.resolve_explicit_identity(
                 mention, "name", chat_id=int(chat_id), db=db, bot=bot,
-                mtproto=mtproto)
+                mtproto=mtproto, allow_banned=allow_banned)
             if status == "ambiguous":
                 return replace(parsed, target_ref="", target_resolution=status)
             if named is not None:
@@ -1353,7 +1367,7 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                 target_resolution="own_bot")
         candidate, status = await addressees.resolve_explicit_identity(
             numeric_unique[0], "user_id", chat_id=int(chat_id), db=db,
-            bot=bot, mtproto=mtproto)
+            bot=bot, mtproto=mtproto, allow_banned=allow_banned)
         if candidate is None and status in ("not_member", "unknown_user"):
             # An all-digit token can also be a Telegram username; a wrong
             # numeric interpretation must not turn a real member into "not
@@ -1361,7 +1375,8 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
             named_candidate, named_status = (
                 await addressees.resolve_explicit_identity(
                     numeric_unique[0], "username", chat_id=int(chat_id),
-                    db=db, bot=bot, mtproto=mtproto))
+                    db=db, bot=bot, mtproto=mtproto,
+                    allow_banned=allow_banned))
             if named_candidate is not None:
                 candidate, status = named_candidate, named_status
         if candidate is not None and candidate.user_id is not None:
@@ -1395,7 +1410,7 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
         named_candidate, named_status = (
             await addressees.resolve_explicit_identity(
                 mention, "name", chat_id=int(chat_id), db=db, bot=bot,
-                mtproto=mtproto))
+                mtproto=mtproto, allow_banned=allow_banned))
         if named_status == "ambiguous":
             return replace(parsed, target_ref="", target_resolution="ambiguous")
         if named_candidate is not None and named_candidate.user_id is not None:
@@ -1486,7 +1501,7 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                            target_resolution="source_unavailable")
         candidate, status = await addressees.resolve_explicit_identity(
             lookup_value, lookup_kind, chat_id=int(chat_id), db=db, bot=bot,
-            mtproto=mtproto)
+            mtproto=mtproto, allow_banned=allow_banned)
         if candidate is not None and candidate.user_id is not None:
             if username and conflicts_with_key(candidate.user_id):
                 return replace(parsed, target_ref="", target_resolution="ambiguous")
@@ -1538,7 +1553,8 @@ async def resolve_explicit_target(parsed: ParsedIntent, *, roster,
                                   db=None, bot=None, mtproto=None,
                                   known_unresolved: Mapping | None = None,
                                   text: str = "",
-                                  allow_short_numeric: bool = False
+                                  allow_short_numeric: bool = False,
+                                  allow_banned: bool = False
                                   ) -> ParsedIntent:
     """Resolve an explicitly named identity through the canonical directory.
 
@@ -1551,7 +1567,7 @@ async def resolve_explicit_target(parsed: ParsedIntent, *, roster,
         parsed, roster=roster, lookup_member=lookup_member, chat_id=chat_id,
         db=db, bot=bot, mtproto=mtproto,
         known_unresolved=known_unresolved, text=text,
-        allow_short_numeric=allow_short_numeric)
+        allow_short_numeric=allow_short_numeric, allow_banned=allow_banned)
 
 
 async def parse_intent(llm, text: str, *, chat_title: str = "",
@@ -1595,14 +1611,16 @@ async def parse_intent(llm, text: str, *, chat_title: str = "",
     except Exception:      # noqa: BLE001 — модель недоступна = честный отказ
         logger.warning("[shop-moderation] intent LLM failed", exc_info=True)
         raise IntentError("llm_unavailable")
+    parsed = parse_llm_intent(raw)
     return await _materialize_target(
-        parse_llm_intent(raw), roster=roster, lookup_member=lookup_member,
+        parsed, roster=roster, lookup_member=lookup_member,
         chat_id=chat_id, db=db, bot=bot, mtproto=mtproto,
         known_unresolved=known_unresolved,
         # Only this turn's words are a new explicit identity; the accumulated
         # proposal text is context, and re-resolving an old @username from it
         # would re-query a typed failure the contract forbids.
-        text=(str(user_text or "").strip() or body))
+        text=(str(user_text or "").strip() or body),
+        allow_banned=is_reverse_capability(parsed.capability))
 
 
 _EDIT_SYSTEM_PROMPT = (
