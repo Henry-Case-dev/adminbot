@@ -153,3 +153,62 @@ class TestBackupAndExport:
             assert MemoryBackupService._parse_hour("не час") == (5, 0)
         with caplog.at_level(logging.WARNING):
             assert MemoryBackupService._parse_hour("23:45") == (23, 45)
+
+
+class TestMigrationBackupLocationAndPool:
+    @pytest.mark.asyncio
+    async def test_live_db_migration_backup_goes_to_canonical_backup_dir(
+            self, tmp_path, monkeypatch):
+        """P0-PROD-DISK-20261214: backup-guard live-БД пишет pre_migration в
+        канонический backups/ (как daily/deploy), а не в корень checkout."""
+        live = tmp_path / "app" / "local_database.db"
+        live.parent.mkdir()
+        backup_dir = tmp_path / "app" / "backups"
+        _patch_settings(monkeypatch, DB_PATH=str(live))
+        monkeypatch.setattr(
+            "services.hot_config.get",
+            lambda key, default=None: str(backup_dir)
+            if key == "reactions.memory_backup_dir" else default)
+        d = DatabaseService(str(live))
+        await d.initialize()
+        try:
+            target = await mb.migration_backup(d)
+        finally:
+            await d.close()
+        assert target is not None and target.parent == backup_dir
+        assert not list(live.parent.glob("pre_migration_*.db"))
+
+    @pytest.mark.asyncio
+    async def test_migration_backup_immediately_enforces_combined_pool(
+            self, tmp_path, monkeypatch):
+        """Новая pre_migration-копия сразу подрезает общий rollback-пул до 2
+        новейших, не дожидаясь ручного/ежедневного cleanup."""
+        import os
+        import time
+        live = tmp_path / "app" / "local_database.db"
+        live.parent.mkdir()
+        backup_dir = live.parent / "backups"
+        backup_dir.mkdir()
+        _patch_settings(monkeypatch, DB_PATH=str(live))
+        monkeypatch.setattr(
+            "services.hot_config.get",
+            lambda key, default=None: str(backup_dir)
+            if key == "reactions.memory_backup_dir" else default)
+        old = backup_dir / "pre_deploy_2.58.346_20261213T024223Z.db"
+        mid = backup_dir / "pre_deploy_2.58.348_20261214T180545Z.db"
+        daily = backup_dir / "local_database_20261214.db"
+        for path, days in ((old, 3), (mid, 2), (daily, 1)):
+            path.write_bytes(b"x" * 64)
+            ts = time.time() - days * 86400.0
+            os.utime(path, (ts, ts))
+        d = DatabaseService(str(live))
+        await d.initialize()
+        try:
+            target = await mb.migration_backup(d)
+        finally:
+            await d.close()
+        assert target is not None and target.exists()
+        assert not old.exists()
+        assert mid.exists() and target.exists() and daily.exists()
+        remaining = sorted(p.name for p in backup_dir.glob("pre_*.db"))
+        assert len(remaining) == 2

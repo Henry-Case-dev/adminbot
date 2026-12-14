@@ -288,6 +288,24 @@ def _read_back(target: Path, expected_user_version: int | None) -> None:
                 pass
 
 
+def _default_migration_backup_dir(db_path: Path) -> Path:
+    """Канонический `backups/` для live-БД, рядом с файлом — для прочих.
+
+    Backup-guard прода обязан писать `pre_migration_*.db` туда же, где лежат
+    daily/deploy-копии (`resolve_backup_dir`), иначе копия оказывается вне
+    `disk audit/cleanup` и не участвует в общем rollback-пуле. Для
+    изолированной/тестовой БД (не совпадает с `settings.DB_PATH`) сохраняем
+    прежний контракт — рядом с этой БД."""
+    try:
+        if db_path.resolve() == Path(str(getattr(
+                settings, "DB_PATH", "local_database.db"))).resolve():
+            from services.disk_retention import resolve_backup_dir
+            return resolve_backup_dir()
+    except Exception:
+        pass
+    return db_path.parent
+
+
 async def migration_backup(db, *, backup_dir: str | Path | None = None,
                            target_version: int | None = None) -> Path | None:
     """Backup перед миграцией (ADR-1027-1 D2). Возвращает путь копии или
@@ -304,7 +322,8 @@ async def migration_backup(db, *, backup_dir: str | Path | None = None,
     db_path = Path(raw)
     if not db_path.exists():
         return None
-    directory = Path(backup_dir) if backup_dir else db_path.parent
+    directory = (Path(backup_dir) if backup_dir
+                 else _default_migration_backup_dir(db_path))
     try:
         directory.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
@@ -327,8 +346,13 @@ async def migration_backup(db, *, backup_dir: str | Path | None = None,
         "memory_backup: pre-migration copy created + read-back ok | "
         "target_version=%s", target_version)
     try:
-        from services.disk_retention import prune_migration_backups
+        from services.disk_retention import (
+            DEPLOY_BACKUP_KEEP, prune_deploy_backups, prune_migration_backups,
+        )
         prune_migration_backups(directory, keep=_MIGRATION_BACKUP_KEEP)
+        # pre_migration — rollback-копия релиза в общем пуле с pre_deploy*:
+        # сразу подрезаем пул, не дожидаясь ежедневного/ручного cleanup.
+        prune_deploy_backups(directory, keep=DEPLOY_BACKUP_KEEP)
     except Exception:
         logger.debug("memory_backup: pre-migration rotation failed",
                      exc_info=True)
