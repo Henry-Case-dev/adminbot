@@ -1,0 +1,10 @@
+{
+  "checks": 0,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-14T14:38:32.756+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261214T143825Z-owner-ambiguous-target-focused-fdf7f5",
+  "scenario": "owner-ambiguous-target-focused",
+  "verdict": "PASS"
+}

@@ -1,0 +1,32 @@
+{
+  "algorithm": "sha256",
+  "created_at": "2026-12-14T14:38:32.760+00:00",
+  "files": [
+    {
+      "path": "events.jsonl",
+      "sha256": "3a6f159e65fe9ba33bcc646b5b07e567441abc98afe9afe4a8ff2c3ad7d0c2b6",
+      "size": 1160
+    },
+    {
+      "path": "final_state.json",
+      "sha256": "4869e64604c46f758ce649fbf88c189cecc97176e554f5ef380ec0f047f90177",
+      "size": 6052
+    },
+    {
+      "path": "run.json",
+      "sha256": "0f56abe6c4cc4b44314152bc64c94478561737aba96cb36ce825e2c4f20c8a59",
+      "size": 578
+    },
+    {
+      "path": "summary.json",
+      "sha256": "5cf67ec8ed3f91d31f69df83a73fbf7b3867dc559131465d0948d8896932b3f9",
+      "size": 267
+    },
+    {
+      "path": "timeline.md",
+      "sha256": "247d19e4e67efe09334edf59a3a4e02c98dceb4148f32eea0c389cc9574d040e",
+      "size": 786
+    }
+  ],
+  "run_id": "vtsim-20261214T143825Z-owner-ambiguous-target-focused-fdf7f5"
+}

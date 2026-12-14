@@ -1,0 +1,10 @@
+{
+  "checks": 0,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-14T14:43:23.234+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261214T144247Z-owner-natural-unban-focused-5c632b",
+  "scenario": "owner-natural-unban-focused",
+  "verdict": "PASS"
+}

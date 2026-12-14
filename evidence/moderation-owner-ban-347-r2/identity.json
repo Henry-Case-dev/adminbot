@@ -1,0 +1,123 @@
+{
+  "candidate": {
+    "commit": "bf73c1becca6b596aa29f2162d7d90a466c7ce50",
+    "tree": "d0c8a05c2791b7dbc55d5c1bb119eefc776bd584",
+    "code_fix_commit": "e7c4d68b36b9e46521042c246550e77b9755d89b",
+    "base_commit_used_for_materialization": "6bc4810a8fa164d9918e99126fc8a754851b3302",
+    "materialization": "isolated VPS worktree at exact base 6bc4810a; exact git diff 6bc..bf applied with git apply --binary; git write-tree == d0c8a05; exact bf commit object reconstructed from raw commit content; detached HEAD bf73c1be; working tree clean (0 changes)",
+    "app_version": "2.58.347",
+    "shop_schema_version": 55,
+    "branch": "detached at bf73c1be (candidate); evidence branch evidence/moderation-owner-ban-347-r2",
+    "worktree": "/tmp/opencode/owner-ban-347-r2",
+    "worktree_clean": true,
+    "product_root_used": "/tmp/opencode/owner-ban-347-r2"
+  },
+  "executor": {
+    "role": "independent non-authoring acceptance executor",
+    "session_id": "ses_d8b23558effekaoMroNJxRg7m6",
+    "not_author_of_candidate": true
+  },
+  "harness": {
+    "commit": "030696fc8",
+    "tree": "27251ff7982c8d66094695dc942ec329534fd6fd",
+    "overlay": "/tmp/opencode/harness-030696",
+    "files": {
+      "tests/support/virtual_semantic.py": "fe8dee2a7909614beb0ace7fa2b14ce955cffa44e68c98982c8f7322e6881742",
+      "tests/support/virtual_semantic_scenario.py": "6621c1d94d0f6da6f7af7d9d8ba56ac0cbcbb8b5d1988c567b44444cd0a88ac6",
+      "tests/support/virtual_telegram_sim.py": "bb3b1e09114cba1d0d0b20188b899d69534f3decc31f26c2f60939d3120b114a",
+      "tests/support/virtual_telegram_log.py": "ba5368dc96776f197222ffea70edb01d337125ce35968ea357d60e9f2b63a047"
+    },
+    "note": "Candidate tests/__init__.py makes tests a regular package; the proven harness support files were combined with the candidate's support base modules under the first PYTHONPATH entry."
+  },
+  "product_files": {
+    "services/addressee_resolution.py": "655a9b20daa04404d6ec89cd9b67cf01ff1d90a6c607d320f987027e675164cd",
+    "services/participant_directory.py": "1419d721d9b9468bdb32a62c1ac5838fbe4037e7427bf9c81230f34c627e7273",
+    "services/shop_moderation_intake.py": "8e2dbf2c50abd0d117c7a8b24c36e2a0aeb6c1003572335f3d353f44c15a8f9c",
+    "services/shop_moderation_intent.py": "646d788ac26a34de8a0f27d58a768d6af9fcafc9cb2f8a9179e00e10f597cbe6",
+    "handlers/shop_panel.py": "5baf699284dc1956b2128ccd89913367b2560f584fb359dd1260f3788c78b559",
+    "tests/test_moderation_unban_banned_target_347.py": "808fe9bcd0cb855e60088b5b8ba51bcee811e732da34ff5a786a40423ae10bbf"
+  },
+  "runner": {
+    "run_owner_ban.py": "8ce07a966e805c73b8842d4908bc572bb73fcaee10cc5959e2d1d2d80a371149",
+    "run_owner_ban_full.py": "c25e9430c22e8d0fe7428b235e87ac62f785c3aa5d1c50c4e7687b7b07e12a6f",
+    "run_unban_natural.py": "562615532fedae5d593db901a799850af3b27d2049b655c92b0e9d514752c342",
+    "run_ambiguous_check.py": "62e8019d0db66e227722075632f2b73584976b2f85b7b15e477398092d5285e1",
+    "render_cards.py": "7ee28c067a2ec870a6e7b796b24e3733ff31793b67cd04c3f53be3003a984b86"
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "real_product_calls": true
+  },
+  "owner_identity": {
+    "source": "settings.ADMIN_USER_ID",
+    "sha256": "316e52bad714abf933842e0085a243d3614874bd35d04fda59854eaed08862bd",
+    "not_admin_run_flag": true,
+    "virtual_owner_free": "StandAccessPort grants ViewerContext(is_global_admin=True) only to settings.ADMIN_USER_ID"
+  },
+  "telegram": {
+    "mode": "virtual populated stand",
+    "chat_id": -1005778012842,
+    "real_telegram_used": false,
+    "official_client_used": false
+  },
+  "stars": {
+    "mode": "virtual",
+    "real_stars_used": false,
+    "initial_balances": {
+      "7301": 10000,
+      "7302": 10000
+    }
+  },
+  "catalog": {
+    "price_xtr": 75,
+    "unban_price_xtr": 75,
+    "owner_payable": 0,
+    "financial_state": "admin_bypass"
+  },
+  "runs": {
+    "full": {
+      "run_id": "vtsim-20261214T143130Z-owner-natural-ban-full-b7efc4",
+      "run_dir_vps": "/tmp/opencode/owner-ban-r2-runlogs3/vtsim-20261214T143130Z-owner-natural-ban-full-b7efc4",
+      "checks_total": 109,
+      "checks_failed": 0,
+      "neighbor_checks_total": 125,
+      "neighbor_checks_failed": 0,
+      "real_calls": 28
+    },
+    "unban_focused": {
+      "run_id": "vtsim-20261214T144247Z-owner-natural-unban-focused-5c632b",
+      "run_dir_vps": "/tmp/opencode/unban-r2-runlogs2/vtsim-20261214T144247Z-owner-natural-unban-focused-5c632b",
+      "checks_total": 48,
+      "checks_failed": 0,
+      "real_calls": 6
+    },
+    "ambiguous_focused": {
+      "run_id": "vtsim-20261214T143825Z-owner-ambiguous-target-focused-fdf7f5",
+      "run_dir_vps": "/tmp/opencode/ambig-r2-runlogs/vtsim-20261214T143825Z-owner-ambiguous-target-focused-fdf7f5",
+      "checks_total": 4,
+      "checks_failed": 0,
+      "real_calls": 1
+    }
+  },
+  "environment": {
+    "host": "vps159032-gqg",
+    "python": "/var/www/admin_bot/venv/bin/python (Python 3.12.3)",
+    "env_loading": "ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env loaded only inside the process; no value printed or stored",
+    "config_cache_read_only": true,
+    "product_checkout_untouched": true,
+    "production_head_before_after": "70a34a62db228831c9209329a904a34441e6eb29",
+    "deployed_version": "2.58.346",
+    "candidate_deployed": false,
+    "deploy_or_restart": false
+  },
+  "commands": [
+    "git -C /var/www/admin_bot worktree add --detach /tmp/opencode/owner-ban-347-r2 6bc4810a8fa164d9918e99126fc8a754851b3302",
+    "git apply --binary /tmp/opencode/candidate-bf73c1be.diff; git add -A -f; git write-tree == d0c8a05c2791b7dbc55d5c1bb119eefc776bd584",
+    "git checkout --detach bf73c1becca6b596aa29f2162d7d90a466c7ce50",
+    "ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env PYTHONPATH=/tmp/opencode/harness-030696:/tmp/opencode/owner-ban-347-r2 /var/www/admin_bot/venv/bin/python /tmp/opencode/run_owner_ban_full.py --out /tmp/opencode/owner-ban-r2-report3.json --commit bf73c1becca6b596aa29f2162d7d90a466c7ce50 --product-root /tmp/opencode/owner-ban-347-r2 --workdir /tmp/opencode/owner-ban-r2-work3 --run-root /tmp/opencode/owner-ban-r2-runlogs3 --seed 88",
+    "ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env PYTHONPATH=/tmp/opencode/harness-030696:/tmp/opencode/owner-ban-347-r2 /var/www/admin_bot/venv/bin/python /tmp/opencode/run_unban_natural.py --out /tmp/opencode/unban-r2-report.json --commit bf73c1becca6b596aa29f2162d7d90a466c7ce50 --product-root /tmp/opencode/owner-ban-347-r2 --workdir /tmp/opencode/unban-r2-work --run-root /tmp/opencode/unban-r2-runlogs --seed 89",
+    "ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env PYTHONPATH=/tmp/opencode/harness-030696:/tmp/opencode/owner-ban-347-r2 /var/www/admin_bot/venv/bin/python /tmp/opencode/run_ambiguous_check.py --out /tmp/opencode/ambig-r2-report.json --commit bf73c1becca6b596aa29f2162d7d90a466c7ce50 --product-root /tmp/opencode/owner-ban-347-r2 --workdir /tmp/opencode/ambig-r2-work --run-root /tmp/opencode/ambig-r2-runlogs --seed 90"
+  ],
+  "secrets": "No secret, token, cookie, password or env value is stored in this evidence."
+}
