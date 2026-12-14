@@ -1285,6 +1285,14 @@ def _validate_trigger(trigger) -> tuple[dict | None, str]:
             text_contains = str(text_contains)[:200]
             if text_contains:
                 clean["text_contains"] = text_contains
+        # ``semantic`` is a user-defined *meaning* condition (topic/theme),
+        # evaluated by the existing semantic model path, never by substring
+        # search. It is a short criterion, not a second schema/migration.
+        semantic = trigger.get("semantic")
+        if semantic is not None:
+            if not isinstance(semantic, str) or not semantic.strip():
+                return None, REASON_DIRECTIVE_INVALID
+            clean["semantic"] = semantic.strip()[:500]
         every_n = _int_or_none(trigger.get("every_n"))
         if trigger.get("every_n") is not None:
             if every_n is None or every_n < 1:
@@ -1330,7 +1338,7 @@ def _bounded(trigger: dict, limits: dict, expires_at: int | None,
 
 
 def _initial_next_due(trigger: dict, *, starts_at: int | None,
-                      now: int, created_at: int | None = None
+                      now: int, created_at: int | None = None, frozen: bool = False
                       ) -> int | None:
     """First due slot for a freshly created/resumed directive.
 
@@ -1346,14 +1354,9 @@ def _initial_next_due(trigger: dict, *, starts_at: int | None,
             due = max(due, int(starts_at))
         return due
     if kind == TRIGGER_INTERVAL:
-        anchor = int(starts_at) if starts_at is not None else int(
-            created_at if created_at is not None else now)
-        if starts_at is not None and int(starts_at) > int(now):
-            not_before = int(starts_at)
-        else:
-            not_before = int(now) + 1
-        return _calendar.first_interval_slot(
-            trigger, not_before=not_before, anchor=anchor)
+        return _calendar.initial_interval_slot(
+            trigger, starts_at=starts_at, now=now, created_at=created_at,
+            frozen=frozen)
     if kind == TRIGGER_CALENDAR:
         not_before = int(now)
         if starts_at is not None:
@@ -1398,6 +1401,11 @@ def _runs_completed(directive: ManagedDirective) -> int:
     return max(0, int(value or 0))
 
 
+def completed_run_count(directive: ManagedDirective) -> int:
+    """Durable number of occurrences that actually executed (public fact)."""
+    return _runs_completed(directive)
+
+
 def _limits_with_runs(limits: Mapping, runs: int) -> dict:
     clean = dict(limits) if isinstance(limits, Mapping) else {}
     clean[_RUNS_COMPLETED_KEY] = max(0, int(runs))
@@ -1419,28 +1427,66 @@ def delivery_confirmed(directive: ManagedDirective) -> bool:
     return bool(_raw_limits(directive).get(_DELIVERY_CONFIRMED_KEY))
 
 
-def requested_run_shortfall(directive: ManagedDirective) -> bool:
-    """True when a bounded interval directive ended before its requested runs.
+def promised_run_count(directive: ManagedDirective) -> int | None:
+    """Occurrences the accepted plan promised, or ``None`` when unbounded.
 
-    ``max_runs`` is the user's requested count. A directive terminated by the
-    term (``expired``) or by a hard failure (``failed``) with fewer completed
-    occurrences did not perform every promised run, so its order must not be
-    reported as a clean delivery. A ``completed`` directive may legitimately
-    stop before ``max_runs`` because its own ``until`` bound ended the
-    schedule, and a user/admin ``stopped``/``cancelled`` directive is a
-    deliberate choice, so neither is a shortfall.
+    One formal count for the whole promise: the canonical runtime grid
+    (``schedule_calendar.scheduled_run_window``) of the frozen plan, anchored
+    exactly as the plan was accepted. An explicit ``starts_at`` is an exact
+    promise, so a slot missed after acceptance is a missed send. Without
+    ``starts_at`` the grid is anchored at the durable creation (payment)
+    instant — the same anchor the runner uses — which is the estimate the
+    pre-purchase card honestly labels as depending on the launch moment; a
+    delayed payment therefore reduces the promised count itself instead of
+    becoming a shortfall.
+
+    Only schedules with a finite horizon (``trigger.until`` and/or
+    ``limits.max_runs``) have a promised count. An open-ended interval task,
+    a one-off ``at`` run and an ``event`` rule have no count.
     """
     trigger = (directive.trigger
                if isinstance(directive.trigger, Mapping) else {})
-    if trigger.get("kind") != TRIGGER_INTERVAL:
-        return False
-    max_runs = _int_or_none(directive.limits.get("max_runs"))
-    if max_runs is None:
-        return False
+    kind = str(trigger.get("kind") or "")
+    if kind not in (TRIGGER_INTERVAL, TRIGGER_CALENDAR):
+        return None
+    limits = (directive.limits
+              if isinstance(directive.limits, Mapping) else {})
+    max_runs = _int_or_none(limits.get("max_runs"))
+    until = _int_or_none(trigger.get("until"))
+    if max_runs is None and until is None:
+        return None
+    starts_at = _int_or_none(directive.starts_at)
+    anchor = starts_at if starts_at is not None else int(directive.created_at)
+    try:
+        return int(_calendar.scheduled_runs(
+            trigger, starts_at=starts_at, now=int(anchor), until=until,
+            max_runs=max_runs))
+    except Exception:      # noqa: BLE001 — a count never breaks settlement
+        _emit("shortfall", directive,
+              reason="promised_count_unavailable")
+        return None
+
+
+def requested_run_shortfall(directive: ManagedDirective) -> bool:
+    """True when a directive ended before the runs its accepted plan promised.
+
+    Every occurrence may have delivered, yet a bounded paid task that ends
+    early (``completed``/``expired``/``failed``) sent fewer occurrences than
+    the buyer confirmed — a restart, a merged/skipped misfire or the term can
+    drop paid runs. ``run_count`` alone cannot tell (a skipped occurrence
+    advances it without executing), so the completed-run counter is compared
+    with :func:`promised_run_count`.
+
+    A user/admin ``stopped``/``cancelled`` directive is a deliberate end and
+    is never a shortfall; an open-ended schedule has no promised count.
+    """
     state = str(getattr(directive, "state", "") or "")
-    if state not in (STATE_EXPIRED, STATE_FAILED):
+    if state not in (STATE_COMPLETED, STATE_EXPIRED, STATE_FAILED):
         return False
-    return _runs_completed(directive) < int(max_runs)
+    promised = promised_run_count(directive)
+    if promised is None or int(promised) <= 0:
+        return False
+    return _runs_completed(directive) < int(promised)
 
 
 def outcome_unknown(directive: ManagedDirective) -> bool:
@@ -1455,6 +1501,20 @@ def outcome_unknown(directive: ManagedDirective) -> bool:
 def _schedule_anchor(directive: ManagedDirective) -> int:
     """Durable grid anchor: explicit start, else the row's creation time."""
     return int(directive.starts_at or directive.created_at)
+
+
+def _inclusive_calendar_end(source_kind, trigger, expires) -> bool:
+    return (source_kind == SOURCE_SHOP_ORDER
+            and trigger.get('kind') == TRIGGER_CALENDAR
+            and expires is not None and trigger.get('until') == expires)
+
+
+def _schedule_expiry_grace(directive: ManagedDirective) -> int:
+    if (_inclusive_calendar_end(
+            directive.source_kind, directive.trigger, directive.expires_at)
+            and directive.next_due_at == directive.expires_at):
+        return 1
+    return _interval_expiry_grace(directive)
 
 
 def _interval_expiry_grace(directive: ManagedDirective) -> int:
@@ -1535,6 +1595,14 @@ def _scheduled_authorization_floor(
     return int(last_slot) + int(grace)
 
 
+def _past_shop_deadline(directive: ManagedDirective, now: int) -> bool:
+    # The execution grace for a tariff must not extend a buyer's explicit end.
+    if directive.source_kind != SOURCE_SHOP_ORDER:
+        return False
+    until = _int_or_none(directive.trigger.get("until"))
+    return until is not None and int(now) > until
+
+
 def _run_expired(directive: ManagedDirective, *, now: int) -> bool:
     """True when this claimed occurrence may no longer run.
 
@@ -1543,13 +1611,15 @@ def _run_expired(directive: ManagedDirective, *, now: int) -> bool:
     while it is not missed: once the following grid slot has arrived the
     directive expires instead of running the old slot late/out of order.
     """
+    if _past_shop_deadline(directive, now):
+        return True
     expires = _int_or_none(directive.expires_at)
     if expires is None or int(now) < int(expires):
         return False
     trigger = directive.trigger if isinstance(directive.trigger, Mapping) else {}
-    grace = _interval_expiry_grace(directive)
+    grace = _schedule_expiry_grace(directive)
     slot = _int_or_none(directive.next_due_at)
-    if grace and trigger.get("kind") == TRIGGER_INTERVAL \
+    if grace and trigger.get("kind") in (TRIGGER_INTERVAL, TRIGGER_CALENDAR) \
             and slot is not None and int(now) < int(expires) + int(grace):
         if not _calendar.is_missed(trigger, now=int(now),
                                    next_due_at=int(slot),
@@ -1753,8 +1823,9 @@ async def create_directive(
     # slot; otherwise a bounded "every P, N times" plan expires before the
     # occurrence the user paid for (live N=2 defect). The grant derives its
     # window from the same floor below, so the two bounds cannot disagree.
-    next_due = _initial_next_due(clean_trigger, starts_at=starts, now=ts,
-                                 created_at=ts)
+    next_due = _initial_next_due(
+        clean_trigger, starts_at=starts, now=ts, created_at=ts,
+        frozen=source_kind == SOURCE_SHOP_ORDER)
     if clean_trigger.get("kind") in (TRIGGER_INTERVAL, TRIGGER_CALENDAR) \
             and next_due is None:
         # A permanent schedule with no computable occurrence (impossible
@@ -1766,9 +1837,16 @@ async def create_directive(
     if term_floor is not None and (expires is None
                                    or int(expires) < int(term_floor)):
         expires = int(term_floor)
-    if expires is not None and expires <= ts:
+    # A shop schedule may have one remaining slot exactly at its inclusive
+    # deadline. The runner checks the deadline again at every delivery.
+    inclusive_end = (source_kind == SOURCE_SHOP_ORDER
+                     and clean_trigger.get("kind") in (
+                         TRIGGER_INTERVAL, TRIGGER_CALENDAR)
+                     and expires is not None and next_due == expires
+                     and clean_trigger.get("until") == expires)
+    if expires is not None and (expires < ts or (expires == ts and not inclusive_end)):
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
-    if starts is not None and expires is not None and starts >= expires:
+    if starts is not None and expires is not None and starts >= expires and not inclusive_end:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     if not _bounded(clean_trigger, clean_limits, expires,
                     indefinite=bool(indefinite)):
@@ -1820,6 +1898,9 @@ async def create_directive(
     # schedule's last occurrence plus the runner's bounded grace.
     authorization_floor = _scheduled_authorization_floor(
         clean_trigger, clean_limits, first_due=next_due)
+    if _inclusive_calendar_end(source_kind, clean_trigger, expires):
+        # Grant expiry is exclusive, whereas the last calendar second is due.
+        authorization_floor = expires + 1
 
     async def op(conn):
         cursor = await conn.execute(
@@ -2298,6 +2379,41 @@ async def update_directive(
     directive = await result_or_loader()
     _emit("updated", directive)
     return DirectiveResult(True, directive=directive)
+
+
+async def set_retry_marker(
+        db, directive_id, marker, *, expected_marker: str | None = None,
+        now: float | int | None = None) -> bool:
+    """Record an in-session recovery marker in the existing ``last_error``.
+
+    A retry marker must not change the directive's creation identity: an
+    idempotent ``create_directive`` compares owner/chat/revision/steps/trigger/
+    limits/targets/expiry, so a runtime compensation flag stored there would
+    make a legitimate retry look like a conflicting create.  ``last_error`` is
+    the durable diagnostic slot outside that identity and is preserved by
+    ``update_directive``/state transitions.  Only a live row is touched;
+    ``expected_marker`` makes a clear conditional so it never erases a
+    different concurrent error.
+    """
+    clean_marker = _clean(marker, 128)
+    ts = _now(now)
+    sql = ("UPDATE %s SET last_error=?, updated_at=? WHERE directive_id=? "
+           "AND state IN (?,?)" % ACTION_DIRECTIVES_TABLE)
+    params = [clean_marker, ts, _clean(directive_id),
+              STATE_ACTIVE, STATE_PAUSED]
+    if expected_marker is not None:
+        sql = ("UPDATE %s SET last_error=?, updated_at=? WHERE directive_id=? "
+               "AND state IN (?,?) AND last_error=?" % ACTION_DIRECTIVES_TABLE)
+        params.append(_clean(expected_marker, 128))
+
+    async def op(conn):
+        cursor = await conn.execute(sql, tuple(params))
+        return int(cursor.rowcount or 0) == 1
+
+    try:
+        return bool(await _write(db, op, op_name="directive_retry_marker"))
+    except DirectiveStoreUnavailable:
+        return False
 
 
 async def _transition(
@@ -3563,7 +3679,12 @@ async def _stop_running_directive(db, directive, *, reason: str,
 
 # ── event path ────────────────────────────────────────────────────────────
 def event_matches(trigger: Mapping, event: Mapping) -> bool:
-    """Pure structured matcher; no semantic/keyword intent classification."""
+    """Pure structured matcher; no semantic/keyword intent classification.
+
+    A ``trigger.semantic`` meaning condition is *not* decided here: it is
+    evaluated by the real model in :func:`semantic_event_matches`, called from
+    :func:`notify_event` after the structural fields match.
+    """
     if str(trigger.get("kind") or "") != TRIGGER_EVENT:
         return False
     expected = trigger.get("event") or "*"
@@ -3596,11 +3717,110 @@ def event_matches(trigger: Mapping, event: Mapping) -> bool:
     return True
 
 
-async def notify_event(db, event: Mapping, *, now=None) -> EventNotifyResult:
+#: Technical meaning check for ``trigger.semantic``. The model judges the
+#: message against the user's own condition; the response is parsed as one
+#: boolean. No phrase table, keyword list or scenario routing lives here.
+#: Registered as the factory block ``shop.task_event.semantic`` so the
+#: instruction is versioned by the existing prompt registry/seal.
+_SEMANTIC_EVENT_SYSTEM_PROMPT = (
+    "Ты проверяешь, относится ли сообщение участника к условию события. "
+    "Условие описывает смысл или тему сообщения, а не дословные слова. "
+    "Реши по смыслу: если сообщение соответствует условию, match=true, иначе "
+    "match=false. Не объясняй. Верни ровно JSON: {\"match\": true} или "
+    "{\"match\": false}."
+)
+
+
+def _semantic_event_payload(trigger: Mapping, event: Mapping) -> str:
+    """Structured fields only; the message text is not persisted anywhere."""
+    return json.dumps({
+        "condition": str(trigger.get("semantic") or ""),
+        "message": str(event.get("text") or ""),
+        "kind": str(event.get("kind") or "message"),
+    }, ensure_ascii=False, sort_keys=True)
+
+
+def _parse_semantic_match(raw) -> bool:
+    """Accept exactly the documented boolean answer (JSON object or bare bool)."""
+    text = str(raw or "").strip()
+    if not text:
+        return False
+    lowered = text.lower()
+    if lowered in ("true", "false"):
+        return lowered == "true"
+    try:
+        data = json.loads(text)
+    except (TypeError, ValueError):
+        return False
+    if isinstance(data, bool):
+        return data
+    if isinstance(data, Mapping):
+        value = data.get("match")
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str) \
+                and value.strip().lower() in ("true", "false"):
+            return value.strip().lower() == "true"
+    return False
+
+
+async def semantic_event_matches(llm, trigger: Mapping, event: Mapping) -> bool:
+    """Semantic meaning check for one user-defined event condition.
+
+    ``event_matches`` stays a pure structured matcher; this helper is the only
+    place that asks the real model to judge *meaning*. Any transport or parse
+    problem returns ``False``: an unverified message never fires an external
+    effect, and the event is not silently downgraded to a substring match.
+    """
+    criterion = str(trigger.get("semantic") or "").strip()
+    text = str(event.get("text") or "").strip()
+    if not criterion or not text or llm is None:
+        return False
+    messages = [
+        {"role": "system", "content": _SEMANTIC_EVENT_SYSTEM_PROMPT},
+        {"role": "user", "content": _semantic_event_payload(trigger, event)},
+    ]
+    try:
+        # Transport timeout/retry/backoff belong to the existing LLM client
+        # policy (``generate_background``); this caller introduces no local
+        # deadline of its own.
+        raw = await llm.generate_background(
+            messages, purpose="directive_event_semantic")
+    except Exception:      # noqa: BLE001 — unverified event never fires
+        logger.warning("[managed-directives] semantic event check failed; "
+                       "event ignored", exc_info=True)
+        return False
+    return _parse_semantic_match(raw)
+
+
+async def _event_row_exists(db, directive, *, event_key: str) -> bool:
+    """Cheap pre-check so a duplicate update cannot re-run the model check."""
+    conn = _conn_of(db)
+    if conn is None:
+        return False
+    try:
+        cursor = await conn.execute(
+            "SELECT 1 FROM %s WHERE directive_id=? AND revision=? "
+            "AND event_key=? LIMIT 1" % ACTION_DIRECTIVE_EVENTS_TABLE,
+            (_clean(directive.directive_id), int(directive.revision),
+             _clean(event_key, 200)))
+        return await cursor.fetchone() is not None
+    except Exception:      # noqa: BLE001 — the transactional insert still dedups
+        logger.warning("[managed-directives] event dedup pre-check failed | "
+                       "directive=%s", directive.directive_id, exc_info=True)
+        return False
+
+
+async def notify_event(db, event: Mapping, *, now=None,
+                       semantic_llm=None) -> EventNotifyResult:
     """Offer one structured event to active event directives.
 
     Returns the exact directive ids that were newly scheduled. Duplicate
     source event keys are ignored transactionally per directive revision.
+
+    ``semantic_llm`` is the project LLM client. It is required only for
+    directives whose trigger carries a ``semantic`` meaning condition; those
+    are matched by :func:`semantic_event_matches`, not by substring search.
     """
     if not isinstance(event, Mapping):
         return EventNotifyResult()
@@ -3623,7 +3843,24 @@ async def notify_event(db, event: Mapping, *, now=None) -> EventNotifyResult:
         if not event_matches(directive.trigger, event):
             ignored.append(directive.directive_id)
             continue
-        every_n = _int_or_none(directive.trigger.get("every_n")) or 1
+        trigger = directive.trigger
+        semantic = str(trigger.get("semantic") or "").strip()
+        if semantic and semantic_llm is None:
+            # A meaning condition cannot be verified without the model. Do not
+            # silently fall back to a literal match: skip and record the gap.
+            logger.warning("[managed-directives] semantic event has no LLM "
+                           "matcher; event ignored | directive=%s",
+                           directive.directive_id)
+            ignored.append(directive.directive_id)
+            continue
+        if await _event_row_exists(db, directive, event_key=event_key):
+            duplicates.append(directive.directive_id)
+            continue
+        if semantic and not await semantic_event_matches(
+                semantic_llm, trigger, event):
+            ignored.append(directive.directive_id)
+            continue
+        every_n = _int_or_none(trigger.get("every_n")) or 1
 
         async def op(conn):
             inserted = await conn.execute(
@@ -3926,8 +4163,9 @@ class _GatedLoopRouter:
                  directive_generation: int = 0, directive_revision: int = 0,
                  declared_tools=frozenset(), now_fn=None,
                  expires_grace_seconds: int = 0, free_task: bool = False,
-                 step_lease_guard=None):
+                 step_lease_guard=None, deadline_clock=None):
         self._inner = inner
+        self._deadline_clock = deadline_clock or time.time
         self._free_task = bool(free_task)
         self._step_lease_guard = step_lease_guard
         self._db = db
@@ -3964,7 +4202,8 @@ class _GatedLoopRouter:
                 or int(current.revision) != self._directive_revision:
             # Cancel/pause/edit/stop committed while the loop was running.
             raise _LoopBlocked("directive_changed")
-        if self._expired(current.expires_at):
+        if (self._expired(current.expires_at)
+                or _past_shop_deadline(current, self._deadline_clock())):
             raise _LoopBlocked("expired")
         try:
             if await _grants.is_stopped(self._db, self._scope_key):
@@ -4050,6 +4289,7 @@ def _step_live_gate(ctx, *, db, now_fn):
         directive_generation=ctx.directive_generation,
         directive_revision=ctx.directive_revision,
         declared_tools=frozenset(), now_fn=clock,
+        deadline_clock=now_fn,
         free_task=bool(getattr(ctx, "free_task", False)),
         step_lease_guard=getattr(ctx, "lease_guard", None))
 
@@ -4804,9 +5044,10 @@ async def _execute_behavior(step, ctx, *, overrides, now_fn=None) -> dict:
         return {"ok": False, "reason": REASON_BEHAVIOR_EXPIRED}
     try:
         from services.shop_personality_session import (
-            active_personality, build_override)
+            active_personality, compose_overlay, overlay_holders)
         current = await _get()
         active = active_personality(current, now=now)
+        holders = overlay_holders(current, now=now)
         if active is not None:
             other = str(active.get("directive_id") or "")
             other_order = str(active.get("order_id") or "")
@@ -4814,23 +5055,82 @@ async def _execute_behavior(step, ctx, *, overrides, now_fn=None) -> dict:
                 not other and other_order
                 and other_order == str(ctx.order_id or ""))
             if not ours:
-                # Never silently replace another active paid personality or
-                # behavior overlay in the same resolution scope.
-                return {"ok": False, "reason": REASON_BEHAVIOR_CONFLICT}
-        document = build_override(
-            order_id=ctx.order_id or "",
-            directive_id=ctx.directive_id,
-            core_text=text,
-            expires_at=expires_at,
-            revision=ctx.revision,
-            chat_id=chat_id)
-        document["source"] = "managed_directive_behavior"
-        if target_user_id is not None:
-            document["target_user_id"] = int(target_user_id)
-            applied = await overrides.apply_for_user(
-                chat_id, target_user_id, document)
-        else:
-            applied = await overrides.apply(chat_id, document)
+                # Only a *compatible shared behavior* overlay may coexist with
+                # another order. The typed claim model already rejected
+                # contradictory values before payment, so every order that
+                # reaches execution is compatible; a paid personality overlay
+                # is a different effect and is still never silently replaced.
+                if str(active.get("source") or "") \
+                        != "managed_directive_behavior":
+                    return {"ok": False, "reason": REASON_BEHAVIOR_CONFLICT}
+        holder = {
+            "order_id": str(ctx.order_id or ""),
+            "directive_id": str(ctx.directive_id or ""),
+            "core_text": text,
+            "expires_at": float(expires_at),
+            "revision": int(ctx.revision or 1),
+            "target_user_id": target_user_id,
+            "source": "managed_directive_behavior",
+        }
+        class _OverlayConflict(Exception):
+            pass
+
+        class _OverlayExpired(Exception):
+            pass
+
+        # Refresh our own holder in place; keep every other independent
+        # holder so one purchase's expiry/cancel cannot remove another's
+        # still-purchased effect. The mutator is executed on every CAS retry
+        # from the FRESH durable document, so an apply/apply or apply/clear
+        # race neither drops a concurrent holder nor resurrects a cleared one.
+        def mutate(current_raw):
+            fresh_active = active_personality(current_raw, now=now)
+            if fresh_active is not None:
+                other = str(fresh_active.get("directive_id") or "")
+                other_order = str(fresh_active.get("order_id") or "")
+                ours = (other == ctx.directive_id) or (
+                    not other and other_order
+                    and other_order == str(ctx.order_id or ""))
+                if not ours and str(fresh_active.get("source") or "") \
+                        != "managed_directive_behavior":
+                    raise _OverlayConflict()
+            fresh_holders = [
+                item for item in overlay_holders(current_raw, now=now)
+                if not (str(item.get("order_id") or "") == holder["order_id"]
+                        and str(item.get("directive_id") or "")
+                        == holder["directive_id"])]
+            fresh_holders.append(holder)
+            document = compose_overlay(
+                fresh_holders, now=now, chat_id=chat_id,
+                source="managed_directive_behavior",
+                target_user_id=target_user_id)
+            if document is None:
+                raise _OverlayExpired()
+            return document
+
+        mutated = (getattr(overrides, "apply_mutated_for_user", None)
+                   if target_user_id is not None
+                   else getattr(overrides, "apply_mutated", None))
+        try:
+            if callable(mutated):
+                # Production CAS store: recompute on every fresh re-read.
+                if target_user_id is not None:
+                    applied = await mutated(chat_id, target_user_id, mutate)
+                else:
+                    applied = await mutated(chat_id, mutate)
+            else:
+                # Legacy/test double with a Mapping-only Protocol: compose
+                # from the current read and apply the fixed document.
+                document = mutate(current)
+                if target_user_id is not None:
+                    applied = await overrides.apply_for_user(
+                        chat_id, target_user_id, document)
+                else:
+                    applied = await overrides.apply(chat_id, document)
+        except _OverlayConflict:
+            return {"ok": False, "reason": REASON_BEHAVIOR_CONFLICT}
+        except _OverlayExpired:
+            return {"ok": False, "reason": REASON_BEHAVIOR_EXPIRED}
         if not applied:
             return {"ok": False,
                     "reason": REASON_BEHAVIOR_STORE_UNAVAILABLE}
@@ -4874,6 +5174,7 @@ async def _finish_loop_delivery(step, ctx, *, sender, db, now_fn, text,
             directive_generation=ctx.directive_generation,
             directive_revision=ctx.directive_revision,
             declared_tools=frozenset(), now_fn=clock,
+            deadline_clock=now_fn,
             free_task=bool(getattr(ctx, "free_task", False)),
             step_lease_guard=getattr(ctx, "lease_guard", None))
     # An explicit "each item in its own message" plan asks the loop to deliver
@@ -4981,6 +5282,7 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
         directive_generation=ctx.directive_generation,
         directive_revision=ctx.directive_revision,
         declared_tools=frozenset(declared), now_fn=clock,
+        deadline_clock=now_fn,
         free_task=bool(getattr(ctx, "free_task", False)),
         step_lease_guard=getattr(ctx, "lease_guard", None))
     try:
@@ -5522,7 +5824,7 @@ class DirectiveRunner:
                     obligation_id=str(directive.obligation_id or ""),
                     directive_chat_id=directive.chat_id,
                     expires_at=directive.expires_at,
-                    expires_grace_seconds=_interval_expiry_grace(directive),
+                    expires_grace_seconds=_schedule_expiry_grace(directive),
                     grant_generation=0,
                     directive_generation=directive.generation,
                     directive_revision=directive.revision,
@@ -5765,7 +6067,7 @@ class DirectiveRunner:
                 order_id=str(directive.order_id or ""),
                 directive_chat_id=directive.chat_id,
                 expires_at=directive.expires_at,
-                expires_grace_seconds=_interval_expiry_grace(directive),
+                expires_grace_seconds=_schedule_expiry_grace(directive),
                 grant_generation=directive.grant_generation,
                 directive_generation=directive.generation,
                 directive_revision=directive.revision,
@@ -6002,9 +6304,21 @@ def start_scheduler(db, *, executor=None, interval_seconds: float | None = None,
             logger.warning("[managed-directives] startup recovery failed",
                            exc_info=True)
         while not _scheduler_stop.is_set():
+            delay = interval
             try:
-                await runner.run_due(limit=20)
+                tick = _now()
+                await runner.run_due(now=tick, limit=20)
                 await prune_event_dedup(db)
+                # A final occurrence can have just its scheduled second to
+                # run. Include slots crossed during this tick, but don't spin
+                # on overdue or leased work already considered by run_due.
+                cursor = await _conn_of(db).execute(
+                    "SELECT MIN(next_due_at) FROM %s WHERE state=? "
+                    "AND next_due_at>?" % ACTION_DIRECTIVES_TABLE,
+                    (STATE_ACTIVE, tick))
+                due = (await cursor.fetchone())[0]
+                if due is not None:
+                    delay = min(interval, max(0.0, due - time.time()))
             except asyncio.CancelledError:
                 raise
             except Exception:
@@ -6013,7 +6327,7 @@ def start_scheduler(db, *, executor=None, interval_seconds: float | None = None,
                     exc_info=True)
             try:
                 await asyncio.wait_for(_scheduler_stop.wait(),
-                                       timeout=interval)
+                                       timeout=delay)
             except asyncio.TimeoutError:
                 pass
 
@@ -6103,15 +6417,16 @@ __all__ = [
     "ManagedDirective", "DirectiveResult", "DirectiveRunResult",
     "EventNotifyResult", "DirectiveStepContext", "init_schema",
     "get_directive", "create_directive", "create_free_directive",
-    "update_directive",
-    "delivery_confirmed", "outcome_unknown", "requested_run_shortfall",
+    "update_directive", "set_retry_marker",
+    "delivery_confirmed", "outcome_unknown", "promised_run_count",
+    "completed_run_count", "requested_run_shortfall",
     "pause_directive", "resume_directive", "cancel_directive",
     "expire_directive", "list_directives", "list_for_chat", "list_by_order",
     "get_step",
     "claim_due", "claim_directive", "claim_step", "renew_step_lease",
     "release_step_lease", "step_lease_heartbeat", "complete_step",
     "mark_step_attempt_result",
-    "event_matches",
+    "event_matches", "semantic_event_matches",
     "notify_event", "build_tool_executor", "DirectiveRunner",
     "start_scheduler", "stop_scheduler", "scheduler_running",
     "recover_orphan_jobs", "prune_event_dedup", "behavior_targets",

@@ -97,6 +97,11 @@ LEASE_PAYLOAD_KEY = "execution_lease"
 #: завершается ``refund_attention`` (ручная сверка), а не автоматическим
 #: возвратом за возможно оказанную услугу.
 _ATTENTION_REASON_CODES = frozenset({"delivery_unknown", "outcome_unknown"})
+#: Терминальный исход оплаченного поручения, где часть обещанных запусков не
+#: выполнилась. Это не автоматический возврат и не «не выполнено целиком»:
+#: исполненная часть не отменяется, деньги уходят на ручную сверку, а
+#: покупатель получает честный текст, различающий эти состояния.
+REASON_TASK_RUNS_INCOMPLETE = "task_runs_incomplete"
 #: Срок, после которого заказ, оставшийся `paid`/`authorized_unpaid`/
 #: `executing` без активного job, честно проваливается с возвратом.
 _ORPHANABLE_STATUSES = (
@@ -998,10 +1003,22 @@ class ShopOrderExecuteWorker:
                                        "executor_unavailable")
         except ShopEffectFailed as exc:
             reason = f"effect:{exc.reason_code or 'failed'}"
-            await self._fail_order(
-                order_id, reason,
-                refund_attention=(
-                    exc.reason_code in _ATTENTION_REASON_CODES))
+            attention = exc.reason_code in _ATTENTION_REASON_CODES
+            transitioned = await self._fail_order(
+                order_id, reason, refund_attention=attention)
+            # P2: an accepted task must never close silently. A plan/schedule
+            # failure is raised before any directive exists, so the directive
+            # settlement (which normally reports a terminal task) never sees
+            # it. Notify only when THIS failure performed the terminal
+            # transition: a buyer/admin cancellation or a concurrent delivery
+            # must not receive a false "task failed" notice.
+            fresh = self._store.get(order_id)
+            if (transitioned and fresh is not None
+                    and fresh.product_key is ProductKey.TASK
+                    and fresh.status in (OrderStatus.FAILED,
+                                         OrderStatus.CANCELLED)):
+                await self._notify_task_failure(
+                    fresh, reason=reason, attention=attention)
             return ShopExecutionResult(job_id, order_id, "failed", reason)
         except Exception:      # noqa: BLE001 — effect failure is truthful
             logger.warning("[shop] effect failed | order=%s", order_id,
@@ -1517,19 +1534,22 @@ class ShopOrderExecuteWorker:
         live = state in (directives.STATE_ACTIVE, directives.STATE_PAUSED)
         if ran and not live:
             if directives.requested_run_shortfall(directive):
-                # The task promised a bounded number of interval runs but its
-                # directive ended before all of them (the term ended or a hard
-                # failure stopped it). A clean ``delivered`` would hide the
-                # shortfall. A performed action must never auto-refund, so this
-                # reuses the existing failure + refund-attention path: the
-                # buyer is told honestly and payment is reviewed manually.
-                reason = "task_runs_incomplete"
+                # The task promised a bounded grid of runs but its directive
+                # ended before all of them (a merged/skipped misfire, the term
+                # or a hard failure stopped it). Every delivered occurrence was
+                # real, so a clean ``delivered`` would hide the shortfall, and a
+                # performed action must never auto-refund: this reuses the
+                # existing failure + refund-attention path so the buyer is told
+                # honestly and the payment is reviewed manually.
+                reason = REASON_TASK_RUNS_INCOMPLETE
                 await self._fail_order(order_id, reason, refund_attention=True)
                 await self._notify_task_failure(
                     order, reason=reason, attention=True)
                 logger.info("[shop] task runs incomplete | order=%s | "
-                            "directive=%s | state=%s", order_id,
-                            directive.directive_id, state)
+                            "directive=%s | state=%s | promised=%s | ran=%s",
+                            order_id, directive.directive_id, state,
+                            directives.promised_run_count(directive),
+                            directives.completed_run_count(directive))
                 return "failed"
             ref = f"{self._DIRECTIVE_REF_PREFIX}{directive.directive_id}"
             if await self._confirm_delivery(order_id, execution_ref=ref):
@@ -1741,7 +1761,13 @@ class ShopOrderExecuteWorker:
                         replacement.replacement_id,
                         expected_state=shop_auction.STATE_SWAPPED,
                         new_state=shop_auction.STATE_APPLIED,
-                        refund_queued=True, now=int(moment.timestamp()))
+                        # Only a displacement that actually carries a Stars
+                        # charge queues a refund. A free→free replacement has
+                        # ``refund_required=False`` and no outbox/ledger event,
+                        # so the audit flag must stay false (owner §18: never
+                        # report a refund that never existed).
+                        refund_queued=bool(replacement.refund_required),
+                        now=int(moment.timestamp()))
             except Exception:      # noqa: BLE001 — reconciliation retries
                 logger.warning("[shop] replacement settlement failed | "
                                "new=%s | old=%s", replacement.new_order_id,
@@ -1966,7 +1992,7 @@ class ShopOrderExecuteWorker:
                            exc_info=True)
 
     async def _fail_order_attention_safe(self, order_id: str,
-                                         reason: str) -> None:
+                                         reason: str) -> bool:
         """Зафиксировать attention-исход, не роняя его в generic refund.
 
         Если запись attention сама не удалась, job всё равно терминально
@@ -1974,26 +2000,34 @@ class ShopOrderExecuteWorker:
         (это был бы автоматический возврат за подтверждённую доставку).
         """
         try:
-            await self._fail_order(order_id, reason, refund_attention=True)
+            return await self._fail_order(
+                order_id, reason, refund_attention=True)
         except Exception:      # noqa: BLE001 — job outcome is primary
             logger.warning("[shop] attention failure record failed | "
                            "order=%s | reason=%s", order_id, reason,
                            exc_info=True)
+            return False
 
-    async def _fail_order_safe(self, order_id: str, reason: str) -> None:
+    async def _fail_order_safe(self, order_id: str, reason: str) -> bool:
         try:
-            await self._fail_order(order_id, reason)
+            return await self._fail_order(order_id, reason)
         except Exception:      # noqa: BLE001 — worker terminal outcome stays
             logger.warning("[shop] failure recording failed | order=%s | "
                            "reason=%s", order_id, reason, exc_info=True)
+            return False
 
     async def _fail_order(self, order_id: str, reason: str, *,
-                          refund_attention: bool = False) -> None:
+                          refund_attention: bool = False) -> bool:
         """Truthful failure: no effect, no silent paid order.
 
         Paid Stars order -> ``failed`` + pending full refund/outbox.
         Zero/admin order -> ``cancelled`` (no Stars refund exists).
         Replayed failure is idempotent.
+
+        Returns True only when THIS call performed the terminal transition
+        (FAILED or CANCELLED). An order already terminal for another reason
+        (buyer/admin cancel, concurrent delivery, earlier failure) returns
+        False, so a caller cannot mistake someone else's cause for its own.
 
         F2: ``refund_attention`` — исход эффекта неизвестен (нечитаемый
         checkpoint / неизвестный результат отправки). Заказ получает честный
@@ -2005,10 +2039,10 @@ class ShopOrderExecuteWorker:
         """
         order = self._store.get(order_id)
         if order is None:
-            return
+            return False
         if order.status in (OrderStatus.DELIVERED, OrderStatus.REFUNDED,
-                            OrderStatus.CANCELLED):
-            return
+                            OrderStatus.CANCELLED, OrderStatus.FAILED):
+            return False
         # A failed order never delivers the term it was priced with, so its
         # accumulation reservation must not keep inflating the target's
         # remaining time.  The DAO is idempotent and absent on test ports.
@@ -2020,13 +2054,22 @@ class ShopOrderExecuteWorker:
                 logger.warning("[shop] moderation reservation release failed | "
                                "order=%s", order_id, exc_info=True)
         if order.payment is None:
+            transitioned = False
+            cancel_reason = f"execution_{reason}"[:128]
             if order.status in (OrderStatus.AUTHORIZED_UNPAID,
-                                OrderStatus.EXECUTING, OrderStatus.FAILED):
+                                OrderStatus.EXECUTING):
                 try:
-                    self._orders.cancel(
+                    cancelled = self._orders.cancel(
                         order_id, expected_version=order.version,
                         idempotency_key=f"shop-cancel:{order_id}",
-                        reason=f"execution_{reason}"[:128], now=self._now())
+                        reason=cancel_reason, now=self._now())
+                    # Only our own cancellation reason proves this call made
+                    # the transition; a buyer/admin cancellation carries a
+                    # different reason and must not be reported as ours.
+                    transitioned = (
+                        cancelled.status is OrderStatus.CANCELLED
+                        and str(cancelled.failure_reason or "")
+                        == cancel_reason)
                 except Exception:      # noqa: BLE001
                     logger.warning("[shop] free order cancel failed | "
                                    "order=%s", order_id, exc_info=True)
@@ -2043,9 +2086,10 @@ class ShopOrderExecuteWorker:
             except Exception:      # noqa: BLE001 — expiry still ends claims
                 logger.warning("[shop] free claim cleanup failed | order=%s",
                                order_id, exc_info=True)
-            return
+            return transitioned
         moment = self._now()
         attention_written = False
+        transitioned = False
         atomic = getattr(self._store, "atomic", None)
         context = atomic() if callable(atomic) else _NullContext()
         try:
@@ -2053,8 +2097,8 @@ class ShopOrderExecuteWorker:
                 current = self._store.get(order_id)
                 if current is None or current.status in (
                         OrderStatus.DELIVERED, OrderStatus.REFUNDED,
-                        OrderStatus.CANCELLED):
-                    return
+                        OrderStatus.CANCELLED, OrderStatus.FAILED):
+                    return False
                 if current.payment is not None:
                     from services.shop_orders import FinancialState
                     refund_in_flight = (
@@ -2080,7 +2124,7 @@ class ShopOrderExecuteWorker:
                         logger.info(
                             "[shop] failure skipped: refund already queued | "
                             "order=%s | reason=%s", order_id, reason)
-                        return
+                        return False
                 if current.status in (OrderStatus.PAID,
                                       OrderStatus.AUTHORIZED_UNPAID):
                     current = self._orders.start_execution(
@@ -2092,6 +2136,7 @@ class ShopOrderExecuteWorker:
                         order_id, expected_version=current.version,
                         idempotency_key=f"shop-failed:{order_id}",
                         failure_reason=reason[:128], now=moment)
+                    transitioned = current.status is OrderStatus.FAILED
                 charge_id = (current.payment.charge_id
                              if current.payment is not None else None)
                 hold_active = bool(charge_id) and self._has_delivery_hold(
@@ -2125,6 +2170,7 @@ class ShopOrderExecuteWorker:
             fresh = self._store.get(order_id)
             if fresh is not None:
                 self._notify_outcome(fresh, OUTCOME_REFUND_ATTENTION)
+        return transitioned
 
     def _payment_charge_id(self, order_id: str) -> str | None:
         order = self._store.get(order_id)
@@ -2348,6 +2394,7 @@ __all__ = [
     "CHECKPOINT_EFFECT_PRODUCED_PREFIX",
     "CHECKPOINT_EFFECT_STARTED",
     "LEASE_PAYLOAD_KEY",
+    "REASON_TASK_RUNS_INCOMPLETE",
     "SHOP_EXECUTE_BATCH",
     "SHOP_EXECUTE_POLL_SECONDS",
     "SHOP_EXECUTE_RECOVERY_SECONDS",

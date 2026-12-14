@@ -83,13 +83,21 @@ REASON_STEPS_INVALID = "steps_invalid"
 REASON_STEPS_AMBIGUOUS = "steps_ambiguous"
 REASON_TOOL_NOT_ANNOUNCED = "tool_not_announced"
 REASON_LIMITS_INVALID = "limits_invalid"
+REASON_CLAIMS_INVALID = "claims_invalid"
+REASON_INDEFINITE_INVALID = "indefinite_invalid"
 REASON_EXPIRES_INVALID = "expires_invalid"
 REASON_TIMEZONE_MISSING = "timezone_missing"
 REASON_AT_IN_PAST = "at_in_past"
 REASON_UNBOUNDED = "unbounded"
 REASON_BEHAVIOR_UNBOUNDED = "behavior_unbounded"
 REASON_STARTS_AFTER_EXPIRY = "starts_after_expiry"
+REASON_SCHEDULE_INCONSISTENT = "schedule_inconsistent"
 REASON_PROVIDER_ERROR = "provider_error"
+#: The frozen schedule cannot fit the accepted ``max_runs`` inside the user's
+#: explicit deadline at the actual materialization instant. The effect fails
+#: honestly (the existing settlement refunds) instead of extending the user's
+#: deadline or delivering fewer runs as if the promise held.
+SCHEDULE_STALE = "task_schedule_unreachable"
 
 #: Closed set of parameters a plan may ask the user for. The model returns one
 #: of these ids; it never returns a free-form instruction to execute.
@@ -108,6 +116,28 @@ ADDRESSEE_QUESTION = (
 CONTENT_QUESTION = (
     "Опишите, пожалуйста, что именно нужно сделать: без описания я не могу "
     "собрать поручение.")
+
+#: Per-call semantic scope appended to the user turn (not the registered
+#: system prompt, whose revision/seal must stay byte-identical). It names
+#: the two schema fields the base contract lists only by name: the interval
+#: count/deadline relationship and the event *author* filter, which is
+#: independent from the delivery recipient. The model still interprets the
+#: natural request; code only resolves the chosen author scope to an id.
+PLAN_SCOPE_GUIDANCE = (
+    "\n\nПравила этого плана:\n"
+    "- interval: для «N раз» без явного срока окончания ставь "
+    "limits.max_runs=N и НЕ ставь trigger.until (число запусков задаёт "
+    "повтор). trigger.until — только при явном сроке от пользователя; "
+    "тогда max_runs должен совпадать с числом запусков до этого срока "
+    "(или не указывай max_runs). Для срока от текущего момента считай "
+    "от переданного now в секундах. starts_at задаёт первый запуск. "
+    "Не заменяй срок пользователя сроком тарифа.\n"
+    "- event.author: \"buyer\", если реагировать только на сообщения "
+    "покупателя («когда я напишу», «на сообщения остальных это не "
+    "распространяется»); \"all\" или не указывай — для всех участников. "
+    "author — фильтр автора события, НЕ адресат ответа "
+    "(targets.addressed_user_id задаётся отдельно).\n"
+)
 
 #: Request-shaped stand-in used when a plan is compiled *before* an order
 #: exists (panel preview/confirm). It carries only the server-known facts the
@@ -236,13 +266,21 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
                  "weekday": <0..6, для weekly>, "monthday": <1..31, для monthly>,
                  "anchor_date": "YYYY-MM-DD", "until": <unix-время>,
                  "misfire": "run_late|merge|skip|catch_up"}}
-             | {{"kind": "event", "event": "<вид события>"}},
+             | {{"kind": "event", "event": "<вид события>",
+                 "semantic": "<смысл/тема сообщения, на которую реагировать>"}},
   "limits": {{"max_runs": <целое>}},
+  "indefinite": true,
   "starts_at": <unix-время, необязательно>,
   "expires_at": <unix-время, необязательно>,
   "targets": {{"addressed_ref": "<ref из списка кандидатов, если он дан>",
                "addressed_user_id": <известный telegram user id, если списка нет>,
                "reply_to_message_id": <id, необязательно>}},
+  "claims": [
+    {{"resource": "behavior",
+      "scope": "chat|user",
+      "dimension": "answer_language|reply_length|formality|topic_filter|address_style",
+      "value": "<конкретное значение правила>"}}
+  ],
   "needs": {{"parameter": "addressee|time|timezone|duration|target_message|content|other",
              "question": "<короткий вопрос пользователю>"}},
   "preview": {{"what": "<что будет сделано>", "who": "<для кого/кого касается>",
@@ -281,13 +319,21 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
    • event: обязательны event и граница (expires_at или max_runs).
      event — один вид из: message, photo, video, animation, voice,
      video_note, document, sticker.
+     Если срабатывание задано СМЫСЛОМ или темой («когда я напишу о погоде»,
+     «если в чате обсудят парковку»), укажи semantic — короткое описание
+     смысла сообщения, на который реагировать. semantic проверяется по смыслу
+     на каждом подходящем сообщении, а не поиском подстроки.
+     text_contains — ТОЛЬКО когда пользователь явно просит конкретное слово
+     или дословную подстроку; не используй text_contains для описания темы.
      Дополнительные условия события (все необязательные): user_id, chat_id,
      message_id, reply_to_bot (true/false), has_media (true/false),
      media_kind ("photo"/"video"/"animation"/"voice"/"video_note"/
-     "document"/"sticker"), text_contains (подстрока), every_n
-     (каждое N-е подходящее событие).
-4. Любой периодический или событийный план обязан быть ограничен: expires_at,
-   until или limits.max_runs. behavior.set обязан иметь expires_at.
+     "document"/"sticker"), semantic (смысл/тема), text_contains (подстрока),
+     every_n (каждое N-е подходящее событие).
+4. Любой периодический, календарный или событийный план обязан быть ограничен:
+   expires_at, until или limits.max_runs — либо, для interval/calendar, явным
+   "indefinite": true, если пользователь действительно просит действие без
+   срока окончания (см. правило 12). behavior.set обязан иметь expires_at.
    behavior.target_user_id задавай, когда стиль адресован одному участнику;
    без него стиль действует на весь чат. Для адресного стиля укажи
    targets.addressed_ref (или addressed_user_id, если списка нет) и
@@ -319,6 +365,25 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
     Если не хватает обязательного параметра, который знает только пользователь
     (адресат, время, срок, сообщение), верни needs, а не подставляй догадку.
     Не смешивай needs и steps: при нехватке параметра план не исполняется.
+11. claims — типизированное правило поведения (необязательно). Заполняй, если
+    behavior-правило реально задаёт проверяемое измерение поведения.
+    resource всегда "behavior"; scope — "user" для правила конкретному
+    участнику или "chat" для правила всему чату; dimension — ровно один из
+    answer_language, reply_length, formality, topic_filter, address_style;
+    value — конкретное значение правила (например, "latin" или "russian").
+    Для scope "user" адресат берётся из доверенного targets
+    (addressed_user_id/reply); без адресата claims не указывай. Для всего чата
+    укажи scope "chat" и не добавляй участника. Не указывай chat_id, user_id,
+    цену, оплату, protected, полномочия, resource_key и прочие служебные поля:
+    чат, участника и права сервер берёт из доверенного контекста. Неизвестный
+    scope, dimension или resource запрещены.
+12. indefinite — бессрочность по смыслу. Ставь "indefinite": true ТОЛЬКО когда
+    пользователь явно просит регулярное (interval/calendar) действие без срока
+    окончания. Тогда НЕ указывай trigger.until, expires_at и limits.max_runs.
+    Для at/event и любого конечного срока indefinite не ставь. Если период или
+    окончание неоднозначны, верни needs с коротким вопросом, а не выдумывай
+    далёкую дату. Конечное число запусков без даты (limits.max_runs) — это не
+    бессрочность и допустимо без indefinite.
 
 Ссылки на значение ($ref, только целым значением, без склейки строк):
 {{"$ref": "<источник>"}}. Разрешённые источники:
@@ -549,6 +614,142 @@ def _resolve_addressee(raw_targets: Any, roster: Any
     return None, None
 
 
+# ── semantic scope → concrete ids (author vs recipient) ────────────────────
+_AUTHOR_BUYER_ALIASES = frozenset({"buyer", "self", "requester", "author",
+                                   "me", "owner"})
+_AUTHOR_ALL_ALIASES = frozenset({"all", "any", "everyone", "*", "anyone"})
+
+
+def _resolve_trigger_author(trigger: Any, author_user_id: int | None
+                            ) -> tuple[Any, str]:
+    """Resolve the semantic ``trigger.author`` to a concrete event-author id.
+
+    ``trigger.user_id`` is the *event author* filter (whose message triggers
+    the task). It is independent from ``targets.addressed_user_id`` (the
+    recipient of the result): a task can react to one participant and answer
+    another. The model names the *semantic* author scope ("buyer"/"all"/an
+    explicit id) and code resolves the identity, so the model never has to
+    copy a numeric id and the two concepts cannot be conflated. A trigger
+    without ``author`` is returned unchanged (the model may still set
+    ``user_id`` directly; an omitted author means "any participant").
+    """
+    if not isinstance(trigger, Mapping) or "author" not in trigger:
+        return trigger, ""
+    trig = dict(trigger)
+    raw = trig.pop("author")
+    if str(trig.get("kind") or "") != managed_directives.TRIGGER_EVENT:
+        return None, ("trigger.author допустим только для event-триггера; "
+                      "для остальных убери author.")
+    token = raw.strip().lower() if isinstance(raw, str) else ""
+    if token in _AUTHOR_BUYER_ALIASES:
+        if author_user_id is None:
+            return None, ("trigger.author='buyer' требует известного автора "
+                          "(покупателя), но он не передан в этом контексте.")
+        trig["user_id"] = int(author_user_id)
+        return trig, ""
+    if token in _AUTHOR_ALL_ALIASES:
+        trig.pop("user_id", None)
+        return trig, ""
+    number = _positive_int(raw)
+    if number is None:
+        return None, ("trigger.author должен быть 'buyer', 'all' или "
+                      "конкретный user id.")
+    trig["user_id"] = number
+    return trig, ""
+
+
+def count_scheduled_runs(trigger: Mapping, *, starts_at: int | None,
+                         now: int, until: int | None = None,
+                         max_runs: int | None = None) -> int:
+    """Compatibility wrapper for the one canonical grid count (F1-A).
+
+    The count itself is owned by
+    :func:`services.schedule_calendar.scheduled_runs`; this function only
+    forwards the same arguments so the plan consistency check, the buyer
+    preview and the durable runtime can never drift into two counter
+    implementations (r12 review F1-A). It remains here because existing
+    callers import it, but it holds no logic of its own.
+    """
+    return schedule_calendar.scheduled_runs(
+        trigger, starts_at=starts_at, now=now, until=until,
+        max_runs=max_runs)
+
+
+def _schedule_volume_problem(trigger: Mapping, limits: Mapping, *,
+                             starts_at: int | None, now: int) -> str:
+    """Reconcile ``limits.max_runs`` with the trigger's own ``until``.
+
+    A bounded regular plan that requests ``max_runs=N`` must be able to fire N
+    occurrences inside its own ``trigger.until``. If ``until`` is earlier than
+    the N-th slot the directive completes with fewer runs while the preview
+    promises N (the R4-F3 defect: promise 3, deliver 2). Only ``trigger.until``
+    truncates: the plan-level ``expires_at`` is extended by the engine to cover
+    the last requested slot (``_scheduled_term_floor``), so it is not a hard
+    bound here. The contradiction is reported as a repairable validation error
+    so the semantic layer recompiles one coherent plan — it never silently
+    hides a requested run, deletes ``max_runs`` or runs past an explicit
+    ``until``.
+    """
+    kind = str(trigger.get("kind") or "")
+    if kind not in (managed_directives.TRIGGER_INTERVAL,
+                    managed_directives.TRIGGER_CALENDAR):
+        return ""
+    max_runs = _positive_int((limits or {}).get("max_runs"))
+    until = _to_epoch(trigger.get("until"))
+    if until is None:
+        return ""
+    max_runs = max_runs or 1
+    slots = count_scheduled_runs(trigger, starts_at=starts_at, now=int(now),
+                                 until=until, max_runs=max_runs)
+    if slots < int(max_runs):
+        return (f"limits.max_runs={max_runs}, но trigger.until допускает "
+                f"только {slots} запуск(ов). Проверь расчёт по исходным условиям. "
+                "Не продлевай заданный срок и не меняй число запрошенных запусков. "
+                "Если условия несовместимы, запроси уточнение через needs.")
+    return ""
+
+
+def materialized_schedule_problem(trigger: Mapping, limits: Mapping,
+                                  starts_at: int | None, *, now: int) -> str:
+    """Whether the accepted run count still fits at materialization time.
+
+    Provenance is **structural**, never inferred from the numeric coincidence
+    of ``trigger.until`` with the last preview slot (r6 did exactly that, so a
+    user deadline that happened to equal that slot was silently extended).
+    The planner contract emits ``trigger.until`` only for a deadline the user
+    explicitly supplied (``PLAN_SCOPE_GUIDANCE``: a count-only "N раз" plan
+    uses ``limits.max_runs`` and omits ``until``). Therefore:
+
+    * ``until`` present -> an explicit user bound. It is never extended or
+      moved. If the actual materialization instant leaves fewer than
+      ``max_runs`` grid slots inside it, return :data:`SCHEDULE_STALE` so the
+      effect fails honestly instead of delivering fewer runs. This also covers
+      ``starts_at is None``: the runtime anchors that grid at the directive's
+      own creation time, which is exactly the ``now`` measured here.
+    * ``until`` absent -> the horizon is the requested count itself. The
+      runtime anchors the grid at the durable directive creation (or the
+      explicit ``starts_at``) and runs exactly ``max_runs``; no deadline can
+      truncate it, so there is nothing to check.
+
+    Returns ``""`` when the frozen schedule is still valid.
+    """
+    kind = str(trigger.get("kind") or "")
+    max_runs = _positive_int((limits or {}).get("max_runs"))
+    until = _to_epoch(trigger.get("until"))
+    if kind not in (managed_directives.TRIGGER_INTERVAL,
+                    managed_directives.TRIGGER_CALENDAR):
+        return ""
+    if until is None:
+        return ""
+    max_runs = max_runs or 1
+    reachable = count_scheduled_runs(
+        trigger, starts_at=starts_at, now=int(now), until=until,
+        max_runs=max_runs)
+    if reachable >= int(max_runs):
+        return ""
+    return SCHEDULE_STALE
+
+
 # ── deterministic validation with repair feedback ─────────────────────────
 def _step_schema_detail(steps: Any) -> str:
     """First obvious step-schema problem, in model-facing protocol terms."""
@@ -697,9 +898,95 @@ def _clarification(raw: Any) -> tuple[PlanClarification | None, PlanValidation |
     return PlanClarification(parameter, question), None
 
 
+def _normalize_claims(raw: Any, *, addressed_user_id: int | None,
+                      default_scope: str = "user"
+                      ) -> tuple[list[dict] | None, PlanValidation | None]:
+    """Validate model-suggested semantic claims against the server grammar.
+
+    The model may only *select* a resource/scope/dimension/value; the chat and
+    participant are trusted server context and are resolved later by
+    ``shop_claims.claims_from_plan``.  Unknown resources/dimensions/scopes are
+    a repairable protocol error, never silently downgraded to "independent".
+    A ``scope="chat"`` claim has its own whole-chat resource identity; a
+    ``scope="user"`` claim needs the trusted addressee (dropped when the plan is
+    not addressed, because it cannot be keyed without inventing a target).
+    """
+    if raw is None:
+        return [], None
+    if not isinstance(raw, (list, tuple)):
+        return None, PlanValidation(
+            reason=REASON_CLAIMS_INVALID,
+            detail="claims должен быть массивом объектов или отсутствовать.",
+            repairable=True)
+    from services import shop_claims
+    normalized: list[dict] = []
+    for index, entry in enumerate(raw):
+        if not isinstance(entry, Mapping):
+            return None, PlanValidation(
+                reason=REASON_CLAIMS_INVALID,
+                detail=f"claims[{index}] должен быть объектом.",
+                repairable=True)
+        resource = str(entry.get("resource") or "").strip()
+        if resource != "behavior":
+            return None, PlanValidation(
+                reason=REASON_CLAIMS_INVALID,
+                detail=(f"claims[{index}].resource={resource!r} недопустим; "
+                        "для поручения используй behavior."),
+                repairable=True)
+        explicit_scope = entry.get("scope")
+        raw_scope = (str(explicit_scope).strip().lower()
+                     if explicit_scope is not None else str(default_scope))
+        if raw_scope in ("chat", "global", "whole_chat"):
+            scope = "chat"
+        elif raw_scope in ("user", "participant", "target"):
+            scope = "user"
+        else:
+            return None, PlanValidation(
+                reason=REASON_CLAIMS_INVALID,
+                detail=(f"claims[{index}].scope={raw_scope!r} недопустим; "
+                        "используй chat или user."),
+                repairable=True)
+        dimension = str(entry.get("dimension") or "").strip()
+        if dimension not in shop_claims.BEHAVIOR_DIMENSIONS:
+            return None, PlanValidation(
+                reason=REASON_CLAIMS_INVALID,
+                detail=(f"claims[{index}].dimension={dimension!r} не из "
+                        f"разрешённых: "
+                        f"{', '.join(sorted(shop_claims.BEHAVIOR_DIMENSIONS))}."),
+                repairable=True)
+        value = entry.get("value")
+        if isinstance(value, Mapping):
+            value = value.get("value")
+        if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+            return None, PlanValidation(
+                reason=REASON_CLAIMS_INVALID,
+                detail=(f"claims[{index}].value должен быть конкретным "
+                        "значением правила (строка/число)."),
+                repairable=True)
+        if scope == "user" and addressed_user_id is None:
+            # Explicit user scope without a trusted addressee is an
+            # inconsistent plan, not something to silently delete: the model
+            # must add the addressee or intentionally use whole-chat scope.
+            return None, PlanValidation(
+                reason=REASON_CLAIMS_INVALID,
+                detail=(f"claims[{index}].scope='user' требует адресата: "
+                        "укажи targets.addressed_user_id/ref или используй "
+                        "scope='chat' для правила всему чату."),
+                repairable=True)
+        entry_out = {"resource": "behavior", "dimension": dimension,
+                     "value": {"value": value}}
+        # Keep the default user scope implicit so existing frozen-plan material
+        # (and in-flight quote resume) is unchanged; chat scope is explicit.
+        if scope == "chat":
+            entry_out["scope"] = "chat"
+        normalized.append(entry_out)
+    return normalized, None
+
+
 def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
                   now: int, default_expires_at: int | None = None,
-                  timezone: str = "", roster: Any = None) -> PlanValidation:
+                  timezone: str = "", roster: Any = None,
+                  author_user_id: int | None = None) -> PlanValidation:
     """Validate a model plan against the v54 contract.  Never throws.
 
     ``timezone`` is the *resolved chat zone* supplied by server code. The
@@ -732,6 +1019,11 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
         return PlanValidation(reason=REASON_CLARIFICATION,
                               clarification=clarification)
     trigger = payload.get("trigger")
+    trigger, author_error = _resolve_trigger_author(trigger, author_user_id)
+    if author_error:
+        logger.info("[shop-task-plan] event author scope rejected")
+        return PlanValidation(reason=REASON_TRIGGER_INVALID,
+                              detail=author_error, repairable=True)
     if isinstance(trigger, Mapping):
         kind = str(trigger.get("kind") or "")
         needs_zone = kind == managed_directives.TRIGGER_CALENDAR \
@@ -801,6 +1093,13 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
             detail=("limits должен быть объектом с положительными целыми "
                     "max_runs/max_steps (необязательно)."),
             repairable=True)
+    raw_indefinite = payload.get("indefinite")
+    if raw_indefinite is not None and not isinstance(raw_indefinite, bool):
+        return PlanValidation(
+            reason=REASON_INDEFINITE_INVALID,
+            detail="indefinite должен быть true или false.",
+            repairable=True)
+    indefinite = raw_indefinite is True
     expires_at = _to_epoch(payload.get("expires_at"))
     if payload.get("expires_at") is not None and expires_at is None:
         return PlanValidation(
@@ -813,8 +1112,31 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
             reason=REASON_EXPIRES_INVALID,
             detail="starts_at должен быть unix-секундами или ISO-временем.",
             repairable=True)
-    expires_at = _plan_expiry_from_values(
-        expires_at, default_expires_at, now)
+    if indefinite:
+        # Owner contract: an explicit open-ended regular action is bounded by
+        # its own existence, not by a fabricated far-future date. Only a
+        # regular (interval/calendar) trigger can be indefinite, and a finite
+        # bound alongside the marker is contradictory.
+        if clean_trigger.get("kind") not in (
+                managed_directives.TRIGGER_INTERVAL,
+                managed_directives.TRIGGER_CALENDAR):
+            return PlanValidation(
+                reason=REASON_INDEFINITE_INVALID,
+                detail=("indefinite допустим только для interval/calendar; "
+                        "разовое (at/event) не может быть бессрочным."),
+                repairable=True)
+        if (payload.get("expires_at") is not None
+                or clean_trigger.get("until") is not None
+                or clean_limits.get("max_runs")):
+            return PlanValidation(
+                reason=REASON_INDEFINITE_INVALID,
+                detail=("indefinite несовместим с until/expires_at/"
+                        "max_runs: убери конечную границу или indefinite."),
+                repairable=True)
+        expires_at = None      # the open-ended term is not a timestamp
+    else:
+        expires_at = _plan_expiry_from_values(
+            expires_at, default_expires_at, now)
     if clean_trigger.get("kind") == managed_directives.TRIGGER_AT:
         at = int(clean_trigger["at"])
         if at <= int(now):
@@ -839,14 +1161,34 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
             detail=(f"expires_at={expires_at} не позже текущего момента "
                     f"{int(now)}; срок должен быть в будущем."),
             repairable=True)
-    if starts_at is not None and expires_at is not None and starts_at >= expires_at:
+    inclusive_slot = (clean_trigger.get("kind") in ("interval", "calendar")
+                      and starts_at == expires_at == clean_trigger.get("until"))
+    if starts_at is not None and expires_at is not None and starts_at >= expires_at and not inclusive_slot:
         return PlanValidation(
             reason=REASON_STARTS_AFTER_EXPIRY,
             detail=(f"starts_at={starts_at} должен быть раньше "
                     f"expires_at={expires_at}."),
             repairable=True)
+    if not indefinite:
+        # Freeze the grid already shown to the buyer when a deadline applies.
+        # Count-only plans retain their creation-relative anchor.
+        if (starts_at is None and clean_trigger.get("kind") == "interval"
+                and clean_trigger.get("until") is not None):
+            starts_at = schedule_calendar.initial_interval_slot(
+                clean_trigger, starts_at=None, now=int(now))
+            if starts_at is None:
+                return PlanValidation(reason=REASON_SCHEDULE_INCONSISTENT,
+                                      detail="До trigger.until нет запусков.",
+                                      repairable=True)
+        volume_problem = _schedule_volume_problem(
+            clean_trigger, clean_limits, starts_at=starts_at, now=int(now))
+        if volume_problem:
+            logger.info("[shop-task-plan] schedule volume is inconsistent")
+            return PlanValidation(
+                reason=REASON_SCHEDULE_INCONSISTENT,
+                detail=volume_problem, repairable=True)
     if not managed_directives._bounded(clean_trigger, clean_limits,
-                                       expires_at):
+                                       expires_at, indefinite=indefinite):
         logger.info("[shop-task-plan] plan is unbounded")
         return PlanValidation(
             reason=REASON_UNBOUNDED,
@@ -870,6 +1212,21 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
         targets["addressed_user_id"] = addressed
     else:
         targets.pop("addressed_user_id", None)
+    behavior_targeted = any(
+        isinstance(step, Mapping)
+        and str(step.get("action") or "") == "behavior"
+        and step.get("target_user_id") is not None
+        for step in clean_steps)
+    # Server normalization only: an omitted scope follows the plan's own
+    # behavior step shape (addressed → user, otherwise whole chat). The model
+    # may still set it explicitly; it never chooses the chat/participant.
+    default_scope = "user" if behavior_targeted else "chat"
+    claims, claims_error = _normalize_claims(
+        payload.get("claims"), addressed_user_id=addressed,
+        default_scope=default_scope)
+    if claims_error is not None:
+        logger.info("[shop-task-plan] claims rejected")
+        return claims_error
     # Freeze the misfire policy into the plan (per-plan semantics, §9). The
     # runtime also defaults for older rows that predate the field.
     if clean_trigger.get("kind") in (managed_directives.TRIGGER_INTERVAL,
@@ -877,7 +1234,7 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
         clean_trigger.setdefault(
             "misfire",
             schedule_calendar.DEFAULT_MISFIRE[clean_trigger["kind"]])
-    return PlanValidation(plan={
+    frozen_plan = {
         "steps": clean_steps,
         "trigger": clean_trigger,
         "limits": clean_limits,
@@ -885,7 +1242,16 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
         "starts_at": starts_at,
         "targets": targets,
         "preview": _clean_preview(payload.get("preview")),
-    })
+    }
+    if indefinite:
+        # Explicit open-ended term for the existing NULL-expiry grant path.
+        # Kept absent for finite plans so frozen quote material is unchanged.
+        frozen_plan["indefinite"] = True
+    # Preserve the typed claims in the frozen plan; the freeze/quote path
+    # (shop_catalog → shop_claims.static_claims) turns them into server keys.
+    if claims:
+        frozen_plan["claims"] = claims
+    return PlanValidation(plan=frozen_plan)
 
 
 def parse_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
@@ -955,6 +1321,7 @@ def _messages(*, catalog: Mapping[str, tuple[str, ...]], order, text: str,
             "targets.addressed_ref — ровно ref из этого списка; если нужного "
             "человека в списке нет — needs с parameter=addressee; числовой id "
             "не подставляй.")
+    user += PLAN_SCOPE_GUIDANCE
     return [{"role": "system", "content": system},
             {"role": "user", "content": user}]
 
@@ -1017,7 +1384,9 @@ async def compile_plan_outcome(*, llm, order, text: str,
         validation = validate_plan(
             raw, allowed_tools=allowed, now=int(now),
             default_expires_at=default_expires, timezone=timezone,
-            roster=roster)
+            roster=roster,
+            author_user_id=_positive_int(
+                getattr(order, "buyer_user_id", None)))
         if validation.plan is not None:
             return PlanOutcome(plan=validation.plan, attempts=attempts,
                                repaired=repaired)
@@ -1143,11 +1512,14 @@ __all__ = [
     "REASON_BEHAVIOR_UNBOUNDED",
     "REASON_CLARIFICATION",
     "REASON_CLARIFICATION_INVALID",
+    "REASON_CLAIMS_INVALID",
+    "REASON_INDEFINITE_INVALID",
     "REASON_EXPIRES_INVALID",
     "REASON_INVALID_JSON",
     "REASON_LIMITS_INVALID",
     "REASON_PROVIDER_ERROR",
     "REASON_REFUSED",
+    "REASON_SCHEDULE_INCONSISTENT",
     "REASON_STARTS_AFTER_EXPIRY",
     "REASON_STEPS_INVALID",
     "REASON_TIMEZONE_MISSING",
@@ -1159,6 +1531,7 @@ __all__ = [
     "build_llm_compiler",
     "compile_plan",
     "compile_plan_outcome",
+    "count_scheduled_runs",
     "parse_plan",
     "tool_catalog",
     "validate_plan",
