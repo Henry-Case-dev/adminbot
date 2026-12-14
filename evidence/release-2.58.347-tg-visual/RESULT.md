@@ -17,8 +17,8 @@ Browser Use, exact candidate.
   сценариев на движок.
 - 2 движка: Playwright Chromium `160.0.8195.19` + Browser Use local Chrome
   `156.0.8078.129` (CDP, DPR 2) = **12 сценариев**, **12 PNG**.
-- 19 assertions на сценарий = **114/114 PW**, **114/114 BU**, всего
-  **228/228 PASS**; failed scenarios **0**.
+- 20 assertions на сценарий = **120/120 PW**, **120/120 BU**, всего
+  **240/240 PASS**; failed scenarios **0**.
 - Overflow/clip: **0**; internal tokens: **0**; hex service IDs: **0**;
   реальные кнопки: все, клики доставлены.
 
@@ -29,7 +29,7 @@ Preview: «Запретить @u6003 отправлять медиа на 2 дн
 exact candidate `intake_view` и real-L1 S5.
 
 Confirm: native poll «Запретить Сергей отправлять медиа на 2 дня?»,
-«За»/«Против», «Открытое голосование, 10 мин»; «Оплачено: 75 ★», условие
+«За»/«Против», «Открытое голосование, 60 мин»; «Оплачено: 75 ★», условие
 возврата, кнопка «Отменить предложение» — из exact candidate
 `ShopVoteLifecycle._send_control`/`moderation.build_question`.
 
@@ -40,8 +40,9 @@ Result: «Голосование прошло: 3 за, 0 против. Дейс�
 
 Source binding: `identity.json` (commit/tree, 8 UI-файлов byte-identical
 `74fcbadc` vs `7a069494`, 86 SHA256 исходного real-L1/visual evidence),
-`cards.json` (independent expectations). `verification.json` — PASS (12 per-card JSON,
-12 PNG, source hashes, engines); `sha256sum -c` исходного
+`cards.json` (independent expectations, p2 poll 3600 s). `verification.json` —
+PASS (12 per-card JSON, 12 PNG, source hashes, p2 `open_period=3600` и
+`duration_seconds=3600`, engines); `sha256sum -c` исходного
 `evidence/moderation-fix-d08e-r3/SHA256SUMS` — OK.
 
 ## Gaps
@@ -60,8 +61,9 @@ Source binding: `identity.json` (commit/tree, 8 UI-файлов byte-identical
 Visual gap release Reviewer закрыт: на exact candidate `6bc4810a` (2.58.347)
 отрисованы preview, confirm и result карточки модерации на 360 и 1024.
 Playwright Chromium и независимый Browser Use дали по 6 сценариев и по 6
-скриншотов; 228/228 assertions PASS, overflow/клиппинга и внутренних токенов
+скриншотов; 240/240 assertions PASS, overflow/клиппинга и внутренних токенов
 нет, кнопки реальные и кликаются, цена/срок/цель/эффект совпадают с
-независимыми фактами real-L1 S5. Остаются только явно названные ограничения:
+независимыми фактами real-L1 S5. Confirm timer исправлен на p2 **3600 s /
+60 мин**; p3 600 s не используется. Остаются только явно названные ограничения:
 это не официальный Telegram-клиент, result — deterministic fallback, и в
 локальном HTML звёздочка заменена на `★` из-за шрифта.

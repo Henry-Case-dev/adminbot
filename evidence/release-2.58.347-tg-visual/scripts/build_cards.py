@@ -167,6 +167,41 @@ def load_sources() -> tuple[dict, dict, dict]:
     vote_result = p2["vote_result"]
     target_state = p2["target_state"]
     payment = p2["payment"]
+
+    # The p2 poll timer is a real virtual-Telegram event, not a renderer
+    # default.  p3 (reverse) has its own 600 s timer and must never be used.
+    event_files = sorted((SOURCE / "real-l1/s5-run").glob("*/events.jsonl"))
+    if len(event_files) != 1:
+        stop(f"expected one S5 events.jsonl, got {event_files!r}")
+    event_path = event_files[0]
+    p2_poll_id = str(vote.get("poll_id") or "")
+    p3_poll_id = str((s5.get("reverse_record") or {}).get("vote", {}).get("poll_id") or "")
+    event_polls: dict[str, int] = {}
+    for line in event_path.read_text("utf-8").splitlines():
+        if not line.strip():
+            continue
+        event = json.loads(line)
+        data = event.get("data") or {}
+        if event.get("type") == "poll_created" and data.get("poll_id"):
+            event_polls[str(data["poll_id"])] = int(data.get("open_period") or 0)
+    if p2_poll_id not in event_polls:
+        stop(f"p2 poll {p2_poll_id!r} is absent from {event_path}")
+    p2_event_seconds = event_polls[p2_poll_id]
+    p3_event_seconds = event_polls.get(p3_poll_id)
+
+    quote = str((p2.get("order") or {}).get("quote") or "")
+    match = re.search(r"'poll': \{\s*'duration_seconds':\s*(\d+)", quote)
+    if match is None:
+        stop("p2 quote has no vote_policy_snapshot.poll.duration_seconds")
+    p2_quote_seconds = int(match.group(1))
+    if p2_event_seconds != p2_quote_seconds:
+        stop(f"p2 poll timer mismatch: event={p2_event_seconds} "
+             f"quote={p2_quote_seconds}")
+    if p2_event_seconds != 3600:
+        stop(f"p2 poll timer {p2_event_seconds} != required 3600")
+    if p3_event_seconds == p2_event_seconds:
+        stop("p2/p3 poll timers must not be conflated")
+
     checks = {
         "s5_preview_price_xtr": preview.get("price_xtr"),
         "s5_preview_duration_seconds": preview.get("duration_seconds"),
@@ -181,6 +216,11 @@ def load_sources() -> tuple[dict, dict, dict]:
         "vote_id": vote.get("vote_id"),
         "order_id": p2.get("order_id"),
         "s5_app_version": (s5.get("identity") or {}).get("app_version"),
+        "p2_poll_seconds": p2_event_seconds,
+        "p2_poll_seconds_quote": p2_quote_seconds,
+        "p2_poll_id": p2_poll_id,
+        "p3_poll_seconds": p3_event_seconds,
+        "p3_poll_id": p3_poll_id,
     }
     expected = {
         "s5_preview_price_xtr": 75,
@@ -193,6 +233,8 @@ def load_sources() -> tuple[dict, dict, dict]:
         "effect_state": "applied",
         "effect_capability": "media_restrict",
         "effect_until": 1797421139,
+        "p2_poll_seconds": 3600,
+        "p2_poll_seconds_quote": 3600,
     }
     for key, want in expected.items():
         if checks.get(key) != want:
@@ -201,7 +243,8 @@ def load_sources() -> tuple[dict, dict, dict]:
         stop("effect_until is not after the applied term")
     if (s5.get("identity") or {}).get("product_commit") != MOD_FIX:
         stop("S5 real-L1 product_commit is not the moderation fix")
-    return s2, s5, {"facts": checks, "p2": p2, "steps": steps}
+    return s2, s5, {"facts": checks, "p2": p2, "steps": steps,
+                    "p2_events": rel(event_path)}
 
 
 def build_preview(s5: dict) -> dict:
@@ -258,7 +301,7 @@ def build_preview(s5: dict) -> dict:
     }
 
 
-def build_confirm(s5: dict) -> dict:
+def build_confirm(s5: dict, poll_seconds: int) -> dict:
     from services import shop_moderation_intent as moderation
     from services import shop_vote_lifecycle as lifecycle
     from services import shop_votes as votes
@@ -284,7 +327,11 @@ def build_confirm(s5: dict) -> dict:
         duration_seconds=int(preview["duration_seconds"]), cadence=1,
         reason="")
     question = moderation.build_question(draft)
-    policy = SimpleNamespace(quorum=0, poll_seconds=600,
+    if int(poll_seconds) % 60 == 0:
+        poll_footer = f"Открытое голосование, {int(poll_seconds) // 60} мин"
+    else:
+        poll_footer = f"Открытое голосование, {int(poll_seconds)} сек"
+    policy = SimpleNamespace(quorum=0, poll_seconds=int(poll_seconds),
                              cleanup_guaranteed=True)
     order = SimpleNamespace(quote=SimpleNamespace(actual_price_xtr=75),
                             buyer_user_id=7001,
@@ -339,8 +386,8 @@ def build_confirm(s5: dict) -> dict:
                 "question": question,
                 "options": ["За", "Против"],
                 "anonymous": False,
-                "open_period": 600,
-                "footer": "Открытое голосование, 10 мин",
+                "open_period": int(poll_seconds),
+                "footer": poll_footer,
             },
             {
                 "kind": "bubble",
@@ -351,7 +398,7 @@ def build_confirm(s5: dict) -> dict:
         ],
         "expected_contains": [
             "Запретить Сергей отправлять медиа на 2 дня?",
-            "За", "Против", "Открытое голосование, 10 мин",
+            "За", "Против", poll_footer,
             "Оплачено: 75 ★",
             "Одобрено, если «За» больше «Против». При отклонении — возврат.",
         ],
@@ -365,6 +412,9 @@ def build_confirm(s5: dict) -> dict:
             "approved": vote_result["approved"],
             "effect_state": vote_result["effect_state"],
             "effect_until": target_state["until_date"],
+            "poll_seconds": int(poll_seconds),
+            "poll_seconds_source": "S5 p2 events.jsonl open_period / "
+                                   "vote_policy_snapshot.poll.duration_seconds",
         },
     }
 
@@ -614,7 +664,8 @@ def main() -> int:
     if APP_VERSION != EXPECTED_VERSION:
         stop(f"imported APP_VERSION {APP_VERSION} != {EXPECTED_VERSION}")
 
-    cards = [build_preview(s5), build_confirm(s5), build_result(s5)]
+    cards = [build_preview(s5), build_confirm(
+        s5, int(source["facts"]["p2_poll_seconds"])), build_result(s5)]
     (EVIDENCE / "html").mkdir(parents=True, exist_ok=True)
     for card in cards:
         (EVIDENCE / "html" / f"{card['id']}.html").write_text(
@@ -641,6 +692,11 @@ def main() -> int:
             "s5": "evidence/moderation-fix-d08e-r3/real-l1/s5-run/reverse_report.json",
             "s5_app_version": source["facts"]["s5_app_version"],
             "s5_product_commit": MOD_FIX,
+            "p2_events": source["p2_events"],
+            "p2_poll_id": source["facts"]["p2_poll_id"],
+            "p2_poll_seconds": source["facts"]["p2_poll_seconds"],
+            "p2_poll_seconds_quote": source["facts"]["p2_poll_seconds_quote"],
+            "p3_poll_seconds_not_used": source["facts"]["p3_poll_seconds"],
             "ui_file_equality": identity["ui_file_binding"],
         },
         "independent_expectations": source["facts"],

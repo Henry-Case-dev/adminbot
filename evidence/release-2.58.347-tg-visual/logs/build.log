@@ -1,0 +1,27 @@
+{
+  "candidate": "6bc4810a8fa164d9918e99126fc8a754851b3302",
+  "version": "2.58.347",
+  "cards": 3,
+  "widths": [
+    360,
+    1024
+  ],
+  "pw_verdict": "PASS",
+  "bu_verdict": "PASS",
+  "pw_checks": {
+    "cards": 3,
+    "widths": 2,
+    "checks": 6,
+    "passed": 6,
+    "failed": 0,
+    "screenshots": 6
+  },
+  "bu_checks": {
+    "cards": 3,
+    "widths": 2,
+    "checks": 6,
+    "passed": 6,
+    "failed": 0,
+    "screenshots": 6
+  }
+}

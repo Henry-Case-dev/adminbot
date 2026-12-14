@@ -3,9 +3,11 @@
   "width": 360,
   "failures": [],
   "screenshot": "evidence/release-2.58.347-tg-visual/pw/result-360.png",
+  "poll_seconds_expected": null,
   "checks": {
     "viewport": true,
     "candidate_version_match": true,
+    "poll_timer_p2_fact": true,
     "no_document_overflow": true,
     "no_body_overflow": true,
     "no_overflow_nodes": true,

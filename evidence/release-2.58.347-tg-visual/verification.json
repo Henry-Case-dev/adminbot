@@ -10,12 +10,22 @@
     "source_evidence_hashes": true,
     "source_evidence_files": 86,
     "independent_facts": true,
+    "p2_poll_seconds_event_3600": true,
+    "p2_poll_seconds_quote_3600": true,
+    "p2_poll_seconds_independent": true,
+    "confirm_uses_p2_poll_seconds": true,
     "pw_pass": true,
     "bu_pass": true,
     "bu_independent_dpr2": true,
     "pw_engine": true,
     "bu_engine": true,
     "all_12_card_checks": true,
+    "20_assertions_each": true,
+    "assertions_per_engine": {
+      "pw": 120,
+      "bu": 120
+    },
+    "confirm_timer_60min_all_engines": true,
     "screenshots_12": true,
     "pw_360_1024_sizes": true,
     "bu_360_1024_dpr2_sizes": true,
@@ -27,73 +37,85 @@
       "engine": "pw",
       "card": "preview",
       "width": 360,
-      "ok": true
+      "ok": true,
+      "poll_timer_ok": true
     },
     {
       "engine": "pw",
       "card": "preview",
       "width": 1024,
-      "ok": true
+      "ok": true,
+      "poll_timer_ok": true
     },
     {
       "engine": "pw",
       "card": "confirm",
       "width": 360,
-      "ok": true
+      "ok": true,
+      "poll_timer_ok": true
     },
     {
       "engine": "pw",
       "card": "confirm",
       "width": 1024,
-      "ok": true
+      "ok": true,
+      "poll_timer_ok": true
     },
     {
       "engine": "pw",
       "card": "result",
       "width": 360,
-      "ok": true
+      "ok": true,
+      "poll_timer_ok": true
     },
     {
       "engine": "pw",
       "card": "result",
       "width": 1024,
-      "ok": true
+      "ok": true,
+      "poll_timer_ok": true
     },
     {
       "engine": "bu",
       "card": "preview",
       "width": 360,
-      "ok": true
+      "ok": true,
+      "poll_timer_ok": true
     },
     {
       "engine": "bu",
       "card": "preview",
       "width": 1024,
-      "ok": true
+      "ok": true,
+      "poll_timer_ok": true
     },
     {
       "engine": "bu",
       "card": "confirm",
       "width": 360,
-      "ok": true
+      "ok": true,
+      "poll_timer_ok": true
     },
     {
       "engine": "bu",
       "card": "confirm",
       "width": 1024,
-      "ok": true
+      "ok": true,
+      "poll_timer_ok": true
     },
     {
       "engine": "bu",
       "card": "result",
       "width": 360,
-      "ok": true
+      "ok": true,
+      "poll_timer_ok": true
     },
     {
       "engine": "bu",
       "card": "result",
       "width": 1024,
-      "ok": true
+      "ok": true,
+      "poll_timer_ok": true
     }
   ],
   "screenshots": [
@@ -128,7 +150,7 @@
         360,
         900
       ],
-      "sha256": "0ad8be3e5bb2a3a65f0100e49a8d559ca14c7e50dc7e3fa0cd60c396eddd1dd7"
+      "sha256": "142aed55907c4e344fedeabce06edcfcc7d946602ca200a4e4b72eba32a9ee8a"
     },
     {
       "engine": "pw",
@@ -139,7 +161,7 @@
         1024,
         900
       ],
-      "sha256": "f9e7a2264f4756d7e2c6d710a92fcd5fc28828f2c2837541e29efe6c226e9ad9"
+      "sha256": "1dbfd42dc04b150e79ccaba4a42a64c7ef95b90867169a492956be8c96affc4e"
     },
     {
       "engine": "pw",
@@ -194,7 +216,7 @@
         720,
         1800
       ],
-      "sha256": "1569f32cb47fa70d5376107d358f991c70e00e5c15cc6eed7d8280c0f500375e"
+      "sha256": "7d480f09d10a52779e8f68a83c3df394e00e8c3018854d00d4f5dfab7efc8461"
     },
     {
       "engine": "bu",
@@ -205,7 +227,7 @@
         2048,
         1800
       ],
-      "sha256": "3772637f3777e14e8ca8e9f5914390512851b14183c9a3b316fd350c3a85cdc6"
+      "sha256": "8430b08947aa49dcf152fee05bc314cc5c3cd35ce5b7c9b30836b6dd6c5d5046"
     },
     {
       "engine": "bu",
@@ -233,5 +255,18 @@
   "engine": {
     "playwright": "160.0.8195.19",
     "browser_use": "Chrome/156.0.8078.129"
+  },
+  "assertions": {
+    "pw": 120,
+    "bu": 120
+  },
+  "p2_poll": {
+    "poll_id": "poll-1",
+    "events_open_period": 3600,
+    "quote_duration_seconds": 3600,
+    "independent_expectation": 3600,
+    "confirm_open_period": 3600,
+    "confirm_footer": "Открытое голосование, 60 мин",
+    "p3_not_used": 600
   }
 }

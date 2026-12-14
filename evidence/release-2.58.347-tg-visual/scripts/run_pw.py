@@ -153,6 +153,11 @@ def main() -> int:
     server, thread = serve(HTML)
     port = server.server_address[1]
     base = f"http://127.0.0.1:{port}"
+    p2_poll_seconds = int(cards["independent_expectations"]["p2_poll_seconds"])
+    if p2_poll_seconds % 60 == 0:
+        p2_poll_footer = f"Открытое голосование, {p2_poll_seconds // 60} мин"
+    else:
+        p2_poll_footer = f"Открытое голосование, {p2_poll_seconds} сек"
     summary = {
         "engine": "Playwright Chromium",
         "candidate": cards["candidate"],
@@ -217,6 +222,10 @@ def main() -> int:
                                 "card": card["id"],
                                 "candidate": cards["candidate"],
                                 "version": cards["version"]},
+                            "poll_timer_p2_fact": (
+                                True if card["id"] != "confirm"
+                                else p2_poll_footer in visible_norm
+                                and "10 мин" not in visible_norm),
                             "no_document_overflow": not dom["overflow"],
                             "no_body_overflow": not dom["bodyOverflow"],
                             "no_overflow_nodes": len(dom["overflowNodes"]) == 0,
@@ -268,6 +277,9 @@ def main() -> int:
                             if not ok:
                                 result["failures"].append(key)
                         result.update({
+                            "poll_seconds_expected": (
+                                p2_poll_seconds
+                                if card["id"] == "confirm" else None),
                             "checks": checks,
                             "dom": {
                                 "docScrollWidth": dom["docScrollWidth"],

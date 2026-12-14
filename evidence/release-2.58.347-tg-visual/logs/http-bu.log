@@ -1,0 +1,7 @@
+127.0.0.1 - - [14/Dec/2026 13:00:13] "GET /confirm.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 13:00:47] "GET /preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 13:00:47] "GET /confirm.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 13:00:48] "GET /result.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 13:01:52] "GET /preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 13:01:53] "GET /confirm.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 13:01:53] "GET /result.html HTTP/1.1" 200 -

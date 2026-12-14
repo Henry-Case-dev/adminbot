@@ -40,7 +40,7 @@ result, и preview/confirm/result были бы из разных сроков.
 | stage | Что показывает | Источник текста/кнопок |
 |---|---|---|
 | `preview` | карточка предложения: «Запретить @u6003 отправлять медиа на 2 дня?», 75 ⭐, возврат; кнопки «Оплатить 75 ⭐» / «Изменить» / «Отмена» | real-L1 S5 p2 reply + exact candidate `services.shop_panel.intake_view` (текст и кнопки сверены с captured reply byte-for-byte) |
-| `confirm` | native poll «Запретить Сергей отправлять медиа на 2 дня?» + «За»/«Против» + «Открытое голосование, 10 мин»; платёжное подтверждение «Оплачено: 75 ★ / Одобрено… возврат» и кнопка «Отменить предложение» | real-L1 S5 p2 facts; exact candidate `ShopVoteLifecycle._send_control`, `moderation.build_question`; poll options/timer из фактического `send_poll` контракта |
+| `confirm` | native poll «Запретить Сергей отправлять медиа на 2 дня?» + «За»/«Против» + «Открытое голосование, 60 мин»; платёжное подтверждение «Оплачено: 75 ★ / Одобрено… возврат» и кнопка «Отменить предложение» | real-L1 S5 p2 facts; exact candidate `ShopVoteLifecycle._send_control`, `moderation.build_question`; poll options/timer из фактического `send_poll` контракта |
 | `result` | итог: «Голосование прошло: 3 за, 0 против. Действие выполнено…», цель, срок 2 дн., окончание, эффект | real-L1 S5 p2 facts; exact candidate `ShopVoteLifecycle._result_facts` + `_render_factual_fallback` + `telegram_markup.render_telegram_html` |
 
 `confirm` — это два реальных сообщения одного этапа (native poll + связанное
@@ -56,12 +56,12 @@ deterministic fallback-путь результата; обычный Writer-те
 | Browser Use (local Chrome via CDP) | Chrome `156.0.8078.129`, headless, независимый browser/profile, DPR 2 | `bu/*.png` (6), `bu/*.json` (6), `bu/checks.json` |
 
 Ширины: **360** и **1024** CSS px; высота 900. Итого **6 сценариев** на
-движок, **12** сценариев и **12** PNG. В каждом сценарии **19 assertions**:
+движок, **12** сценариев и **12** PNG. В каждом сценарии **20 assertions**:
 viewport, document/body overflow, overflow nodes, видимость и внутренний
 overflow bubbles, реальные `<button>` (tag/type/disabled/visible), отсутствие
 clip, совпадение labels и actions, отсутствие внутренних токенов, отсутствие
 hex service ID, наличие ожидаемых фактов, contrast текста/кнопок, размер
-шрифта, доставка кликов и совпадение кликнутых labels. Итого **228/228
+шрифта, доставка кликов и совпадение кликнутых labels. Итого **240/240
 assertions PASS**, failed scenarios **0**.
 
 Ключевые результаты:
@@ -72,6 +72,11 @@ assertions PASS**, failed scenarios **0**.
   `media_restrict`, `callback_data`, JSON braces, hex service ID — **0 hits**.
 - Цена/срок/цель/эффект присутствуют и совпадают с независимыми фактами S5:
   75 ⭐, 2 дня, `@u6003`/Сергей, 3/0, applied, until `1797421139`.
+- Poll timer confirm — **p2 3600 s / 60 мин**, не p3:
+  `events.jsonl` p2 `open_period=3600` и
+  `vote_policy_snapshot.poll.duration_seconds=3600`; p3 600 s в рендер не
+  попадает. `verification.json` сравнивает footer/`open_period` с p2, а не с
+  тем же render-значением.
 - Contrast: текст `13.33`, кнопки `10.86`; font-size 15 px.
 - Скриншоты PW: 360×900 / 1024×900. BU: 720×1800 / 2048×1800 (DPR 2, CSS
   viewport тот же 360/1024). Файлы BU не совпадают с PW по байтам и размерам —
@@ -88,7 +93,9 @@ assertions PASS**, failed scenarios **0**.
   `evidence/moderation-fix-d08e-r3` (README, source, real-L1, visual
   HTML/PNG/report) с SHA256 и размером. Локальная проверка `sha256sum -c` этого каталога — OK;
 - `cards.json` → `source_binding` и `independent_expectations` (75, 172800,
-  6003, 3/0, applied, until 1797421139, vote/order IDs).
+  6003, 3/0, applied, until 1797421139, vote/order IDs, p2 poll 3600 s);
+  `source_binding.p2_events`/`p2_poll_id` указывают точный источник таймера,
+  `p3_poll_seconds_not_used=600` фиксирует, что p3 не использован.
 
 `html/*.html` содержат только карточки; exact product callback data лежит в
 `data-callback` (не видимый текст) и продублирован в `cards.json`.
@@ -97,9 +104,11 @@ assertions PASS**, failed scenarios **0**.
 
 `verification.json` пересчитывает независимо: commit/tree кандидата и code
 candidate, `APP_VERSION=2.58.347`, byte-идентичность 8 UI-файлов, 86 SHA256
-исходного real-L1/visual evidence, 12 per-card JSON, 12 PNG, отсутствие
+исходного real-L1/visual evidence, p2 `open_period=3600` из events и
+`duration_seconds=3600` из quote, 12 per-card JSON, 12 PNG, отсутствие
 overflow/token hits и различие байтов PW/BU. `SHA256SUMS` покрывает все файлы
-этого каталога.
+этого каталога. `logs/secret-scan.log` — path-only secret scan, `CLEAN`
+(0 findings; значения не печатались).
 
 ## Воспроизведение
 

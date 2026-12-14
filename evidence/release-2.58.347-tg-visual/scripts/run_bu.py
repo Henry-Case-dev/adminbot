@@ -13,6 +13,9 @@ ev = "/workspace/adminbot/evidence/release-2.58.347-tg-visual"
 bu = os.path.join(ev, "bu")
 os.makedirs(bu, exist_ok=True)
 cards = json.load(open(os.path.join(ev, "cards.json"), encoding="utf-8"))
+# The shared Browser Use session may have no current tab after another task.
+new_tab("about:blank")
+wait_for_load()
 FORBIDDEN = [
     "fingerprint", "capability", "target_user_id", "target_username",
     "target_label", "media_restrict", "media_allow", "until_date",
@@ -51,6 +54,11 @@ DOM_JS = r"""
 })()
 """
 
+p2_poll_seconds = int(cards["independent_expectations"]["p2_poll_seconds"])
+if p2_poll_seconds % 60 == 0:
+    p2_poll_footer = f"Открытое голосование, {p2_poll_seconds // 60} мин"
+else:
+    p2_poll_footer = f"Открытое голосование, {p2_poll_seconds} сек"
 summary = {
     "engine": "Browser Use local Chrome (CDP)",
     "browser": None,
@@ -107,6 +115,10 @@ for card in cards["cards"]:
                 "card": card["id"],
                 "candidate": cards["candidate"],
                 "version": cards["version"]},
+            "poll_timer_p2_fact": (
+                True if card["id"] != "confirm"
+                else p2_poll_footer in visible
+                and "10 мин" not in visible),
             "no_document_overflow": not dom["overflow"],
             "no_body_overflow": not dom["bodyOverflow"],
             "no_overflow_nodes": len(dom["overflowNodes"]) == 0,
@@ -143,6 +155,8 @@ for card in cards["cards"]:
             [norm(c["label"]) for c in clicks] == actual_labels)
         result = {
             "card": card["id"], "width": width, "device_scale_factor": 2,
+            "poll_seconds_expected": (
+                p2_poll_seconds if card["id"] == "confirm" else None),
             "checks": checks, "screenshot": shot.replace(
                 "/workspace/adminbot/", ""),
             "dom": {

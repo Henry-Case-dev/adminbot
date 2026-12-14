@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import struct
 import subprocess
 from pathlib import Path
@@ -64,6 +65,35 @@ checks["independent_facts"] = (
     and expected["effect_until"] == 1797421139
     and cards["version"] == "2.58.347"
     and cards["candidate"] == identity["candidate"])
+# p2 source timer: virtual-Telegram event + frozen quote, never the render value.
+p2_report = json.loads((REPO / cards["source_binding"]["s5"]).read_text("utf-8"))
+p2_record = p2_report["cases"][0]["record"]
+p2_quote = str((p2_record.get("order") or {}).get("quote") or "")
+quote_match = re.search(r"'poll': \{\s*'duration_seconds':\s*(\d+)",
+                        p2_quote)
+p2_quote_seconds = int(quote_match.group(1)) if quote_match else None
+p2_events_path = REPO / cards["source_binding"]["p2_events"]
+p2_poll_id = cards["source_binding"]["p2_poll_id"]
+event_seconds = None
+for line in p2_events_path.read_text("utf-8").splitlines():
+    if not line.strip():
+        continue
+    event = json.loads(line)
+    data = event.get("data") or {}
+    if event.get("type") == "poll_created" and data.get("poll_id") == p2_poll_id:
+        event_seconds = int(data.get("open_period") or 0)
+        break
+confirm_card = next(card for card in cards["cards"] if card["id"] == "confirm")
+confirm_poll = next(msg for msg in confirm_card["messages"]
+                    if msg["kind"] == "poll")
+checks["p2_poll_seconds_event_3600"] = event_seconds == 3600
+checks["p2_poll_seconds_quote_3600"] = p2_quote_seconds == 3600
+checks["p2_poll_seconds_independent"] = (
+    expected.get("p2_poll_seconds") == event_seconds == p2_quote_seconds == 3600)
+checks["confirm_uses_p2_poll_seconds"] = (
+    confirm_poll.get("open_period") == event_seconds == 3600
+    and "60 мин" in str(confirm_poll.get("footer") or "")
+    and confirm_card["source_facts"].get("poll_seconds") == 3600)
 checks["pw_pass"] = pw["verdict"] == "PASS" and pw["counts"] == {
     "cards": 3, "widths": 2, "checks": 6, "passed": 6, "failed": 0,
     "screenshots": 6}
@@ -96,9 +126,15 @@ for engine in ("pw", "bu"):
                 and not dom["missing_expected_text"]
                 and not dom["overflowNodes"]
                 and dom["docScrollWidth"] == dom["clientWidth"])
+            timer_ok = True
+            if card["id"] == "confirm":
+                timer_ok = ("Открытое голосование, 60 мин"
+                            in dom["visibleText"]
+                            and "10 мин" not in dom["visibleText"])
             per_card.append({"engine": engine, "card": card["id"],
-                             "width": width, "ok": ok})
-            all_ok = all_ok and ok
+                             "width": width, "ok": ok,
+                             "poll_timer_ok": timer_ok})
+            all_ok = all_ok and ok and timer_ok
             shot = E / f"{engine}/{card['id']}-{width}.png"
             if not shot.exists():
                 all_ok = False
@@ -115,6 +151,20 @@ for card in cards["cards"]:
             png_diff_ok = False
 checks["all_12_card_checks"] = bool(per_card) and all(
     item["ok"] for item in per_card)
+assertions = {"pw": 0, "bu": 0}
+assertions_ok = True
+for engine in ("pw", "bu"):
+    for card in cards["cards"]:
+        for width in (360, 1024):
+            data = json.loads(
+                (E / f"{engine}/{card['id']}-{width}.json").read_text("utf-8"))
+            assertions[engine] += len(data["checks"])
+            assertions_ok = assertions_ok and len(data["checks"]) == 20
+checks["20_assertions_each"] = assertions_ok
+checks["assertions_per_engine"] = assertions
+checks["confirm_timer_60min_all_engines"] = all(
+    item["poll_timer_ok"] for item in per_card
+    if item["card"] == "confirm")
 checks["screenshots_12"] = (
     len(screenshots) == 12
     and len({item["path"] for item in screenshots}) == 12)
@@ -139,6 +189,16 @@ checks["verdict"] = "PASS" if all(
     "engine": {
         "playwright": pw.get("chromium_version"),
         "browser_use": bu.get("browser", {}).get("version", {}).get("product"),
+    },
+    "assertions": assertions,
+    "p2_poll": {
+        "poll_id": p2_poll_id,
+        "events_open_period": event_seconds,
+        "quote_duration_seconds": p2_quote_seconds,
+        "independent_expectation": expected.get("p2_poll_seconds"),
+        "confirm_open_period": confirm_poll.get("open_period"),
+        "confirm_footer": confirm_poll.get("footer"),
+        "p3_not_used": cards["source_binding"].get("p3_poll_seconds_not_used"),
     },
 }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print(json.dumps({

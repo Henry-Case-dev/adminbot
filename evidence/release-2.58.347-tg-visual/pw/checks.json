@@ -2,7 +2,7 @@
   "engine": "Playwright Chromium",
   "candidate": "6bc4810a8fa164d9918e99126fc8a754851b3302",
   "version": "2.58.347",
-  "base_url": "http://127.0.0.1:44779",
+  "base_url": "http://127.0.0.1:39793",
   "widths": [
     360,
     1024

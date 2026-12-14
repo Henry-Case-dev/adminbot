@@ -13,6 +13,11 @@
     "s5": "evidence/moderation-fix-d08e-r3/real-l1/s5-run/reverse_report.json",
     "s5_app_version": "2.58.346",
     "s5_product_commit": "74fcbadcfcdce7e44f12365b5391d519288b764e",
+    "p2_events": "evidence/moderation-fix-d08e-r3/real-l1/s5-run/vtsim-20261214T103858Z-moderation-fix-be0b-r2-reverse-f8c8c7/events.jsonl",
+    "p2_poll_id": "poll-1",
+    "p2_poll_seconds": 3600,
+    "p2_poll_seconds_quote": 3600,
+    "p3_poll_seconds_not_used": 600,
     "ui_file_equality": {
       "services/shop_moderation_intent.py": {
         "moderation_fix_blob": "5ec18f6724a8248d43a1f4c0fc93593f8a7e55e4",
@@ -85,7 +90,12 @@
     "effect_until": 1797421139,
     "vote_id": "6e3e6c2242d5453ea89b6978baab2434",
     "order_id": "f8f7099a8e95e0891eb13e69202c032a",
-    "s5_app_version": "2.58.346"
+    "s5_app_version": "2.58.346",
+    "p2_poll_seconds": 3600,
+    "p2_poll_seconds_quote": 3600,
+    "p2_poll_id": "poll-1",
+    "p3_poll_seconds": 600,
+    "p3_poll_id": "poll-2"
   },
   "cards": [
     {
@@ -147,8 +157,8 @@
             "Против"
           ],
           "anonymous": false,
-          "open_period": 600,
-          "footer": "Открытое голосование, 10 мин"
+          "open_period": 3600,
+          "footer": "Открытое голосование, 60 мин"
         },
         {
           "kind": "bubble",
@@ -167,7 +177,7 @@
         "Запретить Сергей отправлять медиа на 2 дня?",
         "За",
         "Против",
-        "Открытое голосование, 10 мин",
+        "Открытое голосование, 60 мин",
         "Оплачено: 75 ★",
         "Одобрено, если «За» больше «Против». При отклонении — возврат."
       ],
@@ -183,7 +193,9 @@
         "no": 0,
         "approved": true,
         "effect_state": "applied",
-        "effect_until": 1797421139
+        "effect_until": 1797421139,
+        "poll_seconds": 3600,
+        "poll_seconds_source": "S5 p2 events.jsonl open_period / vote_policy_snapshot.poll.duration_seconds"
       }
     },
     {
