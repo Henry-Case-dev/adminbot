@@ -1,0 +1,10 @@
+{
+  "checks": 0,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-14T22:45:30.854+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261214T224530Z-shop-price-349-telegram-telegram-owner-main-07089e",
+  "scenario": "shop-price-349-telegram-telegram-owner-main",
+  "verdict": "PASS"
+}

@@ -1,0 +1,170 @@
+{
+  "task": "SHOP-PRICE-DISPLAY-349-01 B2 visual evidence (non-authoring executor)",
+  "generated_at": "2026-12-14T22:47:55.550527+00:00",
+  "branch": "evidence/shop-price-display-349-visual",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-PRICE-DISPLAY-349-VISUAL",
+  "base_commit": "6c8a4bd01d944669ba9bde8f729184904909be52",
+  "product_candidate_commit": "b9e6360e8d07b88ba7f5a451f81018a08b91360d",
+  "product_candidate_tree": "69c6993fa95dfdbdb69280ebea7c5bef77c325aa",
+  "executed_head_commit": "071510dd852c70e4b075abf439578a48887d5f23",
+  "executed_head_tree": "b1af010ff18aafffdc8ac0c6ba00cf7e26151adc",
+  "product_candidate_to_executed_head_diff_files": [
+    "evidence/shop-price-display-349-01/README.md",
+    "evidence/shop-price-display-349-01/SHA256SUMS",
+    "evidence/shop-price-display-349-01/checks/README.md",
+    "evidence/shop-price-display-349-01/checks/base-identical-failures.txt",
+    "evidence/shop-price-display-349-01/checks/green-affected-tests.txt",
+    "evidence/shop-price-display-349-01/checks/green-new-tests.txt",
+    "evidence/shop-price-display-349-01/checks/js-shop-tests.txt",
+    "evidence/shop-price-display-349-01/checks/red-base-new-tests.txt",
+    "evidence/shop-price-display-349-01/checks/targeted-avatar-generation-web.txt",
+    "evidence/shop-price-display-349-01/checks/targeted-shop-moderation-commercial.txt",
+    "evidence/shop-price-display-349-01/identity.json"
+  ],
+  "product_code_identical_to_candidate": true,
+  "note_binding": "Product candidate b9e6360e8d07b88ba7f5a451f81018a08b91360d (tree 69c6993...). Executed worktree HEAD 071510dd852c70e4b075abf439578a48887d5f23 (tree b1af010...) includes only the existing evidence/log commit on top of b9e6360e; the diff contains only evidence/shop-price-display-349-01 files. Product code/tests were not modified by this executor.",
+  "owner_sources": [
+    "plans/owner_inputs/2026-12-14-living-personality-priorities-plan.md",
+    "plans/owner_inputs/2026-12-14-price-tariff-consistency-amendment.md"
+  ],
+  "environment": {
+    "python": "3.12.16 (/home/node/.venvs/adminbot/bin/python)",
+    "node": "v22.24.0",
+    "playwright_library": "1.66.0",
+    "playwright_browser": "Playwright Chromium",
+    "browser_use": "MCP browser_exec / capture_screenshot on server local Chromium (independent, not Playwright)",
+    "telegram_visual": "tests/support/virtual_telegram_sim.py + real aiogram Dispatcher/handlers.shop_panel/ShopPaymentService/SQLite + tools/virtual_sim_viewer/render.py (local simulation viewer, not official Telegram client)"
+  },
+  "stands": {
+    "playwright": {
+      "url": "http://127.0.0.1:47961",
+      "kind": "local served Web/Mini App stand (real FastAPI/template/app.js; external Telegram/Stars/chat_params/L1-intent/bot_settings/moderation-state simulated at boundary)"
+    },
+    "browser_use": {
+      "url": "http://127.0.0.1:47962",
+      "kind": "fresh local served Web/Mini App stand for independent Browser Use run; same candidate and boundary simulation"
+    },
+    "stand_catalog_config": "raw/stand-config.json"
+  },
+  "results": {
+    "playwright": {
+      "checks_total": 636,
+      "checks_passed": 636,
+      "checks_failed": 0,
+      "restore_errors": [],
+      "screenshots": 61,
+      "result_json": "json/playwright_checks.json",
+      "raw": [
+        "raw/playwright-network.jsonl",
+        "raw/playwright-console.json"
+      ],
+      "summary": "checks/playwright.txt",
+      "sizes": [
+        "1280x900",
+        "390x844",
+        "320x640"
+      ],
+      "surfaces": [
+        "Web /web/#/shop owner/member",
+        "Mini App /web/shop owner/member",
+        "storefront, task/moderated modals, checkout/preview/confirm, stale 555->999 refresh, frozen purchase history, admin global/chat scope 1280/390/320"
+      ]
+    },
+    "browser_use": {
+      "checks_total": 579,
+      "checks_passed": 579,
+      "checks_failed": 0,
+      "restore_errors": [],
+      "screenshots": 63,
+      "result_json": "json/browseruse_checks.json",
+      "raw": [
+        "raw/browseruse-log.txt",
+        "raw/browseruse-events.json"
+      ],
+      "summary": "checks/browseruse.txt",
+      "sizes": [
+        "1280x900",
+        "390x844",
+        "320x640"
+      ],
+      "surfaces": [
+        "independent Chromium checks on served Web/Mini App stand owner/member",
+        "all storefront/modal/moderation/task/checkout/stale/history/admin flows"
+      ]
+    },
+    "telegram_simulator": {
+      "checks_total": 103,
+      "checks_passed": 103,
+      "checks_failed": 0,
+      "screenshots": 12,
+      "result_json": "json/telegram_simulator_checks.json",
+      "raw": [
+        "raw/telegram-sim-runs",
+        "raw/telegram-run.log"
+      ],
+      "summary": "checks/telegram.txt",
+      "runs": [
+        {
+          "key": "telegram-owner-main",
+          "run_id": "vtsim-20261214T224530Z-shop-price-349-telegram-telegram-owner-main-07089e",
+          "role": "owner",
+          "personality_vote_enabled": false,
+          "grouping_supplementary": false,
+          "verdict": "PASS"
+        },
+        {
+          "key": "telegram-member-main",
+          "run_id": "vtsim-20261214T224533Z-shop-price-349-telegram-telegram-member-main-6a2f54",
+          "role": "member",
+          "personality_vote_enabled": false,
+          "grouping_supplementary": false,
+          "verdict": "PASS"
+        },
+        {
+          "key": "telegram-grouped-personality",
+          "run_id": "vtsim-20261214T224536Z-shop-price-349-telegram-telegram-grouped-persona-64f71b",
+          "role": "member",
+          "personality_vote_enabled": true,
+          "grouping_supplementary": true,
+          "verdict": "PASS"
+        }
+      ],
+      "viewports": [
+        "1280x900 wide/desktop",
+        "360x1024 mobile"
+      ]
+    },
+    "totals": {
+      "checks_total": 1318,
+      "checks_passed": 1318,
+      "checks_failed": 0,
+      "png_files": 136
+    }
+  },
+  "observed_defects": [
+    {
+      "id": "admin-chat-image-generation-save",
+      "severity": "defect",
+      "status": "reported, not fixed by non-authoring executor",
+      "summary": "In the real admin UI, saving the image_generation price editor in CHAT scope always fails with HTTP 422 'Технический resume-флаг остаётся глобальным.': the frontend buildSaveBody always includes resume_pending=true, while the backend explicitly rejects resume_pending when chat_id is not None. Global-scope image_generation save/reopen/reload works; chat-scope task price override works and was used for the required inheritance/override persistence check.",
+      "reproduced_by": [
+        "playwright_checks.py",
+        "browseruse_checks.py"
+      ],
+      "evidence": [
+        "png/web-owner-1280-admin-image-chat-save-error.png",
+        "png/browseruse-web-owner-1280-admin-image-chat-save-error.png",
+        "raw/playwright-network.jsonl (status 422 POST /api/shop/admin/catalog/image_generation request includes resume_pending:true)"
+      ]
+    }
+  ],
+  "boundaries_limits": [
+    "Web/Mini App stand is local and isolated: real FastAPI app/template/app.js/app.css, real shop routers, ShopPaymentService, ShopModerationIntake, OrderService, SQLite stores; external Telegram/Stars/chat_params/L1-intent/bot_settings/restriction-state/effect queue/grants boundaries are simulated.",
+    "Telegram panels are recorded local simulation runs (real handlers/Dispatcher/service/SQLite/virtual transport) rendered by the existing local simulation viewer; NOT an official Telegram client screenshot. Deterministic mode with a frozen task planner/effect registry.",
+    "Telegram screenshots use local headless Chromium font fallback: ⭐ is shown as ★ in PNG and modern emoji pictographs may appear as boxes; exact raw server text with ⭐/emoji is preserved in JSON captured_views and raw events.",
+    "Browser Use is the MCP server's own local Chromium (independent of Playwright); screenshots are viewport captures at the required sizes; Playwright also provides full-page captures.",
+    "No real Telegram client, real Telegram Stars, live production DB, or production deployment was used/checked; no workflow task state was modified.",
+    "Playwright raw console includes 73 error entries from unrelated isolated admin boot endpoints (/api/memory/*, /api/chat_lore/* 503) in the stand; shop API flows recorded 200/expected 422; page_errors is empty.",
+    "Raw Browser Use events were sanitized to redact synthetic initData headers/hash; raw Playwright network/console sanitizes initData/hash; no real secrets or production credentials are included."
+  ]
+}

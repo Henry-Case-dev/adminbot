@@ -1,0 +1,4 @@
+# Independent MCP Browser Use checks (own Chromium, not Playwright)
+# Executed via MCP browser_exec: exec(scripts/browseruse_checks.py) against fresh local stand port 47962
+# Candidate: b9e6360e8d07b88ba7f5a451f81018a08b91360d / evidence HEAD 071510dd852c70e4b075abf439578a48887d5f23
+BROWSER_USE_DONE total=579 passed=579 failed=0 restore_errors=[]
