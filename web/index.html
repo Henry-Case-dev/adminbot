@@ -19093,12 +19093,18 @@
                           <span>Приём новых пакетов включён</span>
                         </label>
                       </div>
-                      <div class="shop-field">
+                      <div class="shop-field" v-if="shopAdminDraft.chatId == null"
+                           data-shop-admin-image-resume>
                         <label class="shop-field__label">После покупки</label>
                         <label class="shop-check">
                           <input type="checkbox" v-model="shopAdminDraft.resume_pending">
                           <span>Продолжать исходный запрос</span>
                         </label>
+                      </div>
+                      <div class="shop-field" v-else data-shop-resume-global-only>
+                        <label class="shop-field__label">После покупки</label>
+                        <span class="shop-hint">Продолжение исходного запроса
+                          настраивается в общих настройках бота.</span>
                       </div>
                     </div>
                     <div class="shop-editor-grid"

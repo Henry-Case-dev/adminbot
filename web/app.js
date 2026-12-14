@@ -38910,14 +38910,33 @@
           body.expected_config_revision = d.expectedConfigRevision;
         }
         if (d.key === 'image_generation') {
-          if (d.pack_size !== '' && d.pack_size != null) {
-            body.pack_size = Math.round(Number(d.pack_size));
+          var imageChatScope = d.chatId != null;
+          var imageBaseline = (typeof this.shopAdminDraftBaseline === 'function')
+            ? this.shopAdminDraftBaseline(d) : null;
+          var packValue = (d.pack_size === '' || d.pack_size == null)
+            ? '' : Math.round(Number(d.pack_size));
+          var freeValue = (d.free_daily === '' || d.free_daily == null)
+            ? '' : Math.round(Number(d.free_daily));
+          var packChanged = !imageChatScope || !imageBaseline
+            || String(packValue)
+               !== String(imageBaseline.pack_size == null
+                 ? '' : imageBaseline.pack_size);
+          var freeChanged = !imageChatScope || !imageBaseline
+            || String(freeValue)
+               !== String(imageBaseline.free_daily == null
+                 ? '' : imageBaseline.free_daily);
+          var starsValue = !!d.stars_enabled;
+          var starsChanged = !imageChatScope || !imageBaseline
+            || starsValue !== (imageBaseline.stars_enabled !== false);
+          if (packValue !== '' && packChanged) body.pack_size = packValue;
+          if (freeValue !== '' && freeChanged) body.free_daily = freeValue;
+          if (starsChanged) body.stars_enabled = starsValue;
+          // billing.image_resume_pending_request is global_only: the backend
+          // rejects any chat-scope value by contract. Only the global editor
+          // may send it, and unchanged inherited chat fields stay inherited.
+          if (!imageChatScope) {
+            body.resume_pending = !!d.resume_pending;
           }
-          if (d.free_daily !== '' && d.free_daily != null) {
-            body.free_daily = Math.round(Number(d.free_daily));
-          }
-          body.stars_enabled = !!d.stars_enabled;
-          body.resume_pending = !!d.resume_pending;
         }
         return body;
       },

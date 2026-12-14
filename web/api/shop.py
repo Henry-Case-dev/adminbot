@@ -1353,6 +1353,7 @@ def _ts_iso(value: Any) -> str | None:
 def _image_billing_view(catalog: Any = None) -> dict[str, Any] | None:
     """Canonical image package settings for the product editor (scoped)."""
     try:
+        from services import image_credits
         if catalog is not None:
             effective = catalog.effective(ProductKey.IMAGE_GENERATION)
             price = (effective.price_xtr
@@ -1365,7 +1366,6 @@ def _image_billing_view(catalog: Any = None) -> dict[str, Any] | None:
                 "limits.image_free_per_user_per_chat_daily", 1)
             stars_enabled = bool(effective.enabled)
         else:
-            from services import image_credits
             state, price = image_credits.pack_price_state()
             pack_size = image_credits.pack_size()
             free_daily = image_credits.free_daily_limit()
