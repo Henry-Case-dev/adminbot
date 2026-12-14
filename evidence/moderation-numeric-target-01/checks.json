@@ -1,0 +1,118 @@
+{
+  "base_commit": "817b4d8bf0932ca35bd087b48c96e3e7f83b4564",
+  "candidate_source_commit": "47c75fefd",
+  "red_green": {
+    "new_test_file": "tests/test_moderation_numeric_target_plain_2026_12_14.py",
+    "base": {
+      "command": "/scratch/oc-abvenv312/bin/python -m pytest -q tests/test_moderation_numeric_target_plain_2026_12_14.py",
+      "failed": 4,
+      "passed": 4,
+      "failed_tests": [
+        "test_plain_numeric_target_answer_advances_same_checkout_once",
+        "test_post_l1_continue_uses_raw_user_numeric_id_not_description",
+        "test_plain_numeric_target_still_validated_by_directory",
+        "test_plain_numeric_target_answer_also_works_via_panel_handler"
+      ],
+      "log": "raw/base_new_tests.log"
+    },
+    "candidate": {
+      "command": "/scratch/oc-abvenv312/bin/python -m pytest -q tests/test_moderation_numeric_target_plain_2026_12_14.py",
+      "failed": 0,
+      "passed": 8,
+      "log": "raw/candidate_new_tests.log"
+    }
+  },
+  "targeted_suite": {
+    "files": [
+      "tests/test_moderation_numeric_target_plain_2026_12_14.py",
+      "tests/test_shop_pending_input_plain_2026_12_12.py",
+      "tests/test_moderation_natural_target_resolution.py",
+      "tests/test_moderation_target_edit_stage_panel.py",
+      "tests/test_moderation_interaction_live_01.py",
+      "tests/test_moderation_interaction_live_220.py",
+      "tests/test_moderation_interaction_rev191.py",
+      "tests/test_moderation_unban_banned_target_347.py",
+      "tests/test_shop_target_provenance_2026_12_12.py",
+      "tests/test_shop_editable_preview_2026_12_04.py",
+      "tests/test_shop_panel_lifecycle_58.py",
+      "tests/test_direct_chat_handlers.py"
+    ],
+    "base": {
+      "failed": 6,
+      "passed": 261,
+      "log": "raw/base_targeted.log"
+    },
+    "candidate": {
+      "failed": 2,
+      "passed": 265,
+      "log": "raw/candidate_targeted.log"
+    },
+    "base_identical_failures": [
+      "tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant",
+      "tests/test_moderation_interaction_live_220.py::test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer"
+    ],
+    "base_identical_note": "Both failures reproduce on unmodified base 817b4d8bf and on candidate; they are unrelated to numeric target continuation."
+  },
+  "additional_panel_suite": {
+    "command": "/scratch/oc-abvenv312/bin/python -m pytest -q tests/test_shop_panel.py",
+    "candidate": {
+      "failed": 0,
+      "passed": 53,
+      "log": "raw/candidate_shop_panel.log"
+    }
+  },
+  "checks": [
+    {
+      "name": "plain_numeric_no_reply_no_mention_advances_preview",
+      "ok": true,
+      "evidence": "test_plain_numeric_target_answer_advances_same_checkout_once"
+    },
+    {
+      "name": "duplicate_update_does_not_process_twice",
+      "ok": true,
+      "evidence": "test_plain_numeric_target_answer_advances_same_checkout_once"
+    },
+    {
+      "name": "post_l1_uses_raw_user_words_not_paraphrase",
+      "ok": true,
+      "evidence": "test_post_l1_continue_uses_raw_user_numeric_id_not_description"
+    },
+    {
+      "name": "unknown_numeric_id_still_validated_by_directory",
+      "ok": true,
+      "evidence": "test_plain_numeric_target_still_validated_by_directory"
+    },
+    {
+      "name": "another_user_numeric_not_captured",
+      "ok": true,
+      "evidence": "test_plain_numeric_from_another_user_is_not_captured"
+    },
+    {
+      "name": "digit_batch_and_new_intent_not_captured",
+      "ok": true,
+      "evidence": "test_unrelated_numeric_batch_or_new_intent_not_captured"
+    },
+    {
+      "name": "numeric_without_target_or_in_task_draft_not_captured",
+      "ok": true,
+      "evidence": "test_numeric_in_non_target_draft_or_without_session_not_captured"
+    },
+    {
+      "name": "reply_to_live_card_path_preserved",
+      "ok": true,
+      "evidence": "test_reply_to_live_card_numeric_path_still_works_without_l1"
+    },
+    {
+      "name": "panel_handler_entrypoint_parity",
+      "ok": true,
+      "evidence": "test_plain_numeric_target_answer_also_works_via_panel_handler"
+    }
+  ],
+  "gaps": [
+    {
+      "property": "real product LLM natural semantic run",
+      "status": "UNVERIFIED",
+      "reason": "no product LLM api_key/config in isolated container; has_product_llm=False"
+    }
+  ]
+}
