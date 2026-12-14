@@ -1,0 +1,10 @@
+== current 2.58.348 initialize and seed v64 row
+current_user_version 64
+== old 2.58.347 code initialize on v64 DB
+old347_user_version_after_init 64
+old347_event_rows_read [('msg:1:2:message', 1, 2, 2)]
+old347_new_row_default_content_json {}
+== current 2.58.348 re-open after old code (restore/upgrade path)
+reopen_user_version 64
+reopen_rows [('d-old', {}), ('d-rollback', {'text': 'rollback probe', 'kind': 'message'})]
+ROLLBACK_PROBE_OK

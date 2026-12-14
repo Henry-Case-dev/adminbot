@@ -1,0 +1,29 @@
+== python version
+Python 3.12.16
+== node version
+v22.24.0
+== compileall
+compileall_rc=0
+== node --check web/app.js
+node_check_rc=0
+== js shop + asap7
+-- tests/js/shop_chat_config_web_test.js
+SHOP-CHAT-CONFIG-WEB-OK
+-- tests/js/shop_checkout_escape_test.js
+SHOP-CHECKOUT-ESCAPE-OK
+-- tests/js/shop_checkout_offer_summary_test.js
+SHOP-CHECKOUT-OFFER-SUMMARY-OK
+-- tests/js/shop_duration_selection_test.js
+SHOP-DURATION-SELECTION-OK
+-- tests/js/shop_offer_presentation_ux_test.js
+SHOP-OFFER-PRESENTATION-UX-OK
+-- tests/js/shop_ui_test.js
+SHOP-UI-OK
+SHOP-UI-OK
+-- tests/js/asap7_f2_direct_ui_test.js
+ASAP7-F2-DIRECT-UI-OK
+-- tests/js/app_methods_dup_keys_guard_test.js
+METHODS-DUP-KEYS-OK blocks=10 keys=2296 duplicate-problems=0 behavioral=ok
+  WARN: мёртвый дубль (тела идентичны, известен в HEAD): `_prefersReducedMotion` ×2 @ 55610, 55629
+== docker
+docker: not installed

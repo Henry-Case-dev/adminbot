@@ -1,0 +1,16 @@
+HEAD 0e2edcdda0adadb97ca119e54da4aecea3046df9
+TREE 6865f72d18183cf0b5cf73a5c9ef5f8f9349be77
+BRANCH release/2.58.348-lp-fixes
+BASE_MASTER_START 3bafd1bc6b4eb68c16d2e6ce5db5a8402888c5a2
+DEPLOYED_347_PRODUCT aa245e0ca7ddef1baa8052e3a2f343a8fb66e32a
+APP_VERSION_runtime 2.58.348
+APP_VERSION_literal 2.58.348
+VERSION_CONTRACT OK
+MIGRATION_HEAD 64
+MIGRATION_HEAD_CONST 64
+V64_STEP [(64, 'directive_event_content_v64')]
+SHOP_SCHEMA_VERSION 55
+BRANCH b3d9cfe131130ec7eb5fea553bb2f6a394d6511a b3d9cfe131130ec7eb5fea553bb2f6a394d6511a evidence(moderation): record independent APPROVED review for pricing r6 fix
+BRANCH 41b98a132aa994034a2bfb294cd44e8e86be4e6d 41b98a132aa994034a2bfb294cd44e8e86be4e6d evidence(shop): record independent APPROVED review for event-context fix
+BRANCH 025dbe38cb5b8ae63d6a5c7215640f64b78597e3 025dbe38cb5b8ae63d6a5c7215640f64b78597e3 evidence(limits): record independent APPROVED review R3 for executor proof
+BRANCH 4980d28f9b26e6c5c0ebf6e6f514cda9cd279e00 4980d28f9b26e6c5c0ebf6e6f514cda9cd279e00 refactor(shop-panel): move tier-wait preview predicates into service
