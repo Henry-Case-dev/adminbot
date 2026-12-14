@@ -1,0 +1,403 @@
+{
+  "fix_commit": "ec74be9dba162c6e4adab0d2d8b2d309e8238bbd",
+  "fix_tree": "86ddb3415e822ae554284edfe5700df062193b7d",
+  "base_commit": "e190000bc0ab459788bec7780d1e787c75f63ad5",
+  "stand": "http://127.0.0.1:47961",
+  "runs": [
+    {
+      "surface": "main",
+      "path": "/web/#/shop",
+      "width": 360,
+      "height": 800,
+      "role": "member",
+      "user_id": 7002,
+      "checks": {
+        "esc_modal_before": true,
+        "esc_closed": true,
+        "x_modal_before": true,
+        "x_closed": true,
+        "overlay_modal_before": true,
+        "overlay_closed": true,
+        "cancel_modal_before": true,
+        "cancel_closed": true,
+        "esc_without_modal_keeps_storefront": true
+      },
+      "state_initial": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 360,
+        "innerWidth": 360,
+        "shopError": ""
+      },
+      "cards": 6,
+      "compact": true,
+      "adminShell": false,
+      "state_final": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 360,
+        "innerWidth": 360,
+        "shopError": ""
+      },
+      "shopCalls": [
+        {
+          "ms": 1797252382040,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797252382049,
+          "url": "/api/shop/balance",
+          "status": 200
+        },
+        {
+          "ms": 1797252382049,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797252382056,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797252382081,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797252382083,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "shopNon200": [],
+      "toasts": [],
+      "ok": true
+    },
+    {
+      "surface": "main",
+      "path": "/web/#/shop",
+      "width": 390,
+      "height": 844,
+      "role": "member",
+      "user_id": 7002,
+      "checks": {
+        "esc_modal_before": true,
+        "esc_closed": true,
+        "x_modal_before": true,
+        "x_closed": true,
+        "overlay_modal_before": true,
+        "overlay_closed": true,
+        "cancel_modal_before": true,
+        "cancel_closed": true,
+        "esc_without_modal_keeps_storefront": true
+      },
+      "state_initial": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 390,
+        "innerWidth": 390,
+        "shopError": ""
+      },
+      "cards": 6,
+      "compact": true,
+      "adminShell": false,
+      "state_final": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 390,
+        "innerWidth": 390,
+        "shopError": ""
+      },
+      "shopCalls": [
+        {
+          "ms": 1797252390179,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797252390187,
+          "url": "/api/shop/balance",
+          "status": 200
+        },
+        {
+          "ms": 1797252390187,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797252390190,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797252390196,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797252390199,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "shopNon200": [],
+      "toasts": [],
+      "ok": true
+    },
+    {
+      "surface": "main",
+      "path": "/web/#/shop",
+      "width": 1280,
+      "height": 900,
+      "role": "member",
+      "user_id": 7002,
+      "checks": {
+        "esc_modal_before": true,
+        "esc_closed": true,
+        "x_modal_before": true,
+        "x_closed": true,
+        "overlay_modal_before": true,
+        "overlay_closed": true,
+        "cancel_modal_before": true,
+        "cancel_closed": true,
+        "esc_without_modal_keeps_storefront": true
+      },
+      "state_initial": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "shopError": ""
+      },
+      "cards": 6,
+      "compact": true,
+      "adminShell": false,
+      "state_final": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "shopError": ""
+      },
+      "shopCalls": [
+        {
+          "ms": 1797252397318,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797252397325,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797252397331,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797252397333,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "shopNon200": [],
+      "toasts": [],
+      "ok": true
+    },
+    {
+      "surface": "compact",
+      "path": "/web/shop",
+      "width": 360,
+      "height": 800,
+      "role": "member",
+      "user_id": 7002,
+      "checks": {
+        "esc_modal_before": true,
+        "esc_closed": true,
+        "x_modal_before": true,
+        "x_closed": true,
+        "overlay_modal_before": true,
+        "overlay_closed": true,
+        "cancel_modal_before": true,
+        "cancel_closed": true,
+        "esc_without_modal_keeps_storefront": true
+      },
+      "state_initial": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 360,
+        "innerWidth": 360,
+        "shopError": ""
+      },
+      "cards": 6,
+      "compact": true,
+      "adminShell": false,
+      "state_final": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 360,
+        "innerWidth": 360,
+        "shopError": ""
+      },
+      "shopCalls": [
+        {
+          "ms": 1797252407196,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797252407205,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797252407207,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "shopNon200": [],
+      "toasts": [],
+      "ok": true
+    },
+    {
+      "surface": "compact",
+      "path": "/web/shop",
+      "width": 390,
+      "height": 844,
+      "role": "member",
+      "user_id": 7002,
+      "checks": {
+        "esc_modal_before": true,
+        "esc_closed": true,
+        "x_modal_before": true,
+        "x_closed": true,
+        "overlay_modal_before": true,
+        "overlay_closed": true,
+        "cancel_modal_before": true,
+        "cancel_closed": true,
+        "esc_without_modal_keeps_storefront": true
+      },
+      "state_initial": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 390,
+        "innerWidth": 390,
+        "shopError": ""
+      },
+      "cards": 6,
+      "compact": true,
+      "adminShell": false,
+      "state_final": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 390,
+        "innerWidth": 390,
+        "shopError": ""
+      },
+      "shopCalls": [
+        {
+          "ms": 1797252414514,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797252414519,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797252414525,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "shopNon200": [],
+      "toasts": [],
+      "ok": true
+    },
+    {
+      "surface": "compact",
+      "path": "/web/shop",
+      "width": 1280,
+      "height": 900,
+      "role": "member",
+      "user_id": 7002,
+      "checks": {
+        "esc_modal_before": true,
+        "esc_closed": true,
+        "x_modal_before": true,
+        "x_closed": true,
+        "overlay_modal_before": true,
+        "overlay_closed": true,
+        "cancel_modal_before": true,
+        "cancel_closed": true,
+        "esc_without_modal_keeps_storefront": true
+      },
+      "state_initial": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "shopError": ""
+      },
+      "cards": 6,
+      "compact": true,
+      "adminShell": false,
+      "state_final": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "shopError": ""
+      },
+      "shopCalls": [
+        {
+          "ms": 1797252422973,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797252422985,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797252422986,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "shopNon200": [],
+      "toasts": [],
+      "ok": true
+    }
+  ]
+}

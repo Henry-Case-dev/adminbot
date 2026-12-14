@@ -1,0 +1,39 @@
+{
+  "task": "SHOP-CHECKOUT-ESCAPE-FIX-01",
+  "date": "2026-12-14",
+  "version": "2.58.347",
+  "branch": "fix/shop-checkout-escape-347",
+  "base_commit": "e190000bc0ab459788bec7780d1e787c75f63ad5",
+  "base_tree": "4fd2733571c636e04c9f2decbbcd8bcd3c1e7c4e",
+  "base_product_commit": "7a0694942b888d6afa876ab0eab13f7244017632",
+  "base_product_tree": "4534099541956190bd58813ab6a6f5c97fc91a04",
+  "fix_commit": "ec74be9dba162c6e4adab0d2d8b2d309e8238bbd",
+  "fix_tree": "86ddb3415e822ae554284edfe5700df062193b7d",
+  "changed_product_files": [
+    "web/app.js"
+  ],
+  "changed_test_files": [
+    "tests/js/shop_checkout_escape_test.js",
+    "tests/test_webapp_js_unit.py"
+  ],
+  "unchanged_contract_files": [
+    "web/index.html",
+    "web/shop.html",
+    "web/static/app.css",
+    "web/app.py"
+  ],
+  "worktree": "/tmp/opencode/shop-checkout-escape-347/wt",
+  "stand": {
+    "port": 47961,
+    "root": "/tmp/opencode/shop-checkout-escape-347/run/stand",
+    "isolated": "throw-away SQLite / artifacts under run root; simulated external Telegram/Stars boundary"
+  },
+  "playwright": {
+    "engine": "local Chromium via Playwright 1.66.0",
+    "surfaces": ["/web/#/shop", "/web/shop"],
+    "widths": [360, 390, 1280],
+    "runs": 6,
+    "all_ok": true
+  },
+  "notes": "BU not used by author; independent re-run is a separate step. No production, Telegram, Stars, secrets or queue touched."
+}

@@ -1,0 +1,57 @@
+{
+  "candidate": "ec74be9dba162c6e4adab0d2d8b2d309e8238bbd",
+  "candidate_tree": "86ddb3415e822ae554284edfe5700df062193b7d",
+  "code_commit": "7a0694942b888d6afa876ab0eab13f7244017632",
+  "code_tree": "4534099541956190bd58813ab6a6f5c97fc91a04",
+  "subject": "fix(shop): close checkout on Escape in full and compact web",
+  "dirty": "?? evidence/shop-checkout-escape-fix-347/",
+  "app_version": "2.58.347",
+  "chat_id": -1005778012842,
+  "owner_id": 5885953495,
+  "member_id": 7001,
+  "member_identity": 7002,
+  "member2_identity": 5005,
+  "init_data_owner": "auth_date=1797252377&query_id=AAHexecutor&user=%7B%22id%22%3A5885953495%2C%22first_name%22%3A%22U5885953495%22%2C%22username%22%3A%22u5885953495%22%7D&hash=9e673031a60e3fa3e04ab318c03b9496684557731a6293d103107fc96d7c2fd7",
+  "init_data_member": "auth_date=1797252377&query_id=AAHexecutor&user=%7B%22id%22%3A7002%2C%22first_name%22%3A%22U7002%22%2C%22username%22%3A%22u7002%22%7D&hash=41015d770a9b1d4bba54d5f5c37ad8a28495a4b178c2e7906804d1fe27336b5f",
+  "init_data_member2": "auth_date=1797252377&query_id=AAHexecutor&user=%7B%22id%22%3A5005%2C%22first_name%22%3A%22U5005%22%2C%22username%22%3A%22u5005%22%7D&hash=03d04cceecf17ac770c28d1afd085bba4080bdd0c60326df140e59150cb3bf79",
+  "init_data_member_fixture_7001": "auth_date=1797252377&query_id=AAHexecutor&user=%7B%22id%22%3A7001%2C%22first_name%22%3A%22U7001%22%2C%22username%22%3A%22u7001%22%7D&hash=07b35e659267172f806780d6a165046702875af0661fe7dfe1a216fb2453937b",
+  "membership": {
+    "5885953495": [
+      -1005778012842,
+      5885953495,
+      "member",
+      1
+    ],
+    "7001": [
+      -1005778012842,
+      7001,
+      "member",
+      1
+    ],
+    "5005": [
+      -1005778012842,
+      5005,
+      "member",
+      1
+    ],
+    "7002": [
+      -1005778012842,
+      7002,
+      "member",
+      1
+    ]
+  },
+  "avatar_asset_dir": "/tmp/opencode/shop-checkout-escape-347/run/stand/image_artifacts/avatars",
+  "image_artifact_dir_env": "/tmp/opencode/shop-checkout-escape-347/run/stand/image_artifacts",
+  "avatar_wiring": "real preflight + pre-draft target validator + checkout abort",
+  "catalog": {
+    "personality": "tiers 10/25/50 XTR",
+    "avatar": "tiers 5/15 XTR",
+    "task": "free",
+    "moderation": "tiers 25/100 XTR",
+    "personality_vote": "fixed 25 XTR",
+    "image_generation": "pack 5 / 100 XTR"
+  },
+  "port": 47961,
+  "started_at": "2026-12-14T12:46:17.556671+00:00"
+}

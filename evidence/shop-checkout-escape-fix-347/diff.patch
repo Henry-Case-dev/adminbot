@@ -1,0 +1,309 @@
+diff --git a/tests/js/shop_checkout_escape_test.js b/tests/js/shop_checkout_escape_test.js
+new file mode 100644
+index 000000000..996775358
+--- /dev/null
++++ b/tests/js/shop_checkout_escape_test.js
+@@ -0,0 +1,199 @@
++'use strict';
++/* SHOP-CHECKOUT-ESCAPE-FIX-01 — регресс Esc для checkout магазина.
++ *
++ * TEST-LIFECYCLE: CONTRACT SHOP-CHECKOUT-ESCAPE-FIX-01
++ *   Дефект exact-70: Esc не закрывал checkout ни в полном /web/#/shop, ни в
++ *   compact /web/shop; X/backdrop/«Отмена» закрывали. Причина — checkout не
++ *   входил в единый back-stack, а compact-mounted() рано возвращался до
++ *   регистрации глобального Esc.
++ *
++ * Проверяется РЕАЛЬНЫЙ web/app.js (Vue-stub), а не grep:
++ *   1) открытый checkout — ровно один слой back-stack; Esc/backStackClose
++ *      вызывают существующий shopCancelIntake() один раз и не дублируют
++ *      закрытие через shopCloseCheckout();
++ *   2) палитра остаётся выше checkout: первый Esc закрывает только её;
++ *   3) compact mounted() регистрирует глобальный Esc ДО раннего return, и
++ *      Esc проходит весь путь escClose → backStackClose → shopCancelIntake;
++ *      не-Escape и повторный Esc после закрытия ничего не делают.
++ *
++ * Запуск: node tests/js/shop_checkout_escape_test.js
++ * RED на e190000b: слоя нет, compact listener не регистрируется.
++ * Успешный маркер: SHOP-CHECKOUT-ESCAPE-OK
++ */
++const path = require('path');
++const assert = require('assert');
++
++const ROOT = path.join(__dirname, '..', '..');
++const APP_JS = process.env.APP_JS || path.join(ROOT, 'web', 'app.js');
++
++let captured = null;
++const listeners = { keydown: [] };
++
++// ── окружение (как в tests/js/asap_ui02_delta_test.js) ─────────────────────
++global.Vue = {
++  createApp(opts) {
++    captured = opts;
++    return { component() {}, provide() {}, use() {}, directive() {}, mount() {} };
++  },
++};
++
++global.window = {
++  innerWidth: 390,
++  innerHeight: 844,
++  location: { pathname: '/web/', hash: '#/shop', search: '' },
++  addEventListener(type, fn) {
++    if (type === 'keydown') listeners.keydown.push(fn);
++  },
++  removeEventListener() {},
++  Telegram: { WebApp: { viewportHeight: 800 } },
++  visualViewport: null,
++  matchMedia: () => ({ matches: false, addEventListener() {} }),
++  requestAnimationFrame: null,
++};
++global.document = {
++  documentElement: {
++    setAttribute() {},
++    getAttribute() { return null; },
++    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
++    style: { setProperty() {}, removeProperty() {} },
++  },
++  activeElement: null,
++  body: {
++    appendChild(el) { return el; },
++    removeChild(el) { return el; },
++    classList: { add() {}, remove() {} },
++  },
++  addEventListener() {},
++  getElementById() { return null; },
++  querySelector() { return null; },
++  createElement() { return { style: {}, setAttribute() {}, appendChild() {} }; },
++};
++global.history = { replaceState() {} };
++global.sessionStorage = {
++  _s: {},
++  getItem(k) { return this._s[k] || null; },
++  setItem(k, v) { this._s[k] = String(v); },
++  removeItem(k) { delete this._s[k]; },
++};
++global.localStorage = {
++  _s: {},
++  getItem(k) { return this._s[k] || null; },
++  setItem(k, v) { this._s[k] = String(v); },
++  removeItem(k) { delete this._s[k]; },
++};
++global.Chart = function () {};
++global.fetch = async () => { throw new Error('no fetch in this unit test'); };
++
++require(APP_JS);
++const methods = captured.methods || {};
++const computed = captured.computed || {};
++
++function vm(extra) {
++  const base = {
++    route: '#/shop',
++    toast() {},
++    $nextTick(fn) { if (fn) fn(); },
++  };
++  const out = Object.assign(base, extra || {});
++  Object.keys(methods).forEach((k) => {
++    if (typeof methods[k] !== 'function') return;
++    if (extra && Object.prototype.hasOwnProperty.call(extra, k)) return;
++    out[k] = methods[k].bind(out);
++  });
++  Object.keys(computed).forEach((k) => {
++    if (extra && Object.prototype.hasOwnProperty.call(extra, k)) return;
++    Object.defineProperty(out, k, {
++      configurable: true,
++      get: () => computed[k].call(out),
++    });
++  });
++  return out;
++}
++
++const failures = [];
++function check(name, fn) {
++  try {
++    fn();
++  } catch (e) {
++    failures.push({ name: name, error: e });
++  }
++}
++
++// ═══ 1. Checkout — один слой back-stack; закрывает его shopCancelIntake ══
++check('main: checkout is one back-stack layer closed by shopCancelIntake', function () {
++  const calls = [];
++  const v = vm({
++    shopCheckoutProduct: { key: 'task', title: 'Поручение' },
++    shopCancelIntake() {
++      calls.push('cancel');
++      this.shopCheckoutProduct = null;
++    },
++    shopCloseCheckout() {
++      calls.push('close');
++      this.shopCheckoutProduct = null;
++    },
++  });
++  assert.deepStrictEqual(v.backStack, ['shop-checkout'],
++    'открытый checkout — ровно один слой единого back-stack');
++  assert.strictEqual(v.backStackClose(), true,
++    'backStackClose сообщает, что закрыл checkout');
++  assert.deepStrictEqual(calls, ['cancel'],
++    'Esc идёт через существующий shopCancelIntake, без второго закрывателя');
++  assert.strictEqual(v.shopCheckoutProduct, null,
++    'checkout действительно закрыт');
++});
++
++// ═══ 2. Палитра выше checkout: первый Esc закрывает только её ═══════════
++check('main: palette stays above checkout, one layer per Escape', function () {
++  const calls = [];
++  const v = vm({
++    paletteOpen: true,
++    shopCheckoutProduct: { key: 'task' },
++    closePalette() { calls.push('palette'); this.paletteOpen = false; },
++    shopCancelIntake() { calls.push('cancel'); this.shopCheckoutProduct = null; },
++  });
++  assert.deepStrictEqual(v.backStack, ['palette', 'shop-checkout'],
++    'палитра остаётся верхним слоем над checkout');
++  v.escClose();
++  assert.deepStrictEqual(calls, ['palette'], 'первый Esc закрыл только палитру');
++  assert.ok(v.shopCheckoutProduct, 'checkout не закрылся вместе с палитрой');
++  v.escClose();
++  assert.deepStrictEqual(calls, ['palette', 'cancel'], 'второй Esc закрыл checkout');
++  assert.strictEqual(v.shopCheckoutProduct, null);
++});
++
++// ═══ 3. Compact /web/shop: Esc регистрируется до раннего return ═════════
++check('compact: mounted registers Escape before early return', function () {
++  const calls = [];
++  let compactStarts = 0;
++  const v = vm({
++    shopCompact: true,
++    startCompactShop() { compactStarts += 1; },
++    shopCheckoutProduct: { key: 'task' },
++    shopCancelIntake() { calls.push('cancel'); this.shopCheckoutProduct = null; },
++  });
++  listeners.keydown.length = 0;
++  captured.mounted.call(v);
++  assert.strictEqual(compactStarts, 1, 'compact bootstrap выполнен');
++  assert.strictEqual(listeners.keydown.length, 1,
++    'compact mounted регистрирует глобальный Esc до early return');
++  listeners.keydown[0]({ key: 'Enter' });
++  assert.deepStrictEqual(calls, [], 'обычная клавиша checkout не закрывает');
++  listeners.keydown[0]({ key: 'Escape' });
++  assert.deepStrictEqual(calls, ['cancel'],
++    'Esc на compact проходит escClose → backStackClose → shopCancelIntake');
++  assert.strictEqual(v.shopCheckoutProduct, null, 'compact checkout закрыт');
++  listeners.keydown[0]({ key: 'Escape' });
++  assert.deepStrictEqual(calls, ['cancel'],
++    'повторный Esc после закрытия не вызывает закрыватель второй раз');
++});
++
++if (failures.length) {
++  failures.forEach(function (f) {
++    console.error('FAIL ' + f.name);
++    console.error(f.error && f.error.stack ? f.error.stack : f.error);
++  });
++  process.exit(1);
++}
++
++console.log('SHOP-CHECKOUT-ESCAPE-OK');
+diff --git a/tests/test_webapp_js_unit.py b/tests/test_webapp_js_unit.py
+index 53db43c37..b035fce1a 100644
+--- a/tests/test_webapp_js_unit.py
++++ b/tests/test_webapp_js_unit.py
+@@ -439,6 +439,15 @@ def test_js_unit_asap_ui02_delta():
+             ok_marker="ASAP-UI02-DELTA-OK")
+ 
+ 
++def test_js_unit_shop_checkout_escape():
++    """SHOP-CHECKOUT-ESCAPE-FIX-01 (exact-70): checkout магазина входит в
++    единый back-stack, Esc закрывает его тем же shopCancelIntake(), что
++    X/backdrop/«Отмена», а compact /web/shop регистрирует глобальный Esc до
++    раннего return в mounted()."""
++    _run_js(os.path.join("tests", "js", "shop_checkout_escape_test.js"),
++            ok_marker="SHOP-CHECKOUT-ESCAPE-OK")
++
++
+ def test_js_unit_prompt_version_card():
+     """PVR-S4 (EPIC-PROMPT-VERSIONING-UX-01): единый компонент версий промпта.
+ 
+diff --git a/web/app.js b/web/app.js
+index 9444e656b..16799167e 100644
+--- a/web/app.js
++++ b/web/app.js
+@@ -3162,6 +3162,10 @@
+     var ids = [];
+     if (!vm) return ids;
+     if (vm.paletteOpen) ids.push('palette');
++    // SHOP-CHECKOUT-ESCAPE-347: оформление товара — модальный слой над
++    // витриной. Esc закрывает его тем же shopCancelIntake(), что X/backdrop/
++    // «Отмена», поэтому все точки закрытия остаются эквивалентными.
++    if (vm.shopCheckoutProduct) ids.push('shop-checkout');
+     if (vm.promptEditorFull) ids.push('prompt-editor');
+     if (vm.statusRecordOpen) ids.push('record');
+     if (vm.speechEditorFull) ids.push('speech-editor');
+@@ -3200,6 +3204,9 @@
+     try {
+       switch (stack[0]) {
+       case 'palette': close('closePalette'); return true;
++      case 'shop-checkout':
++        if (typeof vm.shopCancelIntake !== 'function') return false;
++        vm.shopCancelIntake(); return true;
+       case 'prompt-editor':
+         // EVOL-033 (W13, re-check 2 B2): выход по Esc/Back идёт через тот же
+         // метод, что и кнопка, — иначе после телепорта формы в `<body>` фокус
+@@ -3293,6 +3300,26 @@
+   var _onResize = null;       // F1 (§6/§7): пересчёт shell-режима
+   var _onVV = null;           // HOTFIX10: visualViewport → resize OGL-фона
+   var _onKeydown = null;      // MODERATE-2: глобальный Esc (закрытие модалки)
++  // SHOP-CHECKOUT-ESCAPE-347: одна регистрация глобального Esc для обоих
++  // входов — полного /web/ и compact /web/shop. Compact монтируется без
++  // admin-shell, но checkout-модалка у него та же, поэтому обработчик
++  // устанавливается до раннего return в mounted(). Палитра есть только в
++  // полном приложении — compact её хоткей не получает.
++  function _bindGlobalKeydown(vm, withPaletteHotkey) {
++    _appVm = vm;
++    if (_onKeydown) return;
++    _onKeydown = function (e) {
++      if (withPaletteHotkey && _appVm
++          && typeof _appVm._paletteHotkey === 'function'
++          && _appVm._paletteHotkey(e)) {
++        return;
++      }
++      if (e.key === 'Escape' && _appVm) {
++        _appVm.escClose();
++      }
++    };
++    window.addEventListener('keydown', _onKeydown);
++  }
+   var _onVisibility = null;   // F5-Q3: пауза cognition-polling при hidden
+   // F24 (ADR-1024-24 D1/C3): подписки на TMA-fullscreen-события. Ссылки на
+   // колбэки храним модульно — `offEvent` в beforeUnmount должен получить
+@@ -16266,6 +16293,10 @@
+     mounted: function () {
+       var self = this;
+       if (this.shopCompact) {
++        // SHOP-CHECKOUT-ESCAPE-347: compact /web/shop не монтирует admin-shell,
++        // но checkout там тот же — глобальный Esc регистрируется до раннего
++        // return, иначе модалка не закрывается клавиатурой.
++        _bindGlobalKeydown(this, false);
+         this.startCompactShop();
+         return;
+       }
+@@ -16358,19 +16389,7 @@
+       // MODERATE-2 + 10.8 (R10.8-1): глобальный Esc закрывает модалку модуля
+       // И route-driven окна «Доступов» (фокус может быть вне модалки —
+       // keydown на карточке недостаточно; закрытие окна = hash → #/access).
+-      _onKeydown = function (e) {
+-        // EVOL-037 (W12): Ctrl+K / Cmd+K — единственный глобальный хоткей
+-        // палитры. Обычный ввод не перехватывается (нужен модификатор),
+-        // Esc обслуживает уже открытую панель через escClose().
+-        if (_appVm && typeof _appVm._paletteHotkey === 'function'
+-            && _appVm._paletteHotkey(e)) {
+-          return;
+-        }
+-        if (e.key === 'Escape' && _appVm) {
+-          _appVm.escClose();
+-        }
+-      };
+-      window.addEventListener('keydown', _onKeydown);
++      _bindGlobalKeydown(this, true);
+       // F5-Q3: пауза polling «Осмысления» при сворачивании TMA (hidden).
+       _onVisibility = function () {
+         if (_appVm) _appVm.onVisibilityChange();
