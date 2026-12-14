@@ -312,6 +312,10 @@ CURRENT-STATE-AWARENESS-01 (09.12.2026) добавил
 `services/current_state.py` (read-only проекция состояния бота, prompt-
 констант нет) — 391 файл / 93 кандидата / 91 закрыто code_source /
 2 allowlist / 0 вне реестра.
+SHOP-PRICE-DISPLAY-349-01 (2.58.350) добавил
+`services/shop_commercial_display.py` (каноническая проекция цен и условий,
+prompt-констант нет) — 392 файла / 95 кандидатов / 93 закрыто code_source /
+2 allowlist / 0 вне реестра.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один

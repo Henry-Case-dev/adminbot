@@ -148,7 +148,11 @@ def test_grep_audit_counts_are_stable():
     # CURRENT-STATE-AWARENESS-01 adds services/current_state.py (read-only
     # projection, no prompt constants): 391 files / 93 candidates / 91 closed
     # / 2 allowlist / 0 outside.
-    assert files == 391, (
+    # SHOP-PRICE-DISPLAY-349-01 (2.58.350) adds
+    # services/shop_commercial_display.py (canonical price projection, no
+    # prompt constants): 392 files / 95 candidates / 93 closed / 2 allowlist
+    # / 0 outside.
+    assert files == 392, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "
