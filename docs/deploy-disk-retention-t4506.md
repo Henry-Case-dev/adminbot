@@ -163,11 +163,11 @@ DevOps; скрипт их не покрывает сознательно):
 Раздел дополняет §1–§5 и не меняет поведение `tools/disk_retention.py`:
 каталог `backups/` приложения этот скрипт по-прежнему НЕ трогает.
 Деплой-копии (`pre_deploy_<ver>_<ts>.db`, `predeploy-<ver>*.db`,
-`pre_t<ticket>_*.db`) ротирует само приложение:
+`pre_t<ticket>_*.db`, runtime `pre_migration_*.db`) ротирует само приложение:
 
-- `services/disk_retention.py` — отдельный пул `deploy_backup`, **keep=2**
-  (текущий rollback + предыдущий релиз); `DEPLOY_BACKUP_PATTERNS` покрывает
-  все три схемы фактических имён, `prune_deploy_backups(keep=2)`;
+- `services/disk_retention.py` — общий rollback-пул `deploy_backup`, **keep=2**
+  (две новейшие копии среди deploy и pre-migration); `DEPLOY_BACKUP_PATTERNS`
+  покрывает все семейства фактических имён, `prune_deploy_backups(keep=2)`;
 - пул включён в `manage.py disk cleanup` (`plan_cleanup`/`apply_cleanup`,
   `reason=deploy_keep_newest_2`), поэтому dry-run показывает кандидатов, а
   `--apply` реально удаляет старые копии. `apply_cleanup` дополнительно
@@ -215,8 +215,9 @@ python manage.py disk cleanup --apply  # сохраняет 2 новейших d
 ls -1t backups/pre_deploy_*.db backups/predeploy-*.db 2>/dev/null | head -3
 ```
 
-Сохраняются: 2 новейших deploy-бэкапа (текущий rollback + предыдущий),
-daily `local_database_*` (ровно 1), `pre_migration_*` (ровно 1 в своём пуле),
-`facts_*.txt` (1) и вся история сообщений (immutable). Живая БД
+Сохраняются: 2 новейших rollback-бэкапа (deploy/pre-migration вместе),
+daily `local_database_*` (ровно 1), `facts_*.txt` (1) и вся история сообщений
+(immutable). `pre_migration_*` создаётся backup-guard'ом в `backups/`.
+Живая БД
 `local_database.db` + её `-wal`/`-shm` не совпадают с паттернами и не
 удаляются. Полный runbook — `docs/runbook-disk-retention.md`.

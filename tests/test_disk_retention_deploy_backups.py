@@ -134,13 +134,45 @@ def test_prune_deploy_backups_spares_non_pattern_files(tmp_path):
     daily = _mk(tmp_path / "local_database_20260101.db", days_ago=1)
     rebuild = _mk(tmp_path / "memory_rebuild_20260201_000000_000000.db",
                   days_ago=1)
-    pre_mig = _mk(tmp_path / "pre_migration_20261006_121956.db", days_ago=1)
     history = _mk(tmp_path / "imported_history_2026.jsonl", days_ago=1)
     facts = _mk(tmp_path / "facts_20260101.txt", days_ago=1)
     removed = dr.prune_deploy_backups(tmp_path, keep=2)
     assert removed == [str(oldest)]
-    for p in (daily, rebuild, pre_mig, history, facts):
+    for p in (daily, rebuild, history, facts):
         assert p.exists()
+
+
+def test_pre_migration_rollback_copy_joins_deploy_pool_keep2(tmp_path):
+    """P0-PROD-DISK-20261214: pre_migration — rollback-копия релиза и делит
+    общий keep=2 с pre_deploy*, а не остаётся четвёртой полной копией."""
+    daily = _mk(tmp_path / "local_database_20261116.db", days_ago=1)
+    old_deploy = _mk(tmp_path / "pre_deploy_2.58.346_20261213T024223Z.db",
+                     days_ago=3)
+    prev_deploy = _mk(tmp_path / "pre_deploy_2.58.348_20261214T180545Z.db",
+                      days_ago=2)
+    premig = _mk(tmp_path / "pre_migration_20261214_181920.db", days_ago=1)
+    assert dr.classify(premig) == "deploy_backup"
+
+    # CLI plan_cleanup видит старую копию и не трогает daily/2 новейших.
+    plan = dr.plan_cleanup([tmp_path])
+    assert {i["path"] for i in plan} == {str(old_deploy)}
+    assert plan[0]["category"] == "deploy_backup"
+
+    removed = dr.prune_deploy_backups(tmp_path)
+    assert removed == [str(old_deploy)]
+    assert prev_deploy.exists() and premig.exists() and daily.exists()
+    assert dr.plan_cleanup([tmp_path]) == []
+
+
+def test_pre_migration_sidecars_dropped_with_its_copy(tmp_path):
+    old = _mk_with_sidecars(
+        tmp_path / "pre_migration_20261006_121956.db", days_ago=3)
+    _mk(tmp_path / "pre_deploy_a_20261007_000000.db", days_ago=2)
+    _mk(tmp_path / "pre_deploy_b_20261008_000000.db", days_ago=1)
+    removed = dr.prune_deploy_backups(tmp_path)
+    assert removed == [str(old[0])]
+    for path in old:
+        assert not path.exists()
 
 
 # ── (c) keep ≥ 1, идемпотентность, kill-switch ──────────────────────────────

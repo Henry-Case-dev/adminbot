@@ -3,9 +3,12 @@
 Политика владельца (UPD3 №5, жёсткая):
   * Бэкапы БД (`local_database_*.db` + `memory_rebuild_*.db`) — хранить
     **ровно 1** новейший (суммарно по обоим префиксам). 3+ запрещено.
-  * Деплой-копии (`pre_deploy_*.db`, legacy `predeploy-*.db`, `pre_t*.db`) —
-    **2 новейших** (rollback-readiness); пул входит в CLI cleanup, а WAL/SHM
-    удалённой копии снимаются вместе с ней (не остаются сиротами).
+  * Деплой-копии (`pre_deploy_*.db`, legacy `predeploy-*.db`, `pre_t*.db`,
+    а также runtime `pre_migration_*.db`) — **2 новейших** (rollback-readiness);
+    пул входит в CLI cleanup, а WAL/SHM удалённой копии снимаются вместе с ней
+    (не остаются сиротами). `pre_migration_*` — тоже деплойная rollback-копия
+    (backup-guard перед DDL), поэтому делит пул с `pre_deploy_*`, а не живёт
+    отдельной вечной копией поверх keep=2.
   * JSONL — окно **180 дней**, НО файлы с дампами/архивами **истории
     сообщений** (`imported_history_*.jsonl` и любые history-подобные)
     **неприкосновенны**: не удаляются никогда и не попадают в план очистки.
@@ -70,8 +73,12 @@ def _emit_retention(outcome: str, *, level: str = "INFO", **fields):
 
 IMMUTABLE_PATTERNS = ("imported_history_*.jsonl",)
 DB_BACKUP_PATTERNS = ("local_database_*.db", "memory_rebuild_*.db")
-# L-MCA14-1: pre-migration копии (`pre_migration_*.db`) ротируются ОТДЕЛЬНО
-# (ровно 1), чтобы не смешиваться с daily-бэкапами и не копиться по апгрейду.
+# L-MCA14-1: pre-migration копии (`pre_migration_*.db`) — отдельное семейство
+# имён (call-site миграции подрезает старые копии этого семейства до 1).
+# Runtime-копия backup-guard'а создаётся в том же каноническом `backups/` и
+# входит в общий deploy/rollback-пул keep=2 (см. DEPLOY_BACKUP_PATTERNS):
+# иначе на каждом DDL-релизе рядом с pre_deploy_* появлялась вторая копия того
+# же состояния, и суммарно хранились daily + 2 deploy + pre_migration (4 копии).
 MIGRATION_BACKUP_PATTERNS = ("pre_migration_*.db",)
 # D1-disk-diag: деплой-бэкапы (`pre_t<ticket>_<stamp>.db`, ~1.3G за релизное
 # окно) создаёт тулинг деплоя; паттерн не входил ни в один prune-пул — копии
@@ -85,10 +92,19 @@ MIGRATION_BACKUP_PATTERNS = ("pre_migration_*.db",)
 # старые /tmp-копии, поэтому audit видел их как `other`, а plan_cleanup —
 # candidates=0. Паттерны покрывают все три семейства; живая `local_database.db`
 # не матчится ни одним (`local_database_*.db` требует `_` после `database`).
+# P0-PROD-DISK-20261214: `pre_migration_*.db` (VACUUM INTO backup-guard'а перед
+# DDL) — такая же rollback-копия релиза. Она входила только в migration-prune
+# call-site (keep=1) и не участвовала в CLI/daily-пуле: после DDL-релиза в
+# `backups/`/корне оставались daily + 2 pre_deploy + pre_migration (4 полные
+# копии). Теперь она в общем rollback-пуле keep=2 (2 новейших среди deploy и
+# migration), а backup-guard пишет её в канонический `backups/`.
 # Копии на проде лежат вместе с `*.db-wal`/`*.db-shm`: сами они под паттерны
 # не попадают (это не `.db`), но снимаются вместе со своей копией
 # (`_drop_sidecars`), иначе остаются вечными сиротами.
-DEPLOY_BACKUP_PATTERNS = ("pre_t*.db", "pre_deploy_*.db", "predeploy-*.db")
+DEPLOY_BACKUP_PATTERNS = (
+    "pre_t*.db", "pre_deploy_*.db", "predeploy-*.db",
+    "pre_migration_*.db",
+)
 # Пул деплой-копий: 2 новейших (rollback-readiness). Clamp ≥1 в prune.
 DEPLOY_BACKUP_KEEP = 2
 
@@ -394,6 +410,7 @@ def prune_migration_backups(directory, *, keep: int = 1) -> list[str]:
             removed.append(str(old))
             logger.info("[disk_retention] migration backup rotated out | "
                         "name=%s", old.name)
+            _drop_sidecars(old)
         except OSError:
             logger.warning("[disk_retention] migration backup unlink failed | "
                            "name=%s", old.name)
@@ -405,13 +422,16 @@ def prune_deploy_backups(directory, *, keep: int = DEPLOY_BACKUP_KEEP) -> list[s
 
     Покрывает все реальные семейства (`DEPLOY_BACKUP_PATTERNS`):
     `pre_deploy_<ver>_<ts>.db` (VACUUM INTO из деплой-харнесса),
-    legacy `predeploy-<...>.db` (снимок в backups/) и старые `pre_t*.db`.
+    legacy `predeploy-<...>.db` (снимок в backups/), старые `pre_t*.db` и
+    `pre_migration_*.db` (backup-guard перед DDL). Все это rollback-копии
+    релиза и делят общий пул keep=2, без дублирующей четвёртой копии.
 
     Отдельная ротация (как `prune_migration_backups`): тулинг деплоя кладёт
     по копии ~1.3G за релизное окно, без ротации они не удалялись никогда.
-    Daily-бэкапы (`local_database_*`/`memory_rebuild_*`) и `pre_migration_*`
-    не матчатся. Вызывается из `plan_cleanup`/`apply_cleanup` (CLI
-    `manage.py disk cleanup`) и из ежедневного `memory_backup._rotate`.
+    Daily-бэкапы (`local_database_*`/`memory_rebuild_*`) не матчатся.
+    Вызывается из `plan_cleanup`/`apply_cleanup` (CLI `manage.py disk
+    cleanup`), из ежедневного `memory_backup._rotate` и сразу после создания
+    pre-migration копии (`memory_backup.migration_backup`).
 
     Вместе с каждой снесённой копией удаляются её `-wal`/`-shm`-компаньоны
     (`_drop_sidecars`): на проде копии лежали с WAL/SHM и те оставались
