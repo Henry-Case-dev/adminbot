@@ -1,0 +1,149 @@
+{
+  "id": "avatar-member-tiered-stale-price-refreshed",
+  "scenario": "avatar-member-tiered-stale-price",
+  "stage": "stale-alert-refreshed-card",
+  "product": "avatar",
+  "role": "member",
+  "surface": "Telegram panel (local reconstruction, not official client)",
+  "not_official_client": true,
+  "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers, service, SQLite store",
+  "note": "Кнопка со старой карточки после изменения цены отклонена; показана обновлённая карточка. Фактическое предупреждение: Условия изменились. Проверьте новую карточку и подтвердите ещё раз. Звёзды не списаны.",
+  "message": {
+    "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 16 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+    "plain_text": "👤 Аватар\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 16 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+    "rows": [
+      [
+        {
+          "text": "Подтвердить и оплатить",
+          "callback_data": "sp:c:61021cce:16:8c0eb0fe7f16",
+          "url": null
+        }
+      ],
+      [
+        {
+          "text": "← Назад",
+          "callback_data": "sp:bk:61021cce",
+          "url": null
+        },
+        {
+          "text": "Изменить",
+          "callback_data": "sp:e:61021cce",
+          "url": null
+        }
+      ],
+      [
+        {
+          "text": "Отмена",
+          "callback_data": "sp:x:61021cce",
+          "url": null
+        }
+      ]
+    ],
+    "labels": [
+      "Подтвердить и оплатить",
+      "← Назад",
+      "Изменить",
+      "Отмена"
+    ]
+  },
+  "expected_contains": [
+    "Аватар",
+    "Срок: 24 часа",
+    "Стоимость: 16",
+    "Подтвердить и оплатить"
+  ],
+  "expected_buttons": [
+    "Подтвердить и оплатить",
+    "← Назад",
+    "Изменить",
+    "Отмена"
+  ],
+  "facts": {
+    "preview_message": {
+      "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 15 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+      "plain_text": "👤 Аватар\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 15 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+      "rows": [
+        [
+          {
+            "text": "Подтвердить и оплатить",
+            "callback_data": "sp:c:61021cce:15:53a3541bb25e",
+            "url": null
+          }
+        ],
+        [
+          {
+            "text": "← Назад",
+            "callback_data": "sp:bk:61021cce",
+            "url": null
+          },
+          {
+            "text": "Изменить",
+            "callback_data": "sp:e:61021cce",
+            "url": null
+          }
+        ],
+        [
+          {
+            "text": "Отмена",
+            "callback_data": "sp:x:61021cce",
+            "url": null
+          }
+        ]
+      ],
+      "labels": [
+        "Подтвердить и оплатить",
+        "← Назад",
+        "Изменить",
+        "Отмена"
+      ]
+    },
+    "action": "stale_confirm_after_price_change",
+    "callback_answer": {
+      "text": "Условия изменились. Проверьте новую карточку и подтвердите ещё раз. Звёзды не списаны.",
+      "show_alert": true
+    },
+    "refreshed_message": {
+      "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 16 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+      "plain_text": "👤 Аватар\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 16 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+      "rows": [
+        [
+          {
+            "text": "Подтвердить и оплатить",
+            "callback_data": "sp:c:61021cce:16:8c0eb0fe7f16",
+            "url": null
+          }
+        ],
+        [
+          {
+            "text": "← Назад",
+            "callback_data": "sp:bk:61021cce",
+            "url": null
+          },
+          {
+            "text": "Изменить",
+            "callback_data": "sp:e:61021cce",
+            "url": null
+          }
+        ],
+        [
+          {
+            "text": "Отмена",
+            "callback_data": "sp:x:61021cce",
+            "url": null
+          }
+        ]
+      ],
+      "labels": [
+        "Подтвердить и оплатить",
+        "← Назад",
+        "Изменить",
+        "Отмена"
+      ]
+    },
+    "callback_changed": true,
+    "new_callback_price_field": "16",
+    "orders": [],
+    "invoices": [],
+    "queue": []
+  }
+}

@@ -1,0 +1,916 @@
+<!DOCTYPE html><html lang="ru" data-shell-mode="mobile" class="w9-sheet-bottom polygon-bg" style="--tg-viewport-height: 100vh; --tg-viewport-stable-height: 720px; --header-h: 86px; --tg-safe-area-inset-top: 0px; --tg-safe-area-inset-bottom: 0px; --tg-safe-area-inset-left: 0px; --tg-safe-area-inset-right: 0px; --tg-content-safe-area-inset-top: 0px; --tg-content-safe-area-inset-bottom: 0px; --tg-content-safe-area-inset-left: 0px; --tg-content-safe-area-inset-right: 0px; --tg-viewport-bottom-offset: 0px; --app-usable-height: 720px;"><head>
+  <meta charset="utf-8">
+  <!-- hotfix4 (T-2516, ADR-1025-8 D2): viewport-fit=cover — корректные
+       safe-area на iOS (иначе env(safe-area-inset-*) = 0). -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <title>AdminBot — Админка</title>
+  <!-- Официальный Telegram MiniApp SDK: БЕЗ него window.Telegram отсутствует
+       → initData никогда не появляется → authLocked-баннер на всех клиентах
+       (инцидент «Миниапп открыт без Telegram-контекста»). Синхронный, ДО
+       vue/app.js — Telegram.WebApp доступен к моменту init приложения. -->
+  <!-- F4 (ADR-1016-2): self-host, без внешних CDN — устраняем
+       ERR_NAME_NOT_RESOLVED/DNS-таймауты на Android. Telegram SDK
+       pinned 2026-09-14 (официальный telegram-web-app.js); синхронный
+       ДО vue/app.js — window.Telegram доступен к init приложения. -->
+  <script src="/static/vendor/telegram-web-app.js"></script>
+  <!-- F4: Tailwind — предсобранный CSS (build-time, ADR-1016-2 §3),
+       Play CDN (рантайм-JIT) исключён. Пересборка: tailwind.config.js +
+       `npx tailwindcss@3 -i web/static/tailwind.input.css -o web/static/vendor/tailwind.css --minify`. -->
+  <link rel="stylesheet" href="/static/vendor/tailwind.css?v=2.58.348">
+  <!-- F4 T-1654: CSS-канон вынесен из inline-блока стилей — кэшируется и
+       парсится параллельно; версионирование ?v= сохранено. -->
+  <link rel="stylesheet" href="/static/app.css?v=2.58.348">
+  <!-- HOTFIX9 (ADR-1025-17 D5): chrome-стили vendored @liquidglassjs/core 0.5.3
+       (same-origin, CSP style-src 'self'). Сборка — tools/vendor/build.mjs. -->
+  <link rel="stylesheet" href="/static/vendor/liquidglass.core.0.5.3.css?v=2.58.348">
+</head>
+<body class="app-ready"><canvas id="polygon-background" class="polygon-background-canvas" aria-hidden="true" width="320" height="720" style="width: 320px; height: 720px;"></canvas>
+  <!-- ═══ W2-GLASS (U08.3, REQ-U08-3/U08.3a) + TIERA-STRONG: SVG-фильтр линзы Tier A ═══
+       Реальная edge-рефракция ЗАДНЕГО слоя: применяется через
+       `backdrop-filter: … url(#lg-lens)` на стеклянных поверхностях
+       ([data-glass-tier="a"]; Chromium — bug 245510 подтверждает, что WebKit
+       url() в backdrop-filter НЕ рендерит, там остаётся Tier B).
+       Карта смещения — PNG 256×256 (R=X-смещение, G=Y-смещение, B=128):
+       центр (r<0.62) неподвижен; рампа smoothstep 0.62…0.85 нормированной
+       полуоси, дальше плато — смещение выборки К ЦЕНТРУ до 16px на кромке
+       (выпуклая линза: сжатие фона у края + равномерно сдвинутая внешняя
+       полоса). feDisplacementMap scale=32 = 2·16px (канал использует полный
+       диапазон 0…255).
+       Генератор карты: OPENCODE_WORKFLOW_SCRATCH/w2-glass/gen_lens_map.js
+       (Paeth): `node gen_lens_map.js out.png 16 32 256 0.62 0.85 --uri`.
+       TIERA-STRONG (приказ владельца 2026-10-16): пик 8px → 16px (×2) —
+       прежний «freeze ±8px» из w2-contract.md §3.4 СУПЕРСЕДИРОВАН
+       владельцем (эффект читался как обычный blur); проверка складки
+       (max|dA/dx|<1, зеркального отражения нет) — tiera-strong/probe_map.py.
+       CSP-safe (same-origin, без data-URI/скриптов). Замороженное имя
+       #lg-lens сохранено; прежний feTurbulence-вариант фильтра на
+       ФОРГРАУНД-градиенте ::before удалён — это была декорация,
+       не рефракция подложки (U08.1).
+       ── EVOL-032 §6 (31.10.2026): ВНУТРЕННИЙ ПРЯМОЙ ШОВ УБРАН ──
+       Было: `feImage` карты объявлял подрегион `width="360" height="120"`
+       в пользовательских единицах, т.е. карта покрывала РОВНО 360×120 px
+       от начала координат поверхности. Всё, что за пределами этого
+       прямоугольника, для `feDisplacementMap` = прозрачный чёрный
+       (R=G=0 ⇒ сдвиг −16px по обеим осям), а на границе карта даёт
+       (R=15,G=128) / (R=128,G=15) ⇒ разрыв выборки в 13–16 px.
+       Итог: у любой стеклянной поверхности ШИРЕ 360 px или ВЫШЕ 120 px
+       внутри карточки появлялась резкая прямая линия смены оттенка —
+       вертикальная на 360 px и горизонтальная на 120 px от её начала
+       (у карточек одного размера/ряда — на одной экранной координате).
+       Стало: подрегион `feImage` совпадает с регионом фильтра
+       (x=-6% y=-6% w=112% h=112%) — карта линзы определена на всей
+       поверхности при любом размере, разрыва выборки нет. Сама карта,
+       `scale=32`, `preserveAspectRatio="none"`, blur/saturate, маска,
+       прозрачность и динамика (слой перерисовывается из живого
+       полигонального фона) НЕ менялись. -->
+  <svg class="lg-filter-defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+    <defs>
+      <filter id="lg-lens" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+        <feImage id="lg-lens-map" href="data:image/png;base64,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" x="0" y="0" width="320" height="58" preserveAspectRatio="none" result="lg-map"></feImage>
+        <feDisplacementMap in="SourceGraphic" in2="lg-map" scale="32" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+      </filter>
+    <filter id="lg-lens-p1" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+        <feImage id="lg-lens-map-p1" href="data:image/png;base64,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" x="0" y="0" width="269" height="720" preserveAspectRatio="none" result="lg-map"></feImage>
+        <feDisplacementMap in="SourceGraphic" in2="lg-map" scale="32" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+      </filter><filter id="lg-lens-p2" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+        <feImage id="lg-lens-map-p2" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAAQ6ElEQVR42u2di3Lkqg5FxUzmv+93nzx068yZR7pBQthgy/HalUo5jk3b9N5IAgQvqv9TEX74uefPy7+/ALgrEABAAAAgAAAQAAAIAAAEAAACAAABAIAAAEAAACAAABAAAAgAAAQAAAIAAAEAgAAAQAAAIAAAbiAA1WvnRINy8efXcqoAROXjI0q1hMy+rpBmEVdT6qTEqv392+kukIY0ILvpde7te4S0iOW6nrVl34uUfdVeIuzXHAIQlff3MarJbO6u+OiglQhqYwPvdR+/dVAJJfxqJVyHZc3X9/Z9jvGdJoCgBjb/N+GNjkKcqopQX2N01xmNvd/Ml60t9IpvpMH+RAKQvxrwX0ZGXltOPTlaQqTV7zarEWvQFENx+e0w26d7SVCxn//8l/2SUAC/n/Ttrf0m3TNJbtlWpvTcp64GikHxphujsVa/VlTp+Scl5Zfy58zri13X5wvg909TAxJ7/+n/Ov6jxVCCo4HSaombSiiBVr9ZiMX7cpFa/cX+2R1wCwRg2IGh43UXH3mjVMdxp/wpHigx0tduTwnwvhxbk9s+pdH2p7UAnzXQfHO/XjZflrNYGdFAeSTrZxn4GqhvrE82uX6J78JkfzoBPD7766v5Vt1KidfykUUNfWjwoEn65kEZ1I/aBzmrt3n+nx+GYvJagE8P9/pqvl7kzw235CxhmwukMaffCiGKzfir1OTrj7WD8CsFIA8xcbMuJFZlGy5L+HH1nzWJm9wdav5Lq72vlXCJOv8V9Up+AfSGPf74QlN+Tyzq4McYGpzq/o7ckr9OrN8Pno+6zvbJAnD6wOXBFxqtslOuP+yjh3gvAaPRLSptVdQn/3o+Ys9LKZdwgT69Yq0B6UWNUy478q6g2xMZB3gibol1/DdDCH0MIZLX0i/2Wy3s1Fm480eCfTF81kD+g3XlD0XA3QDAv0vt8wnr/C/7I7OFJJsFEMMIVBpwmLHn5KxyVhe+ZyggOABs9SZlrpYH9ktsODrpQJjr9729eTUi4UkEGY733y7uAJbERsT825u3ZKuZt5dezJTaBRI3DKhe5o8G4jX4Jf90NLBtHsS2ok55/c/Hby9uo7mmC2jhXCBTA9LWgEWO4IziWWeOL6o7pOVMCC3Lijq4Ev6yX0b8n7wukN8d9OnR399D/Jh1/oCP2PBINXGd2f9Wkpc/Qaguyi+/HFgV7835/cEksbwCqEfKjCp50kCcMV/jAl8GYjM4Qlmx+8ot/8ehfllQD7/YL0Z03M1MzRsEO9OCqyr5+NhOF7349XElWOWX3vOUkY8IZmPGteFU0cc3O1DQcJCZuhu0mydSaWAFjTKXtlMPsk8eG8Swufwn5+3jm9uhEsykTB0EW5qWkAbkC7E2iTxGa6wse7Y2+8X1Fy4QBMugUqsQWVmr7Stq6flrL1WYu5laF4gBHHcIgGbgO7SMRNJeoA09kTS0t+H58L8v2Q3anSKBKu7c5JdeDBDvXElqAdR2+qE+kBGGXMkCSC8OhvGgq4cIozJOhhM7TtdeVxe4Le+7PHGSi1PHAM4cDwDq5l9d3lsTzM4XwOZ+T5QA752T3e0DclkAcY0AzT+IGwENTIqWbALQwCJpsB8MOUIrI+CVvUD+ioEoATj9P92VE7NbAN9U0f8DJMaKxaNgR60K4eQ4A6CBMGDNTLhDUiJlcr8VuEsYsHhV0MVBcG3X9mfLgi/c9jfP+1mRqYNgZ5sUxSaAVnvf5czFguBuWjBG4ObUL71oWC/qAnX3SQQgyCvf18glAHFDdZLCQMTj9yfD5R0JHlrJGuoD3w32OxXLVQbCNvQAANgf7GtJ3Qu0vgcXfFm/Pz67PrUFgO5gqSTyCsDv+xfiYGAzwelATyqA+AqhzAUCfgDg9/88sSvLJnkSNgJPtyADqG/t2uc3/7lSIiU2GxSug1GnKDK/OJEApJcORl4Y6BLJIkw9CJBIAN0h4a5wkcQ9nR+/MXWmF5ScLpCznO9QMATuxv4NrvU1eoGsjSIZIgB+B8n6RYEWC8BnPwCWLx3cJjWpAMTwf5z9wtHDbR0hZw97P7kqnQDE7f6n7Qfb7MATl0rC2aASzoiH/SAeEujyAGC9ACy3BzEAcSnhZEVeQwASSAsmAID3dRjgjyylE4AEhqlp8sF+g1Ba60LvDgamCmDlIqbg1krQRw3MwwIBKFkyYBmLJLkA4r09BACgGQb4NCuXsABCww9mm4KyhEKLXSDrYgCcNt7vZckugMiWHvg/wPGCrLa/XMgCCDsEgx16eKJWWeU7HOICsR4ECJL+88HTsSQXgLSedeU8PvBlfaFaBp/9nzKTRVMFEFwjiMVRQNPbKQb1V04oni0AiaUBEA0DZwTgySN6av4zCkB6G+ORFwaCAUDd7dNkf5akeOlt5Qf7wR4NyKq2f6UA1N0dFfYDPx5oOj9rOLNMAE4+JOwHkahgpet/iAUQtgoGWzUgR7D/EBco6PcjjDs7PE48sJgbswXwdN6aI83kUFC3fU/ro5TWvyRzN2gwD5hRMNA0BWrI4IknJWFOsB8JiGEiALDoVA5qItcLoOvtoAqa//NYsUYA1mW4/iASDIghjNQDYZFZcbhDIOL2WFxf0DH6Mqcg7QkA5weMOkJdeqTYJM8JA/B/wCwvaPYcuPUCENf/AaBrCpZ1fa4XgMRWBWV2EHSvx32tEYC8s0H9XQK6ycEAPM16eDrOPhXC39SS3YLBZhk0D9KNBPsbPJEEAzbLoJ4XfRkL4IsB1x80g4FDSL9SABENOPeCezb2XUnoEv9nngCcjp1RPQCMQITxiZLipefxw3uwRwkXGAcQt5ufsBhsCHkPyY18mVliRAOQHgTF4LA/3WS4JrPVFQZKAHUo3B0KyOsC+RpgaSAQ14A/GJxxIMxnduQMQAP1TLjFCcFrBECXP9hJGyshOHsQDOPBCtqsTJB/gaPgYnr4+gIofOdQ+SAsFgBUBne0AKXnzAGwgfHXiAFKIIhBCSDC7/Ud6LMFUFqJ/c1VX9AAcJh91BDqVAFYI3ZNGaAB0KW7LtfAsiC4OZnJmvgBYL/F+O6MsiwCaE7Wq9OZ4T3oKkGP08DKILiZzN+c/A0g/ei6CnkFIC77YTzo6qG7nEI6AfiJm85vALqJ41ZKba6c4M2MRwn4Pxv0kFQAvioEIwACdBdjd90rCYCQF0wPi7MLoJvMjwxAkPr+RuuaUwBOcNxc+xcZAIv6zY0mLiOAeotjax4EwQCuf+3P1DJw7EDqGEAeZSC0/SBgB56o79uBXAKIbG8P+4GjAX+PuWY0fLIASmxDv+bbIgYQ2VhaV222smAynDMq/PTOsB/UTn+Q/ZpNAJH2Hi8IbPB/LEcorwDiqsARwvmJ+z+XFEDB7QE73KErCSCSEExiJLCMgAZGA2Z3BC3oBq3frRgywCAAafn9amy3bkUCeV2g+GQ4TAHe/9O/tBcPZBeAnxkMgMV+azLclQTgpMOjAeCz3xHDZQRgpcPj8ICIU6SVBq4kgFK9gLMwBAAa4L1kFoCzKFD5/bhoAIyy33GExB0zPs0CRNYCksoXQgl4/EOSyCuA+tE/W4Am42E/bX8zAo4EALlmg4rt/EjlCAFg2YSmDJxMsXRBsD427coKEWDEcXDmQTRNQUYBlE+PiLcDNvtFEV8olwCeun3UVgJ6ANaah87st+wC0Mrtkerd4D0QgxvW+ctYgGbbr1AfjMhAAwNheccBIkTHCwJDeS3OeHAiAWjAZmEKwKifcxkXqOn/ADBFFRmD4HoWkFa5kSgBbON907OYmhQ21QI89f/UMq3fijCAAGAoD3j2hNBlAlB7BS/CABBs8uProyQVwOy5e+AuYojMh8slgKcJcPXLyITHBbdwioYmxmURQHMCXHdrJ8IAAgCH/WKEkZpZABrY0gM7ALptv1zLBbICAEcDNPygudx5XAN5BbChsxY93K2x30anjAIogcRN7aWBwv6bayBIoanr404SgNoycDw8AKyYuLtjtiYUQHMAWIl9wdZo2BlZSioAh/pqax3nB67HdwtOJ4ASWMqr6fxhEIC49IiwP9dUCHVXsGh6eDT/sF96bFmWF79GAOQDgKWMSi2A4AAeAHG6y6q04JUWIO75Aai/xxSkEEAZcdRgP/A1MGQKUgjgaS60uvtdIgMggfBXYstjZRFA9wUAGKVTMEJIJ4BuQnBtPQB+/9CyuEkFIC71Z29xA76CDDTGGbmKBbDUTPMPgkag6TVc0gUS2nuw1SbI5Vwg6bGfuUDAsQPa04BcyAJYgS+dQkBirAjagYxBcDcXDA0A3wj4qTDZg2ArKQzeg0gAMBQPZBGAuKPWaADE2e9PfEgngBIbCPNtH7i581Of1NiGMecLoNv84wiBUefnkNn18wRQXN5L709A/4/zp79UVgoBaGAhF9weEO8L0vBK0bkE4DyZdRLAeJ8hmt8FGtrOSQ0nCtyZ+qN0ym4BhgL/u9oE7F+oLi5mAWRrryi4OfV1fKPsRAIQdwk7/66f/k/RExoXcE6NdVe2Unex8Wv0AlnBTetDv32sqv258YXehrWHluZ3kV+mF0gCWZE2+z/vODzxSyo7vlR1SzteHnrx671bNJAPKZeLARxNt9r+0VC5DFZ0GfyIsk8eup7xX+ECx1+4UgywKSvy+3u/mradL71bSkAtox+hhh5mtaxnnT/mI2RDPmTqgTB153g8sl/Co2S640zpiUEDGlC7pffL103Un14Ji4rSHa9jzhnTyw2EhbeyeXlrxz9y1J/FZrDG7MCKou7zp3Y7iCTWE5pCANJbyO7xjf9jf2TngGAN7jwuLUOhYeJOKWrPK6yrmSMfSYJbREr+INh5mVbb7+yXPHRyfzmlOtaKuCV8S/d2mV0Di6rlmML9RvMKLlBgq+Afr14l5jkoFXdLL0YsrnLKYAww9+ASdd63AHKVkWDDF/rD/uDXM+Wy+F3lkf3FOD8UGIzeNf31p9fS8keKcOkak+Ee3++J/Rqwe8df/9R+1/SN2IGmlpxoWHtu8FlVcdZHj3UHnSyA0gsAbPZv+z2lkO7vYtNXYnpoFtINgjPXyZGPYa6mk26TPHWT4n9e8OOf6JvPumz6x/kkdrgesRvblHB8JRz5cf3AV/MIwH3El1fxV7vo1s6eP7eVUHN3iMoW+50SIu3o8fVwbgkXcYHcJ/vP8+m+7YYLjinKil+LPfBZWkrY3At0VqXl+abSjwTb+cufPR8ruTlSfUO1vPOyYh/IYPMvsYOhrsyclba02H5PYzoLIA+ej5/S0N0Gau7FkRstxvtteWQQbbQbNEmFnP595R4IC7C/my627l/+lcU4lpYMhqZP+4PBQQ10JwXnrNUV/+p0uKeyADX7VfpnzrrF4n1wIlBzJlw9t3TDOIC0GsKDKzDV95heAL/b/u64dTzjWRacLK3LilGfQadf3AmhkTmhaleqGC1itoo94AHMNz9fAD8Pvr/J5tT+0fHv4H+L22QUuxodt0d7qTBOHkxwNqijBMlRscffqOK2B6dbgC774+85ell3LC4ycj360jXdfSpHcmKCiyREJLG0tk/8opMK4PvbnNfTnn+yoTu4bLKZ8Qx97c0UiVzWbfWHBmDi6YSLvrXVt+caCf72vquFXpH1Vqa1EcMLT2y4fdMY467bD2bzio/LMhcowv7j10LXsE6O/Li5LziLagdraa5OThZAOf6bP0MnXxh68Z+deIEC4M5AAAABAIAAAEAAACAAABAAAAgAAAQAAAIAAAEAgAAAQAAAIAAAEAAACAAABAAAAgAAAQCAAAC4AP4PBzdrVue0GmEAAAAASUVORK5CYII=" x="0" y="0" width="320" height="86" preserveAspectRatio="none" result="lg-map"></feImage>
+        <feDisplacementMap in="SourceGraphic" in2="lg-map" scale="32" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+      </filter></defs>
+  </svg>
+  <!-- ═══ HOTFIX8 (ADR-1025-16 D3): aurora/mesh фон — отдельный задний слой ═══
+       Статичная разметка (CSP/zero-build, без inline-скриптов и ассетов);
+       анимация — CSS @keyframes (transform/opacity/border-radius). Палитра §8/§10
+       (teal/blue/violet/indigo, без оранжевого). Слой лежит под #app (z-index:0),
+       pointer-events:none. UI_AURORA_BG_ENABLED=OFF → html.bg-wash-legacy
+       (app.js) возвращает прежний conic page-wash. -->
+  <div class="aurora-bg" aria-hidden="true">
+    <span class="aurora-blob b1"></span>
+    <span class="aurora-blob b2"></span>
+    <span class="aurora-blob b3"></span>
+    <span class="aurora-blob b4"></span>
+    <span class="aurora-blob b5"></span>
+    <span class="aurora-grain"></span>
+  </div>
+  <!-- W14 (E.3 §4): состояние загрузки первого конфига. Раньше при медленном
+       `/api/config` экран был ПУСТ (Vue монтирует оболочку после данных) —
+       пользователь не знал, грузится ли админка вообще. Индикатор статический
+       (не зависит от Vue), снимается классом `app-ready` на <body>.
+       aria-busy живёт на корне приложения (`#app`), его ставит app.js. -->
+  <div class="boot-splash" data-boot-loading="" role="status" aria-live="polite" aria-busy="true">
+    <div class="boot-splash__card">
+      <div class="ctl-loading__text">
+        <span class="spinner" aria-hidden="true"></span>
+        Загружаем настройки…
+      </div>
+      <div class="ctl-skeleton ctl-skeleton--wide" aria-hidden="true"></div>
+      <div class="ctl-skeleton ctl-skeleton--mid" aria-hidden="true"></div>
+      <div class="ctl-skeleton ctl-skeleton--narrow" aria-hidden="true"></div>
+    </div>
+  </div>
+  <div id="app" aria-busy="false" data-v-app=""><div class="app-shell shell-mobile ia-v2 shell-flex-v3 shell-glass-v2 shell-v3"><!----><header class="main-header header-sticky card-solid px-4 py-3 flex items-center gap-2 flex-wrap header-compact-v2" data-glass="shell" data-glass-tier="a" data-glass-reason="probe-chromium" style="border-radius: 0px; backdrop-filter: blur(5px) saturate(140%) url(&quot;#lg-lens-p2&quot;);"><button class="btn-ghost header-nav-btn shrink-0" data-drawer-trigger="" title="Навигация" aria-label="Открыть навигацию" aria-haspopup="menu" aria-expanded="false"><svg class="ui-ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"></path></svg></button><!----><div class="header-title-wrap min-w-0"><!----><div class="header-title text-sm font-semibold truncate" aria-current="page">Магазин</div></div><div class="header-scope-row"><div class="scope-wrap shrink-0" data-nav-scope="unified"><button class="scope-trigger field text-xs" aria-expanded="false" aria-haspopup="listbox" aria-controls="scope-panel" title="Тестовая (isolated executor)" aria-label="Выбор контекста"><span class="scope-initial">Т</span><span class="scope-name truncate">Тестовая (isolated executor)</span><span class="badge badge-info">ЧАТ</span><span aria-hidden="true">▾</span></button><!----></div><details class="scope-tech shrink-0"><summary class="badge badge-info" title="Технические подробности области">ID</summary><div class="scope-tech-body">#-1005778012842</div></details><!----><div class="header-user ml-auto flex items-center gap-1.5 text-xs shrink-0"><span class="header-user-initial" aria-hidden="true">U</span><span class="header-user-name text-gray-300 text-xs truncate whitespace-nowrap max-w-[7rem]" title="U7002 · user">U7002</span><span class="header-user-role badge badge-info text-[10px] px-1.5 py-0" title="user">user</span></div></div><!----><button type="button" class="text-xs shrink-0 header-fs-btn" data-fs-toggle="" title="На весь экран" aria-label="На весь экран" aria-pressed="false"><svg class="fs-ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"></path></svg></button><!----></header><!----><!----><!----><main class="scroll-area grid gap-4 grid-cols-1" style="grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); align-content: start;"><div class="col-span-full shop-shell" data-shop-page=""><header class="shop-head"><div class="shop-head__titles"><div class="shop-head__title">Магазин</div><div class="shop-head__sub">Возможности бота за Telegram Stars</div></div><div class="shop-head__actions"><span class="badge badge-ok" data-shop-checkout-badge="">Оплата доступна</span><button type="button" class="btn-ghost text-xs" data-shop-refresh="">Обновить</button><!----></div></header><!----><!----><section class="shop-balance" data-shop-balance=""><span class="shop-balance__icon msr" aria-hidden="true"></span><div class="shop-balance__body"><div class="shop-balance__label">Баланс генераций</div><div class="shop-balance__value">0 генераций</div><div class="shop-balance__hint">Бесплатных сегодня: 1. Купленные генерации не сгорают.</div></div><button type="button" class="btn-ghost text-xs" data-shop-balance-buy="">Пополнить</button></section><nav class="shop-tabs" role="tablist" aria-label="Разделы магазина"><button type="button" class="shop-tab is-active" role="tab" aria-selected="true" data-shop-tab="store">Витрина</button><button type="button" class="shop-tab" role="tab" aria-selected="false" data-shop-tab="orders">Покупки <!----></button><button type="button" class="shop-tab" role="tab" aria-selected="false" data-shop-tab="active">Активные <!----></button></nav><div><div class="shop-grid" data-shop-products=""><button type="button" class="shop-card" data-shop-product="personality"><span class="shop-card__icon msr" aria-hidden="true"></span><span class="shop-card__body"><span class="shop-card__title">Переписать личность</span><span class="shop-card__desc">Временный характер бота — свой срок и тариф.</span><span class="shop-card__price">от 10 ★</span><!----><span class="shop-card__tiers" data-shop-card-tiers=""><span class="shop-card__tier" data-shop-card-tier="tb037266c358e"><span class="shop-card__tier-name">1 час</span><span class="shop-card__tier-duration">1 ч.</span><span class="shop-card__tier-price">10 ★</span><!----></span><span class="shop-card__tier" data-shop-card-tier="t85a5fb4a838e"><span class="shop-card__tier-name">6 часов</span><span class="shop-card__tier-duration">6 ч.</span><span class="shop-card__tier-price">25 ★</span><!----></span><span class="shop-card__tier" data-shop-card-tier="t68940dbea501"><span class="shop-card__tier-name">24 часа</span><span class="shop-card__tier-duration">1 дн.</span><span class="shop-card__tier-price">50 ★</span><!----></span></span><!----></span><span class="shop-card__chevron msr" aria-hidden="true"></span></button><button type="button" class="shop-card" data-shop-product="task"><span class="shop-card__icon msr" aria-hidden="true"></span><span class="shop-card__body"><span class="shop-card__title">Дать поручение</span><span class="shop-card__desc">Поручи боту разовое, отложенное или продолжительное действие словами.</span><span class="shop-card__price">7 ★</span><!----><!----><!----></span><span class="shop-card__chevron msr" aria-hidden="true"></span></button><button type="button" class="shop-card" data-shop-product="moderation"><span class="shop-card__icon msr" aria-hidden="true"></span><span class="shop-card__body"><span class="shop-card__title">Модерация</span><span class="shop-card__desc">Предложи действие в отношении участника. Решает голосование конфы.</span><span class="shop-card__price">от 25 ★</span><!----><span class="shop-card__tiers" data-shop-card-tiers=""><span class="shop-card__tier" data-shop-card-tier="te6823e0c498e"><span class="shop-card__tier-name">1 час</span><span class="shop-card__tier-duration">1 ч.</span><span class="shop-card__tier-price">25 ★</span><!----></span><span class="shop-card__tier" data-shop-card-tier="t20bc8a3281b3"><span class="shop-card__tier-name">24 часа</span><span class="shop-card__tier-duration">1 дн.</span><span class="shop-card__tier-price">100 ★</span><!----></span></span><!----></span><span class="shop-card__chevron msr" aria-hidden="true"></span></button><button type="button" class="shop-card" data-shop-product="personality_vote"><span class="shop-card__icon msr" aria-hidden="true"></span><span class="shop-card__body"><span class="shop-card__title">Личность через голосование</span><span class="shop-card__desc">Предложи новую личность бота, конфа проголосует.</span><span class="shop-card__price">25 ★</span><!----><!----><!----></span><span class="shop-card__chevron msr" aria-hidden="true"></span></button><button type="button" class="shop-card" data-shop-product="avatar"><span class="shop-card__icon msr" aria-hidden="true"></span><span class="shop-card__body"><span class="shop-card__title">Сменить аватар</span><span class="shop-card__desc">Смени фотографию профиля бота на выбранное время.</span><span class="shop-card__price">от 5 ★</span><!----><span class="shop-card__tiers" data-shop-card-tiers=""><span class="shop-card__tier" data-shop-card-tier="t7155ff4a3c88"><span class="shop-card__tier-name">1 час</span><span class="shop-card__tier-duration">1 ч.</span><span class="shop-card__tier-price">5 ★</span><!----></span><span class="shop-card__tier" data-shop-card-tier="tcbe9ebd3f938"><span class="shop-card__tier-name">24 часа</span><span class="shop-card__tier-duration">1 дн.</span><span class="shop-card__tier-price">15 ★</span><!----></span></span><!----></span><span class="shop-card__chevron msr" aria-hidden="true"></span></button><button type="button" class="shop-card" data-shop-product="image_generation"><span class="shop-card__icon msr" aria-hidden="true"></span><span class="shop-card__body"><span class="shop-card__title">Сгенерировать изображение</span><span class="shop-card__desc">Генерации изображений по запросу с бесплатной ежедневной квотой.</span><span class="shop-card__price">100 ★</span><!----><!----><!----></span><span class="shop-card__chevron msr" aria-hidden="true"></span></button></div></div><div class="shop-modal" role="dialog" aria-modal="true" aria-label="Оформление: Дать поручение" data-shop-checkout=""><div class="shop-modal__panel"><header class="shop-modal__head"><div class="min-w-0"><div class="shop-modal__title">Дать поручение</div><div class="shop-modal__sub">Поручи боту разовое, отложенное или продолжительное действие словами.</div></div><button type="button" class="shop-modal__close" aria-label="Закрыть">×</button></header><!----><div class="shop-modal__body"><!----><div class="shop-note shop-note--warn" data-shop-checkout-notice="" role="status">Срок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.</div><!----><!----><!----><div class="shop-field"><label class="shop-field__label" for="shop-task">Что сделать</label><textarea id="shop-task" class="field" rows="4" data-shop-task-text="" aria-label="Описание поручения" placeholder="Например: весь день отвечай Лёхе на латинском" value="Напоминай каждые 2 минуты, 3 раза" style=""></textarea><div class="shop-hint">Опишите действие, адресата и срок обычными словами.</div></div><!----><div class="shop-summary" data-shop-summary=""><!----><!----><div data-shop-summary-price=""><span>Стоимость</span><strong>7 ★</strong></div><div><span>Область</span><strong>В выбранном чате</strong></div></div><div class="shop-note shop-note--muted">Оплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.</div></div><footer class="shop-modal__foot"><button type="button" class="btn-ghost">Отмена</button><button type="button" class="btn-accent shop-modal__cta" aria-live="polite" data-shop-confirm="">Оплатить 7 ★</button></footer></div></div><!----><!----></div></main><!----><aside data-glass="shell" class="app-drawer" inert="" aria-hidden="true" aria-label="Навигация" data-glass-tier="a" data-glass-reason="probe-chromium" style="backdrop-filter: blur(5px) saturate(140%) url(&quot;#lg-lens-p1&quot;);"><nav class="sidebar-nav"><button type="button" class="sidebar-link" data-palette-open-drawer="" title="Поиск по приложению (Ctrl+K)" aria-label="Поиск по приложению"><svg class="ui-ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"></path></svg><span class="sidebar-label">Поиск</span></button><div class="sidebar-sep" role="presentation"></div><button type="button" class="sidebar-link" title="Статус"><span class="msr" aria-hidden="true"></span><span class="sidebar-label">Статус</span></button><button type="button" class="sidebar-link" title="Справка"><span class="msr" aria-hidden="true"></span><span class="sidebar-label">Справка</span></button><!----><!----><div class="sidebar-profile" data-drawer-profile="" title="U7002 · user"><span class="header-user-initial" aria-hidden="true">U</span><span class="sidebar-profile__meta"><span class="sidebar-profile__name">U7002</span><span class="sidebar-profile__role badge badge-info text-[10px] px-1.5 py-0" title="user">user</span></span></div></nav></aside></div><!----><!----><!----><!----><!----><!----><!----><!----><!----><div class="toast-wrap"></div></div>
+
+  <!-- QRNG P4 (F1 review): ОДНА карточка-вход «Случайность и источники»,
+       используемая и на workspace-странице «Сна», и в legacy-модалке.
+       Компонент зарегистрирован в web/app.js (provide/inject: root). -->
+  <script type="text/x-template" id="random-entry-card-tpl">
+    <div class="card p-4" data-random-entry>
+      <div class="flex items-center gap-2 flex-wrap mb-2">
+        <div class="text-sm font-bold"><span class="msr" aria-hidden="true">{{ iconGlyph('bolt') }}</span> Случайность и источники</div>
+        <template v-if="view && view.ready && view.enabled">
+          <span class="badge"
+                :class="view.quantum ? 'badge-ok' : 'badge-muted'">
+            {{ view.quantum ? 'квантовый' : 'псевдослучайный' }}
+          </span>
+          <span class="text-xs text-gray-500">
+            выбрано: {{ view.selected || '—' }} · фактически:
+            {{ view.effective || '—' }}
+            <span v-if="view.blockerLabel"> · причина:
+              {{ view.blockerLabel }}</span>
+          </span>
+        </template>
+        <span v-else class="text-xs text-gray-500">состояние недоступно</span>
+        <a class="btn-accent text-xs ml-auto shrink-0" href="#/modules/random"
+           data-random-entry-goto>
+          Случайность и источники →
+        </a>
+      </div>
+      <div class="text-xs text-gray-500">
+        Источник, ключ ANU, резерв и порядок fallback — на странице
+        «Случайность» (Модули → Случайность).
+      </div>
+    </div>
+  </script>
+
+  <!-- F9 (10.25, ADR-1025-22 D1/D4): единый шаблон секрет-поля.
+       Маска/«Ключ установлен» — display-индикатор, НЕ значение input (§50).
+       Компонент зарегистрирован в web/app.js (provide/inject: root). -->
+  <script type="text/x-template" id="secret-field-tpl">
+    <div class="secret-field" :data-secret-configured="configured ? '1' : '0'"
+         :data-secret-scope="scope">
+      <div v-if="title" class="secret-field__title">{{ title }}</div>
+      <div v-if="techKey" class="secret-field__key">{{ techKey }}</div>
+      <div v-if="description" class="secret-field__desc">{{ description }}</div>
+      <div class="secret-field__mask" :class="configured ? 'badge badge-ok' : 'badge badge-muted'">
+        {{ maskText }}
+      </div>
+      <div class="secret-field__row">
+        <input ref="secretInput" class="field secret-field__input" autocomplete="off"
+               :data-cfg-key="techKey"
+               :type="inputType" :value="draft" :placeholder="placeholder"
+               :disabled="disabled"
+               @input="onInput">
+        <button type="button" class="btn-ghost secret-field__reveal"
+                :aria-pressed="reveal ? 'true' : 'false'"
+                :title="reveal ? 'Скрыть ключ' : 'Показать ключ'"
+                @click="toggleReveal">
+          <span class="msr" aria-hidden="true">{{ iconGlyph(reveal ? 'visibility_off' : 'visibility') }}</span>
+        </button>
+      </div>
+      <div class="secret-field__actions">
+        <button type="button" class="btn-ghost text-xs"
+                :disabled="disabled" @click="replace">{{ replaceLabel }}</button>
+        <button type="button" class="btn-ghost text-xs"
+                :disabled="disabled || !configured" @click="onDelete">{{ deleteLabel }}</button>
+      </div>
+    </div>
+  </script>
+
+  <!-- D07 (v6 §9B.2/§9B.3): global-view avatar stack + popover переопределивших
+       чатов. Компонент зарегистрирован в web/app.js (provide/inject: root).
+       Геометрия панели — inline style (zero-build; классы — только из
+       скомпилированного tailwind.css / канона app.css). -->
+  <script type="text/x-template" id="override-stack-tpl">
+    <span v-if="rows.length" class="relative inline-flex shrink-0"
+          :data-override-stack="itemKey">
+      <button ref="btn" type="button" class="btn-ghost text-xs px-1 flex items-center gap-1"
+              :aria-expanded="open ? 'true' : 'false'"
+              :title="'Переопределено в чатах: ' + rows.length"
+              aria-label="Чаты с локальным переопределением"
+              data-override-stack-toggle
+              @click.stop="toggle">
+        <span v-for="r in shown" :key="r.chat_id"
+              class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-violet-600/30 text-violet-300 text-[10px]"
+              :title="r.chat_title">{{ initial(r) }}</span>
+        <span v-if="extraCount > 0"
+              class="inline-flex items-center justify-center h-5 px-1.5 rounded-full bg-white/10 border border-white/10 text-[10px] text-gray-400"
+              data-override-extra>+{{ extraCount }}</span>
+      </button>
+      <!-- Панель — teleport в body (fixed, z80): карточка — stacking context
+           (backdrop-filter), внутри неё панель всегда была бы ПОД sticky-save
+           (z5)/bottom-nav (z40) и её действия некликабельны. -->
+      <teleport to="body">
+        <div v-if="open" role="dialog" aria-label="Переопределения параметра по чатам"
+             class="p-2 rounded-lg border border-white/10"
+             data-override-pop
+             :style="{ position: 'fixed', left: pos.left + 'px', top: pos.top + 'px',
+                       width: pos.width + 'px', zIndex: 80,
+                       background: 'var(--surface-2)',
+                       boxShadow: '0 12px 32px rgba(0,0,0,.5)' }">
+          <div class="text-[10px] text-gray-500 mb-1">
+            Переопределено в чатах: {{ rows.length }}
+          </div>
+          <ul class="flex flex-col gap-1 overflow-y-auto scroll-thin max-h-40">
+            <li v-for="r in rows" :key="r.chat_id"
+                class="rounded-lg border border-white/5 p-2" data-override-row>
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-violet-600/30 text-violet-300 text-[10px] shrink-0">{{ initial(r) }}</span>
+                <span class="truncate flex-1 min-w-0 text-gray-400"
+                      :title="r.chat_title">{{ r.chat_title }}</span>
+                <span class="font-mono text-[10px] text-violet-300 truncate"
+                      style="max-width:45%;" :title="fmt(r.value)">{{ fmt(r.value) }}</span>
+              </div>
+              <div class="flex items-center flex-wrap gap-1 mt-1">
+                <button type="button" class="btn-ghost text-[10px] px-1.5"
+                        data-override-open
+                        @click="openChat(r)">Настройки чата</button>
+                <button v-if="canDisable && canWriteRow(r)" type="button"
+                        class="btn-ghost text-[10px] px-1.5"
+                        :disabled="rowBusy(r)"
+                        data-override-disable
+                        @click="disableIn(r)">Отключить в чате</button>
+                <button v-if="canWriteRow(r)" type="button"
+                        class="btn-ghost text-[10px] px-1.5"
+                        :disabled="rowBusy(r)"
+                        data-override-reset
+                        @click="resetIn(r)">Вернуть глобальные</button>
+              </div>
+            </li>
+          </ul>
+          <button v-if="writableRows.length" type="button"
+                  class="btn-ghost text-[10px] px-1.5 mt-1 w-full"
+                  :disabled="rowBusy(writableRows[0])"
+                  data-override-reset-all
+                  @click="resetAll">Вернуть глобальные во всех чатах ({{ rows.length }})</button>
+        </div>
+      </teleport>
+    </span>
+  </script>
+
+  <!-- ═══ EPIC-PROMPT-VERSIONING-UX-01 (PVR-S4) + PVR-04 redesign ═════════
+       ЕДИНЫЙ компонент контроля версий промпта (`prompt-version-card`,
+       зарегистрирован в web/app.js; provide/inject: root).
+       Одна разметка монтируется во ВСЕХ редакторах промптов:
+         1) вкладка «Промпты» — редактор библиотеки (data-prompt&#8209;editor);
+         2) карточки модулей — компактная полоса (variant="bar");
+         3) «Инициатива → Мемы» — два промпта, у каждого своя история;
+         4) Speech/Character — редактор блока (data-speech-block-detail);
+         + каталог зарегистрированных промптов (variant="history").
+       Вторая похожая реализация запрещена (arch §6): правки — только здесь.
+       PVR-04 (Visual Preservation Map: plans/features/pvr-fc-corrective-01/
+       vpm-pvr-04.md): иерархия выстроена заново — шапка (название + область +
+       «⋯»), одна компактная метанстрока состояния/сохранения с вторичным
+       пунктом «История»; панель истории — неподвижная шапка с поиском,
+       ОДИН блок «Сейчас действует», хронология редакций с максимум одним
+       статусом, клик по строке открывает экран деталей (просмотр без
+       изменения, действия в футере/меню «Действия»); mobile — fullscreen
+       sheet с «Назад» и safe-area. Честный контракт (effective-метки,
+       unmatched/drift/503, revisions-only, события вторичны) сохранён
+       дословно. Карточка не показывает act:/fac:/sha/revision_id — они в
+       раскрываемых «Подробностях». «Применить» существует только при
+       непустом revision_id и actionable; иначе показывается причина.
+  ═══════════════════════════════════════════════════════════════════════ -->
+  <script type="text/x-template" id="prompt-version-card-tpl">
+    <div class="pv" :class="'pv--' + variant" :data-pv-key="promptKey"
+         :data-pv-variant="variant" data-prompt-history>
+      <div class="pv-head">
+        <span v-if="variant !== 'bar'" class="pv-title">{{ title }}</span>
+        <span class="badge badge-muted pv-scope" data-pv-scope>{{ scopeLabel }}</span>
+        <span class="flex-1"></span>
+        <button type="button" class="btn-ghost text-xs pv-more-btn"
+                data-pv-more-toggle aria-haspopup="menu"
+                aria-label="Ещё действия с промптом"
+                :aria-expanded="menu ? 'true' : 'false'"
+                @click="menu = !menu">⋯</button>
+      </div>
+      <!-- PVR-04.0: одна компактная метанстрока — состояние (честный
+           effective-контракт), «Сохранено <дата>» только из реальной строки
+           ревизий, индикатор черновика и вторичный пункт «История» с числом
+           версий (число — только когда список догружен полностью). -->
+      <div class="pv-meta">
+        <span class="pv-state" :class="'pv-state--' + state.kind" data-pv-state
+              role="status" aria-live="polite">{{ state.text }}<template
+              v-if="state.detail"> · {{ state.detail }}</template></span>
+        <span v-if="savedWhen" class="pv-meta__saved"
+              data-pv-saved>Сохранено {{ savedWhen }}</span>
+        <!-- PVR-04.2.3: пояс чата не получен — время не рисуется UTC-цифрами,
+             причина называется словами. -->
+        <span v-if="tzUnavailable" class="pv-meta__tz"
+              data-pv-tz-unavailable>пояс чата недоступен</span>
+        <span v-if="dirty" class="pv-dirty" data-pv-dirty>черновик не сохранён</span>
+        <span class="flex-1"></span>
+        <button type="button" class="btn-ghost text-xs pv-history-btn"
+                data-prompt-history-toggle
+                :aria-expanded="hist.open ? 'true' : 'false'"
+                @click="openHistory()">
+          <span class="msr" aria-hidden="true">{{ iconGlyph('history') }}</span>
+          История<span v-if="historyCount != null"
+                class="pv-history-count"
+                data-pv-history-count>{{ historyCount }}</span>
+        </button>
+      </div>
+
+      <div v-if="menu" class="pv-menu" role="menu" data-pv-more-menu
+           @keydown.esc="menu = false">
+        <button type="button" class="more-menu-item" role="menuitem"
+                data-pv-more-history @click="menu = false; openHistory()">История версий</button>
+        <button type="button" class="more-menu-item" role="menuitem"
+                data-pv-more-details @click="menu = false; toggleDetails()">
+          {{ details ? 'Скрыть подробности' : 'Подробности и диагностика' }}
+        </button>
+        <button type="button" class="more-menu-item" role="menuitem"
+                data-pv-more-factory @click="menu = false; restoreFactory()">
+          Вернуть исходную из кода…
+        </button>
+        <button v-if="hasBaseline" type="button" class="more-menu-item" role="menuitem"
+                data-pv-more-clear-baseline @click="menu = false; clearBaseline()">
+          Снять назначение базовой
+        </button>
+        <button v-if="hasBaseline" type="button" class="more-menu-item" role="menuitem"
+                data-pv-more-restore-baseline @click="menu = false; restoreBaseline()">
+          {{ isChatScope ? 'Восстановить базовую для чата…' : 'Восстановить базовую…' }}
+        </button>
+      </div>
+
+      <!-- PVR-04.1.4: честный read-only статус с причиной — на ЛЮБОЙ
+           поверхности компонента (card/bar/history), а не только там, где
+           есть поле ввода. Каталог (`variant="history"`) показывает историю
+           промпта из кода — причина обязана быть видна и там. -->
+      <div v-if="!canEdit && readonlyReason" class="pv-readonly"
+           data-pv-readonly role="note">Только чтение: {{ readonlyReason }}</div>
+
+      <!-- ── Редактируемый текст (действующий; черновик отличается явно) ── -->
+      <template v-if="variant === 'card'">
+        <div v-if="noWrapToggle" class="flex items-center gap-2 flex-wrap mb-1"
+             data-prompt-wrap-toggle>
+          <span class="ctl-seg" role="group" aria-label="Перенос строк в редакторе">
+            <button type="button" class="ctl-seg__btn"
+                    :aria-checked="noWrap ? 'false' : 'true'"
+                    @click="toggleNoWrap(false)">Перенос</button>
+            <button type="button" class="ctl-seg__btn"
+                    :aria-checked="noWrap ? 'true' : 'false'"
+                    @click="toggleNoWrap(true)">Без переноса</button>
+          </span>
+          <span class="ctl-hint">Длинные строки прокручиваются внутри поля</span>
+        </div>
+        <label class="pv-text-wrap" :for="taId">
+          <span class="sr-only">{{ title || 'Текст промпта' }}</span>
+          <textarea class="field scroll-thin ctl-textarea ctl-mono ctl-editor-area pv-text"
+                    v-bind="$attrs"
+                    :id="taId" :rows="rows"
+                    :class="{ 'pv-text--dirty': dirty }"
+                    :data-nowrap="noWrap ? '1' : '0'"
+                    :data-prompt-textarea="promptKey"
+                    :aria-invalid="invalid ? 'true' : 'false'"
+                    :readonly="!canEdit"
+                    aria-label="Текст промпта"
+                    :value="modelValue"
+                    @input="draftChanged($event)"></textarea>
+        </label>
+        <!-- Эффективный текст сервера виден отдельно от черновика: правка
+             никогда не выдаётся за действующую. -->
+        <details v-if="dirty" class="pv-effective" data-pv-effective>
+          <summary>Действующий текст (сохранён на сервере)</summary>
+          <pre class="pv-pre scroll-thin">{{ effectiveText || '(пусто)' }}</pre>
+        </details>
+        <div v-if="hint" class="pv-hint">
+          <details data-pv-hint>
+            <summary>{{ hintTitle || 'Подсказка' }}</summary>
+            <div class="pv-hint__text">{{ hint }}</div>
+          </details>
+        </div>
+        <div v-if="notice" class="pv-notice" data-pv-notice
+             :class="noticeOk ? 'text-emerald-300' : 'text-amber-300'"
+             role="status" aria-live="polite">{{ notice }}</div>
+        <div class="pv-foot">
+          <button type="button" class="btn-ghost text-xs" data-pv-discard
+                  :disabled="busy || !dirty"
+                  @click="emitDiscard()">Отменить несохранённое</button>
+          <span class="flex-1"></span>
+          <button type="button" class="btn-accent text-xs" data-pv-save
+                  :disabled="busy || !dirty || !canEdit"
+                  @click="emitSave()">{{ busy ? 'Сохранение…' : saveLabel }}</button>
+        </div>
+      </template>
+
+      <!-- B2 (§2.2 п.8): технические строки живут в постоянном
+           раскрываемом блоке под карточкой (как `prompt-editor-meta` в
+           библиотеке), а не пунктами меню. Пункт «Подробности и диагностика»
+           в `⋯` раскрывает ИМЕННО его и закрывает меню — данные не исчезают
+           вместе с меню. Содержимое рендерится только в раскрытом виде,
+           поэтому в свёрнутой карточке сырых id нет. Блок стоит ПОСЛЕ поля:
+           он не сдвигает редактор и не ломает контракт клавиатуры (EVOL-044). -->
+      <details v-if="detailsLines.length" class="pv-details" data-pv-details
+               :open="details" @toggle="details = $event.target.open">
+        <summary>Подробности и диагностика</summary>
+        <template v-if="details">
+          <div v-for="ln in detailsLines" :key="'pdl-' + ln"
+               class="pv-detail-line" data-pv-detail-line>{{ ln }}</div>
+        </template>
+      </details>
+
+      <!-- ── «История версий» (PVR-04.2.x/04.3.1): боковая панель 420–540 px
+           на desktop (узкий desktop — центральный диалог), fullscreen sheet
+           на мобильном. Неподвижная шапка (eyebrow «История версий», название,
+           область, поиск, справка о наследовании) + ОДИН блок «Сейчас
+           действует»; тело — хронологический список редакций (клик по строке —
+           экран деталей с «Назад» и футером действий). События активации
+           остаются вторичной лентой «История действий». -->
+      <teleport to="body">
+        <div v-if="hist.open" class="pv-scrim" data-pv-panel-scrim
+             @click.self="closeHistory()">
+          <aside ref="panel" class="pv-panel" role="dialog" aria-modal="true"
+                 tabindex="-1" data-pv-panel
+                 :aria-label="'История версий промпта ' + (title || promptKey)"
+                 @keydown.esc="onPanelEsc()">
+            <header class="pv-panel__head">
+              <button v-if="detailMode" type="button"
+                      class="btn-ghost text-xs pv-panel__back"
+                      data-pv-panel-back @click="closeDetail()">← Назад</button>
+              <div v-else class="pv-panel__titles">
+                <div class="pv-panel__eyebrow">История версий</div>
+                <div class="pv-panel__title">{{ title || promptKey }}</div>
+              </div>
+              <span v-if="detailMode" class="pv-panel__title pv-panel__title--detail">{{ detailTitle }}</span>
+              <span class="flex-1"></span>
+              <span v-if="!detailMode" class="badge badge-muted pv-panel__scope"
+                    data-pv-panel-scope>{{ panelScopeLabel }}</span>
+              <button type="button" class="btn-ghost text-xs" data-pv-panel-close
+                      aria-label="Закрыть историю версий"
+                      @click="closeHistory()">Закрыть</button>
+            </header>
+            <div v-if="!detailMode" class="pv-panel__tools">
+              <input type="search" class="field pv-panel__search" data-pv-search
+                     v-model="hist.query" placeholder="Поиск по версиям"
+                     aria-label="Поиск по версиям">
+              <div class="pv-panel__hint" data-pv-panel-hint>
+                Чат без своей версии использует глобальную. «Сейчас действует» —
+                факт из резолвера, не из журнала.
+              </div>
+            </div>
+            <!-- PVR-04.2.2: один блок «Сейчас действует» с происхождением и
+                 датой; «действует» — из effective-контракта резолвера
+                 (PVR-01.7), не из журнального указателя; baseline/factory —
+                 разные указатели, а не синонимы активного (C3.6/C1.4). -->
+            <div v-if="!detailMode" class="pv-now" data-pv-panel-meta>
+              <div class="pv-now__title">Сейчас действует</div>
+              <div class="pv-now__origin" data-pv-panel-active>{{ activeLabel }}</div>
+              <div class="pv-now__pointers">
+                <span data-pv-panel-factory>исходный из кода: {{ factoryLabel }}</span>
+                <span data-pv-panel-baseline>базовый по выбору владельца: {{ baselineLabel }}</span>
+              </div>
+              <!-- PVR-04.2.3: без пояса чата штампы не выдумываются — причина
+                   названа словами прямо в блоке действующей версии. -->
+              <div v-if="tzUnavailable" class="pv-now__tz"
+                   data-pv-panel-tz-unavailable>пояс чата недоступен</div>
+            </div>
+            <div class="pv-panel__body scroll-thin">
+              <!-- PVR-S4 B4: подтверждение последнего действия — ПЕРВЫМ в теле
+                   панели и sticky, а не в конце 50-строчной ленты. Закрывается
+                   явной кнопкой ×. -->
+              <div v-if="hist.result" class="pv-result pv-result--sticky"
+                   data-prompt-history-result
+                   role="status" aria-live="polite"
+                   :class="hist.result.ok ? 'text-emerald-300' : 'text-amber-300'">
+                <span data-pv-result-text>{{ hist.result.text }}</span>
+                <button type="button" class="btn-ghost text-xs pv-result__dismiss"
+                        data-pv-result-dismiss aria-label="Скрыть сообщение"
+                        title="Скрыть сообщение"
+                        @click="dismissResult()">×</button>
+              </div>
+              <!-- PVR-01.7 handoff: drift — честный отдельный статус, ни одна
+                   версия не помечена активной и данные не правятся сами. -->
+              <div v-if="drifted" class="pv-warn" data-pv-drift role="alert">
+                Журнал и действующий текст расходятся: ни одна версия не
+                помечена активной, пока расхождение не разрешено. История не
+                изменялась.
+              </div>
+              <div v-if="hist.loading" class="text-xs text-gray-500"
+                   data-pv-panel-loading>Загрузка истории…</div>
+              <div v-else-if="hist.error" class="pv-warn" data-pv-panel-error>
+                {{ hist.error }}
+              </div>
+              <template v-else-if="data">
+                <template v-if="!detailMode">
+                  <!-- PVR-04.2.2: поиск идёт по ЗАГРУЖЕННОЙ части истории.
+                       Пока есть непрочитанные страницы, это говорится прямо —
+                       «не найдено» никогда не выдаётся за «версий нет». -->
+                  <div v-if="searchActive" class="pv-search-scope"
+                       data-pv-search-scope>
+                    Найдено {{ visibleRevisionRows.length }} из
+                    {{ revisionRows.length }} загруженных версий<template
+                      v-if="!revisionsComplete"> · история загружена не полностью —
+                      более ранние версии ниже, после догрузки поиск охватит и их</template>
+                  </div>
+                  <div v-if="!revisionRows.length" class="text-xs text-gray-500"
+                       data-prompt-history-empty>
+                    Сохранённых версий ещё нет — первая появится после заводской
+                    поставки или правки.
+                  </div>
+                  <div v-else-if="!visibleRevisionRows.length"
+                       class="text-xs text-gray-500" data-pv-search-empty>
+                    <template v-if="!revisionsComplete">
+                      Среди загруженных {{ revisionRows.length }} версий совпадений
+                      нет. Это не вся история: более ранние версии ещё не
+                      загружены — нажмите «Показать более ранние версии» ниже и
+                      повторите поиск.
+                    </template>
+                    <template v-else>
+                      Ничего не найдено: по запросу «{{ hist.query }}» совпадений
+                      среди сохранённых версий нет.
+                    </template>
+                  </div>
+                  <!-- Хронологический список редакций (PVR-04.2.3): имя
+                       «Версия от …», строка метаданных, максимум ОДИН уместный
+                       статус. Клик по строке — selection (≠ active) и экран
+                       деталей; никаких массивов кнопок под строками. -->
+                  <div v-else class="pv-rows" data-prompt-history-versions>
+                    <div v-for="rev in visibleRevisionRows"
+                         :key="'pv-' + rev.revision_id"
+                         class="pv-row" data-pv-row role="button" tabindex="0"
+                         :data-prompt-history-revision="rev.revision_id || ''"
+                         :data-pv-status="rev.status"
+                         :aria-pressed="hist.selectedId === rev.revision_id ? 'true' : 'false'"
+                         :class="{ 'is-active': isActiveEntry(rev),
+                                   'is-baseline': isBaselineEntry(rev),
+                                   'is-selected': hist.selectedId === rev.revision_id }"
+                         @click="openDetail(rev)"
+                         @keydown.enter.prevent="openDetail(rev)"
+                         @keydown.space.prevent="openDetail(rev)">
+                      <div class="pv-row__main">
+                        <span class="pv-row__name">{{ rowName(rev) }}</span>
+                        <span v-if="rowBadge(rev)" class="badge pv-row__status"
+                              :class="isActiveEntry(rev) ? 'pv-row__status--active'
+                                      : (isBaselineEntry(rev) ? 'pv-row__status--baseline'
+                                         : 'pv-row__status--muted')"
+                              data-pv-row-status>{{ rowBadge(rev) }}</span>
+                      </div>
+                      <div class="pv-row__meta">
+                        <span v-if="!rev.created_at" class="pv-row__when">время неизвестно</span>
+                        <span class="pv-row__source" data-pv-row-source>{{ sourceLabel(rev) }}</span>
+                        <span v-if="rowActor(rev)" class="pv-row__actor"
+                              data-pv-row-actor>{{ rowActor(rev) }}</span>
+                        <span class="pv-row__scope">{{ rowScope(rev) }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="pv-more" data-pv-more>
+                    <button v-if="hist.more" type="button" class="btn-ghost text-xs"
+                            data-pv-load-more :disabled="hist.moreLoading"
+                            @click="loadMore()">
+                      {{ hist.moreLoading ? 'Загрузка…' : 'Показать более ранние версии' }}
+                    </button>
+                    <span v-else class="pv-end" data-pv-end>
+                      Это вся доступная история — старее записей нет.
+                    </span>
+                    <span v-if="hist.moreError" class="pv-warn">{{ hist.moreError }}</span>
+                  </div>
+                  <!-- ── Вторичная лента событий активации (PVR-02.2): статус
+                       «была применена», никогда не active; никаких кнопок
+                       «Применить»/«Назначить» — это не редакции. ── -->
+                  <div class="pv-events-toggle-row">
+                    <button type="button" class="btn-ghost text-xs"
+                            data-pv-events-toggle
+                            :aria-expanded="hist.eventsOpen ? 'true' : 'false'"
+                            @click="toggleEvents()">{{ hist.eventsOpen ? 'Скрыть действия' : 'История действий' }}</button>
+                  </div>
+                  <div v-if="hist.eventsOpen" class="pv-events" data-pv-events>
+                    <div class="pv-events__title">История действий</div>
+                    <div v-if="!eventRows.length" class="text-xs text-gray-500"
+                         data-pv-events-empty>
+                      <template v-if="hist.moreEvents">
+                        Загруженная страница событий пуста; более ранние события
+                        ещё не загружены — их можно подгрузить ниже.
+                      </template>
+                      <template v-else>Событий включения пока нет.</template>
+                    </div>
+                    <div v-for="ev in eventRows"
+                         :key="'pve-' + (ev.activation_id != null ? ev.activation_id : ev.created_at)"
+                         class="pv-row pv-row--event" data-pv-event-row
+                         :data-pv-event-status="ev.status">
+                      <div class="pv-row__main">
+                        <span class="pv-row__when">{{ rowWhenText(ev) }}</span>
+                        <span class="pv-row__source"
+                              data-pv-event-source>{{ sourceLabel(ev) }}</span>
+                        <span v-if="rowActor(ev)" class="pv-row__actor"
+                              data-pv-event-actor>{{ rowActor(ev) }}</span>
+                        <span class="pv-row__scope">{{ rowScope(ev) }}</span>
+                        <span class="badge badge-muted pv-row__status"
+                              data-pv-event-status-label>{{ rowStatus(ev) }}</span>
+                      </div>
+                      <div v-if="ev.body_available && ev.revision_id"
+                           class="pv-row__actions">
+                        <button type="button" class="btn-ghost text-xs"
+                                data-pv-event-view @click="view(ev)">
+                          {{ hist.viewId === ev.revision_id ? 'Скрыть текст' : 'Посмотреть текст' }}
+                        </button>
+                      </div>
+                      <div v-if="ev.revision_id && hist.viewId === ev.revision_id"
+                           class="pv-row__view" data-pv-event-view-body>
+                        <div v-if="hist.viewLoading" class="text-xs text-gray-500">
+                          Загрузка текста…
+                        </div>
+                        <div v-else-if="hist.viewError" class="pv-warn">{{ hist.viewError }}</div>
+                        <pre v-else class="pv-pre pv-pre--full scroll-thin">{{ hist.viewBody }}</pre>
+                      </div>
+                    </div>
+                    <div class="pv-more">
+                      <button v-if="hist.moreEvents" type="button"
+                              class="btn-ghost text-xs" data-pv-load-more-events
+                              :disabled="hist.moreEventsLoading"
+                              @click="loadMoreEvents()">
+                        {{ hist.moreEventsLoading ? 'Загрузка…' : 'Показать более ранние события' }}
+                      </button>
+                      <span v-if="hist.moreEventsError" class="pv-warn">{{ hist.moreEventsError }}</span>
+                    </div>
+                  </div>
+                </template>
+                <!-- ── Экран деталей версии (PVR-04.2.4): просмотр без
+                     изменения дословного текста, честная причина недоступных
+                     действий, тонкий список событий применения этой версии,
+                     diff «было → стало». Операции — в футере панели. ── -->
+                <template v-else-if="selectedRow">
+                  <div class="pv-detail" data-pv-detail>
+                    <div v-if="hist.viewLoading" class="text-xs text-gray-500"
+                         data-pv-view-loading>Загрузка текста…</div>
+                    <div v-else-if="hist.viewError" class="pv-warn"
+                         data-pv-view-error>{{ hist.viewError }}</div>
+                    <pre v-else class="pv-pre pv-pre--full scroll-thin"
+                         data-pv-view-body>{{ hist.viewBody }}</pre>
+                    <div v-if="!canActivate(selectedRow) && !isActiveEntry(selectedRow)
+                              && rowReason(selectedRow)"
+                         class="pv-row__reason"
+                         data-pv-row-reason>{{ rowReason(selectedRow) }}</div>
+                    <div class="pv-detail__events" data-pv-detail-events>
+                      <div class="pv-detail__events-title">События применения этой версии</div>
+                      <div v-if="!selectedEvents.length"
+                           class="text-xs text-gray-500"
+                           data-pv-detail-events-empty>
+                        <template v-if="hist.moreEvents">
+                          Среди загруженных событий применения этой версии нет.
+                          Журнал содержит более ранние события — они ещё не
+                          загружены.
+                        </template>
+                        <template v-else>
+                          Применений этой версии в журнале нет.
+                        </template>
+                      </div>
+                      <div v-for="ev in selectedEvents"
+                           :key="'pvde-' + (ev.activation_id != null ? ev.activation_id : ev.created_at)"
+                           class="pv-row pv-row--flat" data-pv-detail-event-row>
+                        <span class="pv-row__when">{{ rowWhenText(ev) }}</span>
+                        <span class="pv-row__source">{{ sourceLabel(ev) }}</span>
+                        <span v-if="rowActor(ev)" class="pv-row__actor">{{ rowActor(ev) }}</span>
+                        <span class="badge badge-muted pv-row__status">{{ rowStatus(ev) }}</span>
+                      </div>
+                      <!-- События применения листаются отдельным курсором:
+                           непрочитанные страницы не выдаются за «нет событий». -->
+                      <div class="pv-more" v-if="hist.moreEvents">
+                        <button type="button" class="btn-ghost text-xs"
+                                data-pv-detail-load-more-events
+                                :disabled="hist.moreEventsLoading"
+                                @click="loadMoreEvents()">
+                          {{ hist.moreEventsLoading ? 'Загрузка…' : 'Показать более ранние события' }}
+                        </button>
+                        <span v-if="hist.moreEventsError" class="pv-warn">{{ hist.moreEventsError }}</span>
+                      </div>
+                    </div>
+                    <div v-if="hist.diffTitle" class="pv-diff-title"
+                         data-pv-diff-title>{{ hist.diffTitle }}</div>
+                    <div v-if="hist.diffError" class="pv-warn"
+                         data-pv-diff-error>{{ hist.diffError }}</div>
+                    <pre v-if="hist.diff && hist.diff.length"
+                         class="pv-diff scroll-thin"
+                         data-prompt-history-diff><span v-for="(ln, i) in hist.diff"
+                         :key="'pd' + i" :class="diffClass(ln)">{{ ln }}
+</span></pre>
+                  </div>
+                </template>
+              </template>
+            </div>
+            <!-- Футер деталей (PVR-04.2.4): «Сравнить с текущей», «Скопировать»,
+                 primary «Применить» только если версия отличается от действующей,
+                 «Назначить базовой» и «Скопировать в глобальные» — в меню
+                 «Действия». Недоступные действия не рисуются — причина видна в
+                 теле деталей. На мобильном CTA живёт в фиксированном футере. -->
+            <footer v-if="detailMode && selectedRow" class="pv-panel__foot pv-panel__foot--detail"
+                    data-pv-detail-actions>
+              <button type="button" class="btn-ghost text-xs" data-pv-row-compare
+                      :disabled="hist.busyRev !== ''"
+                      @click="compare(selectedRow)">Сравнить с текущей</button>
+              <button v-if="canViewBody(selectedRow)" type="button"
+                      class="btn-ghost text-xs" data-pv-row-copy
+                      :disabled="hist.busyRev !== ''"
+                      @click="copy(selectedRow)">Скопировать</button>
+              <span class="flex-1"></span>
+              <div v-if="canAssign(selectedRow) || canCopyToGlobal()"
+                   class="pv-actions">
+                <button type="button" class="btn-ghost text-xs"
+                        data-pv-actions-toggle aria-haspopup="menu"
+                        aria-label="Действия с версией"
+                        :aria-expanded="hist.actionsMenu ? 'true' : 'false'"
+                        @click="hist.actionsMenu = !hist.actionsMenu">Действия…</button>
+                <div v-if="hist.actionsMenu" class="pv-menu pv-menu--up"
+                     role="menu" data-pv-actions-menu
+                     @keydown.esc="hist.actionsMenu = false">
+                  <button v-if="canAssign(selectedRow)" type="button"
+                          class="more-menu-item" role="menuitem"
+                          data-pv-row-baseline :disabled="hist.busyRev !== ''"
+                          @click="hist.actionsMenu = false; assignBaseline(selectedRow)">
+                    Назначить базовой
+                  </button>
+                  <button v-if="canCopyToGlobal() && selectedRow.revision_id"
+                          type="button" class="more-menu-item" role="menuitem"
+                          data-pv-row-copy-global :disabled="hist.busyRev !== ''"
+                          @click="hist.actionsMenu = false; copyToGlobal(selectedRow)">
+                    Скопировать в глобальные
+                  </button>
+                </div>
+              </div>
+              <button v-if="canActivate(selectedRow)" type="button"
+                      class="btn-accent text-xs" data-pv-row-activate
+                      :disabled="hist.busyRev !== ''"
+                      @click="activate(selectedRow)">
+                {{ hist.busyRev === selectedRow.revision_id ? 'Применение…' : 'Применить' }}
+              </button>
+            </footer>
+            <!-- Списочный футер рисуется ТОЛЬКО в режиме списка: если экран
+                 деталей открыт, но данные перечитать не удалось (503), старые
+                 списочные действия («Вернуть исходную из кода») не всплывают
+                 под экраном деталей — видна честная ошибка и «Назад». -->
+            <footer v-else-if="!detailMode" class="pv-panel__foot" data-pv-panel-actions>
+              <button type="button" class="btn-ghost text-xs" data-pv-clear-baseline
+                      :disabled="!hasBaseline || hist.busyRev !== ''"
+                      :title="hasBaseline ? 'Вернуть эталон из кода' : 'Назначение базовой не задано'"
+                      @click="clearBaseline()">Снять назначение</button>
+              <button type="button" class="btn-ghost text-xs" data-pv-restore-baseline
+                      :disabled="!hasBaseline || hist.busyRev !== ''"
+                      @click="restoreBaseline()">
+                {{ isChatScope ? 'Восстановить базовую для чата' : 'Восстановить базовую' }}
+              </button>
+              <span class="flex-1"></span>
+              <button type="button" class="btn-ghost text-xs" data-pv-factory-restore
+                      :disabled="hist.busyRev !== ''" @click="restoreFactory()">
+                Вернуть исходную из кода
+              </button>
+            </footer>
+          </aside>
+        </div>
+      </teleport>
+    </div>
+  </script>
+
+  <!-- KV-редактор (3.5.2): шаблон компонента kv-editor для полей c
+       widget='keyvalue' (limits.summary_aliases и любые будущие пары).
+       Компонент зарегистрирован в web/app.js (provide/inject: root). -->
+  <script type="text/x-template" id="kv-editor-tpl">
+    <div>
+      <!-- F10 (10.24, ADR-1024-11 D3): индикатор источника эффективного
+           значения — «значение чата» (per-chat override) / «глобально». -->
+      <div class="mb-1.5">
+        <span v-if="sourceLabel === 'значение чата'" class="badge badge-info"
+              :title="sourceHint">{{ sourceLabel }}</span>
+        <span v-else class="badge badge-muted"
+              :title="sourceHint">{{ sourceLabel }}</span>
+      </div>
+      <!-- F10: явный Empty State — пустой словарь не выглядит «сломанным». -->
+      <div v-if="pairs.length === 0" class="text-xs text-gray-500 mb-1">
+        Пар пока нет — словарь пуст. Добавьте первую пару «ID → имя».
+      </div>
+      <div v-for="(pair, i) in pairs" :key="'kv' + i" class="flex items-center gap-2 mb-1.5">
+        <input class="field flex-1 min-w-0" type="text"
+               placeholder="Например 138811255" title="Telegram ID"
+               :disabled="!canEdit" v-model="pair.id"
+               :class="{ 'kv-bad': idBad(pair.id) || emptyField(pair) === 'id' }">
+        <input class="field flex-1 min-w-0" type="text"
+               placeholder="Например Леха" title="Имя"
+               :disabled="!canEdit" v-model="pair.name"
+               :class="{ 'kv-bad': emptyField(pair) === 'name' }">
+        <button class="btn-ghost text-xs shrink-0" title="Удалить пару"
+                :disabled="!canEdit" @click="removeRow(i)"><span class="msr" aria-hidden="true">{{ root.iconGlyph('delete') }}</span><span class="sr-only">Удалить</span></button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs mt-1">
+        <button class="btn-ghost text-xs" :disabled="!canEdit || pairs.length >= maxPairs"
+                @click="addRow()">+ Добавить имя</button>
+        <span v-if="pairs.length >= maxPairs" class="text-yellow-300">
+          Лимит {{ maxPairs }} строк
+        </span>
+        <span v-if="issueText" class="badge badge-err">{{ issueText }}</span>
+        <span v-else-if="warnText" class="badge badge-warn">{{ warnText }}</span>
+      </div>
+      <div class="mt-2 flex justify-end">
+        <button class="btn-accent text-sm"
+                :disabled="!canEdit || !!issueText || root.saving.has(item.key)"
+                @click="save()">
+          {{ root.saving.has(item.key) ? 'Сохранение…' : 'Сохранить' }}
+        </button>
+      </div>
+    </div>
+  </script>
+
+  <!-- Раунд 10.12 (ADR-1012-1 D4): список строк — каждая фраза отдельным
+       плотным полем; add/delete/save. Компонент list-editor (web/app.js). -->
+  <script type="text/x-template" id="list-editor-tpl">
+    <div>
+      <div v-if="rows.length === 0" class="text-xs text-gray-500 mb-1">
+        <template v-if="variant === 'ids'">Список пуст — добавь ID.</template>
+        <template v-else>Список пуст — Костик молчит.</template>
+      </div>
+      <div v-for="(row, i) in rows" :key="rowIds[i]" class="flex items-center gap-2 mb-1">
+        <input class="field flex-1 min-w-0" type="text"
+               :placeholder="variant === 'ids' ? 'ID (число)…' : 'Фраза…'"
+               :disabled="!canEdit" v-model="rows[i]">
+        <button class="btn-ghost text-xs shrink-0"
+                :title="variant === 'ids' ? 'Удалить ID' : 'Удалить фразу'"
+                :disabled="!canEdit" @click="removeRow(i)">
+          <span class="msr" aria-hidden="true">{{ root.iconGlyph('delete') }}</span>
+          <span class="sr-only">{{ variant === 'ids' ? 'Удалить ID' : 'Удалить фразу' }}</span>
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs mt-1">
+        <button class="btn-ghost text-xs" :disabled="!canEdit || rows.length >= maxRows"
+                @click="addRow()">{{ variant === 'ids' ? '+ Добавить ID' : '+ Добавить фразу' }}</button>
+        <span v-if="rows.length >= maxRows" class="text-yellow-300">
+          Лимит {{ maxRows }} {{ variant === 'ids' ? 'ID' : 'фраз' }}
+        </span>
+      </div>
+      <div class="mt-2 flex justify-end">
+        <button class="btn-accent text-sm"
+                :disabled="!canEdit || root.saving.has(item.key)"
+                @click="save()">
+          {{ root.saving.has(item.key) ? 'Сохранение…' : 'Сохранить' }}
+        </button>
+      </div>
+    </div>
+  </script>
+
+  <!-- F4 10.16 (ADR-1016-2 §2): Vue 3 — self-host, pinned 3.5.42 (MIT),
+       был внешний CDN (ERR_NAME_NOT_RESOLVED/таймаут на Android).
+       Синхронный ДО app.js — Vue.createApp доступен к моменту mount. -->
+  <script src="/static/vendor/vue.global.prod.min.js"></script>
+  <!-- M1 (release): DOMPurify — self-host, ТОЧНАЯ версия 3.4.15 (без CDN
+       range '@3' и без fail-open). Раздаётся с нашего origin (/static/vendor),
+       что также упрощает CSP (script-src 'self'). -->
+  <script src="/static/vendor/dompurify-3.4.15.min.js"></script>
+  <!-- F4 10.16: Chart.js — self-host, pinned 4.5.1 UMD (MIT), был внешний
+       CDN (устранён ради Android/ERR_NAME_NOT_RESOLVED). ДО app.js. -->
+  <script src="/static/vendor/chart.umd.min.js"></script>
+  <!-- HOTFIX9 (ADR-1025-17 D5/D6): vendored-бандлы (OGL 1.0.11 / Liquid Glass
+       0.5.3) + модули Dark Aurora Flow и точечного стекла. Same-origin,
+       CSP `script-src 'self'`; сборка — `tools/vendor/build.mjs`. ДО app.js:
+       app.js вызывает window.__AuroraFlow / window.__LiquidGlass. -->
+  <script src="/static/vendor/ogl.1.0.11.min.js?v=2.58.348"></script>
+  <script src="/static/vendor/liquidglass.core.0.5.3.min.js?v=2.58.348"></script>
+  <!-- round 10.26 (ADR-1026-3 D3/T-3168): Delaunator 5.0.0 (vendored IIFE,
+       ISC) — ДО polygon-background.js, который строит триангуляцию. -->
+  <script src="/static/vendor/delaunator.5.0.0.min.js?v=2.58.348"></script>
+  <script src="/static/aurora-flow.js?v=2.58.348"></script>
+  <!-- round 10.26 (ADR-1026-3 D1/D4/T-3170/T-3171): новый фоновый рендерер
+       (Canvas 2D, полигональная сеть). Загружается ПОСЛЕ aurora-flow.js:
+       сохраняет его контракт как `__AuroraFlowLegacy` и подменяет
+       `window.__AuroraFlow` совместимым фасадом (вызовы app.js не меняются).
+       Dark Aurora Flow остаётся как soft-откат (UI_POLYGON_BG_ENABLED=false). -->
+  <script src="/static/polygon-background.js?v=2.58.348"></script>
+  <!-- W2-GLASS (U08.3): render-probe Liquid Glass — РЕАЛЬНЫЙ рендер-тест
+       displacement (canvas + пиксельная сверка), замена CSS.supports-детекта.
+       Загрузка ДО glass.js/app.js (w2-contract.md §1.3.4); потребители —
+       app.js::reconcileLiquidGlass и тестовый стенд. -->
+  <script src="/static/glass-probe.js?v=2.58.348"></script>
+  <script src="/static/glass.js?v=2.58.348"></script>
+  <!-- WIN-GLASS-P0 (18.10.2026): слой преломления контролируемого фонового
+       слоя (polygon-canvas + существующий SVG-фильтр линзы) для клиентов, где
+       `backdrop-filter: … url(#…)` не рендерится (Android WebView/WebKit).
+       Включается app.js по факту пробы __GlassProbe только для Tier A. -->
+  <script src="/static/glass-refraction.js?v=2.58.348"></script>
+  <!-- F6 (ADR-1025-19 D1): adapter-слой ExecutionGraph — CLIENT-side
+       нормализация `Backend metrics → Normalized execution graph → UI`
+       (ТЗ §25). Zero-build, CSP `script-src 'self'`, ДО app.js: app.js
+       читает `window.ExecutionGraph` в computed `tokenFlowTree`. -->
+  <script src="/static/execution_graph.js?v=2.58.348"></script>
+  <!-- EVOL-COG-MAP (W7-S2): адаптер «Когнитивной карты» — нормализация
+       payload `GET /api/memory/cognitive-map`, фильтры, кластеры по реальным
+       связям, камера, экранный аллокатор подписей. Zero-build, CSP
+       `script-src 'self'`, ДО app.js: app.js читает `window.CognitiveMap`
+       (рендер, подписи, состояния). Новых библиотек нет. -->
+  <script src="/static/cognitive-map.js?v=2.58.348"></script>
+  <!-- CMV-A (EPIC-CM-VISUAL-01 §10.1(3)): ЕДИНОЕ преобразование
+       «модель → строка vis.DataSet» и камера обзора по формуле `fitScaleRef`.
+       Zero-build, CSP `script-src 'self'`, ДО app.js (как и адаптер выше):
+       app.js берёт `window.CogVisual`; без него карта честно показывает
+       `not_loaded`, а не пустую «красивую» сцену. Новых библиотек нет. -->
+  <script src="/static/cog-visual.js?v=2.58.348"></script>
+  <!-- W2-FULLSCREEN (REQ-U07-1): политика fullscreen — plain IIFE без Vue,
+       БЕЗ записи --tg-* (их пишет только telegram-init.js). ДО app.js:
+       app.js монтирует зеркало по window.__FullscreenPolicy.subscribe(). -->
+  <script src="/static/fullscreen-policy.js?v=2.58.348"></script>
+  <!-- VMQ-TIME-09 (19.11.2026): чистые helper'ы «покрытие памяти по годам»
+       (UMD, как адаптеры выше). Zero-build, CSP `script-src 'self'`, ДО
+       app.js: computed берут `window.StatusAnalytics`. Процентов/шкал не
+       вводит: только целые счётчики одного прогона. -->
+  <script src="/static/status-analytics.js?v=2.58.348"></script>
+  <script src="/web/app.js?v=2.58.348"></script><!----><!---->
+  <!-- F4 10.16 (T-1653): Telegram-init вынесен из inline → external, чтобы
+       CSP `script-src 'self'` работал без 'unsafe-inline'/nonce/hash. -->
+  <script src="/static/telegram-init.js?v=2.58.348"></script>
+
+
+</body><svg id="lg-probe-defs" width="0" height="0" aria-hidden="true" focusable="false" style="position: absolute; width: 0px; height: 0px; overflow: hidden;"><defs><filter id="lg-probe-disp" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feFlood flood-color="rgb(191,128,128)" result="map"></feFlood><feDisplacementMap in="SourceGraphic" in2="map" scale="32" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter></defs></svg></html>

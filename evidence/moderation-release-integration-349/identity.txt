@@ -1,0 +1,8 @@
+MODERATION-RELEASE-INTEGRATION-01 (349) — identity
+candidate (integration product): 574df719dcb18626f828e258c708552105e5e026
+candidate tree: 43074a2a32bef6640a337727af7642261c121f6e
+version: 2.58.348
+worktree: /scratch/worktrees/b09e23f3a1543f6e/MODERATION-RELEASE-INTEGRATION-349-EXEC
+branch: evidence/moderation-release-integration-349
+product edits: none (read-only); evidence write scope: evidence/moderation-release-integration-349/**
+not official Telegram client; no real Telegram/Stars/deploy

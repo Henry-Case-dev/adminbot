@@ -1,0 +1,56 @@
+{
+  "id": "avatar-owner-tiered-cancel",
+  "scenario": "avatar-owner-tiered-cancel",
+  "stage": "cancel-result",
+  "product": "avatar",
+  "role": "owner",
+  "surface": "Telegram panel (local reconstruction, not official client)",
+  "not_official_client": true,
+  "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers, service, SQLite store",
+  "note": "Продукт отредактировал окно оформления в «Оформление отменено.» и удалил временное окно; заказ и счёт не созданы.",
+  "message": {
+    "text": "Оформление отменено.",
+    "plain_text": "Оформление отменено.",
+    "rows": [],
+    "labels": []
+  },
+  "expected_contains": [
+    "Оформление отменено."
+  ],
+  "expected_buttons": [],
+  "facts": {
+    "preview_state": {
+      "orders": [],
+      "invoices": [],
+      "queue": [],
+      "session_stage": "preview",
+      "session_duration_seconds": 86400,
+      "session_tier_id_present": true
+    },
+    "action": "cancel",
+    "callback_answer": {
+      "text": null,
+      "show_alert": false
+    },
+    "result_message": {
+      "text": "Оформление отменено.",
+      "plain_text": "Оформление отменено.",
+      "rows": [],
+      "labels": []
+    },
+    "orders": [],
+    "invoices": [],
+    "queue": [],
+    "deleted": [
+      [
+        -1005778012842,
+        500
+      ],
+      [
+        -1005778012842,
+        9001
+      ]
+    ],
+    "session_after": false
+  }
+}

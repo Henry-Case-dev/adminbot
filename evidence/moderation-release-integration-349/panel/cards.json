@@ -1,0 +1,2114 @@
+{
+  "schema": "moderation-release-integration-349/panel/v1",
+  "candidate": "574df719dcb18626f828e258c708552105e5e026",
+  "candidate_tree": "43074a2a32bef6640a337727af7642261c121f6e",
+  "version": "2.58.348",
+  "glyph_substitution": "⭐ → ★ only in local HTML; captured product text keeps ⭐",
+  "not_official_client": true,
+  "surface": "Telegram panel: tier-priced avatar and task confirm/cancel/result",
+  "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage + real handlers/ShopPaymentService/OrderService/SQLiteShopStore",
+  "cards": [
+    {
+      "id": "avatar-member-tiered-confirm-preview",
+      "scenario": "avatar-member-tiered-confirm",
+      "stage": "confirm-card",
+      "product": "avatar",
+      "role": "member",
+      "surface": "Telegram panel (local reconstruction, not official client)",
+      "not_official_client": true,
+      "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers, service, SQLite store",
+      "note": null,
+      "message": {
+        "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 15 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+        "plain_text": "👤 Аватар\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 15 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+        "rows": [
+          [
+            {
+              "text": "Подтвердить и оплатить",
+              "callback_data": "sp:c:5220537c:15:53a3541bb25e",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "← Назад",
+              "callback_data": "sp:bk:5220537c",
+              "url": null
+            },
+            {
+              "text": "Изменить",
+              "callback_data": "sp:e:5220537c",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Отмена",
+              "callback_data": "sp:x:5220537c",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Подтвердить и оплатить",
+          "← Назад",
+          "Изменить",
+          "Отмена"
+        ]
+      },
+      "expected_contains": [
+        "Аватар",
+        "Изображение: выбрано",
+        "Область действия: во всех чатах",
+        "Срок: 24 часа",
+        "Изменение затронет все чаты",
+        "Стоимость: 15",
+        "Подтвердить и оплатить"
+      ],
+      "expected_buttons": [
+        "Подтвердить и оплатить",
+        "← Назад",
+        "Изменить",
+        "Отмена"
+      ],
+      "facts": {
+        "state_after_preview": {
+          "orders": [],
+          "invoices": [],
+          "queue": [],
+          "session_stage": "preview",
+          "session_duration_seconds": 86400,
+          "session_tier_id_present": true
+        }
+      }
+    },
+    {
+      "id": "avatar-member-tiered-confirm-result",
+      "scenario": "avatar-member-tiered-confirm",
+      "stage": "result-card",
+      "product": "avatar",
+      "role": "member",
+      "surface": "Telegram panel (local reconstruction, not official client)",
+      "not_official_client": true,
+      "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers, service, SQLite store",
+      "note": null,
+      "message": {
+        "text": "👤 <b>Аватар</b>\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+        "plain_text": "👤 Аватар\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+        "rows": [
+          [
+            {
+              "text": "Обновить",
+              "callback_data": "sp:o:a7ad30b10d5f3bbe94254a18281645d3",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Мои покупки",
+              "callback_data": "sp:mine",
+              "url": null
+            },
+            {
+              "text": "Закрыть",
+              "callback_data": "sp:close",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Обновить",
+          "Мои покупки",
+          "Закрыть"
+        ]
+      },
+      "expected_contains": [
+        "Ожидаю оплату.",
+        "Счёт отправлен в этот чат",
+        "оплатите его звёздами Telegram"
+      ],
+      "expected_buttons": [
+        "Обновить",
+        "Мои покупки",
+        "Закрыть"
+      ],
+      "facts": {
+        "preview_state": {
+          "orders": [],
+          "invoices": [],
+          "queue": [],
+          "session_stage": "preview",
+          "session_duration_seconds": 86400,
+          "session_tier_id_present": true
+        },
+        "action": "first_real_confirm_click",
+        "confirm_callback_shape": [
+          "sp",
+          "c",
+          "token",
+          "price",
+          "fingerprint"
+        ],
+        "confirm_callback_has_price_and_fingerprint": true,
+        "confirm_callback_price_field": "15",
+        "confirm_callback_fingerprint_present": true,
+        "callback_answer": {
+          "text": null,
+          "show_alert": false
+        },
+        "result_message": {
+          "text": "👤 <b>Аватар</b>\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+          "plain_text": "👤 Аватар\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+          "rows": [
+            [
+              {
+                "text": "Обновить",
+                "callback_data": "sp:o:a7ad30b10d5f3bbe94254a18281645d3",
+                "url": null
+              }
+            ],
+            [
+              {
+                "text": "Мои покупки",
+                "callback_data": "sp:mine",
+                "url": null
+              },
+              {
+                "text": "Закрыть",
+                "callback_data": "sp:close",
+                "url": null
+              }
+            ]
+          ],
+          "labels": [
+            "Обновить",
+            "Мои покупки",
+            "Закрыть"
+          ]
+        },
+        "orders": [
+          {
+            "order_id": "a7ad30b10d5f3bbe94254a18281645d3",
+            "product_key": "avatar",
+            "status": "awaiting_payment",
+            "financial_state": "awaiting_payment",
+            "actual_price_xtr": 15,
+            "tier_id": "tcbe9ebd3f938",
+            "payment_present": false,
+            "status_text": "Ожидаю оплату"
+          }
+        ],
+        "invoices": [
+          {
+            "chat_id": -1005778012842,
+            "title": "Сменить аватар",
+            "description": "Сменить аватар: 24 ч.",
+            "amount": 15,
+            "currency": "XTR"
+          }
+        ],
+        "queue": [],
+        "deleted": [
+          [
+            -1005778012842,
+            500
+          ]
+        ],
+        "session_after": false
+      }
+    },
+    {
+      "id": "avatar-owner-tiered-confirm-preview",
+      "scenario": "avatar-owner-tiered-confirm",
+      "stage": "confirm-card",
+      "product": "avatar",
+      "role": "owner",
+      "surface": "Telegram panel (local reconstruction, not official client)",
+      "not_official_client": true,
+      "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers, service, SQLite store",
+      "note": null,
+      "message": {
+        "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: Бесплатно\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+        "plain_text": "👤 Аватар\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: Бесплатно\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+        "rows": [
+          [
+            {
+              "text": "Получить бесплатно",
+              "callback_data": "sp:c:34817424:0:3daf920f642e",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "← Назад",
+              "callback_data": "sp:bk:34817424",
+              "url": null
+            },
+            {
+              "text": "Изменить",
+              "callback_data": "sp:e:34817424",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Отмена",
+              "callback_data": "sp:x:34817424",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Получить бесплатно",
+          "← Назад",
+          "Изменить",
+          "Отмена"
+        ]
+      },
+      "expected_contains": [
+        "Аватар",
+        "Изображение: выбрано",
+        "Область действия: во всех чатах",
+        "Срок: 24 часа",
+        "Изменение затронет все чаты",
+        "Стоимость: Бесплатно",
+        "Получить бесплатно"
+      ],
+      "expected_buttons": [
+        "Получить бесплатно",
+        "← Назад",
+        "Изменить",
+        "Отмена"
+      ],
+      "facts": {
+        "state_after_preview": {
+          "orders": [],
+          "invoices": [],
+          "queue": [],
+          "session_stage": "preview",
+          "session_duration_seconds": 86400,
+          "session_tier_id_present": true
+        }
+      }
+    },
+    {
+      "id": "avatar-owner-tiered-confirm-result",
+      "scenario": "avatar-owner-tiered-confirm",
+      "stage": "result-card",
+      "product": "avatar",
+      "role": "owner",
+      "surface": "Telegram panel (local reconstruction, not official client)",
+      "not_official_client": true,
+      "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers, service, SQLite store",
+      "note": null,
+      "message": {
+        "text": "👤 <b>Аватар</b>\nЗапущено",
+        "plain_text": "👤 Аватар\nЗапущено",
+        "rows": [
+          [
+            {
+              "text": "Обновить",
+              "callback_data": "sp:o:f1828c76fd3944bd5226eb675a666a6d",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Мои покупки",
+              "callback_data": "sp:mine",
+              "url": null
+            },
+            {
+              "text": "Закрыть",
+              "callback_data": "sp:close",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Обновить",
+          "Мои покупки",
+          "Закрыть"
+        ]
+      },
+      "expected_contains": [
+        "Аватар",
+        "Запущено"
+      ],
+      "expected_buttons": [
+        "Обновить",
+        "Мои покупки",
+        "Закрыть"
+      ],
+      "facts": {
+        "preview_state": {
+          "orders": [],
+          "invoices": [],
+          "queue": [],
+          "session_stage": "preview",
+          "session_duration_seconds": 86400,
+          "session_tier_id_present": true
+        },
+        "action": "first_real_confirm_click",
+        "confirm_callback_shape": [
+          "sp",
+          "c",
+          "token",
+          "price",
+          "fingerprint"
+        ],
+        "confirm_callback_has_price_and_fingerprint": true,
+        "confirm_callback_price_field": "0",
+        "confirm_callback_fingerprint_present": true,
+        "callback_answer": {
+          "text": null,
+          "show_alert": false
+        },
+        "result_message": {
+          "text": "👤 <b>Аватар</b>\nЗапущено",
+          "plain_text": "👤 Аватар\nЗапущено",
+          "rows": [
+            [
+              {
+                "text": "Обновить",
+                "callback_data": "sp:o:f1828c76fd3944bd5226eb675a666a6d",
+                "url": null
+              }
+            ],
+            [
+              {
+                "text": "Мои покупки",
+                "callback_data": "sp:mine",
+                "url": null
+              },
+              {
+                "text": "Закрыть",
+                "callback_data": "sp:close",
+                "url": null
+              }
+            ]
+          ],
+          "labels": [
+            "Обновить",
+            "Мои покупки",
+            "Закрыть"
+          ]
+        },
+        "orders": [
+          {
+            "order_id": "f1828c76fd3944bd5226eb675a666a6d",
+            "product_key": "avatar",
+            "status": "authorized_unpaid",
+            "financial_state": "admin_bypass",
+            "actual_price_xtr": 0,
+            "tier_id": "tcbe9ebd3f938",
+            "payment_present": false,
+            "status_text": "Запущено"
+          }
+        ],
+        "invoices": [],
+        "queue": [
+          [
+            "f1828c76fd3944bd5226eb675a666a6d",
+            "grant:f1828c76fd3944bd5226eb675a666a6d",
+            "job:f1828c76fd3944bd5226eb675a666a6d"
+          ]
+        ],
+        "deleted": [
+          [
+            -1005778012842,
+            500
+          ]
+        ],
+        "session_after": false
+      }
+    },
+    {
+      "id": "avatar-member-tiered-cancel",
+      "scenario": "avatar-member-tiered-cancel",
+      "stage": "cancel-result",
+      "product": "avatar",
+      "role": "member",
+      "surface": "Telegram panel (local reconstruction, not official client)",
+      "not_official_client": true,
+      "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers, service, SQLite store",
+      "note": "Продукт отредактировал окно оформления в «Оформление отменено.» и удалил временное окно; заказ и счёт не созданы.",
+      "message": {
+        "text": "Оформление отменено.",
+        "plain_text": "Оформление отменено.",
+        "rows": [],
+        "labels": []
+      },
+      "expected_contains": [
+        "Оформление отменено."
+      ],
+      "expected_buttons": [],
+      "facts": {
+        "preview_state": {
+          "orders": [],
+          "invoices": [],
+          "queue": [],
+          "session_stage": "preview",
+          "session_duration_seconds": 86400,
+          "session_tier_id_present": true
+        },
+        "action": "cancel",
+        "callback_answer": {
+          "text": null,
+          "show_alert": false
+        },
+        "result_message": {
+          "text": "Оформление отменено.",
+          "plain_text": "Оформление отменено.",
+          "rows": [],
+          "labels": []
+        },
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "deleted": [
+          [
+            -1005778012842,
+            500
+          ],
+          [
+            -1005778012842,
+            9001
+          ]
+        ],
+        "session_after": false
+      }
+    },
+    {
+      "id": "avatar-owner-tiered-cancel",
+      "scenario": "avatar-owner-tiered-cancel",
+      "stage": "cancel-result",
+      "product": "avatar",
+      "role": "owner",
+      "surface": "Telegram panel (local reconstruction, not official client)",
+      "not_official_client": true,
+      "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers, service, SQLite store",
+      "note": "Продукт отредактировал окно оформления в «Оформление отменено.» и удалил временное окно; заказ и счёт не созданы.",
+      "message": {
+        "text": "Оформление отменено.",
+        "plain_text": "Оформление отменено.",
+        "rows": [],
+        "labels": []
+      },
+      "expected_contains": [
+        "Оформление отменено."
+      ],
+      "expected_buttons": [],
+      "facts": {
+        "preview_state": {
+          "orders": [],
+          "invoices": [],
+          "queue": [],
+          "session_stage": "preview",
+          "session_duration_seconds": 86400,
+          "session_tier_id_present": true
+        },
+        "action": "cancel",
+        "callback_answer": {
+          "text": null,
+          "show_alert": false
+        },
+        "result_message": {
+          "text": "Оформление отменено.",
+          "plain_text": "Оформление отменено.",
+          "rows": [],
+          "labels": []
+        },
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "deleted": [
+          [
+            -1005778012842,
+            500
+          ],
+          [
+            -1005778012842,
+            9001
+          ]
+        ],
+        "session_after": false
+      }
+    },
+    {
+      "id": "avatar-member-tiered-stale-price-refreshed",
+      "scenario": "avatar-member-tiered-stale-price",
+      "stage": "stale-alert-refreshed-card",
+      "product": "avatar",
+      "role": "member",
+      "surface": "Telegram panel (local reconstruction, not official client)",
+      "not_official_client": true,
+      "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers, service, SQLite store",
+      "note": "Кнопка со старой карточки после изменения цены отклонена; показана обновлённая карточка. Фактическое предупреждение: Условия изменились. Проверьте новую карточку и подтвердите ещё раз. Звёзды не списаны.",
+      "message": {
+        "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 16 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+        "plain_text": "👤 Аватар\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 16 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+        "rows": [
+          [
+            {
+              "text": "Подтвердить и оплатить",
+              "callback_data": "sp:c:61021cce:16:8c0eb0fe7f16",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "← Назад",
+              "callback_data": "sp:bk:61021cce",
+              "url": null
+            },
+            {
+              "text": "Изменить",
+              "callback_data": "sp:e:61021cce",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Отмена",
+              "callback_data": "sp:x:61021cce",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Подтвердить и оплатить",
+          "← Назад",
+          "Изменить",
+          "Отмена"
+        ]
+      },
+      "expected_contains": [
+        "Аватар",
+        "Срок: 24 часа",
+        "Стоимость: 16",
+        "Подтвердить и оплатить"
+      ],
+      "expected_buttons": [
+        "Подтвердить и оплатить",
+        "← Назад",
+        "Изменить",
+        "Отмена"
+      ],
+      "facts": {
+        "preview_message": {
+          "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 15 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+          "plain_text": "👤 Аватар\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 15 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+          "rows": [
+            [
+              {
+                "text": "Подтвердить и оплатить",
+                "callback_data": "sp:c:61021cce:15:53a3541bb25e",
+                "url": null
+              }
+            ],
+            [
+              {
+                "text": "← Назад",
+                "callback_data": "sp:bk:61021cce",
+                "url": null
+              },
+              {
+                "text": "Изменить",
+                "callback_data": "sp:e:61021cce",
+                "url": null
+              }
+            ],
+            [
+              {
+                "text": "Отмена",
+                "callback_data": "sp:x:61021cce",
+                "url": null
+              }
+            ]
+          ],
+          "labels": [
+            "Подтвердить и оплатить",
+            "← Назад",
+            "Изменить",
+            "Отмена"
+          ]
+        },
+        "action": "stale_confirm_after_price_change",
+        "callback_answer": {
+          "text": "Условия изменились. Проверьте новую карточку и подтвердите ещё раз. Звёзды не списаны.",
+          "show_alert": true
+        },
+        "refreshed_message": {
+          "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 16 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+          "plain_text": "👤 Аватар\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 16 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+          "rows": [
+            [
+              {
+                "text": "Подтвердить и оплатить",
+                "callback_data": "sp:c:61021cce:16:8c0eb0fe7f16",
+                "url": null
+              }
+            ],
+            [
+              {
+                "text": "← Назад",
+                "callback_data": "sp:bk:61021cce",
+                "url": null
+              },
+              {
+                "text": "Изменить",
+                "callback_data": "sp:e:61021cce",
+                "url": null
+              }
+            ],
+            [
+              {
+                "text": "Отмена",
+                "callback_data": "sp:x:61021cce",
+                "url": null
+              }
+            ]
+          ],
+          "labels": [
+            "Подтвердить и оплатить",
+            "← Назад",
+            "Изменить",
+            "Отмена"
+          ]
+        },
+        "callback_changed": true,
+        "new_callback_price_field": "16",
+        "orders": [],
+        "invoices": [],
+        "queue": []
+      }
+    },
+    {
+      "id": "task-member-confirm-preview",
+      "scenario": "task-member-confirm",
+      "stage": "confirm-card",
+      "product": "task",
+      "role": "member",
+      "surface": "Telegram panel (local reconstruction, not official client)",
+      "not_official_client": true,
+      "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers, service, SQLite store",
+      "note": null,
+      "message": {
+        "text": "📋 <b>Поручение</b>\nПоручение: Напоминай каждые 2 минуты, 3 раза\nОбласть действия: эта беседа\nСрок: каждые 2 минуты, 3 раза, последний запуск по расписанию 14.12 10:06 UTC\nМасштаб: ≈ 3 запуска по расписанию; точное число зависит от момента запуска\nСтоимость: 50 ⭐\n\nОплата звёздами Telegram. Звёзды спишутся при оплате счёта. Если оплата не пройдёт или вы отмените оформление до неё, списания не будет. Если поручение выполнится не полностью, напишите /paysupport. Оплату проверим.",
+        "plain_text": "📋 Поручение\nПоручение: Напоминай каждые 2 минуты, 3 раза\nОбласть действия: эта беседа\nСрок: каждые 2 минуты, 3 раза, последний запуск по расписанию 14.12 10:06 UTC\nМасштаб: ≈ 3 запуска по расписанию; точное число зависит от момента запуска\nСтоимость: 50 ⭐\n\nОплата звёздами Telegram. Звёзды спишутся при оплате счёта. Если оплата не пройдёт или вы отмените оформление до неё, списания не будет. Если поручение выполнится не полностью, напишите /paysupport. Оплату проверим.",
+        "rows": [
+          [
+            {
+              "text": "Подтвердить и оплатить",
+              "callback_data": "sp:c:2021abe4:50:4a9cda1b568c",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "← Назад",
+              "callback_data": "sp:bk:2021abe4",
+              "url": null
+            },
+            {
+              "text": "Изменить",
+              "callback_data": "sp:e:2021abe4",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Отмена",
+              "callback_data": "sp:x:2021abe4",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Подтвердить и оплатить",
+          "← Назад",
+          "Изменить",
+          "Отмена"
+        ]
+      },
+      "expected_contains": [
+        "Поручение",
+        "Поручение: Напоминай каждые 2 минуты, 3 раза",
+        "Область действия: эта беседа",
+        "Срок: каждые 2 минуты, 3 раза, последний запуск по расписанию",
+        "Масштаб: ≈ 3 запуска по расписанию",
+        "точное число зависит от момента запуска",
+        "Стоимость: 50",
+        "Оплата звёздами Telegram",
+        "Звёзды спишутся при оплате счёта",
+        "отмените оформление до неё",
+        "/paysupport"
+      ],
+      "expected_buttons": [
+        "Подтвердить и оплатить",
+        "← Назад",
+        "Изменить",
+        "Отмена"
+      ],
+      "facts": {
+        "state_after_preview": {
+          "orders": [],
+          "invoices": [],
+          "queue": [],
+          "session_stage": "preview"
+        }
+      }
+    },
+    {
+      "id": "task-member-confirm-result",
+      "scenario": "task-member-confirm",
+      "stage": "result-card",
+      "product": "task",
+      "role": "member",
+      "surface": "Telegram panel (local reconstruction, not official client)",
+      "not_official_client": true,
+      "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers, service, SQLite store",
+      "note": null,
+      "message": {
+        "text": "📋 <b>Поручение</b>\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+        "plain_text": "📋 Поручение\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+        "rows": [
+          [
+            {
+              "text": "Обновить",
+              "callback_data": "sp:o:4a327a5fbcb333dde8a74fa4503e725d",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Мои покупки",
+              "callback_data": "sp:mine",
+              "url": null
+            },
+            {
+              "text": "Закрыть",
+              "callback_data": "sp:close",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Обновить",
+          "Мои покупки",
+          "Закрыть"
+        ]
+      },
+      "expected_contains": [
+        "Ожидаю оплату.",
+        "Счёт отправлен в этот чат",
+        "оплатите его звёздами Telegram"
+      ],
+      "expected_buttons": [
+        "Обновить",
+        "Мои покупки",
+        "Закрыть"
+      ],
+      "facts": {
+        "preview_state": {
+          "orders": [],
+          "invoices": [],
+          "queue": [],
+          "session_stage": "preview"
+        },
+        "action": "confirm",
+        "callback_answer": {
+          "text": null,
+          "show_alert": false
+        },
+        "result_message": {
+          "text": "📋 <b>Поручение</b>\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+          "plain_text": "📋 Поручение\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+          "rows": [
+            [
+              {
+                "text": "Обновить",
+                "callback_data": "sp:o:4a327a5fbcb333dde8a74fa4503e725d",
+                "url": null
+              }
+            ],
+            [
+              {
+                "text": "Мои покупки",
+                "callback_data": "sp:mine",
+                "url": null
+              },
+              {
+                "text": "Закрыть",
+                "callback_data": "sp:close",
+                "url": null
+              }
+            ]
+          ],
+          "labels": [
+            "Обновить",
+            "Мои покупки",
+            "Закрыть"
+          ]
+        },
+        "orders": [
+          {
+            "order_id": "4a327a5fbcb333dde8a74fa4503e725d",
+            "product_key": "task",
+            "status": "awaiting_payment",
+            "financial_state": "awaiting_payment",
+            "actual_price_xtr": 50,
+            "tier_id": null,
+            "payment_present": false,
+            "status_text": "Ожидаю оплату"
+          }
+        ],
+        "invoices": [
+          {
+            "chat_id": -1005778012842,
+            "title": "Дать поручение",
+            "description": "Дать поручение",
+            "amount": 50,
+            "currency": "XTR"
+          }
+        ],
+        "queue": [],
+        "deleted": [
+          [
+            -1005778012842,
+            500
+          ]
+        ],
+        "session_after": false
+      }
+    },
+    {
+      "id": "task-member-cancel",
+      "scenario": "task-member-cancel",
+      "stage": "cancel-result",
+      "product": "task",
+      "role": "member",
+      "surface": "Telegram panel (local reconstruction, not official client)",
+      "not_official_client": true,
+      "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers, service, SQLite store",
+      "note": "Продукт отредактировал окно оформления в «Оформление отменено.» и удалил временное окно; заказ и счёт не созданы.",
+      "message": {
+        "text": "Оформление отменено.",
+        "plain_text": "Оформление отменено.",
+        "rows": [],
+        "labels": []
+      },
+      "expected_contains": [
+        "Оформление отменено."
+      ],
+      "expected_buttons": [],
+      "facts": {
+        "preview_state": {
+          "orders": [],
+          "invoices": [],
+          "queue": [],
+          "session_stage": "preview"
+        },
+        "action": "cancel",
+        "callback_answer": {
+          "text": null,
+          "show_alert": false
+        },
+        "result_message": {
+          "text": "Оформление отменено.",
+          "plain_text": "Оформление отменено.",
+          "rows": [],
+          "labels": []
+        },
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "deleted": [
+          [
+            -1005778012842,
+            500
+          ],
+          [
+            -1005778012842,
+            9001
+          ]
+        ],
+        "session_after": false
+      }
+    },
+    {
+      "id": "task-owner-confirm-preview",
+      "scenario": "task-owner-confirm",
+      "stage": "confirm-card",
+      "product": "task",
+      "role": "owner",
+      "surface": "Telegram panel (local reconstruction, not official client)",
+      "not_official_client": true,
+      "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers, service, SQLite store",
+      "note": null,
+      "message": {
+        "text": "📋 <b>Поручение</b>\nПоручение: Напоминай каждые 2 минуты, 3 раза\nОбласть действия: эта беседа\nСрок: каждые 2 минуты, 3 раза, последний запуск по расписанию 14.12 10:06 UTC\nМасштаб: ≈ 3 запуска по расписанию; точное число зависит от момента запуска\nСтоимость: Бесплатно\n\nПоручение запустится сразу после подтверждения и работает до указанного момента.\nПодтвердите запуск: оценка масштаба выше относится к этому плану.",
+        "plain_text": "📋 Поручение\nПоручение: Напоминай каждые 2 минуты, 3 раза\nОбласть действия: эта беседа\nСрок: каждые 2 минуты, 3 раза, последний запуск по расписанию 14.12 10:06 UTC\nМасштаб: ≈ 3 запуска по расписанию; точное число зависит от момента запуска\nСтоимость: Бесплатно\n\nПоручение запустится сразу после подтверждения и работает до указанного момента.\nПодтвердите запуск: оценка масштаба выше относится к этому плану.",
+        "rows": [
+          [
+            {
+              "text": "Запустить поручение",
+              "callback_data": "sp:c:4bfde185:0:ac1afc1f8347",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "← Назад",
+              "callback_data": "sp:bk:4bfde185",
+              "url": null
+            },
+            {
+              "text": "Изменить",
+              "callback_data": "sp:e:4bfde185",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Отмена",
+              "callback_data": "sp:x:4bfde185",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Запустить поручение",
+          "← Назад",
+          "Изменить",
+          "Отмена"
+        ]
+      },
+      "expected_contains": [
+        "Поручение",
+        "Поручение: Напоминай каждые 2 минуты, 3 раза",
+        "Область действия: эта беседа",
+        "Срок: каждые 2 минуты, 3 раза, последний запуск по расписанию",
+        "Масштаб: ≈ 3 запуска по расписанию",
+        "точное число зависит от момента запуска",
+        "Стоимость: Бесплатно",
+        "Поручение запустится сразу после подтверждения",
+        "Подтвердите запуск: оценка масштаба выше относится к этому плану"
+      ],
+      "expected_buttons": [
+        "Запустить поручение",
+        "← Назад",
+        "Изменить",
+        "Отмена"
+      ],
+      "facts": {
+        "state_after_preview": {
+          "orders": [],
+          "invoices": [],
+          "queue": [],
+          "session_stage": "preview"
+        }
+      }
+    },
+    {
+      "id": "task-owner-confirm-result",
+      "scenario": "task-owner-confirm",
+      "stage": "result-card",
+      "product": "task",
+      "role": "owner",
+      "surface": "Telegram panel (local reconstruction, not official client)",
+      "not_official_client": true,
+      "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers, service, SQLite store",
+      "note": null,
+      "message": {
+        "text": "📋 <b>Поручение</b>\nПоручение принято.\nЗапущено",
+        "plain_text": "📋 Поручение\nПоручение принято.\nЗапущено",
+        "rows": [
+          [
+            {
+              "text": "Обновить",
+              "callback_data": "sp:o:3f33b1b0ee2ef46690a76864211d6411",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Мои покупки",
+              "callback_data": "sp:mine",
+              "url": null
+            },
+            {
+              "text": "Закрыть",
+              "callback_data": "sp:close",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Обновить",
+          "Мои покупки",
+          "Закрыть"
+        ]
+      },
+      "expected_contains": [
+        "Поручение принято.",
+        "Запущено"
+      ],
+      "expected_buttons": [
+        "Обновить",
+        "Мои покупки",
+        "Закрыть"
+      ],
+      "facts": {
+        "preview_state": {
+          "orders": [],
+          "invoices": [],
+          "queue": [],
+          "session_stage": "preview"
+        },
+        "action": "confirm",
+        "callback_answer": {
+          "text": null,
+          "show_alert": false
+        },
+        "result_message": {
+          "text": "📋 <b>Поручение</b>\nПоручение принято.\nЗапущено",
+          "plain_text": "📋 Поручение\nПоручение принято.\nЗапущено",
+          "rows": [
+            [
+              {
+                "text": "Обновить",
+                "callback_data": "sp:o:3f33b1b0ee2ef46690a76864211d6411",
+                "url": null
+              }
+            ],
+            [
+              {
+                "text": "Мои покупки",
+                "callback_data": "sp:mine",
+                "url": null
+              },
+              {
+                "text": "Закрыть",
+                "callback_data": "sp:close",
+                "url": null
+              }
+            ]
+          ],
+          "labels": [
+            "Обновить",
+            "Мои покупки",
+            "Закрыть"
+          ]
+        },
+        "orders": [
+          {
+            "order_id": "3f33b1b0ee2ef46690a76864211d6411",
+            "product_key": "task",
+            "status": "authorized_unpaid",
+            "financial_state": "admin_bypass",
+            "actual_price_xtr": 0,
+            "tier_id": null,
+            "payment_present": false,
+            "status_text": "Запущено"
+          }
+        ],
+        "invoices": [],
+        "queue": [
+          [
+            "3f33b1b0ee2ef46690a76864211d6411",
+            "grant:3f33b1b0ee2ef46690a76864211d6411",
+            "job:3f33b1b0ee2ef46690a76864211d6411"
+          ]
+        ],
+        "deleted": [
+          [
+            -1005778012842,
+            500
+          ]
+        ],
+        "session_after": false
+      }
+    },
+    {
+      "id": "task-owner-cancel",
+      "scenario": "task-owner-cancel",
+      "stage": "cancel-result",
+      "product": "task",
+      "role": "owner",
+      "surface": "Telegram panel (local reconstruction, not official client)",
+      "not_official_client": true,
+      "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers, service, SQLite store",
+      "note": "Продукт отредактировал окно оформления в «Оформление отменено.» и удалил временное окно; заказ и счёт не созданы.",
+      "message": {
+        "text": "Оформление отменено.",
+        "plain_text": "Оформление отменено.",
+        "rows": [],
+        "labels": []
+      },
+      "expected_contains": [
+        "Оформление отменено."
+      ],
+      "expected_buttons": [],
+      "facts": {
+        "preview_state": {
+          "orders": [],
+          "invoices": [],
+          "queue": [],
+          "session_stage": "preview"
+        },
+        "action": "cancel",
+        "callback_answer": {
+          "text": null,
+          "show_alert": false
+        },
+        "result_message": {
+          "text": "Оформление отменено.",
+          "plain_text": "Оформление отменено.",
+          "rows": [],
+          "labels": []
+        },
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "deleted": [
+          [
+            -1005778012842,
+            500
+          ],
+          [
+            -1005778012842,
+            9001
+          ]
+        ],
+        "session_after": false
+      }
+    }
+  ],
+  "scenarios": {
+    "avatar-member-tiered-confirm": {
+      "preview_state": {
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "session_stage": "preview",
+        "session_duration_seconds": 86400,
+        "session_tier_id_present": true
+      },
+      "action": "first_real_confirm_click",
+      "confirm_callback_shape": [
+        "sp",
+        "c",
+        "token",
+        "price",
+        "fingerprint"
+      ],
+      "confirm_callback_has_price_and_fingerprint": true,
+      "confirm_callback_price_field": "15",
+      "confirm_callback_fingerprint_present": true,
+      "callback_answer": {
+        "text": null,
+        "show_alert": false
+      },
+      "result_message": {
+        "text": "👤 <b>Аватар</b>\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+        "plain_text": "👤 Аватар\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+        "rows": [
+          [
+            {
+              "text": "Обновить",
+              "callback_data": "sp:o:a7ad30b10d5f3bbe94254a18281645d3",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Мои покупки",
+              "callback_data": "sp:mine",
+              "url": null
+            },
+            {
+              "text": "Закрыть",
+              "callback_data": "sp:close",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Обновить",
+          "Мои покупки",
+          "Закрыть"
+        ]
+      },
+      "orders": [
+        {
+          "order_id": "a7ad30b10d5f3bbe94254a18281645d3",
+          "product_key": "avatar",
+          "status": "awaiting_payment",
+          "financial_state": "awaiting_payment",
+          "actual_price_xtr": 15,
+          "tier_id": "tcbe9ebd3f938",
+          "payment_present": false,
+          "status_text": "Ожидаю оплату"
+        }
+      ],
+      "invoices": [
+        {
+          "chat_id": -1005778012842,
+          "title": "Сменить аватар",
+          "description": "Сменить аватар: 24 ч.",
+          "amount": 15,
+          "currency": "XTR"
+        }
+      ],
+      "queue": [],
+      "deleted": [
+        [
+          -1005778012842,
+          500
+        ]
+      ],
+      "session_after": false
+    },
+    "avatar-owner-tiered-confirm": {
+      "preview_state": {
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "session_stage": "preview",
+        "session_duration_seconds": 86400,
+        "session_tier_id_present": true
+      },
+      "action": "first_real_confirm_click",
+      "confirm_callback_shape": [
+        "sp",
+        "c",
+        "token",
+        "price",
+        "fingerprint"
+      ],
+      "confirm_callback_has_price_and_fingerprint": true,
+      "confirm_callback_price_field": "0",
+      "confirm_callback_fingerprint_present": true,
+      "callback_answer": {
+        "text": null,
+        "show_alert": false
+      },
+      "result_message": {
+        "text": "👤 <b>Аватар</b>\nЗапущено",
+        "plain_text": "👤 Аватар\nЗапущено",
+        "rows": [
+          [
+            {
+              "text": "Обновить",
+              "callback_data": "sp:o:f1828c76fd3944bd5226eb675a666a6d",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Мои покупки",
+              "callback_data": "sp:mine",
+              "url": null
+            },
+            {
+              "text": "Закрыть",
+              "callback_data": "sp:close",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Обновить",
+          "Мои покупки",
+          "Закрыть"
+        ]
+      },
+      "orders": [
+        {
+          "order_id": "f1828c76fd3944bd5226eb675a666a6d",
+          "product_key": "avatar",
+          "status": "authorized_unpaid",
+          "financial_state": "admin_bypass",
+          "actual_price_xtr": 0,
+          "tier_id": "tcbe9ebd3f938",
+          "payment_present": false,
+          "status_text": "Запущено"
+        }
+      ],
+      "invoices": [],
+      "queue": [
+        [
+          "f1828c76fd3944bd5226eb675a666a6d",
+          "grant:f1828c76fd3944bd5226eb675a666a6d",
+          "job:f1828c76fd3944bd5226eb675a666a6d"
+        ]
+      ],
+      "deleted": [
+        [
+          -1005778012842,
+          500
+        ]
+      ],
+      "session_after": false
+    },
+    "avatar-member-tiered-cancel": {
+      "preview_state": {
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "session_stage": "preview",
+        "session_duration_seconds": 86400,
+        "session_tier_id_present": true
+      },
+      "action": "cancel",
+      "callback_answer": {
+        "text": null,
+        "show_alert": false
+      },
+      "result_message": {
+        "text": "Оформление отменено.",
+        "plain_text": "Оформление отменено.",
+        "rows": [],
+        "labels": []
+      },
+      "orders": [],
+      "invoices": [],
+      "queue": [],
+      "deleted": [
+        [
+          -1005778012842,
+          500
+        ],
+        [
+          -1005778012842,
+          9001
+        ]
+      ],
+      "session_after": false
+    },
+    "avatar-owner-tiered-cancel": {
+      "preview_state": {
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "session_stage": "preview",
+        "session_duration_seconds": 86400,
+        "session_tier_id_present": true
+      },
+      "action": "cancel",
+      "callback_answer": {
+        "text": null,
+        "show_alert": false
+      },
+      "result_message": {
+        "text": "Оформление отменено.",
+        "plain_text": "Оформление отменено.",
+        "rows": [],
+        "labels": []
+      },
+      "orders": [],
+      "invoices": [],
+      "queue": [],
+      "deleted": [
+        [
+          -1005778012842,
+          500
+        ],
+        [
+          -1005778012842,
+          9001
+        ]
+      ],
+      "session_after": false
+    },
+    "avatar-member-tiered-stale-price": {
+      "preview_message": {
+        "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 15 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+        "plain_text": "👤 Аватар\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 15 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+        "rows": [
+          [
+            {
+              "text": "Подтвердить и оплатить",
+              "callback_data": "sp:c:61021cce:15:53a3541bb25e",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "← Назад",
+              "callback_data": "sp:bk:61021cce",
+              "url": null
+            },
+            {
+              "text": "Изменить",
+              "callback_data": "sp:e:61021cce",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Отмена",
+              "callback_data": "sp:x:61021cce",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Подтвердить и оплатить",
+          "← Назад",
+          "Изменить",
+          "Отмена"
+        ]
+      },
+      "action": "stale_confirm_after_price_change",
+      "callback_answer": {
+        "text": "Условия изменились. Проверьте новую карточку и подтвердите ещё раз. Звёзды не списаны.",
+        "show_alert": true
+      },
+      "refreshed_message": {
+        "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 16 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+        "plain_text": "👤 Аватар\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 16 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+        "rows": [
+          [
+            {
+              "text": "Подтвердить и оплатить",
+              "callback_data": "sp:c:61021cce:16:8c0eb0fe7f16",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "← Назад",
+              "callback_data": "sp:bk:61021cce",
+              "url": null
+            },
+            {
+              "text": "Изменить",
+              "callback_data": "sp:e:61021cce",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Отмена",
+              "callback_data": "sp:x:61021cce",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Подтвердить и оплатить",
+          "← Назад",
+          "Изменить",
+          "Отмена"
+        ]
+      },
+      "callback_changed": true,
+      "new_callback_price_field": "16",
+      "orders": [],
+      "invoices": [],
+      "queue": []
+    },
+    "avatar-member-tiered-stale-tier": {
+      "action": "stale_confirm_after_tier_removed",
+      "callback_answer": {
+        "text": "👤 Аватар\nУслуга временно недоступна: этот тариф больше недоступен.",
+        "show_alert": true
+      },
+      "orders": [],
+      "invoices": [],
+      "queue": []
+    },
+    "avatar-member-tiered-stale-term": {
+      "action": "stale_confirm_after_term_change",
+      "callback_answer": {
+        "text": "Условия изменились. Проверьте новую карточку и подтвердите ещё раз. Звёзды не списаны.",
+        "show_alert": true
+      },
+      "orders": [],
+      "invoices": [],
+      "queue": []
+    },
+    "task-member-confirm": {
+      "preview_state": {
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "session_stage": "preview"
+      },
+      "action": "confirm",
+      "callback_answer": {
+        "text": null,
+        "show_alert": false
+      },
+      "result_message": {
+        "text": "📋 <b>Поручение</b>\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+        "plain_text": "📋 Поручение\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+        "rows": [
+          [
+            {
+              "text": "Обновить",
+              "callback_data": "sp:o:4a327a5fbcb333dde8a74fa4503e725d",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Мои покупки",
+              "callback_data": "sp:mine",
+              "url": null
+            },
+            {
+              "text": "Закрыть",
+              "callback_data": "sp:close",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Обновить",
+          "Мои покупки",
+          "Закрыть"
+        ]
+      },
+      "orders": [
+        {
+          "order_id": "4a327a5fbcb333dde8a74fa4503e725d",
+          "product_key": "task",
+          "status": "awaiting_payment",
+          "financial_state": "awaiting_payment",
+          "actual_price_xtr": 50,
+          "tier_id": null,
+          "payment_present": false,
+          "status_text": "Ожидаю оплату"
+        }
+      ],
+      "invoices": [
+        {
+          "chat_id": -1005778012842,
+          "title": "Дать поручение",
+          "description": "Дать поручение",
+          "amount": 50,
+          "currency": "XTR"
+        }
+      ],
+      "queue": [],
+      "deleted": [
+        [
+          -1005778012842,
+          500
+        ]
+      ],
+      "session_after": false
+    },
+    "task-member-cancel": {
+      "preview_state": {
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "session_stage": "preview"
+      },
+      "action": "cancel",
+      "callback_answer": {
+        "text": null,
+        "show_alert": false
+      },
+      "result_message": {
+        "text": "Оформление отменено.",
+        "plain_text": "Оформление отменено.",
+        "rows": [],
+        "labels": []
+      },
+      "orders": [],
+      "invoices": [],
+      "queue": [],
+      "deleted": [
+        [
+          -1005778012842,
+          500
+        ],
+        [
+          -1005778012842,
+          9001
+        ]
+      ],
+      "session_after": false
+    },
+    "task-owner-confirm": {
+      "preview_state": {
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "session_stage": "preview"
+      },
+      "action": "confirm",
+      "callback_answer": {
+        "text": null,
+        "show_alert": false
+      },
+      "result_message": {
+        "text": "📋 <b>Поручение</b>\nПоручение принято.\nЗапущено",
+        "plain_text": "📋 Поручение\nПоручение принято.\nЗапущено",
+        "rows": [
+          [
+            {
+              "text": "Обновить",
+              "callback_data": "sp:o:3f33b1b0ee2ef46690a76864211d6411",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Мои покупки",
+              "callback_data": "sp:mine",
+              "url": null
+            },
+            {
+              "text": "Закрыть",
+              "callback_data": "sp:close",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Обновить",
+          "Мои покупки",
+          "Закрыть"
+        ]
+      },
+      "orders": [
+        {
+          "order_id": "3f33b1b0ee2ef46690a76864211d6411",
+          "product_key": "task",
+          "status": "authorized_unpaid",
+          "financial_state": "admin_bypass",
+          "actual_price_xtr": 0,
+          "tier_id": null,
+          "payment_present": false,
+          "status_text": "Запущено"
+        }
+      ],
+      "invoices": [],
+      "queue": [
+        [
+          "3f33b1b0ee2ef46690a76864211d6411",
+          "grant:3f33b1b0ee2ef46690a76864211d6411",
+          "job:3f33b1b0ee2ef46690a76864211d6411"
+        ]
+      ],
+      "deleted": [
+        [
+          -1005778012842,
+          500
+        ]
+      ],
+      "session_after": false
+    },
+    "task-owner-cancel": {
+      "preview_state": {
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "session_stage": "preview"
+      },
+      "action": "cancel",
+      "callback_answer": {
+        "text": null,
+        "show_alert": false
+      },
+      "result_message": {
+        "text": "Оформление отменено.",
+        "plain_text": "Оформление отменено.",
+        "rows": [],
+        "labels": []
+      },
+      "orders": [],
+      "invoices": [],
+      "queue": [],
+      "deleted": [
+        [
+          -1005778012842,
+          500
+        ],
+        [
+          -1005778012842,
+          9001
+        ]
+      ],
+      "session_after": false
+    }
+  },
+  "state_assertions": [
+    {
+      "name": "avatar member cancel creates no order",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "avatar member cancel sends no invoice",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "avatar member cancel session closed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "avatar member cancel terminal text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "avatar owner cancel creates no order/invoice",
+      "ok": true,
+      "detail": {
+        "preview_state": {
+          "orders": [],
+          "invoices": [],
+          "queue": [],
+          "session_stage": "preview",
+          "session_duration_seconds": 86400,
+          "session_tier_id_present": true
+        },
+        "action": "cancel",
+        "callback_answer": {
+          "text": null,
+          "show_alert": false
+        },
+        "result_message": {
+          "text": "Оформление отменено.",
+          "plain_text": "Оформление отменено.",
+          "rows": [],
+          "labels": []
+        },
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "deleted": [
+          [
+            -1005778012842,
+            500
+          ],
+          [
+            -1005778012842,
+            9001
+          ]
+        ],
+        "session_after": false
+      }
+    },
+    {
+      "name": "avatar member confirm callback has real 5-part shape",
+      "ok": true,
+      "detail": [
+        "sp",
+        "c",
+        "token",
+        "price",
+        "fingerprint"
+      ]
+    },
+    {
+      "name": "avatar member preview: zero orders/invoices before click",
+      "ok": true,
+      "detail": {
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "session_stage": "preview",
+        "session_duration_seconds": 86400,
+        "session_tier_id_present": true
+      }
+    },
+    {
+      "name": "avatar member preview saved resolved tier",
+      "ok": true,
+      "detail": {
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "session_stage": "preview",
+        "session_duration_seconds": 86400,
+        "session_tier_id_present": true
+      }
+    },
+    {
+      "name": "avatar member first click has no stale/warning alert",
+      "ok": true,
+      "detail": {
+        "text": null,
+        "show_alert": false
+      }
+    },
+    {
+      "name": "avatar member first click creates one 15 XTR invoice",
+      "ok": true,
+      "detail": [
+        {
+          "chat_id": -1005778012842,
+          "title": "Сменить аватар",
+          "description": "Сменить аватар: 24 ч.",
+          "amount": 15,
+          "currency": "XTR"
+        }
+      ]
+    },
+    {
+      "name": "avatar member first click creates awaiting_payment order 15",
+      "ok": true,
+      "detail": [
+        {
+          "order_id": "a7ad30b10d5f3bbe94254a18281645d3",
+          "product_key": "avatar",
+          "status": "awaiting_payment",
+          "financial_state": "awaiting_payment",
+          "actual_price_xtr": 15,
+          "tier_id": "tcbe9ebd3f938",
+          "payment_present": false,
+          "status_text": "Ожидаю оплату"
+        }
+      ]
+    },
+    {
+      "name": "avatar member order keeps resolved tier id",
+      "ok": true,
+      "detail": {
+        "order_id": "a7ad30b10d5f3bbe94254a18281645d3",
+        "product_key": "avatar",
+        "status": "awaiting_payment",
+        "financial_state": "awaiting_payment",
+        "actual_price_xtr": 15,
+        "tier_id": "tcbe9ebd3f938",
+        "payment_present": false,
+        "status_text": "Ожидаю оплату"
+      }
+    },
+    {
+      "name": "avatar member result copy states waiting for payment",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "avatar owner first click has no stale/warning alert",
+      "ok": true,
+      "detail": {
+        "text": null,
+        "show_alert": false
+      }
+    },
+    {
+      "name": "avatar owner confirm creates no invoice",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "avatar owner confirm order authorized_unpaid/admin_bypass",
+      "ok": true,
+      "detail": [
+        {
+          "order_id": "f1828c76fd3944bd5226eb675a666a6d",
+          "product_key": "avatar",
+          "status": "authorized_unpaid",
+          "financial_state": "admin_bypass",
+          "actual_price_xtr": 0,
+          "tier_id": "tcbe9ebd3f938",
+          "payment_present": false,
+          "status_text": "Запущено"
+        }
+      ]
+    },
+    {
+      "name": "avatar owner confirm queued",
+      "ok": true,
+      "detail": [
+        [
+          "f1828c76fd3944bd5226eb675a666a6d",
+          "grant:f1828c76fd3944bd5226eb675a666a6d",
+          "job:f1828c76fd3944bd5226eb675a666a6d"
+        ]
+      ]
+    },
+    {
+      "name": "avatar owner result says launched",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "stale price click shows honest changed-conditions alert",
+      "ok": true,
+      "detail": {
+        "text": "Условия изменились. Проверьте новую карточку и подтвердите ещё раз. Звёзды не списаны.",
+        "show_alert": true
+      }
+    },
+    {
+      "name": "stale price click creates zero orders/invoices",
+      "ok": true,
+      "detail": {
+        "orders": [],
+        "invoices": []
+      }
+    },
+    {
+      "name": "stale price click refreshes card with new price and callback",
+      "ok": true,
+      "detail": {
+        "changed": true,
+        "price_field": "16"
+      }
+    },
+    {
+      "name": "stale tier click shows honest unavailable-tier alert",
+      "ok": true,
+      "detail": {
+        "text": "👤 Аватар\nУслуга временно недоступна: этот тариф больше недоступен.",
+        "show_alert": true
+      }
+    },
+    {
+      "name": "stale tier click creates zero orders/invoices",
+      "ok": true,
+      "detail": {
+        "orders": [],
+        "invoices": []
+      }
+    },
+    {
+      "name": "stale term click shows honest changed-conditions alert",
+      "ok": true,
+      "detail": {
+        "text": "Условия изменились. Проверьте новую карточку и подтвердите ещё раз. Звёзды не списаны.",
+        "show_alert": true
+      }
+    },
+    {
+      "name": "stale term click creates zero orders/invoices",
+      "ok": true,
+      "detail": {
+        "orders": [],
+        "invoices": []
+      }
+    },
+    {
+      "name": "task cancel creates no order",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "task cancel sends no invoice",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "task cancel terminal text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "task owner cancel no order/invoice",
+      "ok": true,
+      "detail": {
+        "preview_state": {
+          "orders": [],
+          "invoices": [],
+          "queue": [],
+          "session_stage": "preview"
+        },
+        "action": "cancel",
+        "callback_answer": {
+          "text": null,
+          "show_alert": false
+        },
+        "result_message": {
+          "text": "Оформление отменено.",
+          "plain_text": "Оформление отменено.",
+          "rows": [],
+          "labels": []
+        },
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "deleted": [
+          [
+            -1005778012842,
+            500
+          ],
+          [
+            -1005778012842,
+            9001
+          ]
+        ],
+        "session_after": false
+      }
+    },
+    {
+      "name": "task paid confirm one invoice 50",
+      "ok": true,
+      "detail": [
+        {
+          "chat_id": -1005778012842,
+          "title": "Дать поручение",
+          "description": "Дать поручение",
+          "amount": 50,
+          "currency": "XTR"
+        }
+      ]
+    },
+    {
+      "name": "task paid confirm order awaiting_payment",
+      "ok": true,
+      "detail": [
+        {
+          "order_id": "4a327a5fbcb333dde8a74fa4503e725d",
+          "product_key": "task",
+          "status": "awaiting_payment",
+          "financial_state": "awaiting_payment",
+          "actual_price_xtr": 50,
+          "tier_id": null,
+          "payment_present": false,
+          "status_text": "Ожидаю оплату"
+        }
+      ]
+    },
+    {
+      "name": "task owner confirm no invoice",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "task owner confirm order authorized_unpaid/admin_bypass",
+      "ok": true,
+      "detail": [
+        {
+          "order_id": "3f33b1b0ee2ef46690a76864211d6411",
+          "product_key": "task",
+          "status": "authorized_unpaid",
+          "financial_state": "admin_bypass",
+          "actual_price_xtr": 0,
+          "tier_id": null,
+          "payment_present": false,
+          "status_text": "Запущено"
+        }
+      ]
+    },
+    {
+      "name": "task owner confirm queued for execution",
+      "ok": true,
+      "detail": [
+        [
+          "3f33b1b0ee2ef46690a76864211d6411",
+          "grant:3f33b1b0ee2ef46690a76864211d6411",
+          "job:3f33b1b0ee2ef46690a76864211d6411"
+        ]
+      ]
+    },
+    {
+      "name": "task owner result truthful",
+      "ok": true,
+      "detail": null
+    }
+  ]
+}

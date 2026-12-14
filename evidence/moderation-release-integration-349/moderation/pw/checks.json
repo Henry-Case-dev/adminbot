@@ -1,0 +1,170 @@
+{
+  "engine": "Playwright Chromium",
+  "candidate": "574df719dcb18626f828e258c708552105e5e026",
+  "version": "2.58.348",
+  "base_url": "http://127.0.0.1:32797",
+  "widths": [
+    360,
+    1024
+  ],
+  "checks": [
+    {
+      "card": "whole-media-preview",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/whole-media-preview-360.png"
+    },
+    {
+      "card": "whole-media-preview",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/whole-media-preview-1024.png"
+    },
+    {
+      "card": "photo-only-preview",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/photo-only-preview-360.png"
+    },
+    {
+      "card": "photo-only-preview",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/photo-only-preview-1024.png"
+    },
+    {
+      "card": "photo-video-preview",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/photo-video-preview-360.png"
+    },
+    {
+      "card": "photo-video-preview",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/photo-video-preview-1024.png"
+    },
+    {
+      "card": "whole-media-confirm",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/whole-media-confirm-360.png"
+    },
+    {
+      "card": "whole-media-confirm",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/whole-media-confirm-1024.png"
+    },
+    {
+      "card": "photo-only-confirm",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/photo-only-confirm-360.png"
+    },
+    {
+      "card": "photo-only-confirm",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/photo-only-confirm-1024.png"
+    },
+    {
+      "card": "photo-video-confirm",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/photo-video-confirm-360.png"
+    },
+    {
+      "card": "photo-video-confirm",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/photo-video-confirm-1024.png"
+    },
+    {
+      "card": "whole-media-result",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/whole-media-result-360.png"
+    },
+    {
+      "card": "whole-media-result",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/whole-media-result-1024.png"
+    },
+    {
+      "card": "photo-only-result",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/photo-only-result-360.png"
+    },
+    {
+      "card": "photo-only-result",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/photo-only-result-1024.png"
+    },
+    {
+      "card": "photo-video-result",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/photo-video-result-360.png"
+    },
+    {
+      "card": "photo-video-result",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/photo-video-result-1024.png"
+    }
+  ],
+  "screenshots": [
+    "moderation/pw/whole-media-preview-360.png",
+    "moderation/pw/whole-media-preview-1024.png",
+    "moderation/pw/photo-only-preview-360.png",
+    "moderation/pw/photo-only-preview-1024.png",
+    "moderation/pw/photo-video-preview-360.png",
+    "moderation/pw/photo-video-preview-1024.png",
+    "moderation/pw/whole-media-confirm-360.png",
+    "moderation/pw/whole-media-confirm-1024.png",
+    "moderation/pw/photo-only-confirm-360.png",
+    "moderation/pw/photo-only-confirm-1024.png",
+    "moderation/pw/photo-video-confirm-360.png",
+    "moderation/pw/photo-video-confirm-1024.png",
+    "moderation/pw/whole-media-result-360.png",
+    "moderation/pw/whole-media-result-1024.png",
+    "moderation/pw/photo-only-result-360.png",
+    "moderation/pw/photo-only-result-1024.png",
+    "moderation/pw/photo-video-result-360.png",
+    "moderation/pw/photo-video-result-1024.png"
+  ],
+  "failures": [],
+  "chromium_version": "160.0.8195.19",
+  "chromium_executable": "/scratch/cache/xdg/ms-playwright/chromium-1259/chrome-linux64/chrome",
+  "counts": {
+    "cards": 9,
+    "widths": 2,
+    "checks": 18,
+    "passed": 18,
+    "failed": 0,
+    "screenshots": 18
+  },
+  "verdict": "PASS"
+}

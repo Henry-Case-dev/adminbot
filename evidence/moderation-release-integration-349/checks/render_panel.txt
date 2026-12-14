@@ -1,0 +1,41 @@
+127.0.0.1 - - [14/Dec/2026 21:05:30] "GET /avatar-member-tiered-confirm-preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:30] code 404, message File not found
+127.0.0.1 - - [14/Dec/2026 21:05:30] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [14/Dec/2026 21:05:30] "GET /avatar-member-tiered-confirm-preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:30] "GET /avatar-member-tiered-confirm-result.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:31] "GET /avatar-member-tiered-confirm-result.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:31] "GET /avatar-owner-tiered-confirm-preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:31] "GET /avatar-owner-tiered-confirm-preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:31] "GET /avatar-owner-tiered-confirm-result.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:32] "GET /avatar-owner-tiered-confirm-result.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:32] "GET /avatar-member-tiered-cancel.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:32] "GET /avatar-member-tiered-cancel.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:33] "GET /avatar-owner-tiered-cancel.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:33] "GET /avatar-owner-tiered-cancel.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:33] "GET /avatar-member-tiered-stale-price-refreshed.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:33] "GET /avatar-member-tiered-stale-price-refreshed.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:34] "GET /task-member-confirm-preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:34] "GET /task-member-confirm-preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:34] "GET /task-member-confirm-result.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:34] "GET /task-member-confirm-result.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:35] "GET /task-member-cancel.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:35] "GET /task-member-cancel.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:35] "GET /task-owner-confirm-preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:36] "GET /task-owner-confirm-preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:36] "GET /task-owner-confirm-result.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:36] "GET /task-owner-confirm-result.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:36] "GET /task-owner-cancel.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:05:37] "GET /task-owner-cancel.html HTTP/1.1" 200 -
+{
+  "verdict": "PASS",
+  "counts": {
+    "cards": 13,
+    "widths": 2,
+    "scenarios": 26,
+    "passed": 26,
+    "failed": 0,
+    "screenshots": 26
+  },
+  "failures": [],
+  "chromium": "156.0.8078.129"
+}

@@ -1,0 +1,155 @@
+{
+  "card": "avatar-member-tiered-confirm-preview",
+  "width": 360,
+  "height": 1024,
+  "failures": [],
+  "checks": {
+    "viewport": true,
+    "candidate_version_match": true,
+    "not_official_client_label_visible": true,
+    "no_document_overflow": true,
+    "no_body_overflow": true,
+    "no_overflow_nodes": true,
+    "bubbles_visible": true,
+    "bubbles_no_internal_overflow": true,
+    "buttons_are_real": true,
+    "buttons_not_clipped": true,
+    "buttons_match_expected": true,
+    "no_internal_tokens": true,
+    "no_service_hex_ids": true,
+    "expected_text_present": true,
+    "text_contrast>=4.5": true,
+    "button_contrast>=4.5": true,
+    "font_size>=14": true,
+    "clicks_delivered": true
+  },
+  "screenshot": "panel/png/avatar-member-tiered-confirm-preview-360.png",
+  "dom": {
+    "vw": 360,
+    "docScrollWidth": 360,
+    "clientWidth": 360,
+    "bodyScrollWidth": 360,
+    "overflowNodes": [],
+    "bubbles": [
+      {
+        "cls": "bubble",
+        "left": 12,
+        "right": 348,
+        "top": 89.5625,
+        "bottom": 423.8125,
+        "width": 336,
+        "height": 334.25,
+        "visible": true,
+        "overflow": false,
+        "fontSize": 15
+      }
+    ],
+    "buttons": [
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "text": "Подтвердить и оплатить",
+        "action": "product-button",
+        "callback": "sp:c:5220537c:15:53a3541bb25e",
+        "disabled": false,
+        "left": 24,
+        "right": 336,
+        "top": 282.5625,
+        "bottom": 322.3125,
+        "width": 312,
+        "height": 39.75,
+        "visible": true,
+        "clipped": false,
+        "fontSize": 15,
+        "contrast": 10.86
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "text": "← Назад",
+        "action": "product-button",
+        "callback": "sp:bk:5220537c",
+        "disabled": false,
+        "left": 24,
+        "right": 177,
+        "top": 328.3125,
+        "bottom": 368.0625,
+        "width": 153,
+        "height": 39.75,
+        "visible": true,
+        "clipped": false,
+        "fontSize": 15,
+        "contrast": 10.86
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "text": "Изменить",
+        "action": "product-button",
+        "callback": "sp:e:5220537c",
+        "disabled": false,
+        "left": 183,
+        "right": 336,
+        "top": 328.3125,
+        "bottom": 368.0625,
+        "width": 153,
+        "height": 39.75,
+        "visible": true,
+        "clipped": false,
+        "fontSize": 15,
+        "contrast": 10.86
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "text": "Отмена",
+        "action": "product-button",
+        "callback": "sp:x:5220537c",
+        "disabled": false,
+        "left": 24,
+        "right": 336,
+        "top": 374.0625,
+        "bottom": 413.8125,
+        "width": 312,
+        "height": 39.75,
+        "visible": true,
+        "clipped": false,
+        "fontSize": 15,
+        "contrast": 10.86
+      }
+    ],
+    "contrast": 13.33,
+    "visibleText": "Локальная реконструкция Telegram-чата\nвиртуальный транспорт\nне официальный клиент Telegram\n👤 Аватар\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 15 ★\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.\nПодтвердить и оплатить\n← Назад\nИзменить\nОтмена\n\nТекст и кнопки получены из реального кода панели продукта; ★ в локальном HTML показан как ★ из-за отсутствия emoji-шрифта.",
+    "forbidden_hits": [],
+    "service_hex_ids": [],
+    "missing_expected_text": [],
+    "clicks": [
+      {
+        "action": "product-button",
+        "callback": "sp:c:5220537c:15:53a3541bb25e",
+        "label": "Подтвердить и оплатить"
+      },
+      {
+        "action": "product-button",
+        "callback": "sp:bk:5220537c",
+        "label": "← Назад"
+      },
+      {
+        "action": "product-button",
+        "callback": "sp:e:5220537c",
+        "label": "Изменить"
+      },
+      {
+        "action": "product-button",
+        "callback": "sp:x:5220537c",
+        "label": "Отмена"
+      }
+    ],
+    "bodyData": {
+      "card": "avatar-member-tiered-confirm-preview",
+      "scenario": "avatar-member-tiered-confirm",
+      "stage": "confirm-card",
+      "candidate": "574df719dcb18626f828e258c708552105e5e026"
+    }
+  }
+}

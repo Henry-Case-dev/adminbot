@@ -1,0 +1,84 @@
+{
+  "engine": "Playwright Chromium",
+  "candidate": "574df719dcb18626f828e258c708552105e5e026",
+  "version": "2.58.348",
+  "checks": [
+    {
+      "card": "finite-ban",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/ban_unban/png/finite-ban-360.png"
+    },
+    {
+      "card": "finite-ban",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/ban_unban/png/finite-ban-1024.png"
+    },
+    {
+      "card": "indefinite-ban",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/ban_unban/png/indefinite-ban-360.png"
+    },
+    {
+      "card": "indefinite-ban",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/ban_unban/png/indefinite-ban-1024.png"
+    },
+    {
+      "card": "unban-preview",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/ban_unban/png/unban-preview-360.png"
+    },
+    {
+      "card": "unban-preview",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/ban_unban/png/unban-preview-1024.png"
+    },
+    {
+      "card": "unban-result",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/ban_unban/png/unban-result-360.png"
+    },
+    {
+      "card": "unban-result",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/ban_unban/png/unban-result-1024.png"
+    }
+  ],
+  "screenshots": [
+    "moderation/ban_unban/png/finite-ban-360.png",
+    "moderation/ban_unban/png/finite-ban-1024.png",
+    "moderation/ban_unban/png/indefinite-ban-360.png",
+    "moderation/ban_unban/png/indefinite-ban-1024.png",
+    "moderation/ban_unban/png/unban-preview-360.png",
+    "moderation/ban_unban/png/unban-preview-1024.png",
+    "moderation/ban_unban/png/unban-result-360.png",
+    "moderation/ban_unban/png/unban-result-1024.png"
+  ],
+  "failures": [],
+  "chromium_version": "156.0.8078.129",
+  "counts": {
+    "cards": 4,
+    "widths": 2,
+    "checks": 8,
+    "passed": 8,
+    "failed": 0,
+    "screenshots": 8
+  },
+  "verdict": "PASS"
+}
