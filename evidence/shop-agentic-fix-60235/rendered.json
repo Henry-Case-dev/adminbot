@@ -1,0 +1,190 @@
+{
+  "candidate_head": "255a8d143cc13b577590b9c6b2e68048c35c23a0",
+  "candidate_tree": "9cbfeee4714e0618afab65b8c645c86826d53c1a",
+  "dirty": true,
+  "paid_preview": "📋 <b>Поручение</b>\nПоручение: Бот, напоминай мне каждые 2 минуты, 3 раза\nОбласть действия: эта беседа\nСрок: каждые 2 минуты, 3 раза, последний запуск по расписанию 14.12 06:31 UTC\nМасштаб: ≈ 3 запуска по расписанию; точное число зависит от момента запуска\nСтоимость: 7 ⭐\n\nОплата звёздами Telegram. Звёзды спишутся при оплате счёта. Если оплата не пройдёт или вы отмените оформление до неё, списания не будет. Если поручение выполнится не полностью, напишите /paysupport. Оплату проверим.",
+  "paid_keyboard": [
+    [
+      {
+        "text": "Подтвердить и оплатить",
+        "data": "sp:c:evidence-preview:7:c8b189192dd9"
+      }
+    ],
+    [
+      {
+        "text": "← Назад",
+        "data": "sp:bk:evidence-preview"
+      },
+      {
+        "text": "Изменить",
+        "data": "sp:e:evidence-preview"
+      }
+    ],
+    [
+      {
+        "text": "Отмена",
+        "data": "sp:x:evidence-preview"
+      }
+    ]
+  ],
+  "free_preview": "📋 <b>Поручение</b>\nПоручение: Бот, напоминай мне каждые 2 минуты, 3 раза\nОбласть действия: эта беседа\nСрок: каждые 2 минуты, 3 раза, последний запуск по расписанию 14.12 06:31 UTC\nМасштаб: ≈ 3 запуска по расписанию; точное число зависит от момента запуска\nСтоимость: Бесплатно\n\nПоручение запустится сразу после подтверждения и работает до указанного момента.\nПодтвердите запуск: оценка масштаба выше относится к этому плану.",
+  "free_keyboard": [
+    [
+      {
+        "text": "Запустить поручение",
+        "data": "sp:c:evidence-preview:0:7d580ef5622e"
+      }
+    ],
+    [
+      {
+        "text": "← Назад",
+        "data": "sp:bk:evidence-preview"
+      },
+      {
+        "text": "Изменить",
+        "data": "sp:e:evidence-preview"
+      }
+    ],
+    [
+      {
+        "text": "Отмена",
+        "data": "sp:x:evidence-preview"
+      }
+    ]
+  ],
+  "deadline_preview": "📋 <b>Поручение</b>\nПоручение: Бот, напоминай мне каждые 2 минуты, 3 раза\nОбласть действия: эта беседа\nСрок: каждые 2 минуты, до 14.12 06:31 UTC, последний запуск по расписанию около 14.12 06:31 UTC\nМасштаб: ≈ 3 запуска по расписанию; точное число зависит от момента запуска\nСтоимость: 7 ⭐\n\nОплата звёздами Telegram. Звёзды спишутся при оплате счёта. Если оплата не пройдёт или вы отмените оформление до неё, списания не будет. Если поручение выполнится не полностью, напишите /paysupport. Оплату проверим.",
+  "deadline_keyboard": [
+    [
+      {
+        "text": "Подтвердить и оплатить",
+        "data": "sp:c:evidence-preview:7:c8b189192dd9"
+      }
+    ],
+    [
+      {
+        "text": "← Назад",
+        "data": "sp:bk:evidence-preview"
+      },
+      {
+        "text": "Изменить",
+        "data": "sp:e:evidence-preview"
+      }
+    ],
+    [
+      {
+        "text": "Отмена",
+        "data": "sp:x:evidence-preview"
+      }
+    ]
+  ],
+  "deadline_plan": {
+    "steps": [
+      {
+        "action": "deliver",
+        "text": "Сверь показания"
+      }
+    ],
+    "trigger": {
+      "kind": "interval",
+      "every": 120,
+      "until": 1797229916,
+      "misfire": "skip"
+    }
+  },
+  "partial": {
+    "order_id": "4a9ea89e57b749ff83edfd522e48a9e0",
+    "promised": 3,
+    "completed": 1,
+    "sends": 1,
+    "directive_state": "expired",
+    "order_status": "failed",
+    "financial_state": "refund_attention",
+    "status_text": "Проверяю состояние платежа",
+    "notice": "Поручение выполнено не полностью. Заказ закрыт; оплата проверяется — если нужен возврат, напишите /paysupport.",
+    "purchases_text": "🧾 <b>Мои покупки</b>\n• Поручение — Проверяю состояние платежа — 100 ⭐ — 14.12",
+    "is_delivered": false,
+    "is_refund_attention": true
+  },
+  "copy_checks": {
+    "paid_has_charge_at_confirmation": true,
+    "paid_has_prepayment_cancel": true,
+    "paid_has_support_after_partial": true,
+    "paid_has_no_blanket_no_charge_promise": true,
+    "paid_has_three_runs": true,
+    "paid_has_three_run_estimate": true,
+    "paid_has_last_run": true,
+    "free_has_no_stars": true,
+    "deadline_term_has_no_exact_count": true,
+    "deadline_estimate_is_approximate": true,
+    "partial_notice_truthful": true,
+    "partial_order_not_delivered": true,
+    "partial_refund_attention": true,
+    "partial_completed_below_promised": true
+  },
+  "viewports": {
+    "preview-paid-320": {
+      "viewport": 320,
+      "scroll_width": 320,
+      "overflow": [],
+      "no_horizontal_overflow": true,
+      "screenshot": "preview-paid-320.png",
+      "sha256": "feb1da286405fa50abcf7b29119799fa8b233235d942b47d992ac4da752fae17"
+    },
+    "preview-paid-1280": {
+      "viewport": 1280,
+      "scroll_width": 1280,
+      "overflow": [],
+      "no_horizontal_overflow": true,
+      "screenshot": "preview-paid-1280.png",
+      "sha256": "cbc697f1fe576396970a1c7c6b38b00349b961b8988623c8a42752a60e1cce9e"
+    },
+    "preview-free-320": {
+      "viewport": 320,
+      "scroll_width": 320,
+      "overflow": [],
+      "no_horizontal_overflow": true,
+      "screenshot": "preview-free-320.png",
+      "sha256": "06f333e08896c4b107daf3f17799e6e04051459a9b757cf539b779aa786b81bb"
+    },
+    "preview-free-1280": {
+      "viewport": 1280,
+      "scroll_width": 1280,
+      "overflow": [],
+      "no_horizontal_overflow": true,
+      "screenshot": "preview-free-1280.png",
+      "sha256": "b3ab7864cfe3b723eea700107109dafe8c3d51ec0eb36b07e28ca7eee0896624"
+    },
+    "preview-deadline-320": {
+      "viewport": 320,
+      "scroll_width": 320,
+      "overflow": [],
+      "no_horizontal_overflow": true,
+      "screenshot": "preview-deadline-320.png",
+      "sha256": "48d084b99311781c73956318233cff3424d4e748607726384a83edad73c62974"
+    },
+    "preview-deadline-1280": {
+      "viewport": 1280,
+      "scroll_width": 1280,
+      "overflow": [],
+      "no_horizontal_overflow": true,
+      "screenshot": "preview-deadline-1280.png",
+      "sha256": "63f495f5d2a41c96db5a1d752b749b594610a57b5d843b5d98b439c0ba73aa50"
+    },
+    "partial-notice-320": {
+      "viewport": 320,
+      "scroll_width": 320,
+      "overflow": [],
+      "no_horizontal_overflow": true,
+      "screenshot": "partial-notice-320.png",
+      "sha256": "d020cbd8b81a4d5a6cbc23c21ffe643e2c7ddd25ddf84e594ce20bc2cbea7003"
+    },
+    "partial-notice-1280": {
+      "viewport": 1280,
+      "scroll_width": 1280,
+      "overflow": [],
+      "no_horizontal_overflow": true,
+      "screenshot": "partial-notice-1280.png",
+      "sha256": "76cc4e513311cd033438a38511908a2463dfd1cc3bcf629032be9131e8715f7f"
+    }
+  }
+}

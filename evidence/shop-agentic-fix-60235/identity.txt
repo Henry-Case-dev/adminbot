@@ -1,0 +1,25 @@
+task: SHOP-AGENTIC-EXECUTION-01 / SHOP-AGENTIC-FIX-60235
+generated_at: 2026-12-14T06:30:00Z
+base_commit: d2665fcafbefd9e75cd072ab8e5f857dd31c38bf
+base_tree: 16079c936b81c37f477b77dca27b04cf75ceb3b3
+candidate_commit: 255a8d143cc13b577590b9c6b2e68048c35c23a0
+candidate_tree: 9cbfeee4714e0618afab65b8c645c86826d53c1a
+review_evidence: evidence/shop-agentic-60235-review/REVIEW.md
+worktree: /scratch/worktrees/b09e23f3a1543f6e/SHOP-AGENTIC-EXECUTION-01-fix-60235
+
+changed_file_sha256:
+  c51ed9d3cbf101b5dafece9928457ecf41a03cc51c373556580aa4bb8a5d3b3a  services/shop_panel.py
+  ac1523387a8baf9afac98c924b15503d7d4a142d0ba8cc45eaf4567b2b362b8b  tests/test_shop_task_preview_truth_60235.py
+  9a78f70a6073c02a4a7040a769224bf1c7b4a92c203114abf10e10832c82ab27  tests/test_shop_task_run_shortfall_r11.py
+
+test_command_required:
+  /scratch/oc-abvenv312/bin/python -m pytest tests/test_shop_task_run_shortfall_r11.py tests/test_shop_task_preview_truth_60235.py tests/test_shop_core.py tests/test_shop_web.py tests/test_shop_ui_backend.py tests/test_shop_durable.py tests/test_managed_directives.py -q
+test_command_affected:
+  /scratch/oc-abvenv312/bin/python -m pytest tests/test_shop_calendar_schedule_contract_r12.py tests/test_shop_task_schedule_provenance_r7.py tests/test_shop_task_root_fix_r6.py tests/test_interval_term_2026_12_04.py tests/test_shop_task_delivery_state.py tests/test_shop_panel.py tests/test_shop_panel_lifecycle_58.py tests/test_shop_visual_now.py tests/test_shop_owner_free_privilege_01.py tests/test_owner_free_stale_offer_01.py -q
+test_command_base_repro:
+  worktree at d2665fcaf + tests/test_shop_task_preview_truth_60235.py copied from the candidate
+  /scratch/oc-abvenv312/bin/python -m pytest tests/test_shop_task_preview_truth_60235.py -q
+base_repro_result: 1 failed, 7 passed (F1 test fails on old copy; F3 tests pass)
+
+render_command:
+  /scratch/oc-abvenv312/bin/python evidence/shop-agentic-fix-60235/render.py
