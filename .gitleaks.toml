@@ -1,0 +1,100 @@
+# Gitleaks configuration for the public AdminBot repository.
+# All default gitleaks rules are enabled, including generic-api-key, jwt and
+# provider-specific detectors. The allowlists below only cover known,
+# documented false positives in tests, sanitized evidence and archived plans.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Configuration keys and field names matched by generic-api-key (for example producers_24h or hybrid_manual_cap_tokens)"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = [
+  '''^[a-z][a-z0-9]*(?:[._][a-z0-9]+)+$''',
+]
+
+[[allowlists]]
+description = "Explicit synthetic probe key used by the UI secret-masking diagnostic tool (documented as non-secret in plans/archive/reports/audit_backlog.md)"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = [
+  '''^sk-ui-round1025-f10-probe$''',
+]
+
+[[allowlists]]
+description = "Sanitized evidence artifacts with deterministic simulation IDs, fixture hashes and copied frontend/API key names (generic-api-key only; provider-specific rules remain active)"
+targetRules = ["generic-api-key"]
+paths = [
+  '''^evidence/''',
+]
+
+[[allowlists]]
+description = "Archived plans and feature evidence with synthetic marker values, setting keys and file hashes (generic-api-key only; provider-specific rules remain active)"
+targetRules = ["generic-api-key"]
+paths = [
+  '''^plans/archive/''',
+  '''^plans/features/[^/]+/evidence/''',
+]
+
+[[allowlists]]
+description = "Planning documents containing setting names, public host-key fingerprints and commit hashes (generic-api-key only)"
+targetRules = ["generic-api-key"]
+paths = [
+  '''^plans/ARCHITECTURE\.md$''',
+  '''^plans/progress_scope\.json$''',
+  '''^plans/features/meme-pipeline-refactor-01/requirements-map\.json$''',
+  '''^plans/features/release-then-migrate/requirements-map\.json$''',
+  '''^plans/features/vmq-onto-01/architecture-next2-corrected\.md$''',
+]
+
+[[allowlists]]
+description = "Synthetic API-key, token and sanitizer fixtures in specific test modules (generic-api-key only; provider-specific rules remain active)"
+targetRules = ["generic-api-key"]
+paths = [
+  '''^tests/js/asap7_f2_direct_ui_test\.js$''',
+  '''^tests/test_action_runtime_plan\.py$''',
+  '''^tests/test_deploy_identity_d4b\.py$''',
+  '''^tests/test_diagnostic_policy\.py$''',
+  '''^tests/test_diagnostic_probes\.py$''',
+  '''^tests/test_diagnostic_settings_adapter\.py$''',
+  '''^tests/test_graphrag_memory\.py$''',
+  '''^tests/test_llm_client\.py$''',
+  '''^tests/test_log_ring\.py$''',
+  '''^tests/test_mca09_intents_block_a_round1040\.py$''',
+  '''^tests/test_mca09_intents_block_e_round1040\.py$''',
+  '''^tests/test_mca10a_random_source_block_b_round1037\.py$''',
+  '''^tests/test_mca13_event_contract_round1027\.py$''',
+  '''^tests/test_mca17a_observability_core_round1027\.py$''',
+  '''^tests/test_model_connections\.py$''',
+  '''^tests/test_p0_l1_model_switch\.py$''',
+  '''^tests/test_prompt_migrations\.py$''',
+  '''^tests/test_qrng_p5b_ibm_admin\.py$''',
+  '''^tests/test_speech_inspector_exact\.py$''',
+  '''^tests/test_status_service\.py$''',
+  '''^tests/test_summary_cover_model_compat_round1024\.py$''',
+  '''^tests/test_ur_turn_engine\.py$''',
+  '''^tests/test_vmq_q0_source_audit\.py$''',
+  '''^tests/ui_inspector_exact_e2e\.py$''',
+]
+
+[[allowlists]]
+description = "Synthetic JWT fixture with test payload in LLM client sanitizer tests"
+targetRules = ["jwt"]
+paths = [
+  '''^tests/test_llm_client\.py$''',
+]
+
+[[allowlists]]
+description = "Vendored minified vis-network bundle contains identifier text matched by generic-api-key (generic-api-key only; provider-specific rules remain active)"
+targetRules = ["generic-api-key"]
+paths = [
+  '''^web/static/vendor/vis-network/vis-network\.min\.js$''',
+]
+
+[[allowlists]]
+description = "Archived manifest review contains Playwright loader paths and file hashes matched as sentry-access-token"
+targetRules = ["sentry-access-token"]
+paths = [
+  '''^plans/archive/reports/asap32_wth_manifest_review\.txt$''',
+]

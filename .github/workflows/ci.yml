@@ -74,6 +74,17 @@ jobs:
           print("import smoke ok")
           PY
 
+      - name: Version contract check
+        env:
+          ADMINBOT_SKIP_DOTENV: "1"
+        run: |
+          python - <<'PY'
+          from tests.version_contract import assert_version_contract
+
+          assert_version_contract()
+          print("version contract ok")
+          PY
+
       - name: Deterministic contract tests
         env:
           ADMINBOT_SKIP_DOTENV: "1"
@@ -82,12 +93,23 @@ jobs:
             tests/test_deploy_identity.py \
             tests/test_deploy_identity_d4b.py \
             tests/test_deploy_identity_d4c.py \
+            tests/test_release_manifest.py \
             tests/test_hot_config.py \
             tests/test_config_cache.py \
             tests/test_cfg04_forms_contract.py \
             tests/test_mca13_event_contract_round1027.py \
             tests/test_mod_acl_ux_m2_consumers.py \
             tests/test_mod_acl_ux_m2_runtime_edges.py \
+            tests/test_moderation_target_edit_stage_panel.py \
+            tests/test_moderation_media_allow_filter_01.py \
+            tests/test_moderation_unban_banned_target_347.py \
+            tests/test_moderation_pricing_arch_01.py \
+            tests/test_shop_moderation_intake.py \
+            tests/test_shop_task_event_context_01.py \
+            tests/test_shop_owner_free_privilege_01.py \
+            tests/test_owner_free_stale_offer_01.py \
+            tests/test_commercial_path_parity_01.py \
+            tests/test_commercial_confirm_law13_01.py \
             tests/test_selfdiag_ac11_config_uptime.py \
             tests/test_speech_p0_harness_guard.py \
             tests/test_speech_p0_meta_detector.py \
@@ -139,17 +161,4 @@ jobs:
           echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tar.gz" | sha256sum -c -
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
           chmod +x /tmp/gitleaks
-          cat > /tmp/gitleaks.toml <<'EOF'
-          [extend]
-          useDefault = true
-          disabledRules = ["generic-api-key"]
-
-          [[allowlists]]
-          description = "Archived manifest review contains Playwright loader paths and file hashes"
-          paths = ['''^plans/archive/reports/asap32_wth_manifest_review\.txt$''']
-
-          [[allowlists]]
-          description = "Synthetic JWT fixture with test payload"
-          paths = ['''^tests/test_llm_client\.py$''']
-          EOF
-          /tmp/gitleaks detect --no-git --source . --no-banner --redact --config /tmp/gitleaks.toml
+          /tmp/gitleaks detect --no-git --source . --no-banner --redact --config .gitleaks.toml
