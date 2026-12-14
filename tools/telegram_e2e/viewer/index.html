@@ -3,39 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Adminbot Telegram — живое окно</title>
+<title>Adminbot Telegram, живое окно</title>
 <style>
   :root { color-scheme: dark; }
+  *, *::before, *::after { box-sizing: border-box; }
   body { margin: 0; background: #11151b; color: #e6edf3; font: 14px/1.4 system-ui, sans-serif; }
-  header { padding: 10px 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  header { padding: 10px 14px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
   #status { font-weight: 600; }
-  #status.connected { color: #57d38c; }
-  #status.error { color: #ff7b72; }
+  #status[data-state="authenticated"] { color: #57d38c; }
+  #status[data-state="auth_required"],
+  #status[data-state="tab_conflict"],
+  #status[data-state="profile_in_use"] { color: #f0b657; }
+  #status[data-state="connection_lost"],
+  #status[data-state="viewer_port_in_use"] { color: #ff7b72; }
   #hint { color: #9aa7b4; }
-  main { display: flex; justify-content: center; padding: 0 10px 14px; }
-  #screen { max-width: 100%; border: 1px solid #303a45; border-radius: 8px; background: #000; cursor: default; outline: none; }
-  #paste { width: 100%; max-width: 640px; margin: 0 auto 14px; display: block; background: #0b0f14; color: #e6edf3; border: 1px solid #303a45; border-radius: 6px; padding: 8px; }
+  main { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 10px 14px; }
+  #screen { display: none; max-width: 100%; border: 1px solid #303a45; border-radius: 8px; background: #000; cursor: default; outline: none; }
+  #screen.ready { display: block; }
+  #screen:focus-visible { border-color: #7cb7ff; }
+  #placeholder { display: none; width: 100%; max-width: 960px; min-height: clamp(160px, 40vh, 320px);
+                 align-items: center; justify-content: center;
+                 border: 1px dashed #303a45; border-radius: 8px; color: #9aa7b4; text-align: center; padding: 24px; }
+  #placeholder[data-visible="true"] { display: flex; }
+  #paste { width: 100%; max-width: 640px; margin: 0 auto; display: block; background: #0b0f14; color: #e6edf3;
+           border: 1px solid #303a45; border-radius: 6px; padding: 8px; }
 </style>
 </head>
 <body>
 <header>
-  <span id="status">Соединение…</span>
-  <span id="hint">Только loopback. QR и ввод не покидают этот браузер.</span>
+  <span id="status" data-state="browser_starting" role="status" aria-live="polite">Запускаем браузер</span>
+  <span id="hint">Подключение только через этот локальный адрес. Ввод остаётся в этом окне.</span>
 </header>
-<main><img id="screen" alt="Живое окно Telegram" tabindex="0"></main>
-<textarea id="paste" rows="2" placeholder="Вставьте текст (пароль/код) и нажмите Enter — он будет введён в живое окно"></textarea>
+<main>
+  <img id="screen" alt="Живое окно Telegram" tabindex="0">
+  <div id="placeholder" role="status"></div>
+</main>
+<textarea id="paste" rows="2" aria-label="Текст для вставки в живое окно" placeholder="Вставьте текст и нажмите Enter"></textarea>
 <script>
 (() => {
   const status = document.getElementById('status');
   const img = document.getElementById('screen');
+  const placeholder = document.getElementById('placeholder');
   const paste = document.getElementById('paste');
-  const state = { state: 'connecting', frames: 0, error: null, ws: null };
+  const state = { state: 'browser_starting', frames: 0, error: null, ws: null, viewer: null };
   window.__adminbotViewer = state;
   let ws = null;
   let nextId = 1;
   let frameWidth = 1280;
   let frameHeight = 900;
+  let reconnectTimer = null;
   const pending = new Map();
+
+  const labels = {
+    browser_starting: 'Запускаем браузер',
+    page_loading: 'Загружаем Telegram',
+    authenticated: 'Подключено',
+    auth_required: 'Нужен вход в Telegram',
+    tab_conflict: 'Оставьте одно окно Telegram',
+    connection_lost: 'Восстанавливаем соединение',
+    profile_in_use: 'Профиль занят другим браузером',
+    viewer_port_in_use: 'Локальный порт занят',
+  };
+  const hints = {
+    auth_required: 'Войдите в Telegram в этом окне. Вход сохранится в постоянном профиле.',
+    tab_conflict: 'Закройте лишнее окно Telegram. Это не выход из аккаунта.',
+    connection_lost: 'Браузер перезапускается. Окно подключится само.',
+    profile_in_use: 'Другой браузер уже использует профиль. Дождитесь его остановки.',
+    page_loading: 'Открываем тестовый чат.',
+    browser_starting: 'Это обычно занимает несколько секунд.',
+  };
 
   function send(method, params = {}) {
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
@@ -44,29 +80,61 @@
     return id;
   }
 
-  function setStatus(text, cls) {
-    status.textContent = text;
-    status.className = cls || '';
+  function showHint(text) {
+    const value = text || '';
+    placeholder.textContent = value;
+    placeholder.dataset.visible = value ? 'true' : 'false';
   }
 
-  async function connect() {
-    state.state = 'connecting';
-    state.error = null;
-    setStatus('Соединение…');
+  function setStatus(viewerState) {
+    const value = viewerState || 'browser_starting';
+    state.state = value;
+    state.viewer = viewerState;
+    status.dataset.state = value;
+    status.textContent = labels[value] || 'Соединение с браузером';
+    showHint(state.frames ? '' : (hints[value] || ''));
+  }
+
+  async function refreshState() {
     try {
-      const info = await fetch('/target', { cache: 'no-store' }).then(r => r.json());
-      if (!info.ws) throw new Error('нет активной вкладки Telegram');
-      ws = new WebSocket(info.ws);
-      state.ws = info.ws;
+      const payload = await fetch('/state', { cache: 'no-store' }).then((r) => r.json());
+      state.viewer = payload;
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        setStatus(payload.state);
+        if (payload.target_ready) connect();
+        else scheduleReconnect();
+      } else if (payload.state) {
+        setStatus(payload.state);
+      }
     } catch (error) {
-      state.state = 'error';
+      setStatus('connection_lost');
       state.error = String(error);
-      setStatus('Ошибка: ' + state.error, 'error');
+      scheduleReconnect();
+    }
+  }
+
+  function scheduleReconnect() {
+    if (reconnectTimer) return;
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      refreshState();
+    }, 1200);
+  }
+
+  function connect() {
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+    const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    try {
+      ws = new WebSocket(scheme + '//' + location.host + '/cdp');
+      state.ws = '/cdp';
+    } catch (error) {
+      state.error = String(error);
+      setStatus('connection_lost');
+      scheduleReconnect();
       return;
     }
     ws.onopen = () => {
-      state.state = 'connected';
-      setStatus('Подключено', 'connected');
+      state.error = null;
       send('Page.enable');
       send('Page.bringToFront');
       send('Page.startScreencast', {
@@ -75,13 +143,15 @@
       });
     };
     ws.onclose = () => {
-      state.state = 'disconnected';
-      setStatus('Соединение закрыто — обновите страницу', 'error');
+      ws = null;
+      state.ws = null;
+      if (state.state !== 'auth_required' && state.state !== 'tab_conflict') {
+        setStatus('connection_lost');
+      }
+      scheduleReconnect();
     };
     ws.onerror = () => {
-      state.state = 'error';
       state.error = 'websocket';
-      setStatus('Ошибка соединения', 'error');
     };
     ws.onmessage = (event) => {
       let message;
@@ -92,9 +162,14 @@
       if (message.method === 'Page.screencastFrame') {
         const { data, sessionId, metadata } = message.params;
         img.src = 'data:image/jpeg;base64,' + data;
+        img.classList.add('ready');
         state.frames += 1;
         if (metadata && metadata.deviceWidth) frameWidth = metadata.deviceWidth;
         if (metadata && metadata.deviceHeight) frameHeight = metadata.deviceHeight;
+        showHint('');
+        if (!status.dataset.state || status.dataset.state === 'page_loading') {
+          setStatus('authenticated');
+        }
         send('Page.screencastFrameAck', { sessionId });
       }
     };
@@ -176,7 +251,8 @@
     send('Input.dispatchKeyEvent', { type: 'keyUp', ...spec });
   });
 
-  connect();
+  setInterval(refreshState, 1000);
+  refreshState();
 })();
 </script>
 </body>
