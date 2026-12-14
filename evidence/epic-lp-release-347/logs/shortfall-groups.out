@@ -1,0 +1,17 @@
+$ /scratch/oc-abvenv312/bin/python -m pytest tests/test_shop_task_delivery_state.py tests/test_shop_task_run_shortfall_r11.py tests/test_managed_directives.py tests/test_shop_settlement_fix_2026_12_12.py tests/test_shop_settlement_fix_r2_2026_12_12.py tests/test_shop_settlement_fix_r3_2026_12_13.py tests/test_shop_settlement_fix_r4_2026_12_13.py tests/test_shop_settlement_fix_r5_2026_12_13.py tests/test_managed_directives_full_sequence_2026_12_04.py tests/test_interval_term_2026_12_04.py tests/test_prod_exec_followup_2026_12_04.py tests/test_free_task_execution.py tests/test_free_task_cancel_interval.py tests/test_shop_task_preview_truth_60235.py tests/test_shop_task_scheduler_cancel_r11.py tests/test_shop_task_root_fix_r5.py tests/test_shop_task_root_fix_r6.py tests/test_shop_task_schedule_base_red_r13.py tests/test_shop_task_schedule_differential_r13.py tests/test_shop_task_schedule_provenance_r7.py tests/test_shop_task_plan_contract_2026_12_12.py -q -p no:randomly
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 27%]
+........................................................................ [ 54%]
+........................................................................ [ 81%]
+................................................                         [100%]
+=============================== warnings summary ===============================
+../../../oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+264 passed, 1 warning in 50.07s
+exit=0

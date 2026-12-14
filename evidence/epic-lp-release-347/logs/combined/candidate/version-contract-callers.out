@@ -1,0 +1,831 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  8%]
+..........F............................................................. [ 16%]
+......................................F..F....F.F.FFF...FF....F....FF... [ 24%]
+...............................................F........................ [ 32%]
+..............................F......................................F.. [ 40%]
+.....................................................................F.. [ 48%]
+...................F.................................................... [ 56%]
+........F....................................F............FF............ [ 64%]
+......F............F.................................................... [ 72%]
+...............F................................F....F.................. [ 80%]
+.F...F........................F......................................... [ 88%]
+........F..................F...................F...............F........ [ 96%]
+.F................F.F.......                                             [100%]
+=================================== FAILURES ===================================
+______________________ TestBounds.test_counts_sanctioned _______________________
+
+self = <tests.test_decision_making_round1026.TestBounds object at 0x72068dff6240>
+
+    def test_counts_sanctioned(self):
+        # ASAP-3 (ADR-1028-2 D12, санкция spec §6): Δ +2 каталога-ключа → 483/423/458 (см. примечание в test_round1025_f8_registry).
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = pc.REGISTRY
+E        +  and   703 = pc.EXPECTED_REGISTRY_SIZE
+
+tests/test_decision_making_round1026.py:915: AssertionError
+_______________ TestFlagsAndCanon.test_catalog_counts_unchanged ________________
+
+self = <tests.test_image_context_memory_round1026.TestFlagsAndCanon object at 0x72068cb20c20>
+
+    def test_catalog_counts_unchanged(self):
+        import dataclasses
+        from services import param_catalog as pc
+        # ASAP-3.1 (ADR-1028-3, санкция spec 10.1): +1 ключ → 484.
+        # ASAP5 §22 (27.10.2026): +5 тумблеров «Типы медиа» → 587; группа
+        # flags_vision_media_types → 121/119. Поля Settings: +5 VISION_MEDIA_*.
+        # P0-FACTCHECK §6.3 (FC-06C, 28.10.2026): 587 → 586 (−2 мёртвых
+        # TTL-ключа TEMPORAL_FRESHNESS_*); поля Settings 466 → 465 (−2
+        # TEMPORAL_FRESHNESS_* — кеш готовых вердиктов удалён W1).
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.REGISTRY
+E        +  and   703 = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.EXPECTED_REGISTRY_SIZE
+
+tests/test_image_context_memory_round1026.py:1163: AssertionError
+______________________ test_no_ddl_catalog_ks_tools_delta ______________________
+
+    def test_no_ddl_catalog_ks_tools_delta():
+        # Δ DDL = 0 сверх санкционированного хвоста: свежая БД инициализируется
+        # ровно в v34 (user_version).
+        # NOTE (P2-D, ASAP 6 §8, санкция `mca-14` реестр): v34
+        # (embedding_generation_namespace_v34) — ownership-миграция поколений
+        # векторов; прецедент v21→…→v33.
+        # ASAP 7 (F2, §1.10, Wave 3): v35 (llm_usage_plan_meta_v35) —
+        # аддитивная nullable-колонка plan_meta JSONB в PG-only
+        # `llm_usage_events`; SQLite-шаг — честный bookkeeping no-op (guard
+        # sqlite_master), фактический DDL — PgDatabase.init (DDL_STATEMENTS,
+        # ADD COLUMN IF NOT EXISTS). Точное равенство сохранено.
+        # SOUL-1 / W4 (SOUL-07, design §2.3): v36 (humor_samples_v36) —
+        # единственная новая таблица слайса: Few-Shot библиотека примеров
+        # (аддитивно, CREATE TABLE IF NOT EXISTS под self-guard; PG no-op по
+        # GEN-R4 — memory-контур SQLite-only). Санкционированный хвост = 36;
+        # Δ каталога/KS/тулов остаётся нулевым (проверки ниже).
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        try:
+            from services.database import DatabaseService
+            d = DatabaseService(":memory:")
+            loop.run_until_complete(d.initialize())
+            cur = loop.run_until_complete(d.db.execute("PRAGMA user_version"))
+            row = loop.run_until_complete(cur.fetchone())
+            # ADD-SAMPLES-UX (samples-ux, 20.10): v37 — категории примеров +
+            # expression_mode + tombstone seed_key; пересанкционировано 20.10
+            # EVOL-015 (e7443fad, 30.10.2026): v38 — additive-миграция quote_*.
+            # EVOL-016 (30.10.2026): v39 (prompt_revision_journal_v39) — журнал
+            # ревизий/активаций промптов, единственная новая пара таблиц слайса
+            # (аддитивно, тот же DDL дословно в pg_db.DDL_STATEMENTS).
+            # EVOL-014 (30.10.2026): v40 (meme_quota_journal_v40) — счётчик квоты
+            # мемов (аддитивно, PG no-op по GEN-R4). Санкционированный хвост = 40;
+            # Δ каталога/KS/тулов остаётся нулевым (проверки ниже).
+            # MEME-PIPELINE-REFactor-01 / INIT-COORD (03.11.2026): v41
+            # (chat_publish_claim_v41) — бронь публикации (аддитивная таблица,
+            # PG no-op). Санкционированный хвост = 41; Δ каталога/KS/тулов
+            # по-прежнему нулевой.
+            # UNIFIED-REPLY UR-C-SCHED (06.11.2026, 1ca13926, уже в 2.58.161):
+            # v42 (slot_claims_v42) — бронь слотов расписания (аддитивная таблица
+            # services/slot_claims.py, PG no-op). Санкционированный хвост = 42;
+            # Δ каталога/KS/тулов по-прежнему нулевой.
+            # EPIC-MEMORY-COGNITIVE-02 / MEMORY-02 (contracts §5.1, 07.11.2026):
+            # v43 (entity_canonical_v43) — аддитивная таблица канонической
+            # идентичности `mca_entity_canonical` (DDL у владельца
+            # services/entity_resolver.py, PG no-op). Санкционированный хвост = 43;
+            # Δ каталога/KS/тулов по-прежнему нулевой.
+            # EPIC-MEMORY-COGNITIVE-02 / MEMORY-07 (contracts §5.1, 08.11.2026):
+            # v44 (memory_communities_v44) — аддитивные таблицы сообществ
+            # `mca_community_builds`/`mca_community_members` (DDL у владельца
+            # services/memory_communities.py, PG no-op). Санкционированный хвост
+            # был = 44; VMQ-V (09.11.2026): v45 (voice_transcript_v45) — аддитивные
+            # колонки версии расшифровки в `smart_messages` (PG no-op), хвост = 45;
+            # MOD-ACL-UX-01 amendment (09.11.2026): v46 (lesson_semantic_v46) —
+            # аддитивные поля уроков + таблица шаблонов (PG no-op), хвост = 46.
+            # Δ каталога/KS/тулов по-прежнему нулевой.
+            # Точное равенство сохранено; второй assert ловит расхождение
+            # реестра шагов и фактического `user_version` свежей БД.
+            # QRNG P1 (17.11.2026): голова 47 -> 48 (аддитивный провенанс партий).
+            # Номер головы — канонический `max(migration_steps())`, а не литерал:
+            # иначе каждый санкционированный additive-DDL ломает исторический
+            # снимок. Точное совпадение фактической БД и реестра миграций сохранено.
+            assert int(row[0]) == max(
+                s.version for s in DatabaseService.migration_steps())
+        finally:
+            loop.run_until_complete(d.close())
+            loop.close()
+        # FC-06C (P0-FACTCHECK §6.3): 85→84 — K3-гейт кеша вердиктов удалён
+        # вместе с кешем готовых вердиктов.
+        assert len(mca_gates.KILL_SWITCHES) == 84         # Δ KS = −1 (FC-06C)
+        # EVOL-SRC-READER (W6): +1 инструмент (read_source_code) — единственный
+        # санкционированный Δ канона этого слайса (Δ тулов = +1).
+        # SELF-DIAG-01 D3/D5-D6: +2 санкционированных инструмента
+        # (inspect_runtime, prompt_readback) → канон 18; Δ DDL/KS = 0.
+        # CURRENT-STATE-AWARENESS-01: +search_social_sources, +get_current_state → 20.
+        assert len(TOOL_CALLING_TOOLS) == 20
+        # REGISTRY 523 (F8 --check отдельно; здесь — канон-число каталога)
+        # ASAP 7 F2 (§1.6): +9 PG-only ключей L1 Planner (538→547).
+        # Параллельный лейн F4 (§3.2, in-flight на момент снимка): +13
+        # (stories/character §3.2) → 560; финальное значение фиксирует лейн,
+        # приземляющийся последним (ребейзер — один sed).
+        # P0-FACTCHECK §6.3 (FC-06C): 587 → 586 (−2 мёртвых TTL-ключа
+        # TEMPORAL_FRESHNESS_*, кеш готовых вердиктов удалён W1).
+        # EVOL-031 (28d55bd1, 30.10.2026): 586 → 581 (−5 answer-cache ключей
+        # SMART_CACHE_*/CHAT_DEDUP, replay готовых ответов удалён).
+        # MOD-ACL-UX-01 amendment (09.11.2026): 595 → 606 (+11 PG-only порогов/
+        # бюджетов семантического контракта уроков, группа memory_experience).
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = pc.REGISTRY
+E        +  and   703 = pc.EXPECTED_REGISTRY_SIZE
+
+tests/test_mca17c_invariants_round1047.py:148: AssertionError
+____________________ test_routes_py_byte_freeze_pin_intact _____________________
+
+    def test_routes_py_byte_freeze_pin_intact():
+        # пин F11 — осознанный re-pin M1-C (2.58.252, L-F11S-1): маршруты/пути
+        # не менялись, изменилось тело решений ACL промпта в routes.py.
+        from tests.routes_contract import assert_routes_contract_intact
+>       assert_routes_contract_intact()
+
+tests/test_mca17c_invariants_round1047.py:229: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/routes_contract.py:488: in assert_routes_contract_intact
+    assert_shop_routes_contract_intact()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def assert_shop_routes_contract_intact() -> None:
+        """Живой shop-роутер соответствует объявленному контракту."""
+        expected = json.loads(
+            SHOP_MANIFEST_PATH.read_text(encoding="utf-8"))["routes"]
+        assert_routes_unique(expected,
+                             "манифест tests/fixtures/shop_routes_contract.json")
+        actual = collect_shop_routes()
+        problems = _manifest_diff_message(actual, expected, "web/api/shop.py")
+>       assert not problems, "\n".join(problems)
+               ^^^^^^^^^^^^
+E       AssertionError: маршруты контракта отсутствуют в web/api/shop.py: [('/api/shop/admin/actions/{action_id}/cancel', ('POST',))]
+E       необъявленные маршруты в web/api/shop.py: [('/api/shop/admin/moderation/effective-preview', ('POST',))]
+
+tests/routes_contract.py:605: AssertionError
+__________ TestFrozenInvariants.test_param_catalog_identity_contract ___________
+
+self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x72068ca16600>
+
+    def test_param_catalog_identity_contract(self):
+        # Вместо sha256 файла: состав каталога объявлен baseline-фикстурой
+        # (ключи) и счётчиками; описания/типы/секретность контролирует
+        # переэмиссия артефактов (`gen.run_check`). Любое необъявленное
+        # добавление/удаление ключа падает здесь и в TestGenerator.
+>       assert set(pc.REGISTRY) == set(CATALOG_BASELINE["registry_keys"])
+E       AssertionError: assert {'ADMIN_USER_...NTERVAL', ...} == {'ADMIN_USER_...NTERVAL', ...}
+E         
+E         Extra items in the left set:
+E         'shop.votes.microgroup_owner_confirmation'
+E         'shop.moderation.actions.media_restrict.free_upto_seconds'
+E         'shop.products.moderation.pricing_mode'
+E         'shop.moderation.actions.mute.price_xtr'
+E         'shop.votes.timers'...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_round1025_f8_registry.py:89: AssertionError
+_______________ TestFrozenInvariants.test_routes_contract_intact _______________
+
+self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x72068ca16450>
+
+    def test_routes_contract_intact(self):
+        # Вместо sha256 routes.py: контракт путей/методов/initData/RBAC
+        # (tests/routes_contract.py). Падает при удалении маршрута, смене
+        # метода, снятии проверки прав, появлении необъявленного маршрута.
+        from tests.routes_contract import assert_routes_contract_intact
+>       assert_routes_contract_intact()
+
+tests/test_round1025_f8_registry.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/routes_contract.py:488: in assert_routes_contract_intact
+    assert_shop_routes_contract_intact()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def assert_shop_routes_contract_intact() -> None:
+        """Живой shop-роутер соответствует объявленному контракту."""
+        expected = json.loads(
+            SHOP_MANIFEST_PATH.read_text(encoding="utf-8"))["routes"]
+        assert_routes_unique(expected,
+                             "манифест tests/fixtures/shop_routes_contract.json")
+        actual = collect_shop_routes()
+        problems = _manifest_diff_message(actual, expected, "web/api/shop.py")
+>       assert not problems, "\n".join(problems)
+               ^^^^^^^^^^^^
+E       AssertionError: маршруты контракта отсутствуют в web/api/shop.py: [('/api/shop/admin/actions/{action_id}/cancel', ('POST',))]
+E       необъявленные маршруты в web/api/shop.py: [('/api/shop/admin/moderation/effective-preview', ('POST',))]
+
+tests/routes_contract.py:605: AssertionError
+___________________ TestFrozenInvariants.test_counts_frozen ____________________
+
+self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x72068ca15ac0>
+
+    def test_counts_frozen(self):
+        # ASAP-2.1 (ADR-1028-1 D1, контракт (i)): санкционированная
+        # ОТРИЦАТЕЛЬНАЯ Δ каталога — -8 ключей summary_filter_* и -2 группы;
+        # TAB_RULES 21 in-place (счётчик не менялся). 489→481 / 107→105 /
+        # 105→103; delta 78→70 (8 удалённых ключей были частью Δ round1026).
+        # ASAP-3 (round 1028, ADR-1028-2 D12, санкция spec §6): +2 ключа
+        # (flags.chat_autonomous_reply_enabled — Settings-поле CHAT_
+        # AUTONOMOUS_REPLY_ENABLED; flags.chat_silent_ack_enabled — PG-only)
+        # в существующую группу flags_decision_making → 481→483; delta
+        # 70→72. GROUPS/_TAB_BY_GROUP/TAB_RULES — in-place (105/103/21).
+        # ASAP-3.1 (round 1028, ADR-1028-3, санкция spec 10.1): +1 ключ
+        # models.chat_context_window_override (Settings-поле CHAT_MODEL_
+        # CONTEXT_WINDOW; первая каталогизация ClassVar → Settings 423→424)
+        # + 6 переименований labels/группы → 483→484; delta 72→73.
+        # ASAP 4.4 (T-4880, §5.3): +1 non-secret ключ
+        # keys.embedding_quota_group_labels (hot; ClassVar
+        # EMBEDDING_QUOTA_GROUP_LABELS) → 488→489; delta 77→78.
+        # MCA-10a (ADR-1028-14 D8/D12, санкция §13.2): +13 ключей / +2 группы
+        # (memory_random/keys_random) / +2 tab-маппинга; TAB_RULES 21 in-place;
+        # delta 78→91 → 502/107/105/21.
+        # v6.3 B01 (W1-CHAT-INTEL): +10 ключей INITIATIVE_* (2 flags_intent,
+        # 8 limits_intent), группы/табы in-place → 571/120/118/23.
+        # SOUL-1 mobile-prompts (2026-10-16): +1 PG-only промпт-ключ
+        # prompts.direct_l1_planner_system_prompt → 572/120/118/23
+        # (группа/вкладка/Settings/secret/hidden без изменений).
+        # P0-FACTCHECK §6.3 (FC-06C, round 10.48): −2 мёртвых TTL-ключа
+        # TEMPORAL_FRESHNESS_* (кеш вердиктов удалён) → 586/121/119/23.
+        # EVOL-031 (30.10.2026): −5 ключей Exact Match Cache / direct_dedup
+        # (replay готовых ответов удалён; вкладка smart_cache снята) →
+        # 581/119/117/22 (ключи/группы/табы каталога).
+        # PIN-SWEEP-695 (02.12.2026, shop enablement slice): +16 EPIC-SHOP-01
+        # union (15 shop.products.* + SHOP_PAYLOAD_SECRET) → 692; +3
+        # shop.products.image_generation.* → 695; GROUPS/табы in-place
+        # (123/121/23). FIXTURE переснят тем же reissue.
+>       assert len(pc.REGISTRY) == FIXTURE["counts"]["REGISTRY"] == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = pc.REGISTRY
+
+tests/test_round1025_f8_registry.py:169: AssertionError
+________ TestFrozenInvariants.test_registry_keys_match_catalog_baseline ________
+
+self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x72068ca15910>
+
+    def test_registry_keys_match_catalog_baseline(self):
+        # F1-baseline фиксирует ключи REGISTRY (settings_field/env), не pg_key.
+>       assert set(pc.REGISTRY.keys()) == set(CATALOG_BASELINE["registry_keys"])
+E       AssertionError: assert {'ADMIN_USER_...NTERVAL', ...} == {'ADMIN_USER_...NTERVAL', ...}
+E         
+E         Extra items in the left set:
+E         'shop.votes.microgroup_owner_confirmation'
+E         'shop.moderation.actions.media_restrict.free_upto_seconds'
+E         'shop.products.moderation.pricing_mode'
+E         'shop.moderation.actions.mute.price_xtr'
+E         'shop.votes.timers'...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_round1025_f8_registry.py:177: AssertionError
+___________________ TestRegistry.test_rows_complete_no_empty ___________________
+
+self = <tests.test_round1025_f8_registry.TestRegistry object at 0x72068ca14e30>
+
+    def test_rows_complete_no_empty(self):
+        rows = _read_registry_rows()
+        # ASAP-2.1 (ADR-1028-1 D1): санкционированная Δ −8 → 481.
+        # ASAP-3 (ADR-1028-2 D12): санкционированная Δ +2 → 483.
+        # ASAP-3.1 (ADR-1028-3): санкционированная Δ +1 → 484.
+        # ASAP 4.4 (T-4880): санкционированная Δ +1 → 489.
+        # MCA-10a (ADR-1028-14 D8/D12, санкция §13.2): санкционированная
+        # Δ +13 (memory.random_* ×4 + keys.random_quantum_* ×9) → 502.
+        # ASAP 7 F2 (§1.6): +9 (L1 Planner); параллельный F4 in-flight — снято
+        # фактом на момент reissue (560).
+        # v6.3 B01 (W1-CHAT-INTEL): +10 (INITIATIVE_*) → 571.
+        # SOUL-1 mobile-prompts (2026-10-16): +1 (L1 Planner) → 572.
+        # P0-FACTCHECK §6.3 (FC-06C): −2 (TEMPORAL_FRESHNESS_*) → 586.
+        # EVOL-031 (30.10.2026): −5 (Exact Match Cache / direct_dedup) → 581.
+        assert len(rows) == pc.EXPECTED_REGISTRY_SIZE
+>       assert [r["internal_key"] for r in rows] == sorted(_registry_keys())
+E       AssertionError: assert ['api_token',...enabled', ...] == ['api_token',...enabled', ...]
+E         
+E         At index 675 diff: 'shop.auction.products' != 'shop.auction.moderation_actions'
+E         Right contains 58 more items, first extra item: 'shop.moderation.actions.mute.free_upto_seconds'
+E         Use -v to get more diff
+
+tests/test_round1025_f8_registry.py:222: AssertionError
+_______________________ TestRegistry.test_delta_explicit _______________________
+
+self = <tests.test_round1025_f8_registry.TestRegistry object at 0x72068ca14aa0>
+
+    def test_delta_explicit(self):
+        # round1026 S1 (ADR-1026-1 D1): санкционированная Δ +8 → дельта 56.
+        # round1026 A5 (ADR-1026-17 D9): санкционированная Δ +1 → дельта 59.
+        # ASAP-2.1 (ADR-1028-1 D1): санкционированная ОТРИЦАТЕЛЬНАЯ Δ −8
+        # (все 8 были частью Δ round1026 S1) → дельта 70.
+        # ASAP-3 (ADR-1028-2 D12): санкционированная Δ +2 → дельта 72.
+        # ASAP-3.1 (ADR-1028-3): санкционированная Δ +1 → дельта 73.
+        # ASAP 4.4 (T-4880): санкционированная Δ +1 → дельта 78.
+        # MCA-10a (ADR-1028-14 D8/D12): санкционированная Δ +13 → дельта 91.
+        # v6.3 B01 (W1-CHAT-INTEL): санкционированная Δ +10 → дельта 160.
+        # SOUL-1 mobile-prompts (2026-10-16): +1 → дельта 161.
+        delta = _registry_keys() - _inventory_keys()
+        # ASAP 7 F2 (§1.10): дельта 127→149 (+9 F2; F4 in-flight — фактом).
+        # P0-FACTCHECK §6.3 (FC-06C): −2 → дельта 175.
+        # EVOL-031 (30.10.2026): снятые 5 ключей — исторические (Epic 51,
+        # до инвентаря round1014), в delta-набор не входили → дельта 175
+        # без изменений (FIXTURE см. tools/_evol031_reissue_f8.py).
+        # FIXTURE-дельта переснята PIN-SWEEP-695 (было 267 → 294): к дельте
+        # добавились 16 EPIC-SHOP-01 + 3 shop-enablement + 8 social/service
+        # ключей; ни один снятый ключ в дельту не входил (inventory 10.14).
+        # IMAGE-STARS-CREDITS v56: +5 ключей пакета/квоты → delta 299.
+>       assert len(delta) == 302
+E       AssertionError: assert 360 == 302
+E        +  where 360 = len({'api_token', 'betterstack_host', 'billing.image_pack_price_xtr', 'billing.image_paid_pack_size', 'billing.image_resume_pending_request', 'billing.image_stars_enabled', ...})
+
+tests/test_round1025_f8_registry.py:247: AssertionError
+__________________ TestScreenMap.test_all_params_have_a_place __________________
+
+self = <tests.test_round1025_f8_registry.TestScreenMap object at 0x72068ca15130>
+
+    def test_all_params_have_a_place(self):
+        keys = _parse_screen_keys()
+>       assert keys == _registry_keys()  # ⊇ и == (каталог — источник)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert {'api_token',...enabled', ...} == {'api_token',...enabled', ...}
+E         
+E         Extra items in the right set:
+E         'shop.votes.microgroup_owner_confirmation'
+E         'shop.moderation.actions.media_restrict.free_upto_seconds'
+E         'shop.products.moderation.pricing_mode'
+E         'shop.moderation.actions.mute.price_xtr'
+E         'shop.votes.timers'...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_round1025_f8_registry.py:359: AssertionError
+___________ TestGeneratorIdempotency.test_check_passes_on_committed ____________
+
+self = <tests.test_round1025_f8_registry.TestGeneratorIdempotency object at 0x72068ca1cf50>
+
+    def test_check_passes_on_committed(self):
+>       assert gen.run_check() == 0
+E       assert 1 == 0
+E        +  where 1 = <function run_check at 0x72068beff560>()
+E        +    where <function run_check at 0x72068beff560> = gen.run_check
+
+tests/test_round1025_f8_registry.py:413: AssertionError
+----------------------------- Captured stdout call -----------------------------
+CHECK FAILED:
+  - TSV расходится с каталогом (устарел/правлен вручную)
+  - screen-map расходится с каталогом
+  - параметры без нового места: 58 (пример: ['shop.auction.moderation_actions', 'shop.moderation.actions.delete_message.enabled', 'shop.moderation.actions.delete_message.free_upto_seconds'])
+___________ TestGeneratorIdempotency.test_check_subprocess_exit_zero ___________
+
+self = <tests.test_round1025_f8_registry.TestGeneratorIdempotency object at 0x72068ca204a0>
+
+    def test_check_subprocess_exit_zero(self):
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / "tools/gen_param_registry_round1025.py"),
+             "--check"], cwd=str(ROOT), capture_output=True, text=True)
+>       assert proc.returncode == 0, proc.stdout + proc.stderr
+E       AssertionError: CHECK FAILED:
+E           - TSV расходится с каталогом (устарел/правлен вручную)
+E           - screen-map расходится с каталогом
+E           - параметры без нового места: 58 (пример: ['shop.auction.moderation_actions', 'shop.moderation.actions.delete_message.enabled', 'shop.moderation.actions.delete_message.free_upto_seconds'])
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/scratch/oc-abvenv312/bin/python', '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-cod...moderation.actions.delete_message.enabled', 'shop.moderation.actions.delete_message.free_upto_seconds'])\n", stderr='').returncode
+
+tests/test_round1025_f8_registry.py:419: AssertionError
+______________________ TestBounds.test_catalog_delta_zero ______________________
+
+self = <tests.test_summary_deploy_round1026.TestBounds object at 0x72068ca33740>
+
+    def test_catalog_delta_zero(self):
+        # ASAP-2.1 (ADR-1028-1 D1, контракт (i)): санкционированная
+        # ОТРИЦАТЕЛЬНАЯ Δ каталога — -8 ключей summary_filter_*, -2 группы.
+        # ASAP-3 (ADR-1028-2 D12): санкционированная Δ +2 → 483.
+        # ASAP-3.1 (ADR-1028-3, санкция spec 10.1): +1 ключ
+        # models.chat_context_window_override → 484 (F8 переиздан атомарно).
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = pc.REGISTRY
+E        +  and   703 = pc.EXPECTED_REGISTRY_SIZE
+
+tests/test_summary_deploy_round1026.py:514: AssertionError
+________________ TestLivePathInvariants.test_catalog_zero_delta ________________
+
+self = <tests.test_summary_fact_package.TestLivePathInvariants object at 0x72068ca21c70>
+
+    def test_catalog_zero_delta(self):
+        # ASAP-3 (ADR-1028-2 D12, санкция spec §6): Δ +2 каталога-ключа → 483/423/458 (см. примечание в test_round1025_f8_registry).
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = pc.REGISTRY
+E        +  and   703 = pc.EXPECTED_REGISTRY_SIZE
+
+tests/test_summary_fact_package.py:635: AssertionError
+____________________ TestInvariants.test_catalog_zero_delta ____________________
+
+self = <tests.test_summary_logging_runid.TestInvariants object at 0x72068a6a06b0>
+
+    def test_catalog_zero_delta(self):
+        # ASAP-2.1 (ADR-1028-1 D1, контракт (i)): санкционированная
+        # ОТРИЦАТЕЛЬНАЯ Δ каталога — -8 ключей summary_filter_*, -2 группы,
+        # -8 env-констант Settings (S1-слой удалён).
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = pc.REGISTRY
+E        +  and   703 = pc.EXPECTED_REGISTRY_SIZE
+
+tests/test_summary_logging_runid.py:937: AssertionError
+____________________ TestBoundaries.test_catalog_zero_delta ____________________
+
+self = <tests.test_summary_publish_integration_round1026.TestBoundaries object at 0x72068a65d580>
+
+    def test_catalog_zero_delta(self):
+        # ASAP-2.1 (ADR-1028-1 D1, контракт (i)): санкционированная
+        # ОТРИЦАТЕЛЬНАЯ Δ каталога — -8 ключей summary_filter_*, -2 группы,
+        # -8 env-констант Settings (S1-слой удалён).
+        # ASAP-3.1 (ADR-1028-3, санкция spec 10.1): +1 ключ → 484,
+        # categorized 458→459 (ключ в категории models).
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = pc.REGISTRY
+E        +  and   703 = pc.EXPECTED_REGISTRY_SIZE
+
+tests/test_summary_publish_integration_round1026.py:1316: AssertionError
+___________________________ test_catalog_zero_delta ____________________________
+
+    def test_catalog_zero_delta():
+        # ASAP-2.1 (ADR-1028-1 D1, контракт (i)): санкционированная
+        # ОТРИЦАТЕЛЬНАЯ Δ каталога — -8 ключей summary_filter_*, -2 группы
+        # (REGISTRY 489→481, GROUPS 107→105, _TAB_BY_GROUP 105→103).
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = pc.REGISTRY
+E        +  and   703 = pc.EXPECTED_REGISTRY_SIZE
+
+tests/test_summary_test_run.py:467: AssertionError
+_____________________ TestBoundaries.test_counts_unchanged _____________________
+
+self = <tests.test_telegram_reactions_round1026.TestBoundaries object at 0x72068a65e480>
+
+    def test_counts_unchanged(self):
+        # ASAP-3 (ADR-1028-2 D12, санкция spec §6): Δ +2 каталога-ключа → 483/423/458 (см. примечание в test_round1025_f8_registry).
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = pc.REGISTRY
+E        +  and   703 = pc.EXPECTED_REGISTRY_SIZE
+
+tests/test_telegram_reactions_round1026.py:515: AssertionError
+________ TestChainMechanism.test_identical_repeats_stop_by_no_progress _________
+
+self = <tests.test_tool_coordinator_round1026.TestChainMechanism object at 0x72068a6a8ad0>
+
+    @pytest.mark.asyncio
+    async def test_identical_repeats_stop_by_no_progress(self):
+        """Фиксированного предела раундов нет; повтор того же вызова без
+        изменения условий даёт честный stop `no_progress`."""
+        llm = _FakeToolLLM([
+            _chat(tool_calls=[_tc("a")]) for _ in range(6)
+        ])
+        router = _FakeRouter()
+        result = await chat_with_tools(
+            llm, [{"role": "user", "content": "hi"}],
+            tools=[{"type": "function", "function": {"name": "a"}}],
+            router=router, ctx=object())
+        assert result.degraded is True
+        assert result.reason == "no_progress"
+        # §G2/§G4: финальная фаза использует накопленные данные — ответ
+        # писателя; программный partial/заглушка удалены (owner 2026-11-25 §4).
+        assert result.finalize_mode == "llm"
+        assert str(result) == "PLAIN"
+        assert result.tool_results
+>       assert len(llm.calls) == 3
+E       AssertionError: assert 2 == 3
+E        +  where 2 = len([[{'role': 'user', 'content': 'hi'}], [{'role': 'user', 'content': 'hi'}, {'role': 'assistant', 'content': None, 'tool...ion', 'function': {'name': 'a', 'arguments': '{}'}}]}, {'role': 'tool', 'tool_call_id': 'call_a', 'content': 'out:a'}]])
+E        +    where [[{'role': 'user', 'content': 'hi'}], [{'role': 'user', 'content': 'hi'}, {'role': 'assistant', 'content': None, 'tool...ion', 'function': {'name': 'a', 'arguments': '{}'}}]}, {'role': 'tool', 'tool_call_id': 'call_a', 'content': 'out:a'}]] = <tests.test_tool_coordinator_round1026._FakeToolLLM object at 0x72067de2f080>.calls
+
+tests/test_tool_coordinator_round1026.py:366: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.tool_loop:tool_loop.py:965 [tools] degraded | reason=no_progress | rounds_used=2 | calls=2 | budgets_on=True | tools=a | partial_chars=5 | finalize=llm
+_____________________ TestBounds.test_version_and_catalog ______________________
+
+self = <tests.test_tool_coordinator_round1026.TestBounds object at 0x72068a6013d0>
+
+    def test_version_and_catalog(self):
+        from tests.version_contract import assert_version_contract
+        assert_version_contract()
+        # ASAP-3 (ADR-1028-2 D12, санкция spec §6): Δ +2 каталога-ключа → 483/423/458 (см. примечание в test_round1025_f8_registry).
+        # ASAP5 §22 (27.10.2026): +5 «Типы медиа» → 587/466/562/121/119.
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = pc.REGISTRY
+E        +  and   703 = pc.EXPECTED_REGISTRY_SIZE
+
+tests/test_tool_coordinator_round1026.py:543: AssertionError
+______________________ TestBounds.test_canon_twelve_tools ______________________
+
+self = <tests.test_tool_coordinator_round1026.TestBounds object at 0x72068a601400>
+
+    def test_canon_twelve_tools(self):
+        # A2 (ADR-1026-15 D5): канон 10 → 11 (+fetch_article);
+        # A6 (ADR-1026-18 D1): 11 → 12 (+get_user_context, в хвост).
+        # MCA-19 (10.43): 12 → 13 (+recognize_image).
+        # MCA-20 (10.44, ADR-1028-20 §7.5): 13 → 14 (+fact_check).
+        # ASAP5 §20 (edit-route): 14 → 15 (+edit_image);
+        # EVOL-SRC-READER (W6): 15 → 16 (+read_source_code);
+        # SELF-DIAG-01 D6-19/D6-20: 16 → 18 (+inspect_runtime, +prompt_readback).
+        names = [t["function"]["name"] for t in TOOL_CALLING_TOOLS]
+>       assert names == TOOL_CANON
+E       AssertionError: assert ['query_chat_..._health', ...] == ['query_chat_..._health', ...]
+E         
+E         Left contains one more item: 'get_current_state'
+E         Use -v to get more diff
+
+tests/test_tool_coordinator_round1026.py:567: AssertionError
+_________________ TestToolDescriptionU21.test_canon_unchanged __________________
+
+self = <tests.test_unified_image_request_round1026.TestToolDescriptionU21 object at 0x72068a6a8710>
+
+    def test_canon_unchanged(self):
+        # A6 (ADR-1026-18 D1): канон 11 → 12 (+get_user_context, в хвост).
+        # MCA-19 (ADR-1028-19 §8.6): канон → 13 (+recognize_image, в хвост).
+        # ASAP5 §20 (edit-route): канон → 15 (+edit_image, в хвост;
+        # первые 14 имён — байт-в-байт, generate_image остаётся 9-м).
+        names = [t["function"]["name"] for t in TOOL_CALLING_TOOLS]
+        from tests.test_tool_coordinator_round1026 import TOOL_CANON
+        assert names[:8] == _FIRST_EIGHT
+>       assert names == TOOL_CANON  # единый канон, без второй копии порядка
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert ['query_chat_..._health', ...] == ['query_chat_..._health', ...]
+E         
+E         Left contains one more item: 'get_current_state'
+E         Use -v to get more diff
+
+tests/test_unified_image_request_round1026.py:412: AssertionError
+__________________ TestBoundsA3.test_catalog_counts_unchanged __________________
+
+self = <tests.test_unified_image_request_round1026.TestBoundsA3 object at 0x72068a6a2750>
+
+    def test_catalog_counts_unchanged(self):
+        from services import param_catalog as pc
+        # ASAP5 §22 (REQ-ADMIN-TYPES, 27.10.2026): +5 тумблеров «Типы
+        # медиа» (flags_vision_media_types; вкладка mod_vision) →
+        # 587/121/119. Канон самого A3 не меняется.
+        # EPIC-SHOP-01 (release 2.58.294 union): +16 ключей каталога
+        # (15 shop.products.* + 1 SHOP_PAYLOAD_SECRET) → 692; shop enablement +3 (image_generation) → 695; группы не менялись.
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.REGISTRY
+E        +  and   703 = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.EXPECTED_REGISTRY_SIZE
+
+tests/test_unified_image_request_round1026.py:686: AssertionError
+___________________ TestD6Invariants.test_catalog_delta_zero ___________________
+
+self = <tests.test_webapp_f11_round1025.TestD6Invariants object at 0x72068a584aa0>
+
+    def test_catalog_delta_zero(self):
+        import services.param_catalog as pc
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.REGISTRY
+E        +  and   703 = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.EXPECTED_REGISTRY_SIZE
+
+tests/test_webapp_f11_round1025.py:273: AssertionError
+_____________ TestBlockSubgroupsRendered.test_render_helper_wired ______________
+
+self = <tests.test_webapp_f7_round1025.TestBlockSubgroupsRendered object at 0x72068a6023f0>
+
+    def test_render_helper_wired(self):
+        assert "permsocRenderItems: function" in JS
+>       assert "permsocRenderItems(grp)" in HTML
+E       assert 'permsocRenderItems(grp)' in '<!DOCTYPE html>\n<html lang="ru">\n<head>\n  <meta charset="utf-8">\n  <!-- hotfix4 (T-2516, ADR-1025-8 D2): viewport...details strong { text-align:left; }\n  .shop-pager { flex-wrap:wrap; }\n  .shop-pager button { min-height:44px; }\n}\n'
+
+tests/test_webapp_f7_round1025.py:68: AssertionError
+____________________ TestInvariants.test_catalog_delta_zero ____________________
+
+self = <tests.test_webapp_f7_round1025.TestInvariants object at 0x72068a600b00>
+
+    def test_catalog_delta_zero(self):
+        from services import param_catalog as pc
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.REGISTRY
+E        +  and   703 = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.EXPECTED_REGISTRY_SIZE
+
+tests/test_webapp_f7_round1025.py:116: AssertionError
+____________________ TestInvariants.test_catalog_delta_zero ____________________
+
+self = <tests.test_webapp_f9_round1025.TestInvariants object at 0x72068ab3a750>
+
+    def test_catalog_delta_zero(self):
+        from services import param_catalog as pc
+        # MODEL-ROUTING-UX-01 §0.3: +6 REGISTRY/GROUPS(+1)/_TAB_BY_GROUP(+1)
+        # for the explicit Service primary/reserve pair → 674/122/120/23/477;
+        # LP-12-B: +2 flags / +1 group (flags_social_sources) →
+        # 692/123/121/23/478; EPIC-SHOP-01 +16 / shop enablement +3 →
+        # 695/123/121/23/478.
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.REGISTRY
+E        +  and   703 = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.EXPECTED_REGISTRY_SIZE
+
+tests/test_webapp_f9_round1025.py:167: AssertionError
+______________________ TestInvariants.test_csp_zero_build ______________________
+
+self = <tests.test_webapp_f9_round1025.TestInvariants object at 0x72068a644440>
+
+    def test_csp_zero_build(self):
+        for host in ("unpkg.com", "cdn.jsdelivr.net", "cdn.tailwindcss.com",
+                     "http://", "https://"):
+>           assert host not in INDEX, host
+E           AssertionError: https://
+E           assert 'https://' not in '<!DOCTYPE h...>\n</html>\n'
+E             
+E             'https://' is contained here:
+E               ceholder="https://provider.example/v1"
+E             ?           ++++++++
+E                                                @input="connectionError = ''">
+E                                       </label>
+E                                       <label class="model-task-drawer__field">...
+E             
+E             ...Full output truncated, use '-vv' to show
+
+tests/test_webapp_f9_round1025.py:218: AssertionError
+_______________ TestVersionAndInvariants.test_catalog_invariants _______________
+
+self = <tests.test_webapp_hotfix10_round1025.TestVersionAndInvariants object at 0x72068ab2db50>
+
+    def test_catalog_invariants(self):
+        from services import param_catalog as pc
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.REGISTRY
+E        +  and   703 = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.EXPECTED_REGISTRY_SIZE
+
+tests/test_webapp_hotfix10_round1025.py:290: AssertionError
+______________ TestAreaD_FlagsAcceptance.test_catalog_invariants _______________
+
+self = <tests.test_webapp_hotfix7_round1025.TestAreaD_FlagsAcceptance object at 0x72068ab3a780>
+
+    def test_catalog_invariants(self):
+        from services import param_catalog as pc
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.REGISTRY
+E        +  and   703 = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.EXPECTED_REGISTRY_SIZE
+
+tests/test_webapp_hotfix7_round1025.py:217: AssertionError
+_________________ TestFlagsAcceptance.test_catalog_invariants __________________
+
+self = <tests.test_webapp_hotfix8_round1025.TestFlagsAcceptance object at 0x72068a6038f0>
+
+    def test_catalog_invariants(self):
+        from services import param_catalog as pc
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.REGISTRY
+E        +  and   703 = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.EXPECTED_REGISTRY_SIZE
+
+tests/test_webapp_hotfix8_round1025.py:239: AssertionError
+_________________ TestFlagsAcceptance.test_catalog_invariants __________________
+
+self = <tests.test_webapp_hotfix9_round1025.TestFlagsAcceptance object at 0x72068ab39580>
+
+    def test_catalog_invariants(self):
+        from services import param_catalog as pc
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.REGISTRY
+E        +  and   703 = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.EXPECTED_REGISTRY_SIZE
+
+tests/test_webapp_hotfix9_round1025.py:222: AssertionError
+________________ TestFlagsAndInvariants.test_catalog_invariants ________________
+
+self = <tests.test_webapp_round1026_polygon.TestFlagsAndInvariants object at 0x72068ab01820>
+
+    def test_catalog_invariants(self):
+        from services import param_catalog as pc
+        # Базовые числа round1026: 467/426/442/100/98/21 — эпик их не меняет.
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.REGISTRY
+E        +  and   703 = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-code-exec/services/param_catalog.py'>.EXPECTED_REGISTRY_SIZE
+
+tests/test_webapp_round1026_polygon.py:141: AssertionError
+_____________________ TestRenames108.test_old_labels_gone ______________________
+
+self = <tests.test_webapp_round108_ui.TestRenames108 object at 0x72068ab1b6e0>
+
+    def test_old_labels_gone(self):
+        for old in self.OLD_LABELS:
+>           assert old not in JS, old
+E           AssertionError: «Как это работает»
+E           assert '«Как это работает»' not in "/* Epic 85 ...  }\n})();\n"
+E             
+E             '«Как это работает»' is contained here:
+E               it_info — «Как это работает»',
+E                           'edit_persona — «Личность»',
+E                           'edit_humor_library — примеры юмора',
+E                           'control.restart / control.stop / control.start — управление ботом',
+E                           'debug.config — in-memory state dump',...
+E             
+E             ...Full output truncated, use '-vv' to show
+
+tests/test_webapp_round108_ui.py:58: AssertionError
+___________________ TestAccessWindows108.test_three_windows ____________________
+
+self = <tests.test_webapp_round108_ui.TestAccessWindows108 object at 0x72068ab089e0>
+
+    def test_three_windows(self):
+        access = self._access()
+>       assert access.count('class="modal-backdrop"') == 3
+E       assert 2 == 3
+E        +  where 2 = <built-in method count of str object at 0x12c0d8c0>('class="modal-backdrop"')
+E        +    where <built-in method count of str object at 0x12c0d8c0> = 'activeTab === \'access\'">\n            <!-- ═══ Управление доступом ═══ -->\n            <div v-if="!canViewTab(\'ac... class="col-span-full"></sticky-save>\n            </template>\n          </template>\n          <template v-else-if="'.count
+
+tests/test_webapp_round108_ui.py:182: AssertionError
+____________________ TestAccessWindows108.test_no_accordion ____________________
+
+self = <tests.test_webapp_round108_ui.TestAccessWindows108 object at 0x72068ab08a70>
+
+    def test_no_accordion(self):
+        assert 'class="acc-head"' not in HTML
+>       assert 'role="tabpanel"' not in HTML
+E       assert 'role="tabpanel"' not in '<!DOCTYPE h...44px; }\n}\n'
+E         
+E         'role="tabpanel"' is contained here:
+E           ="rights" role="tabpanel">
+E                               <div v-if="!selectedRole()" class="roles-state text-sm text-gray-500 py-4">
+E                                 Выберите роль слева.
+E                               </div>
+E                               <template v-else>...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_webapp_round108_ui.py:196: AssertionError
+=============================== warnings summary ===============================
+../../../oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_decision_making_round1026.py::TestBounds::test_counts_sanctioned
+FAILED tests/test_image_context_memory_round1026.py::TestFlagsAndCanon::test_catalog_counts_unchanged
+FAILED tests/test_mca17c_invariants_round1047.py::test_no_ddl_catalog_ks_tools_delta
+FAILED tests/test_mca17c_invariants_round1047.py::test_routes_py_byte_freeze_pin_intact
+FAILED tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_param_catalog_identity_contract
+FAILED tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_routes_contract_intact
+FAILED tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_counts_frozen
+FAILED tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_registry_keys_match_catalog_baseline
+FAILED tests/test_round1025_f8_registry.py::TestRegistry::test_rows_complete_no_empty
+FAILED tests/test_round1025_f8_registry.py::TestRegistry::test_delta_explicit
+FAILED tests/test_round1025_f8_registry.py::TestScreenMap::test_all_params_have_a_place
+FAILED tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_passes_on_committed
+FAILED tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_subprocess_exit_zero
+FAILED tests/test_summary_deploy_round1026.py::TestBounds::test_catalog_delta_zero
+FAILED tests/test_summary_fact_package.py::TestLivePathInvariants::test_catalog_zero_delta
+FAILED tests/test_summary_logging_runid.py::TestInvariants::test_catalog_zero_delta
+FAILED tests/test_summary_publish_integration_round1026.py::TestBoundaries::test_catalog_zero_delta
+FAILED tests/test_summary_test_run.py::test_catalog_zero_delta - AssertionErr...
+FAILED tests/test_telegram_reactions_round1026.py::TestBoundaries::test_counts_unchanged
+FAILED tests/test_tool_coordinator_round1026.py::TestChainMechanism::test_identical_repeats_stop_by_no_progress
+FAILED tests/test_tool_coordinator_round1026.py::TestBounds::test_version_and_catalog
+FAILED tests/test_tool_coordinator_round1026.py::TestBounds::test_canon_twelve_tools
+FAILED tests/test_unified_image_request_round1026.py::TestToolDescriptionU21::test_canon_unchanged
+FAILED tests/test_unified_image_request_round1026.py::TestBoundsA3::test_catalog_counts_unchanged
+FAILED tests/test_webapp_f11_round1025.py::TestD6Invariants::test_catalog_delta_zero
+FAILED tests/test_webapp_f7_round1025.py::TestBlockSubgroupsRendered::test_render_helper_wired
+FAILED tests/test_webapp_f7_round1025.py::TestInvariants::test_catalog_delta_zero
+FAILED tests/test_webapp_f9_round1025.py::TestInvariants::test_catalog_delta_zero
+FAILED tests/test_webapp_f9_round1025.py::TestInvariants::test_csp_zero_build
+FAILED tests/test_webapp_hotfix10_round1025.py::TestVersionAndInvariants::test_catalog_invariants
+FAILED tests/test_webapp_hotfix7_round1025.py::TestAreaD_FlagsAcceptance::test_catalog_invariants
+FAILED tests/test_webapp_hotfix8_round1025.py::TestFlagsAcceptance::test_catalog_invariants
+FAILED tests/test_webapp_hotfix9_round1025.py::TestFlagsAcceptance::test_catalog_invariants
+FAILED tests/test_webapp_round1026_polygon.py::TestFlagsAndInvariants::test_catalog_invariants
+FAILED tests/test_webapp_round108_ui.py::TestRenames108::test_old_labels_gone
+FAILED tests/test_webapp_round108_ui.py::TestAccessWindows108::test_three_windows
+FAILED tests/test_webapp_round108_ui.py::TestAccessWindows108::test_no_accordion
+37 failed, 855 passed, 1 warning in 74.57s (0:01:14)

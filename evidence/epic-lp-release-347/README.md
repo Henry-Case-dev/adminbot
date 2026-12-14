@@ -46,10 +46,10 @@ release worktree и этот evidence-каталог.
 эти три среза; плюс release-bump `7a06949` (`APP_VERSION` + release note,
 pin метаданных каталога).
 
-## Проверки (candidate `7a06949`)
+## Проверки Builder (candidate `7a06949`)
 
 Все прогоны — `pytest -q -p no:randomly`, Python 3.12.16, кроме JS (`node`).
-Raw-логи — в `logs/`.
+Raw-логи Builder — в `logs/` (21 файл).
 
 | Набор | Результат | Сверка с базой |
 |---|---|---|
@@ -90,17 +90,51 @@ Raw-логи — в `logs/`.
 Ни один тест не ослаблен, skip/xfail не добавлены, тестовые файлы трёх
 срезов сохранены байт-в-байт.
 
+## Независимый combined-прогон (non-author executor, 2026-12-14)
+
+Проверка выполнена **не автором** fix-коммитов в отдельных чистых worktree на
+точных `7a069494` (tree `45340995…`) и `255a8d14` (tree `9cbfeee4…`).
+Полные команды/выводы — `IDENTITY-EXEC.md`, сравнение — `COMBINED-COMPARE.md`,
+ машиночитаемые наборы падений — `logs/combined/compare.json`.
+
+| Набор (BATCHES §1–11) | Candidate `7a06949` | Base `255a8d14` | Candidate-only failures |
+|---|---|---|---|
+| Moderation | 5 failed / 650 passed | 6 failed / 635 passed | **0** |
+| Shortfall groups 1–4 | 264 passed | 262 passed | 0 |
+| Execution/calendar/agentic | 2 failed / 149 passed | 3 failed / 148 passed | **0** |
+| Shop UI pytest | 121 passed | 116 passed (3 new files absent) | 0 |
+| Shop UI e2e | 70 passed | 70 passed | 0 |
+| Prompt integrity | 1 failed / 121 passed | 14 failed / 108 passed | **0** |
+| Version-contract callers | 37 failed / 855 passed | 37 failed / 855 passed | 0 (same 37 IDs) |
+| Registry/version pins | 9 failed / 40 passed | 9 failed / 40 passed | 0 (same 9 IDs) |
+| Fix regressions | 35 passed | 19 passed (common files) | 0 |
+| JS `tests/js/shop*.js` | 5/5 OK | 5/5 OK | — |
+| static | compileall/node 0; diff-check 1 pre-existing blank line | compileall/node 0; diff-check 0 | — |
+
+Общий набор падений — 45 уникальных node ID, все присутствуют на базе.
+**Candidate-only = 0**; 15 base-only падений кандидат чинит (13
+prompt seal/baseline + `test_referenced_prompt_keys_resolve` +
+`test_task_plan_prompt_pins_match_registry`). 19 новых тестов в трёх новых
+файлах проходят на кандидате и отсутствуют на базе; удалённых тестов,
+добавленных skip/xfail нет.
+
+`logs/combined/` force-add’ятся в Git (`.gitignore:46` игнорирует `logs/`) и
+входят в `SHA256SUMS`; все записи манифеста tracked и проверяются
+`sha256sum -c` из чистого checkout’а.
+
 ## Что осталось (вне этой задачи)
 
 - Независимое review собранного candidate и продуктовая/визуальная приёмка —
-  за Reviewer (в т.ч. rendered 320/390 на реальном backend).
-- Deploy/push/production — не выполнялись по условию задачи. Новое правило
-  AGENTS.md §7 о публикации содержательных checkpoints в штатный remote
-  относится к Orchestrator/Builder вне текущего мандата: этот worktree
-  локальный, ref `release/2.58.347-lp-fixes` готов к публикации.
+  за Reviewer. Остающийся visual gap: независимый Browser Use на точном
+  `8b55a0d1` (fixed 320 CSS) и официальный Telegram WebView/Mini App; реальные
+  Telegram/Stars не проверялись.
+- Deploy/production restart — не выполнялись. Evidence-only коммит и push
+  release-ветки в штатный remote выполнены (§7); это не deploy и не приёмка.
 - Исторические pre-existing падения (moderation 5, mca01 2, media 1,
   prompt-audit 1, 37 webapp, 9 registry) остаются существующим долгом; они
-  не связаны с изменением и воспроизводятся на базе.
+  не связаны с изменением и воспроизводятся на базе. Независимый combined
+  прогон дополнительно фиксирует 45 общих node ID и candidate-only = 0;
+  15 base-only падений кандидат чинит.
 
 ## Файлы пакета
 
@@ -112,8 +146,18 @@ Raw-логи — в `logs/`.
   конфликтов и двух замечаний (стале-пин на базе, blank line at EOF).
 - `BATCHES.md` — точные file-списки/node ID каждого прогона для
   воспроизведения (`BATCHES.md` §1–11).
+- `IDENTITY-EXEC.md` — raw identity/diff/ancestry/blob-команды независимого
+  исполнителя.
+- `COMBINED-COMPARE.md` — независимый combined-прогон, counts и failure sets.
+- `PRODUCTION-LINEAGE.md` — 72 product-пути от production `70a34a62` и их
+  prior-approval покрытие/gaps.
+- `LEGACY-SHORTFALL.md` — read-only production-проверка `_runs_completed`
+  перед деплоем.
 - `VERSION-SCHEMA.txt` — точное чтение версии/схемы и rollback.
 - `git-identity.txt` — raw `git log` базы, fix'ов, merge'ей и bump.
 - `changed-files-vs-base.txt` — ровно 20 путей vs база.
-- `logs/` — raw-логи прогонов (candidate, base-identical, статические проверки).
-- `SHA256SUMS` — контрольные суммы файлов пакета.
+- `logs/` — raw-логи Builder’а; `logs/combined/` — независимые candidate/base
+  прогоны, `compare.json` и production legacy-check. Оба каталога force-add’ятся
+  (`.gitignore` игнорирует `logs/`) и входят в манифест.
+- `SHA256SUMS` — контрольные суммы всех файлов пакета, включая force-added
+  логи; проверяются `sha256sum -c` из чистого checkout’а.

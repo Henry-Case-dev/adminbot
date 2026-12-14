@@ -1,0 +1,2 @@
+$ python -m compileall -q bot.py config services handlers web tools tests
+exit=0

@@ -1,0 +1,3 @@
+$ assert_version_contract()
+VERSION CONTRACT OK: 2.58.347
+exit=0

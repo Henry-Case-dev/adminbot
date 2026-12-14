@@ -1,0 +1,3 @@
+$ git diff --check 255a8d14 HEAD
+tests/test_moderation_final_accept_fix_255a.py:912: new blank line at EOF.
+exit=2

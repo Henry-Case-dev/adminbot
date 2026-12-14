@@ -1,0 +1,288 @@
+{
+ "base_head": "255a8d143cc13b577590b9c6b2e68048c35c23a0",
+ "candidate_head": "7a0694942b888d6afa876ab0eab13f7244017632",
+ "batches": {
+  "moderation": {
+   "candidate_summary": "5 failed, 650 passed, 2 warnings in 76.86s (0:01:16)",
+   "base_summary": "6 failed, 635 passed, 2 warnings in 63.13s (0:01:03)",
+   "candidate_failed_count": 5,
+   "base_failed_count": 6,
+   "common_failed_count": 5,
+   "candidate_failed": [
+    "tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window",
+    "tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant",
+    "tests/test_moderation_interaction_live_220.py::test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer",
+    "tests/test_moderation_interaction_live_230.py::test_no_progress_restores_durable_params_for_next_preview",
+    "tests/test_moderation_interaction_live_230.py::test_param_drift_with_same_panel_falls_to_direct"
+   ],
+   "base_failed": [
+    "tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window",
+    "tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant",
+    "tests/test_moderation_interaction_live_220.py::test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer",
+    "tests/test_moderation_interaction_live_230.py::test_no_progress_restores_durable_params_for_next_preview",
+    "tests/test_moderation_interaction_live_230.py::test_param_drift_with_same_panel_falls_to_direct",
+    "tests/test_moderation_interaction_live_230.py::test_referenced_prompt_keys_resolve"
+   ],
+   "candidate_only": [],
+   "base_only": [
+    "tests/test_moderation_interaction_live_230.py::test_referenced_prompt_keys_resolve"
+   ]
+  },
+  "shortfall": {
+   "candidate_summary": "264 passed, 1 warning in 76.87s (0:01:16)",
+   "base_summary": "262 passed, 1 warning in 67.23s (0:01:07)",
+   "candidate_failed_count": 0,
+   "base_failed_count": 0,
+   "common_failed_count": 0,
+   "candidate_failed": [],
+   "base_failed": [],
+   "candidate_only": [],
+   "base_only": []
+  },
+  "execution-calendar-agentic": {
+   "candidate_summary": "2 failed, 149 passed, 1 warning in 43.53s",
+   "base_summary": "3 failed, 148 passed, 1 warning in 40.32s",
+   "candidate_failed_count": 2,
+   "base_failed_count": 3,
+   "common_failed_count": 2,
+   "candidate_failed": [
+    "tests/test_mca01_tx_task_supervisor_round1027.py::test_no_nested_raw_lock_in_serialized_methods",
+    "tests/test_mca01_tx_task_supervisor_round1027.py::test_write_points_go_through_single_writer"
+   ],
+   "base_failed": [
+    "tests/test_mca01_tx_task_supervisor_round1027.py::test_no_nested_raw_lock_in_serialized_methods",
+    "tests/test_mca01_tx_task_supervisor_round1027.py::test_write_points_go_through_single_writer",
+    "tests/test_shop_agentic_execution.py::test_task_plan_prompt_pins_match_registry"
+   ],
+   "candidate_only": [],
+   "base_only": [
+    "tests/test_shop_agentic_execution.py::test_task_plan_prompt_pins_match_registry"
+   ]
+  },
+  "shop-ui-pytest": {
+   "candidate_summary": "121 passed, 16 warnings in 35.62s",
+   "base_summary": "116 passed, 16 warnings in 29.81s",
+   "candidate_failed_count": 0,
+   "base_failed_count": 0,
+   "common_failed_count": 0,
+   "candidate_failed": [],
+   "base_failed": [],
+   "candidate_only": [],
+   "base_only": []
+  },
+  "shop-ui-e2e": {
+   "candidate_summary": "70 passed, 1 warning in 31.04s",
+   "base_summary": "70 passed, 1 warning in 30.57s",
+   "candidate_failed_count": 0,
+   "base_failed_count": 0,
+   "common_failed_count": 0,
+   "candidate_failed": [],
+   "base_failed": [],
+   "candidate_only": [],
+   "base_only": []
+  },
+  "prompt-integrity": {
+   "candidate_summary": "1 failed, 121 passed, 2 warnings in 8.60s",
+   "base_summary": "14 failed, 108 passed, 2 warnings in 9.49s",
+   "candidate_failed_count": 1,
+   "base_failed_count": 14,
+   "common_failed_count": 1,
+   "candidate_failed": [
+    "tests/test_prompt_field_audit.py::test_every_editable_prompt_has_reachable_surface"
+   ],
+   "base_failed": [
+    "tests/test_evol018_prompt_audit.py::test_every_text_block_is_sealed",
+    "tests/test_evol018_prompt_audit.py::test_factory_fingerprint_matches_declared_constant",
+    "tests/test_evol018_prompt_audit.py::test_factory_seals_match_labels_and_text",
+    "tests/test_prompt_baseline.py::test_assign_baseline_is_pointer_only",
+    "tests/test_prompt_baseline.py::test_chat_baseline_is_isolated_between_two_chats",
+    "tests/test_prompt_baseline.py::test_copy_refuses_non_chat_source",
+    "tests/test_prompt_baseline.py::test_pinned_chat_scope_keeps_override",
+    "tests/test_prompt_baseline.py::test_pinned_global_scope_survives_new_factory_release",
+    "tests/test_prompt_baseline.py::test_release_migration_assigns_no_baseline",
+    "tests/test_prompt_baseline.py::test_restore_baseline_is_explicit_activation",
+    "tests/test_prompt_baseline.py::test_retired_and_incompatible_revisions_are_read_but_not_baseline",
+    "tests/test_prompt_baseline.py::test_unpinned_chat_scope_without_saved_edition_keeps_previous_policy",
+    "tests/test_prompt_baseline.py::test_unpinned_global_scope_preserves_author_edit",
+    "tests/test_prompt_field_audit.py::test_every_editable_prompt_has_reachable_surface"
+   ],
+   "candidate_only": [],
+   "base_only": [
+    "tests/test_evol018_prompt_audit.py::test_every_text_block_is_sealed",
+    "tests/test_evol018_prompt_audit.py::test_factory_fingerprint_matches_declared_constant",
+    "tests/test_evol018_prompt_audit.py::test_factory_seals_match_labels_and_text",
+    "tests/test_prompt_baseline.py::test_assign_baseline_is_pointer_only",
+    "tests/test_prompt_baseline.py::test_chat_baseline_is_isolated_between_two_chats",
+    "tests/test_prompt_baseline.py::test_copy_refuses_non_chat_source",
+    "tests/test_prompt_baseline.py::test_pinned_chat_scope_keeps_override",
+    "tests/test_prompt_baseline.py::test_pinned_global_scope_survives_new_factory_release",
+    "tests/test_prompt_baseline.py::test_release_migration_assigns_no_baseline",
+    "tests/test_prompt_baseline.py::test_restore_baseline_is_explicit_activation",
+    "tests/test_prompt_baseline.py::test_retired_and_incompatible_revisions_are_read_but_not_baseline",
+    "tests/test_prompt_baseline.py::test_unpinned_chat_scope_without_saved_edition_keeps_previous_policy",
+    "tests/test_prompt_baseline.py::test_unpinned_global_scope_preserves_author_edit"
+   ]
+  },
+  "version-contract-callers": {
+   "candidate_summary": "37 failed, 855 passed, 1 warning in 74.57s (0:01:14)",
+   "base_summary": "37 failed, 855 passed, 1 warning in 71.93s (0:01:11)",
+   "candidate_failed_count": 37,
+   "base_failed_count": 37,
+   "common_failed_count": 37,
+   "candidate_failed": [
+    "tests/test_decision_making_round1026.py::TestBounds::test_counts_sanctioned",
+    "tests/test_image_context_memory_round1026.py::TestFlagsAndCanon::test_catalog_counts_unchanged",
+    "tests/test_mca17c_invariants_round1047.py::test_no_ddl_catalog_ks_tools_delta",
+    "tests/test_mca17c_invariants_round1047.py::test_routes_py_byte_freeze_pin_intact",
+    "tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_counts_frozen",
+    "tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_param_catalog_identity_contract",
+    "tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_registry_keys_match_catalog_baseline",
+    "tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_routes_contract_intact",
+    "tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_passes_on_committed",
+    "tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_subprocess_exit_zero",
+    "tests/test_round1025_f8_registry.py::TestRegistry::test_delta_explicit",
+    "tests/test_round1025_f8_registry.py::TestRegistry::test_rows_complete_no_empty",
+    "tests/test_round1025_f8_registry.py::TestScreenMap::test_all_params_have_a_place",
+    "tests/test_summary_deploy_round1026.py::TestBounds::test_catalog_delta_zero",
+    "tests/test_summary_fact_package.py::TestLivePathInvariants::test_catalog_zero_delta",
+    "tests/test_summary_logging_runid.py::TestInvariants::test_catalog_zero_delta",
+    "tests/test_summary_publish_integration_round1026.py::TestBoundaries::test_catalog_zero_delta",
+    "tests/test_summary_test_run.py::test_catalog_zero_delta",
+    "tests/test_telegram_reactions_round1026.py::TestBoundaries::test_counts_unchanged",
+    "tests/test_tool_coordinator_round1026.py::TestBounds::test_canon_twelve_tools",
+    "tests/test_tool_coordinator_round1026.py::TestBounds::test_version_and_catalog",
+    "tests/test_tool_coordinator_round1026.py::TestChainMechanism::test_identical_repeats_stop_by_no_progress",
+    "tests/test_unified_image_request_round1026.py::TestBoundsA3::test_catalog_counts_unchanged",
+    "tests/test_unified_image_request_round1026.py::TestToolDescriptionU21::test_canon_unchanged",
+    "tests/test_webapp_f11_round1025.py::TestD6Invariants::test_catalog_delta_zero",
+    "tests/test_webapp_f7_round1025.py::TestBlockSubgroupsRendered::test_render_helper_wired",
+    "tests/test_webapp_f7_round1025.py::TestInvariants::test_catalog_delta_zero",
+    "tests/test_webapp_f9_round1025.py::TestInvariants::test_catalog_delta_zero",
+    "tests/test_webapp_f9_round1025.py::TestInvariants::test_csp_zero_build",
+    "tests/test_webapp_hotfix10_round1025.py::TestVersionAndInvariants::test_catalog_invariants",
+    "tests/test_webapp_hotfix7_round1025.py::TestAreaD_FlagsAcceptance::test_catalog_invariants",
+    "tests/test_webapp_hotfix8_round1025.py::TestFlagsAcceptance::test_catalog_invariants",
+    "tests/test_webapp_hotfix9_round1025.py::TestFlagsAcceptance::test_catalog_invariants",
+    "tests/test_webapp_round1026_polygon.py::TestFlagsAndInvariants::test_catalog_invariants",
+    "tests/test_webapp_round108_ui.py::TestAccessWindows108::test_no_accordion",
+    "tests/test_webapp_round108_ui.py::TestAccessWindows108::test_three_windows",
+    "tests/test_webapp_round108_ui.py::TestRenames108::test_old_labels_gone"
+   ],
+   "base_failed": [
+    "tests/test_decision_making_round1026.py::TestBounds::test_counts_sanctioned",
+    "tests/test_image_context_memory_round1026.py::TestFlagsAndCanon::test_catalog_counts_unchanged",
+    "tests/test_mca17c_invariants_round1047.py::test_no_ddl_catalog_ks_tools_delta",
+    "tests/test_mca17c_invariants_round1047.py::test_routes_py_byte_freeze_pin_intact",
+    "tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_counts_frozen",
+    "tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_param_catalog_identity_contract",
+    "tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_registry_keys_match_catalog_baseline",
+    "tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_routes_contract_intact",
+    "tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_passes_on_committed",
+    "tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_subprocess_exit_zero",
+    "tests/test_round1025_f8_registry.py::TestRegistry::test_delta_explicit",
+    "tests/test_round1025_f8_registry.py::TestRegistry::test_rows_complete_no_empty",
+    "tests/test_round1025_f8_registry.py::TestScreenMap::test_all_params_have_a_place",
+    "tests/test_summary_deploy_round1026.py::TestBounds::test_catalog_delta_zero",
+    "tests/test_summary_fact_package.py::TestLivePathInvariants::test_catalog_zero_delta",
+    "tests/test_summary_logging_runid.py::TestInvariants::test_catalog_zero_delta",
+    "tests/test_summary_publish_integration_round1026.py::TestBoundaries::test_catalog_zero_delta",
+    "tests/test_summary_test_run.py::test_catalog_zero_delta",
+    "tests/test_telegram_reactions_round1026.py::TestBoundaries::test_counts_unchanged",
+    "tests/test_tool_coordinator_round1026.py::TestBounds::test_canon_twelve_tools",
+    "tests/test_tool_coordinator_round1026.py::TestBounds::test_version_and_catalog",
+    "tests/test_tool_coordinator_round1026.py::TestChainMechanism::test_identical_repeats_stop_by_no_progress",
+    "tests/test_unified_image_request_round1026.py::TestBoundsA3::test_catalog_counts_unchanged",
+    "tests/test_unified_image_request_round1026.py::TestToolDescriptionU21::test_canon_unchanged",
+    "tests/test_webapp_f11_round1025.py::TestD6Invariants::test_catalog_delta_zero",
+    "tests/test_webapp_f7_round1025.py::TestBlockSubgroupsRendered::test_render_helper_wired",
+    "tests/test_webapp_f7_round1025.py::TestInvariants::test_catalog_delta_zero",
+    "tests/test_webapp_f9_round1025.py::TestInvariants::test_catalog_delta_zero",
+    "tests/test_webapp_f9_round1025.py::TestInvariants::test_csp_zero_build",
+    "tests/test_webapp_hotfix10_round1025.py::TestVersionAndInvariants::test_catalog_invariants",
+    "tests/test_webapp_hotfix7_round1025.py::TestAreaD_FlagsAcceptance::test_catalog_invariants",
+    "tests/test_webapp_hotfix8_round1025.py::TestFlagsAcceptance::test_catalog_invariants",
+    "tests/test_webapp_hotfix9_round1025.py::TestFlagsAcceptance::test_catalog_invariants",
+    "tests/test_webapp_round1026_polygon.py::TestFlagsAndInvariants::test_catalog_invariants",
+    "tests/test_webapp_round108_ui.py::TestAccessWindows108::test_no_accordion",
+    "tests/test_webapp_round108_ui.py::TestAccessWindows108::test_three_windows",
+    "tests/test_webapp_round108_ui.py::TestRenames108::test_old_labels_gone"
+   ],
+   "candidate_only": [],
+   "base_only": []
+  },
+  "registry-version-pins": {
+   "candidate_summary": "9 failed, 40 passed, 1 warning in 4.87s",
+   "base_summary": "9 failed, 40 passed, 1 warning in 4.39s",
+   "candidate_failed_count": 9,
+   "base_failed_count": 9,
+   "common_failed_count": 9,
+   "candidate_failed": [
+    "tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_counts_frozen",
+    "tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_param_catalog_identity_contract",
+    "tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_registry_keys_match_catalog_baseline",
+    "tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_routes_contract_intact",
+    "tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_passes_on_committed",
+    "tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_subprocess_exit_zero",
+    "tests/test_round1025_f8_registry.py::TestRegistry::test_delta_explicit",
+    "tests/test_round1025_f8_registry.py::TestRegistry::test_rows_complete_no_empty",
+    "tests/test_round1025_f8_registry.py::TestScreenMap::test_all_params_have_a_place"
+   ],
+   "base_failed": [
+    "tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_counts_frozen",
+    "tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_param_catalog_identity_contract",
+    "tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_registry_keys_match_catalog_baseline",
+    "tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_routes_contract_intact",
+    "tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_passes_on_committed",
+    "tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_subprocess_exit_zero",
+    "tests/test_round1025_f8_registry.py::TestRegistry::test_delta_explicit",
+    "tests/test_round1025_f8_registry.py::TestRegistry::test_rows_complete_no_empty",
+    "tests/test_round1025_f8_registry.py::TestScreenMap::test_all_params_have_a_place"
+   ],
+   "candidate_only": [],
+   "base_only": []
+  },
+  "fix-regressions": {
+   "candidate_summary": "35 passed, 1 warning in 21.99s",
+   "base_summary": "19 passed, 1 warning in 8.14s",
+   "candidate_failed_count": 0,
+   "base_failed_count": 0,
+   "common_failed_count": 0,
+   "candidate_failed": [],
+   "base_failed": [],
+   "candidate_only": [],
+   "base_only": []
+  }
+ },
+ "candidate_only_total": 0,
+ "base_only_total": 15,
+ "common_failed_total": 45,
+ "candidate_only": {},
+ "base_only": {
+  "moderation": [
+   "tests/test_moderation_interaction_live_230.py::test_referenced_prompt_keys_resolve"
+  ],
+  "execution-calendar-agentic": [
+   "tests/test_shop_agentic_execution.py::test_task_plan_prompt_pins_match_registry"
+  ],
+  "prompt-integrity": [
+   "tests/test_evol018_prompt_audit.py::test_every_text_block_is_sealed",
+   "tests/test_evol018_prompt_audit.py::test_factory_fingerprint_matches_declared_constant",
+   "tests/test_evol018_prompt_audit.py::test_factory_seals_match_labels_and_text",
+   "tests/test_prompt_baseline.py::test_assign_baseline_is_pointer_only",
+   "tests/test_prompt_baseline.py::test_chat_baseline_is_isolated_between_two_chats",
+   "tests/test_prompt_baseline.py::test_copy_refuses_non_chat_source",
+   "tests/test_prompt_baseline.py::test_pinned_chat_scope_keeps_override",
+   "tests/test_prompt_baseline.py::test_pinned_global_scope_survives_new_factory_release",
+   "tests/test_prompt_baseline.py::test_release_migration_assigns_no_baseline",
+   "tests/test_prompt_baseline.py::test_restore_baseline_is_explicit_activation",
+   "tests/test_prompt_baseline.py::test_retired_and_incompatible_revisions_are_read_but_not_baseline",
+   "tests/test_prompt_baseline.py::test_unpinned_chat_scope_without_saved_edition_keeps_previous_policy",
+   "tests/test_prompt_baseline.py::test_unpinned_global_scope_preserves_author_edit"
+  ]
+ },
+ "new_test_files_absent_on_base": [
+  "tests/test_moderation_final_accept_fix_255a.py",
+  "tests/test_shop_ui_css_320.py",
+  "tests/test_shop_ui_rebuild_fix_255a.py"
+ ]
+}
