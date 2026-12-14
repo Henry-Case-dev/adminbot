@@ -819,3 +819,109 @@ async def test_typed_target_clarification_clears_panel_pointer_and_does_not_revi
     assert int(intent.get("target_user_id") or 0) != 5005, stored.preview
     assert "@u5005" not in _last_card(stack)["text"]
     _assert_no_financial_effect(stack)
+
+
+def _wire_typed_describe(stack, *, db, username="", mention=""):
+    """Real intake whose describe read names a typed target once."""
+    needle = username or mention
+
+    def payload(messages):
+        text = str(messages[-1].get("content") or "")
+        if needle and needle in text:
+            body = {"capability": "mute", "duration_seconds": 3600,
+                    "needs_clarification": False}
+            if username:
+                body["target_username"] = username
+            if mention:
+                body["target_mention"] = mention
+            return json.dumps(body)
+        return json.dumps({"capability": "mute", "duration_seconds": 3600,
+                           "target_ref": "reply",
+                           "needs_clarification": False})
+
+    store = ShopVoteStore(":memory:")
+    _INTAKE_STORES.append(store)
+    intake = ShopModerationIntake(
+        store=store, service=stack.service, llm=FakeLLM(payload),
+        now_fn=lambda: int(NOW.timestamp()), db=db)
+    intake._profile_service = _FakeProfileService()
+    shop_votes_handler.setup_shop_votes(intake=intake, lifecycle=None)
+    stack.intake = intake
+    return intake
+
+
+@pytest.mark.asyncio
+async def test_describe_typed_target_clarification_clears_panel_pointer():
+    # Reviewer r6 follow-up: a typed target clarification reached through the
+    # describe/relation=continue path must clear the stale panel pointer and
+    # must not let a later no-reply continuation revive the old human 5005.
+    db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                         _member_named(user_id=5006,
+                                                       first="Петя")])
+    stack = _stack()
+    _wire_typed_describe(stack, db=db, username="net_takogo")
+    session = await _open_target_editor(stack)
+    assert session.reply_target and int(session.reply_target["user_id"]) == 5005
+    assert session.stage == "awaiting_edit_target", session.stage
+
+    await _l1_continue(stack, session, "нет, @net_takogo на час",
+                       reply_to_message=None)
+
+    stored = _stored_session(stack, session)
+    assert stored.state != votes.SESSION_CANCELLED, stored.state
+    assert stored.missing and any(
+        str(item).startswith("target") for item in stored.missing), stored.missing
+    assert session.reply_target is None
+    intent = dict(stored.intent or {})
+    params = dict(intent.get("params") or {})
+    assert not int(intent.get("target_user_id") or 0), intent
+    assert not int(params.get("target_user_id") or 0), intent
+    # The honest typed source-unavailable pending identity is preserved.
+    assert params.get("target_resolution") == "source_unavailable", params
+    assert params.get("target_username") == "net_takogo", params
+
+    await _l1_continue(stack, session, "на час", reply_to_message=None)
+
+    stored = _stored_session(stack, session)
+    intent = (stored.preview or {}).get("intent") or {}
+    assert int(intent.get("target_user_id") or 0) != 5005, stored.preview
+    assert "@u5005" not in _last_card(stack)["text"]
+    # The pending source-unavailable identity is still the honest wait state.
+    assert "target_source_unavailable" in tuple(stored.missing or ()), (
+        stored.missing)
+    _assert_no_financial_effect(stack)
+
+
+@pytest.mark.asyncio
+async def test_describe_target_unresolved_clarification_clears_panel_pointer():
+    # The generic typed unresolved code (not only source_unavailable) reached
+    # through describe must also clear the panel pointer and never revive the
+    # old human on a no-reply continuation.
+    db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                         _member_named(user_id=5006,
+                                                       first="Петя")])
+    stack = _stack()
+    _wire_typed_describe(stack, db=db, mention="Несуществующий")
+    session = await _open_target_editor(stack)
+    assert session.reply_target and int(session.reply_target["user_id"]) == 5005
+
+    await _l1_continue(stack, session, "нет, Несуществующий на час",
+                       reply_to_message=None)
+
+    stored = _stored_session(stack, session)
+    assert stored.state != votes.SESSION_CANCELLED, stored.state
+    assert "target_unresolved" in tuple(stored.missing or ()), stored.missing
+    assert session.reply_target is None
+    intent = dict(stored.intent or {})
+    params = dict(intent.get("params") or {})
+    assert not int(intent.get("target_user_id") or 0), intent
+    assert not int(params.get("target_user_id") or 0), intent
+    assert not (intent.get("addressee") or {}), intent
+
+    await _l1_continue(stack, session, "на час", reply_to_message=None)
+
+    stored = _stored_session(stack, session)
+    intent = (stored.preview or {}).get("intent") or {}
+    assert int(intent.get("target_user_id") or 0) != 5005, stored.preview
+    assert "@u5005" not in _last_card(stack)["text"]
+    _assert_no_financial_effect(stack)
