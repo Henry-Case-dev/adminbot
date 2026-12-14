@@ -21,7 +21,9 @@ second executor, tool loop, scheduler daemon or LLM classifier:
 * a stopped scope blocks execution; cancelling a directive drops its pending
   deferred work; expiry is terminal;
 * lifecycle changes use compare-and-set generations, and all observability is
-  structured log events with machine ids (no message text/prompts).
+  structured log events with machine ids (no message text/prompts); the
+  matched event's own content/provenance is stored on its occurrence row
+  (``action_directive_events.content_json``) for the authorized executor.
 
 DDL is additive and owned here: `action_directives`,
 `action_directive_steps`, `action_directive_events`,
@@ -125,6 +127,7 @@ ACTION_DIRECTIVES_DDL_SQLITE: tuple[str, ...] = (
     " chat_id       INTEGER,"
     " user_id       INTEGER,"
     " message_id    INTEGER,"
+    " content_json  TEXT NOT NULL DEFAULT '{}',"
     " state         TEXT NOT NULL DEFAULT 'pending',"
     " created_at    INTEGER NOT NULL,"
     " PRIMARY KEY (directive_id, revision, event_key)"
@@ -143,6 +146,15 @@ ACTION_DIRECTIVES_DDL_SQLITE: tuple[str, ...] = (
     " detail_json   TEXT NOT NULL DEFAULT '{}',"
     " created_at    INTEGER NOT NULL"
     ")",
+)
+
+#: Additive columns for the event occurrence row. ``content_json`` keeps the
+#: matched event's actual content/provenance (text, kind, media_kind,
+#: has_media, reply_to_bot) for the authorized executor. Existing databases
+#: created at v54 get the column through the guarded v64 step / init_schema;
+#: old rows keep the default and project ids only.
+ACTION_DIRECTIVE_EVENT_ADDITIVE_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("content_json", "TEXT NOT NULL DEFAULT '{}'"),
 )
 
 ACTION_DIRECTIVES_INDEX_DDL: tuple[str, ...] = (
@@ -416,13 +428,32 @@ async def _write(db, fn, *, op_name: str):
             raise
 
 
+async def ensure_event_content_schema(conn) -> None:
+    """Add the event-content column to an existing directives event table.
+
+    Additive and idempotent: ``PRAGMA table_info`` guards the ALTER, no row is
+    rewritten, and old rows keep the ``{}`` default (projection falls back to
+    the integer ids). Shared by migration v64 and :func:`init_schema`.
+    """
+    cursor = await conn.execute(
+        "PRAGMA table_info(%s)" % ACTION_DIRECTIVE_EVENTS_TABLE)
+    rows = await cursor.fetchall()
+    existing = {str(_row_get(row, "name", 1) or "") for row in rows}
+    for name, ddl in ACTION_DIRECTIVE_EVENT_ADDITIVE_COLUMNS:
+        if name not in existing:
+            await conn.execute(
+                "ALTER TABLE %s ADD COLUMN %s %s" % (
+                    ACTION_DIRECTIVE_EVENTS_TABLE, name, ddl))
+
+
 async def init_schema(db) -> None:
-    """Apply the additive directive schema (migration v54 and tests)."""
+    """Apply the additive directive schema (migration v54+64 and tests)."""
     conn = _conn_of(db)
     if conn is None:
         raise ValueError("managed_directives: database handle is unavailable")
     for statement in ACTION_DIRECTIVES_DDL_SQLITE:
         await conn.execute(statement)
+    await ensure_event_content_schema(conn)
     for statement in ACTION_DIRECTIVES_INDEX_DDL:
         await conn.execute(statement)
     await conn.commit()
@@ -621,8 +652,11 @@ class DirectiveStepContext:
     #: same ref the durable gate uses). ``action_key`` is the idempotency key.
     action_ref: str = ""
     # ── additive typed-data projection (EPIC v0.6 §6 extension) ──────────
-    #: Event-trigger facts, projected ONLY from the already durable
-    #: ``action_directive_events`` integer columns. Never event text/media.
+    #: Event-trigger facts for THIS occurrence, projected from the durable
+    #: ``action_directive_events`` row: chat/user/message ids, event_key,
+    #: whitelisted content/provenance (text, kind, media_kind, has_media,
+    #: reply_to_bot) and a canonical media marker. Scoped to the occurrence's
+    #: chat/user; never another message/chat or unrelated user content.
     event: dict | None = None
     #: Durable results of already completed earlier steps of this occurrence,
     #: keyed by step index (``{index: result-mapping}``). Read from
@@ -806,15 +840,98 @@ LOOP_FORBIDDEN_AUTH_CLASSES = frozenset({
 LOOP_FORBIDDEN_TOOLS = frozenset({"read_source_code", "prompt_readback"})
 
 
+#: Event fields persisted with the matched occurrence. Whitelisted content
+#: only: no arbitrary caller keys, prompts, auth data or other chats.
+_EVENT_CONTENT_KEYS = frozenset({
+    "text", "kind", "media_kind", "has_media", "reply_to_bot",
+})
+
+
+def _event_content(event: Mapping) -> dict:
+    """Persistable content/provenance of one matched event occurrence.
+
+    The message text is kept whole (Telegram already caps a message at its
+    platform limit; no local truncation). Media facts are stored as typed
+    provenance, never as invented text content.
+    """
+    content: dict = {}
+    text = event.get("text")
+    if isinstance(text, str) and text:
+        content["text"] = text
+    kind = _clean(event.get("kind") or "message", 32)
+    if kind:
+        content["kind"] = kind
+    media_kind = _clean(event.get("media_kind"), 32)
+    if media_kind:
+        content["media_kind"] = media_kind
+    has_media = event.get("has_media")
+    if isinstance(has_media, bool):
+        content["has_media"] = has_media
+    elif media_kind:
+        content["has_media"] = True
+    reply_to_bot = event.get("reply_to_bot")
+    if isinstance(reply_to_bot, bool):
+        content["reply_to_bot"] = reply_to_bot
+    return content
+
+
+def _event_content_json(event: Mapping) -> str:
+    return _json_dump(_event_content(event))
+
+
+def _event_media_marker(media_kind, message_id) -> str:
+    """Canonical media marker for the event message (same dialect as context)."""
+    kind = _clean(media_kind, 20) or "other"
+    ref = ("tg:%d" % int(message_id)) if message_id is not None else ""
+    try:
+        from services.media_marker import media_marker
+        return media_marker(kind, ref or None)
+    except Exception:      # noqa: BLE001 — deterministic canonical fallback
+        return ("[медиа: %s %s]" % (kind, ref)) if ref \
+            else ("[медиа: %s]" % kind)
+
+
 def _event_projection(pending_event) -> dict | None:
-    """Only the three integer ids stored on ``action_directive_events``."""
+    """Project one durable event occurrence for the authorized executor.
+
+    Integer ids come from the ``action_directive_events`` columns; content and
+    provenance come from the row's additive ``content_json`` (old rows without
+    it project ids only). The mapping belongs only to this occurrence; no
+    other chat/message content is read here.
+    """
     if not isinstance(pending_event, Mapping):
         return None
-    projected = {}
+    projected: dict = {}
     for key in ("chat_id", "user_id", "message_id"):
         value = _int_or_none(pending_event.get(key))
         if value is not None:
             projected[key] = value
+    event_key = pending_event.get("event_key")
+    if isinstance(event_key, str) and event_key:
+        projected["event_key"] = event_key
+    raw_content = pending_event.get("content_json")
+    if isinstance(raw_content, Mapping):
+        content = raw_content
+    elif isinstance(raw_content, str) and raw_content:
+        content = _json_load(raw_content, {})
+    else:
+        content = {}
+    if isinstance(content, Mapping):
+        text = content.get("text")
+        if isinstance(text, str) and text:
+            projected["text"] = text
+        for key in ("kind", "media_kind"):
+            value = content.get(key)
+            if isinstance(value, str) and value.strip():
+                projected[key] = value.strip()
+        for key in ("has_media", "reply_to_bot"):
+            value = content.get(key)
+            if isinstance(value, bool):
+                projected[key] = value
+    media_kind = projected.get("media_kind")
+    if media_kind:
+        projected["media_marker"] = _event_media_marker(
+            media_kind, projected.get("message_id"))
     return projected or None
 
 
@@ -2797,8 +2914,9 @@ async def _next_pending_event(db, directive_id, *, revision) -> dict | None:
         return None
     try:
         cursor = await conn.execute(
-            "SELECT event_key, chat_id, user_id, message_id FROM %s "
-            "WHERE directive_id=? AND revision=? AND state='pending' "
+            "SELECT event_key, chat_id, user_id, message_id, content_json "
+            "FROM %s WHERE directive_id=? AND revision=? "
+            "AND state='pending' "
             "ORDER BY created_at ASC, event_key ASC LIMIT 1" % (
                 ACTION_DIRECTIVE_EVENTS_TABLE),
             (_clean(directive_id), int(revision)))
@@ -2812,6 +2930,7 @@ async def _next_pending_event(db, directive_id, *, revision) -> dict | None:
         "chat_id": _int_or_none(_row_get(row, "chat_id", 1)),
         "user_id": _int_or_none(_row_get(row, "user_id", 2)),
         "message_id": _int_or_none(_row_get(row, "message_id", 3)),
+        "content_json": str(_row_get(row, "content_json", 4) or "{}"),
     }
 
 
@@ -3785,7 +3904,11 @@ _SEMANTIC_EVENT_SYSTEM_PROMPT = (
 
 
 def _semantic_event_payload(trigger: Mapping, event: Mapping) -> str:
-    """Structured fields only; the message text is not persisted anywhere."""
+    """Structured fields for the transient semantic check.
+
+    The matched occurrence's content is persisted on its event row only after
+    the match succeeds; unmatched messages are never stored by the event path.
+    """
     return json.dumps({
         "condition": str(trigger.get("semantic") or ""),
         "message": str(event.get("text") or ""),
@@ -3870,6 +3993,9 @@ async def notify_event(db, event: Mapping, *, now=None,
 
     Returns the exact directive ids that were newly scheduled. Duplicate
     source event keys are ignored transactionally per directive revision.
+    Each newly inserted occurrence row stores the matched event's actual
+    content/provenance (text, kind, media_kind, has_media, reply_to_bot) so
+    the authorized executor can use it after persistence/restart.
 
     ``semantic_llm`` is the project LLM client. It is required only for
     directives whose trigger carries a ``semantic`` meaning condition; those
@@ -3886,6 +4012,7 @@ async def notify_event(db, event: Mapping, *, now=None,
         kind = _clean(event.get("kind") or "message", 32)
         event_key = "msg:%s:%s:%s" % (chat_id, message_id, kind)
     ts = _now(now)
+    content_json = _event_content_json(event)
     directives = await list_for_chat(
         db, chat_id, states=(STATE_ACTIVE,))
     scheduled: list[str] = []
@@ -3918,12 +4045,13 @@ async def notify_event(db, event: Mapping, *, now=None,
         async def op(conn):
             inserted = await conn.execute(
                 "INSERT OR IGNORE INTO %s (directive_id, revision, "
-                "event_key, chat_id, user_id, message_id, state, created_at) "
-                "VALUES (?,?,?,?,?,?,?,?)" % (
+                "event_key, chat_id, user_id, message_id, content_json, "
+                "state, created_at) VALUES (?,?,?,?,?,?,?,?,?)" % (
                     ACTION_DIRECTIVE_EVENTS_TABLE),
                 (directive.directive_id, int(directive.revision),
                  event_key, chat_id, _int_or_none(event.get("user_id")),
-                 _int_or_none(event.get("message_id")), "pending", ts))
+                 _int_or_none(event.get("message_id")), content_json,
+                 "pending", ts))
             if int(inserted.rowcount or 0) != 1:
                 # The row already exists for this revision: nothing changed.
                 return _EVENT_DUPLICATE
@@ -4438,7 +4566,13 @@ def _delivery_resume_state(step, result) -> dict | None:
 
 
 def _loop_data_block(ctx) -> str:
-    """User-role data facts for a loop (ids/results only, never prompts)."""
+    """User-role data facts for a loop: occurrence event content and results.
+
+    The event text/media/provenance belongs to the claimed occurrence and is
+    passed as data (never as a system instruction). Media is represented by
+    the canonical marker dialect so existing media/Vision tools can address
+    the actual message by id; no content is invented when text is absent.
+    """
     lines: list[str] = []
     if isinstance(ctx.event, Mapping) and ctx.event:
         facts = []
@@ -4446,8 +4580,28 @@ def _loop_data_block(ctx) -> str:
             value = _int_or_none(ctx.event.get(key))
             if value is not None:
                 facts.append("%s=%s" % (key, value))
+        for key in ("kind", "media_kind"):
+            value = ctx.event.get(key)
+            if isinstance(value, str) and value.strip():
+                facts.append("%s=%s" % (key, value.strip()))
+        for key in ("has_media", "reply_to_bot"):
+            value = ctx.event.get(key)
+            if isinstance(value, bool):
+                facts.append("%s=%s" % (key, "true" if value else "false"))
         if facts:
             lines.append("Событие: " + ", ".join(facts))
+        event_text = ctx.event.get("text")
+        if isinstance(event_text, str) and event_text:
+            lines.append("Текст события:\n" + event_text)
+        marker = ctx.event.get("media_marker")
+        if not (isinstance(marker, str) and marker.strip()):
+            media_kind = ctx.event.get("media_kind")
+            marker = (_event_media_marker(
+                media_kind, _int_or_none(ctx.event.get("message_id")))
+                if isinstance(media_kind, str) and media_kind.strip()
+                else "")
+        if marker:
+            lines.append("Медиа события: " + str(marker))
     for index in sorted((ctx.step_results or {})):
         record = ctx.step_results[index]
         if not isinstance(record, Mapping):
@@ -6469,6 +6623,7 @@ __all__ = [
     "REASON_DIRECTIVE_FREE_TOOL_FORBIDDEN",
     "ManagedDirective", "DirectiveResult", "DirectiveRunResult",
     "EventNotifyResult", "DirectiveStepContext", "init_schema",
+    "ensure_event_content_schema",
     "get_directive", "create_directive", "create_free_directive",
     "update_directive", "set_retry_marker",
     "delivery_confirmed", "outcome_unknown", "promised_run_count",

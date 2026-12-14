@@ -1975,6 +1975,13 @@ _SCHEMA_VERSION_OBLIGATIONS = 62
 #: skips v62 once ``user_version`` is 62, so later journal columns need their
 #: own idempotent step for existing and fresh databases alike.
 _SCHEMA_VERSION_OBLIGATION_EFFECTS = 63
+
+#: SHOP-TASK-EVENT-CONTEXT-01: v64 — additive event occurrence content
+#: (``action_directive_events.content_json``). The v54 table predates it, and
+#: the migration runner skips v54 once ``user_version >= 54``; this guarded
+#: step adds the column to existing and fresh databases alike. Old rows keep
+#: ``{}`` and old code never reads the column (cold revert safe).
+_SCHEMA_VERSION_DIRECTIVE_EVENT_CONTENT = 64
 # ── SHOP-CONFLICT-MODEL-01 — end ────────────────────────────────────────────
 
 
@@ -3534,6 +3541,14 @@ class DatabaseService:
                 _SCHEMA_VERSION_OBLIGATION_EFFECTS,
                 "obligations_effect_journal_v63",
                 lambda svc: svc._migrate_obligation_effects_v63()),
+            # SHOP-TASK-EVENT-CONTEXT-01: v64 - additive content/provenance
+            # column on the durable event occurrence row so the authorized
+            # executor receives the actual matched event text/media after
+            # persistence/restart. Guarded/idempotent; no row is rewritten.
+            MigrationStep(
+                _SCHEMA_VERSION_DIRECTIVE_EVENT_CONTENT,
+                "directive_event_content_v64",
+                lambda svc: svc._migrate_directive_event_content_v64()),
         ]
 
     async def _guard_shop_requires_grants(self, current: int) -> None:
@@ -4565,6 +4580,27 @@ class DatabaseService:
         await self.db.commit()
         logger.info(
             "[database] migration v63: effect journal shape ready")
+
+    async def _migrate_directive_event_content_v64(self) -> None:
+        """v64: store matched event content on the durable occurrence row.
+
+        Additive only: ``action_directive_events.content_json``. Reuses the
+        owner DDL and its ``PRAGMA table_info`` guard, so it is idempotent on
+        fresh and already-v63 databases and rewrites no existing row.
+        """
+        from services import managed_directives
+        for statement in managed_directives.ACTION_DIRECTIVES_DDL_SQLITE:
+            await self.db.execute(statement)
+        await managed_directives.ensure_event_content_schema(self.db)
+        await self.db.commit()
+        cursor = await self.db.execute("PRAGMA user_version")
+        current = int((await cursor.fetchone())[0])
+        if current < _SCHEMA_VERSION_DIRECTIVE_EVENT_CONTENT:
+            await self.db.execute(
+                f"PRAGMA user_version = {_SCHEMA_VERSION_DIRECTIVE_EVENT_CONTENT}")
+        await self.db.commit()
+        logger.info(
+            "[database] migration v64: directive event content ready")
 
     async def _migrate_shop_claims_v59(self) -> None:
         """v59 (SHOP-CONFLICT-MODEL-01 A): claim/conflict primitives.

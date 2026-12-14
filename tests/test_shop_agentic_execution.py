@@ -5,9 +5,10 @@ Contract under test (real code; fake LLM/TG transports only):
 * ``$ref`` is a whole-value typed binding with a closed source grammar; an
   unknown source, a forward index, a field a step never produces or an event
   ref on a non-event trigger is rejected before any side effect;
-* event facts are projected from the durable event row's integer ids only
-  (chat/user/message), and ``deliver``/tool steps store real message ids so a
-  later step can address them;
+* event facts are projected from the durable event row: integer ids
+  (chat/user/message) plus the matched event's whitelisted content/provenance
+  (text, kind, media_kind, has_media, reply_to_bot), and ``deliver``/tool
+  steps store real message ids so a later step can address them;
 * ``behavior`` uses the existing chat-params overlay, supports participant
   scope via ``target_user_id``, refuses to overwrite another active overlay
   and never applies a participant style chat-wide;
@@ -233,13 +234,24 @@ async def test_photo_event_feeds_recognize_image_and_reply_refs(db):
     assert sender.sent and sender.sent[0][0] == CHAT
     assert sender.sent[0][2] == 777
 
-    # The durable event row holds integer ids only (no text/media).
+    # The durable event row keeps the matched occurrence's media provenance
+    # and no invented text for a captionless photo.
     cursor = await db.db.execute(
         "SELECT * FROM %s" % md.ACTION_DIRECTIVE_EVENTS_TABLE)
     row = dict(await cursor.fetchone())
     assert row["chat_id"] == CHAT and row["user_id"] == TARGET
     assert row["message_id"] == 777
-    assert not ({"text", "media", "metadata"} & set(row))
+    content = json.loads(row["content_json"])
+    assert content == {
+        "kind": "photo", "media_kind": "photo", "has_media": True,
+    }
+    assert "text" not in content
+    # The raw event key/text are not logged in audit or structured events.
+    audit_cursor = await db.db.execute(
+        "SELECT detail_json FROM %s" % md.ACTION_DIRECTIVE_AUDIT_TABLE)
+    details = " ".join(str(r["detail_json"] or "")
+                       for r in await audit_cursor.fetchall())
+    assert "на фото кот" not in details
 
 
 @pytest.mark.asyncio
