@@ -1,0 +1,670 @@
+{
+  "schema": "moderation-release-integration-349/web-browser-use/v1",
+  "driver": "Browser Use browser_exec/browser_screenshot (own Chromium temp profile)",
+  "candidate": "574df719dcb18626f828e258c708552105e5e026",
+  "candidate_tree": "43074a2a32bef6640a337727af7642261c121f6e",
+  "code_commit": "574df719dcb18626f828e258c708552105e5e026",
+  "code_tree": "43074a2a32bef6640a337727af7642261c121f6e",
+  "version": "2.58.348",
+  "base_url": "http://127.0.0.1:48450",
+  "not_real_telegram": true,
+  "surface": "web/Mini App buyer error state for task_schedule_unreachable on representative main 1280/390 and compact 390",
+  "identities": {
+    "chat_id": -1005778012842,
+    "owner_id": 5885953495,
+    "member_identity": 7002
+  },
+  "stand": {
+    "catalog_task_for_member": {
+      "pricing_mode": "fixed",
+      "price_xtr": 7,
+      "enabled": true
+    },
+    "task_planner_fixture": {
+      "mode": "unreachable schedule at checkout",
+      "every_seconds": 120,
+      "max_runs": 3,
+      "starts_at_offset_seconds": -140,
+      "until_offset_seconds": 100,
+      "expected_available_runs": 1,
+      "expected_promised_runs": 3
+    }
+  },
+  "aggregate": {
+    "all_runs_pass": true,
+    "invoices_total": 0,
+    "orders_all_quoted": true,
+    "ledger_empty_for_all_orders": true,
+    "balance_xtr": 0,
+    "planner_calls": [
+      {
+        "text": "Напоминай каждые 2 минуты, 3 раза",
+        "at_unix": 1797282822,
+        "starts_at": 1797282682,
+        "until": 1797282922,
+        "max_runs": 3
+      },
+      {
+        "text": "Напоминай каждые 2 минуты, 3 раза",
+        "at_unix": 1797282826,
+        "starts_at": 1797282686,
+        "until": 1797282926,
+        "max_runs": 3
+      },
+      {
+        "text": "Напоминай каждые 2 минуты, 3 раза",
+        "at_unix": 1797282829,
+        "starts_at": 1797282689,
+        "until": 1797282929,
+        "max_runs": 3
+      }
+    ]
+  },
+  "runs": [
+    {
+      "surface": "main",
+      "path": "/web/#/shop",
+      "width": 1280,
+      "height": 900,
+      "mobile_emulation": false,
+      "role": "member",
+      "user_id": 7002,
+      "checks": {
+        "storage_and_instrumentation_active": true,
+        "catalog_task_paid": true,
+        "task_text_input_exact": true,
+        "checkout_modal_open": true,
+        "checkout_response_200": true,
+        "response_status_offer_unavailable": true,
+        "response_reason_schedule_unreachable": true,
+        "notice_visible": true,
+        "notice_expected_phrases": true,
+        "notice_not_generic_only": true,
+        "notice_role_status": true,
+        "modal_still_open_after_refusal": true,
+        "confirm_enabled_after_refusal": true,
+        "no_internal_tokens": true,
+        "no_service_hex_ids": true,
+        "no_page_overflow": true,
+        "no_body_overflow": true,
+        "no_overflow_nodes": true,
+        "no_clipped_buttons": true,
+        "modal_within_viewport_width": true,
+        "no_horizontal_modal_scroll": true,
+        "response_message_matches_notice": true,
+        "order_created_quoted_not_invoiced": true,
+        "planner_called_with_request": true,
+        "no_boot_shop_non200": true
+      },
+      "failures": [],
+      "storefront": {
+        "count": 6,
+        "taskPrice": "7 ★",
+        "taskText": "\nДать поручение\nПоручи боту разовое, отложенное или продолжительное действие словами.\n7 ★\n",
+        "compact": true,
+        "storedInit": true,
+        "storedChat": "-1005778012842",
+        "instrumented": true
+      },
+      "task_text_input_value": "Напоминай каждые 2 минуты, 3 раза",
+      "notice_text": "Срок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.",
+      "notice_class": "shop-note shop-note--warn",
+      "modal_text": "Дать поручение\nПоручи боту разовое, отложенное или продолжительное действие словами.\n×\nСрок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.\nЧТО СДЕЛАТЬ\nОпишите действие, адресата и срок обычными словами.\nСтоимость\n7 ★\nОбласть\nВ выбранном чате\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nОплатить 7 ★",
+      "checkout_response": {
+        "ms": 1797282822069,
+        "url": "/api/shop/checkout",
+        "status": 200,
+        "body": "{\"status\":\"offer_unavailable\",\"reason\":\"schedule_unreachable\",\"order_id\":\"9742661532254778b9544fd9189fde8a\",\"message\":\"Срок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.\",\"reasons\":[],\"list_price_xtr\":7,\"actual_price_xtr\":7,\"tier_label\":null,\"tier_id\":null,\"tier\":null,\"duration_seconds\":0}"
+      },
+      "checkout_response_json": {
+        "status": "offer_unavailable",
+        "reason": "schedule_unreachable",
+        "order_id": "9742661532254778b9544fd9189fde8a",
+        "message": "Срок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.",
+        "reasons": [],
+        "list_price_xtr": 7,
+        "actual_price_xtr": 7,
+        "tier_label": null,
+        "tier_id": null,
+        "tier": null,
+        "duration_seconds": 0
+      },
+      "planner_at_capture": {
+        "calls": [
+          {
+            "text": "Напоминай каждые 2 минуты, 3 раза",
+            "at_unix": 1797282822,
+            "starts_at": 1797282682,
+            "until": 1797282922,
+            "max_runs": 3
+          }
+        ]
+      },
+      "state_after": {
+        "order_id": "9742661532254778b9544fd9189fde8a",
+        "order_row": {
+          "order_id": "9742661532254778b9544fd9189fde8a",
+          "product_key": "task",
+          "status": "quoted",
+          "financial_state": "none",
+          "buyer_user_id": 7002,
+          "chat_id": -1005778012842,
+          "version": 1,
+          "execution_ref": null,
+          "created_at": "2026-12-14T21:13:42.017886+00:00",
+          "payment": null,
+          "quote": {
+            "actual_price_xtr": 7,
+            "list_price_xtr": 7,
+            "authorization_source": "stars"
+          }
+        },
+        "invoices_count": 0,
+        "ledger_for_order": [],
+        "balance_xtr": 0
+      },
+      "dom": {
+        "vw": 1280,
+        "vh": 900,
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+        "docScrollWidth": 1280,
+        "docClientWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "overflowNodes": [],
+        "buttons": [
+          {
+            "text": "×",
+            "type": "button",
+            "disabled": false,
+            "visible": true,
+            "clipped": false,
+            "right": 903,
+            "left": 859,
+            "width": 44
+          },
+          {
+            "text": "Отмена",
+            "type": "button",
+            "disabled": false,
+            "visible": true,
+            "clipped": false,
+            "right": 725,
+            "left": 630,
+            "width": 95
+          },
+          {
+            "text": "Оплатить 7 ★",
+            "type": "button",
+            "disabled": false,
+            "visible": true,
+            "clipped": false,
+            "right": 903,
+            "left": 733,
+            "width": 170
+          }
+        ],
+        "confirmLabel": "Оплатить 7 ★",
+        "confirmDisabled": false,
+        "modalRect": {
+          "left": 0,
+          "right": 1280,
+          "top": 0,
+          "bottom": 900,
+          "width": 1280,
+          "height": 900
+        },
+        "modalScrollWidth": 1280,
+        "modalClientWidth": 1280,
+        "panelScrollWidth": 558,
+        "panelClientWidth": 558,
+        "forbidden_hits": [],
+        "service_hex_ids": [],
+        "toasts": [],
+        "apiLog": [
+          {
+            "ms": 1797282822067,
+            "url": "/api/shop/checkout",
+            "status": 200
+          },
+          {
+            "ms": 1797282822073,
+            "url": "/api/shop/orders",
+            "status": 200
+          }
+        ],
+        "respLog": [
+          {
+            "ms": 1797282822069,
+            "url": "/api/shop/checkout",
+            "status": 200,
+            "body": "{\"status\":\"offer_unavailable\",\"reason\":\"schedule_unreachable\",\"order_id\":\"9742661532254778b9544fd9189fde8a\",\"message\":\"Срок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.\",\"reasons\":[],\"list_price_xtr\":7,\"actual_price_xtr\":7,\"tier_label\":null,\"tier_id\":null,\"tier\":null,\"duration_seconds\":0}"
+          },
+          {
+            "ms": 1797282822075,
+            "url": "/api/shop/orders",
+            "status": 200,
+            "body": "{\"ok\":true,\"orders\":[],\"shop_available\":true}"
+          }
+        ],
+        "visibleText": "\n\nСтатус\n\nСправка\nМагазин\nТ\nТестовая (isolated executor)\nЧАТ\n▾\nID\nU\nU7002\nuser\nПоиск\nCtrl K\nМагазин\nВозможности бота за Telegram Stars\nОплата доступна\nОбновить\n\nБАЛАНС ГЕНЕРАЦИЙ\n0 генераций\nБесплатных сегодня: 1. Купленные генерации не сгорают.\nПополнить\nВитрина\nПокупки\nАктивные\n\nПереписать личность\nВременный характер бота — свой срок и тариф.\nот 10 ★\n1 час\n1 ч.\n10 ★\n6 часов\n6 ч.\n25 ★\n24 часа\n1 дн.\n50 ★\n\n\nДать поручение\nПоручи боту разовое, отложенное или продолжительное действие словами.\n7 ★\n\n\nМодерация\nПредложи действие в отношении участника. Решает голосование конфы.\nот 25 ★\n1 час\n1 ч.\n25 ★\n24 часа\n1 дн.\n100 ★\n\n\nЛичность через голосование\nПредложи новую личность бота, конфа проголосует.\n25 ★\n\n\nСменить аватар\nСмени фотографию профиля бота на выбранное время.\nот 5 ★\n1 час\n1 ч.\n5 ★\n24 часа\n1 дн.\n15 ★\n\n\nСгенерировать изображение\nГенерации изображений по запросу с бесплатной ежедневной квотой.\n100 ★\n\nДать поручение\nПоручи боту разовое, отложенное или продолжительное действие словами.\n×\nСрок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.\nЧТО СДЕЛАТЬ\nОпишите действие, адресата и срок обычными словами.\nСтоимость\n7 ★\nОбласть\nВ выбранном чате\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nОплатить 7 ★"
+      },
+      "screenshots": {
+        "viewport": "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-RELEASE-INTEGRATION-349-EXEC/evidence/moderation-release-integration-349/web/browser_use/task-schedule-unreachable-main-1280-viewport.png",
+        "full": "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-RELEASE-INTEGRATION-349-EXEC/evidence/moderation-release-integration-349/web/browser_use/task-schedule-unreachable-main-1280-full.png",
+        "viewport_bytes": 168632,
+        "full_bytes": 168561
+      }
+    },
+    {
+      "surface": "main",
+      "path": "/web/#/shop",
+      "width": 390,
+      "height": 844,
+      "mobile_emulation": true,
+      "role": "member",
+      "user_id": 7002,
+      "checks": {
+        "storage_and_instrumentation_active": true,
+        "catalog_task_paid": true,
+        "task_text_input_exact": true,
+        "checkout_modal_open": true,
+        "checkout_response_200": true,
+        "response_status_offer_unavailable": true,
+        "response_reason_schedule_unreachable": true,
+        "notice_visible": true,
+        "notice_expected_phrases": true,
+        "notice_not_generic_only": true,
+        "notice_role_status": true,
+        "modal_still_open_after_refusal": true,
+        "confirm_enabled_after_refusal": true,
+        "no_internal_tokens": true,
+        "no_service_hex_ids": true,
+        "no_page_overflow": true,
+        "no_body_overflow": true,
+        "no_overflow_nodes": true,
+        "no_clipped_buttons": true,
+        "modal_within_viewport_width": true,
+        "no_horizontal_modal_scroll": true,
+        "response_message_matches_notice": true,
+        "order_created_quoted_not_invoiced": true,
+        "planner_called_with_request": true,
+        "no_boot_shop_non200": true
+      },
+      "failures": [],
+      "storefront": {
+        "count": 6,
+        "taskPrice": "7 ★",
+        "taskText": "\nДать поручение\nПоручи боту разовое, отложенное или продолжительное действие словами.\n7 ★",
+        "compact": true,
+        "storedInit": true,
+        "storedChat": "-1005778012842",
+        "instrumented": true
+      },
+      "task_text_input_value": "Напоминай каждые 2 минуты, 3 раза",
+      "notice_text": "Срок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.",
+      "notice_class": "shop-note shop-note--warn",
+      "modal_text": "Дать поручение\nПоручи боту разовое, отложенное или продолжительное действие словами.\n×\nСрок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.\nЧТО СДЕЛАТЬ\nОпишите действие, адресата и срок обычными словами.\nСтоимость\n7 ★\nОбласть\nВ выбранном чате\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nОплатить 7 ★",
+      "checkout_response": {
+        "ms": 1797282826344,
+        "url": "/api/shop/checkout",
+        "status": 200,
+        "body": "{\"status\":\"offer_unavailable\",\"reason\":\"schedule_unreachable\",\"order_id\":\"deff917f0ad24250b4112f16c690d2f7\",\"message\":\"Срок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.\",\"reasons\":[],\"list_price_xtr\":7,\"actual_price_xtr\":7,\"tier_label\":null,\"tier_id\":null,\"tier\":null,\"duration_seconds\":0}"
+      },
+      "checkout_response_json": {
+        "status": "offer_unavailable",
+        "reason": "schedule_unreachable",
+        "order_id": "deff917f0ad24250b4112f16c690d2f7",
+        "message": "Срок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.",
+        "reasons": [],
+        "list_price_xtr": 7,
+        "actual_price_xtr": 7,
+        "tier_label": null,
+        "tier_id": null,
+        "tier": null,
+        "duration_seconds": 0
+      },
+      "planner_at_capture": {
+        "calls": [
+          {
+            "text": "Напоминай каждые 2 минуты, 3 раза",
+            "at_unix": 1797282822,
+            "starts_at": 1797282682,
+            "until": 1797282922,
+            "max_runs": 3
+          },
+          {
+            "text": "Напоминай каждые 2 минуты, 3 раза",
+            "at_unix": 1797282826,
+            "starts_at": 1797282686,
+            "until": 1797282926,
+            "max_runs": 3
+          }
+        ]
+      },
+      "state_after": {
+        "order_id": "deff917f0ad24250b4112f16c690d2f7",
+        "order_row": {
+          "order_id": "deff917f0ad24250b4112f16c690d2f7",
+          "product_key": "task",
+          "status": "quoted",
+          "financial_state": "none",
+          "buyer_user_id": 7002,
+          "chat_id": -1005778012842,
+          "version": 1,
+          "execution_ref": null,
+          "created_at": "2026-12-14T21:13:46.292234+00:00",
+          "payment": null,
+          "quote": {
+            "actual_price_xtr": 7,
+            "list_price_xtr": 7,
+            "authorization_source": "stars"
+          }
+        },
+        "invoices_count": 0,
+        "ledger_for_order": [],
+        "balance_xtr": 0
+      },
+      "dom": {
+        "vw": 390,
+        "vh": 844,
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "bodyScrollWidth": 390,
+        "overflowNodes": [],
+        "buttons": [
+          {
+            "text": "×",
+            "type": "button",
+            "disabled": false,
+            "visible": true,
+            "clipped": false,
+            "right": 373,
+            "left": 329,
+            "width": 44
+          },
+          {
+            "text": "Отмена",
+            "type": "button",
+            "disabled": false,
+            "visible": true,
+            "clipped": false,
+            "right": 195,
+            "left": 100,
+            "width": 95
+          },
+          {
+            "text": "Оплатить 7 ★",
+            "type": "button",
+            "disabled": false,
+            "visible": true,
+            "clipped": false,
+            "right": 373,
+            "left": 203,
+            "width": 170
+          }
+        ],
+        "confirmLabel": "Оплатить 7 ★",
+        "confirmDisabled": false,
+        "modalRect": {
+          "left": 0,
+          "right": 390,
+          "top": 0,
+          "bottom": 844,
+          "width": 390,
+          "height": 844
+        },
+        "modalScrollWidth": 390,
+        "modalClientWidth": 390,
+        "panelScrollWidth": 388,
+        "panelClientWidth": 388,
+        "forbidden_hits": [],
+        "service_hex_ids": [],
+        "toasts": [],
+        "apiLog": [
+          {
+            "ms": 1797282826342,
+            "url": "/api/shop/checkout",
+            "status": 200
+          },
+          {
+            "ms": 1797282826346,
+            "url": "/api/shop/orders",
+            "status": 200
+          }
+        ],
+        "respLog": [
+          {
+            "ms": 1797282826344,
+            "url": "/api/shop/checkout",
+            "status": 200,
+            "body": "{\"status\":\"offer_unavailable\",\"reason\":\"schedule_unreachable\",\"order_id\":\"deff917f0ad24250b4112f16c690d2f7\",\"message\":\"Срок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.\",\"reasons\":[],\"list_price_xtr\":7,\"actual_price_xtr\":7,\"tier_label\":null,\"tier_id\":null,\"tier\":null,\"duration_seconds\":0}"
+          },
+          {
+            "ms": 1797282826348,
+            "url": "/api/shop/orders",
+            "status": 200,
+            "body": "{\"ok\":true,\"orders\":[],\"shop_available\":true}"
+          }
+        ],
+        "visibleText": "Магазин\nТестовая (isolated executor)\nЧАТ\n▾\nU\nuser\nМагазин\nВозможности бота за Telegram Stars\nОплата доступна\nОбновить\n\nБАЛАНС ГЕНЕРАЦИЙ\n0 генераций\nБесплатных сегодня: 1. Купленные генерации не сгорают.\nПополнить\nВитрина\nПокупки\nАктивные\n\nПереписать личность\nВременный характер бота — свой срок и тариф.\nот 10 ★\n1 час\n1 ч.\n10 ★\n6 часов\n6 ч.\n25 ★\n24 часа\n1 дн.\n50 ★\n\nДать поручение\nПоручи боту разовое, отложенное или продолжительное действие словами.\n7 ★\n\nМодерация\nПредложи действие в отношении участника. Решает голосование конфы.\nот 25 ★\n1 час\n1 ч.\n25 ★\n24 часа\n1 дн.\n100 ★\n\nЛичность через голосование\nПредложи новую личность бота, конфа проголосует.\n25 ★\n\nСменить аватар\nСмени фотографию профиля бота на выбранное время.\nот 5 ★\n1 час\n1 ч.\n5 ★\n24 часа\n1 дн.\n15 ★\n\nСгенерировать изображение\nГенерации изображений по запросу с бесплатной ежедневной квотой.\n100 ★\nДать поручение\nПоручи боту разовое, отложенное или продолжительное действие словами.\n×\nСрок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.\nЧТО СДЕЛАТЬ\nОпишите действие, адресата и срок обычными словами.\nСтоимость\n7 ★\nОбласть\nВ выбранном чате\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nОплатить 7 ★"
+      },
+      "screenshots": {
+        "viewport": "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-RELEASE-INTEGRATION-349-EXEC/evidence/moderation-release-integration-349/web/browser_use/task-schedule-unreachable-main-390-viewport.png",
+        "full": "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-RELEASE-INTEGRATION-349-EXEC/evidence/moderation-release-integration-349/web/browser_use/task-schedule-unreachable-main-390-full.png",
+        "viewport_bytes": 78207,
+        "full_bytes": 77698
+      }
+    },
+    {
+      "surface": "compact",
+      "path": "/web/shop",
+      "width": 390,
+      "height": 844,
+      "mobile_emulation": true,
+      "role": "member",
+      "user_id": 7002,
+      "checks": {
+        "storage_and_instrumentation_active": true,
+        "catalog_task_paid": true,
+        "task_text_input_exact": true,
+        "checkout_modal_open": true,
+        "checkout_response_200": true,
+        "response_status_offer_unavailable": true,
+        "response_reason_schedule_unreachable": true,
+        "notice_visible": true,
+        "notice_expected_phrases": true,
+        "notice_not_generic_only": true,
+        "notice_role_status": true,
+        "modal_still_open_after_refusal": true,
+        "confirm_enabled_after_refusal": true,
+        "no_internal_tokens": true,
+        "no_service_hex_ids": true,
+        "no_page_overflow": true,
+        "no_body_overflow": true,
+        "no_overflow_nodes": true,
+        "no_clipped_buttons": true,
+        "modal_within_viewport_width": true,
+        "no_horizontal_modal_scroll": true,
+        "response_message_matches_notice": true,
+        "order_created_quoted_not_invoiced": true,
+        "planner_called_with_request": true,
+        "no_boot_shop_non200": true
+      },
+      "failures": [],
+      "storefront": {
+        "count": 6,
+        "taskPrice": "7 ★",
+        "taskText": "\nДать поручение\nПоручи боту разовое, отложенное или продолжительное действие словами.\n7 ★",
+        "compact": true,
+        "storedInit": true,
+        "storedChat": "-1005778012842",
+        "instrumented": true
+      },
+      "task_text_input_value": "Напоминай каждые 2 минуты, 3 раза",
+      "notice_text": "Срок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.",
+      "notice_class": "shop-note shop-note--warn",
+      "modal_text": "Дать поручение\nПоручи боту разовое, отложенное или продолжительное действие словами.\n×\nСрок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.\nЧТО СДЕЛАТЬ\nОпишите действие, адресата и срок обычными словами.\nСтоимость\n7 ★\nОбласть\nВ выбранном чате\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nОплатить 7 ★",
+      "checkout_response": {
+        "ms": 1797282829793,
+        "url": "/api/shop/checkout",
+        "status": 200,
+        "body": "{\"status\":\"offer_unavailable\",\"reason\":\"schedule_unreachable\",\"order_id\":\"d0225e8e615844bca25c515a18f17a00\",\"message\":\"Срок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.\",\"reasons\":[],\"list_price_xtr\":7,\"actual_price_xtr\":7,\"tier_label\":null,\"tier_id\":null,\"tier\":null,\"duration_seconds\":0}"
+      },
+      "checkout_response_json": {
+        "status": "offer_unavailable",
+        "reason": "schedule_unreachable",
+        "order_id": "d0225e8e615844bca25c515a18f17a00",
+        "message": "Срок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.",
+        "reasons": [],
+        "list_price_xtr": 7,
+        "actual_price_xtr": 7,
+        "tier_label": null,
+        "tier_id": null,
+        "tier": null,
+        "duration_seconds": 0
+      },
+      "planner_at_capture": {
+        "calls": [
+          {
+            "text": "Напоминай каждые 2 минуты, 3 раза",
+            "at_unix": 1797282822,
+            "starts_at": 1797282682,
+            "until": 1797282922,
+            "max_runs": 3
+          },
+          {
+            "text": "Напоминай каждые 2 минуты, 3 раза",
+            "at_unix": 1797282826,
+            "starts_at": 1797282686,
+            "until": 1797282926,
+            "max_runs": 3
+          },
+          {
+            "text": "Напоминай каждые 2 минуты, 3 раза",
+            "at_unix": 1797282829,
+            "starts_at": 1797282689,
+            "until": 1797282929,
+            "max_runs": 3
+          }
+        ]
+      },
+      "state_after": {
+        "order_id": "d0225e8e615844bca25c515a18f17a00",
+        "order_row": {
+          "order_id": "d0225e8e615844bca25c515a18f17a00",
+          "product_key": "task",
+          "status": "quoted",
+          "financial_state": "none",
+          "buyer_user_id": 7002,
+          "chat_id": -1005778012842,
+          "version": 1,
+          "execution_ref": null,
+          "created_at": "2026-12-14T21:13:49.741937+00:00",
+          "payment": null,
+          "quote": {
+            "actual_price_xtr": 7,
+            "list_price_xtr": 7,
+            "authorization_source": "stars"
+          }
+        },
+        "invoices_count": 0,
+        "ledger_for_order": [],
+        "balance_xtr": 0
+      },
+      "dom": {
+        "vw": 390,
+        "vh": 844,
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "bodyScrollWidth": 390,
+        "overflowNodes": [],
+        "buttons": [
+          {
+            "text": "×",
+            "type": "button",
+            "disabled": false,
+            "visible": true,
+            "clipped": false,
+            "right": 373,
+            "left": 329,
+            "width": 44
+          },
+          {
+            "text": "Отмена",
+            "type": "button",
+            "disabled": false,
+            "visible": true,
+            "clipped": false,
+            "right": 195,
+            "left": 100,
+            "width": 95
+          },
+          {
+            "text": "Оплатить 7 ★",
+            "type": "button",
+            "disabled": false,
+            "visible": true,
+            "clipped": false,
+            "right": 373,
+            "left": 203,
+            "width": 170
+          }
+        ],
+        "confirmLabel": "Оплатить 7 ★",
+        "confirmDisabled": false,
+        "modalRect": {
+          "left": 0,
+          "right": 390,
+          "top": 0,
+          "bottom": 844,
+          "width": 390,
+          "height": 844
+        },
+        "modalScrollWidth": 390,
+        "modalClientWidth": 390,
+        "panelScrollWidth": 388,
+        "panelClientWidth": 388,
+        "forbidden_hits": [],
+        "service_hex_ids": [],
+        "toasts": [],
+        "apiLog": [
+          {
+            "ms": 1797282829791,
+            "url": "/api/shop/checkout",
+            "status": 200
+          },
+          {
+            "ms": 1797282829795,
+            "url": "/api/shop/orders",
+            "status": 200
+          }
+        ],
+        "respLog": [
+          {
+            "ms": 1797282829793,
+            "url": "/api/shop/checkout",
+            "status": 200,
+            "body": "{\"status\":\"offer_unavailable\",\"reason\":\"schedule_unreachable\",\"order_id\":\"d0225e8e615844bca25c515a18f17a00\",\"message\":\"Срок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.\",\"reasons\":[],\"list_price_xtr\":7,\"actual_price_xtr\":7,\"tier_label\":null,\"tier_id\":null,\"tier\":null,\"duration_seconds\":0}"
+          },
+          {
+            "ms": 1797282829796,
+            "url": "/api/shop/orders",
+            "status": 200,
+            "body": "{\"ok\":true,\"orders\":[],\"shop_available\":true}"
+          }
+        ],
+        "visibleText": "ЧАТ ДЛЯ ПОКУПОК\nВыберите чат\nТестовая (isolated executor)\nЛичные сообщения\nМагазин\nВозможности бота за Telegram Stars\nОплата доступна\nОбновить\n\nБАЛАНС ГЕНЕРАЦИЙ\n0 генераций\nБесплатных сегодня: 1. Купленные генерации не сгорают.\nПополнить\nВитрина\nПокупки\nАктивные\n\nПереписать личность\nВременный характер бота — свой срок и тариф.\nот 10 ★\n\nДать поручение\nПоручи боту разовое, отложенное или продолжительное действие словами.\n7 ★\n\nМодерация\nПредложи действие в отношении участника. Решает голосование конфы.\nот 25 ★\n\nЛичность через голосование\nПредложи новую личность бота, конфа проголосует.\n25 ★\n\nСменить аватар\nСмени фотографию профиля бота на выбранное время.\nот 5 ★\n\nСгенерировать изображение\nГенерации изображений по запросу с бесплатной ежедневной квотой.\n100 ★\nДать поручение\nПоручи боту разовое, отложенное или продолжительное действие словами.\n×\nСрок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.\nЧТО СДЕЛАТЬ\nОпишите действие, адресата и срок обычными словами.\nСтоимость\n7 ★\nОбласть\nВ выбранном чате\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nОплатить 7 ★"
+      },
+      "screenshots": {
+        "viewport": "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-RELEASE-INTEGRATION-349-EXEC/evidence/moderation-release-integration-349/web/browser_use/task-schedule-unreachable-compact-390-viewport.png",
+        "full": "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-RELEASE-INTEGRATION-349-EXEC/evidence/moderation-release-integration-349/web/browser_use/task-schedule-unreachable-compact-390-full.png",
+        "viewport_bytes": 71262,
+        "full_bytes": 139717
+      }
+    }
+  ],
+  "failures": [],
+  "verdict": "PASS"
+}

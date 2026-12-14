@@ -1,0 +1,65 @@
+{
+  "candidate": "574df719dcb18626f828e258c708552105e5e026",
+  "candidate_tree": "43074a2a32bef6640a337727af7642261c121f6e",
+  "version": "2.58.348",
+  "candidate_clean": true,
+  "ui_files_current": {
+    "services/shop_moderation_intent.py": {
+      "current_sha256": "a9a523a656ae617c9d28839f557b45a16cfe8ea315eed4fbe6cd99a360405c9a",
+      "current_blob": "29bcaab190260ad3ba6221f8d008a2376b56c15a",
+      "same_as_2_58_347": false
+    },
+    "services/shop_moderation_intake.py": {
+      "current_sha256": "ddc1ac0b25ab93d073ec7dc64d9ccf2c14b2a60982ed1aa56a516c4c821e7648",
+      "current_blob": "30ade652d0428648bdb72b7a2abcc11a2384eda3",
+      "same_as_2_58_347": false
+    },
+    "services/shop_panel.py": {
+      "current_sha256": "fab42b245d54905d7a6c892ebb318a9f6aebe2cc322a9277f67ebee6e3a4c18a",
+      "current_blob": "b791a7a45281c55ed0e853c2109c7b1ef2a9529e",
+      "same_as_2_58_347": false
+    },
+    "services/shop_vote_lifecycle.py": {
+      "current_sha256": "5f337b1aa53cd1f8368f9fa4f680ddeeeaccbb2eff2ed58e61d994cc20eb3885",
+      "current_blob": "04555aa59bcad417b955179fb2407af8e2f49daa",
+      "same_as_2_58_347": false
+    },
+    "services/shop_votes.py": {
+      "current_sha256": "1f158ab6fec38a7b9e7854c5defb581a7ea85f0d2462e54ba6a320f4830f593d",
+      "current_blob": "09a11620c7a5206fb2b057f21a8f2738435fb559",
+      "same_as_2_58_347": true
+    },
+    "services/telegram_markup.py": {
+      "current_sha256": "c15bb9f6f5476daf5297029acc761bbd5aed9f88251fb5153527eb61d4ba6efb",
+      "current_blob": "50c3f50153027fe45ec8ea0fad1092f7ec3027e8",
+      "same_as_2_58_347": true
+    },
+    "handlers/shop_panel.py": {
+      "current_sha256": "a4ea3c5937dd0cec124a2524c698a6d94c3fec1e51846c84af879f2e40102fd4",
+      "current_blob": "49baf60fb3cd1996affcdbce5cd9ece56f3bcaae",
+      "same_as_2_58_347": false
+    },
+    "handlers/shop_votes.py": {
+      "current_sha256": "256e6e1f67b5c87d2791241f6f9cce0a9c4ba737a55d79330acae6f25d423d97",
+      "current_blob": "8cb78130d429d691e1454af53f99e2d0c8e04431",
+      "same_as_2_58_347": true
+    }
+  },
+  "moderation_ui_same_as_2_58_347": false,
+  "source_facts_file": "source_facts/moderation_s5_p2.json",
+  "source_facts_sha256": "1074f4123fca194a15691c863b54a9142f8eaba6dc2c5a14f0b657aa1387714a",
+  "original_evidence_source_hashes": {
+    "real-l1/s2-dialog.json": {
+      "sha256": "3c175d8215af6fe158f7afbef8b912a09ca9146abe1126d134ff021b1ac3cdda",
+      "bytes": 158200
+    },
+    "real-l1/s5-run/reverse_report.json": {
+      "sha256": "e5da09096d7e71c0df3548b4579c85339519c5db739921ded4daa017281abbe3",
+      "bytes": 43831
+    },
+    "real-l1/s5-run/vtsim-20261214T103858Z-moderation-fix-be0b-r2-reverse-f8c8c7/events.jsonl": {
+      "sha256": "9af98648e56be406fd054782652a76f5707007bb1d48ee8df059de000c83f7b9",
+      "bytes": 28868
+    }
+  }
+}

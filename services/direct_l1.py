@@ -1230,7 +1230,7 @@ def normalize_service_params(raw) -> "ServiceParams | None":
     indefinite = bool(raw.get("indefinite"))
     schedule_raw = raw.get("schedule")
     schedule = dict(schedule_raw) if isinstance(schedule_raw, dict) else None
-    match_media = str(raw.get("match_media") or "").strip().lower()[:32]
+    match_media = str(raw.get("match_media") or "").strip().lower()[:128]
     effect_duration = _optional_positive_int(
         raw.get("effect_duration_seconds"))
     relation = _closed(raw.get("relation"), L1_INTAKE_RELATIONS, "")

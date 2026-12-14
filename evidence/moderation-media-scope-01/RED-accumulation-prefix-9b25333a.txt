@@ -1,0 +1,122 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.........................................FFF........                     [100%]
+=================================== FAILURES ===================================
+_______ test_accumulated_subset_does_not_restore_independent_admin_video _______
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2593/test_accumulated_subse...d4e60>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7009640d4800>, clock={'now': 1700000000})
+
+    @pytest.mark.asyncio
+    async def test_accumulated_subset_does_not_restore_independent_admin_video(
+            media_stack):
+        stack = media_stack
+        stack.bot.seed_member()
+        _photo_vote, ok = await _apply(
+            stack, "acc-photo", "media_restrict", match_media="photo")
+        assert ok
+        assert _permission(_restrict_calls(stack)[-1], "can_send_photos") is False
+    
+        # An administrator independently blocks video after the first shop action.
+        stack.bot.members[TARGET]["permissions"]["can_send_videos"] = False
+    
+        _video_vote, ok = await _apply(
+            stack, "acc-video", "media_restrict", match_media="video")
+        assert ok
+        effect = await effects.get_effect(
+            stack.db.db,
+            model.effect_key("vote:acc-video:moderation", -1, -1))
+        assert effect is not None and effect["state"] == model.EFFECT_APPLIED
+        desired = json.loads(effect["desired_json"])
+        assert desired["restricted_fields"] == [
+            "can_send_photos", "can_send_videos"]
+        assert desired["preserved_permissions"]["can_send_photos"] is True
+>       assert desired["preserved_permissions"]["can_send_videos"] is False
+E       assert True is False
+
+tests/test_moderation_media_scope_01.py:379: AssertionError
+__________ test_accumulated_whole_media_does_not_restore_admin_video ___________
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2593/test_accumulated_whole...d56a0>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7009640d7dd0>, clock={'now': 1700000000})
+
+    @pytest.mark.asyncio
+    async def test_accumulated_whole_media_does_not_restore_admin_video(
+            media_stack):
+        stack = media_stack
+        stack.bot.seed_member()
+        _photo_vote, ok = await _apply(
+            stack, "whole-acc-photo", "media_restrict", match_media="photo")
+        assert ok
+        stack.bot.members[TARGET]["permissions"]["can_send_videos"] = False
+    
+        _whole_vote, ok = await _apply(
+            stack, "whole-acc-all", "media_restrict", match_media=None)
+        assert ok
+        effect = await effects.get_effect(
+            stack.db.db,
+            model.effect_key("vote:whole-acc-all:moderation", -1, -1))
+        assert effect is not None and effect["state"] == model.EFFECT_APPLIED
+        desired = json.loads(effect["desired_json"])
+        assert set(desired["restricted_fields"]) == {
+            "can_send_audios", "can_send_documents", "can_send_photos",
+            "can_send_videos", "can_send_video_notes", "can_send_voice_notes",
+            "can_send_other_messages"}
+        assert desired["preserved_permissions"]["can_send_photos"] is True
+>       assert desired["preserved_permissions"]["can_send_videos"] is False
+E       assert True is False
+
+tests/test_moderation_media_scope_01.py:417: AssertionError
+_______________ test_accumulated_scope_snapshot_survives_restart _______________
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2593/test_accumulated_scope...efb00>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7009640efa40>, clock={'now': 1700000000})
+
+    @pytest.mark.asyncio
+    async def test_accumulated_scope_snapshot_survives_restart(media_stack):
+        stack = media_stack
+        stack.bot.seed_member()
+        _photo_vote, ok = await _apply(
+            stack, "restart-acc-photo", "media_restrict", match_media="photo")
+        assert ok
+    
+        new_db = DatabaseService(stack.path)
+        await new_db.initialize()
+        shop_grants.install_shop_capabilities()
+        new_store = SQLiteShopStore(stack.path)
+        new_vote_store = ShopVoteStore(
+            stack.path, now_fn=lambda: int(stack.clock["now"]))
+        new_lifecycle = ShopVoteLifecycle(
+            store=new_vote_store, orders=OrdersAdapter(new_store),
+            bot=stack.bot, grants=ActionGrantsVotePort(new_db), db=new_db,
+            now_fn=lambda: int(stack.clock["now"]))
+        restarted = SimpleNamespace(
+            path=stack.path, db=new_db, store=new_store,
+            vote_store=new_vote_store, bot=stack.bot,
+            lifecycle=new_lifecycle, clock=stack.clock)
+        try:
+            stack.bot.members[TARGET]["permissions"]["can_send_videos"] = False
+            _video_vote, ok = await _apply(
+                restarted, "restart-acc-video", "media_restrict",
+                match_media="video")
+            assert ok
+            _allow_vote, ok = await _apply(
+                restarted, "restart-acc-allow", "media_allow", duration=None)
+            assert ok
+            allow_call = _restrict_calls(stack)[-1]
+            assert _permission(allow_call, "can_send_photos") is True
+>           assert _permission(allow_call, "can_send_videos") is False
+E           AssertionError: assert True is False
+E            +  where True = _permission({'chat_id': -1001234567890, 'user_id': 555, 'permissions': ChatPermissions(can_send_messages=True, can_send_audios=Tru...=None, can_invite_users=None, can_pin_messages=None, can_manage_topics=None), 'use_independent_chat_permissions': True}, 'can_send_videos')
+
+tests/test_moderation_media_scope_01.py:466: AssertionError
+=============================== warnings summary ===============================
+../../../scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_moderation_media_scope_01.py::test_accumulated_subset_does_not_restore_independent_admin_video
+FAILED tests/test_moderation_media_scope_01.py::test_accumulated_whole_media_does_not_restore_admin_video
+FAILED tests/test_moderation_media_scope_01.py::test_accumulated_scope_snapshot_survives_restart
+3 failed, 49 passed, 1 warning in 8.82s

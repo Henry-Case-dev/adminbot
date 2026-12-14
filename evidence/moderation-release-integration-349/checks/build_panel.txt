@@ -1,0 +1,35 @@
+[shop] claim schema unavailable; legacy slot path
+{
+  "candidate": "574df719dcb18626f828e258c708552105e5e026",
+  "cards": [
+    "avatar-member-tiered-confirm-preview",
+    "avatar-member-tiered-confirm-result",
+    "avatar-owner-tiered-confirm-preview",
+    "avatar-owner-tiered-confirm-result",
+    "avatar-member-tiered-cancel",
+    "avatar-owner-tiered-cancel",
+    "avatar-member-tiered-stale-price-refreshed",
+    "task-member-confirm-preview",
+    "task-member-confirm-result",
+    "task-member-cancel",
+    "task-owner-confirm-preview",
+    "task-owner-confirm-result",
+    "task-owner-cancel"
+  ],
+  "assertions": 35,
+  "all_assertions_ok": true,
+  "stale_alerts": {
+    "price": {
+      "text": "Условия изменились. Проверьте новую карточку и подтвердите ещё раз. Звёзды не списаны.",
+      "show_alert": true
+    },
+    "tier": {
+      "text": "👤 Аватар\nУслуга временно недоступна: этот тариф больше недоступен.",
+      "show_alert": true
+    },
+    "term": {
+      "text": "Условия изменились. Проверьте новую карточку и подтвердите ещё раз. Звёзды не списаны.",
+      "show_alert": true
+    }
+  }
+}

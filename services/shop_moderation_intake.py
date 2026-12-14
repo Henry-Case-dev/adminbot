@@ -159,8 +159,8 @@ _REASON_TEXT: dict[str, str] = {
         "Уточните, сообщения какого типа удалять: фото, видео, документы, "
         "анимации, аудио, голосовые, видеосообщения, стикеры или текст."),
     "condition_not_applicable": (
-        "Это условие относится к длительному удалению сообщений; для "
-        "выбранного действия оно неприменимо."),
+        "Это условие нельзя применить к выбранному действию. Уточните "
+        "действие или условие."),
     "schedule_required": "Укажите, как часто повторять действие.",
     "schedule_invalid": "Не удалось разобрать расписание. Уточните его.",
     "schedule_not_supported": (
@@ -687,6 +687,27 @@ def is_target_scoped_missing(values: Any) -> bool:
     return any(
         str(item) == "target" or str(item).startswith("target")
         for item in (values or ()))
+
+
+def numeric_user_id_token(text: Any) -> str:
+    """Return a bare formal Telegram user-id token, or ``""``.
+
+    A whole message made of ASCII decimal digits is a formal identifier only
+    when the checkout state already waits for the participant; callers own
+    that state check.  Positive id within the platform bound mirrors the
+    numeric identifier rule in ``shop_moderation_intent``; surrounding words,
+    mixed scripts, signs and batches of several numbers are not one id.
+    """
+    token = " ".join(str(text or "").split())
+    if not token or not token.isascii() or not token.isdigit():
+        return ""
+    try:
+        value = int(token)
+    except ValueError:      # pragma: no cover - guarded by isdigit
+        return ""
+    if value <= 0 or value > 2 ** 52:
+        return ""
+    return token
 
 
 def has_source_unavailable_target(session_or_intent: Any) -> bool:
@@ -1818,22 +1839,27 @@ class ShopModerationIntake:
         # raw user input is used (not a model-supplied number), and the id is
         # still verified against the chat by the server.  A bare number in any
         # other context (duration/price/quantity) is never reinterpreted.
-        raw_body = " ".join(str(body or "").split())
+        # The raw turn words, not an L1 description paraphrase, are the source
+        # of an explicit numeric id while the checkout waits for the target.
+        # ``current_text`` already falls back to the body when no separate
+        # raw text was supplied (reply/edit callers).
+        numeric_id = numeric_user_id_token(current_text)
         carried_action = str(carried.get("capability")
                              or carried.get("action") or "").strip().lower()
-        if self._identity_expected(existing) and raw_body.isdigit():
+        if self._identity_expected(existing) and numeric_id:
             # A reverse checkout may legitimately await the id of the very
             # participant its restriction keeps out of the chat; the same
             # canonical resolver must not turn that live ban into "unknown".
             candidate, id_status = await addressees.resolve_explicit_identity(
-                raw_body, "user_id", chat_id=int(chat_id), db=self._db, bot=bot,
+                numeric_id, "user_id", chat_id=int(chat_id), db=self._db,
+                bot=bot,
                 mtproto=getattr(participant_directory.get_runtime(),
                                 "mtproto", None),
                 allow_banned=moderation.is_reverse_capability(carried_action))
             resolution = "resolved" if candidate is not None else id_status
             if (candidate is None and id_status == "not_a_user"
                     and bot is not None
-                    and int(raw_body) == int(getattr(bot, "id", 0) or 0)):
+                    and int(numeric_id) == int(getattr(bot, "id", 0) or 0)):
                 resolution = "own_bot"
             parsed = moderation.ParsedIntent(
                 capability=carried_action,
@@ -3242,7 +3268,7 @@ class ShopModerationIntake:
             duration_seconds=duration_seconds, offer=offer,
             policy_id=policy_material_id, indefinite=indefinite)
         preview = {
-            "action": (moderation.capability_action_text(intent.capability)
+            "action": (moderation.action_text(intent)
                        if intent is not None else "новая личность"),
             "target": (moderation.target_label(intent)
                        if intent is not None else "этот чат"),
@@ -3990,6 +4016,7 @@ class ShopModerationIntake:
                     new_duration = int(parsed_edit.duration_seconds)
                     new_indefinite = False
         elif field == EDIT_FIELD_ACTION:
+            parsed_media = ""
             if capability is not None:
                 if capability not in moderation.MODERATION_CAPABILITIES:
                     return IntakeOutcome(
@@ -4021,8 +4048,7 @@ class ShopModerationIntake:
                         expected_state=session.state,
                         expected_revision=session.revision)
                 new_cap = parsed_edit.capability
-                if parsed_edit.match_media:
-                    match_media = parsed_edit.match_media
+                parsed_media = str(parsed_edit.match_media or "")
                 if parsed_edit.indefinite:
                     new_indefinite = True
                     new_duration = None
@@ -4038,7 +4064,14 @@ class ShopModerationIntake:
             if new_indefinite and (new_meta is None
                                    or not new_meta.allows_indefinite):
                 new_indefinite = False
-            if new_meta is None or not new_meta.allows_media_filter:
+            if new_cap != current_cap:
+                # A different capability does not inherit an unrelated media
+                # condition from the old action (for example a delete-photo
+                # filter must not become a photo-only media restriction).
+                match_media = parsed_media
+            elif parsed_media:
+                match_media = parsed_media
+            if not moderation.capability_supports_media_scope(new_cap):
                 match_media = ""
         else:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,

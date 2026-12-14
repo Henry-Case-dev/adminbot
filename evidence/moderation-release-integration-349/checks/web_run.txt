@@ -1,0 +1,71 @@
+{
+  "verdict": "PASS",
+  "runs": [
+    {
+      "surface": "main",
+      "width": 320,
+      "failures": [],
+      "notice": "Срок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.",
+      "screenshot": "web/png/task-schedule-unreachable-main-320.png"
+    },
+    {
+      "surface": "main",
+      "width": 390,
+      "failures": [],
+      "notice": "Срок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.",
+      "screenshot": "web/png/task-schedule-unreachable-main-390.png"
+    },
+    {
+      "surface": "main",
+      "width": 1280,
+      "failures": [],
+      "notice": "Срок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.",
+      "screenshot": "web/png/task-schedule-unreachable-main-1280.png"
+    },
+    {
+      "surface": "compact",
+      "width": 390,
+      "failures": [],
+      "notice": "Срок расписания уже не совпадает с планом: успевает 1 из 3 запусков. Подтвердите обновлённое расписание — звёзды не списаны.",
+      "screenshot": "web/png/task-schedule-unreachable-compact-390.png"
+    }
+  ],
+  "aggregate": {
+    "all_runs_pass": true,
+    "invoices_total": 0,
+    "orders_all_quoted": true,
+    "ledger_empty_for_all_orders": true,
+    "balance_xtr": 0,
+    "planner_calls": [
+      {
+        "text": "Напоминай каждые 2 минуты, 3 раза",
+        "at_unix": 1797282681,
+        "starts_at": 1797282541,
+        "until": 1797282781,
+        "max_runs": 3
+      },
+      {
+        "text": "Напоминай каждые 2 минуты, 3 раза",
+        "at_unix": 1797282684,
+        "starts_at": 1797282544,
+        "until": 1797282784,
+        "max_runs": 3
+      },
+      {
+        "text": "Напоминай каждые 2 минуты, 3 раза",
+        "at_unix": 1797282689,
+        "starts_at": 1797282549,
+        "until": 1797282789,
+        "max_runs": 3
+      },
+      {
+        "text": "Напоминай каждые 2 минуты, 3 раза",
+        "at_unix": 1797282693,
+        "starts_at": 1797282553,
+        "until": 1797282793,
+        "max_runs": 3
+      }
+    ]
+  },
+  "browser": "Playwright Chromium 156.0.8078.129"
+}

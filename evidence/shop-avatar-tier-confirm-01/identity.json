@@ -1,0 +1,58 @@
+{
+  "schema": "shop-avatar-tier-confirm-01/identity/v1",
+  "task": "SHOP-AVATAR-TIER-CONFIRM-01",
+  "branch": "fix/shop-avatar-tier-confirm-2026-12-14",
+  "candidate_code_commit": "19aa819fbb8a5c4c1ce1c1407b312105b28f368a",
+  "candidate_code_tree": "18945c974b83b28d890554a65fe2ab736158d6dc",
+  "base_commit": "817b4d8bf0932ca35bd087b48c96e3e7f83b4564",
+  "base_tree": "75d201efde512f2b973438a2643eaa8bea77e34b",
+  "deployed_product_commit": "1fa059a40d4d141e78821edc6cba1ba034c58bac",
+  "deployed_product_version": "2.58.348",
+  "fix_commit_message": "fix(shop): confirm tier-priced preview with resolved offer fingerprint",
+  "files_changed": {
+    "handlers/shop_panel.py": "a8e5696fea29d07ae80ca1e878b290673b3018517f5423a19088462a906f7fc8",
+    "services/shop_panel.py": "fab42b245d54905d7a6c892ebb318a9f6aebe2cc322a9277f67ebee6e3a4c18a",
+    "tests/test_shop_avatar_tier_confirm_01.py": "1dfcd06b9c575d5fa3037df48ab65abc902b6fe0b2480bdefe674dfb2955108a"
+  },
+  "evidence": {
+    "build_script": {
+      "path": "scripts/build_evidence.py",
+      "sha256": "be8f038b9a0b0ebc8af3541acbda3dade907852fbc50aa71e248a0d98f504375"
+    },
+    "render_script": {
+      "path": "scripts/render_cards.py",
+      "sha256": "8f7215242b3085123175beb1ff64f3f5337e025f4f2163704d10ea8c1d15f81b"
+    },
+    "panel_cards": "panel/cards.json",
+    "panel_checks": "panel/render-summary.json",
+    "tests_and_panel_checks": "checks.json",
+    "raw_logs": [
+      "raw/build-evidence.log",
+      "raw/pytest-all-shop.txt",
+      "raw/pytest-base-new-tests-red.txt",
+      "raw/pytest-base-targeted.txt",
+      "raw/pytest-targeted.txt",
+      "raw/render-cards.log"
+    ],
+    "screenshots": [
+      "panel/png/avatar-member-tiered-first-click-preview-360.png",
+      "panel/png/avatar-member-tiered-first-click-result-360.png",
+      "panel/png/avatar-member-tiered-stale-negative-refreshed-360.png",
+      "panel/png/avatar-owner-tiered-first-click-preview-360.png",
+      "panel/png/avatar-owner-tiered-first-click-result-360.png"
+    ]
+  },
+  "environment": {
+    "generated_at_utc": "2026-12-14T20:06:01Z",
+    "python": "3.12.16",
+    "pytest_venv": "/scratch/oc-abvenv312",
+    "chromium": "156.0.8078.129",
+    "viewport": "360x1024",
+    "renderer": "Playwright Chromium local Telegram-like reconstruction; not official Telegram client"
+  },
+  "scope_notes": [
+    "No deployment performed; no production/Telegram/Stars touched.",
+    "No unrelated product/UI copy changes.",
+    "Evidence uses real handlers/services/ShopPaymentService/OrderService/SQLite store with FakeBot/FakeCallback/FakeMessage virtual transport."
+  ]
+}

@@ -1,0 +1,182 @@
+{
+  "schema": "moderation-release-integration-349/identity/v1",
+  "role": "non-author visual evidence executor",
+  "evidence_scope": "NEW evidence/moderation-release-integration-349/** only",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-RELEASE-INTEGRATION-349-EXEC",
+  "branch": "evidence/moderation-release-integration-349",
+  "candidate": "574df719dcb18626f828e258c708552105e5e026",
+  "candidate_tree": "43074a2a32bef6640a337727af7642261c121f6e",
+  "version": "2.58.348",
+  "product_version_source": "config/settings.py APP_VERSION",
+  "product_surface": "product/tests/workflow/production read-only; no deploy; no real Telegram/Stars/owner browser",
+  "key_product_file_sha256": {
+    "config/settings.py": "68f7d30458373ffd8e85ead120eba905cb4f945cd3e1d70040ba8c48e86e4c9d",
+    "handlers/shop_panel.py": "a4ea3c5937dd0cec124a2524c698a6d94c3fec1e51846c84af879f2e40102fd4",
+    "handlers/shop_votes.py": "256e6e1f67b5c87d2791241f6f9cce0a9c4ba737a55d79330acae6f25d423d97",
+    "services/shop_panel.py": "fab42b245d54905d7a6c892ebb318a9f6aebe2cc322a9277f67ebee6e3a4c18a",
+    "services/shop_moderation_intake.py": "ddc1ac0b25ab93d073ec7dc64d9ccf2c14b2a60982ed1aa56a516c4c821e7648",
+    "services/shop_moderation_intent.py": "a9a523a656ae617c9d28839f557b45a16cfe8ea315eed4fbe6cd99a360405c9a",
+    "services/shop_vote_lifecycle.py": "5f337b1aa53cd1f8368f9fa4f680ddeeeaccbb2eff2ed58e61d994cc20eb3885",
+    "services/shop_vote_effects.py": "40d8e4f410849780a87e1c198d7294c8055cf97739e75e283446c7572a44e304",
+    "services/shop_votes.py": "1f158ab6fec38a7b9e7854c5defb581a7ea85f0d2462e54ba6a320f4830f593d",
+    "services/telegram_markup.py": "c15bb9f6f5476daf5297029acc761bbd5aed9f88251fb5153527eb61d4ba6efb",
+    "services/shop_service.py": "63751028ef53efac5b4eaf69688219d435af1e03533020aabbb4c4eb89cb4ca8",
+    "services/shop_catalog.py": "15c68872216903dc47b1e624a75985bc45b0597492a9559366abce5e70351db7",
+    "services/shop_orders.py": "da6b46151f1b4d74c8bd08cf23756427a5e3b4b4bb4ea872785d35b3389ffd24",
+    "web/api/shop.py": "3dd8350218125ddb52d9f9b6cbca77152777afe08c3809ad90022f217f55b71f",
+    "web/app.js": "6f32ad1809d9a8ea051977fda07c8cd8c9e47f41a8861049c35f3d893738abce",
+    "web/index.html": "aab2edd620335b611f670cdb583dc9aed30158ebb3ef7f34aacc32531eccf776",
+    "web/static/app.css": "ec205482721dd63604635cb6445ece7d218e9dec702243123c85fbf4dac26b93"
+  },
+  "source_equivalence": "source_equivalence.json",
+  "not_official_client": true,
+  "engines": {
+    "panel_and_ban_playwright": "156.0.8078.129",
+    "moderation_playwright": "160.0.8195.19",
+    "web_playwright": "Playwright Chromium 156.0.8078.129",
+    "web_browser_use": "Browser Use browser_exec/browser_screenshot (own Chromium temp profile)"
+  },
+  "outputs": {
+    "panel": {
+      "cards": 13,
+      "widths": [
+        360,
+        1024
+      ],
+      "scenarios": 26,
+      "passed": 26,
+      "state_assertions": 35,
+      "screenshots": 26,
+      "checks": "panel/checks.json",
+      "cards_json": "panel/cards.json"
+    },
+    "moderation": {
+      "cards": 9,
+      "widths": [
+        360,
+        1024
+      ],
+      "checks": {
+        "cards": 9,
+        "widths": 2,
+        "checks": 18,
+        "passed": 18,
+        "failed": 0,
+        "screenshots": 18
+      },
+      "screenshots": 18,
+      "cards_json": "moderation/cards.json",
+      "checks_json": "moderation/pw/checks.json"
+    },
+    "moderation_ban_unban": {
+      "cards": 4,
+      "widths": [
+        360,
+        1024
+      ],
+      "checks": {
+        "cards": 4,
+        "widths": 2,
+        "checks": 8,
+        "passed": 8,
+        "failed": 0,
+        "screenshots": 8
+      },
+      "screenshots": 8,
+      "cards_json": "moderation/ban_unban/cards.json",
+      "checks_json": "moderation/ban_unban/checks.json"
+    },
+    "web_playwright": {
+      "runs": 4,
+      "verdict": "PASS",
+      "aggregate": {
+        "all_runs_pass": true,
+        "invoices_total": 0,
+        "orders_all_quoted": true,
+        "ledger_empty_for_all_orders": true,
+        "balance_xtr": 0,
+        "planner_calls": [
+          {
+            "text": "Напоминай каждые 2 минуты, 3 раза",
+            "at_unix": 1797282681,
+            "starts_at": 1797282541,
+            "until": 1797282781,
+            "max_runs": 3
+          },
+          {
+            "text": "Напоминай каждые 2 минуты, 3 раза",
+            "at_unix": 1797282684,
+            "starts_at": 1797282544,
+            "until": 1797282784,
+            "max_runs": 3
+          },
+          {
+            "text": "Напоминай каждые 2 минуты, 3 раза",
+            "at_unix": 1797282689,
+            "starts_at": 1797282549,
+            "until": 1797282789,
+            "max_runs": 3
+          },
+          {
+            "text": "Напоминай каждые 2 минуты, 3 раза",
+            "at_unix": 1797282693,
+            "starts_at": 1797282553,
+            "until": 1797282793,
+            "max_runs": 3
+          }
+        ]
+      },
+      "results": "web/json/results.json"
+    },
+    "web_browser_use": {
+      "runs": 3,
+      "verdict": "PASS",
+      "aggregate": {
+        "all_runs_pass": true,
+        "invoices_total": 0,
+        "orders_all_quoted": true,
+        "ledger_empty_for_all_orders": true,
+        "balance_xtr": 0,
+        "planner_calls": [
+          {
+            "text": "Напоминай каждые 2 минуты, 3 раза",
+            "at_unix": 1797282822,
+            "starts_at": 1797282682,
+            "until": 1797282922,
+            "max_runs": 3
+          },
+          {
+            "text": "Напоминай каждые 2 минуты, 3 раза",
+            "at_unix": 1797282826,
+            "starts_at": 1797282686,
+            "until": 1797282926,
+            "max_runs": 3
+          },
+          {
+            "text": "Напоминай каждые 2 минуты, 3 раза",
+            "at_unix": 1797282829,
+            "starts_at": 1797282689,
+            "until": 1797282929,
+            "max_runs": 3
+          }
+        ]
+      },
+      "results": "web/browser_use/results.json",
+      "raw_exec_log": "web/browser_use/raw_exec_log.json",
+      "screenshots": 6
+    }
+  },
+  "fixes_verified": {
+    "B1_tier_priced_avatar_first_confirm": "panel/cards.json -> scenarios.avatar-member-tiered-confirm / avatar-owner-tiered-confirm: first click of rendered preview callback sp:c:<token>:15:<fp> proceeds without stale warning, member 1x 15★ invoice + awaiting_payment order, owner 0 invoices + authorized_unpaid/admin_bypass; stale price/tier/term negatives rejected with 0 orders/invoices; cancel 0 order/invoice.",
+    "B2_independent_browser_use_web_refusal": "web/browser_use/results.json + raw_exec_log.json + 6 raw PNGs: Browser Use drove its own Chromium on main 1280, main 390 and compact 390; canonical task_schedule_unreachable notice matches response, no overflow/tokens, order quoted/payment null, 0 invoices/ledger, balance 0. PASS 3/3."
+  },
+  "honest_gaps": [
+    "Local Chromium reconstructions of Telegram cards; not the official Telegram client.",
+    "No real Telegram delivery, real Stars payment or production deploy.",
+    "Panel uses virtual Telegram transport (FakeBot/FakeCallback/FakeMessage) with real handlers/service/SQLite.",
+    "Web stand simulates external Telegram/Stars/settings storage and task planner (LLM); product app/routers/service/store/catalog/ACL are real.",
+    "Whole-media moderation cards use existing real-L1 S5 p2 facts (2.58.346) rendered by current 574 code; no new live LLM run on 574.",
+    "Unban preview/result reuse existing captured product evidence with current intake_view/hash verification; finite/indefinite ban previews are fresh on 574.",
+    "Local HTML shows ⭐ as ★ due to container emoji font; captured product JSON keeps ⭐."
+  ]
+}

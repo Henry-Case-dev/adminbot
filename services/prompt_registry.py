@@ -449,9 +449,11 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # MODERATION-FINAL-ACCEPT-01 r3: the parser gains the explicit
     # ``action_named`` fact (named action vs parameter-only continuation);
     # canonical owner/Writer prompts stay byte-identical.
-    "shop.moderation.intent": "shop-moderation-intent-09",
+    # MODERATION-MEDIA-SCOPE-01: media_restrict may carry a formal subset of
+    # media kinds in match_media (no widening to all media).
+    "shop.moderation.intent": "shop-moderation-intent-10",
     # Editable pre-confirmation: one-field correction of the shown proposal.
-    "shop.moderation.edit_intent": "shop-moderation-edit-intent-05",
+    "shop.moderation.edit_intent": "shop-moderation-edit-intent-06",
     # LP-REQUEST-KIND-01 (05.12.2026): ``shop.natural_purchase.intent``
     # removed with the legacy pre-L1 classifier (contract P6d).
     # LP-SHOP-REACTION-01: separate channel-contract task for the personality
@@ -685,9 +687,9 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
                                  "832ba84cd286"),
     # ``shop.vote_policy`` seal was removed with the inactive planner prompt
     # (owner contract 2026-12-08).
-    "shop.moderation.intent": ("shop-moderation-intent-09", "984370f97238"),
-    "shop.moderation.edit_intent": ("shop-moderation-edit-intent-05",
-                                    "4da48dcb6413"),
+    "shop.moderation.intent": ("shop-moderation-intent-10", "6191ccca6d9b"),
+    "shop.moderation.edit_intent": ("shop-moderation-edit-intent-06",
+                                    "200455ab1dd4"),
     # LP-REQUEST-KIND-01 (05.12.2026): legacy ``shop.natural_purchase.intent``
     # seal removed with its prompt block (contract P6d).
     # LP-SHOP-REACTION-01: dedicated outcome-reaction task (facts-only JSON
@@ -3431,7 +3433,10 @@ def factory_set_fingerprint() -> str:
 #: ``action_named`` fact so a parameter-only reply and a named conflicting
 #: action are distinguishable (intent-09); every other canon stays
 #: byte-identical -> set pin follows.
-FACTORY_SET_SHA256_12 = "e6ba78788034"
+#: MODERATION-MEDIA-SCOPE-01: both moderation prompts teach the formal
+#: match_media subset for media_restrict/edit (intent-10 / edit-intent-06);
+#: every other canon stays byte-identical -> set pin recomputed.
+FACTORY_SET_SHA256_12 = "487057e586e7"
 
 
 

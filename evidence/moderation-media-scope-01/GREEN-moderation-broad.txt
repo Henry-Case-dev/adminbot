@@ -1,0 +1,235 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 11%]
+...F.....................................F.......F..FF.................. [ 22%]
+........................................................................ [ 33%]
+........................................................................ [ 45%]
+........................................................................ [ 56%]
+........................................................................ [ 67%]
+........................................................................ [ 79%]
+........................................................................ [ 90%]
+.............................................................            [100%]
+=================================== FAILURES ===================================
+__________ test_executor_never_sends_a_telegram_term_above_the_window __________
+
+    @pytest.mark.asyncio
+    async def test_executor_never_sends_a_telegram_term_above_the_window():
+        class _Bot:
+            def __init__(self):
+                self.until_date = None
+    
+            async def restrict_chat_member(self, **kwargs):
+                self.until_date = int(kwargs["until_date"])
+    
+        now = int(time.time())
+        bot = _Bot()
+        outcome = await moderation.execute_capability(
+            bot, chat_id=CHAT,
+            intent={"capability": moderation.CAP_MUTE, "target_user_id": TARGET},
+            until_ts=now + 400 * 86400)
+>       assert outcome.ok
+E       AssertionError: assert False
+E        +  where False = ExecutionOutcome(ok=False, ref='', reason='target_unavailable', rule_id='', effect_state='', compat='authority_compat_...8904124, 'end': 1831841724}]}, sub_index=0, next_sub_index=None, expected_until=1828904124, admin_rights_snapshot=None).ok
+
+tests/test_moderation_durable_slice_corrective.py:416: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.shop_moderation_intent:shop_moderation_intent.py:3830 [shop-moderation] moderation state unavailable | chat=-1001234567890 | target=555
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-MEDIA-SCOPE-01/services/shop_moderation_intent.py", line 3827, in read_moderation_state
+    member = await bot.get_chat_member(chat_id=int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^
+AttributeError: '_Bot' object has no attribute 'get_chat_member'. Did you mean: 'restrict_chat_member'?
+__________ test_bot_mention_with_reply_target_uses_named_participant ___________
+
+    @pytest.mark.asyncio
+    async def test_bot_mention_with_reply_target_uses_named_participant():
+        """A bot mention is the addressee; the replied participant is the target."""
+        stack = _make_tiered_stack()
+        stack.bot.username = "PERMsoc_bot"
+        make_intake(stack, payload=[_payload("mute", 3600)])
+        reply = _target_message()
+        message = FakeMessage("@PERMsoc_bot, замуть LightNight34 на час",
+                              bot=stack.bot, message_id=847,
+                              reply_to_message=reply)
+        assert await panel_handler.execute_service_request(
+            _plan("mute", message.text, 3600, username="PERMsoc_bot",
+                  label="PERMsoc_bot", relation="new"), message) is True
+        assert stack.bot.sent, "no moderation answer rendered"
+        sent = stack.bot.sent[-1]["text"]
+>       assert "@light34" in sent
+E       AssertionError: assert '@light34' in 'Возможны несколько участников. Кого ты имеешь в виду? Напиши @username или Telegram ID либо ответь на сообщение участника.'
+
+tests/test_moderation_interaction_live_01.py:719: AssertionError
+_______ test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer ________
+
+    @pytest.mark.asyncio
+    async def test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer():
+        """B7: a panel prompt reply that resolves nothing must reach Direct."""
+        stack = make_stack(effects=_effects(), values=_values())
+        panel_handler.setup_shop_panel(stack.service)
+        clarification = json.dumps({
+            "capability": "mute", "duration_seconds": 3600,
+            "target_ref": "", "needs_clarification": True,
+            "question": "Кого именно замутить на 1 час?",
+        })
+        # The panel hook and a later Direct turn use the same intake parser; both
+        # answers are the same clarification, which is exactly the no-progress
+        # case.
+        intake = make_intake(stack, payload=lambda _messages: clarification)
+        created = await intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть на час")
+        assert created.session_id
+        session = panel_handler._sessions.create(
+            chat_id=CHAT, user_id=BUYER,
+            product_key=panel_handler.ProductKey.MODERATION,
+            duration_seconds=3600, stage="awaiting_description",
+            panel_message_id=877)
+        session.session_message_id = 877
+        session.intake_session_id = created.session_id
+    
+        llm = DirectEchoLLM()
+        direct_handler.setup_direct_chat(
+            _make_service(llm), BOT_ID, BOT_USERNAME)
+        bot = RecordingBot(fail_edit=True)
+        prompt = _message("Кого именно замутить на 1 час?", 877,
+                          user=_bot_user())
+        reply = _message("как сам?", 878,
+                         user=_user(BUYER), reply_to=prompt)
+    
+        await _dispatcher().feed_update(bot, Update(update_id=1, message=reply))
+    
+        sent = [item["text"] for item in bot.sent]
+>       assert any("Ответ: как сам?" in text for text in sent)
+E       assert False
+E        +  where False = any(<generator object test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer.<locals>.<genexpr> at 0x7fcf8ab775e0>)
+
+tests/test_moderation_interaction_live_220.py:202: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-MEDIA-SCOPE-01/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-MEDIA-SCOPE-01/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+_______________ test_param_drift_with_same_panel_falls_to_direct _______________
+
+    @pytest.mark.asyncio
+    async def test_param_drift_with_same_panel_falls_to_direct():
+        """msg889/894: a re-parse may change a parameter, the card may not.
+    
+        The parser returns the same question but a different duration.  The
+        rendered clarification is byte-identical, so the panel edit is a
+        "message is not modified" no-op and the turn must reach Direct, not be
+        swallowed as delivered.
+        """
+        stack = make_stack(effects=_effects(), values=_values())
+        panel_handler.setup_shop_panel(stack.service)
+        intake = make_intake(stack, payload=[_clarification(),
+                                             _clarification(duration_seconds=7200)])
+        created = await intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть на час")
+        assert created.session_id
+        session = await _open_panel(intake, created)
+    
+        llm = DirectEchoLLM()
+        direct_handler.setup_direct_chat(
+            _make_service(llm), BOT_ID, BOT_USERNAME)
+        bot = RecordingBot(fail_edit=True)
+        prompt = _message(QUESTION, 877, user=_bot_user())
+        reply = _message("как сам?", 889, user=_user(BUYER), reply_to=prompt)
+    
+        await _dispatcher().feed_update(bot, Update(update_id=10, message=reply))
+    
+        sent = [item["text"] for item in bot.sent]
+>       assert any("Ответ: как сам?" in text for text in sent), (
+            "same-question clarification with param drift swallowed the turn")
+E       AssertionError: same-question clarification with param drift swallowed the turn
+E       assert False
+E        +  where False = any(<generator object test_param_drift_with_same_panel_falls_to_direct.<locals>.<genexpr> at 0x7fcf8b1c6a80>)
+
+tests/test_moderation_interaction_live_230.py:273: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-MEDIA-SCOPE-01/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-MEDIA-SCOPE-01/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+__________ test_no_progress_restores_durable_params_for_next_preview ___________
+
+    @pytest.mark.asyncio
+    async def test_no_progress_restores_durable_params_for_next_preview():
+        """msg889→894: the failed reparse must not corrupt the durable draft.
+    
+        The no-op reply returns to Direct, but the reparsed duration (7200) was
+        already written.  The durable intake row must be restored to 3600, and a
+        later target-only reply must preview the original 1-hour term, not
+        "На 2 ч тарифа нет".
+        """
+        stack = make_stack(effects=_effects(), values=_values())
+        panel_handler.setup_shop_panel(stack.service)
+        intake = make_intake(stack, payload=[
+            _clarification(),
+            _clarification(duration_seconds=7200),
+            _payload("mute", None),
+        ])
+        created = await intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть на час")
+        assert created.session_id
+        session = await _open_panel(intake, created)
+    
+        llm = DirectEchoLLM()
+        direct_handler.setup_direct_chat(
+            _make_service(llm), BOT_ID, BOT_USERNAME)
+        bot = RecordingBot(fail_edit=True)
+        prompt = _message(QUESTION, 877, user=_bot_user())
+        reply = _message("как сам?", 889, user=_user(BUYER), reply_to=prompt)
+        dp = _dispatcher()
+        await dp.feed_update(bot, Update(update_id=20, message=reply))
+    
+        # Durable intake store, not the in-memory panel session.
+        stored = stack.intake_store.session(created.session_id)
+        assert stored is not None
+>       assert int(stored.intent["params"]["duration_seconds"]) == 3600
+E       assert 7200 == 3600
+E        +  where 7200 = int(7200)
+
+tests/test_moderation_interaction_live_230.py:315: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-MEDIA-SCOPE-01/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-MEDIA-SCOPE-01/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+=============================== warnings summary ===============================
+../../../venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../venvs/adminbot-sp/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+FAILED tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant
+FAILED tests/test_moderation_interaction_live_220.py::test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer
+FAILED tests/test_moderation_interaction_live_230.py::test_param_drift_with_same_panel_falls_to_direct
+FAILED tests/test_moderation_interaction_live_230.py::test_no_progress_restores_durable_params_for_next_preview
+5 failed, 632 passed, 2 warnings in 50.75s

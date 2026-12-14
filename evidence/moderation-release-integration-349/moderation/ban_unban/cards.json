@@ -1,0 +1,148 @@
+{
+  "schema": "moderation-release-integration-349/owner-ban-cards/v1",
+  "candidate": "574df719dcb18626f828e258c708552105e5e026",
+  "candidate_tree": "43074a2a32bef6640a337727af7642261c121f6e",
+  "version": "2.58.348",
+  "not_official_client": true,
+  "existing_evidence": "evidence/moderation-owner-ban-347-r2",
+  "existing_evidence_candidate": "bf73c1becca6b596aa29f2162d7d90a466c7ce50",
+  "cards": [
+    {
+      "id": "finite-ban",
+      "kind": "preview",
+      "source": "fresh candidate panel handler execute_service_request + durable intake preview (owner-free ban, 1 hour)",
+      "text": "Забанить @u6003 на 1 час?\n\nБесплатно. Решает голосование.",
+      "buttons": [
+        {
+          "text": "Начать голосование",
+          "data": "sp:ic:79dfa121:70a8683ad458"
+        },
+        {
+          "text": "Изменить",
+          "data": "sp:ie:79dfa121"
+        },
+        {
+          "text": "Отмена",
+          "data": "sp:ix:79dfa121"
+        }
+      ],
+      "verification": {
+        "source": "fresh candidate panel handler + durable intake preview",
+        "preview_action": "забанить",
+        "intake_state": "preview",
+        "current_panel_preview_matches": true
+      },
+      "expected_contains": [
+        "Забанить @u6003 на 1 час?",
+        "Бесплатно. Решает голосование."
+      ],
+      "expected_buttons": [
+        "Начать голосование",
+        "Изменить",
+        "Отмена"
+      ]
+    },
+    {
+      "id": "indefinite-ban",
+      "kind": "preview",
+      "source": "fresh candidate panel handler execute_service_request + durable intake preview (owner-free indefinite ban)",
+      "text": "Забанить @u6003 бессрочно?\n\nБесплатно. Решает голосование.",
+      "buttons": [
+        {
+          "text": "Начать голосование",
+          "data": "sp:ic:a784931a:4275e424c9e3"
+        },
+        {
+          "text": "Изменить",
+          "data": "sp:ie:a784931a"
+        },
+        {
+          "text": "Отмена",
+          "data": "sp:ix:a784931a"
+        }
+      ],
+      "verification": {
+        "source": "fresh candidate panel handler + durable intake preview",
+        "preview_action": "забанить",
+        "intake_state": "preview",
+        "current_panel_preview_matches": true
+      },
+      "expected_contains": [
+        "Забанить @u6003 бессрочно?",
+        "Бесплатно. Решает голосование."
+      ],
+      "expected_buttons": [
+        "Начать голосование",
+        "Изменить",
+        "Отмена"
+      ]
+    },
+    {
+      "id": "unban-preview",
+      "kind": "preview",
+      "source": "evidence/moderation-owner-ban-347-r2/raw/unban_report.json unban_preview (existing captured product card) + current intake_view verification",
+      "text": "Разбанить @u11?\n\nБесплатно. Решает голосование.",
+      "buttons": [
+        {
+          "text": "Начать голосование",
+          "data": "sp:ic:1ed3f075:97bd518d428c"
+        },
+        {
+          "text": "Изменить",
+          "data": "sp:ie:1ed3f075"
+        },
+        {
+          "text": "Отмена",
+          "data": "sp:ix:1ed3f075"
+        }
+      ],
+      "verification": {
+        "token": "1ed3f075",
+        "fingerprint": "97bd518d428c",
+        "current_intake_view_text_matches": true,
+        "current_intake_view_buttons_match": true
+      },
+      "expected_contains": [
+        "Разбанить @u11?",
+        "Бесплатно. Решает голосование."
+      ],
+      "expected_buttons": [
+        "Начать голосование",
+        "Изменить",
+        "Отмена"
+      ]
+    },
+    {
+      "id": "unban-result",
+      "kind": "result",
+      "source": "evidence/moderation-owner-ban-347-r2/raw/unban_report.json unban_result_text (existing captured product result); current renderer files recorded",
+      "text": "<b>U11</b> разбанен - голосование прошло <b>за 3, против 0</b>, эффект <b>применён</b>. Срок <b>бессрочный</b>, инициатор и покупатель услуги - <b>Владелец</b>, цель действия - сам <b>U11</b>. Так что гуляй, U11, дверь открыта",
+      "buttons": [],
+      "verification": {
+        "renderer_blobs_at_candidate_vs_old_capture": {
+          "services/shop_vote_lifecycle.py": {
+            "old": "8cc4695b7270dabafc39385ba00f1fd41519436b",
+            "current": "04555aa59bcad417b955179fb2407af8e2f49daa",
+            "equal": false
+          },
+          "services/telegram_markup.py": {
+            "old": "50c3f50153027fe45ec8ea0fad1092f7ec3027e8",
+            "current": "50c3f50153027fe45ec8ea0fad1092f7ec3027e8",
+            "equal": true
+          }
+        },
+        "note": "Existing real-product captured result text is retained; media-scope candidate changes affect only scoped media action labels, not the unban result path."
+      },
+      "expected_contains": [
+        "U11",
+        "разбанен",
+        "за 3, против 0",
+        "эффект",
+        "применён",
+        "Срок",
+        "бессрочный"
+      ],
+      "expected_buttons": []
+    }
+  ]
+}

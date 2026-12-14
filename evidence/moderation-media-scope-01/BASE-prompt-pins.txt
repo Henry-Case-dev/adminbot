@@ -1,0 +1,294 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_____________ test_factory_fingerprint_and_labels_after_p0_changes _____________
+
+    def test_factory_fingerprint_and_labels_after_p0_changes():
+        assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()
+        # Пин актуализирован 30.10.2026 (EVOL-016/018 W2B, ревью F3): W2A
+        # (9 шаблонов + печати, b980947c71aa), затем расширенный аудит — ещё 9
+        # живых LLM-инструкций (temporal/memory-rerank/search/cover) ->
+        # c1535d3d4252.
+        # EVOL-014 (30.10.2026): +2 заводских промпта мемов → 03776db327b4.
+        # EVOL §5 W5 (31.10.2026, d036707a): +1 заводской промпт «Критический
+        # разнос» (factcheck.critique.directive, дословный текст владельца) →
+        # 519663a57eb6. Пин переутверждён осознанно (L-F11S-1), не ослаблен.
+        # ASAP-EVIDENCE-ROUTING-01 v3 (волна 5, 01.11.2026): +3 фабрики Direct
+        # (L1 planner external_claims, Writer «ДОСТАВЛЕННЫЕ ДОКАЗАТЕЛЬСТВА»,
+        # tool phase «решает runtime») → 724a5d420896.
+        # Бампа решения Architect «г»: та же невыпущенная ревизия EVR1 расширена
+        # optional-полем recheck (метка l1-planner-external-claims-recheck) →
+        # de8e77a2a3f4.
+        # EVOL W17 (02.11.2026): L1-планер → EVR2 (две фазы «саммари/проверка»),
+        # канон Аналитика фактчека → правило фаз prefill/decode → f84baaf69559.
+        # ASAP-FC-VOICE-01 / A (02.11.2026): +голос жанра фактчека и смысловые
+        # поля аналитика (factcheck.base.analyst, temporal.analyst) →
+        # 033670411c73; затем одиночный канон без «торопливого письма» и без
+        # приоритета «своей логики» (factcheck.base.single) → 68c915718b7d.
+        # Пин переутверждён осознанно (SOUL-AMD.3.2).
+        # канон Аналитика фактчека → правило фаз prefill/decode →
+        # f84baaf69559. Пин переутверждён осознанно (SOUL-AMD.3.2).
+        # ASAP-FC-VOICE-01 / B (02.11.2026): L1-планер → EVR3 (правило статуса
+        # секции «ПРОФИЛЬ РЕШЕНИЙ») → b1c1ab5b3b68, переутверждено осознанно.
+        # Мерж P0+P1 (evol/impl): обе ревизии активны одновременно — набор фабричных текстов пересчитан по объединению.
+        # MEME-PIPELINE-REFactor-01 (03.11.2026): выжимка мемов переписана без
+        # потолка длины (meme-summary-nolimit-01) + новый блок этапа B
+        # initiative.meme.joke (meme-joke-evol014); прочие каноны не тронуты.
+        # RC v5 «целостность контекста ответа» (2.58.155, ревью 04.11.2026):
+        # канон direct.base.l2_writer осознанно переписан на планку самопроверки и
+        # пересмотра собственного ответа — l2-writer-self-correction-rca1
+        # (sha12 44736968bc76); набор фабричных текстов пересчитан по этой ревизии.
+        # Было 630ca46dff76, затем 54ac2b8ac34b, стало e9dc109330a8.
+        # UNIFIED-REPLY UR-06/UR-03 (05.11.2026): changed = 1 — канон
+        # direct.base.l1_planner получил поля оси поиска knowledge_origin/
+        # search_intent (метка l1-planner-source-facts, sha12 619290834387);
+        # остальные каноны байт-в-байт. Было e9dc109330a8, стало a701aea74399 (EVR4), затем a29e68dc1de6 (EVR5, RLR-03.3).
+        # Переутверждено осознанно (SOUL-AMD.3.2). FC-04 corrective: mixed/causality rules in temporal analyst+validator (branch fc/backend, 7b897c80).
+        # NOST-PROACTIVE (10.11.2026, контракт шва nostalgia-seam-contract.md §2):
+        # changed = 1 — internal.initiative_observer получил блок <Related_Memory>
+        # и поле вердикта memory_slot (метка initiative-observer-memory-recall,
+        # sha12 108f277a466f); прочие каноны байт-в-байт.
+        # Было b4e8b3569ab2, стало 011c83dfac95.
+        # QND-NONDET (10.11.2026, контракт quantum-nondeterminism-contract.md §3):
+        # changed = 1 — internal.initiative_observer теперь требует обоснование
+        # молчания (veto_reason), ревизия initiative-observer-qnd-veto,
+        # sha12 4bb33535bad5; прочие блоки байт-в-байт.
+        # Было b4e8b3569ab2 → 011c83dfac95, стало 1532c9480cd5.
+        # VMQ-MEM-TIME (10.11.2026): L1 получил поле memory_scope в схеме и абзац
+        # контракта → набор фабричных текстов изменился осознанно; прочие каноны
+        # байт-в-байт. Было 1532c9480cd5, стало ae40ca11c77b.
+        # SMART-EXECUTION-RELIABILITY-01 release train 01 (14.11.2026): +2 блока
+        # заводских канонов — direct.tool_finalize (§G) и factcheck.subject (§S13);
+        # печать набора переутверждена осознанно → 330952838067.
+        # SMART-CORRECTIVE-01 §8.5 (S6-PROMPT, 14.11.2026): changed = 1 — активный
+        # жанр checkup.base.system очищен от устаревшего Betterstack и получил
+        # смысловую границу смешанного состояния (печать 3140bb364044); прочие
+        # каноны и все PREV_CHECKUP_* байт-в-байт → 2cd38b272139.
+        # P0-GOAL-MEDIA (25.11.2026, P0 §2): changed = 1 — только заводской канон
+        # direct.base.l1_planner (правило 7 «конечный результат vs материал», поле
+        # final_goal, абзацы цели/медиа; печать ce6931304b24). Печать набора
+        # переутверждена осознанно → 10efa51a8dae; прочие каноны, включая тексты
+        # владельца, байт-в-байт.
+        # FCT-113/FCT-192 U1 (28.11.2026): changed = 1 — temporal.analyst получил
+        # assertion_kind/evidence_quotes (печать 3f7ecbff8509) → bd06a8a1a782.
+        # P0T-REPLY-01 (28.11.2026, owner §190/192): changed = 1 —
+        # direct.base.l1_planner: секция участия R4 (область Direct + источник
+        # цели «окно или сообщение текущего хода», SC0 = 64a80fb8c4ff) →
+        # 8e6536a6226d / FACTORY_SET 25c48d093c8e. Пин поглотил и более раннюю
+        # U1-дельту: литерал ниже
+        # намеренно выставлен по ФАКТИЧЕСКОМУ значению (baseline 74ef57ef4 уже
+        # расходился: 10efa51a8dae vs bd06a8a1a782).
+        # SHOP-EXEC (2.58.297): зарегистрирован блок shop.task_plan
+        # (SHOP_TASK_PLAN_SYSTEM_PROMPT) и shop.moderation.intent →
+        # FACTORY_SET 627eb2221061; SHOP-NATURAL-PURCHASE-01 → dd1012fccc71;
+        # SHOP-AGENTIC merged: expanded shop.task_plan -> pin recomputed.
+        # SHOP-SCHEDULE-CALENDAR-01: calendar/weekdays/misfire + chat wall clock
+        # and fresh-data rule in shop.task_plan -> pin recomputed.
+        # PROD-AGENTIC-DELIVERY-01 (2.58.302 live P1/P3): separate-message delivery
+        # and server-clock clock.local/clock.utc refs in shop.task_plan.
+        # SHOP-REPLAN-RECOVERY-01 (2026-12-04): shared addressee ref seam, typed
+        # `needs` clarification and $ref to any earlier step; ADDRESSEE-
+        # RESOLUTION-01 adds the roster refs to shop.moderation.intent; LP-ARCH A/A.5
+        # (04.12.2026): direct.base.l1_planner — форма доставки + явная форма
+        # ответа (печать 1d3fac099fb2) -> set pin recomputed once on the merged
+        # 2.58.308 registry: 2ab692443855. Release 2.58.309 merges
+        # LP-VOTING-POLICY-01 (shop.vote_policy), IMG-ERROR-CLASS-01 (three
+        # image-failure templates) and LP-PLAN-INTERVAL-FORM-01 (shop.task_plan
+        # repetition contract). LP-REQUEST-KIND-01 changes direct.base.l1_planner
+        # (request-category schema/rules) and removes the legacy
+        # shop.natural_purchase.intent block (P6d); LP-SHOP-REACTION-01 adds
+        # shop.outcome.reaction -> set pin recomputed once on the assembled
+        # 2.58.310 registry.
+        # F2 R11: shop.task_plan teaches renewable duration_seconds for an
+        # indefinite finite-personality series -> set pin recomputed.
+        # DIRECT-CHAT-SPEECH-01 (06.12.2026, §§6/§7/§9): direct.base.l1_planner
+        # recap/chronology/time/subject semantics (seal 47a75214b9ad) -> set pin
+        # recomputed from the merged registry.
+        # DIRECT-CHAT-SEMANTIC-P0-01 (06.12.2026, §15): style.format.plain_html
+        # allows a requested table (seal fb84261930e2) -> set pin recomputed.
+        # Release 2.58.315 merges production 2.58.314 commercial with the approved
+        # speech candidate -> set pin recomputed for the merged registry.
+        # SEM-P0 corrective (07.12.2026): L1/L2 seals changed (SC17 + exact-count
+        # Writer) -> set pin recomputed on the merged registry.
+        # LP-VOTING-ENGINE-01: inactive shop.vote_policy planner block removed.
+        # MODERATION-MEDIA-01 (11.12.2026): the moderation capability catalogue
+        # gains the media restriction/allow rows, so both factory moderation
+        # prompts change (intent-07 / edit-intent-05) -> set pin recomputed.
+        # SHOP-CONFLICT-MODEL-01 / SHOP-SCHEDULE-CALENDAR-01 (12.12.2026): the
+        # shop.task_plan prompt gains typed claims scope and the indefinite marker
+        # (plan-09), so the composed factory set is recomputed once for the final
+        # text; this is a deliberate canonical pin, not a weakened guard.
+        # SHOP-AGENTIC-EXECUTION-01 R8: the event grammar distinguishes a semantic
+        # meaning condition from a literal substring (plan-10); the meaning-check
+        # instruction is now a registered factory block too -> pin recomputed.
+>       assert pr.FACTORY_SET_SHA256_12 == "cc3004e9b28f"
+E       AssertionError: assert 'e6ba78788034' == 'cc3004e9b28f'
+E         
+E         - cc3004e9b28f
+E         + e6ba78788034
+
+tests/test_p0_prompts_core.py:233: AssertionError
+____________ test_fingerprint_constant_matches_recomputed_registry _____________
+
+    def test_fingerprint_constant_matches_recomputed_registry():
+        """FACTORY_SET пересчитан после правки канонов (бампы задокументированы
+        в prompt_registry: … -> 3507bd6f92eb -> 553a281fe2fd -> fd4e88754749;
+        W1-бамп 22.10.2026: Core full/compact v3 (§3.2/§3.3), Direct tool phase
+        (§3.6), Direct L2 writer (§3.1), L1 «ВЫБОР УЧАСТИЯ» (§3.7),
+        factcheck-вербализатор без identity — PREV_*_W1-слепки + ступени;
+        ASAP 2-бамп 23.10.2026: контракт уточнений L1 (§4.1 asap2 source) +
+        абзацы §4.2 в «КАК ПИСАТЬ» — PREV_DIRECT_L1_PLANNER_W1 /
+        PREV_CHAT_VERBALIZER_W1_31, changed = 2; R3-бамп — секция участия
+        (PREV_DIRECT_L1_PLANNER_CLAR); R3b-бамп 23.10.2026: усиление
+        продолжения §4.1 + граница истории L2 — PREV_DIRECT_L1_PLANNER_R3 /
+        PREV_CHAT_VERBALIZER_CLAR, changed = 2)."""
+        assert pr.factory_set_fingerprint() == pr.FACTORY_SET_SHA256_12
+        # SPEECH-P0-B2 (25.10.2026): бамп набора — L2 (без причинной
+        # драматургии) + lore.init/merge/story (только факты, без «эпичности»).
+        # ASAP5 W1-бамп 27.10.2026 (source-2026-10-26 §4/§6/§8): канон
+        # internal.nostalgia.candidate — директива владельца §8 дословно,
+        # provenance «Переслано» и форма отказа ровно UNCHANGED (метка
+        # nostalgia-asap5-w1-source; прежние байты R1 — PREV_*_1026).
+        # POST-ASAP5 W1-бамп 27.10.2026 (§3/§7 source-2026-10-27.md): канон L1 —
+        # секция «ИЗМЕНЕНИЕ ЗАДАЧИ И ВОЗРАЖЕНИЯ» (метка
+        # l1-planner-intent-update; прежние байты ред.4 —
+        # PREV_DIRECT_L1_PLANNER_PA5W1, 422e9d73d316).
+        # POST-ASAP5 W2-бамп 27.10.2026 (§4/§5/§6 source-2026-10-27.md):
+        # changed = 3 — правило 4 L1 (семантика своевременного поиска, метка
+        # l1-planner-tech-reasoning, прежние байты ред.5 —
+        # PREV_DIRECT_L1_PLANNER_PA5W2, 902dd00edf52), секция «ПОИСК И
+        # НЕПОДТВЕРЖДЁННЫЕ ХАРАКТЕРИСТИКИ» tool phase (метка
+        # toolphase-search-decision, прежние байты — PREV_CHAT_W2_SYSTEM_PROMPT),
+        # секция «ТЕХНИЧЕСКИЕ РАСЧЁТЫ И ГИПОТЕЗЫ» Writer (метка
+        # l2-writer-tech-reasoning, прежние байты — PREV_CHAT_VERBALIZER_PA5W2).
+        # NOST-REWORK W1-бамп 27.10.2026 (NOST-01/02/04 source-2026-10-27.md):
+        # канон internal.nostalgia.candidate — многолетние эпизоды + типизирован-
+        # ный вердикт (метка nostalgia-nost-rework-w1; прежние байты ASAP5 —
+        # PREV_*_1027, было 986108f6d63c).
+        # NOST-REWORK W2-бамп 28.10.2026 (NOST-05/08/09 source-2026-10-27.md):
+        # канон internal.nostalgia.candidate — литературный шаблон снят, скрытая
+        # квота {max_words} удалена, «объём ≠ интересность», протокольный номер
+        # блока «SAY <№>» (метка nostalgia-nost-rework-w2; прежние байты W1 —
+        # PREV_*_1027W1; было 986108f6d63c, стало fbc44eb0f879).
+        # EVOL-014 (30.10.2026): зарегистрированы initiative.meme.image/summary.
+        # Было c1535d3d4252, стало 03776db327b4.
+        # EVOL §5 W5 (31.10.2026, d036707a): +1 заводской промпт «Критический
+        # разнос» (factcheck.critique.directive) → 519663a57eb6 (осознанный
+        # re-pin L-F11S-1).
+        # ASAP-EVIDENCE-ROUTING-01 v3 (волна 5 + review-fix 6, 01.11.2026): 3
+        # фабрики Direct (L1 planner external_claims/recheck, Writer, tool phase)
+        # → 724a5d420896, затем (recheck в той же невыпущенной EVR1) → de8e77a2a3f4.
+        # Пин в этом файле отстал от волны 5 — приведён к фактическому значению.
+        # EVOL W17 (02.11.2026): L1-планер → EVR2 (две фазы «саммари/проверка»),
+        # канон Аналитика фактчека → правило фаз prefill/decode → f84baaf69559.
+        # ASAP-FC-VOICE-01 / A (02.11.2026): голос жанра фактчека (вербализатор),
+        # смысловые поля аналитика (factcheck.base.analyst и temporal.analyst) →
+        # 033670411c73; затем одиночный канон без «торопливого письма» и без
+        # приоритета «своей логики» (factcheck.base.single) → 68c915718b7d.
+        # Пин переутверждён осознанно (SOUL-AMD.3.2).
+        # ASAP-FC-VOICE-01 / B (02.11.2026): L1-планер → EVR3 (правило статуса
+        # секции «ПРОФИЛЬ РЕШЕНИЙ») → b1c1ab5b3b68.
+        # Мерж P0+P1 (evol/impl): обе ревизии активны одновременно — набор фабричных текстов пересчитан по объединению.
+        # MEME-PIPELINE-REFactor-01 (03.11.2026): состав набора изменился
+        # осознанно — выжимка мемов переписана без потолка длины
+        # (meme-summary-nolimit-01) и добавлен блок этапа B
+        # initiative.meme.joke (meme-joke-evol014); прочие каноны не тронуты.
+        # RC v5 «целостность контекста ответа» (2.58.155, ревью 04.11.2026):
+        # канон direct.base.l2_writer осознанно переписан на планку самопроверки и
+        # пересмотра собственного ответа — l2-writer-self-correction-rca1
+        # (sha12 44736968bc76); набор фабричных текстов пересчитан по этой ревизии.
+        # Было 630ca46dff76, затем 54ac2b8ac34b, стало e9dc109330a8.
+        # UNIFIED-REPLY UR-06/UR-03 (05.11.2026): changed = 1 — в канон L1-планера
+        # добавлены функциональные поля оси поиска knowledge_origin/search_intent
+        # (метка l1-planner-source-facts, sha12 2354a5cc57c4); набор пересчитан.
+        # Было e9dc109330a8, стало a701aea74399 (EVR4), затем a29e68dc1de6 (EVR5, RLR-03.3).
+        # Переутверждено осознанно (SOUL-AMD.3.2). FC-04 corrective: mixed/causality rules in temporal analyst+validator (branch fc/backend, 7b897c80).
+        # NOST-PROACTIVE (10.11.2026, контракт шва nostalgia-seam-contract.md §2):
+        # changed = 1 — internal.initiative_observer получил блок <Related_Memory>
+        # и поле вердикта memory_slot (метка initiative-observer-memory-recall,
+        # sha12 108f277a466f); прочие каноны байт-в-байт.
+        # Было b4e8b3569ab2, стало 011c83dfac95.
+        # QND-NONDET (2.58.179, 10.11.2026): 1 блок из 112 вновь изменён -
+        # internal.initiative_observer → initiative-observer-qnd-veto
+        # (sha12 4bb33535bad5): блок требует veto_reason. Было 011c83dfac95,
+        # стало 1532c9480cd5; прежние каноны байт-в-байт.
+        # VMQ-MEM-TIME (10.11.2026): changed = 1 — direct.base.l1_planner получил
+        # поле memory_scope в схеме и абзац контракта (метка
+        # l1-planner-memory-scope, sha12 619290834387); прочие каноны байт-в-байт.
+        # Было 1532c9480cd5, стало ae40ca11c77b.
+        # SMART-EXECUTION-RELIABILITY-01 release train 01 (14.11.2026): +2 блока
+        # заводских канонов — direct.tool_finalize (§G) и factcheck.subject (§S13);
+        # печать набора переутверждена осознанно → 330952838067.
+        # SMART-CORRECTIVE-01 §8.5 (S6-PROMPT, 14.11.2026): changed = 1 — активный
+        # жанр checkup.base.system очищен от устаревшего Betterstack и получил
+        # смысловую границу смешанного состояния (печать 3140bb364044); прочие
+        # каноны и все PREV_CHECKUP_* байт-в-байт → 2cd38b272139.
+        # P0-GOAL-MEDIA (25.11.2026, P0 §2): changed = 1 — только заводской канон
+        # direct.base.l1_planner (ревизия P0GM, печать ce6931304b24); печать набора
+        # переутверждена осознанно → 10efa51a8dae.
+        # P0T-REPLY-01 (28.11.2026, owner §190/192): changed = 1 —
+        # direct.base.l1_planner SC12 (метка l1-planner-social-selection,
+        # печать 8e6536a6226d) → 25c48d093c8e; прочие каноны байт-в-байт.
+        # SHOP-EXEC (2.58.297): +shop.task_plan (SHOP_TASK_PLAN_SYSTEM_PROMPT)
+        # → 96668e984f63, затем 627eb2221061 (2.58.297 assembly:
+        # +shop.moderation.intent); SHOP-NATURAL-PURCHASE-01 → dd1012fccc71
+        # (+shop.natural_purchase.intent); SHOP-AGENTIC merged: expanded
+        # shop.task_plan (triggers, behavior/loop, $ref) -> pin recomputed.
+        # SHOP-SCHEDULE-CALENDAR-01: calendar/weekdays/misfire, the chat wall
+        # clock and the fresh-data rule in shop.task_plan -> pin recomputed.
+        # PROD-AGENTIC-DELIVERY-01 (2.58.302 live P1/P3): explicit separate-message
+        # delivery + server-clock clock.local/clock.utc refs in shop.task_plan.
+        # SHOP-REPLAN-RECOVERY-01 (2026-12-04): shared addressee ref seam, typed
+        # `needs` clarification and $ref to any earlier step; ADDRESSEE-
+        # RESOLUTION-01 adds the roster refs to shop.moderation.intent; LP-ARCH A/A.5
+        # adds the explicit answer-form sentence to direct.base.l1_planner ->
+        # set pin recomputed once on the merged 2.58.308 registry: 2ab692443855.
+        # LP-VOTING-POLICY-01 registers shop.vote_policy; IMG-ERROR-CLASS-01
+        # registers three image-failure templates; LP-PLAN-INTERVAL-FORM-01 states
+        # the shop.task_plan repetition contract. LP-REQUEST-KIND-01 (2026-12-05)
+        # changes direct.base.l1_planner (request-category schema/rules) and removes
+        # the legacy shop.natural_purchase.intent block (P6d); LP-SHOP-REACTION-01
+        # adds shop.outcome.reaction -> set pin recomputed once on the assembled
+        # 2.58.310 registry.
+        # F2 R11: shop.task_plan teaches renewable duration_seconds for an
+        # indefinite finite-personality series -> set pin recomputed.
+        # DIRECT-CHAT-SPEECH-01 (06.12.2026, §§6/§7/§9): direct.base.l1_planner
+        # recap/chronology/time/subject semantics (seal 47a75214b9ad) -> set pin
+        # recomputed from the merged registry.
+        # DIRECT-CHAT-SEMANTIC-P0-01 (06.12.2026, §15): style.format.plain_html
+        # allows a requested table (seal fb84261930e2) -> set pin recomputed.
+        # Release 2.58.315 merges production 2.58.314 commercial with the approved
+        # speech candidate -> set pin recomputed for the merged registry.
+        # SEM-P0 corrective (07.12.2026): set pin recomputed after the L1 SC17 and
+        # exact-count Writer revisions.
+        # LP-VOTING-ENGINE-01: inactive shop.vote_policy planner block removed.
+        # MODERATION-MEDIA-01 (11.12.2026): the moderation capability catalogue
+        # gains the media restriction/allow rows, so both factory moderation
+        # prompts change (intent-07 / edit-intent-05) -> set pin recomputed.
+        # SHOP-CONFLICT-MODEL-01 / SHOP-SCHEDULE-CALENDAR-01 (12.12.2026): the
+        # shop.task_plan prompt gains typed claims scope and the indefinite marker
+        # (plan-09), so the composed factory set is recomputed once for the final
+        # text; this is a deliberate canonical pin, not a weakened guard.
+        # SHOP-AGENTIC-EXECUTION-01 R8: the event grammar distinguishes a semantic
+        # meaning condition from a literal substring (plan-10); the meaning-check
+        # instruction is now a registered factory block too -> pin recomputed.
+>       assert pr.FACTORY_SET_SHA256_12 == "cc3004e9b28f"
+E       AssertionError: assert 'e6ba78788034' == 'cc3004e9b28f'
+E         
+E         - cc3004e9b28f
+E         + e6ba78788034
+
+tests/test_expression_isolation_followup.py:279: AssertionError
+=============================== warnings summary ===============================
+tests/test_p0_prompts_core.py::test_factory_fingerprint_and_labels_after_p0_changes
+  /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_p0_prompts_core.py::test_factory_fingerprint_and_labels_after_p0_changes
+FAILED tests/test_expression_isolation_followup.py::test_fingerprint_constant_matches_recomputed_registry
+2 failed, 1 warning in 2.91s

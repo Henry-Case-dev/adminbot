@@ -1,0 +1,683 @@
+{
+  "schema": "moderation-release-integration-349/moderation/v1",
+  "candidate": "574df719dcb18626f828e258c708552105e5e026",
+  "candidate_tree": "43074a2a32bef6640a337727af7642261c121f6e",
+  "version": "2.58.348",
+  "glyph_substitution": "⭐ → ★ inside the local HTML only; captured product text keeps ⭐",
+  "surface": "Telegram moderation cards: preview / confirm / result for whole, photo-only and photo+video media restriction",
+  "not_official_client": true,
+  "fresh_render_on_exact_candidate": true,
+  "source_binding": {
+    "source_facts_file": "source_facts/moderation_s5_p2.json",
+    "source_facts_sha256": "1074f4123fca194a15691c863b54a9142f8eaba6dc2c5a14f0b657aa1387714a",
+    "source_evidence": "evidence/moderation-fix-d08e-r3 (read-only; hashes in source_facts)",
+    "p2_events": "source_facts/moderation_s5_p2.json",
+    "p2_poll_id": "poll-1",
+    "p2_poll_seconds": 3600,
+    "p2_poll_seconds_quote": 3600,
+    "p3_poll_seconds_not_used": 600,
+    "moderation_ui_same_as_2_58_347": false,
+    "ui_files_current": {
+      "services/shop_moderation_intent.py": {
+        "current_sha256": "a9a523a656ae617c9d28839f557b45a16cfe8ea315eed4fbe6cd99a360405c9a",
+        "current_blob": "29bcaab190260ad3ba6221f8d008a2376b56c15a",
+        "same_as_2_58_347": false
+      },
+      "services/shop_moderation_intake.py": {
+        "current_sha256": "ddc1ac0b25ab93d073ec7dc64d9ccf2c14b2a60982ed1aa56a516c4c821e7648",
+        "current_blob": "30ade652d0428648bdb72b7a2abcc11a2384eda3",
+        "same_as_2_58_347": false
+      },
+      "services/shop_panel.py": {
+        "current_sha256": "fab42b245d54905d7a6c892ebb318a9f6aebe2cc322a9277f67ebee6e3a4c18a",
+        "current_blob": "b791a7a45281c55ed0e853c2109c7b1ef2a9529e",
+        "same_as_2_58_347": false
+      },
+      "services/shop_vote_lifecycle.py": {
+        "current_sha256": "5f337b1aa53cd1f8368f9fa4f680ddeeeaccbb2eff2ed58e61d994cc20eb3885",
+        "current_blob": "04555aa59bcad417b955179fb2407af8e2f49daa",
+        "same_as_2_58_347": false
+      },
+      "services/shop_votes.py": {
+        "current_sha256": "1f158ab6fec38a7b9e7854c5defb581a7ea85f0d2462e54ba6a320f4830f593d",
+        "current_blob": "09a11620c7a5206fb2b057f21a8f2738435fb559",
+        "same_as_2_58_347": true
+      },
+      "services/telegram_markup.py": {
+        "current_sha256": "c15bb9f6f5476daf5297029acc761bbd5aed9f88251fb5153527eb61d4ba6efb",
+        "current_blob": "50c3f50153027fe45ec8ea0fad1092f7ec3027e8",
+        "same_as_2_58_347": true
+      },
+      "handlers/shop_panel.py": {
+        "current_sha256": "a4ea3c5937dd0cec124a2524c698a6d94c3fec1e51846c84af879f2e40102fd4",
+        "current_blob": "49baf60fb3cd1996affcdbce5cd9ece56f3bcaae",
+        "same_as_2_58_347": false
+      },
+      "handlers/shop_votes.py": {
+        "current_sha256": "256e6e1f67b5c87d2791241f6f9cce0a9c4ba737a55d79330acae6f25d423d97",
+        "current_blob": "8cb78130d429d691e1454af53f99e2d0c8e04431",
+        "same_as_2_58_347": true
+      }
+    },
+    "existing_release_348_visual_comparison": {
+      "old_evidence": "/workspace/adminbot/.review-moderation-integration-348/evidence/moderation-release-integration-348/moderation/cards.json",
+      "present": true,
+      "whole_media_cards_equal_after_normalization": {
+        "whole-media-preview": true,
+        "whole-media-confirm": true,
+        "whole-media-result": true
+      },
+      "all_whole_media_content_equal": true
+    }
+  },
+  "independent_expectations": {
+    "s5_preview_price_xtr": 75,
+    "s5_preview_duration_seconds": 172800,
+    "s5_preview_target_user_id": 6003,
+    "payment_amount_xtr": 75,
+    "vote_yes": 3,
+    "vote_no": 0,
+    "vote_approved": true,
+    "effect_state": "applied",
+    "effect_capability": "media_restrict",
+    "effect_until": 1797421139,
+    "vote_id": "6e3e6c2242d5453ea89b6978baab2434",
+    "order_id": "f8f7099a8e95e0891eb13e69202c032a",
+    "s5_app_version": "2.58.346",
+    "p2_poll_seconds": 3600,
+    "p2_poll_seconds_quote": 3600,
+    "p2_poll_id": "poll-1",
+    "p3_poll_seconds": 600,
+    "p3_poll_id": "poll-2"
+  },
+  "cards": [
+    {
+      "id": "whole-media-preview",
+      "stage": "preview",
+      "scope": "whole_media",
+      "source": "real-L1 S5 p2 owner moderation card + candidate services.shop_panel.intake_view",
+      "messages": [
+        {
+          "kind": "bubble",
+          "text": "Запретить @u6003 отправлять медиа на 2 дня?\n\n75 ⭐. При отклонении голосования — возврат.",
+          "html": "Запретить @u6003 отправлять медиа на 2 дня?\n\n75 ★. При отклонении голосования — возврат.",
+          "buttons": [
+            {
+              "text": "Оплатить 75 ⭐",
+              "callback_data": "sp:ic:865d7658:c5ef1b68d242",
+              "action": "confirm"
+            },
+            {
+              "text": "Изменить",
+              "callback_data": "sp:ie:865d7658",
+              "action": "edit"
+            },
+            {
+              "text": "Отмена",
+              "callback_data": "sp:ix:865d7658",
+              "action": "cancel"
+            }
+          ]
+        }
+      ],
+      "expected_contains": [
+        "Запретить @u6003 отправлять медиа на 2 дня?",
+        "75 ★",
+        "При отклонении голосования — возврат."
+      ],
+      "expected_buttons": [
+        "Оплатить 75 ★",
+        "Изменить",
+        "Отмена"
+      ],
+      "source_facts": {
+        "price_xtr": 75,
+        "duration_seconds": 172800,
+        "target_user_id": 6003,
+        "target_username": "u6003",
+        "fingerprint": "c5ef1b68d242"
+      }
+    },
+    {
+      "id": "photo-only-preview",
+      "stage": "preview",
+      "scope": "photo_only",
+      "source": "real panel handler execute_service_request + durable ShopModerationIntake preview + services.shop_panel.intake_view",
+      "messages": [
+        {
+          "kind": "bubble",
+          "text": "Запретить @u6003 отправлять только фото на 2 дня?\n\n75 ⭐. При отклонении голосования — возврат.",
+          "html": "Запретить @u6003 отправлять только фото на 2 дня?\n\n75 ★. При отклонении голосования — возврат.",
+          "buttons": [
+            {
+              "text": "Оплатить 75 ⭐",
+              "callback_data": "sp:ic:f6c3dc51:8f323a458516",
+              "action": "confirm"
+            },
+            {
+              "text": "Изменить",
+              "callback_data": "sp:ie:f6c3dc51",
+              "action": "edit"
+            },
+            {
+              "text": "Отмена",
+              "callback_data": "sp:ix:f6c3dc51",
+              "action": "cancel"
+            }
+          ]
+        }
+      ],
+      "expected_contains": [
+        "Запретить @u6003 отправлять только фото на 2 дня?",
+        "75 ★",
+        "При отклонении голосования — возврат."
+      ],
+      "expected_buttons": [
+        "Оплатить 75 ★",
+        "Изменить",
+        "Отмена"
+      ],
+      "source_facts": {
+        "price_xtr": 75,
+        "duration_seconds": 172800,
+        "target_user_id": 6003,
+        "target_username": "u6003",
+        "fingerprint": "8f323a458516",
+        "preview_action": "запретить только фото",
+        "stored_match_media": "photo",
+        "intake_session_id": "75691209d5634ec9a79f6067421c7e52"
+      }
+    },
+    {
+      "id": "photo-video-preview",
+      "stage": "preview",
+      "scope": "photo_video",
+      "source": "real panel handler execute_service_request + durable ShopModerationIntake preview + services.shop_panel.intake_view",
+      "messages": [
+        {
+          "kind": "bubble",
+          "text": "Запретить @u6003 отправлять только фото и видео на 2 дня?\n\n75 ⭐. При отклонении голосования — возврат.",
+          "html": "Запретить @u6003 отправлять только фото и видео на 2 дня?\n\n75 ★. При отклонении голосования — возврат.",
+          "buttons": [
+            {
+              "text": "Оплатить 75 ⭐",
+              "callback_data": "sp:ic:d30f28a5:565cedac880b",
+              "action": "confirm"
+            },
+            {
+              "text": "Изменить",
+              "callback_data": "sp:ie:d30f28a5",
+              "action": "edit"
+            },
+            {
+              "text": "Отмена",
+              "callback_data": "sp:ix:d30f28a5",
+              "action": "cancel"
+            }
+          ]
+        }
+      ],
+      "expected_contains": [
+        "Запретить @u6003 отправлять только фото и видео на 2 дня?",
+        "75 ★",
+        "При отклонении голосования — возврат."
+      ],
+      "expected_buttons": [
+        "Оплатить 75 ★",
+        "Изменить",
+        "Отмена"
+      ],
+      "source_facts": {
+        "price_xtr": 75,
+        "duration_seconds": 172800,
+        "target_user_id": 6003,
+        "target_username": "u6003",
+        "fingerprint": "565cedac880b",
+        "preview_action": "запретить только фото и видео",
+        "stored_match_media": "photo,video",
+        "intake_session_id": "a49b1407ce5c49ccbcee900eeb7452b3"
+      }
+    },
+    {
+      "id": "whole-media-confirm",
+      "stage": "confirm",
+      "scope": "whole_media",
+      "source": "candidate ShopVoteLifecycle._send_control + moderation.build_intent/build_question (75 ★, 2 days)",
+      "messages": [
+        {
+          "kind": "poll",
+          "question": "Запретить Сергей отправлять медиа на 2 дня?",
+          "options": [
+            "За",
+            "Против"
+          ],
+          "anonymous": false,
+          "open_period": 3600,
+          "footer": "Открытое голосование, 60 мин"
+        },
+        {
+          "kind": "bubble",
+          "text": "Оплачено: 75 ★\n\nОдобрено, если «За» больше «Против». При отклонении — возврат.",
+          "html": "Оплачено: 75 ★\n\nОдобрено, если «За» больше «Против». При отклонении — возврат.",
+          "buttons": [
+            {
+              "text": "Отменить предложение",
+              "callback_data": "shopmod:cancel:6e3e6c2242d5453ea89b6978baab2434",
+              "action": "cancel-vote"
+            }
+          ]
+        }
+      ],
+      "expected_contains": [
+        "Запретить Сергей отправлять медиа на 2 дня?",
+        "За",
+        "Против",
+        "Открытое голосование, 60 мин",
+        "Оплачено: 75 ★",
+        "Одобрено, если «За» больше «Против». При отклонении — возврат."
+      ],
+      "expected_buttons": [
+        "Отменить предложение"
+      ],
+      "source_facts": {
+        "price_xtr": 75,
+        "duration_seconds": 172800,
+        "target_user_id": 6003,
+        "vote_id": "6e3e6c2242d5453ea89b6978baab2434",
+        "yes": 3,
+        "no": 0,
+        "approved": true,
+        "effect_state": "applied",
+        "effect_until": 1797421139,
+        "match_media": "",
+        "poll_seconds": 3600,
+        "poll_seconds_source": "S5 p2 events.jsonl open_period / vote_policy_snapshot.poll.duration_seconds"
+      }
+    },
+    {
+      "id": "photo-only-confirm",
+      "stage": "confirm",
+      "scope": "photo_only",
+      "source": "candidate ShopVoteLifecycle._send_control + moderation.build_intent/build_question (75 ★, 2 days)",
+      "messages": [
+        {
+          "kind": "poll",
+          "question": "Запретить Сергей отправлять только фото на 2 дня?",
+          "options": [
+            "За",
+            "Против"
+          ],
+          "anonymous": false,
+          "open_period": 3600,
+          "footer": "Открытое голосование, 60 мин"
+        },
+        {
+          "kind": "bubble",
+          "text": "Оплачено: 75 ★\n\nОдобрено, если «За» больше «Против». При отклонении — возврат.",
+          "html": "Оплачено: 75 ★\n\nОдобрено, если «За» больше «Против». При отклонении — возврат.",
+          "buttons": [
+            {
+              "text": "Отменить предложение",
+              "callback_data": "shopmod:cancel:6e3e6c2242d5453ea89b6978baab2434",
+              "action": "cancel-vote"
+            }
+          ]
+        }
+      ],
+      "expected_contains": [
+        "Запретить Сергей отправлять только фото на 2 дня?",
+        "За",
+        "Против",
+        "Открытое голосование, 60 мин",
+        "Оплачено: 75 ★",
+        "Одобрено, если «За» больше «Против». При отклонении — возврат."
+      ],
+      "expected_buttons": [
+        "Отменить предложение"
+      ],
+      "source_facts": {
+        "price_xtr": 75,
+        "duration_seconds": 172800,
+        "target_user_id": 6003,
+        "vote_id": "6e3e6c2242d5453ea89b6978baab2434",
+        "yes": 3,
+        "no": 0,
+        "approved": true,
+        "effect_state": "applied",
+        "effect_until": 1797421139,
+        "match_media": "photo",
+        "poll_seconds": 3600,
+        "poll_seconds_source": "S5 p2 events.jsonl open_period / vote_policy_snapshot.poll.duration_seconds"
+      }
+    },
+    {
+      "id": "photo-video-confirm",
+      "stage": "confirm",
+      "scope": "photo_video",
+      "source": "candidate ShopVoteLifecycle._send_control + moderation.build_intent/build_question (75 ★, 2 days)",
+      "messages": [
+        {
+          "kind": "poll",
+          "question": "Запретить Сергей отправлять только фото и видео на 2 дня?",
+          "options": [
+            "За",
+            "Против"
+          ],
+          "anonymous": false,
+          "open_period": 3600,
+          "footer": "Открытое голосование, 60 мин"
+        },
+        {
+          "kind": "bubble",
+          "text": "Оплачено: 75 ★\n\nОдобрено, если «За» больше «Против». При отклонении — возврат.",
+          "html": "Оплачено: 75 ★\n\nОдобрено, если «За» больше «Против». При отклонении — возврат.",
+          "buttons": [
+            {
+              "text": "Отменить предложение",
+              "callback_data": "shopmod:cancel:6e3e6c2242d5453ea89b6978baab2434",
+              "action": "cancel-vote"
+            }
+          ]
+        }
+      ],
+      "expected_contains": [
+        "Запретить Сергей отправлять только фото и видео на 2 дня?",
+        "За",
+        "Против",
+        "Открытое голосование, 60 мин",
+        "Оплачено: 75 ★",
+        "Одобрено, если «За» больше «Против». При отклонении — возврат."
+      ],
+      "expected_buttons": [
+        "Отменить предложение"
+      ],
+      "source_facts": {
+        "price_xtr": 75,
+        "duration_seconds": 172800,
+        "target_user_id": 6003,
+        "vote_id": "6e3e6c2242d5453ea89b6978baab2434",
+        "yes": 3,
+        "no": 0,
+        "approved": true,
+        "effect_state": "applied",
+        "effect_until": 1797421139,
+        "match_media": "photo,video",
+        "poll_seconds": 3600,
+        "poll_seconds_source": "S5 p2 events.jsonl open_period / vote_policy_snapshot.poll.duration_seconds"
+      }
+    },
+    {
+      "id": "whole-media-result",
+      "stage": "result",
+      "scope": "whole_media",
+      "source": "candidate ShopVoteLifecycle._result_facts / _render_factual_fallback + telegram_markup; S5 p2 3/0 approved/applied facts with candidate-built intent",
+      "messages": [
+        {
+          "kind": "bubble",
+          "text": "Голосование прошло: 3 за, 0 против. Действие выполнено. **Инициатор:** Ирина (#7001). **Покупатель:** Ирина (#7001). **Цель:** Сергей (#6003). **Действие:** Запрет медиа. **Срок:** 2 дн. **Окончание:** 2026-12-16 11:38 UTC (через 2 дн.). **Голосование:** 3 за, 0 против.",
+          "html": "Голосование прошло: 3 за, 0 против. Действие выполнено. <b>Инициатор:</b> Ирина (#7001). <b>Покупатель:</b> Ирина (#7001). <b>Цель:</b> Сергей (#6003). <b>Действие:</b> Запрет медиа. <b>Срок:</b> 2 дн. <b>Окончание:</b> 2026-12-16 11:38 UTC (через 2 дн.). <b>Голосование:</b> 3 за, 0 против.",
+          "buttons": []
+        }
+      ],
+      "expected_contains": [
+        "Голосование прошло: 3 за, 0 против.",
+        "Действие выполнено.",
+        "Запрет медиа",
+        "Сергей (#6003)",
+        "Срок: 2 дн.",
+        "Окончание: 2026-12-16 11:38 UTC",
+        "Голосование: 3 за, 0 против."
+      ],
+      "expected_buttons": [],
+      "source_facts": {
+        "vote_id": "6e3e6c2242d5453ea89b6978baab2434",
+        "order_id": "f8f7099a8e95e0891eb13e69202c032a",
+        "target_user_id": 6003,
+        "duration_seconds": 172800,
+        "effect_until": 1797421139,
+        "effect_applied_at": 1797248339,
+        "yes": 3,
+        "no": 0,
+        "approved": true,
+        "effect_state": "applied",
+        "price_xtr": 75,
+        "match_media": ""
+      },
+      "result_facts": {
+        "vote_id": "6e3e6c2242d5453ea89b6978baab2434",
+        "kind": "moderation",
+        "vote_state": "executed",
+        "decision_mode": "poll",
+        "goal": "Запрет медиа: Сергей (#6003), срок: 2 дн.",
+        "original_request": "",
+        "action": "Запретить Сергей отправлять медиа на 2 дня?",
+        "action_label": "Запрет медиа",
+        "target": "Сергей",
+        "target_identity": "Сергей (#6003)",
+        "target_user_id": 6003,
+        "target_username": "u6003",
+        "initiator_user_id": 7001,
+        "initiator_identity": "Ирина (#7001)",
+        "buyer_user_id": 7001,
+        "buyer_identity": "Ирина (#7001)",
+        "confirmed_by": null,
+        "confirmed_identity": "",
+        "rejected_by": null,
+        "rejected_identity": "",
+        "voters_yes": [
+          7001,
+          7002,
+          7003
+        ],
+        "voters_no": [],
+        "voters_total": 3,
+        "outcome": "approved",
+        "yes": 3,
+        "no": 0,
+        "tallied": true,
+        "capability": "media_restrict",
+        "duration": 172800,
+        "indefinite": false,
+        "term_kind": "finite",
+        "final_term": 172800,
+        "extended": false,
+        "existing_remaining": null,
+        "periodicity": "",
+        "media_filter": "",
+        "effect_state": "applied",
+        "effect_applied_at": 1797248339,
+        "effect_until": 1797421139,
+        "effect_expired": false,
+        "effect_ref": "directive:s5-p2",
+        "failure_reason": "",
+        "refund_state": "not_applicable",
+        "price_xtr": 75,
+        "free": false,
+        "now": 1797248339,
+        "proposal_is_claim": false
+      }
+    },
+    {
+      "id": "photo-only-result",
+      "stage": "result",
+      "scope": "photo_only",
+      "source": "candidate ShopVoteLifecycle._result_facts / _render_factual_fallback + telegram_markup; S5 p2 3/0 approved/applied facts with candidate-built intent",
+      "messages": [
+        {
+          "kind": "bubble",
+          "text": "Голосование прошло: 3 за, 0 против. Действие выполнено. **Инициатор:** Ирина (#7001). **Покупатель:** Ирина (#7001). **Цель:** Сергей (#6003). **Действие:** Запрет только фото. **Срок:** 2 дн. **Окончание:** 2026-12-16 11:38 UTC (через 2 дн.). **Голосование:** 3 за, 0 против.",
+          "html": "Голосование прошло: 3 за, 0 против. Действие выполнено. <b>Инициатор:</b> Ирина (#7001). <b>Покупатель:</b> Ирина (#7001). <b>Цель:</b> Сергей (#6003). <b>Действие:</b> Запрет только фото. <b>Срок:</b> 2 дн. <b>Окончание:</b> 2026-12-16 11:38 UTC (через 2 дн.). <b>Голосование:</b> 3 за, 0 против.",
+          "buttons": []
+        }
+      ],
+      "expected_contains": [
+        "Голосование прошло: 3 за, 0 против.",
+        "Действие выполнено.",
+        "Запрет только фото",
+        "Сергей (#6003)",
+        "Срок: 2 дн.",
+        "Окончание: 2026-12-16 11:38 UTC",
+        "Голосование: 3 за, 0 против."
+      ],
+      "expected_buttons": [],
+      "source_facts": {
+        "vote_id": "6e3e6c2242d5453ea89b6978baab2434",
+        "order_id": "f8f7099a8e95e0891eb13e69202c032a",
+        "target_user_id": 6003,
+        "duration_seconds": 172800,
+        "effect_until": 1797421139,
+        "effect_applied_at": 1797248339,
+        "yes": 3,
+        "no": 0,
+        "approved": true,
+        "effect_state": "applied",
+        "price_xtr": 75,
+        "match_media": "photo"
+      },
+      "result_facts": {
+        "vote_id": "6e3e6c2242d5453ea89b6978baab2434",
+        "kind": "moderation",
+        "vote_state": "executed",
+        "decision_mode": "poll",
+        "goal": "Запрет только фото: Сергей (#6003), срок: 2 дн.",
+        "original_request": "",
+        "action": "Запретить Сергей отправлять только фото на 2 дня?",
+        "action_label": "Запрет только фото",
+        "target": "Сергей",
+        "target_identity": "Сергей (#6003)",
+        "target_user_id": 6003,
+        "target_username": "u6003",
+        "initiator_user_id": 7001,
+        "initiator_identity": "Ирина (#7001)",
+        "buyer_user_id": 7001,
+        "buyer_identity": "Ирина (#7001)",
+        "confirmed_by": null,
+        "confirmed_identity": "",
+        "rejected_by": null,
+        "rejected_identity": "",
+        "voters_yes": [
+          7001,
+          7002,
+          7003
+        ],
+        "voters_no": [],
+        "voters_total": 3,
+        "outcome": "approved",
+        "yes": 3,
+        "no": 0,
+        "tallied": true,
+        "capability": "media_restrict",
+        "duration": 172800,
+        "indefinite": false,
+        "term_kind": "finite",
+        "final_term": 172800,
+        "extended": false,
+        "existing_remaining": null,
+        "periodicity": "",
+        "media_filter": "photo",
+        "effect_state": "applied",
+        "effect_applied_at": 1797248339,
+        "effect_until": 1797421139,
+        "effect_expired": false,
+        "effect_ref": "directive:s5-p2",
+        "failure_reason": "",
+        "refund_state": "not_applicable",
+        "price_xtr": 75,
+        "free": false,
+        "now": 1797248339,
+        "proposal_is_claim": false
+      }
+    },
+    {
+      "id": "photo-video-result",
+      "stage": "result",
+      "scope": "photo_video",
+      "source": "candidate ShopVoteLifecycle._result_facts / _render_factual_fallback + telegram_markup; S5 p2 3/0 approved/applied facts with candidate-built intent",
+      "messages": [
+        {
+          "kind": "bubble",
+          "text": "Голосование прошло: 3 за, 0 против. Действие выполнено. **Инициатор:** Ирина (#7001). **Покупатель:** Ирина (#7001). **Цель:** Сергей (#6003). **Действие:** Запрет только фото и видео. **Срок:** 2 дн. **Окончание:** 2026-12-16 11:38 UTC (через 2 дн.). **Голосование:** 3 за, 0 против.",
+          "html": "Голосование прошло: 3 за, 0 против. Действие выполнено. <b>Инициатор:</b> Ирина (#7001). <b>Покупатель:</b> Ирина (#7001). <b>Цель:</b> Сергей (#6003). <b>Действие:</b> Запрет только фото и видео. <b>Срок:</b> 2 дн. <b>Окончание:</b> 2026-12-16 11:38 UTC (через 2 дн.). <b>Голосование:</b> 3 за, 0 против.",
+          "buttons": []
+        }
+      ],
+      "expected_contains": [
+        "Голосование прошло: 3 за, 0 против.",
+        "Действие выполнено.",
+        "Запрет только фото и видео",
+        "Сергей (#6003)",
+        "Срок: 2 дн.",
+        "Окончание: 2026-12-16 11:38 UTC",
+        "Голосование: 3 за, 0 против."
+      ],
+      "expected_buttons": [],
+      "source_facts": {
+        "vote_id": "6e3e6c2242d5453ea89b6978baab2434",
+        "order_id": "f8f7099a8e95e0891eb13e69202c032a",
+        "target_user_id": 6003,
+        "duration_seconds": 172800,
+        "effect_until": 1797421139,
+        "effect_applied_at": 1797248339,
+        "yes": 3,
+        "no": 0,
+        "approved": true,
+        "effect_state": "applied",
+        "price_xtr": 75,
+        "match_media": "photo,video"
+      },
+      "result_facts": {
+        "vote_id": "6e3e6c2242d5453ea89b6978baab2434",
+        "kind": "moderation",
+        "vote_state": "executed",
+        "decision_mode": "poll",
+        "goal": "Запрет только фото и видео: Сергей (#6003), срок: 2 дн.",
+        "original_request": "",
+        "action": "Запретить Сергей отправлять только фото и видео на 2 дня?",
+        "action_label": "Запрет только фото и видео",
+        "target": "Сергей",
+        "target_identity": "Сергей (#6003)",
+        "target_user_id": 6003,
+        "target_username": "u6003",
+        "initiator_user_id": 7001,
+        "initiator_identity": "Ирина (#7001)",
+        "buyer_user_id": 7001,
+        "buyer_identity": "Ирина (#7001)",
+        "confirmed_by": null,
+        "confirmed_identity": "",
+        "rejected_by": null,
+        "rejected_identity": "",
+        "voters_yes": [
+          7001,
+          7002,
+          7003
+        ],
+        "voters_no": [],
+        "voters_total": 3,
+        "outcome": "approved",
+        "yes": 3,
+        "no": 0,
+        "tallied": true,
+        "capability": "media_restrict",
+        "duration": 172800,
+        "indefinite": false,
+        "term_kind": "finite",
+        "final_term": 172800,
+        "extended": false,
+        "existing_remaining": null,
+        "periodicity": "",
+        "media_filter": "photo,video",
+        "effect_state": "applied",
+        "effect_applied_at": 1797248339,
+        "effect_until": 1797421139,
+        "effect_expired": false,
+        "effect_ref": "directive:s5-p2",
+        "failure_reason": "",
+        "refund_state": "not_applicable",
+        "price_xtr": 75,
+        "free": false,
+        "now": 1797248339,
+        "proposal_is_claim": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+[
+  {
+    "name": "photo-only-preview",
+    "viewport": "360x1024",
+    "file": "evidence/moderation-media-scope-01/screens/photo-only-preview-360x1024.png",
+    "bytes": 62588,
+    "horizontal_overflow": false,
+    "contains_expected_text": true
+  },
+  {
+    "name": "photo-only-preview",
+    "viewport": "1024x1024",
+    "file": "evidence/moderation-media-scope-01/screens/photo-only-preview-1024x1024.png",
+    "bytes": 68779,
+    "horizontal_overflow": false,
+    "contains_expected_text": true
+  },
+  {
+    "name": "photo-video-preview",
+    "viewport": "360x1024",
+    "file": "evidence/moderation-media-scope-01/screens/photo-video-preview-360x1024.png",
+    "bytes": 64343,
+    "horizontal_overflow": false,
+    "contains_expected_text": true
+  },
+  {
+    "name": "photo-video-preview",
+    "viewport": "1024x1024",
+    "file": "evidence/moderation-media-scope-01/screens/photo-video-preview-1024x1024.png",
+    "bytes": 70783,
+    "horizontal_overflow": false,
+    "contains_expected_text": true
+  },
+  {
+    "name": "whole-media-preview",
+    "viewport": "360x1024",
+    "file": "evidence/moderation-media-scope-01/screens/whole-media-preview-360x1024.png",
+    "bytes": 61526,
+    "horizontal_overflow": false,
+    "contains_expected_text": true
+  },
+  {
+    "name": "whole-media-preview",
+    "viewport": "1024x1024",
+    "file": "evidence/moderation-media-scope-01/screens/whole-media-preview-1024x1024.png",
+    "bytes": 68310,
+    "horizontal_overflow": false,
+    "contains_expected_text": true
+  },
+  {
+    "name": "photo-only-result",
+    "viewport": "360x1024",
+    "file": "evidence/moderation-media-scope-01/screens/photo-only-result-360x1024.png",
+    "bytes": 85262,
+    "horizontal_overflow": false,
+    "contains_expected_text": true
+  },
+  {
+    "name": "photo-only-result",
+    "viewport": "1024x1024",
+    "file": "evidence/moderation-media-scope-01/screens/photo-only-result-1024x1024.png",
+    "bytes": 86173,
+    "horizontal_overflow": false,
+    "contains_expected_text": true
+  }
+]

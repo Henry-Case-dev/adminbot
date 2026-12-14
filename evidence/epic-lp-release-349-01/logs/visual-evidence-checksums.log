@@ -1,0 +1,5 @@
+command: (cd evidence/moderation-release-integration-349 && sha256sum -c SHA256SUMS)
+exit=0
+files_checked=205
+summary=all_205_ok
+f690459d924bcbcf4d69bbb1abe52bbc865778a43e88578e53c44c56a9191497  evidence/moderation-release-integration-349/SHA256SUMS

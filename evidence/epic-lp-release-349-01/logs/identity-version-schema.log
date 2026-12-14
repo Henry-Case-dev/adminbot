@@ -1,0 +1,9 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+APP_VERSION 2.58.349
+declared_version 2.58.349
+FACTORY_SET_SHA256_12 487057e586e7
+factory_set_fingerprint 487057e586e7
+migration_head 64 steps 64
+SHOP_SCHEMA_VERSION 55
+IDENTITY_VERSION_SCHEMA_OK

@@ -9,10 +9,11 @@ capability, which has no per-kind field, and the checkout dead-ended with
 ``condition_not_applicable`` — no preview, no ``sp:ic``, no order/invoice/vote.
 
 The authoritative semantics: a finite mute narrowed to media kinds is a media
-restriction.  ``media_restrict`` blocks the whole media set and keeps text, so
-the named kinds are already covered and the carried filter must be absorbed,
-not rejected.  A real standing delete (``delete_new_messages``) keeps its
-formal per-kind filter, and a plain mute without a filter is unchanged.
+restriction.  ``media_restrict`` keeps the named media subset as the actual
+restriction scope (blocking only those granular permission fields), and keeps
+text allowed.  A generic whole-media marker or the complete set still means
+whole media.  A real standing delete (``delete_new_messages``) keeps its
+formal single-kind filter, and a plain mute without a filter is unchanged.
 
 The handler-level cases use the real panel handler, the real durable intake and
 the real rendered ``sp:ic`` callback; only the model response and the Telegram
@@ -196,11 +197,12 @@ async def test_l1_media_filter_reaches_media_restrict_preview(l1_raw):
     assert not stored.missing
     intent = dict(stored.intent or {})
     assert intent.get("capability") == "media_restrict"
-    # The per-kind L1 filter is covered by the whole-media restriction and is
-    # not persisted as an inapplicable condition.
-    assert intent.get("match_media") in (None, "")
+    # The named photo/video subset is preserved as the actual restriction
+    # scope (not widened to every media kind).
+    assert intent.get("match_media") == "photo,video"
     params = dict(intent.get("params") or {})
     assert params.get("capability") == "media_restrict"
+    assert params.get("match_media") == "photo,video"
     assert int(params.get("duration_seconds")) == 172800
     assert int(params.get("target_user_id")) == 6003
     assert "condition_not_applicable" not in stored.missing
@@ -210,7 +212,9 @@ async def test_l1_media_filter_reaches_media_restrict_preview(l1_raw):
     assert int(preview.get("duration_seconds")) == 172800
     assert int(preview.get("price_xtr")) == 75
     action = str(preview.get("action") or "").lower()
-    assert "запретить" in action and "медиа" in action
+    assert action == "запретить только фото и видео"
+    assert "только фото и видео" in str(
+        preview.get("conditions") or "")
 
     callbacks = _last_callbacks(stack)
     assert any(callback.startswith(f"sp:ic:{session.token}")
@@ -339,13 +343,13 @@ def _build(capability: str, *, match_media: str = "",
         max_seconds=366 * 86400, proposal_text="test", target=_target())
 
 
-def test_intent_builder_absorbs_media_filter_on_media_restrict():
+def test_intent_builder_preserves_media_filter_on_media_restrict():
     intent, reason, _missing = _build("media_restrict",
                                       match_media="photo,video")
     assert reason == ""
     assert intent is not None
     assert intent.capability == "media_restrict"
-    assert intent.match_media == ""
+    assert intent.match_media == "photo,video"
 
 
 def test_intent_builder_treats_media_limited_mute_as_media_restrict():
@@ -353,7 +357,7 @@ def test_intent_builder_treats_media_limited_mute_as_media_restrict():
     assert reason == ""
     assert intent is not None
     assert intent.capability == "media_restrict"
-    assert intent.match_media == ""
+    assert intent.match_media == "photo,video"
 
 
 def test_intent_builder_does_not_widen_a_text_only_filter():
@@ -377,26 +381,32 @@ JOINED_MEDIA_FILTERS = (
 
 @pytest.mark.parametrize("raw", JOINED_MEDIA_FILTERS)
 def test_intent_builder_recognizes_joined_media_kinds(raw):
+    expected = ("photo,video_note" if "video_note" in raw
+                else "photo,video")
     intent, reason, _missing = _build("media_restrict", match_media=raw)
     assert reason == ""
     assert intent is not None
     assert intent.capability == "media_restrict"
-    assert intent.match_media == ""
+    assert intent.match_media == expected
 
     intent, reason, _missing = _build("mute", match_media=raw)
     assert reason == ""
     assert intent is not None
     assert intent.capability == "media_restrict"
-    assert intent.match_media == ""
+    assert intent.match_media == expected
 
 
-@pytest.mark.parametrize("raw", ["video_note", "photo_video_note"])
-def test_intent_builder_keeps_real_underscore_media_kinds(raw):
+@pytest.mark.parametrize("raw,expected", [
+    ("video_note", "video_note"),
+    ("photo_video_note", "photo,video_note"),
+])
+def test_intent_builder_keeps_real_underscore_media_kinds(raw, expected):
     """``video_note`` is one enum member, not a joined ``video`` + ``note``."""
     intent, reason, _missing = _build("media_restrict", match_media=raw)
     assert reason == ""
     assert intent is not None
     assert intent.capability == "media_restrict"
+    assert intent.match_media == expected
 
 
 @pytest.mark.parametrize("raw", ["photos-with-cats", "photo_video_cats",

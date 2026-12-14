@@ -1,0 +1,255 @@
+{
+  "engine": "Playwright Chromium",
+  "candidate": "574df719dcb18626f828e258c708552105e5e026",
+  "version": "2.58.348",
+  "base_url": "http://127.0.0.1:40409",
+  "checks": [
+    {
+      "card": "avatar-member-tiered-confirm-preview",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-member-tiered-confirm-preview-360.png"
+    },
+    {
+      "card": "avatar-member-tiered-confirm-preview",
+      "width": 1024,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-member-tiered-confirm-preview-1024.png"
+    },
+    {
+      "card": "avatar-member-tiered-confirm-result",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-member-tiered-confirm-result-360.png"
+    },
+    {
+      "card": "avatar-member-tiered-confirm-result",
+      "width": 1024,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-member-tiered-confirm-result-1024.png"
+    },
+    {
+      "card": "avatar-owner-tiered-confirm-preview",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-owner-tiered-confirm-preview-360.png"
+    },
+    {
+      "card": "avatar-owner-tiered-confirm-preview",
+      "width": 1024,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-owner-tiered-confirm-preview-1024.png"
+    },
+    {
+      "card": "avatar-owner-tiered-confirm-result",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-owner-tiered-confirm-result-360.png"
+    },
+    {
+      "card": "avatar-owner-tiered-confirm-result",
+      "width": 1024,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-owner-tiered-confirm-result-1024.png"
+    },
+    {
+      "card": "avatar-member-tiered-cancel",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-member-tiered-cancel-360.png"
+    },
+    {
+      "card": "avatar-member-tiered-cancel",
+      "width": 1024,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-member-tiered-cancel-1024.png"
+    },
+    {
+      "card": "avatar-owner-tiered-cancel",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-owner-tiered-cancel-360.png"
+    },
+    {
+      "card": "avatar-owner-tiered-cancel",
+      "width": 1024,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-owner-tiered-cancel-1024.png"
+    },
+    {
+      "card": "avatar-member-tiered-stale-price-refreshed",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-member-tiered-stale-price-refreshed-360.png"
+    },
+    {
+      "card": "avatar-member-tiered-stale-price-refreshed",
+      "width": 1024,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-member-tiered-stale-price-refreshed-1024.png"
+    },
+    {
+      "card": "task-member-confirm-preview",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-member-confirm-preview-360.png"
+    },
+    {
+      "card": "task-member-confirm-preview",
+      "width": 1024,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-member-confirm-preview-1024.png"
+    },
+    {
+      "card": "task-member-confirm-result",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-member-confirm-result-360.png"
+    },
+    {
+      "card": "task-member-confirm-result",
+      "width": 1024,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-member-confirm-result-1024.png"
+    },
+    {
+      "card": "task-member-cancel",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-member-cancel-360.png"
+    },
+    {
+      "card": "task-member-cancel",
+      "width": 1024,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-member-cancel-1024.png"
+    },
+    {
+      "card": "task-owner-confirm-preview",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-owner-confirm-preview-360.png"
+    },
+    {
+      "card": "task-owner-confirm-preview",
+      "width": 1024,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-owner-confirm-preview-1024.png"
+    },
+    {
+      "card": "task-owner-confirm-result",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-owner-confirm-result-360.png"
+    },
+    {
+      "card": "task-owner-confirm-result",
+      "width": 1024,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-owner-confirm-result-1024.png"
+    },
+    {
+      "card": "task-owner-cancel",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-owner-cancel-360.png"
+    },
+    {
+      "card": "task-owner-cancel",
+      "width": 1024,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-owner-cancel-1024.png"
+    }
+  ],
+  "screenshots": [
+    "panel/png/avatar-member-tiered-confirm-preview-360.png",
+    "panel/png/avatar-member-tiered-confirm-preview-1024.png",
+    "panel/png/avatar-member-tiered-confirm-result-360.png",
+    "panel/png/avatar-member-tiered-confirm-result-1024.png",
+    "panel/png/avatar-owner-tiered-confirm-preview-360.png",
+    "panel/png/avatar-owner-tiered-confirm-preview-1024.png",
+    "panel/png/avatar-owner-tiered-confirm-result-360.png",
+    "panel/png/avatar-owner-tiered-confirm-result-1024.png",
+    "panel/png/avatar-member-tiered-cancel-360.png",
+    "panel/png/avatar-member-tiered-cancel-1024.png",
+    "panel/png/avatar-owner-tiered-cancel-360.png",
+    "panel/png/avatar-owner-tiered-cancel-1024.png",
+    "panel/png/avatar-member-tiered-stale-price-refreshed-360.png",
+    "panel/png/avatar-member-tiered-stale-price-refreshed-1024.png",
+    "panel/png/task-member-confirm-preview-360.png",
+    "panel/png/task-member-confirm-preview-1024.png",
+    "panel/png/task-member-confirm-result-360.png",
+    "panel/png/task-member-confirm-result-1024.png",
+    "panel/png/task-member-cancel-360.png",
+    "panel/png/task-member-cancel-1024.png",
+    "panel/png/task-owner-confirm-preview-360.png",
+    "panel/png/task-owner-confirm-preview-1024.png",
+    "panel/png/task-owner-confirm-result-360.png",
+    "panel/png/task-owner-confirm-result-1024.png",
+    "panel/png/task-owner-cancel-360.png",
+    "panel/png/task-owner-cancel-1024.png"
+  ],
+  "failures": [],
+  "chromium_version": "156.0.8078.129",
+  "counts": {
+    "cards": 13,
+    "widths": 2,
+    "scenarios": 26,
+    "passed": 26,
+    "failed": 0,
+    "screenshots": 26
+  },
+  "verdict": "PASS"
+}

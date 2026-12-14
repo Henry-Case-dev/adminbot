@@ -169,7 +169,7 @@ async def test_summary_reads_real_preview_and_is_scoped():
     summary = panel_handler.open_checkout_summary(CHAT, BUYER)
     assert "intake_preview" in summary
     assert "moderation" in summary
-    assert "запретить медиа" in summary
+    assert "запретить только фото и видео" in summary
     assert "6003" in summary
     assert "172800" in summary
     assert "Текущий вопрос:" not in summary
@@ -217,7 +217,7 @@ async def test_summary_reads_durable_session_after_panel_restart():
 
     summary = panel_handler.open_checkout_summary(CHAT, BUYER)
     assert "preview" in summary
-    assert "запретить медиа" in summary
+    assert "запретить только фото и видео" in summary
     assert "6003" in summary
     assert "172800" in summary
     # No second session/registry was created by the context read.

@@ -1,0 +1,134 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFF.....FF                                                               [100%]
+=================================== FAILURES ===================================
+_______ test_tiered_avatar_member_first_real_confirm_proceeds_to_invoice _______
+
+    @pytest.mark.asyncio
+    async def test_tiered_avatar_member_first_real_confirm_proceeds_to_invoice():
+        stack, _values = _avatar_stack()
+        data = await _open_avatar_preview(stack, duration=86400)
+        # Real confirm callback format: sp:c:<token>:<price>:<fingerprint>.
+        parts = data.split(":")
+        assert len(parts) == 5 and parts[1] == "c"
+        assert parts[3] == "15"
+        assert len(parts[4]) >= 8
+        session = panel_handler._sessions.get(CHAT, BUYER)
+        # The resolved tier is persisted on the draft before the card is saved.
+        assert session.tier_id
+        assert session.duration_seconds == 86400
+    
+        button = next(b for b in _buttons(stack.bot.edited[-1])
+                      if str(b.callback_data or "").startswith("sp:c:"))
+        clicked = FakeCallback(button.callback_data, bot=stack.bot)
+        await panel_handler.shop_panel_callback(clicked)
+    
+        alerts = [item for item in clicked.answers if item.get("show_alert")]
+>       assert alerts == [], alerts
+E       AssertionError: [{'text': 'Условия изменились. Проверьте новую карточку и подтвердите ещё раз. Звёзды не списаны.', 'show_alert': True}]
+E       assert [{'text': 'Ус...alert': True}] == []
+E         
+E         Left contains one more item: {'text': 'Условия изменились. Проверьте новую карточку и подтвердите ещё раз. Звёзды не списаны.', 'show_alert': True}
+E         Use -v to get more diff
+
+tests/test_shop_avatar_tier_confirm_01.py:109: AssertionError
+__________ test_tiered_avatar_owner_first_real_confirm_is_free_bypass __________
+
+    @pytest.mark.asyncio
+    async def test_tiered_avatar_owner_first_real_confirm_is_free_bypass():
+        stack, _values = _avatar_stack(admin=True)
+        data = await _open_avatar_preview(stack, duration=86400)
+        parts = data.split(":")
+        assert len(parts) == 5 and parts[3] == "0"
+    
+        button = next(b for b in _buttons(stack.bot.edited[-1])
+                      if str(b.callback_data or "").startswith("sp:c:"))
+        clicked = FakeCallback(button.callback_data, bot=stack.bot)
+        await panel_handler.shop_panel_callback(clicked)
+    
+        alerts = [item for item in clicked.answers if item.get("show_alert")]
+>       assert alerts == [], alerts
+E       AssertionError: [{'text': 'Условия изменились. Проверьте новую карточку и подтвердите ещё раз.', 'show_alert': True}]
+E       assert [{'text': 'Ус...alert': True}] == []
+E         
+E         Left contains one more item: {'text': 'Условия изменились. Проверьте новую карточку и подтвердите ещё раз.', 'show_alert': True}
+E         Use -v to get more diff
+
+tests/test_shop_avatar_tier_confirm_01.py:132: AssertionError
+_______ test_tiered_avatar_owner_half_click_does_not_show_stale_warning ________
+
+    @pytest.mark.asyncio
+    async def test_tiered_avatar_owner_half_click_does_not_show_stale_warning():
+        # Explicitly proves first click answer is not the false stale alert.
+        stack, _values = _avatar_stack(admin=True)
+        data = await _open_avatar_preview(stack, duration=3600)
+        clicked = FakeCallback(data, bot=stack.bot)
+        await panel_handler.shop_panel_callback(clicked)
+        texts = [str(item.get("text") or "") for item in clicked.answers]
+>       assert not any("Условия изменились" in text for text in texts)
+E       assert not True
+E        +  where True = any(<generator object test_tiered_avatar_owner_half_click_does_not_show_stale_warning.<locals>.<genexpr> at 0x7a953c75d700>)
+
+tests/test_shop_avatar_tier_confirm_01.py:150: AssertionError
+__________ test_tiered_personality_first_real_confirm_invoices_price ___________
+
+    @pytest.mark.asyncio
+    async def test_tiered_personality_first_real_confirm_invoices_price():
+        effects = ShopEffectRegistry()
+        add_effect(effects, ProductKey.PERSONALITY)
+        stack = setup(make_stack(effects=effects, values=settings_values()))
+        start = FakeCallback("sp:start:personality:3600", bot=stack.bot)
+        await panel_handler.shop_panel_callback(start)
+        await panel_handler.shop_panel_pending_input(
+            pending_answer("Будь дерзким", bot=stack.bot))
+        data = _confirm_callback(stack.bot.edited[-1])
+        assert data.split(":")[3] == "10"
+        clicked = FakeCallback(data, bot=stack.bot)
+        await panel_handler.shop_panel_callback(clicked)
+>       assert not any(item.get("show_alert") for item in clicked.answers)
+E       assert not True
+E        +  where True = any(<generator object test_tiered_personality_first_real_confirm_invoices_price.<locals>.<genexpr> at 0x7a953d2017d0>)
+
+tests/test_shop_avatar_tier_confirm_01.py:278: AssertionError
+___________ test_confirmation_fingerprint_tracks_resolved_offer_tier ___________
+
+    def test_confirmation_fingerprint_tracks_resolved_offer_tier():
+        stack, _values = _avatar_stack()
+        # Directly verify the material fingerprint component uses the offer tier,
+        # not a pre-resolution session field.
+        session = panel.PanelSession(
+            token="a" * 8, chat_id=CHAT, user_id=BUYER,
+            product_key=ProductKey.AVATAR, duration_seconds=86400,
+            stage="preview", tier_id=None)
+        offer_one = SimpleNamespace(
+            duration_seconds=86400, price_xtr=15, indefinite=False,
+            scope=panel.ProductScope.CHAT, effective=None, conflict=None,
+            tier=SimpleNamespace(tier_id="tier-a"))
+        offer_two = SimpleNamespace(
+            duration_seconds=86400, price_xtr=15, indefinite=False,
+            scope=panel.ProductScope.CHAT, effective=None, conflict=None,
+            tier=SimpleNamespace(tier_id="tier-b"))
+>       assert panel.confirmation_fingerprint(session, offer_one) != \
+            panel.confirmation_fingerprint(session, offer_two)
+E       AssertionError: assert 'e9d258457860' != 'e9d258457860'
+E        +  where 'e9d258457860' = <function confirmation_fingerprint at 0x7a9540cdcc20>(PanelSession(token='aaaaaaaa', chat_id=-1005778012842, user_id=7001, product_key=<ProductKey.AVATAR: 'avatar'>, durati...e, content_required=False, content_confirmed=False, tariff_deadline_epoch=None, target_chat_label=None, thread_id=None), namespace(duration_seconds=86400, price_xtr=15, indefinite=False, scope=<ProductScope.CHAT: 'chat'>, effective=None, conflict=None, tier=namespace(tier_id='tier-a')))
+E        +    where <function confirmation_fingerprint at 0x7a9540cdcc20> = panel.confirmation_fingerprint
+E        +  and   'e9d258457860' = <function confirmation_fingerprint at 0x7a9540cdcc20>(PanelSession(token='aaaaaaaa', chat_id=-1005778012842, user_id=7001, product_key=<ProductKey.AVATAR: 'avatar'>, durati...e, content_required=False, content_confirmed=False, tariff_deadline_epoch=None, target_chat_label=None, thread_id=None), namespace(duration_seconds=86400, price_xtr=15, indefinite=False, scope=<ProductScope.CHAT: 'chat'>, effective=None, conflict=None, tier=namespace(tier_id='tier-b')))
+E        +    where <function confirmation_fingerprint at 0x7a9540cdcc20> = panel.confirmation_fingerprint
+
+tests/test_shop_avatar_tier_confirm_01.py:299: AssertionError
+=============================== warnings summary ===============================
+tests/test_shop_avatar_tier_confirm_01.py::test_tiered_avatar_member_first_real_confirm_proceeds_to_invoice
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_shop_avatar_tier_confirm_01.py::test_tiered_avatar_member_first_real_confirm_proceeds_to_invoice
+FAILED tests/test_shop_avatar_tier_confirm_01.py::test_tiered_avatar_owner_first_real_confirm_is_free_bypass
+FAILED tests/test_shop_avatar_tier_confirm_01.py::test_tiered_avatar_owner_half_click_does_not_show_stale_warning
+FAILED tests/test_shop_avatar_tier_confirm_01.py::test_tiered_personality_first_real_confirm_invoices_price
+FAILED tests/test_shop_avatar_tier_confirm_01.py::test_confirmation_fingerprint_tracks_resolved_offer_tier
+5 failed, 5 passed, 1 warning in 2.56s

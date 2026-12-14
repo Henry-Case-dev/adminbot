@@ -1,0 +1,19 @@
+127.0.0.1 - - [14/Dec/2026 21:08:54] "GET /whole-media-preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:08:54] "GET /whole-media-preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:08:54] "GET /photo-only-preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:08:55] "GET /photo-only-preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:08:55] "GET /photo-video-preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:08:55] "GET /photo-video-preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:08:55] "GET /whole-media-confirm.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:08:56] "GET /whole-media-confirm.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:08:56] "GET /photo-only-confirm.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:08:56] "GET /photo-only-confirm.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:08:56] "GET /photo-video-confirm.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:08:56] "GET /photo-video-confirm.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:08:57] "GET /whole-media-result.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:08:57] "GET /whole-media-result.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:08:57] "GET /photo-only-result.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:08:57] "GET /photo-only-result.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:08:58] "GET /photo-video-result.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 21:08:58] "GET /photo-video-result.html HTTP/1.1" 200 -
+{"verdict": "PASS", "counts": {"cards": 9, "widths": 2, "checks": 18, "passed": 18, "failed": 0, "screenshots": 18}, "chromium_version": "160.0.8195.19"}

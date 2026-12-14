@@ -1,0 +1,51 @@
+# Exact commands for MODERATION-RELEASE-INTEGRATION-349 visual evidence
+cd /scratch/worktrees/b09e23f3a1543f6e/MODERATION-RELEASE-INTEGRATION-349-EXEC
+
+# 1. Scope 3 Telegram panel (tier-priced avatar + task confirm/cancel/result)
+PYTHONDONTWRITEBYTECODE=1 ADMINBOT_SKIP_DOTENV=1 TMPDIR=/tmp/opencode/panel-probe-349 PYTHONPATH=$PWD \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-349/scripts/build_panel_cards.py
+PYTHONDONTWRITEBYTECODE=1 \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-349/scripts/render_panel.py
+
+# 2. Scope 1 moderation media-scope cards (whole/photo-only/photo+video preview/confirm/result)
+PYTHONDONTWRITEBYTECODE=1 ADMINBOT_SKIP_DOTENV=1 TMPDIR=/tmp/opencode/panel-probe-349 PYTHONPATH=$PWD \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-349/scripts/build_moderation_cards.py
+PYTHONDONTWRITEBYTECODE=1 \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-349/scripts/render_moderation.py
+
+# 3. Scope 1 ban/unban cards
+PYTHONDONTWRITEBYTECODE=1 ADMINBOT_SKIP_DOTENV=1 PYTHONPATH=$PWD \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-349/scripts/build_owner_ban_cards.py
+PYTHONDONTWRITEBYTECODE=1 \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-349/scripts/render_ban_cards.py
+
+# 4. Scope 2 Web/Mini App Playwright refusal state (main 320/390/1280, compact 390)
+rm -rf /tmp/opencode/mod-349-web-root && mkdir -p /tmp/opencode/mod-349-web-root
+PYTHONDONTWRITEBYTECODE=1 ADMINBOT_SKIP_DOTENV=1 \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-349/scripts/web_stand.py \
+  --worktree $PWD --root /tmp/opencode/mod-349-web-root --port 48449 > evidence/moderation-release-integration-349/checks/web_stand.txt 2>&1 &
+PYTHONDONTWRITEBYTECODE=1 \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-349/scripts/web_run.py \
+  --base http://127.0.0.1:48449 --root /tmp/opencode/mod-349-web-root
+# stop stand, clean /tmp/opencode/mod-349-web-root
+
+# 5. Scope 2 mandatory independent Browser Use refusal state (fresh stand port 48450)
+rm -rf /tmp/opencode/mod-349-web-root && mkdir -p /tmp/opencode/mod-349-web-root
+PYTHONDONTWRITEBYTECODE=1 ADMINBOT_SKIP_DOTENV=1 \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-349/scripts/web_stand.py \
+  --worktree $PWD --root /tmp/opencode/mod-349-web-root --port 48450 > evidence/moderation-release-integration-349/checks/web_stand_bu.txt 2>&1 &
+# inside Browser Use browser_exec (Code Mode), with helpers global:
+#   path = "<worktree>/evidence/moderation-release-integration-349/scripts/browser_use_web_scenario.py"
+#   g = dict(globals()); g["__name__"] = "mod349_bu_scenario"
+#   exec(compile(open(path, encoding="utf-8").read(), path, "exec"), g)
+#   print(json.dumps(g["run_scenario"](), ensure_ascii=False, indent=2))
+# saved raw result: web/browser_use/results.json, web/browser_use/raw_exec_log.json
+
+# 6. Source equivalence / identity / hashes
+PYTHONDONTWRITEBYTECODE=1 \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-349/scripts/source_equivalence.py
+PYTHONDONTWRITEBYTECODE=1 \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-349/scripts/finalize_evidence.py
+
+# 7. Worktree cleanliness: only evidence/moderation-release-integration-349/** changed
+git status --porcelain --untracked-files=all | grep -v '^?? evidence/moderation-release-integration-349/'

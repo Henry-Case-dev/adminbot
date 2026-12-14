@@ -1,0 +1,52 @@
+[
+  {
+    "name": "photo-only-preview",
+    "kind": "карточка предпросмотра: только фото",
+    "text": "Запретить @u6003 отправлять только фото на 1 час?\n\n10 ⭐. При отклонении голосования — возврат.",
+    "buttons": [
+      "Оплатить 10 ⭐",
+      "Изменить",
+      "Отмена"
+    ],
+    "preview_action": "запретить только фото",
+    "intent_match_media": "photo",
+    "source": "real panel handler + durable intake preview",
+    "expected_snippet": "только фото"
+  },
+  {
+    "name": "photo-video-preview",
+    "kind": "карточка предпросмотра: фото и видео",
+    "text": "Запретить @u6003 отправлять только фото и видео на 1 час?\n\n10 ⭐. При отклонении голосования — возврат.",
+    "buttons": [
+      "Оплатить 10 ⭐",
+      "Изменить",
+      "Отмена"
+    ],
+    "preview_action": "запретить только фото и видео",
+    "intent_match_media": "photo,video",
+    "source": "real panel handler + durable intake preview",
+    "expected_snippet": "только фото и видео"
+  },
+  {
+    "name": "whole-media-preview",
+    "kind": "карточка предпросмотра: все медиа",
+    "text": "Запретить @u6003 отправлять медиа на 1 час?\n\n10 ⭐. При отклонении голосования — возврат.",
+    "buttons": [
+      "Оплатить 10 ⭐",
+      "Изменить",
+      "Отмена"
+    ],
+    "preview_action": "запретить медиа",
+    "intent_match_media": "",
+    "source": "real panel handler + durable intake preview",
+    "expected_snippet": "отправлять медиа"
+  },
+  {
+    "name": "photo-only-result",
+    "kind": "фактическое сообщение результата: запрет только фото",
+    "text": "Голосование прошло: 3 за, 0 против. Действие выполнено. <b>Покупатель:</b> участник #501. <b>Цель:</b> u555 (#555). <b>Действие:</b> Запрет только фото. <b>Срок:</b> 1 ч. <b>Окончание:</b> 2023-11-14 23:13 UTC (через 1 ч). <b>Голосование:</b> 3 за, 0 против.",
+    "buttons": [],
+    "source": "real vote lifecycle + executor + factual result",
+    "expected_snippet": "Запрет только фото"
+  }
+]

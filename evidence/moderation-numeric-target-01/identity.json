@@ -1,0 +1,40 @@
+{
+  "task": "MODERATION-NUMERIC-TARGET-01",
+  "date": "2026-12-14",
+  "base": {
+    "branch": "fix/moderation-numeric-target-2026-12-14",
+    "commit": "817b4d8bf0932ca35bd087b48c96e3e7f83b4564",
+    "tree": "75d201efde512f2b973438a2643eaa8bea77e34b",
+    "app_version": "2.58.348",
+    "shop_schema_version": 55
+  },
+  "candidate": {
+    "source_commit": "47c75fefd",
+    "branch": "fix/moderation-numeric-target-2026-12-14",
+    "worktree": "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-NUMERIC-TARGET-01",
+    "source_files": {
+      "handlers/shop_panel.py": "056dd45bc306b12b8f12f149b8416b814fc1b4a002359754fdf970aaf102e09e",
+      "services/shop_moderation_intake.py": "81370d69d13886fc703010d03cbc97b0a9b664ce35e078853089112b270bb7d9",
+      "tests/test_moderation_numeric_target_plain_2026_12_14.py": "9db30b5aa53c3a6d37a08f5e6c2794949711ff7b47d1f42a7c94addf285981c1"
+    }
+  },
+  "runtime": {
+    "python": "/scratch/oc-abvenv312/bin/python (Python 3.12.16)",
+    "pytest": "pytest with pytest-asyncio",
+    "telegram": "real aiogram Dispatcher/Update/Message over isolated virtual Telegram session",
+    "product_llm": "unavailable in isolated container; has_product_llm=False (api_key not set); real-model semantic check UNVERIFIED"
+  },
+  "scope": {
+    "changed_contracts": [
+      "handlers/shop_panel.py: _pending_session_accepts_text accepts a bare formal numeric Telegram id in moderation awaiting_description when the durable intake waits for target",
+      "services/shop_moderation_intake.py: numeric_user_id_token defines the formal-ish positive ASCII id syntax within platform bound; target-waiting numeric branch reads current_text/raw user words instead of proposal paraphrase",
+      "tests/test_moderation_numeric_target_plain_2026_12_14.py: deterministic real Dispatcher regression and controls"
+    ],
+    "out_of_scope": [
+      "deployment",
+      "workflow task status",
+      "owner prompts/Writer/Personality/Style",
+      "unrelated base failures"
+    ]
+  }
+}

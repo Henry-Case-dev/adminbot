@@ -1,0 +1,27 @@
+{
+  "candidate": "574df719dcb18626f828e258c708552105e5e026",
+  "changed_product_files_since_1fa": [
+    "handlers/shop_panel.py",
+    "services/direct_l1.py",
+    "services/disk_retention.py",
+    "services/managed_directives.py",
+    "services/memory_backup.py",
+    "services/prompt_registry.py",
+    "services/shop_moderation_intake.py",
+    "services/shop_moderation_intent.py",
+    "services/shop_panel.py",
+    "services/shop_vote_effects.py",
+    "services/shop_vote_lifecycle.py",
+    "web/api/shop.py"
+  ],
+  "key_changed": [
+    "handlers/shop_panel.py",
+    "services/shop_panel.py",
+    "services/shop_moderation_intake.py",
+    "services/shop_moderation_intent.py",
+    "services/shop_vote_lifecycle.py",
+    "services/shop_vote_effects.py",
+    "web/api/shop.py"
+  ],
+  "written": "source_equivalence.json"
+}

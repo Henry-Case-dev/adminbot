@@ -1,0 +1,461 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFFFF......................FFFFFFFFFFFF.FFFFFFF.F...                     [100%]
+=================================== FAILURES ===================================
+_______________ test_photo_only_scope_is_preserved_and_rendered ________________
+
+    def test_photo_only_scope_is_preserved_and_rendered():
+        intent, reason, missing = _build("media_restrict", match_media="photo")
+        assert reason == "" and missing == ()
+        assert intent is not None
+        assert intent.capability == mi.CAP_MEDIA_RESTRICT
+>       assert intent.match_media == "photo"
+E       AssertionError: assert '' == 'photo'
+E         
+E         - photo
+
+tests/test_moderation_media_scope_01.py:143: AssertionError
+_________ test_compound_scope_is_canonical_and_preserved[photo_video] __________
+
+raw = 'photo_video'
+
+    @pytest.mark.parametrize("raw", ["photo_video", "photo,video",
+                                     "video,photo", "видео и фото"])
+    def test_compound_scope_is_canonical_and_preserved(raw):
+        intent, reason, _missing = _build("media_restrict", match_media=raw)
+        assert reason == ""
+        assert intent is not None
+>       assert intent.match_media == "photo,video"
+E       AssertionError: assert '' == 'photo,video'
+E         
+E         - photo,video
+
+tests/test_moderation_media_scope_01.py:158: AssertionError
+_________ test_compound_scope_is_canonical_and_preserved[photo,video] __________
+
+raw = 'photo,video'
+
+    @pytest.mark.parametrize("raw", ["photo_video", "photo,video",
+                                     "video,photo", "видео и фото"])
+    def test_compound_scope_is_canonical_and_preserved(raw):
+        intent, reason, _missing = _build("media_restrict", match_media=raw)
+        assert reason == ""
+        assert intent is not None
+>       assert intent.match_media == "photo,video"
+E       AssertionError: assert '' == 'photo,video'
+E         
+E         - photo,video
+
+tests/test_moderation_media_scope_01.py:158: AssertionError
+_________ test_compound_scope_is_canonical_and_preserved[video,photo] __________
+
+raw = 'video,photo'
+
+    @pytest.mark.parametrize("raw", ["photo_video", "photo,video",
+                                     "video,photo", "видео и фото"])
+    def test_compound_scope_is_canonical_and_preserved(raw):
+        intent, reason, _missing = _build("media_restrict", match_media=raw)
+        assert reason == ""
+        assert intent is not None
+>       assert intent.match_media == "photo,video"
+E       AssertionError: assert '' == 'photo,video'
+E         
+E         - photo,video
+
+tests/test_moderation_media_scope_01.py:158: AssertionError
+_ test_compound_scope_is_canonical_and_preserved[\u0432\u0438\u0434\u0435\u043e \u0438 \u0444\u043e\u0442\u043e] _
+
+raw = 'видео и фото'
+
+    @pytest.mark.parametrize("raw", ["photo_video", "photo,video",
+                                     "video,photo", "видео и фото"])
+    def test_compound_scope_is_canonical_and_preserved(raw):
+        intent, reason, _missing = _build("media_restrict", match_media=raw)
+        assert reason == ""
+        assert intent is not None
+>       assert intent.match_media == "photo,video"
+E       AssertionError: assert '' == 'photo,video'
+E         
+E         - photo,video
+
+tests/test_moderation_media_scope_01.py:158: AssertionError
+__________ test_parse_llm_intent_accepts_formal_compound_media_scope ___________
+
+    def test_parse_llm_intent_accepts_formal_compound_media_scope():
+>       parsed = mi.parse_llm_intent(json.dumps({
+            "capability": mi.CAP_MEDIA_RESTRICT,
+            "duration_seconds": 3600,
+            "match_media": "photo,video",
+            "target_username": "u6003",
+            "needs_clarification": False,
+        }))
+
+tests/test_moderation_media_scope_01.py:203: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+raw = '{"capability": "media_restrict", "duration_seconds": 3600, "match_media": "photo,video", "target_username": "u6003", "needs_clarification": false}'
+
+    def parse_llm_intent(raw: str) -> ParsedIntent:
+        """Строгий разбор ответа модели; неизвестная capability не принимается."""
+        data = _extract_json(raw)
+        capability = _clean_text(data.get("capability"), 64).lower()
+        if capability and capability not in MODERATION_CAPABILITIES:
+            raise IntentError("unsupported_capability")
+        needs = bool(data.get("needs_clarification"))
+        question = _clean_text(data.get("question"), 300)
+        if needs and not capability and not question:
+            raise IntentError("parse_invalid")
+        # Keep the model's explicit signal even when it is not a formal Telegram
+        # username (for example a display name): resolution will ask instead of
+        # silently falling back to the reply author or an established target.
+        username = _clean_text(data.get("target_username"), 64).lstrip("@")
+        indefinite = bool(data.get("indefinite"))
+        duration = _positive_int(data.get("duration_seconds"))
+        if indefinite:
+            # The model's explicit indefinite signal must not smuggle a duration.
+            duration = None
+        raw_media = _clean_text(data.get("match_media"), 32).lower()
+        if raw_media in ("", "any", "all"):
+            match_media = ""
+        elif raw_media in MATCH_MEDIA_VALUES:
+            match_media = raw_media
+        else:
+>           raise IntentError("condition_invalid")
+E           services.shop_moderation_intent.IntentError: condition_invalid
+
+services/shop_moderation_intent.py:853: IntentError
+__________ test_vote_conditions_render_scoped_media_with_shared_field __________
+
+    def test_vote_conditions_render_scoped_media_with_shared_field():
+        from web.api.shop import _vote_conditions
+>       assert _vote_conditions({
+            "capability": "media_restrict", "match_media": "photo,video",
+        }) == ["только фото и видео"]
+E       AssertionError: assert ['только photo,video'] == ['только фото и видео']
+E         
+E         At index 0 diff: 'только photo,video' != 'только фото и видео'
+E         Use -v to get more diff
+
+tests/test_moderation_media_scope_01.py:215: AssertionError
+_ test_subset_restriction_blocks_only_mapped_granular_field[animation-can_send_other_messages] _
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2594/test_subset_restrictio...1c7a0>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7c5d9b31c2f0>, clock={'now': 1700000000})
+kind = 'animation', field = 'can_send_other_messages'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kind,field", sorted(MEDIA_KIND_FIELD.items()))
+    async def test_subset_restriction_blocks_only_mapped_granular_field(
+            media_stack, kind, field):
+        stack = media_stack
+        stack.bot.seed_member()
+        vote, ok = await _apply(
+            stack, f"kind-{kind}", "media_restrict", match_media=kind)
+>       assert ok
+E       assert False
+
+tests/test_moderation_media_scope_01.py:235: AssertionError
+_ test_subset_restriction_blocks_only_mapped_granular_field[audio-can_send_audios] _
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2594/test_subset_restrictio...1c920>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7c5d9b31ca70>, clock={'now': 1700000000})
+kind = 'audio', field = 'can_send_audios'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kind,field", sorted(MEDIA_KIND_FIELD.items()))
+    async def test_subset_restriction_blocks_only_mapped_granular_field(
+            media_stack, kind, field):
+        stack = media_stack
+        stack.bot.seed_member()
+        vote, ok = await _apply(
+            stack, f"kind-{kind}", "media_restrict", match_media=kind)
+>       assert ok
+E       assert False
+
+tests/test_moderation_media_scope_01.py:235: AssertionError
+_ test_subset_restriction_blocks_only_mapped_granular_field[document-can_send_documents] _
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2594/test_subset_restrictio...10230>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7c5d9b312ba0>, clock={'now': 1700000000})
+kind = 'document', field = 'can_send_documents'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kind,field", sorted(MEDIA_KIND_FIELD.items()))
+    async def test_subset_restriction_blocks_only_mapped_granular_field(
+            media_stack, kind, field):
+        stack = media_stack
+        stack.bot.seed_member()
+        vote, ok = await _apply(
+            stack, f"kind-{kind}", "media_restrict", match_media=kind)
+>       assert ok
+E       assert False
+
+tests/test_moderation_media_scope_01.py:235: AssertionError
+_ test_subset_restriction_blocks_only_mapped_granular_field[photo-can_send_photos] _
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2594/test_subset_restrictio...15700>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7c5da0f14d70>, clock={'now': 1700000000})
+kind = 'photo', field = 'can_send_photos'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kind,field", sorted(MEDIA_KIND_FIELD.items()))
+    async def test_subset_restriction_blocks_only_mapped_granular_field(
+            media_stack, kind, field):
+        stack = media_stack
+        stack.bot.seed_member()
+        vote, ok = await _apply(
+            stack, f"kind-{kind}", "media_restrict", match_media=kind)
+>       assert ok
+E       assert False
+
+tests/test_moderation_media_scope_01.py:235: AssertionError
+_ test_subset_restriction_blocks_only_mapped_granular_field[sticker-can_send_other_messages] _
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2594/test_subset_restrictio...4cbc0>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7c5da0a4d790>, clock={'now': 1700000000})
+kind = 'sticker', field = 'can_send_other_messages'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kind,field", sorted(MEDIA_KIND_FIELD.items()))
+    async def test_subset_restriction_blocks_only_mapped_granular_field(
+            media_stack, kind, field):
+        stack = media_stack
+        stack.bot.seed_member()
+        vote, ok = await _apply(
+            stack, f"kind-{kind}", "media_restrict", match_media=kind)
+>       assert ok
+E       assert False
+
+tests/test_moderation_media_scope_01.py:235: AssertionError
+_ test_subset_restriction_blocks_only_mapped_granular_field[video-can_send_videos] _
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2594/test_subset_restrictio...4e510>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7c5da0a4d4f0>, clock={'now': 1700000000})
+kind = 'video', field = 'can_send_videos'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kind,field", sorted(MEDIA_KIND_FIELD.items()))
+    async def test_subset_restriction_blocks_only_mapped_granular_field(
+            media_stack, kind, field):
+        stack = media_stack
+        stack.bot.seed_member()
+        vote, ok = await _apply(
+            stack, f"kind-{kind}", "media_restrict", match_media=kind)
+>       assert ok
+E       assert False
+
+tests/test_moderation_media_scope_01.py:235: AssertionError
+_ test_subset_restriction_blocks_only_mapped_granular_field[video_note-can_send_video_notes] _
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2594/test_subset_restrictio...ed730>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7c5da0aed370>, clock={'now': 1700000000})
+kind = 'video_note', field = 'can_send_video_notes'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kind,field", sorted(MEDIA_KIND_FIELD.items()))
+    async def test_subset_restriction_blocks_only_mapped_granular_field(
+            media_stack, kind, field):
+        stack = media_stack
+        stack.bot.seed_member()
+        vote, ok = await _apply(
+            stack, f"kind-{kind}", "media_restrict", match_media=kind)
+>       assert ok
+E       assert False
+
+tests/test_moderation_media_scope_01.py:235: AssertionError
+_ test_subset_restriction_blocks_only_mapped_granular_field[voice-can_send_voice_notes] _
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2594/test_subset_restrictio...1c170>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7c5da0a4e3f0>, clock={'now': 1700000000})
+kind = 'voice', field = 'can_send_voice_notes'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kind,field", sorted(MEDIA_KIND_FIELD.items()))
+    async def test_subset_restriction_blocks_only_mapped_granular_field(
+            media_stack, kind, field):
+        stack = media_stack
+        stack.bot.seed_member()
+        vote, ok = await _apply(
+            stack, f"kind-{kind}", "media_restrict", match_media=kind)
+>       assert ok
+E       assert False
+
+tests/test_moderation_media_scope_01.py:235: AssertionError
+____________ test_photo_video_restriction_blocks_exactly_two_fields ____________
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2594/test_photo_video_restr...4f9e0>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7c5da0a4c350>, clock={'now': 1700000000})
+
+    @pytest.mark.asyncio
+    async def test_photo_video_restriction_blocks_exactly_two_fields(media_stack):
+        stack = media_stack
+        stack.bot.seed_member()
+        vote, ok = await _apply(
+            stack, "photo-video", "media_restrict", match_media="photo,video")
+>       assert ok
+E       assert False
+
+tests/test_moderation_media_scope_01.py:253: AssertionError
+_____________ test_cumulative_shop_media_restrictions_union_scope ______________
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2594/test_cumulative_shop_m...16870>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7c5da0a4f380>, clock={'now': 1700000000})
+
+    @pytest.mark.asyncio
+    async def test_cumulative_shop_media_restrictions_union_scope(media_stack):
+        stack = media_stack
+        stack.bot.seed_member()
+        _photo_vote, ok = await _apply(
+            stack, "union-photo", "media_restrict", match_media="photo")
+>       assert ok
+E       assert False
+
+tests/test_moderation_media_scope_01.py:276: AssertionError
+______ test_media_allow_restores_only_restricted_kinds_keeps_independent _______
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2594/test_media_allow_resto...ef770>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7c5da0aeeb70>, clock={'now': 1700000000})
+
+    @pytest.mark.asyncio
+    async def test_media_allow_restores_only_restricted_kinds_keeps_independent(
+            media_stack):
+        stack = media_stack
+        stack.bot.seed_member()
+        origin_vote, ok = await _apply(
+            stack, "photo-origin", "media_restrict", match_media="photo")
+>       assert ok
+E       assert False
+
+tests/test_moderation_media_scope_01.py:327: AssertionError
+_______ test_accumulated_subset_does_not_restore_independent_admin_video _______
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2594/test_accumulated_subse...f10a0>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7c5da0af2a80>, clock={'now': 1700000000})
+
+    @pytest.mark.asyncio
+    async def test_accumulated_subset_does_not_restore_independent_admin_video(
+            media_stack):
+        stack = media_stack
+        stack.bot.seed_member()
+        _photo_vote, ok = await _apply(
+            stack, "acc-photo", "media_restrict", match_media="photo")
+>       assert ok
+E       assert False
+
+tests/test_moderation_media_scope_01.py:362: AssertionError
+__________ test_accumulated_whole_media_does_not_restore_admin_video ___________
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2594/test_accumulated_whole...19a00>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7c5d9b3188f0>, clock={'now': 1700000000})
+
+    @pytest.mark.asyncio
+    async def test_accumulated_whole_media_does_not_restore_admin_video(
+            media_stack):
+        stack = media_stack
+        stack.bot.seed_member()
+        _photo_vote, ok = await _apply(
+            stack, "whole-acc-photo", "media_restrict", match_media="photo")
+>       assert ok
+E       assert False
+
+tests/test_moderation_media_scope_01.py:401: AssertionError
+_______________ test_accumulated_scope_snapshot_survives_restart _______________
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2594/test_accumulated_scope...4d940>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7c5da0a4e450>, clock={'now': 1700000000})
+
+    @pytest.mark.asyncio
+    async def test_accumulated_scope_snapshot_survives_restart(media_stack):
+        stack = media_stack
+        stack.bot.seed_member()
+        _photo_vote, ok = await _apply(
+            stack, "restart-acc-photo", "media_restrict", match_media="photo")
+>       assert ok
+E       assert False
+
+tests/test_moderation_media_scope_01.py:439: AssertionError
+___________ test_expired_origin_uses_fresh_snapshot_for_admin_video ____________
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2594/test_expired_origin_us...f0c20>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7c5da0af3320>, clock={'now': 1700000000})
+
+    @pytest.mark.asyncio
+    async def test_expired_origin_uses_fresh_snapshot_for_admin_video(
+            media_stack):
+        stack = media_stack
+        stack.bot.seed_member()
+        _photo_vote, ok = await _apply(
+            stack, "expiry-snap-photo", "media_restrict", match_media="photo")
+>       assert ok
+E       assert False
+
+tests/test_moderation_media_scope_01.py:485: AssertionError
+__________________ test_subset_scope_survives_product_restart __________________
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2594/test_subset_scope_surv...f1a30>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7c5da0af3d10>, clock={'now': 1700000000})
+
+    @pytest.mark.asyncio
+    async def test_subset_scope_survives_product_restart(media_stack):
+        stack = media_stack
+        stack.bot.seed_member()
+        _vote, ok = await _apply(
+            stack, "restart-origin", "media_restrict", match_media="photo")
+>       assert ok
+E       assert False
+
+tests/test_moderation_media_scope_01.py:520: AssertionError
+__________ test_expired_subset_restriction_is_not_lifted_or_inherited __________
+
+media_stack = namespace(path='/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2594/test_expired_subset_re...f2cc0>, lifecycle=<services.shop_vote_lifecycle.ShopVoteLifecycle object at 0x7c5da0af52e0>, clock={'now': 1700000000})
+
+    @pytest.mark.asyncio
+    async def test_expired_subset_restriction_is_not_lifted_or_inherited(
+            media_stack):
+        stack = media_stack
+        stack.bot.seed_member()
+        _vote, ok = await _apply(
+            stack, "expiry-origin", "media_restrict", match_media="photo")
+>       assert ok
+E       assert False
+
+tests/test_moderation_media_scope_01.py:566: AssertionError
+_______ test_panel_photo_only_preview_states_kinds_and_edit_keeps_scope ________
+
+    @pytest.mark.asyncio
+    async def test_panel_photo_only_preview_states_kinds_and_edit_keeps_scope():
+        stack = _panel_stack()
+        plan = parse_l1_plan(json.dumps(_panel_plan("photo")))
+        assert plan is not None
+        assert await panel_handler.execute_service_request(
+            plan, _reply_message(stack)) is True
+    
+        session = panel_handler._sessions.get(CHAT, BUYER)
+        assert session is not None and session.stage == "intake_preview"
+        stored = stack.intake_store.session(session.intake_session_id)
+        assert stored is not None and stored.state == "preview"
+        intent = dict(stored.intent or {})
+>       assert intent["match_media"] == "photo"
+               ^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'match_media'
+
+tests/test_moderation_media_scope_01.py:709: KeyError
+=============================== warnings summary ===============================
+../../../scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_moderation_media_scope_01.py::test_photo_only_scope_is_preserved_and_rendered
+FAILED tests/test_moderation_media_scope_01.py::test_compound_scope_is_canonical_and_preserved[photo_video]
+FAILED tests/test_moderation_media_scope_01.py::test_compound_scope_is_canonical_and_preserved[photo,video]
+FAILED tests/test_moderation_media_scope_01.py::test_compound_scope_is_canonical_and_preserved[video,photo]
+FAILED tests/test_moderation_media_scope_01.py::test_compound_scope_is_canonical_and_preserved[\u0432\u0438\u0434\u0435\u043e \u0438 \u0444\u043e\u0442\u043e]
+FAILED tests/test_moderation_media_scope_01.py::test_parse_llm_intent_accepts_formal_compound_media_scope
+FAILED tests/test_moderation_media_scope_01.py::test_vote_conditions_render_scoped_media_with_shared_field
+FAILED tests/test_moderation_media_scope_01.py::test_subset_restriction_blocks_only_mapped_granular_field[animation-can_send_other_messages]
+FAILED tests/test_moderation_media_scope_01.py::test_subset_restriction_blocks_only_mapped_granular_field[audio-can_send_audios]
+FAILED tests/test_moderation_media_scope_01.py::test_subset_restriction_blocks_only_mapped_granular_field[document-can_send_documents]
+FAILED tests/test_moderation_media_scope_01.py::test_subset_restriction_blocks_only_mapped_granular_field[photo-can_send_photos]
+FAILED tests/test_moderation_media_scope_01.py::test_subset_restriction_blocks_only_mapped_granular_field[sticker-can_send_other_messages]
+FAILED tests/test_moderation_media_scope_01.py::test_subset_restriction_blocks_only_mapped_granular_field[video-can_send_videos]
+FAILED tests/test_moderation_media_scope_01.py::test_subset_restriction_blocks_only_mapped_granular_field[video_note-can_send_video_notes]
+FAILED tests/test_moderation_media_scope_01.py::test_subset_restriction_blocks_only_mapped_granular_field[voice-can_send_voice_notes]
+FAILED tests/test_moderation_media_scope_01.py::test_photo_video_restriction_blocks_exactly_two_fields
+FAILED tests/test_moderation_media_scope_01.py::test_cumulative_shop_media_restrictions_union_scope
+FAILED tests/test_moderation_media_scope_01.py::test_media_allow_restores_only_restricted_kinds_keeps_independent
+FAILED tests/test_moderation_media_scope_01.py::test_accumulated_subset_does_not_restore_independent_admin_video
+FAILED tests/test_moderation_media_scope_01.py::test_accumulated_whole_media_does_not_restore_admin_video
+FAILED tests/test_moderation_media_scope_01.py::test_accumulated_scope_snapshot_survives_restart
+FAILED tests/test_moderation_media_scope_01.py::test_expired_origin_uses_fresh_snapshot_for_admin_video
+FAILED tests/test_moderation_media_scope_01.py::test_subset_scope_survives_product_restart
+FAILED tests/test_moderation_media_scope_01.py::test_expired_subset_restriction_is_not_lifted_or_inherited
+FAILED tests/test_moderation_media_scope_01.py::test_panel_photo_only_preview_states_kinds_and_edit_keeps_scope
+25 failed, 27 passed, 1 warning in 8.11s
