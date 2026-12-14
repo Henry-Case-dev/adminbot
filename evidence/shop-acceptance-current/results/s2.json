@@ -1,0 +1,535 @@
+{
+  "workdir": "/scratch/runs/5e8eca5264aee6d9/SHOP-ACCEPTANCE-01-de9468797bc5/probe-82b6ada763/s2",
+  "model": "deepseek-v4-flash@apinet.cloud (real configured)",
+  "session_counts": {
+    "messages": 4,
+    "edited": 3,
+    "invoices": 0
+  },
+  "candidate": "5c4d86729ddad27c97e064be6534ef2963542c40",
+  "harness_overlay": "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+  "app_version": "2.58.347",
+  "journey": "s2",
+  "verdict": "PASS",
+  "required_stages": [
+    "s2_preview",
+    "s2_first",
+    "s2_restart",
+    "s2_second",
+    "s2_cancel",
+    "s2_third"
+  ],
+  "completed_stages": [
+    "s2_preview",
+    "s2_first",
+    "s2_restart",
+    "s2_second",
+    "s2_cancel",
+    "s2_third"
+  ],
+  "missing_stages": [],
+  "runtime_error": null,
+  "checks": [
+    {
+      "name": "s2_preview_available",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "s2_server_free_order",
+      "expected": [
+        true,
+        0,
+        0
+      ],
+      "actual": [
+        true,
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "name": "s2_directive_materialized",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "s2_no_message_before_first_deadline",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "s2_no_run_before_first_deadline",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "s2_first_delivered",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "restart_provider_is_production",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "restart_access_roles_membership",
+      "expected": [
+        true,
+        true
+      ],
+      "actual": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "name": "restart_slots_claim_backed",
+      "expected": [
+        true,
+        true
+      ],
+      "actual": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "name": "restart_module_gate_grants",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "restart_vote_port_bot",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "restart_service_uses_provider",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "s2_second_after_restart",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "s2_no_first_duplicate",
+      "expected": [
+        true,
+        true
+      ],
+      "actual": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "name": "s2_foreign_cancel_no_state_change",
+      "expected": "executing",
+      "actual": "executing",
+      "ok": true
+    },
+    {
+      "name": "s2_author_cancel_applied",
+      "expected": "cancelled",
+      "actual": "cancelled",
+      "ok": true
+    },
+    {
+      "name": "s2_directive_cancelled",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "s2_restart_before_third_deadline",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "restart_provider_is_production",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "restart_access_roles_membership",
+      "expected": [
+        true,
+        true
+      ],
+      "actual": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "name": "restart_slots_claim_backed",
+      "expected": [
+        true,
+        true
+      ],
+      "actual": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "name": "restart_module_gate_grants",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "restart_vote_port_bot",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "restart_service_uses_provider",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "s2_no_third_after_cancel_restart",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "s2_no_third_runner_calls",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "s2_first_two_preserved",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    }
+  ],
+  "failed": [],
+  "events": [
+    {
+      "kind": "model_config",
+      "at": 1797257315.7938943,
+      "provider": "apinet.cloud",
+      "model": "deepseek-v4-flash"
+    },
+    {
+      "kind": "production_context",
+      "at": 1797257315.7994711,
+      "access": "RolesAccessPort+TelegramMembershipPort",
+      "slots": "ClaimContextPort+StoreSlotPort",
+      "module_gate": "GrantsModuleGate",
+      "vote": "BotVotePort",
+      "provider_id": 140425167088640
+    },
+    {
+      "kind": "s2_preview",
+      "at": 1797257322.3241243,
+      "stage": "preview",
+      "text": "📋 <b>Поручение</b>\nПоручение: Бот, через две минуты напомни мне размяться, потом повтори ещё два раза с промежутком в две минуты. Каждый раз пиши отдельное короткое напоминание сюда.\nОбласть действия: эта беседа\nСрок: каждые 2 минуты, 3 раза, последний запуск по расписанию 14.12 14:14 UTC\nМасштаб: ≈ 3 запуска по расписанию; точное число зависит от момента запуска\nСтоимость: Бесплатно\n\nПоручение запустится сразу после подтверждения и работает до указанного момента.\nПодтвердите запуск: оценка масштаба выше относится к этому плану.",
+      "callbacks": [
+        "sp:c:1ff9cd68:0:2858405a3ac2",
+        "sp:bk:1ff9cd68",
+        "sp:e:1ff9cd68",
+        "sp:x:1ff9cd68"
+      ],
+      "plan": {
+        "steps": [
+          {
+            "action": "deliver",
+            "text": "⏰ Разомнись! Пара минут движения — и дальше."
+          }
+        ],
+        "trigger": {
+          "kind": "interval",
+          "every": 120,
+          "misfire": "skip"
+        },
+        "limits": {
+          "max_runs": 3
+        },
+        "expires_at": null,
+        "starts_at": 1797257435,
+        "targets": {},
+        "preview": {
+          "what": "Короткое напоминание размяться, всего три раза с интервалом в две минуты",
+          "who": "покупатель в этом чате",
+          "when": "первое — 2026-12-14 19:10 (Asia/Yekaterinburg), далее 19:12 и 19:14",
+          "end": "после третьего напоминания"
+        }
+      }
+    },
+    {
+      "kind": "s2_confirmed",
+      "at": 1797257322.3290727,
+      "text": "📋 <b>Поручение</b>\nПоручение принято.\nЗапущено",
+      "invoices": 0,
+      "orders": [
+        {
+          "id": "93354e0ab5552b234b13e27cf8b111f3",
+          "status": "authorized_unpaid",
+          "price": 0,
+          "auth": "zero_price"
+        }
+      ]
+    },
+    {
+      "kind": "s2_directive",
+      "at": 1797257322.3356612,
+      "status": "executing",
+      "ref": "pending:directive:md1_d39a5b4f27de4efe8c52fc2deec76c02",
+      "directives": [
+        {
+          "id": "md1_d39a5b4f27de4efe8c52fc2deec76c02",
+          "state": "active",
+          "trigger": {
+            "every": 120,
+            "kind": "interval",
+            "misfire": "skip"
+          },
+          "steps": [
+            {
+              "action": "deliver",
+              "text": "⏰ Разомнись! Пара минут движения — и дальше."
+            }
+          ],
+          "next_due_at": 1797257435
+        }
+      ]
+    },
+    {
+      "kind": "s2_trigger",
+      "at": 1797257322.3356733,
+      "trigger": {
+        "every": 120,
+        "kind": "interval",
+        "misfire": "skip"
+      },
+      "steps": [
+        {
+          "action": "deliver",
+          "text": "⏰ Разомнись! Пара минут движения — и дальше."
+        }
+      ],
+      "first_due": 1797257435
+    },
+    {
+      "kind": "s2_first",
+      "at": 1797257322.3461432,
+      "calls": [
+        "⏰ Разомнись! Пара минут движения — и дальше."
+      ],
+      "due": [
+        {
+          "ok": true,
+          "state": "active",
+          "steps": 1,
+          "reason": "",
+          "blocked": false
+        }
+      ],
+      "messages": [
+        {
+          "id": 1003,
+          "text": "⏰ Разомнись! Пара минут движения — и дальше."
+        }
+      ]
+    },
+    {
+      "kind": "runtime_stop",
+      "at": 1797257322.346567,
+      "drained_product_tasks": 0,
+      "old_cache_id": 140425166780128,
+      "old_personality_store_id": 140425167085424
+    },
+    {
+      "kind": "cache_rebuilt",
+      "at": 1797257322.4455209,
+      "old_cache_id": 140425166780128,
+      "new_cache_id": 140425167058416,
+      "old_personality_store_id": 140425167085424,
+      "new_personality_store_id": 140425196792640,
+      "reused_cache": false,
+      "reused_personality_store": false
+    },
+    {
+      "kind": "production_context_after_restart",
+      "at": 1797257322.4515357,
+      "provider_id": 140425167053664,
+      "access": "RolesAccessPort+TelegramMembershipPort",
+      "slots": "ClaimContextPort+StoreSlotPort",
+      "module_gate": "GrantsModuleGate"
+    },
+    {
+      "kind": "product_restart",
+      "at": 1797257436,
+      "dsn_same": true,
+      "new_sqlite": "/scratch/runs/5e8eca5264aee6d9/SHOP-ACCEPTANCE-01-de9468797bc5/probe-82b6ada763/s2/vote-simulation.db"
+    },
+    {
+      "kind": "restart_production_ports",
+      "at": 1797257322.4531562,
+      "access": "RolesAccessPort",
+      "membership": "TelegramMembershipPort",
+      "claims": "ClaimContextPort",
+      "legacy_slot": "StoreSlotPort",
+      "module_gate": "GrantsModuleGate",
+      "vote": "BotVotePort",
+      "provider_id": 140425167053664
+    },
+    {
+      "kind": "restart_done",
+      "at": 1797257322.4531898,
+      "clock": 1797257436,
+      "sqlite": "/scratch/runs/5e8eca5264aee6d9/SHOP-ACCEPTANCE-01-de9468797bc5/probe-82b6ada763/s2/vote-simulation.db"
+    },
+    {
+      "kind": "s2_second",
+      "at": 1797257322.4699383,
+      "calls": [
+        "⏰ Разомнись! Пара минут движения — и дальше."
+      ],
+      "due": [
+        {
+          "ok": true,
+          "state": "active",
+          "steps": 1,
+          "reason": "",
+          "blocked": false
+        }
+      ],
+      "messages": [
+        {
+          "id": 1004,
+          "text": "⏰ Разомнись! Пара минут движения — и дальше."
+        }
+      ]
+    },
+    {
+      "kind": "s2_planned_third",
+      "at": 1797257322.470738,
+      "planned_third": 1797257675,
+      "directive": [
+        {
+          "state": "active",
+          "run_count": 2,
+          "next_due_at": 1797257675
+        }
+      ]
+    },
+    {
+      "kind": "s2_foreign_cancel",
+      "at": 1797257322.4716125,
+      "last": "⏰ Разомнись! Пара минут движения — и дальше.",
+      "status": "executing"
+    },
+    {
+      "kind": "s2_author_cancel",
+      "at": 1797257322.4764936,
+      "status": "cancelled",
+      "last": "⏳ <b>Мои активные услуги</b>\nАктивных услуг пока нет.",
+      "directives": [
+        {
+          "id": "md1_d39a5b4f27de4efe8c52fc2deec76c02",
+          "state": "cancelled",
+          "run_count": 2,
+          "next_due_at": null
+        }
+      ]
+    },
+    {
+      "kind": "runtime_stop",
+      "at": 1797257322.4765918,
+      "drained_product_tasks": 0,
+      "old_cache_id": 140425167058416,
+      "old_personality_store_id": 140425196792640
+    },
+    {
+      "kind": "cache_rebuilt",
+      "at": 1797257322.5507002,
+      "old_cache_id": 140425167058416,
+      "new_cache_id": 140425163722192,
+      "old_personality_store_id": 140425196792640,
+      "new_personality_store_id": 140425165147072,
+      "reused_cache": false,
+      "reused_personality_store": false
+    },
+    {
+      "kind": "production_context_after_restart",
+      "at": 1797257322.5568252,
+      "provider_id": 140425163763648,
+      "access": "RolesAccessPort+TelegramMembershipPort",
+      "slots": "ClaimContextPort+StoreSlotPort",
+      "module_gate": "GrantsModuleGate"
+    },
+    {
+      "kind": "product_restart",
+      "at": 1797257555,
+      "dsn_same": true,
+      "new_sqlite": "/scratch/runs/5e8eca5264aee6d9/SHOP-ACCEPTANCE-01-de9468797bc5/probe-82b6ada763/s2/vote-simulation.db"
+    },
+    {
+      "kind": "restart_production_ports",
+      "at": 1797257322.5582714,
+      "access": "RolesAccessPort",
+      "membership": "TelegramMembershipPort",
+      "claims": "ClaimContextPort",
+      "legacy_slot": "StoreSlotPort",
+      "module_gate": "GrantsModuleGate",
+      "vote": "BotVotePort",
+      "provider_id": 140425163763648
+    },
+    {
+      "kind": "restart_done",
+      "at": 1797257322.5582788,
+      "clock": 1797257555,
+      "sqlite": "/scratch/runs/5e8eca5264aee6d9/SHOP-ACCEPTANCE-01-de9468797bc5/probe-82b6ada763/s2/vote-simulation.db"
+    },
+    {
+      "kind": "s2_third_after_cancel",
+      "at": 1797257322.5613906,
+      "calls": [],
+      "third_deadline": 1797257675,
+      "directives": [
+        {
+          "id": "md1_d39a5b4f27de4efe8c52fc2deec76c02",
+          "state": "cancelled",
+          "run_count": 2
+        }
+      ],
+      "new_messages": [
+        {
+          "id": 1005,
+          "text": "⏳ <b>Мои активные услуги</b>\nАктивных услуг пока нет."
+        }
+      ]
+    }
+  ],
+  "elapsed_seconds": 8.3
+}

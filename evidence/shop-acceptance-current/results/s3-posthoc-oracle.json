@@ -1,0 +1,35 @@
+{
+  "raw_file": "s3.json",
+  "candidate": "5c4d86729ddad27c97e064be6534ef2963542c40",
+  "harness_overlay": "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+  "app_version": "2.58.347",
+  "raw_verdict": "FAIL",
+  "raw_check": {
+    "name": "s3_direct_question_43",
+    "expected": true,
+    "actual": false,
+    "ok": false
+  },
+  "delivered_answer": "Сорок три. Даже с учётом того, что на улице минус и ты это всё равно считаешь по дороге к шкафу.",
+  "corrected_oracle_accepts": true,
+  "corrected_oracle_rule": "digit 43 or the words \"сорок три\" both express the requested result",
+  "note": "Post-hoc re-evaluation of the same raw run; no product/model call was made. The initial oracle only looked for the digit \"43\" and marked a correct worded answer as FAIL.",
+  "external_blocker": {
+    "event2_semantic_judge": "configured apinet provider returned 403 insufficient_user_quota after run start; the semantic event 62 was never scheduled (event_counter stayed 2, no event row for message 62).",
+    "product_config_read": "production .env LLM key returned 401 invalid_api_key; not used to weaken any product finding."
+  },
+  "product_finding": {
+    "id": "R4-02-EVENT-TEXT-UNAVAILABLE",
+    "observed": {
+      "name": "s3_event1_relevant_hot",
+      "expected": true,
+      "actual": false,
+      "ok": false
+    },
+    "delivered_event1": [
+      "Не вижу текста нового сообщения покупателя — доступны только ID события. Пришлите текст сообщения, и я определю погоду, куда он собирается, и дам один короткий совет, что взять с собой."
+    ],
+    "plan_step": "loop goal explicitly asks to use the new buyer message; directive step tools=[\"execute_web_search\"]",
+    "why": "The event row persists only chat_id/user_id/message_id; DirectiveStepContext documents \"Never event text/media\"; _loop_data_block feeds only those ids. The loop cannot read the condition message."
+  }
+}

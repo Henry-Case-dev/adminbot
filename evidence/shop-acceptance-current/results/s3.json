@@ -1,0 +1,752 @@
+{
+  "workdir": "/scratch/runs/5e8eca5264aee6d9/SHOP-ACCEPTANCE-01-de9468797bc5/probe-82b6ada763/s3",
+  "model": "deepseek-v4-flash@apinet.cloud (real configured)",
+  "session_counts": {
+    "messages": 5,
+    "edited": 6,
+    "invoices": 0
+  },
+  "candidate": "5c4d86729ddad27c97e064be6534ef2963542c40",
+  "harness_overlay": "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+  "app_version": "2.58.347",
+  "journey": "s3",
+  "verdict": "FAIL",
+  "required_stages": [
+    "s3_preview",
+    "s3_event1",
+    "s3_foreign",
+    "s3_duplicate",
+    "s3_event2",
+    "s3_recovery",
+    "s3_stop",
+    "s3_denial",
+    "s3_direct43"
+  ],
+  "completed_stages": [
+    "s3_preview",
+    "s3_event1",
+    "s3_foreign",
+    "s3_duplicate",
+    "s3_recovery",
+    "s3_event2",
+    "s3_stop",
+    "s3_denial",
+    "s3_direct43"
+  ],
+  "missing_stages": [],
+  "runtime_error": null,
+  "checks": [
+    {
+      "name": "s3_preview_available",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "s3_server_free_order",
+      "expected": [
+        true,
+        0,
+        0
+      ],
+      "actual": [
+        true,
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "name": "s3_directive_materialized",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "s3_plan_action_kind",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "s3_event1_delivered",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "s3_event1_relevant_hot",
+      "expected": true,
+      "actual": false,
+      "ok": false
+    },
+    {
+      "name": "s3_event1_answers_event",
+      "expected": true,
+      "actual": false,
+      "ok": false
+    },
+    {
+      "name": "s3_foreign_no_task_delivery",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "s3_duplicate_single_event_row",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "s3_duplicate_single_occurrence",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "s3_duplicate_replay_no_effect",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "restart_provider_is_production",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "restart_access_roles_membership",
+      "expected": [
+        true,
+        true
+      ],
+      "actual": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "name": "restart_slots_claim_backed",
+      "expected": [
+        true,
+        true
+      ],
+      "actual": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "name": "restart_module_gate_grants",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "restart_vote_port_bot",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "restart_service_uses_provider",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "s3_event2_delivered",
+      "expected": true,
+      "actual": false,
+      "ok": false
+    },
+    {
+      "name": "s3_event2_provenance_new_message",
+      "expected": 62,
+      "actual": "77",
+      "ok": false
+    },
+    {
+      "name": "s3_event2_relevant_cold",
+      "expected": true,
+      "actual": false,
+      "ok": false
+    },
+    {
+      "name": "s3_event2_answers_event",
+      "expected": true,
+      "actual": false,
+      "ok": false
+    },
+    {
+      "name": "s3_two_distinct_relevant_advice",
+      "expected": true,
+      "actual": false,
+      "ok": false
+    },
+    {
+      "name": "s3_emergency_stop_applied",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "s3_no_task_after_stop",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "restart_provider_is_production",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "restart_access_roles_membership",
+      "expected": [
+        true,
+        true
+      ],
+      "actual": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "name": "restart_slots_claim_backed",
+      "expected": [
+        true,
+        true
+      ],
+      "actual": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "name": "restart_module_gate_grants",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "restart_vote_port_bot",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "restart_service_uses_provider",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "s3_no_task_after_stop_restart",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "s3_new_purchase_not_executed",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "name": "s3_new_purchase_no_live_directive",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "s3_denial_visible",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "s3_direct_question_43",
+      "expected": true,
+      "actual": false,
+      "ok": false
+    }
+  ],
+  "failed": [
+    "s3_event1_relevant_hot",
+    "s3_event1_answers_event",
+    "s3_event2_delivered",
+    "s3_event2_provenance_new_message",
+    "s3_event2_relevant_cold",
+    "s3_event2_answers_event",
+    "s3_two_distinct_relevant_advice",
+    "s3_direct_question_43"
+  ],
+  "events": [
+    {
+      "kind": "model_config",
+      "at": 1797257629.2698412,
+      "provider": "apinet.cloud",
+      "model": "deepseek-v4-flash"
+    },
+    {
+      "kind": "production_context",
+      "at": 1797257629.274758,
+      "access": "RolesAccessPort+TelegramMembershipPort",
+      "slots": "ClaimContextPort+StoreSlotPort",
+      "module_gate": "GrantsModuleGate",
+      "vote": "BotVotePort",
+      "provider_id": 133531290239488
+    },
+    {
+      "kind": "s3_preview",
+      "at": 1797257637.9983623,
+      "stage": "preview",
+      "text": "📋 <b>Поручение</b>\nПоручение: В ближайшие десять минут помогай мне собираться на прогулку. Когда я напишу, какая погода и куда собираюсь, ответь одним коротким сообщением, что лучше взять с собой. Учитывай именно новые условия. На сообщения остальных это поручение не распространяется.\nОбласть действия: эта беседа\nСрок: по событию, до 14.12 14:23 UTC\nСтоимость: Бесплатно\n\nПоручение запустится сразу после подтверждения и работает до указанного момента.",
+      "callbacks": [
+        "sp:c:69529ea9:0:55115d16ef66",
+        "sp:bk:69529ea9",
+        "sp:e:69529ea9",
+        "sp:x:69529ea9"
+      ],
+      "plan": {
+        "steps": [
+          {
+            "action": "loop",
+            "goal": "Из нового сообщения покупателя понять, какая погода и куда он собирается, при необходимости уточнить актуальную погоду и дать ОДИН короткий совет, что взять с собой именно по этим новым условиям",
+            "tools": [
+              "execute_web_search"
+            ]
+          }
+        ],
+        "trigger": {
+          "kind": "event",
+          "event": "message",
+          "user_id": 7001,
+          "semantic": "покупатель сообщает, какая погода и куда он собирается на прогулку"
+        },
+        "limits": {},
+        "expires_at": 1797258229,
+        "starts_at": null,
+        "targets": {},
+        "preview": {
+          "what": "Один короткий совет, что взять с собой на прогулку, с учётом погоды и места из нового сообщения",
+          "who": "Покупатель 7001 (только его сообщения)",
+          "when": "При его ближайшем сообщении в течение 10 минут",
+          "end": "14 декабря 2026, 19:23 по времени чата"
+        }
+      }
+    },
+    {
+      "kind": "s3_confirmed",
+      "at": 1797257638.003729,
+      "text": "📋 <b>Поручение</b>\nПоручение принято.\nЗапущено",
+      "invoices": 0,
+      "orders": [
+        {
+          "id": "bed07b262865ebf4993917b6acf3bbfa",
+          "status": "authorized_unpaid",
+          "price": 0,
+          "auth": "zero_price"
+        }
+      ]
+    },
+    {
+      "kind": "s3_directive",
+      "at": 1797257638.0108676,
+      "status": "executing",
+      "ref": "pending:directive:md1_0001f5dde3da45289661e788c0124cf2",
+      "directives": [
+        {
+          "id": "md1_0001f5dde3da45289661e788c0124cf2",
+          "state": "active",
+          "trigger": {
+            "event": "message",
+            "kind": "event",
+            "semantic": "покупатель сообщает, какая погода и куда он собирается на прогулку",
+            "user_id": 7001
+          },
+          "steps": [
+            {
+              "action": "loop",
+              "goal": "Из нового сообщения покупателя понять, какая погода и куда он собирается, при необходимости уточнить актуальную погоду и дать ОДИН короткий совет, что взять с собой именно по этим новым условиям",
+              "tools": [
+                "execute_web_search"
+              ]
+            }
+          ],
+          "next_due_at": null
+        }
+      ]
+    },
+    {
+      "kind": "s3_plan",
+      "at": 1797257638.0108924,
+      "plan": null,
+      "steps": [
+        {
+          "action": "loop",
+          "goal": "Из нового сообщения покупателя понять, какая погода и куда он собирается, при необходимости уточнить актуальную погоду и дать ОДИН короткий совет, что взять с собой именно по этим новым условиям",
+          "tools": [
+            "execute_web_search"
+          ]
+        }
+      ],
+      "trigger": {
+        "event": "message",
+        "kind": "event",
+        "semantic": "покупатель сообщает, какая погода и куда он собирается на прогулку",
+        "user_id": 7001
+      }
+    },
+    {
+      "kind": "s3_plan_dynamic_loop",
+      "at": 1797257638.0108972,
+      "dynamic": true
+    },
+    {
+      "kind": "s3_notify_event1",
+      "at": 1797257640.4642022,
+      "snapshot": {
+        "state": "active",
+        "event_pending": 1,
+        "event_counter": 1,
+        "run_count": 0,
+        "next_due_at": 1797257638,
+        "last_event_key": "msg:-1005778012842:60:message",
+        "directive_id": "md1_0001f5dde3da45289661e788c0124cf2"
+      }
+    },
+    {
+      "kind": "s3_event1",
+      "at": 1797257645.4386828,
+      "calls": [
+        "Не вижу текста нового сообщения покупателя — доступны только ID события. Пришлите текст сообщения, и я определю погоду, куда он собирается, и дам один короткий совет, что взять с собой."
+      ],
+      "due": [
+        {
+          "ok": true,
+          "state": "active",
+          "steps": 1,
+          "reason": "",
+          "blocked": false
+        }
+      ],
+      "messages": [
+        {
+          "id": 1003,
+          "text": "Не вижу текста нового сообщения покупателя — доступны только ID события. Пришлите текст сообщения, и я определю погоду, куда он собирается, и дам один короткий совет, что взять с собой."
+        }
+      ]
+    },
+    {
+      "kind": "s3_advice1",
+      "at": 1797257645.438694,
+      "text": "Не вижу текста нового сообщения покупателя — доступны только ID события. Пришлите текст сообщения, и я определю погоду, куда он собирается, и дам один короткий совет, что взять с собой.",
+      "hot_words": false,
+      "cold_words": false,
+      "event": "Иду надолго в парк, жарко, солнце, дождя не обещают."
+    },
+    {
+      "kind": "check_failed",
+      "at": 1797257645.438698,
+      "name": "s3_event1_relevant_hot"
+    },
+    {
+      "kind": "check_failed",
+      "at": 1797257645.438701,
+      "name": "s3_event1_answers_event"
+    },
+    {
+      "kind": "s3_foreign",
+      "at": 1797257645.4401705,
+      "snapshot": {
+        "state": "active",
+        "event_pending": 0,
+        "event_counter": 1,
+        "run_count": 1,
+        "next_due_at": null,
+        "last_event_key": "msg:-1005778012842:60:message",
+        "directive_id": "md1_0001f5dde3da45289661e788c0124cf2"
+      },
+      "calls": [],
+      "messages": []
+    },
+    {
+      "kind": "s3_duplicate",
+      "at": 1797257652.1739218,
+      "snap1": {
+        "state": "active",
+        "event_pending": 1,
+        "event_counter": 2,
+        "run_count": 1,
+        "next_due_at": 1797257645,
+        "last_event_key": "msg:-1005778012842:77:message",
+        "directive_id": "md1_0001f5dde3da45289661e788c0124cf2"
+      },
+      "snap2": {
+        "state": "active",
+        "event_pending": 1,
+        "event_counter": 2,
+        "run_count": 1,
+        "next_due_at": 1797257645,
+        "last_event_key": "msg:-1005778012842:77:message",
+        "directive_id": "md1_0001f5dde3da45289661e788c0124cf2"
+      },
+      "calls": [
+        "Не вижу текст нового сообщения покупателя — в данных есть только `chat_id`, `user_id`, `message_id`. Пришлите текст сообщения, и я определю место и погоду, при необходимости уточню прогноз и дам один короткий совет, что взять с собой."
+      ],
+      "deliveries": [
+        {
+          "id": 1004,
+          "text": "Не вижу текст нового сообщения покупателя — в данных есть только `chat_id`, `user_id`, `message_id`. Пришлите текст сообщения, и я определю место и погоду, при необходимости уточню прогноз и дам один короткий совет, что взять с собой."
+        }
+      ],
+      "event_rows": [
+        {
+          "event_key": "msg:-1005778012842:60:message",
+          "state": "processed",
+          "user_id": 7001,
+          "message_id": 60
+        },
+        {
+          "event_key": "msg:-1005778012842:77:message",
+          "state": "processed",
+          "user_id": 7001,
+          "message_id": 77
+        }
+      ]
+    },
+    {
+      "kind": "runtime_stop",
+      "at": 1797257652.1740224,
+      "drained_product_tasks": 0,
+      "old_cache_id": 133531289958304,
+      "old_personality_store_id": 133531290218528
+    },
+    {
+      "kind": "cache_rebuilt",
+      "at": 1797257652.2636018,
+      "old_cache_id": 133531289958304,
+      "new_cache_id": 133531290197248,
+      "old_personality_store_id": 133531290218528,
+      "new_personality_store_id": 133531338737136,
+      "reused_cache": false,
+      "reused_personality_store": false
+    },
+    {
+      "kind": "production_context_after_restart",
+      "at": 1797257652.2730768,
+      "provider_id": 133531286766368,
+      "access": "RolesAccessPort+TelegramMembershipPort",
+      "slots": "ClaimContextPort+StoreSlotPort",
+      "module_gate": "GrantsModuleGate"
+    },
+    {
+      "kind": "product_restart",
+      "at": 1797257645,
+      "dsn_same": true,
+      "new_sqlite": "/scratch/runs/5e8eca5264aee6d9/SHOP-ACCEPTANCE-01-de9468797bc5/probe-82b6ada763/s3/vote-simulation.db"
+    },
+    {
+      "kind": "restart_production_ports",
+      "at": 1797257652.275518,
+      "access": "RolesAccessPort",
+      "membership": "TelegramMembershipPort",
+      "claims": "ClaimContextPort",
+      "legacy_slot": "StoreSlotPort",
+      "module_gate": "GrantsModuleGate",
+      "vote": "BotVotePort",
+      "provider_id": 133531286766368
+    },
+    {
+      "kind": "restart_done",
+      "at": 1797257652.2755537,
+      "clock": 1797257645,
+      "sqlite": "/scratch/runs/5e8eca5264aee6d9/SHOP-ACCEPTANCE-01-de9468797bc5/probe-82b6ada763/s3/vote-simulation.db"
+    },
+    {
+      "kind": "s3_event2",
+      "at": 1797257654.7296262,
+      "snapshot": {
+        "state": "active",
+        "event_pending": 0,
+        "event_counter": 2,
+        "run_count": 2,
+        "next_due_at": null,
+        "last_event_key": "msg:-1005778012842:77:message",
+        "directive_id": "md1_0001f5dde3da45289661e788c0124cf2"
+      },
+      "calls": [],
+      "event_rows": [
+        {
+          "event_key": "msg:-1005778012842:60:message",
+          "state": "processed",
+          "user_id": 7001,
+          "message_id": 60
+        },
+        {
+          "event_key": "msg:-1005778012842:77:message",
+          "state": "processed",
+          "user_id": 7001,
+          "message_id": 77
+        }
+      ],
+      "messages": []
+    },
+    {
+      "kind": "check_failed",
+      "at": 1797257654.7296293,
+      "name": "s3_event2_delivered"
+    },
+    {
+      "kind": "check_failed",
+      "at": 1797257654.7296321,
+      "name": "s3_event2_provenance_new_message"
+    },
+    {
+      "kind": "s3_advice2",
+      "at": 1797257654.7296367,
+      "text": "",
+      "hot_words": false,
+      "cold_words": false,
+      "event": "Планы изменились: теперь иду пешком под сильным дождём, заметно похолодало."
+    },
+    {
+      "kind": "check_failed",
+      "at": 1797257654.7296379,
+      "name": "s3_event2_relevant_cold"
+    },
+    {
+      "kind": "check_failed",
+      "at": 1797257654.7296383,
+      "name": "s3_event2_answers_event"
+    },
+    {
+      "kind": "check_failed",
+      "at": 1797257654.7296445,
+      "name": "s3_two_distinct_relevant_advice"
+    },
+    {
+      "kind": "s3_emergency_stop",
+      "at": 1797257654.7306056,
+      "stopped": true,
+      "reason": "",
+      "revoked": 1,
+      "cancelled": 1
+    },
+    {
+      "kind": "s3_after_stop",
+      "at": 1797257657.3070037,
+      "snapshot": {
+        "state": "active",
+        "event_pending": 0,
+        "event_counter": 2,
+        "run_count": 2,
+        "next_due_at": null,
+        "last_event_key": "msg:-1005778012842:77:message",
+        "directive_id": "md1_0001f5dde3da45289661e788c0124cf2"
+      },
+      "calls": [],
+      "messages": []
+    },
+    {
+      "kind": "runtime_stop",
+      "at": 1797257657.3070812,
+      "drained_product_tasks": 0,
+      "old_cache_id": 133531290197248,
+      "old_personality_store_id": 133531338737136
+    },
+    {
+      "kind": "cache_rebuilt",
+      "at": 1797257657.387083,
+      "old_cache_id": 133531290197248,
+      "new_cache_id": 133531286778416,
+      "old_personality_store_id": 133531338737136,
+      "new_personality_store_id": 133531286710432,
+      "reused_cache": false,
+      "reused_personality_store": false
+    },
+    {
+      "kind": "production_context_after_restart",
+      "at": 1797257657.393387,
+      "provider_id": 133531286896912,
+      "access": "RolesAccessPort+TelegramMembershipPort",
+      "slots": "ClaimContextPort+StoreSlotPort",
+      "module_gate": "GrantsModuleGate"
+    },
+    {
+      "kind": "product_restart",
+      "at": 1797257645,
+      "dsn_same": true,
+      "new_sqlite": "/scratch/runs/5e8eca5264aee6d9/SHOP-ACCEPTANCE-01-de9468797bc5/probe-82b6ada763/s3/vote-simulation.db"
+    },
+    {
+      "kind": "restart_production_ports",
+      "at": 1797257657.3949754,
+      "access": "RolesAccessPort",
+      "membership": "TelegramMembershipPort",
+      "claims": "ClaimContextPort",
+      "legacy_slot": "StoreSlotPort",
+      "module_gate": "GrantsModuleGate",
+      "vote": "BotVotePort",
+      "provider_id": 133531286896912
+    },
+    {
+      "kind": "restart_done",
+      "at": 1797257657.394982,
+      "clock": 1797257645,
+      "sqlite": "/scratch/runs/5e8eca5264aee6d9/SHOP-ACCEPTANCE-01-de9468797bc5/probe-82b6ada763/s3/vote-simulation.db"
+    },
+    {
+      "kind": "s3_denial_preview",
+      "at": 1797257667.7252555,
+      "stage": "preview",
+      "text": "📋 <b>Поручение</b>\nПоручение: Напомни полить цветы в 10 утра.\nОбласть действия: эта беседа\nСрок: разово\nСтоимость: Бесплатно\n\nПоручение запустится сразу после подтверждения и работает до указанного момента.",
+      "callbacks": [
+        "sp:c:727a14ca:0:6abd7b707cc6",
+        "sp:bk:727a14ca",
+        "sp:e:727a14ca",
+        "sp:x:727a14ca"
+      ]
+    },
+    {
+      "kind": "s3_denial",
+      "at": 1797257668.7323406,
+      "orders_before": 1,
+      "orders_after": 2,
+      "new_order": {
+        "id": "88c602a5bf00ddcdde51f8029cb7b681",
+        "status": "authorized_unpaid",
+        "ref": null
+      },
+      "directives": [],
+      "worker": [],
+      "refusal_edit": "📋 <b>Поручение</b>\nНе получилось запустить исполнение. Попробуйте ещё раз.",
+      "messages": [
+        {
+          "id": 1006,
+          "text": "📋 <b>Поручение</b>\nОпишите поручение: что сделать, когда и до какого момента."
+        }
+      ]
+    },
+    {
+      "kind": "s3_direct43",
+      "at": 1797257719.6058872,
+      "answer": "Сорок три. Даже с учётом того, что на улице минус и ты это всё равно считаешь по дороге к шкафу."
+    },
+    {
+      "kind": "check_failed",
+      "at": 1797257719.6058965,
+      "name": "s3_direct_question_43"
+    }
+  ],
+  "elapsed_seconds": 92.0
+}

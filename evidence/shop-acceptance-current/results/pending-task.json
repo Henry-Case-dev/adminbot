@@ -1,0 +1,229 @@
+{
+  "workdir": "/scratch/runs/5e8eca5264aee6d9/SHOP-ACCEPTANCE-01-de9468797bc5/probe-82b6ada763/pending-task",
+  "model": "deepseek-v4-flash@apinet.cloud (real configured)",
+  "session_counts": {
+    "messages": 3,
+    "edited": 1,
+    "invoices": 0
+  },
+  "candidate": "5c4d86729ddad27c97e064be6534ef2963542c40",
+  "harness_overlay": "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+  "app_version": "2.58.347",
+  "journey": "pending-task",
+  "verdict": "FAIL",
+  "required_stages": [
+    "p_open",
+    "p_answer",
+    "p_unrelated",
+    "p_foreign"
+  ],
+  "completed_stages": [
+    "p_open",
+    "p_answer",
+    "p_unrelated",
+    "p_foreign"
+  ],
+  "missing_stages": [],
+  "runtime_error": null,
+  "checks": [
+    {
+      "name": "p_open_awaits_description",
+      "expected": "awaiting_description",
+      "actual": "awaiting_description",
+      "ok": true
+    },
+    {
+      "name": "p_prompt_exists",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "p_answer_hook_reached",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "p_answer_continues_draft",
+      "expected": "preview",
+      "actual": "awaiting_description",
+      "ok": false
+    },
+    {
+      "name": "p_answer_description_kept",
+      "expected": true,
+      "actual": false,
+      "ok": false
+    },
+    {
+      "name": "p_answer_exactly_one_draft",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "p_unrelated_not_captured_as_description",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "name": "p_unrelated_no_extra_order",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "p_foreign_no_session",
+      "expected": null,
+      "actual": null,
+      "ok": true
+    },
+    {
+      "name": "p_foreign_no_order",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "p_buyer_draft_not_foreign",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    }
+  ],
+  "failed": [
+    "p_answer_continues_draft",
+    "p_answer_description_kept"
+  ],
+  "events": [
+    {
+      "kind": "model_config",
+      "at": 1797258227.3773873,
+      "provider": "apinet.cloud",
+      "model": "deepseek-v4-flash"
+    },
+    {
+      "kind": "production_context",
+      "at": 1797258227.3828304,
+      "access": "RolesAccessPort+TelegramMembershipPort",
+      "slots": "ClaimContextPort+StoreSlotPort",
+      "module_gate": "GrantsModuleGate",
+      "vote": "BotVotePort",
+      "provider_id": 138517522385952
+    },
+    {
+      "kind": "p_open",
+      "at": 1797258227.4465332,
+      "stage": "awaiting_description",
+      "prompt": "📋 <b>Дать поручение</b>\nМогу выполнить разовое, продолжительное или отложенное поручение.\n\n<b>Тарифы:</b>\n• разово — Бесплатно\n\n<b>Что нужно:</b> Опишите поручение обычным сообщением: что сделать, когда и до какого момента."
+    },
+    {
+      "kind": "p_answer",
+      "at": 1797258273.24196,
+      "stage": "awaiting_description",
+      "text": "📋 <b>Дать поручение</b>\nМогу выполнить разовое, продолжительное или отложенное поручение.\n\n<b>Тарифы:</b>\n• разово — Бесплатно\n\n<b>Что нужно:</b> Опишите поручение обычным сообщением: что сделать, когда и до какого момента.",
+      "callbacks": [
+        "sp:start:task:0",
+        "sp:home",
+        "sp:close"
+      ],
+      "plan": null,
+      "new_messages": 1,
+      "pending_hook": [
+        {
+          "user_id": 7001,
+          "chat_id": -1005778012842,
+          "text": "Напомни мне полить цветы завтра в 9 утра.",
+          "reply_to": null
+        }
+      ],
+      "llm_errors": [
+        {
+          "method": "generate_with_metadata",
+          "type": "LLMAuthError",
+          "text": "LLM auth failed (403): https://apinet.cloud/v1/chat/completions | body={\"error\":{\"message\":\"用户额度不足, 剩余额度: ＄-0.000406 (request id: 202612141423525395825288268d9d6khLwjlQt)\",\"type\":\"new_api_error\",\"param\":\"\",\"code\":\"insufficient_user_quota\"}}"
+        },
+        {
+          "method": "generate_with_metadata",
+          "type": "LLMAuthError",
+          "text": "LLM auth failed (403): https://apinet.cloud/v1/chat/completions | body={\"error\":{\"message\":\"用户额度不足, 剩余额度: ＄-0.000406 (request id: 202612141423527581779568268d9d6IaJi1Jcd)\",\"type\":\"new_api_error\",\"param\":\"\",\"code\":\"insufficient_user_quota\"}}"
+        }
+      ]
+    },
+    {
+      "kind": "check_failed",
+      "at": 1797258273.2419665,
+      "name": "p_answer_continues_draft"
+    },
+    {
+      "kind": "check_failed",
+      "at": 1797258273.2419693,
+      "name": "p_answer_description_kept"
+    },
+    {
+      "kind": "p_unrelated",
+      "at": 1797258276.8776343,
+      "stage": "awaiting_description",
+      "description": "",
+      "pending_hook": [
+        {
+          "user_id": 7001,
+          "chat_id": -1005778012842,
+          "text": "Напомни мне полить цветы завтра в 9 утра.",
+          "reply_to": null
+        },
+        {
+          "user_id": 7001,
+          "chat_id": -1005778012842,
+          "text": "Кстати, какая сегодня погода в Москве?",
+          "reply_to": null
+        }
+      ],
+      "llm_errors": [
+        {
+          "method": "generate_with_metadata",
+          "type": "LLMAuthError",
+          "text": "LLM auth failed (403): https://apinet.cloud/v1/chat/completions | body={\"error\":{\"message\":\"用户额度不足, 剩余额度: ＄-0.000406 (request id: 202612141423527581779568268d9d6IaJi1Jcd)\",\"type\":\"new_api_error\",\"param\":\"\",\"code\":\"insufficient_user_quota\"}}"
+        },
+        {
+          "method": "generate_with_metadata",
+          "type": "LLMAuthError",
+          "text": "LLM auth failed (403): https://apinet.cloud/v1/chat/completions | body={\"error\":{\"message\":\"用户额度不足, 剩余额度: ＄-0.000406 (request id: 202612141424355633833958268d9d6p5pKIUtH)\",\"type\":\"new_api_error\",\"param\":\"\",\"code\":\"insufficient_user_quota\"}}"
+        },
+        {
+          "method": "generate_with_metadata",
+          "type": "LLMAuthError",
+          "text": "LLM auth failed (403): https://apinet.cloud/v1/chat/completions | body={\"error\":{\"message\":\"用户额度不足, 剩余额度: ＄-0.000406 (request id: 202612141424357793390258268d9d6ee9EbAGQ)\",\"type\":\"new_api_error\",\"param\":\"\",\"code\":\"insufficient_user_quota\"}}"
+        }
+      ],
+      "messages": [
+        "мои мозги расплавились от твоего бреда"
+      ]
+    },
+    {
+      "kind": "p_foreign",
+      "at": 1797258277.880307,
+      "foreign_stage": null,
+      "buyer_stage": "awaiting_description",
+      "buyer_description": "",
+      "pending_hook": [
+        {
+          "user_id": 7001,
+          "chat_id": -1005778012842,
+          "text": "Напомни мне полить цветы завтра в 9 утра.",
+          "reply_to": null
+        },
+        {
+          "user_id": 7001,
+          "chat_id": -1005778012842,
+          "text": "Кстати, какая сегодня погода в Москве?",
+          "reply_to": null
+        }
+      ],
+      "messages": []
+    }
+  ],
+  "elapsed_seconds": 52.2
+}

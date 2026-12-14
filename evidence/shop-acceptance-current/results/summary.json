@@ -1,0 +1,107 @@
+{
+  "candidate": "5c4d86729ddad27c97e064be6534ef2963542c40",
+  "candidate_tree": "82988a57d60faf7227315c468a7a7b78a4876949",
+  "app_version": "2.58.347",
+  "harness_overlay": "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+  "pending-personality": {
+    "verdict": "FAIL",
+    "checks": 5,
+    "failed": [
+      "pp_answer_continues_draft",
+      "pp_content_confirm_button"
+    ],
+    "missing": [
+      "pp_answer",
+      "pp_core",
+      "pp_restart"
+    ],
+    "runtime_error": null,
+    "model_config": {
+      "kind": "model_config",
+      "at": 1797258325.2885182,
+      "provider": "apinet.cloud",
+      "model": "deepseek-v4-flash"
+    }
+  },
+  "pending-task": {
+    "verdict": "FAIL",
+    "checks": 11,
+    "failed": [
+      "p_answer_continues_draft",
+      "p_answer_description_kept"
+    ],
+    "missing": [],
+    "runtime_error": null,
+    "model_config": {
+      "kind": "model_config",
+      "at": 1797258227.3773873,
+      "provider": "apinet.cloud",
+      "model": "deepseek-v4-flash"
+    }
+  },
+  "s1": {
+    "verdict": "PASS",
+    "checks": 9,
+    "failed": [],
+    "missing": [],
+    "runtime_error": null,
+    "model_config": {
+      "kind": "model_config",
+      "at": 1797257222.792372,
+      "provider": "apinet.cloud",
+      "model": "deepseek-v4-flash"
+    }
+  },
+  "s2": {
+    "verdict": "PASS",
+    "checks": 27,
+    "failed": [],
+    "missing": [],
+    "runtime_error": null,
+    "model_config": {
+      "kind": "model_config",
+      "at": 1797257315.7938943,
+      "provider": "apinet.cloud",
+      "model": "deepseek-v4-flash"
+    }
+  },
+  "s2neg": {
+    "verdict": "PASS",
+    "checks": 6,
+    "failed": [],
+    "missing": [],
+    "runtime_error": null,
+    "model_config": {
+      "kind": "model_config",
+      "at": 1797257385.5669582,
+      "provider": "apinet.cloud",
+      "model": "deepseek-v4-flash"
+    }
+  },
+  "s3": {
+    "verdict": "FAIL",
+    "checks": 35,
+    "failed": [
+      "s3_event1_relevant_hot",
+      "s3_event1_answers_event",
+      "s3_event2_delivered",
+      "s3_event2_provenance_new_message",
+      "s3_event2_relevant_cold",
+      "s3_event2_answers_event",
+      "s3_two_distinct_relevant_advice",
+      "s3_direct_question_43"
+    ],
+    "missing": [],
+    "runtime_error": null,
+    "model_config": {
+      "kind": "model_config",
+      "at": 1797257629.2698412,
+      "provider": "apinet.cloud",
+      "model": "deepseek-v4-flash"
+    }
+  },
+  "pending_plumbing_pytest": {
+    "file": "logs/pytest-pending-plumbing.log",
+    "result": "7 passed, 20 deselected"
+  }
+}

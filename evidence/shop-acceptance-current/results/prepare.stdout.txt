@@ -1,0 +1,39 @@
+{
+  "candidate": "5c4d86729ddad27c97e064be6534ef2963542c40",
+  "candidate_tree": "82988a57d60faf7227315c468a7a7b78a4876949",
+  "worktree_head": "5c4d86729ddad27c97e064be6534ef2963542c40",
+  "harness_overlay_commit": "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+  "base_overlay_files": {
+    "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/support/virtual_telegram_sim.py": "bb3b1e09114cba1d0d0b20188b899d69534f3decc31f26c2f60939d3120b114a",
+    "tests/support/virtual_telegram_log.py": "ba5368dc96776f197222ffea70edb01d337125ce35968ea357d60e9f2b63a047",
+    "tests/support/virtual_semantic.py": "fe8dee2a7909614beb0ace7fa2b14ce955cffa44e68c98982c8f7322e6881742",
+    "tests/support/virtual_semantic_scenario.py": "6621c1d94d0f6da6f7af7d9d8ba56ac0cbcbb8b5d1988c567b44444cd0a88ac6",
+    "tests/support/vote_simulation.py": "e8978e07c212fa4663d2bece22ae45cb36a4b7eba714d47ad6741ec176d4244e",
+    "tests/support/grant_clock.py": "8066b9ba0c124abab9776e0465a8401bd719a0d40c5b1490cb97fdd1a991fc3f"
+  },
+  "r5_overlay_files": {
+    "tests/support/virtual_telegram_sim.py": "bde94ee421451f8882f704d7df0dacc40600d38c576aba437b7cce0069c3651b"
+  },
+  "overlay_files": {
+    "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/support/virtual_telegram_sim.py": "bde94ee421451f8882f704d7df0dacc40600d38c576aba437b7cce0069c3651b",
+    "tests/support/virtual_telegram_log.py": "ba5368dc96776f197222ffea70edb01d337125ce35968ea357d60e9f2b63a047",
+    "tests/support/virtual_semantic.py": "fe8dee2a7909614beb0ace7fa2b14ce955cffa44e68c98982c8f7322e6881742",
+    "tests/support/virtual_semantic_scenario.py": "6621c1d94d0f6da6f7af7d9d8ba56ac0cbcbb8b5d1988c567b44444cd0a88ac6",
+    "tests/support/vote_simulation.py": "e8978e07c212fa4663d2bece22ae45cb36a4b7eba714d47ad6741ec176d4244e",
+    "tests/support/grant_clock.py": "8066b9ba0c124abab9776e0465a8401bd719a0d40c5b1490cb97fdd1a991fc3f"
+  },
+  "source_root": "/scratch/runs/5e8eca5264aee6d9/SHOP-ACCEPTANCE-01-de9468797bc5/probe-82b6ada763/src",
+  "product_files_unchanged": true,
+  "note": "Product bytes are git archive of CANDIDATE; tests/support is the HARNESS overlay plus the r5 one-hunk catalog handoff."
+}
+{
+  "candidate": "5c4d86729ddad27c97e064be6534ef2963542c40",
+  "product_files_checked": 13972,
+  "product_blobs_expected": 13972,
+  "mismatch": [],
+  "missing": [],
+  "extra": [],
+  "result": "PASS"
+}

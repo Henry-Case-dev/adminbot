@@ -1,0 +1,225 @@
+{
+  "workdir": "/scratch/runs/5e8eca5264aee6d9/SHOP-ACCEPTANCE-01-de9468797bc5/probe-82b6ada763/s1",
+  "model": "deepseek-v4-flash@apinet.cloud (real configured)",
+  "session_counts": {
+    "messages": 5,
+    "edited": 3,
+    "invoices": 0
+  },
+  "candidate": "5c4d86729ddad27c97e064be6534ef2963542c40",
+  "harness_overlay": "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+  "app_version": "2.58.347",
+  "journey": "s1",
+  "verdict": "PASS",
+  "required_stages": [
+    "s1_preview",
+    "s1_delivery"
+  ],
+  "completed_stages": [
+    "s1_preview",
+    "s1_delivery"
+  ],
+  "missing_stages": [],
+  "runtime_error": null,
+  "checks": [
+    {
+      "name": "s1_preview_available",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "s1_server_free_order",
+      "expected": [
+        true,
+        0,
+        0
+      ],
+      "actual": [
+        true,
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "name": "s1_directive_materialized",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "s1_four_separate_messages",
+      "expected": 4,
+      "actual": 4,
+      "ok": true
+    },
+    {
+      "name": "s1_four_distinct_texts",
+      "expected": 4,
+      "actual": 4,
+      "ok": true
+    },
+    {
+      "name": "s1_no_single_combined_post",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "name": "s1_no_duplicate_texts",
+      "expected": 4,
+      "actual": 4,
+      "ok": true
+    },
+    {
+      "name": "s1_no_answer_word",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "name": "s1_completion_after_fourth",
+      "expected": "delivered",
+      "actual": "delivered",
+      "ok": true
+    }
+  ],
+  "failed": [],
+  "events": [
+    {
+      "kind": "model_config",
+      "at": 1797257222.792372,
+      "provider": "apinet.cloud",
+      "model": "deepseek-v4-flash"
+    },
+    {
+      "kind": "production_context",
+      "at": 1797257222.7975311,
+      "access": "RolesAccessPort+TelegramMembershipPort",
+      "slots": "ClaimContextPort+StoreSlotPort",
+      "module_gate": "GrantsModuleGate",
+      "vote": "BotVotePort",
+      "provider_id": 136282704748880
+    },
+    {
+      "kind": "s1_preview",
+      "at": 1797257232.8733099,
+      "stage": "preview",
+      "text": "📋 <b>Поручение</b>\nПоручение: Подготовь четыре разные короткие загадки о домашних предметах. Пришли каждую отдельным сообщением, без ответа, чтобы мы могли угадывать по очереди.\nОбласть действия: эта беседа\nСрок: разово\nСтоимость: Бесплатно\n\nПоручение запустится сразу после подтверждения и работает до указанного момента.",
+      "callbacks": [
+        "sp:c:ae28686b:0:50b998406c55",
+        "sp:bk:ae28686b",
+        "sp:e:ae28686b",
+        "sp:x:ae28686b"
+      ],
+      "plan": {
+        "steps": [
+          {
+            "action": "deliver",
+            "text": [
+              "Днём и ночью он не спит, холод в доме он хранит.",
+              "Закипит — и пар пускает, а свистит, как соловей.",
+              "Ты к нему — оно к тебе, улыбнёшься — улыбнётся.",
+              "По комнате гуляет, пыль и крошки собирает."
+            ]
+          }
+        ],
+        "trigger": {
+          "kind": "at",
+          "at": 1797257282
+        },
+        "limits": {},
+        "expires_at": null,
+        "starts_at": null,
+        "targets": {},
+        "preview": {
+          "what": "Четыре разные короткие загадки о домашних предметах, каждая отдельным сообщением, без ответов",
+          "who": "в чат",
+          "when": "через минуту после текущего момента",
+          "end": "после однократной отправки"
+        }
+      }
+    },
+    {
+      "kind": "s1_confirmed",
+      "at": 1797257232.878244,
+      "text": "📋 <b>Поручение</b>\nПоручение принято.\nЗапущено",
+      "invoices": 0,
+      "orders": [
+        {
+          "id": "e6f8f41665269033dc86a38237c95edb",
+          "status": "authorized_unpaid",
+          "price": 0,
+          "auth": "zero_price"
+        }
+      ]
+    },
+    {
+      "kind": "s1_directive",
+      "at": 1797257232.8866162,
+      "status": "executing",
+      "ref": "pending:directive:md1_29895ca9017645919a4dbaca6c511582",
+      "directives": [
+        {
+          "id": "md1_29895ca9017645919a4dbaca6c511582",
+          "state": "active",
+          "trigger": {
+            "at": 1797257282,
+            "kind": "at"
+          },
+          "steps": [
+            {
+              "action": "deliver",
+              "text": [
+                "Днём и ночью он не спит, холод в доме он хранит.",
+                "Закипит — и пар пускает, а свистит, как соловей.",
+                "Ты к нему — оно к тебе, улыбнёшься — улыбнётся.",
+                "По комнате гуляет, пыль и крошки собирает."
+              ]
+            }
+          ],
+          "next_due_at": 1797257282
+        }
+      ]
+    },
+    {
+      "kind": "s1_delivery",
+      "at": 1797257232.9050279,
+      "due": [
+        {
+          "ok": true,
+          "state": "completed",
+          "steps": 1,
+          "reason": "",
+          "blocked": false
+        }
+      ],
+      "sender_calls": [
+        "Днём и ночью он не спит, холод в доме он хранит.",
+        "Закипит — и пар пускает, а свистит, как соловей.",
+        "Ты к нему — оно к тебе, улыбнёшься — улыбнётся.",
+        "По комнате гуляет, пыль и крошки собирает."
+      ],
+      "messages": [
+        {
+          "id": 1003,
+          "text": "Днём и ночью он не спит, холод в доме он хранит."
+        },
+        {
+          "id": 1004,
+          "text": "Закипит — и пар пускает, а свистит, как соловей."
+        },
+        {
+          "id": 1005,
+          "text": "Ты к нему — оно к тебе, улыбнёшься — улыбнётся."
+        },
+        {
+          "id": 1006,
+          "text": "По комнате гуляет, пыль и крошки собирает."
+        }
+      ]
+    }
+  ],
+  "elapsed_seconds": 11.6
+}

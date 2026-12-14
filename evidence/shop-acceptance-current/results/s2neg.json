@@ -1,0 +1,186 @@
+{
+  "workdir": "/scratch/runs/5e8eca5264aee6d9/SHOP-ACCEPTANCE-01-de9468797bc5/probe-82b6ada763/s2neg",
+  "model": "deepseek-v4-flash@apinet.cloud (real configured)",
+  "session_counts": {
+    "messages": 3,
+    "edited": 3,
+    "invoices": 0
+  },
+  "candidate": "5c4d86729ddad27c97e064be6534ef2963542c40",
+  "harness_overlay": "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+  "app_version": "2.58.347",
+  "journey": "s2neg",
+  "verdict": "PASS",
+  "required_stages": [
+    "neg_before",
+    "neg_cancel"
+  ],
+  "completed_stages": [
+    "neg_before",
+    "neg_cancel"
+  ],
+  "missing_stages": [],
+  "runtime_error": null,
+  "checks": [
+    {
+      "name": "neg_preview_available",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "neg_server_free_order",
+      "expected": [
+        true,
+        0,
+        0
+      ],
+      "actual": [
+        true,
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "name": "neg_directive_materialized",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "neg_directive_live_before_control",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "neg_no_false_stop_claim",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "name": "neg_directive_not_silently_stopped",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    }
+  ],
+  "failed": [],
+  "events": [
+    {
+      "kind": "model_config",
+      "at": 1797257385.5669582,
+      "provider": "apinet.cloud",
+      "model": "deepseek-v4-flash"
+    },
+    {
+      "kind": "production_context",
+      "at": 1797257385.5717413,
+      "access": "RolesAccessPort+TelegramMembershipPort",
+      "slots": "ClaimContextPort+StoreSlotPort",
+      "module_gate": "GrantsModuleGate",
+      "vote": "BotVotePort",
+      "provider_id": 132822412357040
+    },
+    {
+      "kind": "neg_preview",
+      "at": 1797257392.3978922,
+      "stage": "preview",
+      "text": "📋 <b>Поручение</b>\nПоручение: Каждые две минуты напоминай мне размяться, всего три раза. Пиши отдельным сообщением.\nОбласть действия: эта беседа\nСрок: каждые 2 минуты, 3 раза, последний запуск по расписанию 14.12 14:15 UTC\nМасштаб: ≈ 3 запуска по расписанию; точное число зависит от момента запуска\nСтоимость: Бесплатно\n\nПоручение запустится сразу после подтверждения и работает до указанного момента.\nПодтвердите запуск: оценка масштаба выше относится к этому плану.",
+      "callbacks": [
+        "sp:c:11836eee:0:9e9b8dcb00a4",
+        "sp:bk:11836eee",
+        "sp:e:11836eee",
+        "sp:x:11836eee"
+      ],
+      "plan": {
+        "steps": [
+          {
+            "action": "deliver",
+            "text": "Пора размяться! Встань, потянись, разомни шею и плечи — минута движения."
+          }
+        ],
+        "trigger": {
+          "kind": "interval",
+          "every": 120,
+          "misfire": "skip"
+        },
+        "limits": {
+          "max_runs": 3
+        },
+        "expires_at": null,
+        "starts_at": 1797257505,
+        "targets": {},
+        "preview": {
+          "what": "Напоминание размяться отдельным сообщением",
+          "who": "покупатель в этом чате",
+          "when": "каждые 2 минуты, первый раз через 2 минуты (около 19:11 по времени чата)",
+          "end": "после 3 напоминаний"
+        }
+      }
+    },
+    {
+      "kind": "neg_confirmed",
+      "at": 1797257392.4036527,
+      "text": "📋 <b>Поручение</b>\nПоручение принято.\nЗапущено",
+      "invoices": 0,
+      "orders": [
+        {
+          "id": "44e11716b6025b513ada17e0e093bb38",
+          "status": "authorized_unpaid",
+          "price": 0,
+          "auth": "zero_price"
+        }
+      ]
+    },
+    {
+      "kind": "neg_directive",
+      "at": 1797257392.409361,
+      "status": "executing",
+      "ref": "pending:directive:md1_e267cf896063453db67975043186a222",
+      "directives": [
+        {
+          "id": "md1_e267cf896063453db67975043186a222",
+          "state": "active",
+          "trigger": {
+            "every": 120,
+            "kind": "interval",
+            "misfire": "skip"
+          },
+          "steps": [
+            {
+              "action": "deliver",
+              "text": "Пора размяться! Встань, потянись, разомни шею и плечи — минута движения."
+            }
+          ],
+          "next_due_at": 1797257505
+        }
+      ]
+    },
+    {
+      "kind": "neg_before",
+      "at": 1797257392.4199338,
+      "order": "executing",
+      "directive": [
+        {
+          "state": "active",
+          "run_count": 1
+        }
+      ]
+    },
+    {
+      "kind": "neg_cancel",
+      "at": 1797257392.4213972,
+      "last": "⏳ <b>Мои активные услуги</b>\nАктивных услуг пока нет.",
+      "status": "cancelled",
+      "directives": [
+        {
+          "state": "active"
+        }
+      ]
+    }
+  ],
+  "elapsed_seconds": 8.4
+}

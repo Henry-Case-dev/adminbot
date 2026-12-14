@@ -1,0 +1,124 @@
+{
+  "workdir": "/scratch/runs/5e8eca5264aee6d9/SHOP-ACCEPTANCE-01-de9468797bc5/probe-82b6ada763/pending-personality",
+  "model": "deepseek-v4-flash@apinet.cloud (real configured)",
+  "session_counts": {
+    "messages": 2,
+    "edited": 1,
+    "invoices": 0
+  },
+  "candidate": "5c4d86729ddad27c97e064be6534ef2963542c40",
+  "harness_overlay": "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+  "app_version": "2.58.347",
+  "journey": "pending-personality",
+  "verdict": "FAIL",
+  "required_stages": [
+    "pp_open",
+    "pp_answer",
+    "pp_core",
+    "pp_restart"
+  ],
+  "completed_stages": [
+    "pp_open"
+  ],
+  "missing_stages": [
+    "pp_answer",
+    "pp_core",
+    "pp_restart"
+  ],
+  "runtime_error": null,
+  "checks": [
+    {
+      "name": "pp_open_awaits_description",
+      "expected": "awaiting_description",
+      "actual": "awaiting_description",
+      "ok": true
+    },
+    {
+      "name": "pp_content_required",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "pp_answer_hook_reached",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "pp_answer_continues_draft",
+      "expected": "awaiting_content_confirm",
+      "actual": "awaiting_description",
+      "ok": false
+    },
+    {
+      "name": "pp_content_confirm_button",
+      "expected": true,
+      "actual": false,
+      "ok": false
+    }
+  ],
+  "failed": [
+    "pp_answer_continues_draft",
+    "pp_content_confirm_button"
+  ],
+  "events": [
+    {
+      "kind": "model_config",
+      "at": 1797258325.2885182,
+      "provider": "apinet.cloud",
+      "model": "deepseek-v4-flash"
+    },
+    {
+      "kind": "production_context",
+      "at": 1797258325.301749,
+      "access": "RolesAccessPort+TelegramMembershipPort",
+      "slots": "ClaimContextPort+StoreSlotPort",
+      "module_gate": "GrantsModuleGate",
+      "vote": "BotVotePort",
+      "provider_id": 125709647924496
+    },
+    {
+      "kind": "pp_answer",
+      "at": 1797258371.2549112,
+      "stage": "awaiting_description",
+      "text": "🧠 <b>Личность</b>\nИзмени мой характер на выбранное время.",
+      "callbacks": [
+        "sp:start:personality:0",
+        "sp:start:personality_vote:0",
+        "sp:home"
+      ],
+      "pending_hook": [
+        {
+          "user_id": 7001,
+          "chat_id": -1005778012842,
+          "text": "Ты пиратский шкипер. В каждом ответе обязательно начинай с «Арр» и обращайся к собеседнику «юнга».",
+          "reply_to": null
+        }
+      ],
+      "llm_errors": [
+        {
+          "method": "generate_with_metadata",
+          "type": "LLMAuthError",
+          "text": "LLM auth failed (403): https://apinet.cloud/v1/chat/completions | body={\"error\":{\"message\":\"用户额度不足, 剩余额度: ＄-0.000406 (request id: 202612141425305035572478268d9d6jDZJSSA6)\",\"type\":\"new_api_error\",\"param\":\"\",\"code\":\"insufficient_user_quota\"}}"
+        },
+        {
+          "method": "generate_with_metadata",
+          "type": "LLMAuthError",
+          "text": "LLM auth failed (403): https://apinet.cloud/v1/chat/completions | body={\"error\":{\"message\":\"用户额度不足, 剩余额度: ＄-0.000406 (request id: 202612141425307240708888268d9d6MJEuG32E)\",\"type\":\"new_api_error\",\"param\":\"\",\"code\":\"insufficient_user_quota\"}}"
+        }
+      ]
+    },
+    {
+      "kind": "check_failed",
+      "at": 1797258371.2549183,
+      "name": "pp_answer_continues_draft"
+    },
+    {
+      "kind": "check_failed",
+      "at": 1797258371.2549257,
+      "name": "pp_content_confirm_button"
+    }
+  ],
+  "elapsed_seconds": 47.5
+}
