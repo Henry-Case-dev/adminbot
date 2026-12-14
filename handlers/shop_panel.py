@@ -2125,8 +2125,9 @@ async def _continue_foreign_moderation_card(message, card, body: str) -> bool:
     The reply text is the current message; the card contributes only its
     already-established action (never its target).  If the semantic read asks
     for the participant, the replier gets that clarification.  Anything else
-    (ordinary remark, unrelated request, model failure) falls through to the
-    normal L1/Writer path and nothing is consumed.
+    (ordinary remark, unrelated request, a complete request of its own with a
+    different action, model failure) falls through to the normal L1/Writer
+    path and nothing is consumed.
     """
     intake = _get_intake()
     if intake is None or not body:
@@ -2157,16 +2158,17 @@ async def _continue_foreign_moderation_card(message, card, body: str) -> bool:
     try:
         outcome = await intake.describe(
             user_id=user_id, chat_id=chat_id, product_key="moderation",
-            text=body, established=established, thread_id=_thread_id_of(message),
-            user_text=body)
+            text=body, established=established, context_action=action,
+            thread_id=_thread_id_of(message), user_text=body)
     except Exception:      # noqa: BLE001 — never break the ordinary turn
         logger.info("[shop-panel] foreign-card reply parse failed",
                     exc_info=True)
         return False
     suitable = (outcome.status == INTAKE_PREVIEW
                 or (outcome.status == INTAKE_CLARIFICATION
-                    and "target" in set(outcome.missing or ())))
+                    and _intake_target_scope(outcome)))
     parsed_parameter = False
+    observed_action = ""
     if suitable and outcome.session_id:
         try:
             parsed_snapshot = intake.session_snapshot(
@@ -2177,11 +2179,20 @@ async def _continue_foreign_moderation_card(message, card, body: str) -> bool:
         if parsed_snapshot is not None:
             fields = _checkout_intent_fields(
                 getattr(parsed_snapshot, "intent", None))
+            observed_action = _canonical_checkout_action(
+                fields.get("capability") or fields.get("action") or "")
             parsed_parameter = any(
                 fields.get(key) not in (None, "", False, 0, {}, [])
-                for key in ("duration_seconds", "indefinite",
-                            "target_user_id", "target_username",
+                for key in ("duration_seconds", "indefinite", "match_media",
+                            "cadence", "schedule",
+                            "effect_duration_seconds", "target_user_id",
+                            "target_username", "target_mention",
                             "target_label"))
+    if observed_action and observed_action != action:
+        # The reply completed a request of its own with another action (for
+        # example an explicitly named reverse direction).  It is an ordinary
+        # user turn, not a continuation of this card's checkout.
+        suitable = False
     if not suitable or (outcome.status == INTAKE_CLARIFICATION
                         and not parsed_parameter):
         if outcome.session_id:
@@ -2208,8 +2219,10 @@ async def _continue_foreign_moderation_card(message, card, body: str) -> bool:
     session.description = body
     if await _sessions.run_async("save", session) is None:
         return False
-    await _apply_intake_edit(message, session, outcome)
-    return True
+    # A failed panel edit/send must not swallow the turn: return the actual
+    # delivery result so the caller falls through to the ordinary L1/Writer
+    # path instead of pretending the reply was handled.
+    return bool(await _apply_intake_edit(message, session, outcome))
 
 
 async def try_pending_session(bot, message, text: str) -> bool:
@@ -3967,6 +3980,22 @@ async def _handle_intake_edit_text(message, session: panel.PanelSession,
     return await _apply_intake_edit(message, session, outcome)
 
 
+def _intake_target_scope(outcome) -> bool:
+    """True when a clarification is asking for the participant.
+
+    Every typed target code (``target``/``target_ambiguous``/
+    ``target_unavailable``/``target_not_member``/``target_source_unavailable``
+    ...) means the next answer is the addressee.  One predicate is shared by
+    the field editor and the reply-to-another-card handoff so a typed code
+    cannot silently fall through to a different editor or to the Writer.
+    """
+    missing = set(getattr(outcome, "missing", ()) or ())
+    reason = str(getattr(outcome, "reason", "") or "")
+    return ("target" in missing
+            or any(str(item).startswith("target") for item in missing)
+            or reason.startswith("target"))
+
+
 async def _apply_intake_edit(target, session: panel.PanelSession,
                              outcome) -> bool:
     """Persist the edit result and update the same personal card in place.
@@ -3988,9 +4017,7 @@ async def _apply_intake_edit(target, session: panel.PanelSession,
         # limited list here used to route them to the action editor, so the
         # user's natural answer was parsed as an action change and the
         # clarification could only be escaped by cancelling the draft.
-        target_scope = ("target" in missing or any(
-            str(item).startswith("target") for item in missing)
-            or reason.startswith("target"))
+        target_scope = _intake_target_scope(outcome)
         if "target" in missing:
             # The durable checkout has no addressee after this clarification.
             # The panel provenance is the same fact and must not survive as a

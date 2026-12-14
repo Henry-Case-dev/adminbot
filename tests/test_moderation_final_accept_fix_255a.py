@@ -215,6 +215,15 @@ class ScriptedModel:
         if "adminbot" in text:
             return _intent(capability="mute", target_username="adminbot",
                            duration_seconds=3600)
+        if "u9010" in text:
+            return _intent(duration_seconds=3600, target_username="u9010",
+                           target_mention="u9010")
+        if "u9999" in text:
+            return _intent(duration_seconds=3600, target_username="u9999",
+                           target_mention="u9999")
+        if "Сергей" in text and "u6003" not in text:
+            return _intent(duration_seconds=3600, target_mention="Сергей")
+
         if "снова разреши" in text or "снять запрет" in text:
             return _intent(capability="media_allow", duration_seconds=None,
                            needs_clarification=True, clarify_target=True,
@@ -223,11 +232,20 @@ class ScriptedModel:
             return _intent(duration_seconds=259200, target_username="u6003")
         if "двое суток" in text:
             return _intent(duration_seconds=172800, target_username="u6003")
+        if "на два часа" in text:
+            # Live S2 shape: on a reply to another buyer's card the
+            # specialized read defaulted the action to mute (the card was
+            # media_restrict). The card's established action must win.
+            return _intent(capability="mute", duration_seconds=7200,
+                           target_username=None,
+                           needs_clarification=True, clarify_target=True,
+                           question="Кому выдать мут на два часа?")
         if "на час" in text:
             if text.strip() == "на час":
                 return _intent(duration_seconds=3600, target_username=None,
                                needs_clarification=True, clarify_target=True,
                                question="Кого ограничить на час?")
+
             if ". " in text:
                 # Plain continuation: the live specialized read dropped the
                 # term; the structured L1 duration must still reach the same
@@ -305,6 +323,12 @@ def _snapshot(sem, user_id: int) -> dict:
     snapshot = (sem.session_snapshot_by_id(user_id, session_id)
                 if session_id else None)
     observed = session_semantics(snapshot)
+    intent = dict(getattr(snapshot, "intent", None) or {})
+    params = intent.get("params")
+    observed["capability"] = str(
+        intent.get("capability")
+        or (params.get("capability") if isinstance(params, dict) else "")
+        or (params.get("action") if isinstance(params, dict) else "") or "")
     observed["panel_stage"] = str(
         getattr(panel_session, "stage", "") or "")
     return observed
@@ -324,6 +348,31 @@ async def _pay_and_finish(sem, actor: int, order_id: str, voters):
         await sem.stack.cast(vote.vote_id, int(voter), votes.OPTION_YES)
     await _close_and_finalize_vote(sem.stack, vote)
     return vote
+
+
+def _participant(sem, user_id: int):
+    for participant in sem.participants:
+        if int(participant.user_id) == int(user_id):
+            return participant
+    raise AssertionError(f"unknown virtual participant {user_id}")
+
+
+def _reply_to_card(sem, actor: int, owner_message_id: int, text: str):
+    """A real Message replying to the bot's card, from another participant."""
+    from aiogram.types import Chat, Message, User
+    participant = _participant(sem, actor)
+    return Message(
+        message_id=sem._message_id(), date=sem._clock(),
+        chat=Chat(id=int(sem.chat_id), type="supergroup"),
+        from_user=User(id=int(actor), is_bot=False,
+                       first_name=participant.first_name or f"U{actor}",
+                       username=participant.username),
+        text=text,
+        reply_to_message=Message(
+            message_id=int(owner_message_id), date=sem._clock(),
+            chat=Chat(id=int(sem.chat_id), type="supergroup"),
+            from_user=User(id=int(sem.stack.bot.id), is_bot=True,
+                           first_name="Бот")))
 
 
 @pytest.fixture(autouse=True)
@@ -400,25 +449,18 @@ async def test_s2_reply_to_foreign_card_asks_target_without_inheriting(tmp_path)
         owner_message_id = int(sem.panel_session(BUYER).session_message_id)
 
         # Another participant replies to the owner's live card with only a
-        # term.  The card is context, not permission to use its target.
-        from aiogram.types import Chat, Message, User
-        reply = Message(
-            message_id=sem._message_id(), date=sem._clock(),
-            chat=Chat(id=int(sem.chat_id), type="supergroup"),
-            from_user=User(id=OTHER, is_bot=False, first_name="Олег",
-                           username="u7002"),
-            text="на час",
-            reply_to_message=Message(
-                message_id=owner_message_id, date=sem._clock(),
-                chat=Chat(id=int(sem.chat_id), type="supergroup"),
-                from_user=User(id=int(sem.stack.bot.id), is_bot=True,
-                               first_name="Бот")))
-        await sem.stack.feed(message=reply)
+        # term.  The card is context, not permission to use its target.  The
+        # scripted specialized read returns the live shape (capability=mute),
+        # so the card's media_restrict action must still own the draft.
+        await sem.stack.feed(message=_reply_to_card(
+            sem, OTHER, owner_message_id, "на два часа"))
 
         outsider = _snapshot(sem, OTHER)
         assert outsider["state"] == "collecting", outsider
         assert "target" in outsider["missing"]
         assert outsider["target_user_id"] is None
+        assert outsider["capability"] == "media_restrict", outsider
+        assert outsider["duration_seconds"] == 7200, outsider
         assert not sem.stack.shop_store.list_by_user(OTHER)
         # The owner's preview and target are untouched.
         assert _snapshot(sem, BUYER) == owner
@@ -426,6 +468,112 @@ async def test_s2_reply_to_foreign_card_asks_target_without_inheriting(tmp_path)
             str(item.get("text") or "")
             for item in sem.stack.session.messages[-3:])
         assert "ник" in replies or "Кого" in replies, replies
+    finally:
+        await sem.close()
+
+
+@pytest.mark.asyncio
+async def test_s2_foreign_card_ambiguous_target_keeps_target_question(tmp_path):
+    people = _people() + (
+        VirtualParticipant(6101, "member", first_name="Сергей",
+                           username="u6101"),
+        VirtualParticipant(6102, "member", first_name="Сергей",
+                           username="u6102"),
+    )
+    sem = _bot_me(await build_semantic_stack(
+        tmp_path, participants=people, llm=ScriptedModel(),
+        price=PRICE, seed=255))
+    try:
+        await sem.send_text(
+            BUYER, "Бот, запрети @u6003 присылать фото и видео на час")
+        owner_message_id = int(sem.panel_session(BUYER).session_message_id)
+        await sem.stack.feed(message=_reply_to_card(
+            sem, OTHER, owner_message_id, "на час Сергей"))
+        outsider = _snapshot(sem, OTHER)
+        assert outsider["state"] == "collecting", outsider
+        assert "target_ambiguous" in outsider["missing"], outsider
+        assert outsider["target_user_id"] is None
+        assert not sem.stack.shop_store.list_by_user(OTHER)
+        replies = " ".join(
+            str(item.get("text") or "")
+            for item in sem.stack.session.messages[-3:])
+        assert "несколько участников" in replies, replies
+    finally:
+        await sem.close()
+
+
+@pytest.mark.asyncio
+async def test_s2_foreign_card_unknown_target_keeps_target_question(tmp_path):
+    sem = _bot_me(await build_semantic_stack(
+        tmp_path, participants=_people(), llm=ScriptedModel(),
+        price=PRICE, seed=255))
+    try:
+        await sem.send_text(
+            BUYER, "Бот, запрети @u6003 присылать фото и видео на час")
+        owner_message_id = int(sem.panel_session(BUYER).session_message_id)
+        await sem.stack.feed(message=_reply_to_card(
+            sem, OTHER, owner_message_id, "на час u9999"))
+        outsider = _snapshot(sem, OTHER)
+        assert outsider["state"] == "collecting", outsider
+        assert "target_source_unavailable" in outsider["missing"], outsider
+        assert outsider["target_user_id"] is None
+        assert not sem.stack.shop_store.list_by_user(OTHER)
+        replies = " ".join(
+            str(item.get("text") or "")
+            for item in sem.stack.session.messages[-3:])
+        assert "не удалось проверить" in replies.lower(), replies
+    finally:
+        await sem.close()
+
+
+@pytest.mark.asyncio
+async def test_s2_foreign_card_not_member_keeps_target_question(tmp_path):
+    people = _people() + (
+        VirtualParticipant(9010, "left", first_name="Лев", username="u9010"),
+    )
+    sem = _bot_me(await build_semantic_stack(
+        tmp_path, participants=people, llm=ScriptedModel(),
+        price=PRICE, seed=255))
+    try:
+        await sem.send_text(
+            BUYER, "Бот, запрети @u6003 присылать фото и видео на час")
+        owner_message_id = int(sem.panel_session(BUYER).session_message_id)
+        await sem.stack.feed(message=_reply_to_card(
+            sem, OTHER, owner_message_id, "на час u9010"))
+        outsider = _snapshot(sem, OTHER)
+        assert outsider["state"] == "collecting", outsider
+        assert "target_not_member" in outsider["missing"], outsider
+        assert outsider["target_user_id"] is None
+        assert not sem.stack.shop_store.list_by_user(OTHER)
+        replies = " ".join(
+            str(item.get("text") or "")
+            for item in sem.stack.session.messages[-3:])
+        assert "не в чате" in replies or "не в беседе" in replies, replies
+    finally:
+        await sem.close()
+
+
+@pytest.mark.asyncio
+async def test_s2_foreign_card_failed_panel_delivery_falls_through(
+        tmp_path, monkeypatch):
+    sem = _bot_me(await build_semantic_stack(
+        tmp_path, participants=_people(), llm=ScriptedModel(),
+        price=PRICE, seed=255))
+    try:
+        await sem.send_text(
+            BUYER, "Бот, запрети @u6003 присылать фото и видео на час")
+        owner_message_id = int(sem.panel_session(BUYER).session_message_id)
+        reply = _reply_to_card(sem, OTHER, owner_message_id, "на час")
+
+        async def _failed_delivery(*_args, **_kwargs):
+            return False
+
+        monkeypatch.setattr(panel_handler, "_edit_session_message",
+                            _failed_delivery)
+        handled = await panel_handler.try_pending_session(
+            sem.stack.bot, reply, "на час")
+        # A failed panel edit/send must not report the turn as consumed.
+        assert handled is False
     finally:
         await sem.close()
 
@@ -523,25 +671,35 @@ async def test_s3_changed_term_new_confirm_completes_with_new_term(tmp_path):
         new_message_id = int(sem.panel_session(BUYER).session_message_id)
         assert new_message_id != old_message_id
 
+        invoices_before = len(sem.stack.session.invoices)
         await sem.click(BUYER, old_button[1], message_id=old_message_id)
         assert not sem.stack.shop_store.list_by_user(BUYER)
+        # The stale confirm of the old 3600 s preview created no order, no
+        # invoice and no ledger entry.
+        assert len(sem.stack.session.invoices) == invoices_before
 
         await sem.click(BUYER, new_button[1], message_id=new_message_id)
         orders = sem.stack.shop_store.list_by_user(BUYER)
         assert len(orders) == 1
         assert int(orders[0].quote.duration_seconds) == 259200
+        assert len(sem.stack.session.invoices) == invoices_before + 1
 
         await _pay_and_finish(sem, BUYER, orders[0].order_id,
                               (BUYER, OTHER, 7201))
         state = _user_state(sem.stack, TARGET)
         assert state["status"] == "restricted"
-        expected_until = int(sem.stack.clock["now"])
-        assert int(state["until_date"]) > expected_until
+        expected_until = int(sem.stack.clock["now"]) + 259200
+        # The effect must actually last the new 3-day term, not the old hour.
+        assert abs(int(state["until_date"]) - expected_until) <= 5, state
         for permission, allowed in MEDIA_RESTRICT.items():
             assert bool((state.get("permissions") or {}).get(permission)) \
                 is bool(allowed)
         delivered = sem.stack.orders.store.get(orders[0].order_id)
         assert delivered.status.value == "delivered"
+        # Only the new order owns money for this checkout.
+        entries = list(sem.stack.shop_store.entries_for_order(
+            orders[0].order_id))
+        assert sum(int(entry.amount_xtr) for entry in entries) == PRICE
     finally:
         await sem.close()
 
@@ -618,3 +776,45 @@ async def test_s5_reverse_completes_separate_media_allow_order(tmp_path):
                        p2_order.order_id)) == p2_ledger_before
     finally:
         await sem.close()
+
+
+@pytest.mark.asyncio
+async def test_s5_reverse_without_named_target_asks_instead_of_echo(
+        tmp_path):
+    """Negative control: an inherited/echoed target must not skip the question."""
+    sem = _bot_me(await build_semantic_stack(
+        tmp_path, participants=_people(), llm=ScriptedModel(),
+        price=PRICE, seed=255))
+    try:
+        await sem.send_text(
+            BUYER, "Бот, запрети @u6003 присылать фото и видео на двое суток")
+        p2 = _snapshot(sem, BUYER)
+        assert p2["state"] == "preview", p2
+        p2_button = _preview_button(sem, BUYER, "sp:ic")
+        p2_message_id = int(sem.panel_session(BUYER).session_message_id)
+        await sem.click(BUYER, p2_button[1], message_id=p2_message_id)
+        p2_order = sem.stack.shop_store.list_by_user(BUYER)[0]
+        await _pay_and_finish(sem, BUYER, p2_order.order_id,
+                              (BUYER, OTHER, 7201))
+        assert _user_state(sem.stack, TARGET)["status"] == "restricted"
+        invoices_before = len(sem.stack.session.invoices)
+        orders_before = len(sem.stack.shop_store.list_by_user(BUYER))
+
+        # No participant is named in the current words.  The scripted L1
+        # echoes the old target (the live S4 shape); that is not evidence for
+        # the current turn and must not suppress the participant question.
+        before = sem.bot_messages_count()
+        await sem.send_text(BUYER, "Бот, снова разреши присылать медиа")
+        reverse = _snapshot(sem, BUYER)
+        assert reverse["state"] == "collecting", reverse
+        assert "target" in reverse["missing"], reverse
+        assert reverse["target_user_id"] is None
+        assert len(sem.stack.shop_store.list_by_user(BUYER)) == orders_before
+        assert len(sem.stack.session.invoices) == invoices_before
+        replies = " ".join(
+            str(item.get("text") or "")
+            for item in sem.replies_since(before))
+        assert "ник" in replies, replies
+    finally:
+        await sem.close()
+
