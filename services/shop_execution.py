@@ -1450,9 +1450,13 @@ class ShopOrderExecuteWorker:
         """Confirm a purchased task's real outcome from its directive state.
 
         Plan creation is not delivery: the order is marked ``delivered`` only
-        after at least one directive occurrence completed all its steps.  A
-        terminal directive that never ran fails the order through the existing
-        refund/cancel path; an unknown outcome stays an attention case.
+        after at least one directive occurrence completed all its steps *and*
+        the delivered-occurrence count reached the promised grid. A terminal
+        directive that never ran fails the order through the existing
+        refund/cancel path; an unknown outcome stays an attention case; a
+        failed/unknown run after an earlier delivery (even under
+        ``stop_on_failure=False``) is a shortfall: attention, never a false
+        ``delivered`` and never an automatic refund of the performed part.
         """
         if directive is None:
             return None
@@ -1535,8 +1539,9 @@ class ShopOrderExecuteWorker:
         if ran and not live:
             if directives.requested_run_shortfall(directive):
                 # The task promised a bounded grid of runs but its directive
-                # ended before all of them (a merged/skipped misfire, the term
-                # or a hard failure stopped it). Every delivered occurrence was
+                # delivered fewer of them (a merged/skipped misfire, the term,
+                # a hard failure or a failed/unknown run under
+                # ``stop_on_failure=False``). Every delivered occurrence was
                 # real, so a clean ``delivered`` would hide the shortfall, and a
                 # performed action must never auto-refund: this reuses the
                 # existing failure + refund-attention path so the buyer is told
