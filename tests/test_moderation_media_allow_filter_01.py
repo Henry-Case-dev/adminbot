@@ -15,8 +15,8 @@ permissions the shop's restriction removed.  A generic whole-media marker
 honoured and has no field to store.  A narrower filter (only photos, or
 photo+video) cannot be honoured by a whole-media restore without granting
 media permissions the user did not ask for, so it stays refused instead of
-silently widening.  The P2 ``media_restrict`` + per-kind filter behaviour and
-the formal standing-delete filter are unchanged.
+silently widening.  A subset ``media_restrict`` filter keeps its named kinds
+as the granular scope; the formal standing-delete filter is unchanged.
 
 The handler-level cases use the real panel handler, the real durable intake and
 the real rendered ``sp:ic`` callback; only the model output and the Telegram
@@ -411,14 +411,14 @@ def test_media_allow_without_filter_is_unchanged():
 
 
 @pytest.mark.parametrize("raw", ["photo_video", "photo,video"])
-def test_media_restrict_keeps_absorbing_the_p2_filter(raw):
-    """P2 regression: the per-kind restrict filter is still honoured."""
+def test_media_restrict_preserves_the_p2_subset_filter(raw):
+    """P2 regression: the named subset stays the actual restriction scope."""
     intent, reason, _missing = _build("media_restrict", match_media=raw,
                                       duration=172800)
     assert reason == ""
     assert intent is not None
     assert intent.capability == "media_restrict"
-    assert intent.match_media == ""
+    assert intent.match_media == "photo,video"
     assert intent.duration_seconds == 172800
 
 

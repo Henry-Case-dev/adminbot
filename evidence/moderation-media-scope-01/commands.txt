@@ -1,0 +1,14 @@
+# Run from repository root with /scratch/venvs/adminbot-sp/bin/python
+python -m pytest tests/test_moderation_media_scope_01.py -q -p no:cacheprovider
+python -m pytest tests/test_moderation_media_scope_01.py tests/test_moderation_media_condition_01.py tests/test_moderation_media_allow_filter_01.py tests/test_moderation_open_checkout_context_01.py tests/test_moderation_duration_handoff_01.py tests/test_shop_moderation_intent.py tests/test_shop_moderation_intake.py tests/test_moderation_reverse_independent_01.py tests/test_moderation_reverse_edit_bypass_01.py tests/test_moderation_admin_rights_01.py tests/test_moderation_342_regressions.py tests/test_moderation_production_fix.py tests/test_virtual_semantic_stand.py -q -p no:cacheprovider
+python -m pytest tests/test_moderation_*.py tests/test_shop_moderation_intent.py tests/test_shop_moderation_intake.py -q -p no:cacheprovider
+python -m pytest tests/test_shop_panel.py tests/test_shop_panel_lifecycle_58.py tests/test_shop_ui_backend.py tests/test_shop_ui_rebuild_fix_255a.py tests/test_shop_visual_now.py tests/test_shop_vote_lifecycle.py tests/test_shop_vote_result_delivery.py tests/test_shop_vote_effects.py tests/test_shop_vote_periodic_obligation.py tests/test_shop_vote_lifecycle_adaptive.py tests/test_shop_natural_purchase.py tests/test_shop_acceptance_virtual_e2e.py tests/test_shop_vote_store.py tests/test_shop_ux_overhaul_01.py tests/test_shop_ux_corrective_01.py tests/test_shop_owner_free_privilege_01.py tests/test_shop_dynamic_panel.py tests/test_shop_web.py tests/test_shop_vote_availability_corrective.py tests/test_shop_vote_policy.py tests/test_shop_vote_timers_contract.py tests/test_moderation_interaction_rev191.py tests/test_moderation_tier_wait_consent_01.py tests/test_shop_core.py tests/test_shop_enablement.py tests/test_shop_durable.py tests/test_moderation_final_accept_fix_255a.py tests/test_virtual_semantic_harness.py tests/test_virtual_semantic_live.py -q -p no:cacheprovider
+python -m pytest tests/test_evol018_prompt_audit.py tests/test_moderation_interaction_live_230.py::test_referenced_prompt_keys_resolve -q -p no:cacheprovider
+python evidence/moderation-media-scope-01/runner/render_scope_cards.py
+python -m compileall -q services/shop_moderation_intent.py services/shop_moderation_intake.py services/shop_vote_lifecycle.py services/shop_vote_effects.py services/managed_directives.py services/direct_l1.py services/prompt_registry.py web/api/shop.py tests/test_moderation_media_scope_01.py
+git diff --check
+# Base comparisons:
+# /tmp/opencode/base-check = git archive 817b4d8bf
+# - new regression file copied unchanged -> RED-new-tests-base.txt (21 failed, 27 passed)
+# - broad moderation command -> BASE-moderation-broad.txt (578 passed, 5 failed, identical failures)
+# - two legacy prompt pin tests -> BASE-prompt-pins.txt (2 failed, identical stale pin)

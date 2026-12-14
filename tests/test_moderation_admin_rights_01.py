@@ -1311,6 +1311,51 @@ async def test_media_renewal_does_not_lift_a_newer_mute(stack):
 
 
 @pytest.mark.asyncio
+async def test_photo_only_long_media_term_renews_the_same_scope(stack):
+    """A long photo-only media term keeps only photo blocked after renewal."""
+    stack.bot.seed_member()
+    grant = await _grant(stack.db, "media_restrict",
+                         ttl_seconds=800 * DAY)
+    two_windows = 2 * 366 * DAY
+    first = await moderation.execute_capability(
+        stack.bot, chat_id=CHAT,
+        intent={"capability": moderation.CAP_MEDIA_RESTRICT,
+                "target_user_id": TARGET,
+                "duration_seconds": two_windows,
+                "match_media": "photo"},
+        until_ts=NOW + two_windows,
+        authority=_authority(grant, capability="media_restrict",
+                             operation="media-photo-renewal"),
+        db=stack.db, now=NOW, schedule_renewal=True)
+    assert first.ok, first.reason
+    first_until = NOW + 366 * DAY
+    first_restrict = [call for call in stack.bot.calls
+                      if call[0] == "restrict"][-1][1]
+    assert first_restrict["permissions"].can_send_photos is False
+    assert first_restrict["permissions"].can_send_videos is True
+    renewals = [
+        directive for directive in await md.list_directives(
+            stack.db, scope_key=grants.scope_key_for(CHAT),
+            states=(md.STATE_ACTIVE,))
+        if str((directive.targets or {}).get("kind") or "")
+        == "moderation_renewal"]
+    assert len(renewals) == 1
+    assert renewals[0].targets["match_media"] == "photo"
+    assert renewals[0].targets["restricted_fields"] == ["can_send_photos"]
+
+    stack.bot.set_time(first_until + 1)
+    await stack.runner.run_due(now=first_until + 2)
+    restricts = [call for call in stack.bot.calls
+                 if call[0] == "restrict"]
+    assert len(restricts) == 2
+    renewed = restricts[-1][1]["permissions"]
+    assert renewed.can_send_photos is False
+    assert renewed.can_send_videos is True
+    assert renewed.can_send_documents is True
+    assert renewed.can_send_messages is True
+
+
+@pytest.mark.asyncio
 async def test_media_restrict_admin_is_demoted_and_restored(stack):
     """media_restrict is in the same admin demotion/restore contour as mute."""
     assert moderation.CAP_MEDIA_RESTRICT in \
@@ -1356,6 +1401,38 @@ async def test_media_restrict_admin_is_demoted_and_restored(stack):
     restores = await _restore_directives(stack.db)
     assert len(restores) == 1
     assert restores[0].targets["admin_rights"] == original
+
+    stack.bot.set_time(NOW + HOUR + 1)
+    await stack.runner.run_due(now=NOW + HOUR + 2)
+    assert stack.bot.status(TARGET) == "administrator"
+
+
+@pytest.mark.asyncio
+async def test_media_restrict_photo_only_admin_is_demoted_and_restored(stack):
+    """A photo-only admin restriction demotes/restores without blocking video."""
+    stack.bot.seed_admin()
+    original = moderation._admin_rights_snapshot(
+        await stack.bot.get_chat_member(CHAT, TARGET))
+    grant = await _grant(stack.db, "media_restrict")
+    outcome = await moderation.execute_capability(
+        stack.bot, chat_id=CHAT,
+        intent={"capability": moderation.CAP_MEDIA_RESTRICT,
+                "target_user_id": TARGET,
+                "duration_seconds": HOUR,
+                "match_media": "photo"},
+        until_ts=NOW + HOUR,
+        authority=_authority(grant, capability="media_restrict",
+                             operation="media-admin-photo"),
+        db=stack.db, now=NOW)
+    assert outcome.ok, outcome.reason
+    assert outcome.admin_rights_snapshot == original
+    restrict = [call for call in stack.bot.calls
+                if call[0] == "restrict"][-1][1]
+    assert restrict["permissions"].can_send_messages is True
+    assert restrict["permissions"].can_send_photos is False
+    assert restrict["permissions"].can_send_videos is True
+    assert restrict["permissions"].can_send_documents is True
+    assert stack.bot.status(TARGET) == "restricted"
 
     stack.bot.set_time(NOW + HOUR + 1)
     await stack.runner.run_due(now=NOW + HOUR + 2)

@@ -92,8 +92,9 @@ CAP_KICK = "kick"
 CAP_BAN = "ban"
 CAP_DELETE_MESSAGE = "delete_message"
 CAP_DELETE_NEW = "delete_new_messages"
-#: Media-only restriction: blocks every media send field while ordinary text
-#: messages stay allowed.  The reverse restores exactly the media permissions
+#: Media restriction: blocks the named media kinds (or every media kind when
+#: no per-kind scope is given) using Telegram's granular permission fields while
+#: ordinary text stays allowed.  The reverse restores exactly the permissions
 #: the shop removed, never a blanket "send everything".
 CAP_MEDIA_RESTRICT = "media_restrict"
 CAP_MEDIA_ALLOW = "media_allow"
@@ -142,10 +143,87 @@ MATCH_MEDIA_VALUES = frozenset({
     "video_note", "sticker", "text",
 })
 
-#: Message kinds the whole-media restriction actually blocks.  ``text`` is
-#: excluded on purpose: ``media_restrict`` keeps ordinary text allowed, so a
+#: Formal canonical order of the media kinds a restriction can name.  ``text``
+#: is excluded on purpose: ``media_restrict`` keeps ordinary text allowed, so a
 #: text-only filter is a different request and must not be silently widened.
-_MEDIA_RESTRICT_FILTER_KINDS = frozenset(MATCH_MEDIA_VALUES - {"text"})
+MEDIA_RESTRICT_KIND_ORDER: tuple[str, ...] = (
+    "photo", "video", "document", "animation", "audio", "voice",
+    "video_note", "sticker",
+)
+_MEDIA_RESTRICT_FILTER_KINDS = frozenset(MEDIA_RESTRICT_KIND_ORDER)
+
+#: Telegram Bot API granular ``ChatPermissions`` fields for each formal media
+#: kind.  The Bot API has no separate animation/sticker fields: both live in
+#: ``can_send_other_messages`` (with other non-media attachment kinds).  The
+#: complete media set is the union of these seven fields.
+MEDIA_KIND_PERMISSION_FIELDS: dict[str, tuple[str, ...]] = {
+    "photo": ("can_send_photos",),
+    "video": ("can_send_videos",),
+    "document": ("can_send_documents",),
+    "animation": ("can_send_other_messages",),
+    "audio": ("can_send_audios",),
+    "voice": ("can_send_voice_notes",),
+    "video_note": ("can_send_video_notes",),
+    "sticker": ("can_send_other_messages",),
+}
+
+
+def capability_supports_media_scope(capability: object) -> bool:
+    """Whether a capability accepts a formal per-kind media scope."""
+    return str(capability or "").strip().lower() in (
+        CAP_DELETE_NEW, CAP_MEDIA_RESTRICT)
+
+
+def media_permission_fields_for_match_media(
+        match_media: object) -> tuple[str, ...]:
+    """Telegram granular fields blocked by a canonical ``match_media`` value.
+
+    An empty value is the complete media set (preserving the original
+    whole-media contract).  A non-empty value is a canonical comma-separated
+    subset of the closed media-kind enum; an unknown token is an error, never
+    a silent fallback to all media.  Returned names follow the canonical
+    ``MEDIA_SEND_PERMISSION_FIELDS`` order.
+    """
+    from services import moderation_interaction as interaction
+    raw = str(match_media or "").strip().lower()
+    if not raw:
+        return tuple(interaction.MEDIA_SEND_PERMISSION_FIELDS)
+    fields: set[str] = set()
+    for token in (part.strip() for part in raw.split(",")):
+        if not token:
+            continue
+        mapped = MEDIA_KIND_PERMISSION_FIELDS.get(token)
+        if mapped is None:
+            raise ValueError("unknown media kind: %s" % token)
+        fields.update(mapped)
+    if not fields:
+        raise ValueError("empty media scope")
+    return tuple(name for name in interaction.MEDIA_SEND_PERMISSION_FIELDS
+                 if name in fields)
+
+
+def _media_fields_from_mapping(mapping: object) -> tuple[str, ...]:
+    """Restricted permission fields recorded by a media effect/directive.
+
+    New rows persist the exact affected fields; earlier whole-media rows have
+    no scope and remain the complete media set.  An unreadable/unknown stored
+    scope conservatively keeps the whole set for that legacy row.
+    """
+    from services import moderation_interaction as interaction
+    if not isinstance(mapping, Mapping):
+        return tuple(interaction.MEDIA_SEND_PERMISSION_FIELDS)
+    raw_fields = mapping.get("restricted_fields")
+    if isinstance(raw_fields, (list, tuple)):
+        allowed = set(interaction.MEDIA_SEND_PERMISSION_FIELDS)
+        chosen = {str(name) for name in raw_fields if str(name) in allowed}
+        if chosen:
+            return tuple(name for name in interaction.MEDIA_SEND_PERMISSION_FIELDS
+                         if name in chosen)
+    raw_media = mapping.get("match_media")
+    try:
+        return media_permission_fields_for_match_media(raw_media)
+    except ValueError:
+        return tuple(interaction.MEDIA_SEND_PERMISSION_FIELDS)
 
 #: Closed vocabulary of the same formal message kinds, including the Russian
 #: nouns the specialized prompt uses to explain them.  The L1 structured plan
@@ -267,20 +345,27 @@ def _media_filter_names_whole_set(raw: object) -> bool:
     return set(tokens) == _MEDIA_RESTRICT_FILTER_KINDS
 
 
-def _media_restrict_covers_filter(raw: object) -> bool:
-    """True when the whole-media restriction already blocks every named kind.
+def _media_restrict_kinds(raw: object) -> tuple[str, ...] | None:
+    """Canonical restricted kinds for a media-restriction filter.
 
-    A ``media_restrict`` effect blocks the complete media set while keeping
-    ordinary text allowed.  A filter naming only blocked kinds — or the whole
-    media set generically («медиа») — is therefore already honoured; a filter
-    that includes ``text`` (or an unknown token) is a different request and is
-    not covered.
+    Returns ``()`` for the complete media set (generic marker or every blocked
+    kind), a sorted subset tuple for a proper subset, and ``None`` for an
+    unsupported filter (text, unknown token, mixed generic+kind).  This is the
+    single formal boundary shared by ``build_intent`` and frozen validation.
     """
     if _media_filter_names_whole_set(raw):
-        return True
+        return ()
     tokens = _media_filter_tokens(raw)
-    return bool(tokens) and all(
-        token in _MEDIA_RESTRICT_FILTER_KINDS for token in tokens)
+    if not tokens:
+        return None
+    if any(token not in _MEDIA_RESTRICT_FILTER_KINDS for token in tokens):
+        return None
+    present = set(tokens)
+    kinds = tuple(kind for kind in MEDIA_RESTRICT_KIND_ORDER
+                  if kind in present)
+    if len(kinds) == len(MEDIA_RESTRICT_KIND_ORDER):
+        return ()
+    return kinds
 
 
 #: Шаг удаления хранится в ``shop_moderation_rules.cadence INTEGER``.
@@ -372,11 +457,13 @@ MODERATION_CAPABILITIES: dict[str, ModerationCapability] = {
         title="Запрет медиа",
         description=("Запретить участнику отправлять медиа в этом чате: фото, "
                      "видео, документы, аудио, голосовые, видеосообщения, "
-                     "стикеры и прочие вложения. Обычные текстовые сообщения "
+                     "стикеры и прочие вложения. Можно ограничить только "
+                     "названные виды медиа. Обычные текстовые сообщения "
                      "остаются разрешены. Требует срока либо явной "
                      "бессрочности."),
         needs_duration=True,
         allows_indefinite=True,
+        allows_media_filter=True,
     ),
     CAP_MEDIA_ALLOW: ModerationCapability(
         key=CAP_MEDIA_ALLOW,
@@ -553,8 +640,9 @@ class IntentDraft:
             params["duration_seconds"] = int(self.duration_seconds)
         if self.capability == CAP_DELETE_NEW:
             params["cadence"] = int(self.cadence)
-            if self.match_media:
-                params["match_media"] = str(self.match_media)
+        if capability_supports_media_scope(self.capability) \
+                and self.match_media:
+            params["match_media"] = str(self.match_media)
         if self.schedule:
             params["schedule"] = dict(self.schedule)
             if self.effect_duration_seconds is not None:
@@ -589,8 +677,9 @@ _SYSTEM_PROMPT = (
     "indefinite (true, если пользователь явно просит бессрочно/навсегда/"
     "без срока для возможности, где indefinite=true; иначе false), cadence "
     "(целое N>=1 или null), match_media (photo|video|document|animation|"
-    "audio|voice|video_note|sticker|text или null: только для удаления новых "
-    "сообщений, если пользователь ограничил их тип; иначе null), "
+    "audio|voice|video_note|sticker|text или null: для удаления новых "
+    "сообщений — ровно один формальный тип; для запрета медиа — перечисленные "
+    "через запятую виды, если пользователь ограничил только их; иначе null), "
     "effect_duration_seconds (длительность ОДНОГО эффекта для периодического "
     "поручения; null для одноразового), schedule (расписание периодического "
     "поручения: {\"kind\":\"interval\",\"every\":<секунды>} или "
@@ -645,6 +734,12 @@ _SYSTEM_PROMPT = (
     "Если условие сложнее (содержание, слова, смысл) или неоднозначно, не "
     "подменяй его удалением всех сообщений: needs_clarification=true и "
     "коротко уточни, какой формальный тип сообщений удалять. "
+    "Для запрета медиа (media_restrict): если пользователь назвал только "
+    "часть видов медиа (например, фото или фото и видео), перечисли эти виды "
+    "в match_media через запятую (photo, video, document, animation, audio, "
+    "voice, video_note, sticker); если запрещены все медиа — match_media=null. "
+    "Не расширяй названный набор до всех медиа; если условие включает текст "
+    "или неизвестный/сложный признак, needs_clarification=true. "
     "Для периодической модерации («каждый вечер…», «каждые два часа…») "
     "duration_seconds — срок всего обязательства, effect_duration_seconds — "
     "длительность одного ограничения, schedule — само расписание. Для "
@@ -844,10 +939,14 @@ def parse_llm_intent(raw: str) -> ParsedIntent:
     if indefinite:
         # The model's explicit indefinite signal must not smuggle a duration.
         duration = None
-    raw_media = _clean_text(data.get("match_media"), 32).lower()
+    raw_media = _clean_text(data.get("match_media"), 128).lower()
     if raw_media in ("", "any", "all"):
         match_media = ""
     elif raw_media in MATCH_MEDIA_VALUES:
+        match_media = raw_media
+    elif capability in (CAP_MEDIA_RESTRICT, CAP_MEDIA_ALLOW, CAP_MUTE) and (
+            _media_filter_names_whole_set(raw_media)
+            or _media_restrict_kinds(raw_media) is not None):
         match_media = raw_media
     else:
         raise IntentError("condition_invalid")
@@ -1629,7 +1728,8 @@ _EDIT_SYSTEM_PROMPT = (
     "без markdown. Поля: capability (одна из перечисленных возможностей), "
     "duration_seconds (целое число секунд или null), cadence (целое N>=1 или "
     "null), match_media (photo|video|document|animation|audio|voice|"
-    "video_note|sticker|text или null), "
+    "video_note|sticker|text или null; для запрета медиа можно перечислить "
+    "нужные виды через запятую), "
     "target_mention (слова, которыми пользователь назвал участника, или "
     "null), reason (короткая причина по правилам чата или null), "
     "needs_clarification (true/false), question (один короткий вопрос, если без "
@@ -2139,43 +2239,48 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
     if capability.allows_media_filter:
         raw_media = str(parsed.match_media or "").strip().lower()
         if raw_media:
-            if raw_media not in MATCH_MEDIA_VALUES:
-                return None, "condition_invalid", ()
-            match_media = raw_media
+            if capability.key == CAP_DELETE_NEW:
+                if raw_media not in MATCH_MEDIA_VALUES:
+                    return None, "condition_invalid", ()
+                match_media = raw_media
+            else:
+                # ``media_restrict`` keeps the requested formal subset: a
+                # photo-only request blocks only can_send_photos, never the
+                # whole media set.  The generic whole-media marker or the
+                # complete set stays represented by the canonical empty value.
+                kinds = _media_restrict_kinds(parsed.match_media)
+                if kinds is None:
+                    return None, "condition_not_applicable", ()
+                match_media = ",".join(kinds)
     elif parsed.match_media:
-        # A media filter belongs to the standing delete rule, but the L1
-        # structured plan also expresses "restrict these media kinds" as
-        # ``action=mute`` + ``match_media`` (its action vocabulary has no
-        # media-restriction value).  The specialized parse names
-        # ``media_restrict``; that capability blocks the whole media set and
-        # keeps text, so the filter is already honoured and has no field to
-        # store.  A filter the capability cannot honour (for example text)
-        # still ends the turn instead of silently broadening the request.
-        if capability.key == CAP_MEDIA_RESTRICT:
-            if not _media_restrict_covers_filter(parsed.match_media):
-                return None, "condition_not_applicable", ()
-            match_media = ""
-        elif capability.key == CAP_MEDIA_ALLOW:
-            # The reverse effect restores every media permission the shop's
-            # restriction removed and has no per-kind field.  A generic
-            # whole-media marker (live P3: the L1 plan emitted
-            # ``match_media="media"`` for «разреши присылать медиа») is
-            # exactly that effect, so the marker is already honoured.  A
-            # narrower filter (for example only photos) cannot be honoured by
-            # a whole-media restore: it would grant media permissions the user
-            # did not ask for, so it stays unhonoured instead of widening.
+        # A media filter on a capability without a per-kind field.  The L1
+        # structured plan expresses "restrict these media kinds" as
+        # ``action=mute`` + ``match_media``; the specialized parse names
+        # ``media_restrict``.
+        if capability.key == CAP_MEDIA_ALLOW:
+            # The reverse effect restores only the permission fields the
+            # shop's restriction removed (from the journaled snapshot).  A
+            # generic whole-media marker is exactly that effect.  A narrower
+            # filter is not honoured: it would grant media permissions the
+            # user did not ask for, so it stays fail-closed.
             if not _media_filter_names_whole_set(parsed.match_media):
                 return None, "condition_not_applicable", ()
             match_media = ""
-        elif (capability.key == CAP_MUTE
-              and not parsed.schedule
-              and _media_restrict_covers_filter(parsed.match_media)):
+        elif capability.key == CAP_MUTE and not parsed.schedule:
             # A finite mute narrowed to media kinds is a media restriction,
             # not a plain mute: applying the mute would also block text while
             # dropping the filter would silently widen the request.
+            kinds = _media_restrict_kinds(parsed.match_media)
+            if kinds is None:
+                return None, "condition_not_applicable", ()
             capability = MODERATION_CAPABILITIES[CAP_MEDIA_RESTRICT]
             parsed = replace(parsed, capability=CAP_MEDIA_RESTRICT)
-            match_media = ""
+            match_media = ",".join(kinds)
+        elif capability.key == CAP_MEDIA_RESTRICT:
+            kinds = _media_restrict_kinds(parsed.match_media)
+            if kinds is None:
+                return None, "condition_not_applicable", ()
+            match_media = ",".join(kinds)
         else:
             # A media filter on a capability that cannot honour it would
             # silently broaden a conditional request into an unconditional
@@ -2355,9 +2460,74 @@ _MEDIA_PHRASE = {
 }
 
 
+def _join_ru_phrases(phrases: Sequence[str]) -> str:
+    items = list(dict.fromkeys(item for item in phrases if item))
+    if not items:
+        return ""
+    if len(items) == 1:
+        return items[0]
+    if len(items) == 2:
+        return f"{items[0]} и {items[1]}"
+    return ", ".join(items[:-1]) + " и " + items[-1]
+
+
+def media_filter_phrase(value: object) -> str:
+    """Human phrase for a formal ``match_media`` value (empty if unknown)."""
+    raw = str(value or "").strip().lower()
+    if not raw:
+        return ""
+    if raw in _MEDIA_PHRASE:
+        return _MEDIA_PHRASE[raw]
+    tokens = _media_filter_tokens(raw)
+    if not tokens:
+        return ""
+    phrases: list[str] = []
+    for token in tokens:
+        phrase = _MEDIA_PHRASE.get(token, "")
+        if not phrase:
+            return ""
+        phrases.append(phrase)
+    return _join_ru_phrases(phrases)
+
+
+def media_restriction_phrase_for(match_media: object) -> str:
+    """Human phrase of the media kinds actually blocked by the field scope.
+
+    The Telegram field granularity is reflected here: requesting animation or
+    sticker shares ``can_send_other_messages``, so both formal kinds are
+    named rather than silently hiding the sibling kind.
+    """
+    raw = str(match_media or "").strip().lower()
+    if not raw:
+        return ""
+    try:
+        fields = media_permission_fields_for_match_media(raw)
+    except ValueError:
+        return media_filter_phrase(raw)
+    field_set = set(fields)
+    phrases: list[str] = []
+    for kind in MEDIA_RESTRICT_KIND_ORDER:
+        mapped = MEDIA_KIND_PERMISSION_FIELDS.get(kind, ())
+        if any(name in field_set for name in mapped):
+            phrase = _MEDIA_PHRASE.get(kind, "")
+            if phrase:
+                phrases.append(phrase)
+    return _join_ru_phrases(phrases)
+
+
+def media_restriction_phrase(intent: IntentDraft) -> str:
+    return media_restriction_phrase_for(
+        getattr(intent, "match_media", "") or "")
+
+
+def media_restriction_action_label(match_media: object) -> str:
+    """Short title of a media restriction scoped to concrete kinds."""
+    phrase = media_restriction_phrase_for(match_media)
+    return f"Запрет только {phrase}" if phrase else "Запрет медиа"
+
+
 def media_phrase(intent: IntentDraft) -> str:
-    value = str(getattr(intent, "match_media", "") or "")
-    return _MEDIA_PHRASE.get(value, "")
+    return media_filter_phrase(getattr(intent, "match_media", "") or "")
 
 
 def schedule_phrase(intent: IntentDraft) -> str:
@@ -2411,12 +2581,15 @@ def build_question(intent: IntentDraft, *, who: str | None = None) -> str:
         return (f"Удалять {every} новое сообщение{only} {who} в течение "
                 f"{_human_duration(intent.duration_seconds)}?")
     if capability == CAP_MEDIA_RESTRICT:
+        restricted = media_restriction_phrase(intent)
+        media = f"только {restricted}" if restricted else "медиа"
         if recurring:
-            return (f"Запретить {who} отправлять медиа {recurring} на {effect} "
-                    f"в течение {_human_duration(intent.duration_seconds)}?")
-        return (f"Запретить {who} отправлять медиа бессрочно?"
+            return (f"Запретить {who} отправлять {media} {recurring} на "
+                    f"{effect} в течение "
+                    f"{_human_duration(intent.duration_seconds)}?")
+        return (f"Запретить {who} отправлять {media} бессрочно?"
                 if intent.indefinite
-                else f"Запретить {who} отправлять медиа на {term}?")
+                else f"Запретить {who} отправлять {media} на {term}?")
     if capability == CAP_MEDIA_ALLOW:
         return f"Снять запрет медиа с {who}?"
     if capability == CAP_UNMUTE:
@@ -2460,6 +2633,10 @@ def capability_action_text(capability: str) -> str:
 
 def action_text(intent: IntentDraft) -> str:
     """Человекочитаемое действие без срока и цены (единый источник)."""
+    if intent.capability == CAP_MEDIA_RESTRICT:
+        restricted = media_restriction_phrase(intent)
+        if restricted:
+            return f"запретить только {restricted}"
     return capability_action_text(intent.capability)
 
 
@@ -2491,7 +2668,9 @@ def _action_details_lines(intent: IntentDraft) -> list[str]:
     if intent.capability == CAP_UNBAN:
         return ["Действие: разбан."]
     if intent.capability == CAP_MEDIA_RESTRICT:
-        lines = ["Действие: запрет медиа; обычные текстовые сообщения "
+        restricted = media_restriction_phrase(intent)
+        media = f"только {restricted}" if restricted else "медиа"
+        lines = [f"Действие: запрет {media}; обычные текстовые сообщения "
                  "остаются разрешены."]
         if intent.indefinite:
             lines.append("Срок: бессрочно, до отдельного снятия.")
@@ -3406,7 +3585,7 @@ async def latest_resource_effect(db, *, resource_key: str,
         states=(obligations.EFFECT_APPLIED, obligations.EFFECT_UNKNOWN))
 
 
-def _effect_snapshot(row: Mapping | None) -> dict[str, bool]:
+def _effect_desired(row: Mapping | None) -> dict[str, Any]:
     if not isinstance(row, Mapping):
         return {}
     raw = row.get("desired_json")
@@ -3417,7 +3596,26 @@ def _effect_snapshot(row: Mapping | None) -> dict[str, bool]:
             raw = None
     if not isinstance(raw, Mapping):
         return {}
-    return permissions_mapping(raw.get("preserved_permissions"))
+    return dict(raw)
+
+
+def _effect_snapshot(row: Mapping | None) -> dict[str, bool]:
+    return permissions_mapping(
+        _effect_desired(row).get("preserved_permissions"))
+
+
+def _intent_media_scope_fields(intent: Mapping[str, Any]) -> tuple[str, ...]:
+    """Granular fields requested by one media-restriction intent/renewal."""
+    from services import moderation_interaction as interaction
+    raw_fields = intent.get("restricted_fields")
+    if isinstance(raw_fields, (list, tuple)):
+        allowed = set(interaction.MEDIA_SEND_PERMISSION_FIELDS)
+        chosen = {str(name) for name in raw_fields if str(name) in allowed}
+        if chosen:
+            return tuple(name for name in interaction.MEDIA_SEND_PERMISSION_FIELDS
+                         if name in chosen)
+    return media_permission_fields_for_match_media(
+        intent.get("match_media"))
 
 
 def effect_matches_state(row, state, *, capability: str, now: int) -> bool:
@@ -3444,11 +3642,16 @@ def effect_matches_state(row, state, *, capability: str, now: int) -> bool:
     expected = row.get("expected_until")
     if not active:
         return False
+    try:
+        desired = json.loads(row.get("desired_json") or "{}")
+    except (TypeError, ValueError):
+        desired = {}
+    if not isinstance(desired, Mapping):
+        desired = {}
     if expected is None:
         if not indefinite:
             return False
     else:
-        desired = json.loads(row.get("desired_json") or "{}")
         if int(expected) <= int(now) or int(until or 0) not in (
                 int(expected), int(desired.get("logical_end") or expected)):
             return False
@@ -3456,9 +3659,9 @@ def effect_matches_state(row, state, *, capability: str, now: int) -> bool:
         return all(state.send_permissions.get(name) is False
                    for name in SEND_PERMISSION_FIELDS)
     if capability == CAP_MEDIA_RESTRICT:
-        from services import moderation_interaction as interaction
-        return all(state.send_permissions.get(name) is False
-                   for name in interaction.MEDIA_SEND_PERMISSION_FIELDS)
+        fields = _media_fields_from_mapping(desired)
+        return bool(fields) and all(
+            state.send_permissions.get(name) is False for name in fields)
     return True
 
 
@@ -3848,13 +4051,22 @@ async def with_durable_term(db, state, *, chat_id: int, user_id: int,
         return state
     logical_end = 0
     indefinite = False
+    media_fields: list[str] = []
     for directive in rows or ():
         targets = (directive.targets
                    if isinstance(directive.targets, Mapping) else {})
+        if str(targets.get("kind") or "") == "moderation_admin_restore":
+            # An admin-rights restoration duty is not a restriction obligation
+            # and must not fold a media scope into the observed state.
+            continue
         if str(targets.get("capability") or "") != str(capability):
             continue
         if _int_or_none(targets.get("target_user_id")) != int(user_id):
             continue
+        if capability == CAP_MEDIA_RESTRICT:
+            for name in _media_fields_from_mapping(targets):
+                if name not in media_fields:
+                    media_fields.append(name)
         if bool(getattr(directive, "indefinite", False)):
             indefinite = True
         end = _int_or_none(getattr(directive, "expires_at", None))
@@ -3862,14 +4074,20 @@ async def with_durable_term(db, state, *, chat_id: int, user_id: int,
             end = _int_or_none(targets.get("logical_end"))
         if end is not None and int(end) > logical_end:
             logical_end = int(end)
+    if capability == CAP_MEDIA_RESTRICT:
+        from services import moderation_interaction as interaction
+        scope = tuple(name for name in interaction.MEDIA_SEND_PERMISSION_FIELDS
+                      if name in set(media_fields)) \
+            or tuple(interaction.MEDIA_SEND_PERMISSION_FIELDS)
+    else:
+        scope = ()
     if indefinite:
         if capability == "mute":
             return _replace(state, muted=True, mute_until=None,
                             mute_indefinite=True)
         if capability == CAP_MEDIA_RESTRICT:
-            from services import moderation_interaction as interaction
             permissions = dict(state.send_permissions)
-            for name in interaction.MEDIA_SEND_PERMISSION_FIELDS:
+            for name in scope:
                 permissions[name] = False
             return _replace(
                 state, restricted=True, restriction_until=None,
@@ -3883,10 +4101,9 @@ async def with_durable_term(db, state, *, chat_id: int, user_id: int,
         return _replace(state, muted=True,
                         mute_until=max(int(current), logical_end))
     if capability == CAP_MEDIA_RESTRICT:
-        from services import moderation_interaction as interaction
         current = state.restriction_until or 0
         permissions = dict(state.send_permissions)
-        for name in interaction.MEDIA_SEND_PERMISSION_FIELDS:
+        for name in scope:
             permissions[name] = False
         return _replace(
             state, restricted=True,
@@ -4177,23 +4394,29 @@ def _unmute_permissions(preserved: Mapping[str, Any] | None = None,
 
 
 def _media_restrict_permissions(preserved: Mapping[str, Any] | None = None,
-                                current: Mapping[str, Any] | None = None):
-    """Block only media send fields; preserve the observed text permission.
+                                current: Mapping[str, Any] | None = None,
+                                restricted_fields: Sequence[str] | None = None):
+    """Block only the requested media send fields; preserve everything else.
 
     Telegram stores one permission set per restricted member, so the current
-    non-media values are preserved (an independent ``can_send_polls=False`` is
-    not lifted).  ``can_send_messages`` comes from the observed state, never a
-    blanket ``True``: applying this during a renewal must not lift a newer
-    mute/ban.  The caller still fails closed when the target is muted/banned or
-    the text permission is unverified; this helper only fills one permission
-    set from real observations.  The ``preserved`` snapshot is the
-    pre-restriction state used later by ``media_allow``; it is not the source
-    of the restriction itself.
+    non-targeted values are preserved (an independent ``can_send_polls=False``
+    or ``can_send_videos=False`` is neither lifted nor broadened).
+    ``can_send_messages`` comes from the observed state, never a blanket
+    ``True``: applying this during a renewal must not lift a newer mute/ban.
+    ``restricted_fields`` is the granular field scope of this restriction; the
+    legacy ``None`` means the complete media set.  The ``preserved`` snapshot
+    is the pre-restriction state used later by ``media_allow``; it is not the
+    source of the restriction itself.
     """
     from aiogram import types
     from services import moderation_interaction as interaction
     observed = permissions_mapping(current)
     snapshot = permissions_mapping(preserved)
+    media_fields = set(interaction.MEDIA_SEND_PERMISSION_FIELDS)
+    blocked = (set(restricted_fields) & media_fields
+               if restricted_fields is not None else media_fields)
+    if not blocked:
+        blocked = media_fields
     values: dict[str, bool] = {}
     for name in SEND_PERMISSION_FIELDS:
         if name == "can_send_messages":
@@ -4205,8 +4428,15 @@ def _media_restrict_permissions(preserved: Mapping[str, Any] | None = None,
                 # The executor refuses an unverified text permission before
                 # reaching this helper; this default never broadens a mute.
                 values[name] = False
-        elif name in interaction.MEDIA_SEND_PERMISSION_FIELDS:
-            values[name] = False
+        elif name in media_fields:
+            if name in blocked:
+                values[name] = False
+            elif name in observed:
+                values[name] = bool(observed[name])
+            elif name in snapshot:
+                values[name] = bool(snapshot[name])
+            else:
+                values[name] = True
         elif name in observed:
             values[name] = bool(observed[name])
         elif name in snapshot:
@@ -4220,29 +4450,43 @@ def _media_restrict_permissions(preserved: Mapping[str, Any] | None = None,
 
 
 def _media_allow_permissions(preserved: Mapping[str, Any] | None = None,
-                             current: Mapping[str, Any] | None = None):
-    """Restore exactly the media permissions the shop's restriction removed.
+                             current: Mapping[str, Any] | None = None,
+                             restricted_fields: Sequence[str] | None = None):
+    """Restore exactly the media fields the shop's restriction removed.
 
-    Only media fields come from the journaled pre-restriction snapshot; every
-    non-media field keeps its currently observed value.  A missing snapshot
-    never grants a media permission (fail closed), and a full mute/ban is not
-    touched because it is a different action.
+    Only the permission fields recorded as restricted come from the journaled
+    pre-restriction snapshot; every other field (including other media kinds
+    restricted independently after the shop's action) keeps its currently
+    observed value.  A missing snapshot never grants a permission, and a full
+    mute/ban is not touched because it is a different action.
     """
     from aiogram import types
     from services import moderation_interaction as interaction
     snapshot = permissions_mapping(preserved)
     observed = permissions_mapping(current)
+    media_fields = set(interaction.MEDIA_SEND_PERMISSION_FIELDS)
+    restored = (set(restricted_fields) & media_fields
+                if restricted_fields is not None else media_fields)
+    if not restored:
+        restored = media_fields
     values: dict[str, bool] = {}
     for name in SEND_PERMISSION_FIELDS:
-        if name in interaction.MEDIA_SEND_PERMISSION_FIELDS:
-            if name in snapshot:
-                values[name] = bool(snapshot[name])
-            elif name in observed:
-                # No shop snapshot: never invent a wider permission, but keep
-                # the value that is already there.
-                values[name] = bool(observed[name])
+        if name in media_fields:
+            if name in restored:
+                if name in snapshot:
+                    values[name] = bool(snapshot[name])
+                elif name in observed:
+                    # No shop snapshot value: never invent a wider permission,
+                    # but keep the value that is already there.
+                    values[name] = bool(observed[name])
+                else:
+                    values[name] = False
             else:
-                values[name] = False
+                # Another media kind was not restricted by this shop action:
+                # keep its live value and never restore it from the snapshot,
+                # otherwise a subset reverse could widen an independent limit.
+                values[name] = (bool(observed[name]) if name in observed
+                                else False)
         elif name in observed:
             values[name] = bool(observed[name])
         elif name in snapshot:
@@ -4548,6 +4792,19 @@ async def reconcile_execution(bot, db, *, operation_key: str, chat_id: int,
             proven = effect_matches_state(
                 {**row, "state": "applied"}, state,
                 capability=capability, now=now)
+        elif capability == CAP_MEDIA_RESTRICT:
+            proven = effect_matches_state(
+                {**row, "state": "applied"}, state,
+                capability=capability, now=now)
+        elif capability == CAP_MEDIA_ALLOW:
+            baseline = permissions_mapping(
+                desired.get("preserved_permissions"))
+            fields = _media_fields_from_mapping(desired)
+            proven = bool(baseline) and not state.muted \
+                and not state.banned and all(
+                    name in baseline
+                    and state.send_permissions.get(name) == bool(baseline[name])
+                    for name in fields)
         elif capability == CAP_UNMUTE:
             baseline = permissions_mapping(desired.get("preserved_permissions"))
             proven = bool(baseline) and not state.banned and all(
@@ -4725,6 +4982,10 @@ async def _record_pending(db, *, effect_key: str, authority, intent: Mapping,
                 "sub_index": intent.get("sub_index"),
                 "preserved_permissions": dict(
                     permissions_mapping(intent.get("preserved_permissions"))),
+                "match_media": str(intent.get("match_media") or ""),
+                "restricted_fields": [
+                    str(name) for name in
+                    (intent.get("restricted_fields") or ())],
                 "contributions": list(intent.get("contributions") or (effect_key,)),
                 "logical_end": intent.get("logical_end"),
                 "logical_start": intent.get("logical_start"),
@@ -4909,6 +5170,7 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
         indefinite = True
     user_id = intent.get("target_user_id")
     message_id = intent.get("message_id")
+    media_scope_fields: tuple[str, ...] = ()
     if db is not None and _conn_of(db) is not None:
         from services import obligation_effects as effects
         journal_ready = await effects.journal_available(_conn_of(db))
@@ -4968,6 +5230,26 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
         # frozen in the intent.
         observed_state = await read_moderation_state(
             bot, chat_id=int(chat_id), user_id=user_id, db=db, now=moment)
+        if capability == CAP_MEDIA_RESTRICT:
+            try:
+                media_scope_fields = _intent_media_scope_fields(intent)
+            except ValueError:
+                return ExecutionOutcome(False, reason="intent_invalid")
+        elif capability == CAP_MEDIA_ALLOW:
+            # The reverse restores only the fields the shop's origin effect
+            # actually restricted.  A legacy row without a recorded scope is
+            # the old whole-media contract.
+            media_scope_fields = tuple(
+                interaction.MEDIA_SEND_PERMISSION_FIELDS)
+            if db is not None:
+                origin = await latest_resource_effect(
+                    db, resource_key=interaction.resource_key(
+                        int(chat_id), int(user_id), CAP_MEDIA_RESTRICT),
+                    effect_kind=CAP_MEDIA_RESTRICT)
+                if origin is not None:
+                    media_scope_fields = _media_fields_from_mapping(
+                        _effect_desired(origin))
+        intent["restricted_fields"] = list(media_scope_fields)
         if "preserved_permissions" not in intent:
             preserved = await preserved_permissions_for(
                 db, chat_id=int(chat_id), user_id=user_id,
@@ -5157,11 +5439,23 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
                 lineage = []
                 if effect_matches_state(previous, observed_state,
                                         capability=capability, now=moment):
-                    desired = json.loads(previous.get("desired_json") or "{}")
-                    lineage = desired.get("contributions") or [previous["effect_key"]]
+                    desired_previous = _effect_desired(previous)
+                    lineage = desired_previous.get("contributions") \
+                        or [previous["effect_key"]]
+                    if capability == CAP_MEDIA_RESTRICT:
+                        previous_fields = _media_fields_from_mapping(
+                            desired_previous)
+                        union = (set(media_scope_fields)
+                                 | set(previous_fields))
+                        media_scope_fields = tuple(
+                            name for name in
+                            interaction.MEDIA_SEND_PERMISSION_FIELDS
+                            if name in union)
                 intent["contributions"] = list(dict.fromkeys([*lineage, effect_key]))
                 intent["logical_end"] = until_ts
                 intent["logical_start"] = moment
+            if capability in (CAP_MEDIA_RESTRICT, CAP_MEDIA_ALLOW):
+                intent["restricted_fields"] = list(media_scope_fields)
             try:
                 await _record_pending(
                     db, effect_key=effect_key, authority=ctx, intent=intent,
@@ -5348,7 +5642,8 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
             if current.get("can_send_messages") is False:
                 return await _pre_send_failure("target_other_restriction")
             permissions = _media_restrict_permissions(
-                preserved=preserved, current=observed_permissions)
+                preserved=preserved, current=observed_permissions,
+                restricted_fields=media_scope_fields)
             if indefinite:
                 await bot.restrict_chat_member(
                     chat_id=int(chat_id), user_id=int(user_id),
@@ -5377,7 +5672,8 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
             await bot.restrict_chat_member(
                 chat_id=int(chat_id), user_id=int(user_id),
                 permissions=_media_allow_permissions(
-                    preserved=preserved, current=current),
+                    preserved=preserved, current=current,
+                    restricted_fields=media_scope_fields),
                 use_independent_chat_permissions=True)
             ref = f"media-allow:{int(user_id)}"
         elif capability == CAP_KICK:
@@ -5465,9 +5761,17 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
     if next_index is not None and schedule_renewal and ctx is not None \
             and db is not None and plan_obj is not None:
         try:
+            renewal_authority = ctx
+            if capability == CAP_MEDIA_RESTRICT and media_scope_fields:
+                renewal_targets = dict(getattr(ctx, "target", {}) or {})
+                renewal_targets["restricted_fields"] = list(media_scope_fields)
+                renewal_targets["match_media"] = str(
+                    intent.get("match_media") or "")
+                renewal_authority = replace(
+                    ctx, target=renewal_targets)
             scheduled, schedule_reason = await schedule_renewal_directive(
-                db, authority=ctx, plan=plan_obj, sub_index=next_index,
-                now=moment)
+                db, authority=renewal_authority, plan=plan_obj,
+                sub_index=next_index, now=moment)
         except Exception:
             scheduled = False
             schedule_reason = "renewal_store_unavailable"
@@ -5518,6 +5822,12 @@ async def _ensure_indefinite_obligation(db, *, authority, intent: Mapping,
             or target_user_id is None:
         return "indefinite_obligation_scope_missing"
     frozen = dict(targets)
+    if capability in (CAP_MEDIA_RESTRICT, CAP_MEDIA_ALLOW):
+        if intent.get("restricted_fields"):
+            frozen["restricted_fields"] = [
+                str(name) for name in (intent.get("restricted_fields") or ())]
+        if "match_media" in intent:
+            frozen["match_media"] = str(intent.get("match_media") or "")
     frozen.update({
         "kind": "moderation_indefinite",
         "capability": capability,
@@ -5807,9 +6117,17 @@ def validate_frozen_intent(intent: Mapping[str, Any]) -> IntentDraft:
     cadence_raw = _opt_int("cadence")
     cadence = 1 if cadence_raw is None else cadence_raw
     match_media = str(intent.get("match_media") or "").strip().lower()
-    if match_media and (not spec.allows_media_filter
-                        or match_media not in MATCH_MEDIA_VALUES):
-        raise IntentError("condition_invalid")
+    if match_media:
+        if spec.key == CAP_DELETE_NEW:
+            if match_media not in MATCH_MEDIA_VALUES:
+                raise IntentError("condition_invalid")
+        elif spec.key == CAP_MEDIA_RESTRICT:
+            kinds = _media_restrict_kinds(match_media)
+            if kinds is None:
+                raise IntentError("condition_invalid")
+            match_media = ",".join(kinds)
+        else:
+            raise IntentError("condition_invalid")
     schedule = _parse_schedule(intent.get("schedule"))
     effect_duration = _positive_int(intent.get("effect_duration_seconds"))
     if schedule:
@@ -5880,7 +6198,11 @@ __all__ = [
     "ReplyTarget", "TargetFacts", "action_text", "admin_demotion_note",
     "build_intent",
     "build_owner_confirmation_text", "build_personality_owner_confirmation_text",
-    "build_question", "build_terms_text", "capability_needs", "media_phrase",
+    "build_question", "build_terms_text", "capability_needs",
+    "capability_supports_media_scope",
+    "media_filter_phrase", "media_permission_fields_for_match_media",
+    "media_restriction_action_label", "media_restriction_phrase",
+    "media_restriction_phrase_for", "media_phrase",
     "natural_duration", "preview_target",
     "resolve_schedule", "schedule_phrase",
     "capability_duration", "count_eligible_voters", "execute_capability",

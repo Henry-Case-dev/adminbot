@@ -159,8 +159,8 @@ _REASON_TEXT: dict[str, str] = {
         "Уточните, сообщения какого типа удалять: фото, видео, документы, "
         "анимации, аудио, голосовые, видеосообщения, стикеры или текст."),
     "condition_not_applicable": (
-        "Это условие относится к длительному удалению сообщений; для "
-        "выбранного действия оно неприменимо."),
+        "Это условие нельзя применить к выбранному действию. Уточните "
+        "действие или условие."),
     "schedule_required": "Укажите, как часто повторять действие.",
     "schedule_invalid": "Не удалось разобрать расписание. Уточните его.",
     "schedule_not_supported": (
@@ -3242,7 +3242,7 @@ class ShopModerationIntake:
             duration_seconds=duration_seconds, offer=offer,
             policy_id=policy_material_id, indefinite=indefinite)
         preview = {
-            "action": (moderation.capability_action_text(intent.capability)
+            "action": (moderation.action_text(intent)
                        if intent is not None else "новая личность"),
             "target": (moderation.target_label(intent)
                        if intent is not None else "этот чат"),
@@ -3990,6 +3990,7 @@ class ShopModerationIntake:
                     new_duration = int(parsed_edit.duration_seconds)
                     new_indefinite = False
         elif field == EDIT_FIELD_ACTION:
+            parsed_media = ""
             if capability is not None:
                 if capability not in moderation.MODERATION_CAPABILITIES:
                     return IntakeOutcome(
@@ -4021,8 +4022,7 @@ class ShopModerationIntake:
                         expected_state=session.state,
                         expected_revision=session.revision)
                 new_cap = parsed_edit.capability
-                if parsed_edit.match_media:
-                    match_media = parsed_edit.match_media
+                parsed_media = str(parsed_edit.match_media or "")
                 if parsed_edit.indefinite:
                     new_indefinite = True
                     new_duration = None
@@ -4038,7 +4038,14 @@ class ShopModerationIntake:
             if new_indefinite and (new_meta is None
                                    or not new_meta.allows_indefinite):
                 new_indefinite = False
-            if new_meta is None or not new_meta.allows_media_filter:
+            if new_cap != current_cap:
+                # A different capability does not inherit an unrelated media
+                # condition from the old action (for example a delete-photo
+                # filter must not become a photo-only media restriction).
+                match_media = parsed_media
+            elif parsed_media:
+                match_media = parsed_media
+            if not moderation.capability_supports_media_scope(new_cap):
                 match_media = ""
         else:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
