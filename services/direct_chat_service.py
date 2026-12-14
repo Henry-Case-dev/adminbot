@@ -6193,6 +6193,18 @@ async def _open_checkout_summary(chat_id: int, user_id: int, *,
         return ""
 
 
+def _checkout_thread_scope(message) -> int | None:
+    """Actual forum-topic scope of the event (not a reply-chain root id)."""
+    try:
+        from handlers import shop_panel as _shop_panel
+        reader = getattr(_shop_panel, "thread_scope_of", None)
+        if callable(reader):
+            return reader(message)
+    except Exception:      # noqa: BLE001 — context read stays best effort
+        pass
+    return None
+
+
 class DirectChatService:
     """Контекст-партишн (58.6) + ответ строго Reply-ом (58.4) + memorize-hook."""
 
@@ -6883,20 +6895,6 @@ class DirectChatService:
                          message.message_id)
             self._mark_turn_text_replied(chat_id)     # F6: текст в ходе есть
             return
-        # LP-REQUEST-KIND-01 / contract P6a: pre-L1 only continues an already
-        # open checkout session (state, not a second semantic classification).
-        # The category itself now comes from the L1 plan below (P6b).
-        if self.pending_session is not None and raw_query:
-            try:
-                handled = await self.pending_session(
-                    bot, message, raw_query)
-            except Exception:      # noqa: BLE001 — диалог не рвём
-                logger.warning("[direct] pending session hook failed",
-                               exc_info=True)
-                handled = False
-            if handled:
-                self._mark_turn_text_replied(chat_id)
-                return
         # ASAP-VISION-SYNC-01 §3/§4: барьер готовности медиа выполняется ДО
         # захвата per-chat слота — ожидание Vision не блокирует другие
         # сообщения чата и не занимает пул. Разрешённые маркеры ранее
@@ -6966,6 +6964,30 @@ class DirectChatService:
             return
         await _fresh.mark_update_seen(self._cache, chat_id, _trigger_tg_id,
                                       revision=1, user_id=(user_id or None))
+        # LP-REQUEST-KIND-01 / contract P6a: pre-L1 only continues an already
+        # open checkout session (state, not a second semantic classification).
+        # The category itself now comes from the L1 plan below (P6b).
+        #
+        # This runs after the update-identity marker and under the per-chat
+        # slot, so a repeated Telegram delivery of the same reply cannot
+        # continue/consume twice and a losing concurrent delivery is skipped
+        # instead of producing an ordinary Writer answer to a bot card.
+        _has_image_attachment = bool(getattr(message, "photo", None)) or (
+            str(getattr(getattr(message, "document", None), "mime_type", "")
+                or "").lower().startswith("image/"))
+        if self.pending_session is not None and (raw_query
+                                                  or _has_image_attachment):
+            try:
+                handled = await self.pending_session(
+                    bot, message, raw_query)
+            except Exception:      # noqa: BLE001 — диалог не рвём
+                logger.warning("[direct] pending session hook failed",
+                               exc_info=True)
+                handled = False
+            if handled:
+                self._mark_turn_text_replied(chat_id)
+                permit.release()
+                return
         # MCA-22 (C8, T-4305/T-4306; ADR-1028-6 D9): фразы-триггеры коррекции
         # («это говорил Лёха / ты сам это написал / ты меня перепутал / это
         # старая информация») → correction path: contradicts-evidence
@@ -10645,7 +10667,9 @@ class DirectChatService:
         # still never consumes text by itself and no second model stage exists.
         _pending_checkout = ""
         task_checkout = False
+        checkout_product = ""
         checkout_binding = None
+        _event_thread_id = _checkout_thread_scope(message)
         try:
             hook = getattr(self, "pending_session", None)
             snapshot_reader = getattr(hook, "pending_snapshot", None)
@@ -10654,10 +10678,11 @@ class DirectChatService:
                 _pending_value = _pending_reader(
                     chat_id, user_id,
                     **({"snapshot": True} if snapshot_reader else {}),
-                    thread_id=getattr(message, "message_thread_id", None))
+                    thread_id=_event_thread_id)
                 if isinstance(_pending_value, tuple):
                     checkout_binding, _pending_value, product = _pending_value
-                    task_checkout = product == 'task'
+                    checkout_product = str(product or "")
+                    task_checkout = checkout_product == 'task'
                 if isinstance(_pending_value, str):
                     _pending_checkout = _pending_value
         except Exception:
@@ -10665,8 +10690,7 @@ class DirectChatService:
         _open_checkout = ""
         if not task_checkout and getattr(self, "service_request", None) is not None:
             _open_checkout = await _open_checkout_summary(
-                chat_id, user_id,
-                thread_id=getattr(message, "message_thread_id", None))
+                chat_id, user_id, thread_id=_event_thread_id)
         meta["l1_open_checkout_chars"] = int(len(_open_checkout))
         if _open_checkout:
             # Both lines expose the same open checkout under the same L1 section
@@ -10776,20 +10800,29 @@ class DirectChatService:
             structural_grant=_structural_grant)
         if plan is not None and plan.checkout_relation in ('continue', 'edit'):
             plan.pending_checkout_binding = checkout_binding
-        if (task_checkout and plan is not None
+        if (checkout_product and plan is not None
                 and plan.checkout_relation in ('continue', 'edit')
-                and plan.request_kind_source == _l1.REQUEST_KIND_SOURCE_LLM
-                and plan.request_kind in (_l1.REQUEST_KIND_ORDINARY,
-                                          _l1.REQUEST_KIND_DEFERRED_SELF,
-                                          _l1.REQUEST_KIND_MANAGED_SERVICE,
-                                          _l1.REQUEST_KIND_ADMIN_ACTION)):
-            # The relation is the model's decision about the current question.
-            # A second classification of the same answer cannot start a free job.
-            plan.request_kind = _l1.REQUEST_KIND_MANAGED_SERVICE
-            plan.service_id = 'task'
-            if plan.service_params is None:
-                plan.service_params = _l1.ServiceParams(relation=plan.checkout_relation)
-            plan.free_task = None
+                and plan.request_kind_source == _l1.REQUEST_KIND_SOURCE_LLM):
+            # The relation is the model's decision about the current open shop
+            # question.  The same single plan must route to the checkout
+            # executor instead of starting an independent free job/category or
+            # letting Writer answer the user's checkout input as banter.
+            _task_kinds = (_l1.REQUEST_KIND_ORDINARY,
+                           _l1.REQUEST_KIND_DEFERRED_SELF,
+                           _l1.REQUEST_KIND_MANAGED_SERVICE,
+                           _l1.REQUEST_KIND_ADMIN_ACTION)
+            _open_kinds = (_l1.REQUEST_KIND_ORDINARY,
+                           _l1.REQUEST_KIND_DEFERRED_SELF,
+                           _l1.REQUEST_KIND_MANAGED_SERVICE)
+            _relation_kinds = (_task_kinds if checkout_product == 'task'
+                               else _open_kinds)
+            if plan.request_kind in _relation_kinds:
+                plan.request_kind = _l1.REQUEST_KIND_MANAGED_SERVICE
+                plan.service_id = checkout_product
+                if plan.service_params is None:
+                    plan.service_params = _l1.ServiceParams(
+                        relation=plan.checkout_relation)
+                plan.free_task = None
         if _structural_grant is not None and plan is None:
             # Fallback-план строит вызывающий — grant едет к нему в мете
             # (приоритет у уже принятого решения модели).

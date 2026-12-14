@@ -460,6 +460,72 @@ def _checkout_intent_fields(intent) -> dict:
     return fields
 
 
+def _checkout_product_key(value) -> ProductKey | None:
+    if isinstance(value, ProductKey):
+        return value
+    try:
+        return ProductKey(str(value or ""))
+    except (TypeError, ValueError):
+        return None
+
+
+def _checkout_canonical_question(stage: str, product) -> str:
+    """Canonical question the shop actually asked for this product/stage."""
+    if stage == "awaiting_image":
+        return panel.IMAGE_PROMPT_UI
+    if stage == "awaiting_description":
+        key = _checkout_product_key(product)
+        if key is not None:
+            prompt = str(panel.PROMPT_UI.get(key, "") or "").strip()
+            if prompt:
+                return prompt
+    return ""
+
+
+def _checkout_stage_purpose(stage: str, product) -> str:
+    canonical = _checkout_canonical_question(stage, product)
+    if canonical:
+        return canonical
+    return _PENDING_STAGE_PURPOSE.get(stage, "")
+
+
+def _checkout_plan_service_id(product: str) -> str:
+    """Natural service_id the L1 plan can name for this open product.
+
+    ``personality_vote`` has no natural-start id in the catalog, but its open
+    content-confirmation draft is continued by the same ``managed_service``
+    relation contract; the executor binds ``relation=continue|edit`` to the
+    actual open product.  A non-natural product without such a binding hint
+    (for example avatar, whose image answer is consumed by state pre-L1)
+    returns an empty hint instead of inventing an invalid id.
+    """
+    value = str(product or "").strip()
+    if value in NATURAL_PRODUCT_VALUES:
+        return value
+    key = _checkout_product_key(value)
+    if key in PERSONALITY_PRODUCTS:
+        return ProductKey.PERSONALITY.value
+    return ""
+
+
+def _checkout_relation_guidance(product: str) -> str:
+    service_id = _checkout_plan_service_id(product)
+    service_part = f', service_id="{service_id}"' if service_id else ""
+    return ("У этого покупателя прямо сейчас активно открытое оформление: "
+            "бот ждёт ответ на вопрос выше. Если текущее сообщение по смыслу "
+            "является ответом на этот вопрос или дополняет оформление (даже "
+            "если оно сформулировано как описание желаемого поведения, роли "
+            "или обычная просьба), это продолжение того же оформления: "
+            "выбери action=\"reply\", request_kind=\"managed_service\""
+            f"{service_part}, service_params.relation=\"continue\" "
+            "(или \"edit\" при исправлении уже указанного) — не выбирай "
+            "для такого ответа request_kind=\"ordinary\" или обычную "
+            "реакцию/реплику Writer. Только если сообщение не отвечает на "
+            "заданный вопрос и не меняет параметры оформления (посторонняя "
+            "тема, реплика или новая просьба) — relation=\"new\" и обычный "
+            "ответ; открытое оформление тогда не меняй.")
+
+
 def open_checkout_summary(chat_id: int, user_id: int, *,
                           thread_id: int | None = None) -> str:
     """Read-only scoped summary of this buyer's open checkout for L1.
@@ -474,8 +540,6 @@ def open_checkout_summary(chat_id: int, user_id: int, *,
     """
     try:
         intake = _get_intake()
-        if intake is None:
-            return ""
         session = _sessions.get(int(chat_id), int(user_id))
         if session is not None and not _session_thread_scope_ok(
                 thread_id, session):
@@ -492,6 +556,8 @@ def open_checkout_summary(chat_id: int, user_id: int, *,
                                   "value", "") or "")
             intake_id = str(getattr(session, "intake_session_id", "") or "")
         else:
+            if intake is None:
+                return ""
             getter = getattr(intake, "latest_open_session", None)
             if not callable(getter):
                 return ""
@@ -506,7 +572,7 @@ def open_checkout_summary(chat_id: int, user_id: int, *,
             intake_id = str(getattr(durable, "session_id", "") or "")
         view = None
         snapshot = None
-        if intake_id:
+        if intake is not None and intake_id:
             try:
                 view = intake.session_view(
                     user_id=int(user_id), chat_id=int(chat_id),
@@ -559,7 +625,7 @@ def open_checkout_summary(chat_id: int, user_id: int, *,
                     if view is not None
                     and getattr(view, "status", "") else "")]
         if product:
-            lines.append(f"Услуга: {product}")
+            lines.append(f"услуга: {product}")
         if action:
             lines.append(f"Действие: {action}")
         if target:
@@ -567,22 +633,36 @@ def open_checkout_summary(chat_id: int, user_id: int, *,
         if bool(fields.get("indefinite")):
             lines.append("Срок: бессрочно")
         elif duration is not None:
-            lines.append(f"Срок: {int(duration)} с")
+            try:
+                duration_value = int(duration)
+            except (TypeError, ValueError):
+                duration_value = 0
+            if duration_value > 0:
+                lines.append(f"Срок: {duration_value} с")
         if question:
             lines.append(f"Текущий вопрос: {question}")
-        # The panel's own pending purpose is equally factual data: it names
-        # the currently expected answer (description/target/action/term), so
-        # the model can continue or edit the same draft rather than treating
-        # the reply as a fresh request.
-        purpose = (_PENDING_STAGE_PURPOSE.get(stage, "")
-                   if session is not None else "")
-        if purpose:
+        # The actual question the shop asked is the canonical product prompt
+        # (for example «Напиши обычным сообщением, каким я должен стать.»),
+        # not a task-specific placeholder, so L1 sees what the answer means.
+        canonical_question = ""
+        if not question:
+            canonical_question = _checkout_canonical_question(stage, product)
+            if canonical_question:
+                lines.append(f"Вопрос бота: {canonical_question}")
+        # Panel stage purpose is factual data for generic stages that do not
+        # have a canonical product prompt; it never replaces the real prompt.
+        purpose = (_checkout_stage_purpose(stage, product)
+                   if session is not None and not question
+                   and not canonical_question else "")
+        if purpose and stage != "awaiting_description":
             lines.append(f"Бот ждёт: {purpose}")
         if missing:
             lines.append("Не хватает: " + ", ".join(
                 str(item) for item in missing))
         if len(lines) <= 1:
             return ""
+        if product:
+            lines.append(_checkout_relation_guidance(product))
         return ("Фактическое состояние открытого оформления этого "
                 "покупателя; relation определяется по нему и смыслу "
                 "текущего сообщения.\n" + "\n".join(lines))
@@ -2321,8 +2401,7 @@ async def try_pending_session(bot, message, text: str) -> bool:
 #: One line per open-draft stage: what question the bot actually asked.  This
 #: is L1 decision data, not user-facing copy.
 _PENDING_STAGE_PURPOSE = {
-    "awaiting_description": ("описать поручение: что сделать, когда и до "
-                             "какого момента"),
+    "awaiting_description": "ответить на вопрос оформления",
     "awaiting_clarification": "ответить на уточняющий вопрос поручения",
     "awaiting_duration": "назвать срок услуги",
     PANEL_TIER_WAIT_STAGE: "выбрать ближайший доступный срок",
@@ -2350,8 +2429,9 @@ def pending_input_context(chat_id, user_id, thread_id=None, *, snapshot=False):
         if not _session_thread_scope_ok(thread_id, session):
             return ""
         product = getattr(session.product_key, "value", session.product_key)
-        purpose = _PENDING_STAGE_PURPOSE.get(
-            session.stage, "ответить на вопрос оформления")
+        canonical = _checkout_canonical_question(session.stage, product)
+        purpose = (canonical or _PENDING_STAGE_PURPOSE.get(
+            session.stage, "ответить на вопрос оформления"))
         parts = [f"услуга: {product}", f"бот ждёт: {purpose}"]
         description = str(getattr(session, "description", "") or "").strip()
         if description:
@@ -2376,10 +2456,7 @@ def pending_input_context(chat_id, user_id, thread_id=None, *, snapshot=False):
                 return (session.token, session.revision), context, product
             return context
         context = ("Открытое оформление магазина: " + "; ".join(parts) + ". "
-                "Если текущее сообщение человека отвечает на этот вопрос или "
-                "дополняет поручение, это продолжение того же оформления "
-                "(service_params.relation=\"continue\"); если это посторонняя "
-                "реплика или новое самостоятельное поручение, relation=\"new\".")
+                   + _checkout_relation_guidance(product))
         if snapshot:
             return (session.token, session.revision), context, product
         return context
@@ -5893,22 +5970,45 @@ def _target_chat_label(source) -> str | None:
     return title or None
 
 
-def _thread_id_of(source) -> int | None:
-    """Telegram forum topic of a Message/CallbackQuery/source, if any."""
+def thread_scope_of(source) -> int | None:
+    """Actual Telegram forum topic of a Message/CallbackQuery/source.
+
+    In a non-forum supergroup Telegram also sets ``message_thread_id`` on
+    messages in a reply chain (the root message id).  That is a reply-thread
+    metadata field, not a forum topic: treating it as a topic scope made a
+    reply to the bot's checkout prompt fail the exact match against the
+    session opened in the General/non-forum scope.  Only a real forum topic
+    (``is_topic_message`` or a forum chat) carries a topic scope; otherwise
+    ``None`` is the non-forum/General scope.
+    """
     if source is None:
         return None
-    direct = getattr(source, "message_thread_id", None)
-    if direct is not None:
-        value = direct
-    else:
-        message = getattr(source, "message", None)
-        if message is None:
-            message = source
-        value = getattr(message, "message_thread_id", None)
-    try:
-        return int(value) if value is not None else None
-    except (TypeError, ValueError):
+    if getattr(source, "_thread_scope_normalized", False):
+        value = getattr(source, "message_thread_id", None)
+        try:
+            return int(value) if value is not None else None
+        except (TypeError, ValueError):
+            return None
+    message = getattr(source, "message", None)
+    if message is None:
+        message = source
+    value = getattr(message, "message_thread_id", None)
+    if value is None:
         return None
+    chat = (getattr(message, "chat", None)
+            or getattr(source, "chat", None))
+    is_forum = getattr(chat, "is_forum", None) if chat is not None else None
+    is_topic = getattr(message, "is_topic_message", None)
+    if is_topic is True or is_forum is True:
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+#: Backward-compatible private name used by the panel module.
+_thread_id_of = thread_scope_of
 
 
 def _main_window(chat_id: int, user_id: int,
@@ -6020,6 +6120,7 @@ class _CallbackSource:
         message = getattr(callback, "message", None)
         self.chat = getattr(message, "chat", None)
         self.message_thread_id = _thread_id_of(callback)
+        self._thread_scope_normalized = True
         self._chat_id = getattr(self.chat, "id", None)
 
     async def answer(self, text: str, **kwargs):
@@ -6219,7 +6320,11 @@ async def _send_message_view(source, bot, chat_id: int,
     if keyboard is not None:
         kwargs["reply_markup"] = keyboard
     thread_id = _thread_id_of(source)
-    if thread_id is not None:
+    # aiogram's Message.answer automatically fills message_thread_id from the
+    # source message; passing it again raises "multiple values for keyword".
+    # Non-Message sources (_CallbackSource/_SimpleSource/test doubles) do not
+    # auto-fill it and need the explicit topic scope.
+    if thread_id is not None and not isinstance(source, types.Message):
         kwargs["message_thread_id"] = thread_id
     sent = None
     answer = getattr(source, "answer", None)
@@ -6227,6 +6332,9 @@ async def _send_message_view(source, bot, chat_id: int,
         if callable(answer):
             sent = await answer(view.text, **kwargs)
         elif bot is not None:
+            if thread_id is not None \
+                    and "message_thread_id" not in kwargs:
+                kwargs["message_thread_id"] = thread_id
             sent = await bot.send_message(chat_id=int(chat_id), text=view.text,
                                           **kwargs)
     except Exception:      # noqa: BLE001
@@ -6669,6 +6777,7 @@ class _SimpleSource:
         self.message = None
         self.chat_id = chat_id
         self.message_thread_id = thread_id
+        self._thread_scope_normalized = True
 
 
 async def _ensure_task_plan(service, session: panel.PanelSession):
@@ -7223,6 +7332,7 @@ __all__ = [
     "setup_shop_panel",
     "shop_panel_router",
     "sweep_shop_windows",
+    "thread_scope_of",
     "try_pending_session",
     "execute_service_request",
     "open_checkout_summary",

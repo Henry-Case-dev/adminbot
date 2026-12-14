@@ -171,6 +171,13 @@ PROMPT_UI: dict[ProductKey, str] = {
     ),
 }
 
+#: Canonical image-request prompt shared by the rendered card and the L1
+#: open-checkout context (no second copy of user-facing text).
+IMAGE_PROMPT_UI: str = (
+    "Пришлите изображение или ответьте на сообщение с картинкой. "
+    "Одно изображение — и я покажу условия покупки."
+)
+
 SEMANTIC_PRODUCTS = frozenset({
     ProductKey.PERSONALITY,
     ProductKey.TASK,
@@ -2064,8 +2071,7 @@ def prompt_view(session: PanelSession) -> PanelView:
         session.product_key, ("🛒", "Товар", "", ""))
     if session.stage == "awaiting_image":
         text = (f"{emoji} <b>{escape(label)}</b>\n"
-                "Пришлите изображение или ответьте на сообщение с картинкой. "
-                "Одно изображение — и я покажу условия покупки.")
+                f"{escape(IMAGE_PROMPT_UI)}")
     else:
         prompt = PROMPT_UI.get(
             session.product_key,
