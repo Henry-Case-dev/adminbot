@@ -6868,6 +6868,66 @@
     return text.replace(/\u2b50\ufe0f?/g, '★');
   }
 
+  // Canonical server-provided display projection. The web client never
+  // rewrites the public price to «Бесплатно» for the owner; it shows the real
+  // price and the compact server-resolved privilege note once per card/window.
+  function shopPrivilegeLabelOf(obj) {
+    if (!obj || typeof obj !== 'object') return '';
+    var label = obj.privilege_label;
+    return typeof label === 'string' ? label : '';
+  }
+
+  function shopModerationConditionRowsOf(product) {
+    if (!product || product.key !== 'moderation') return [];
+    var moderation = product.moderation || {};
+    var rows = moderation.display_actions;
+    if (!Array.isArray(rows)) return [];
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i] || {};
+      var title = String(row.title || row.key || '').trim();
+      var condition = String(row.condition_label || '').trim();
+      if (!title || !condition) continue;
+      out.push({
+        key: String(row.key || ''),
+        title: title,
+        condition_label: shopPriceText(condition),
+        privilege_label: String(row.privilege_label || ''),
+      });
+    }
+    return out;
+  }
+
+  function shopPreviewPublicPriceText(preview) {
+    if (!preview || typeof preview !== 'object') return '';
+    if (Object.prototype.hasOwnProperty.call(preview, 'public_price_xtr')) {
+      var pub = preview.public_price_xtr;
+      if (pub == null || pub === '') {
+        return shopPriceText(preview.price_text || '');
+      }
+      var n = Number(pub);
+      if (isFinite(n) && n >= 0) {
+        return n === 0 ? 'Бесплатно' : shopPriceText(n);
+      }
+      return shopPriceText(preview.price_text || '');
+    }
+    var raw = preview.price_xtr;
+    if (raw != null && raw !== '') {
+      var value = Number(raw);
+      if (isFinite(value) && value >= 0) {
+        return value === 0 ? 'Бесплатно' : shopPriceText(value);
+      }
+    }
+    if (preview.effective_price_xtr != null
+        && preview.effective_price_xtr !== '') {
+      var eff = Number(preview.effective_price_xtr);
+      if (isFinite(eff) && eff >= 0) {
+        return eff === 0 ? 'Бесплатно' : shopPriceText(eff);
+      }
+    }
+    return shopPriceText(preview.price_text || '', preview.free === true);
+  }
+
   // SHOP-AUCTION-01: the live holder of an exclusive effect.  Only the
   // server's canonical conflict payload is read; no price or holder is
   // derived on the client.  ``state: unavailable`` stays an honest unknown.
@@ -6940,8 +7000,10 @@
     return parts.join(' · ');
   }
 
-  // Server conditions are prose owned by the intake; replace only the exact
-  // price token with the same canonical value the grid and CTA show.
+  // Server conditions are prose owned by the intake; normalize only the
+  // currency glyph / exact public price token. Never replace the real public
+  // price with the personal payable zero: the compact privilege sentence is
+  // part of the same server text.
   function shopIntakeConditionsText(preview, fallback) {
     var text = (preview && preview.conditions) || fallback || '';
     text = String(text);
@@ -6950,10 +7012,8 @@
     if (shownPrice == null || shownPrice === '') {
       return text.replace(/\u2b50\ufe0f?/g, '★');
     }
-    var canonical = shopPriceText(
-      preview.price_xtr != null && preview.price_xtr !== ''
-        ? preview.price_xtr : shownPrice,
-      preview.free === true);
+    var canonical = shopPreviewPublicPriceText(preview);
+    if (!canonical) canonical = String(shownPrice);
     return text.split(String(shownPrice)).join(canonical)
       .replace(/\u2b50\ufe0f?/g, '★');
   }
@@ -7084,8 +7144,13 @@
       var indefinite = raw.indefinite === true
         || !isFinite(seconds) || seconds <= 0;
       var priceText = String(raw.price_text || '');
-      var price = (raw.price_xtr != null && raw.price_xtr !== '')
-        ? Number(raw.price_xtr) : null;
+      var priceRaw = (raw.public_price_xtr != null && raw.public_price_xtr !== '')
+        ? raw.public_price_xtr
+        : ((raw.effective_price_xtr != null && raw.effective_price_xtr !== '')
+          ? raw.effective_price_xtr
+          : ((raw.price_xtr != null && raw.price_xtr !== '')
+            ? raw.price_xtr : null));
+      var price = priceRaw == null ? null : Number(priceRaw);
       if (price != null && !isFinite(price)) price = null;
       var priceLabel = shopPriceText(
         price != null ? price : priceText,
@@ -7140,6 +7205,7 @@
         order: i,
         label: label,
         priceLabel: priceLabel,
+        privilegeLabel: String(raw.privilege_label || ''),
         selectable: true,
         fromPreview: true,
         _index: i,
@@ -7187,10 +7253,8 @@
           duration_seconds: indefinite ? null : seconds,
           indefinite: indefinite, name: name,
         }),
-        priceLabel: shopPriceText(
-          preview.price_xtr != null && preview.price_xtr !== ''
-            ? preview.price_xtr : preview.price_text,
-          preview.free === true),
+        priceLabel: shopPreviewPublicPriceText(preview),
+        privilegeLabel: shopPrivilegeLabelOf(preview),
       };
     }
     return (self && self.shopCheckoutTier) || null;
@@ -7472,6 +7536,7 @@
       order: raw.order,
       label: raw.label,
       priceLabel: shopTierPriceText(raw, free, false),
+      privilegeLabel: shopPrivilegeLabelOf(raw),
       // One availability criterion for the storefront, checkout and admin
       // preview: a locally disabled or server-unselectable tier is never
       // offered, even if it still carries a price.
@@ -34791,9 +34856,6 @@
       // из тарифов: единственный источник цены — resolver CORE-01.
       shopStorefrontPriceLabel: function (product) {
         if (!product) return '—';
-        // A verified owner pays nothing for any product; the public per-chat
-        // price is not a second "discount" line on the user surface.
-        if (shopOwnerPrivilegeOf(this)) return 'Бесплатно';
         var sharedGrid = shopModerationSharedTiers(product);
         if (sharedGrid) {
           if (!sharedGrid.length) return 'Недоступно';
@@ -34835,6 +34897,22 @@
         // above. A legacy payload without a server label must stay neutral:
         // it may be a global price shown under a chat scope.
         return '—';
+      },
+      shopStorefrontPrivilegeLabel: function (product) {
+        if (!product) return '';
+        if (typeof product.privilege_label === 'string') {
+          return product.privilege_label;
+        }
+        if (!shopOwnerPrivilegeOf(this)) return '';
+        var res = shopPricingResolution(product, null, this);
+        if (res.state === 'paid' || res.state === 'invalid'
+            || res.state === 'unresolved') {
+          return 'Для вас бесплатно';
+        }
+        return '';
+      },
+      shopModerationConditionRows: function (product) {
+        return shopModerationConditionRowsOf(product);
       },
       shopConflict: function (product) {
         return shopConflictOf(product);
@@ -35892,18 +35970,18 @@
       shopCheckoutPriceLabel: function () {
         var p = this.shopCheckoutProduct;
         if (!p) return '—';
-        if (this.shopCheckoutKind === 'admin') return 'Бесплатно';
         var preview = shopIntakePreviewOf(this, p);
         if (preview) {
-          // One current server amount for the whole summary, including the
-          // owner-bypass/free case. Never the old snapshot tier price and
-          // never a second star glyph from the server's text field.
-          return shopPriceText(
-            preview.price_xtr != null && preview.price_xtr !== ''
-              ? preview.price_xtr : preview.price_text,
-            preview.free === true);
+          // Real public/effective price from the current server preview; the
+          // personal payable zero is shown as the compact privilege line.
+          return shopPreviewPublicPriceText(preview);
         }
-        if (shopOwnerPrivilegeOf(this)) return 'Бесплатно';
+        if (this.shopCheckoutKind === 'admin') {
+          var adminRes = shopPricingResolution(
+            p, this.shopCheckoutTier || null, this);
+          if (adminRes.state !== 'select') return adminRes.label;
+          return '—';
+        }
         var conflict = shopCheckoutConflictOf(this);
         if (conflict && conflict.biddable) {
           var required = this.shopCheckoutConflictRequired();
@@ -38832,14 +38910,33 @@
           body.expected_config_revision = d.expectedConfigRevision;
         }
         if (d.key === 'image_generation') {
-          if (d.pack_size !== '' && d.pack_size != null) {
-            body.pack_size = Math.round(Number(d.pack_size));
+          var imageChatScope = d.chatId != null;
+          var imageBaseline = (typeof this.shopAdminDraftBaseline === 'function')
+            ? this.shopAdminDraftBaseline(d) : null;
+          var packValue = (d.pack_size === '' || d.pack_size == null)
+            ? '' : Math.round(Number(d.pack_size));
+          var freeValue = (d.free_daily === '' || d.free_daily == null)
+            ? '' : Math.round(Number(d.free_daily));
+          var packChanged = !imageChatScope || !imageBaseline
+            || String(packValue)
+               !== String(imageBaseline.pack_size == null
+                 ? '' : imageBaseline.pack_size);
+          var freeChanged = !imageChatScope || !imageBaseline
+            || String(freeValue)
+               !== String(imageBaseline.free_daily == null
+                 ? '' : imageBaseline.free_daily);
+          var starsValue = !!d.stars_enabled;
+          var starsChanged = !imageChatScope || !imageBaseline
+            || starsValue !== (imageBaseline.stars_enabled !== false);
+          if (packValue !== '' && packChanged) body.pack_size = packValue;
+          if (freeValue !== '' && freeChanged) body.free_daily = freeValue;
+          if (starsChanged) body.stars_enabled = starsValue;
+          // billing.image_resume_pending_request is global_only: the backend
+          // rejects any chat-scope value by contract. Only the global editor
+          // may send it, and unchanged inherited chat fields stay inherited.
+          if (!imageChatScope) {
+            body.resume_pending = !!d.resume_pending;
           }
-          if (d.free_daily !== '' && d.free_daily != null) {
-            body.free_daily = Math.round(Number(d.free_daily));
-          }
-          body.stars_enabled = !!d.stars_enabled;
-          body.resume_pending = !!d.resume_pending;
         }
         return body;
       },
@@ -39360,16 +39457,9 @@
       },
       shopStorefrontTiers: function (product) {
         // A disabled tariff is visible in the admin editor but not offered on
-        // the public storefront card.
-        var rows = shopSelectableTierViews(product);
-        if (!shopOwnerPrivilegeOf(this)) return rows;
-        // A verified owner replaces any holder for free: the public
-        // replacement price is not a second user-facing amount.
-        return rows.map(function (tier) {
-          return Object.assign({}, tier, {
-            priceLabel: 'Бесплатно', requiredLabel: '',
-          });
-        });
+        // the public storefront card. The public price stays real for every
+        // viewer; the personal waiver is a single card-level note.
+        return shopSelectableTierViews(product);
       },
       shopTierOptions: function (product) {
         return shopTiersOf(product);
@@ -39378,22 +39468,12 @@
       // storefront. A disabled/unselectable row never appears with a live
       // price, so "enabled/selectable" stays one shared criterion.
       shopCheckoutTierOptions: function (product) {
-        var owner = shopOwnerPrivilegeOf(this);
         var preview = shopIntakePreviewOf(this, product);
         if (preview) {
           var current = shopIntakeTierViewsOf(preview, product);
-          if (current.length) {
-            if (!owner) return current;
-            return current.map(function (tier) {
-              return Object.assign({}, tier, { priceLabel: 'Бесплатно' });
-            });
-          }
+          if (current.length) return current;
         }
-        var rows = shopSelectableTierViews(product);
-        if (!owner) return rows;
-        return rows.map(function (tier) {
-          return Object.assign({}, tier, { priceLabel: 'Бесплатно' });
-        });
+        return shopSelectableTierViews(product);
       },
       shopTierNameLabel: function (tier) {
         return shopTierNameText(tier);
@@ -39403,7 +39483,6 @@
       },
       shopTierPriceLabel: function (tier) {
         if (!tier) return 'Цена не указана';
-        if (shopOwnerPrivilegeOf(this)) return 'Бесплатно';
         // Effective tariff value, never the internal "Наследует" marker.
         return shopTierPriceText(tier, tier.free === true, false);
       },
@@ -39493,12 +39572,60 @@
         return shopOwnerPrivilegeOf(this);
       },
       shopOwnerFreeLabel: function () {
-        // Owner privilege is a server-side payment fact, never a user-facing
-        // label. The actual price is the single word "Бесплатно".
-        return 'Бесплатно';
+        return 'Для вас бесплатно';
+      },
+      shopCheckoutPrivilegeLabel: function () {
+        var p = this.shopCheckoutProduct;
+        if (!p) return '';
+        var preview = shopIntakePreviewOf(this, p);
+        if (preview) {
+          if (typeof preview.privilege_label === 'string') {
+            return preview.privilege_label;
+          }
+          if (!shopOwnerPrivilegeOf(this)) return '';
+          var eff = preview.effective_price_xtr;
+          if (eff != null && eff !== '') {
+            var n = Number(eff);
+            if (isFinite(n) && n > 0) return 'Для вас бесплатно';
+            if (isFinite(n) && n === 0 && preview.free !== false) return '';
+          }
+          var pub = preview.price_xtr;
+          if (pub != null && pub !== '' && Number(pub) === 0
+              && preview.free === true) return '';
+          if (!preview.free) return 'Для вас бесплатно';
+          return '';
+        }
+        var tier = this.shopCheckoutTier || null;
+        if (tier && typeof tier.privilegeLabel === 'string'
+            && tier.privilegeLabel) {
+          return tier.privilegeLabel;
+        }
+        if (tier && typeof tier.privilege_label === 'string'
+            && tier.privilege_label) {
+          return tier.privilege_label;
+        }
+        if (tier) {
+          var tr = shopPricingResolution(p, tier, this);
+          if (tr.state === 'free' || tr.state === 'select') return '';
+          if (shopOwnerPrivilegeOf(this)
+              && (tr.state === 'paid' || tr.state === 'invalid'
+                  || tr.state === 'unresolved')) {
+            return 'Для вас бесплатно';
+          }
+          return '';
+        }
+        if (typeof p.privilege_label === 'string' && p.privilege_label) {
+          return p.privilege_label;
+        }
+        if (!shopOwnerPrivilegeOf(this)) return '';
+        var res = shopPricingResolution(p, null, this);
+        if (res.state === 'paid' || res.state === 'invalid'
+            || res.state === 'unresolved') {
+          return 'Для вас бесплатно';
+        }
+        return '';
       },
       shopPriceLabel: function (product, tier) {
-        if (shopOwnerPrivilegeOf(this)) return 'Бесплатно';
         return shopPricingResolution(product, tier, this).label;
       },
       shopProductPriceLabel: function (product) {
@@ -40233,7 +40360,11 @@
       // Сумма — только покупателю/плательщику. Сервер уже фильтрует, но
       // шаблон не должен печатать чужую сумму даже при ошибке данных.
       shopOrderShowsAmount: function (order, viewerId) {
-        if (!order || order.amount_xtr == null) return false;
+        if (!order) return false;
+        var hasDisplay = (order.price_display_label != null
+          && order.price_display_label !== '')
+          || order.list_price_xtr != null || order.amount_xtr != null;
+        if (!hasDisplay) return false;
         // Не доверяем одному флагу: сумма показывается только при явной
         // связи viewer с заказом (покупатель/плательщик), которую сервер
         // теперь вычисляет из фактического состояния.
@@ -40247,9 +40378,19 @@
       },
       shopOrderAmountLabel: function (order) {
         if (!order) return '—';
+        if (order.price_display_label != null
+            && order.price_display_label !== '') {
+          return shopPriceText(order.price_display_label);
+        }
         var state = String(order.financial_state || '');
-        if (state === 'admin_bypass') return 'Административный запуск';
         if (state === 'zero_price') return 'Бесплатно';
+        if (state === 'admin_bypass') {
+          if (order.list_price_xtr != null
+              && Number(order.list_price_xtr) > 0) {
+            return shopPriceText(order.list_price_xtr) + ' · Для вас бесплатно';
+          }
+          return 'Бесплатно';
+        }
         if (order.amount_xtr == null) {
           return order.is_free_authorization ? 'Бесплатно' : 'Нет оплаты';
         }

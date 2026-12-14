@@ -1,0 +1,5 @@
+# Telegram simulator/visual renderer checks
+# Command: /home/node/.venvs/adminbot/bin/python evidence/shop-price-display-349-visual/scripts/telegram_simulator.py
+# Real Dispatcher/handlers/service/SQLite + virtual transport; local simulation viewer, not official Telegram client
+TELEGRAM_SIM_CHECKS total=103 passed=103 failed=0
+runs: telegram-owner-main=vtsim-20261214T231314Z-shop-price-349-telegram-telegram-owner-main-cc6422 (PASS), telegram-member-main=vtsim-20261214T231317Z-shop-price-349-telegram-telegram-member-main-18ad72 (PASS), telegram-grouped-personality=vtsim-20261214T231320Z-shop-price-349-telegram-telegram-grouped-persona-78e95c (PASS)

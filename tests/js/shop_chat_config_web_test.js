@@ -2088,7 +2088,7 @@ function p0Ctx(extra) {
   assert.strictEqual(methods.shopCheckoutPriceLabel.call(checkoutCtx), '25 ★');
   checkoutCtx.shopCheckoutKind = 'admin';
   assert.strictEqual(methods.shopCheckoutPriceLabel.call(checkoutCtx),
-    'Бесплатно', 'P0: админ-запуск бесплатен');
+    '25 ★', 'P0: админ-запуск показывает реальный публичный тариф');
   assert.strictEqual(checkoutCtx.shopCheckoutTier.priceLabel, '25 ★',
     'P0: публичный тариф не скрыт админ-режимом');
   checkoutCtx.shopCheckoutKind = 'user';
@@ -2167,7 +2167,7 @@ function p0Ctx(extra) {
   methods.shopOpenAdminTest.call(adminRunCtx, adminProduct);
   assert.strictEqual(adminRunCtx.shopCheckoutKind, 'admin');
   assert.strictEqual(methods.shopCheckoutPriceLabel.call(adminRunCtx),
-    'Бесплатно');
+    '25 ★', 'P0: админ-запуск показывает реальный публичный тариф');
   assert.strictEqual(adminRunCtx.shopCheckoutTier.priceLabel, '25 ★',
     'P0: админ-запуск не скрывает публичный тариф');
 }
@@ -2615,6 +2615,102 @@ const pConflictAndInherit = (async function conflictAndInherit() {
     'explicit owner resolution clears the conflict');
 })();
 
+// ── 15b. SHOP-PRICE-DISPLAY-349-01: image chat-scope save contract ──────
+const pImageChatScopeSave = (async function imageChatScopeSave() {
+  const imageProduct = function (extra) {
+    return Object.assign({
+      key: 'image_generation', title: 'Генерации', enabled: true,
+      scope: 'chat', pricing_mode: 'fixed', pricing_source: 'global_product',
+      price_xtr: 100, price_state: 'configured', pricing_issue: null,
+      price_state_raw: 'unset', tiers_supported: false,
+      local_pricing_override: false,
+      image_billing: { pack_size: 5, free_daily: 2, stars_enabled: true,
+                       resume_pending: true },
+    }, extra || {});
+  };
+
+  // Chat scope: explicit price 0 saves without resume_pending and without
+  // freezing inherited image-billing fields into local overrides.
+  const chat = baseCtx();
+  methods.shopAdminOpenEditor.call(chat, imageProduct());
+  assert.strictEqual(chat.shopAdminDraft.chatId, -100);
+  assert.strictEqual(chat.shopAdminDraft.resume_pending, true);
+  assert.strictEqual(methods.shopAdminDraftDirty.call(chat), false);
+  chat.shopAdminDraft.priceXtr = 0;
+  methods.shopAdminMarkPriceTouched.call(chat);
+  assert.strictEqual(methods.shopAdminDraftDirty.call(chat), true);
+  const calls = [];
+  chat.api = async function (path, opts) {
+    calls.push({ path: path, opts: opts });
+    return { ok: true, product: {}, scope: { chat_id: -100 } };
+  };
+  const saved = await methods.shopAdminSaveProduct.call(chat);
+  assert.strictEqual(saved, true);
+  const body = JSON.parse(calls[0].opts.body);
+  assert.strictEqual(calls[0].opts.chatId, -100);
+  assert.strictEqual(body.pricing.mode, 'fixed');
+  assert.strictEqual(body.pricing.price_xtr, 0);
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(body, 'resume_pending'),
+    false, 'chat-scope image save never sends global-only resume_pending');
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(body, 'pack_size'),
+    false, 'unchanged inherited pack_size is not frozen locally');
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(body, 'free_daily'),
+    false, 'unchanged inherited free_daily is not frozen locally');
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(body, 'stars_enabled'),
+    false, 'unchanged inherited stars_enabled is not frozen locally');
+
+  // Explicit chat-scope image field change is sent, resume remains omitted.
+  const chatStars = baseCtx();
+  methods.shopAdminOpenEditor.call(chatStars, imageProduct());
+  chatStars.shopAdminDraft.stars_enabled = false;
+  assert.strictEqual(methods.shopAdminDraftDirty.call(chatStars), true);
+  const starsBody = methods.shopAdminBuildSaveBody.call(
+    chatStars, chatStars.shopAdminDraft);
+  assert.strictEqual(starsBody.stars_enabled, false);
+  assert.ok(!Object.prototype.hasOwnProperty.call(starsBody, 'resume_pending'));
+  assert.ok(!Object.prototype.hasOwnProperty.call(starsBody, 'pack_size'));
+  assert.ok(!Object.prototype.hasOwnProperty.call(starsBody, 'free_daily'));
+
+  // Explicit 0 free_daily is sent (not confused with an empty field); it is
+  // local to the chat and still never carries the global-only resume flag.
+  const chatFree = baseCtx();
+  methods.shopAdminOpenEditor.call(chatFree, imageProduct());
+  chatFree.shopAdminDraft.free_daily = 0;
+  assert.strictEqual(methods.shopAdminDraftDirty.call(chatFree), true);
+  const freeBody = methods.shopAdminBuildSaveBody.call(
+    chatFree, chatFree.shopAdminDraft);
+  assert.strictEqual(freeBody.free_daily, 0);
+  assert.ok(!Object.prototype.hasOwnProperty.call(freeBody, 'resume_pending'));
+  assert.ok(!Object.prototype.hasOwnProperty.call(freeBody, 'pack_size'));
+  assert.ok(!Object.prototype.hasOwnProperty.call(freeBody, 'stars_enabled'));
+
+  // Global scope keeps sending all image fields including resume_pending.
+  const globalCtx = baseCtx({ activeChatId: null });
+  methods.shopAdminOpenEditor.call(globalCtx, imageProduct({
+    pricing_source: 'global_product',
+    image_billing: { pack_size: 5, free_daily: 2, stars_enabled: true,
+                     resume_pending: true },
+  }));
+  globalCtx.shopAdminDraft.resume_pending = false;
+  globalCtx.shopAdminDraft.priceXtr = 0;
+  methods.shopAdminMarkPriceTouched.call(globalCtx);
+  const globalBody = methods.shopAdminBuildSaveBody.call(
+    globalCtx, globalCtx.shopAdminDraft);
+  assert.strictEqual(globalBody.pricing.price_xtr, 0);
+  assert.strictEqual(globalBody.resume_pending, false);
+  assert.strictEqual(globalBody.pack_size, 5);
+  assert.strictEqual(globalBody.free_daily, 2);
+  assert.strictEqual(globalBody.stars_enabled, true);
+
+  // The chat-scope resume control is informational, not editable.
+  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
+    'index.html'), 'utf8');
+  assert.ok(/v-if="shopAdminDraft.chatId == null"[\s\S]{0,400}shopAdminDraft\.resume_pending/.test(html),
+    'resume checkbox is rendered only in global scope');
+  assert.ok(html.includes('data-shop-resume-global-only'),
+    'chat scope explains that resume is a global setting');
+})();
+
 // ── 16. MODERATION-UI-POLISH-01: no doubled «Бессрочно», no price on a
 //        disabled tariff in checkout (storefront parity). ────────────────
 const pModerationUiPolish = (async function moderationUiPolish() {
@@ -2720,7 +2816,7 @@ Promise.all([
   pTimers, pB3LeaveErrors, pR1LeaveRace, pP0CheckoutCas,
   pLiveFiniteGate, pFixedActionPricing, pFixedActionScope,
   pConflictAndInherit, pModerationUiPolish, pPriceReset,
-  pSameValueIntent,
+  pSameValueIntent, pImageChatScopeSave,
 ]).then(function () {
   console.log('SHOP-CHAT-CONFIG-WEB-OK');
 }).catch(function (err) {

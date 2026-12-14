@@ -470,9 +470,10 @@ async def test_visual_owner_free_and_moderation_preview(tmp_path):
                              (owner_offer,)),
             viewer_user_id=DEFAULT_BUYER)
         await _send_view(stack, owner_view)
-        run.check("owner_free_one_price", expected=True,
+        run.check("owner_real_price_and_privilege", expected=True,
                   actual=("Цена: Бесплатно" not in owner_view.text
-                          and owner_view.text.count("Бесплатно") == 1))
+                          and f"{PRICES[ProductKey.PERSONALITY]} ⭐" in owner_view.text
+                          and owner_view.text.count("Для вас бесплатно") == 1))
         run.check("owner_free_cta", expected=True,
                   actual=any("бесплатно" in button.text.lower()
                              for button in _buttons(_last_sent(stack))))

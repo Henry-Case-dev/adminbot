@@ -422,7 +422,8 @@ async def test_owner_ordinary_surfaces_have_no_privilege_or_technical_copy(
         await panel_handler.execute_service_request(
             _plan(description="злым", duration_seconds=3600), message)
         card_text = stack.bot.sent[-1]["text"]
-        assert "Стоимость: Бесплатно" in card_text
+        assert "Стоимость: 10 ⭐" in card_text
+        assert "Для вас бесплатно" in card_text
         assert "привилегия владельца" not in card_text
         assert "Публичная цена" not in card_text
     finally:

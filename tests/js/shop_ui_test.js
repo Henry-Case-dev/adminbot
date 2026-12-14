@@ -720,7 +720,12 @@ assert.strictEqual(methods.shopOrderAmountLabel.call({},
   { amount_xtr: null, is_free_authorization: true }), 'Бесплатно');
 assert.strictEqual(methods.shopOrderAmountLabel.call({},
   { amount_xtr: null, financial_state: 'admin_bypass' }),
-  'Административный запуск', 'admin bypass is not an empty amount');
+  'Бесплатно', 'admin bypass without a frozen public price is free');
+assert.strictEqual(methods.shopOrderAmountLabel.call({},
+  { amount_xtr: null, financial_state: 'admin_bypass',
+    list_price_xtr: 500, price_display_label: '500 ⭐ · Для вас бесплатно' }),
+  '500 ★ · Для вас бесплатно',
+  'owner history keeps the real purchase-time price plus privilege');
 assert.strictEqual(methods.shopOrderAmountLabel.call({},
   { amount_xtr: 25, financial_state: 'stars_paid' }), '25 ★');
 assert.strictEqual(methods.shopFinancialStateLabel.call({}, 'stars_paid'),
@@ -1080,6 +1085,8 @@ function ownerCheckoutCtx(owner, product) {
     shopProductPriceLabel: methods.shopProductPriceLabel,
     shopOwnerFreeLabel: methods.shopOwnerFreeLabel,
     shopOwnerPrivilege: methods.shopOwnerPrivilege,
+    shopStorefrontPrivilegeLabel: methods.shopStorefrontPrivilegeLabel,
+    shopCheckoutPrivilegeLabel: methods.shopCheckoutPrivilegeLabel,
     shopCheckoutPriceLabel: methods.shopCheckoutPriceLabel,
     shopCheckoutCtaLabel: methods.shopCheckoutCtaLabel,
     shopCheckoutFooterNote: methods.shopCheckoutFooterNote,
@@ -1101,19 +1108,22 @@ const ownerPersonality = {
 };
 const ownerCtx = ownerCheckoutCtx(true, ownerPersonality);
 assert.strictEqual(methods.shopStorefrontPriceLabel.call(ownerCtx, ownerPersonality),
-  'Бесплатно', 'owner storefront shows exactly the actual price');
-assert.strictEqual(methods.shopCheckoutPriceLabel.call(ownerCtx), 'Бесплатно',
-  'owner checkout with a valid public price shows exactly «Бесплатно»');
-assert.strictEqual(methods.shopOwnerFreeLabel.call(ownerCtx), 'Бесплатно',
-  'owner label never says «привилегия владельца»');
+  '25 ★', 'owner storefront shows the real public price');
+assert.strictEqual(methods.shopStorefrontPrivilegeLabel.call(ownerCtx, ownerPersonality),
+  'Для вас бесплатно', 'owner storefront adds one compact privilege label');
+assert.strictEqual(methods.shopCheckoutPriceLabel.call(ownerCtx), '25 ★',
+  'owner checkout shows the real configured price');
+assert.strictEqual(methods.shopCheckoutPrivilegeLabel.call(ownerCtx),
+  'Для вас бесплатно', 'owner checkout shows the personal waiver');
+assert.strictEqual(methods.shopOwnerFreeLabel.call(ownerCtx),
+  'Для вас бесплатно');
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ownerCtx),
   'Изменить личность', 'owner CTA names the action');
 assert.strictEqual(methods.shopCheckoutSummaryLabel.call(ownerCtx),
   'После запуска');
-assert.ok(!/Stars|оплат|звёзд|привилеги/i.test(
+assert.ok(!/Stars|оплат|звёзд/i.test(
   methods.shopCheckoutFooterNote.call(ownerCtx)),
-  'owner checkout has no public price/Stars/privilege noise');
-assert.ok(!/5000|25 ★/.test(methods.shopCheckoutPriceLabel.call(ownerCtx)));
+  'owner checkout has no Stars/no-debit copy');
 const ownerTiered = {
   key: 'personality', pricing_mode: 'tiers', has_tiers: true,
   default_duration_seconds: 3600,
@@ -1126,13 +1136,18 @@ const ownerTiered = {
 const ownerTieredCtx = ownerCheckoutCtx(true, ownerTiered);
 const ownerTierRows = methods.shopStorefrontTiers.call(ownerTieredCtx, ownerTiered);
 assert.deepStrictEqual(ownerTierRows.map(function (t) { return t.priceLabel; }),
-  ['Бесплатно', 'Бесплатно'], 'owner storefront has no public tier prices');
+  ['25 ★', '100 ★'], 'owner storefront keeps real tier prices');
+assert.strictEqual(
+  methods.shopStorefrontPrivilegeLabel.call(ownerTieredCtx, ownerTiered),
+  'Для вас бесплатно', 'owner gets one card-level privilege label');
 const ownerCheckoutRows = methods.shopCheckoutTierOptions.call(
   ownerTieredCtx, ownerTiered);
 assert.deepStrictEqual(ownerCheckoutRows.map(function (t) { return t.priceLabel; }),
-  ['Бесплатно', 'Бесплатно'], 'owner checkout has no public tier prices');
+  ['25 ★', '100 ★'], 'owner checkout keeps real tier prices');
 assert.strictEqual(methods.shopTierPriceLabel.call(ownerTieredCtx,
-  ownerCheckoutRows[0]), 'Бесплатно');
+  ownerCheckoutRows[0]), '25 ★');
+assert.strictEqual(methods.shopCheckoutPrivilegeLabel.call(ownerTieredCtx),
+  'Для вас бесплатно', 'owner checkout has one compact privilege label');
 
 const memberCtx = ownerCheckoutCtx(false, ownerPersonality);
 assert.strictEqual(methods.shopStorefrontPriceLabel.call(memberCtx, ownerPersonality),
@@ -1583,7 +1598,9 @@ assert.ok(html.indexOf('data-shop-summary-price') >= 0,
 assert.ok(html.indexOf('data-shop-summary-tier-price') < 0,
   'checkout summary does not duplicate the tariff price');
 assert.ok(html.indexOf('data-shop-owner-privilege') < 0,
-  'checkout summary does not show a public/owner second price');
+  'checkout summary does not use the old owner-privilege block');
+assert.ok(html.indexOf('data-shop-summary-privilege') >= 0,
+  'owner checkout shows the compact personal-free label');
 assert.ok(html.indexOf('Бесплатно — привилегия владельца') < 0,
   'owner privilege wording is not user-facing');
 assert.ok(html.indexOf('Для вас оплата Stars не требуется') < 0,

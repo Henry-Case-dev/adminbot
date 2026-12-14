@@ -788,7 +788,7 @@ async def test_admin_free_run_is_shown_as_free_without_revenue():
     # not a completed/executing lifecycle state.
     assert "Запущено" in stack.bot.edited[-1]["text"]
     assert "владельца" not in stack.bot.edited[-1]["text"]
-    assert panel.order_price_text(order) == "Бесплатно"
+    assert panel.order_price_text(order) == "10 ⭐ · Для вас бесплатно"
     assert stack.store.balance_xtr() == 0
 
 

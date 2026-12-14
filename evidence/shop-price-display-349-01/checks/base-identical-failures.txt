@@ -1,0 +1,439 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFFFFFF..F...F..F.F....FFFF...F..FF................F..........F......... [ 97%]
+..                                                                       [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert False
+     +  where False = ExecutionOutcome(ok=False, ref='', reason='target_unavailable', rule_id='', effect_state='', compat='authority_compat_...8907480, 'end': 1831845080}]}, sub_index=0, next_sub_index=None, expected_until=1828907480, admin_rights_snapshot=None).ok
+------------------------------ Captured log call -------------------------------
+WARNING  services.shop_moderation_intent:shop_moderation_intent.py:3593 [shop-moderation] moderation state unavailable | chat=-1001234567890 | target=555
+Traceback (most recent call last):
+  File "/tmp/opencode/base-price-349/services/shop_moderation_intent.py", line 3590, in read_moderation_state
+    member = await bot.get_chat_member(chat_id=int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^
+AttributeError: '_Bot' object has no attribute 'get_chat_member'. Did you mean: 'restrict_chat_member'?
+/tmp/opencode/base-price-349/tests/test_moderation_durable_slice_corrective.py:416: AssertionError: assert False
+E   AssertionError: assert '@light34' in 'Возможны несколько участников. Кого ты имеешь в виду? Напиши @username или Telegram ID либо ответь на сообщение участника.'
+/tmp/opencode/base-price-349/tests/test_moderation_interaction_live_01.py:719: AssertionError: assert '@light34' in 'Возможны несколько участников. Кого ты имеешь в виду? Напиши @username или Telegram ID либо ответь на сообщение участника.'
+E   assert False
+     +  where False = any(<generator object test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer.<locals>.<genexpr> at 0x7adf15a025a0>)
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/tmp/opencode/base-price-349/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/tmp/opencode/base-price-349/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+/tmp/opencode/base-price-349/tests/test_moderation_interaction_live_220.py:202: assert False
+E   AssertionError: same-question clarification with param drift swallowed the turn
+    assert False
+     +  where False = any(<generator object test_param_drift_with_same_panel_falls_to_direct.<locals>.<genexpr> at 0x7adf15b1bd30>)
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/tmp/opencode/base-price-349/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/tmp/opencode/base-price-349/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+/tmp/opencode/base-price-349/tests/test_moderation_interaction_live_230.py:273: AssertionError: same-question clarification with param drift swallowed the turn
+E   assert 7200 == 3600
+     +  where 7200 = int(7200)
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/tmp/opencode/base-price-349/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/tmp/opencode/base-price-349/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+/tmp/opencode/base-price-349/tests/test_moderation_interaction_live_230.py:315: assert 7200 == 3600
+E   AssertionError: README фиксирует zstd+gzip как штатное сжатие
+    assert 'zstd' in '# AdminBot\n\n*AI-powered Telegram community assistant*\n\nAdminBot — многофункциональный Telegram-ассистент с долгов...6); журнал коммитов доступен командой `git log`, а отчёты по релизам и приёмке — в [plans/reports/](plans/reports/).\n'
+/tmp/opencode/base-price-349/tests/test_avatars_round1017.py:353: AssertionError: README фиксирует zstd+gzip как штатное сжатие
+E   AssertionError: JS-UNIT провалился (tests/js/routing_test.js):
+      STDOUT:
+      
+      STDERR:
+      [adminbot] DOMPurify недоступен — текст без HTML
+      TypeError: this._embedModelSwapGuard is not a function
+          at Object.saveBlock (/tmp/opencode/base-price-349/web/app.js:33858:38)
+          at /tmp/opencode/base-price-349/tests/js/routing_test.js:662:29
+          at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/routing_test.js'], returncode=1, stdout='', stderr='[adminbot]...tests/js/routing_test.js:662:29\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n').returncode
+/tmp/opencode/base-price-349/tests/test_webapp_js_unit.py:28: AssertionError: JS-UNIT провалился (tests/js/routing_test.js):
+E   AssertionError: JS-UNIT провалился (tests/js/round1021_ui_audit_test.js):
+      STDOUT:
+      
+      STDERR:
+      node:internal/assert/utils:77
+          throw err;
+          ^
+      
+      AssertionError [ERR_ASSERTION]: grid: ветка «ИИ» использует prov-grid
+          at Object.<anonymous> (/tmp/opencode/base-price-349/tests/js/round1021_ui_audit_test.js:152:10)
+          at Module._compile (node:internal/modules/cjs/loader:1781:14)
+          at Object..js (node:internal/modules/cjs/loader:1913:10)
+          at Module.load (node:internal/modules/cjs/loader:1505:32)
+          at Function._load (node:internal/modules/cjs/loader:1309:12)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+          at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+          at node:internal/main/run_main_module:36:49 {
+        generatedMessage: false,
+        code: 'ERR_ASSERTION',
+        actual: false,
+        expected: true,
+        operator: '==',
+        diff: 'simple'
+      }
+      
+      Node.js v22.24.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1021_ui_audit_test.js'], returncode=1, stdout='', stderr=...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+/tmp/opencode/base-price-349/tests/test_webapp_js_unit.py:28: AssertionError: JS-UNIT провалился (tests/js/round1021_ui_audit_test.js):
+E   AssertionError: JS-UNIT провалился (tests/js/round1024_nodeflow_test.js):
+      STDOUT:
+      
+      STDERR:
+      node:internal/assert/utils:77
+          throw err;
+          ^
+      
+      AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+      
+        assert(INDEX.indexOf('http://') === -1 && INDEX.indexOf('https://') === -1)
+      
+          at /tmp/opencode/base-price-349/tests/js/round1024_nodeflow_test.js:295:3
+          at Object.<anonymous> (/tmp/opencode/base-price-349/tests/js/round1024_nodeflow_test.js:296:3)
+          at Module._compile (node:internal/modules/cjs/loader:1781:14)
+          at Object..js (node:internal/modules/cjs/loader:1913:10)
+          at Module.load (node:internal/modules/cjs/loader:1505:32)
+          at Function._load (node:internal/modules/cjs/loader:1309:12)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+          at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+          at node:internal/main/run_main_module:36:49 {
+        generatedMessage: true,
+        code: 'ERR_ASSERTION',
+        actual: false,
+        expected: true,
+        operator: '==',
+        diff: 'simple'
+      }
+      
+      Node.js v22.24.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1024_nodeflow_test.js'], returncode=1, stdout='', stderr=...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+/tmp/opencode/base-price-349/tests/test_webapp_js_unit.py:28: AssertionError: JS-UNIT провалился (tests/js/round1024_nodeflow_test.js):
+E   AssertionError: JS-UNIT провалился (tests/js/round1024_image_key_test.js):
+      STDOUT:
+      
+      STDERR:
+      TypeError: this._embedModelSwapGuard is not a function
+          at Object.saveBlock (/tmp/opencode/base-price-349/web/app.js:33858:38)
+          at run (/tmp/opencode/base-price-349/tests/js/round1024_image_key_test.js:140:29)
+          at Object.<anonymous> (/tmp/opencode/base-price-349/tests/js/round1024_image_key_test.js:366:3)
+          at Module._compile (node:internal/modules/cjs/loader:1781:14)
+          at Object..js (node:internal/modules/cjs/loader:1913:10)
+          at Module.load (node:internal/modules/cjs/loader:1505:32)
+          at Function._load (node:internal/modules/cjs/loader:1309:12)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+          at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+          at node:internal/main/run_main_module:36:49
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1024_image_key_test.js'], returncode=1, stdout='', stderr...UserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:36:49\n').returncode
+/tmp/opencode/base-price-349/tests/test_webapp_js_unit.py:28: AssertionError: JS-UNIT провалился (tests/js/round1024_image_key_test.js):
+E   AssertionError: JS-UNIT провалился (tests/js/round1024_dossier_feed_test.js):
+      STDOUT:
+      
+      STDERR:
+      node:internal/assert/utils:77
+          throw err;
+          ^
+      
+      AssertionError [ERR_ASSERTION]: без внешних ресурсов (CSP): https://
+          at /tmp/opencode/base-price-349/tests/js/round1024_dossier_feed_test.js:356:5
+          at Object.<anonymous> (/tmp/opencode/base-price-349/tests/js/round1024_dossier_feed_test.js:358:3)
+          at Module._compile (node:internal/modules/cjs/loader:1781:14)
+          at Object..js (node:internal/modules/cjs/loader:1913:10)
+          at Module.load (node:internal/modules/cjs/loader:1505:32)
+          at Function._load (node:internal/modules/cjs/loader:1309:12)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+          at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+          at node:internal/main/run_main_module:36:49 {
+        generatedMessage: false,
+        code: 'ERR_ASSERTION',
+        actual: false,
+        expected: true,
+        operator: '==',
+        diff: 'simple'
+      }
+      
+      Node.js v22.24.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1024_dossier_feed_test.js'], returncode=1, stdout='', std...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+/tmp/opencode/base-price-349/tests/test_webapp_js_unit.py:28: AssertionError: JS-UNIT провалился (tests/js/round1024_dossier_feed_test.js):
+E   AssertionError: JS-UNIT провалился (tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js):
+      STDOUT:
+      
+      STDERR:
+      node:internal/assert/utils:77
+          throw err;
+          ^
+      
+      AssertionError [ERR_ASSERTION]: D: APP_VERSION 2.58.34
+          at Object.<anonymous> (/tmp/opencode/base-price-349/tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js:316:10)
+          at Module._compile (node:internal/modules/cjs/loader:1781:14)
+          at Object..js (node:internal/modules/cjs/loader:1913:10)
+          at Module.load (node:internal/modules/cjs/loader:1505:32)
+          at Function._load (node:internal/modules/cjs/loader:1309:12)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+          at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+          at node:internal/main/run_main_module:36:49 {
+        generatedMessage: false,
+        code: 'ERR_ASSERTION',
+        actual: false,
+        expected: true,
+        operator: '==',
+        diff: 'simple'
+      }
+      
+      Node.js v22.24.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js'], returncode=...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+/tmp/opencode/base-price-349/tests/test_webapp_js_unit.py:28: AssertionError: JS-UNIT провалился (tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js):
+E   AssertionError: JS-UNIT провалился (tests/js/round1025_hotfix8_shell_aurora_test.js):
+      STDOUT:
+      
+      STDERR:
+      node:internal/assert/utils:77
+          throw err;
+          ^
+      
+      AssertionError [ERR_ASSERTION]: C: без data-URI ассетов
+          at Object.<anonymous> (/tmp/opencode/base-price-349/tests/js/round1025_hotfix8_shell_aurora_test.js:202:10)
+          at Module._compile (node:internal/modules/cjs/loader:1781:14)
+          at Object..js (node:internal/modules/cjs/loader:1913:10)
+          at Module.load (node:internal/modules/cjs/loader:1505:32)
+          at Function._load (node:internal/modules/cjs/loader:1309:12)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+          at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+          at node:internal/main/run_main_module:36:49 {
+        generatedMessage: false,
+        code: 'ERR_ASSERTION',
+        actual: false,
+        expected: true,
+        operator: '==',
+        diff: 'simple'
+      }
+      
+      Node.js v22.24.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1025_hotfix8_shell_aurora_test.js'], returncode=1, stdout...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+/tmp/opencode/base-price-349/tests/test_webapp_js_unit.py:28: AssertionError: JS-UNIT провалился (tests/js/round1025_hotfix8_shell_aurora_test.js):
+E   AssertionError: JS-UNIT провалился (tests/js/round1025_hotfix9_shell_flex_glass_aurora_test.js):
+      STDOUT:
+      
+      STDERR:
+      node:internal/assert/utils:77
+          throw err;
+          ^
+      
+      AssertionError [ERR_ASSERTION]: D: APP_VERSION 2.58.34
+          at Object.<anonymous> (/tmp/opencode/base-price-349/tests/js/round1025_hotfix9_shell_flex_glass_aurora_test.js:215:10)
+          at Module._compile (node:internal/modules/cjs/loader:1781:14)
+          at Object..js (node:internal/modules/cjs/loader:1913:10)
+          at Module.load (node:internal/modules/cjs/loader:1505:32)
+          at Function._load (node:internal/modules/cjs/loader:1309:12)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+          at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+          at node:internal/main/run_main_module:36:49 {
+        generatedMessage: false,
+        code: 'ERR_ASSERTION',
+        actual: false,
+        expected: true,
+        operator: '==',
+        diff: 'simple'
+      }
+      
+      Node.js v22.24.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1025_hotfix9_shell_flex_glass_aurora_test.js'], returncod...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+/tmp/opencode/base-price-349/tests/test_webapp_js_unit.py:28: AssertionError: JS-UNIT провалился (tests/js/round1025_hotfix9_shell_flex_glass_aurora_test.js):
+E   AssertionError: JS-UNIT провалился (tests/js/round1025_hotfix10_glass_geometry_bg_test.js):
+      STDOUT:
+      
+      STDERR:
+      node:internal/assert/utils:77
+          throw err;
+          ^
+      
+      AssertionError [ERR_ASSERTION]: G: APP_VERSION 2.58.34
+          at Object.<anonymous> (/tmp/opencode/base-price-349/tests/js/round1025_hotfix10_glass_geometry_bg_test.js:282:10)
+          at Module._compile (node:internal/modules/cjs/loader:1781:14)
+          at Object..js (node:internal/modules/cjs/loader:1913:10)
+          at Module.load (node:internal/modules/cjs/loader:1505:32)
+          at Function._load (node:internal/modules/cjs/loader:1309:12)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+          at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+          at node:internal/main/run_main_module:36:49 {
+        generatedMessage: false,
+        code: 'ERR_ASSERTION',
+        actual: false,
+        expected: true,
+        operator: '==',
+        diff: 'simple'
+      }
+      
+      Node.js v22.24.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1025_hotfix10_glass_geometry_bg_test.js'], returncode=1, ...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+/tmp/opencode/base-price-349/tests/test_webapp_js_unit.py:28: AssertionError: JS-UNIT провалился (tests/js/round1025_hotfix10_glass_geometry_bg_test.js):
+E   AssertionError: JS-UNIT провалился (tests/js/round1025_f5_models_test.js):
+      STDOUT:
+      
+      STDERR:
+      AssertionError [ERR_ASSERTION]: a: 7 групп витрины (§49 + политика)
+      
+      9 !== 7
+      
+          at run (/tmp/opencode/base-price-349/tests/js/round1025_f5_models_test.js:96:12)
+          at Object.<anonymous> (/tmp/opencode/base-price-349/tests/js/round1025_f5_models_test.js:342:3)
+          at Module._compile (node:internal/modules/cjs/loader:1781:14)
+          at Object..js (node:internal/modules/cjs/loader:1913:10)
+          at Module.load (node:internal/modules/cjs/loader:1505:32)
+          at Function._load (node:internal/modules/cjs/loader:1309:12)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+          at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+          at node:internal/main/run_main_module:36:49
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1025_f5_models_test.js'], returncode=1, stdout='', stderr...UserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:36:49\n').returncode
+/tmp/opencode/base-price-349/tests/test_webapp_js_unit.py:28: AssertionError: JS-UNIT провалился (tests/js/round1025_f5_models_test.js):
+E   AssertionError: JS-UNIT провалился (tests/js/round1025_f6_analytics_memory_test.js):
+      STDOUT:
+      
+      STDERR:
+      node:internal/assert/utils:77
+          throw err;
+          ^
+      
+      AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+      
+        assert(INDEX.indexOf('http://') === -1 && INDEX.indexOf('https://') === -1)
+      
+          at /tmp/opencode/base-price-349/tests/js/round1025_f6_analytics_memory_test.js:249:3
+          at Object.<anonymous> (/tmp/opencode/base-price-349/tests/js/round1025_f6_analytics_memory_test.js:258:3)
+          at Module._compile (node:internal/modules/cjs/loader:1781:14)
+          at Object..js (node:internal/modules/cjs/loader:1913:10)
+          at Module.load (node:internal/modules/cjs/loader:1505:32)
+          at Function._load (node:internal/modules/cjs/loader:1309:12)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+          at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+          at node:internal/main/run_main_module:36:49 {
+        generatedMessage: true,
+        code: 'ERR_ASSERTION',
+        actual: false,
+        expected: true,
+        operator: '==',
+        diff: 'simple'
+      }
+      
+      Node.js v22.24.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1025_f6_analytics_memory_test.js'], returncode=1, stdout=...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+/tmp/opencode/base-price-349/tests/test_webapp_js_unit.py:28: AssertionError: JS-UNIT провалился (tests/js/round1025_f6_analytics_memory_test.js):
+E   AssertionError: JS-UNIT провалился (tests/js/round1025_f7_permsoc_local_test.js):
+      STDOUT:
+      
+      STDERR:
+      /tmp/opencode/base-price-349/web/app.js:41599
+                var swapGuard = await this._embedModelSwapGuard(list);
+                                           ^
+      
+      TypeError: this._embedModelSwapGuard is not a function
+          at Object.persistItems (/tmp/opencode/base-price-349/web/app.js:41599:38)
+          at /tmp/opencode/base-price-349/tests/js/round1025_f7_permsoc_local_test.js:190:42
+      
+      Node.js v22.24.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/round1025_f7_permsoc_local_test.js'], returncode=1, stdout='',...599:38)\n    at /tmp/opencode/base-price-349/tests/js/round1025_f7_permsoc_local_test.js:190:42\n\nNode.js v22.24.0\n').returncode
+/tmp/opencode/base-price-349/tests/test_webapp_js_unit.py:28: AssertionError: JS-UNIT провалился (tests/js/round1025_f7_permsoc_local_test.js):
+E   AssertionError: JS-UNIT провалился (tests/js/ur_f_inspector_step3_test.js):
+      STDOUT:
+      
+      STDERR:
+      node:internal/assert/utils:77
+          throw err;
+          ^
+      
+      AssertionError [ERR_ASSERTION]: ни одного truncate на id/датах в инспекторе
+          at /tmp/opencode/base-price-349/tests/js/ur_f_inspector_step3_test.js:358:3
+          at Object.<anonymous> (/tmp/opencode/base-price-349/tests/js/ur_f_inspector_step3_test.js:367:3)
+          at Module._compile (node:internal/modules/cjs/loader:1781:14)
+          at Object..js (node:internal/modules/cjs/loader:1913:10)
+          at Module.load (node:internal/modules/cjs/loader:1505:32)
+          at Function._load (node:internal/modules/cjs/loader:1309:12)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+          at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+          at node:internal/main/run_main_module:36:49 {
+        generatedMessage: false,
+        code: 'ERR_ASSERTION',
+        actual: false,
+        expected: true,
+        operator: '==',
+        diff: 'simple'
+      }
+      
+      Node.js v22.24.0
+      
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/usr/local/bin/node', 'tests/js/ur_f_inspector_step3_test.js'], returncode=1, stdout='', stder...: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0\n").returncode
+/tmp/opencode/base-price-349/tests/test_webapp_js_unit.py:28: AssertionError: JS-UNIT провалился (tests/js/ur_f_inspector_step3_test.js):
+E   AssertionError: 761
+    assert 761 == 703
+     +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+     +  and   703 = pc.EXPECTED_REGISTRY_SIZE
+/tmp/opencode/base-price-349/tests/test_webapp_parity_smoke.py:69: AssertionError: 761
+=========================== short test summary info ============================
+FAILED tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+FAILED tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant
+FAILED tests/test_moderation_interaction_live_220.py::test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer
+FAILED tests/test_moderation_interaction_live_230.py::test_param_drift_with_same_panel_falls_to_direct
+FAILED tests/test_moderation_interaction_live_230.py::test_no_progress_restores_durable_params_for_next_preview
+FAILED tests/test_avatars_round1017.py::TestBrotliDecisionDocs::test_docs_record_wontfix_zstd_gzip
+FAILED tests/test_webapp_js_unit.py::test_js_unit_routing_and_scope_guard - A...
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1021_ui_audit - Assert...
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1024_nodeflow - Assert...
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1024_image_key - Asser...
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1024_dossier_feed - As...
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix7_shell_glass_heartbeat
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix8_shell_aurora
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix9_shell_flex_glass_aurora
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix10_glass_geometry_bg
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_f5_models - Asser...
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_f6_analytics_memory
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_f7_permsoc_local
+FAILED tests/test_webapp_js_unit.py::test_js_unit_ur_f_inspector_step3 - Asse...
+FAILED tests/test_webapp_parity_smoke.py::TestCatalogParity::test_catalog_total_392
+20 failed, 54 passed, 1 warning in 8.66s

@@ -1,0 +1,98 @@
+{
+  "surface": "local served Web/Mini App stand",
+  "external_boundaries_simulated": [
+    "Telegram Bot API / membership / Stars successful-payment result",
+    "external chat_params storage (in-memory)",
+    "external bot_settings/global config storage (in-memory IsolatedCache)",
+    "external L1 moderation intent model (deterministic fixture)",
+    "external task-plan compiler (deterministic stub)",
+    "external Telegram moderation restriction state (fresh target remaining=0)",
+    "effect queue/grants handlers (recording stubs)"
+  ],
+  "catalog_values": {
+    "shop.products.personality.enabled": true,
+    "shop.products.personality.pricing_mode": "tiers",
+    "shop.products.personality.tiers": [
+      {
+        "tier_id": "p1",
+        "name": "1 час",
+        "duration_seconds": 3600,
+        "price_xtr": 200
+      },
+      {
+        "tier_id": "p2",
+        "name": "Сутки",
+        "duration_seconds": 86400,
+        "price_xtr": 500
+      }
+    ],
+    "shop.products.task.enabled": true,
+    "shop.products.task.pricing_mode": "fixed",
+    "shop.products.task.price_xtr": 500,
+    "shop.products.moderation.enabled": true,
+    "shop.products.moderation.tiers": [
+      {
+        "tier_id": "s1",
+        "name": "Час",
+        "duration_seconds": 3600,
+        "price_xtr": 111
+      },
+      {
+        "tier_id": "s2",
+        "name": "День",
+        "duration_seconds": 86400,
+        "price_xtr": 555
+      },
+      {
+        "tier_id": "s3",
+        "name": "Неделя",
+        "duration_seconds": 604800,
+        "price_xtr": 777
+      },
+      {
+        "tier_id": "s4",
+        "name": "Бессрочно",
+        "indefinite": true,
+        "price_xtr": 3333
+      }
+    ],
+    "shop.moderation.actions.mute.pricing_mode": "free_upto",
+    "shop.moderation.actions.mute.free_upto_seconds": 86400,
+    "shop.moderation.actions.temp_ban.pricing_mode": "tiers",
+    "shop.moderation.actions.delete_new_messages.pricing_mode": "disabled",
+    "shop.moderation.actions.media_restrict.pricing_mode": "free_upto",
+    "shop.moderation.actions.media_restrict.free_upto_seconds": 259200,
+    "shop.moderation.actions.unmute.price_xtr": 0,
+    "shop.moderation.actions.unban.price_xtr": 321,
+    "shop.moderation.actions.kick.price_xtr": 0,
+    "shop.moderation.actions.delete_message.enabled": false,
+    "shop.moderation.actions.delete_message.price_xtr": 0,
+    "shop.products.personality_vote.enabled": false,
+    "shop.products.personality_vote.pricing_mode": "fixed",
+    "shop.products.personality_vote.price_xtr": 150,
+    "shop.products.avatar.enabled": true,
+    "shop.products.avatar.pricing_mode": "tiers",
+    "shop.products.avatar.tiers": [
+      {
+        "tier_id": "a1",
+        "name": "1 час",
+        "duration_seconds": 3600,
+        "price_xtr": 150
+      },
+      {
+        "tier_id": "a2",
+        "name": "Сутки",
+        "duration_seconds": 86400,
+        "price_xtr": 350
+      }
+    ],
+    "shop.products.image_generation.enabled": true,
+    "shop.products.image_generation.pricing_mode": "fixed",
+    "shop.products.image_generation.pack_size": 5,
+    "billing.image_stars_enabled": true,
+    "billing.image_paid_pack_size": 5,
+    "billing.image_pack_price_xtr": 750,
+    "shop.votes.poll_seconds": 600
+  },
+  "note": "Synthetic test prices/durations (111/555/777/3333; 500 task; 321 unban; mute free_upto 1 day; media free_upto 3 days; personality_vote disabled) are stand configuration, not product defaults or hardcoded product logic."
+}

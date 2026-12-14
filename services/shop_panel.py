@@ -30,6 +30,11 @@ from services import schedule_calendar
 from services import shop_catalog
 from services.stars_payments import LedgerKind
 from services import shop_moderation_intent as moderation_intent
+from services.shop_commercial_display import (
+    FOR_YOU_FREE,
+    offer_price_display,
+    order_price_display,
+)
 from services.shop_catalog import (
     AuthorizationSource,
     Offer,
@@ -372,7 +377,7 @@ def owner_price_error(offer: Offer | None) -> bool:
     if not _owner_bypass_raw(offer):
         return False
     return (offer.price_state is not PriceState.CONFIGURED
-            or offer.price_xtr is None)
+            or offer.effective_price_xtr is None)
 
 
 def owner_bypass(offer: Offer | None) -> bool:
@@ -413,17 +418,23 @@ def is_free_order(order: Order | None) -> bool:
 
 
 def display_price(offer: Offer | None) -> str:
-    """Price text for a panel row; owner bypass never becomes unavailable."""
-    if offer is None:
-        return "Недоступно"
-    if owner_bypass(offer):
-        # The owner's actual execution is free regardless of the public price
-        # state; showing the public amount here would contradict the free poll
-        # or the owner's actual checkout.
-        return "Бесплатно"
-    if offer.price_state is PriceState.INVALID:
-        return "Недоступно"
-    return price_label(offer.price_xtr)
+    """The real configured/effective public price for a panel row.
+
+    Owner-free changes only the payable amount; the card still shows the
+    configured/effective price and puts the compact «Для вас бесплатно» note
+    once at card/window level (owner directive 2026-12-14).
+    """
+    return offer_price_display(offer).public_label
+
+
+def offer_privilege_label(offer: Offer | None) -> str:
+    return offer_price_display(offer).privilege_label
+
+
+def _offers_privilege_label(offers: Sequence[Offer]) -> str:
+    if any(offer_privilege_label(offer) for offer in offers):
+        return FOR_YOU_FREE
+    return ""
 
 
 def cta_label(amount: int | None,
@@ -879,12 +890,8 @@ def _scope_text(scope: ProductScope) -> str:
 def _range_label(offers: Sequence[Offer]) -> str:
     if not offers:
         return "Бесплатно"
-    valid = [offer for offer in offers
-             if owner_bypass(offer)
-             or (not owner_price_error(offer)
-                 and offer.price_state is not PriceState.INVALID)]
-    prices = [offer.price_xtr for offer in valid
-              if offer.price_xtr is not None]
+    prices = [offer_price_display(offer).public_price_xtr for offer in offers]
+    prices = [int(value) for value in prices if value is not None]
     if not prices:
         return "Недоступно" if offers else "Бесплатно"
     if len(set(prices)) > 1:
@@ -992,7 +999,8 @@ def _conflict_lines(offer: Offer, *,
         affected = (agreement.get("affected")
                     or agreement.get("moderation_contributions") or ())
         amount = (conflict.required_xtr
-                  if conflict.required_xtr is not None else offer.price_xtr)
+                  if conflict.required_xtr is not None
+                  else offer_price_display(offer).public_price_xtr)
         lines = [""]
         known_rows = (isinstance(affected, (list, tuple)) and bool(affected)
                       and all(isinstance(item, Mapping) for item in affected))
@@ -1036,7 +1044,8 @@ def _conflict_lines(offer: Offer, *,
             f"Текущая ставка: {escape(price_label(conflict.current_bid_xtr))}.")
     if conflict.biddable:
         amount = (conflict.required_xtr
-                  if conflict.required_xtr is not None else offer.price_xtr)
+                  if conflict.required_xtr is not None
+                  else offer_price_display(offer).public_price_xtr)
         lines.append(
             f"Стоимость перебития: {escape(price_label(amount))}.")
         # A bid alone does not prove payment. Settlement checks the displaced
@@ -1060,32 +1069,22 @@ def _offer_line(offer: Offer, *, hide_target: bool = False) -> str:
     if offer.product.key is ProductKey.IMAGE_GENERATION and pack:
         term = f"{int(pack)} " + _plural(int(pack), "генерация", "генерации",
                                          "генераций")
-    free_missing = (offer.price_xtr is None
-                    and set(offer.reasons) == {
-                        UnavailableReason.PRICE_MISSING})
     if (offer.price_xtr is None
             and UnavailableReason.INDEFINITE_UNSUPPORTED in offer.reasons
             and getattr(offer, "tier", None) is not None):
         # The offer has no sellable price, but this is a capability refusal,
         # not a free tariff: show the configured price the admin actually set.
         price = price_label(offer.tier.price_xtr)
-    elif owner_bypass(offer) and owner_price_error(offer):
-        # Private owner view: the public price is absent/invalid, but the
-        # verified owner executes free under the same server contract.
-        price = "Бесплатно"
-    elif owner_price_error(offer) or offer.price_state is PriceState.INVALID:
-        # A configuration error is never a free tariff for a regular buyer.
-        price = "Недоступно"
-    elif free_missing:
-        price = "Бесплатно"
     else:
         price = display_price(offer)
     reasons = [reason for reason in offer.reasons
                if not (hide_target
                        and reason is UnavailableReason.TARGET_UNAVAILABLE)]
     reason_text = _reasons_text(reasons)
-    head = f"{name} · {term}" if name and name != term else term
-    if offer.can_purchase or free_missing or (hide_target and not reasons):
+    head = (f"{name} · {term}"
+            if name and name.strip().lower() != term.strip().lower()
+            else term)
+    if offer.can_purchase or (hide_target and not reasons):
         return f"{head} — {price}"
     return (f"{head} — {price} (недоступно: {reason_text})"
             if reason_text else f"{head} — {price} (недоступно)")
@@ -1873,7 +1872,6 @@ def product_view(view: ShopProductOffer, *,
             lines += ["", *state_lines, ""]
 
     if view.offers:
-        owner_free = any(owner_bypass(offer) for offer in view.offers)
         # A single generation pack needs no one-item tariff list: «Пакет» and
         # the CTA already state the size and the price.
         show_tariffs = not (
@@ -1890,9 +1888,7 @@ def product_view(view: ShopProductOffer, *,
         if spec.key is ProductKey.IMAGE_GENERATION and len(view.offers) == 1:
             # One pack: state the price once instead of repeating the pack
             # size in a one-item tariff list.  «Пакет» above carries the size.
-            price = ("Бесплатно" if owner_free
-                     else display_price(view.offers[0]))
-            lines.append(f"Цена: {escape(price)}")
+            lines.append(f"Цена: {escape(display_price(view.offers[0]))}")
         elif len(view.offers) > 1:
             summary = _range_label(view.offers)
             # Exact per-tariff prices are already on their own lines; only a
@@ -1901,6 +1897,28 @@ def product_view(view: ShopProductOffer, *,
                 lines.append(f"Цена: {escape(summary)}")
     else:
         lines.append("Тарифы: временно недоступны.")
+
+    moderation_actions = ()
+    if isinstance(view.moderation, Mapping):
+        raw_actions = view.moderation.get("actions")
+        if isinstance(raw_actions, Sequence) and not isinstance(
+                raw_actions, (str, bytes)):
+            moderation_actions = tuple(
+                row for row in raw_actions if isinstance(row, Mapping))
+    if moderation_actions:
+        lines.append("")
+        lines.append("<b>Условия действий:</b>")
+        for row in moderation_actions:
+            title = escape(str(row.get("title") or row.get("key") or ""))
+            condition = escape(str(row.get("condition_label") or ""))
+            if title and condition:
+                lines.append(f"• {title} — {condition}")
+    privilege_note = _offers_privilege_label(view.offers)
+    if not privilege_note and any(
+            row.get("privilege_label") for row in moderation_actions):
+        privilege_note = FOR_YOU_FREE
+    if privilege_note:
+        lines += ["", escape(privilege_note)]
 
     # SHOP-AUCTION-01: show the live holder/price instead of a bare
     # "already occupied" refusal (owner §16).  Per-term replacement prices are
@@ -1946,10 +1964,10 @@ def product_view(view: ShopProductOffer, *,
             for offer in buyable:
                 term = offer_term_label(offer)
                 name = offer_name(offer)
-                head = f"{name} · {term}" if name and name != term else term
-                price = ("бесплатно"
-                         if owner_bypass(offer)
-                         else display_price(offer))
+                head = (f"{name} · {term}"
+                        if name and name.strip().lower() != term.strip().lower()
+                        else term)
+                price = display_price(offer)
                 tariff_row.append(PanelButton(
                     f"{head} — {price}",
                     _start_callback(spec.key, offer)))
@@ -2153,7 +2171,9 @@ def preview_view(session: PanelSession, offer: Offer, *,
         # срок действия показывается в предпросмотре после описания.
         term = offer_term_label(offer)
         name = offer_name(offer)
-        term_text = f"{name} · {term}" if name and name != term else term
+        term_text = (f"{name} · {term}"
+                     if name and name.strip().lower() != term.strip().lower()
+                     else term)
         if key is ProductKey.MODERATION:
             lines.append(f"Тариф услуги: {escape(term_text)}")
         elif key is ProductKey.TASK:
@@ -2166,14 +2186,17 @@ def preview_view(session: PanelSession, offer: Offer, *,
             lines.append(f"Срок: {escape(term_text)}")
     amount = offer.price_xtr
     owner = owner_bypass(offer)
+    price_display = offer_price_display(offer)
     price_error = bool(
         (not owner)
-        and (owner_price_error(offer)
-             or offer.price_state is PriceState.INVALID))
+        and (offer_price_display(offer).public_price_xtr is None
+             or offer.price_state is not PriceState.CONFIGURED))
     free = (not price_error) and (owner or amount is None or amount == 0)
-    shown = ("Бесплатно" if owner
-             else ("Недоступно" if price_error else price_label(amount)))
-    lines.append(f"Стоимость: {escape(shown)}")
+    lines.append(f"Стоимость: {escape(price_display.public_label)}")
+    if price_display.privilege_label:
+        lines.append(
+            f"{escape(price_display.privilege_label)} · "
+            f"{escape(price_display.payable_label)}")
     if price_error:
         lines += [
             "",
@@ -2205,7 +2228,9 @@ def preview_view(session: PanelSession, offer: Offer, *,
         if free:
             lines += [
                 "",
-                "Бесплатно. Решает голосование.",
+                ("Решает голосование."
+                 if price_display.privilege_label
+                 else "Бесплатно. Решает голосование."),
             ]
         else:
             lines += [
@@ -2377,6 +2402,10 @@ def duration_choice_view(session: PanelSession,
     if excerpt:
         lines.append(f"Суть: {escape(excerpt)}")
         lines.append("")
+    privilege_note = _offers_privilege_label(usable)
+    if privilege_note:
+        lines.append(escape(privilege_note))
+        lines.append("")
     rows: list[tuple[PanelButton, ...]] = []
     row: list[PanelButton] = []
     for offer in usable:
@@ -2457,6 +2486,10 @@ def tier_wait_view(session: PanelSession, offers: Sequence[Offer], *,
          f"продолжу с ближайшим тарифом — {term_text}."),
         f"Стоимость: {display_price(chosen)}",
     ]
+    if offer_privilege_label(chosen):
+        lines.append(
+            f"{FOR_YOU_FREE} · "
+            f"{offer_price_display(chosen).payable_label}")
     if vote:
         if int(chosen.price_xtr or 0) <= 0 or owner_bypass(chosen):
             lines.append("Если не выбрать другой срок, голосование начнётся "
@@ -2651,6 +2684,9 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
             # chosen term is re-priced on the server and keeps the action,
             # target and goal of the open order.
             lines = [text, "", "Выберите срок кнопкой или назовите его ответом."]
+            if any(item.get("privilege_label") for item in options) or (
+                    (preview.get("privilege_label"))):
+                lines.append(FOR_YOU_FREE)
             rows: list[tuple[PanelButton, ...]] = []
             row: list[PanelButton] = []
             for item in options:
@@ -3087,14 +3123,7 @@ def financial_status(order: Order, *, late_refund_state: str | None = None,
 
 
 def order_price_text(order: Order) -> str:
-    if order.payment is not None:
-        return price_label(order.payment.amount_xtr)
-    quote = order.quote
-    if quote is not None:
-        if quote.actual_price_xtr == 0:
-            return "Бесплатно"
-        return price_label(quote.actual_price_xtr)
-    return "—"
+    return order_price_display(order).display_label
 
 
 def is_active(order: Order, *, now: datetime | None = None) -> bool:

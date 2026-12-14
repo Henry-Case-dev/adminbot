@@ -33,6 +33,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Iterable, Mapping, Protocol, Sequence
 
 from services import action_runtime as action_refs
@@ -794,13 +795,19 @@ def scope_warning() -> str:
 
 
 def price_label(quote, *, admin_mode: bool = False) -> str:
-    if admin_mode:
-        return "Бесплатный запуск администратора"
+    """Purchase-time price snapshot for the avatar preview/confirmation.
+
+    Delegates to the one canonical purchase snapshot projection: the real
+    public price stays visible with a compact «Для вас бесплатно» note and the
+    frozen quote amount is never recalculated from the current catalog.  The
+    admin mode flag remains accepted for call-site compatibility only.
+    """
+    del admin_mode
     if quote is None:
         return "Бесплатно"
-    if int(getattr(quote, "actual_price_xtr", 0) or 0) <= 0:
-        return "Бесплатно"
-    return f"{int(quote.actual_price_xtr)} ⭐"
+    from services.shop_commercial_display import order_price_display
+    return order_price_display(
+        SimpleNamespace(quote=quote, payment=None)).display_label
 
 
 def failure_text(free: bool) -> str:

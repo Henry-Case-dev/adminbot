@@ -1372,6 +1372,189 @@ def test_admin_image_pack_fields_and_canonical_price(monkeypatch):
                 "limits") in written
 
 
+def test_admin_image_chat_scope_save_contract_and_reload(monkeypatch):
+    """SHOP-PRICE-DISPLAY-349-01: chat-scope image save is valid without the
+    global-only resume flag; explicit free/0 persists and global stays intact."""
+    from services.shop_catalog import ProductKey
+    from services.shop_config import ShopConfigResolver
+
+    cache = _Cache()
+    cache.pg_available = True
+    cache.pg = None
+    global_values = {
+        "shop.pricing.migration_2026_12_05": {
+            "state": "applied", "version": 1, "blocked_products": []},
+        "shop.products.image_generation.enabled": True,
+        "shop.products.image_generation.pricing_mode": "fixed",
+        "shop.products.image_generation.price_xtr": 50,
+        "billing.image_pack_price_xtr": 50,
+        "billing.image_paid_pack_size": 5,
+        "limits.image_free_per_user_per_chat_daily": 2,
+        "billing.image_stars_enabled": True,
+        "billing.image_resume_pending_request": True,
+        "shop.products.task.enabled": True,
+        "shop.products.task.pricing_mode": "fixed",
+        "shop.products.task.price_xtr": 25,
+    }
+    overrides_store: dict[int, dict] = {}
+
+    async def reader(chat_id):
+        row = overrides_store.get(int(chat_id))
+        if row is None:
+            return {"overrides": {}}, None, True
+        return {"overrides": dict(row["overrides"])}, row["updated_at"], True
+
+    class _ParamsCache:
+        async def get_chat_params(self, chat_id):
+            row = overrides_store.get(int(chat_id))
+            return {"overrides": dict(row["overrides"])} if row else {
+                "overrides": {}}
+
+        async def invalidate_chat(self, chat_id):
+            return True
+
+        def peek_chat_params(self, chat_id):
+            row = overrides_store.get(int(chat_id))
+            return {"overrides": dict(row["overrides"])} if row else None
+
+    params_cache = _ParamsCache()
+
+    async def set_chat_params(chat_id, params, **kwargs):
+        overrides = dict((params or {}).get("overrides") or {})
+        overrides_store[int(chat_id)] = {
+            "overrides": overrides, "updated_at": "chat-rev-1"}
+        return {"overrides": overrides, "updated_at": "chat-rev-1"}
+
+    monkeypatch.setattr("services.chat_params.get_chat_params_cache",
+                        lambda: params_cache)
+    monkeypatch.setattr("services.chat_params.set_chat_params",
+                        set_chat_params)
+    monkeypatch.setattr("services.image_credits.resume_pending_request",
+                        lambda: bool(global_values[
+                            "billing.image_resume_pending_request"]))
+    resolver = ShopConfigResolver(
+        settings=MappingSettings(global_values), chat_params_reader=reader)
+    h = _Harness(catalog=resolver.catalog_for(resolver.scope_global()))
+    h.service.resolver = resolver
+
+    with _admin_client(monkeypatch, h, cache) as client:
+        # Global overview renders the canonical scoped image billing block
+        # (both price and inherited package fields), not null/defaults.
+        global_before = client.get(
+            "/api/shop/admin/overview",
+            headers=headers(ADMIN_ID, chat_id=None)).json()
+        global_image = {p["key"]: p for p in global_before["products"]}[
+            "image_generation"]
+        assert global_image["price_xtr"] == 50
+        assert global_image["image_billing"]["price_xtr"] == 50
+        assert global_image["image_billing"]["pack_size"] == 5
+        assert global_image["image_billing"]["free_daily"] == 2
+        assert global_image["image_billing"]["stars_enabled"] is True
+        assert global_image["image_billing"]["resume_pending"] is True
+
+        # Chat starts inherited and resolves the same effective image view.
+        inherited = client.get(
+            "/api/shop/admin/overview",
+            headers=headers(ADMIN_ID, chat_id=CHAT_ID)).json()
+        inherited_image = {p["key"]: p for p in inherited["products"]}[
+            "image_generation"]
+        assert inherited_image["price_xtr"] == 50
+        assert inherited_image["image_billing"]["price_xtr"] == 50
+        assert inherited_image["image_billing"]["pack_size"] == 5
+
+        # Backend still rejects any chat-scope resume flag by contract
+        # (both true and false; the field is global-only, not value-based).
+        for flag in (True, False):
+            bad = client.post(
+                "/api/shop/admin/catalog/image_generation",
+                headers=headers(ADMIN_ID, chat_id=CHAT_ID),
+                json={"mode": "set", "enabled": True,
+                      "pricing": {"mode": "fixed", "price_xtr": 0},
+                      "resume_pending": flag})
+            assert bad.status_code == 422, bad.text
+            assert "resume" in bad.text
+            assert overrides_store == {}
+
+        # Frontend chat-scope contract: price 0 with no resume field succeeds;
+        # inherited image-billing fields stay inherited (not written locally).
+        ok = client.post(
+            "/api/shop/admin/catalog/image_generation",
+            headers=headers(ADMIN_ID, chat_id=CHAT_ID),
+            json={"mode": "set", "enabled": True,
+                  "pricing": {"mode": "fixed", "price_xtr": 0}})
+        assert ok.status_code == 200, ok.text
+        overrides = overrides_store[CHAT_ID]["overrides"]
+        assert "billing.image_resume_pending_request" not in overrides
+        assert "billing.image_paid_pack_size" not in overrides
+        assert "limits.image_free_per_user_per_chat_daily" not in overrides
+        assert "billing.image_stars_enabled" not in overrides
+        assert overrides.get("billing.image_pack_price_xtr") == 0
+        assert overrides.get("shop.products.image_generation.price_xtr") == 0
+        saved_image = ok.json()["product"]
+        assert saved_image["image_billing"]["pack_size"] == 5
+        assert saved_image["image_billing"]["free_daily"] == 2
+        assert saved_image["image_billing"]["stars_enabled"] is True
+        assert saved_image["image_billing"]["resume_pending"] is True
+
+        # Reopen/reload the chat editor: explicit 0/free is effective, while
+        # global billing/resume values still show through unchanged.
+        overview = client.get(
+            "/api/shop/admin/overview",
+            headers=headers(ADMIN_ID, chat_id=CHAT_ID)).json()
+        image = {p["key"]: p for p in overview["products"]}[
+            "image_generation"]
+        assert image["price_state_raw"] == "zero", image
+        assert image["price_state"] == "configured"
+        assert image["price_xtr"] == 0
+        assert image["storefront_price_label"] == "Бесплатно"
+        assert image["image_billing"]["price_xtr"] == 0
+        assert image["image_billing"]["price_label"] == "Бесплатно"
+        assert image["image_billing"]["pack_size"] == 5
+        assert image["image_billing"]["free_daily"] == 2
+        assert image["image_billing"]["stars_enabled"] is True
+        assert image["image_billing"]["resume_pending"] is True
+
+        # Global catalog itself was not mutated by the chat override.
+        global_catalog = resolver.catalog_for(resolver.scope_global())
+        assert global_catalog.effective(
+            ProductKey.IMAGE_GENERATION).price_xtr == 50
+        assert global_catalog.setting(
+            "billing.image_resume_pending_request") is True
+        assert cache.written == []
+
+        # Global image save still writes all fields incl. resume flag.
+        glob = client.post(
+            "/api/shop/admin/catalog/image_generation",
+            headers=headers(ADMIN_ID, chat_id=None),
+            json={"price_xtr": 0, "pack_size": 5, "free_daily": 2,
+                  "stars_enabled": False, "resume_pending": False})
+        assert glob.status_code == 200, glob.text
+        assert ("billing.image_resume_pending_request", False,
+                "limits") in set(cache.written)
+        assert overrides_store[CHAT_ID]["overrides"].get(
+            "billing.image_pack_price_xtr") == 0
+
+        # Same chat-scope mechanism: explicit free task override persists and
+        # leaves the global task setting (and settings store) unchanged.
+        written_before_task = list(cache.written)
+        task = client.post(
+            "/api/shop/admin/catalog/task",
+            headers=headers(ADMIN_ID, chat_id=CHAT_ID),
+            json={"mode": "set", "enabled": True,
+                  "pricing": {"mode": "fixed", "price_xtr": 0}})
+        assert task.status_code == 200, task.text
+        assert cache.written == written_before_task
+        task_overrides = overrides_store[CHAT_ID]["overrides"]
+        assert task_overrides.get("shop.products.task.price_xtr") == 0
+        assert global_catalog.effective(ProductKey.TASK).price_xtr == 25
+        task_overview = client.get(
+            "/api/shop/admin/overview",
+            headers=headers(ADMIN_ID, chat_id=CHAT_ID)).json()
+        task_row = {p["key"]: p for p in task_overview["products"]}["task"]
+        assert task_row["price_xtr"] == 0
+        assert task_row["price_state_raw"] == "zero"
+
+
 LOCAL_ADMIN_ID = 555000111
 FOREIGN_CHAT_ID = -1000000001
 

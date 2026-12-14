@@ -347,7 +347,7 @@ async def test_owner_free_authorization_replays_without_second_effect(
 
 
 def test_owner_panel_shows_actual_free_price_and_privilege_label():
-    """The owner sees the one actual price (free), never the public amount."""
+    """The owner sees the real configured price plus one compact note."""
     catalog = ShopCatalog(settings=MappingSettings(
         {"shop.products.personality.price_xtr": 100}))
     offer = catalog.evaluate(
@@ -359,15 +359,14 @@ def test_owner_panel_shows_actual_free_price_and_privilege_label():
         ShopProductOffer(offer.product, offer.effective, (offer,)),
         viewer_user_id=OWNER_ID)
 
-    # One honest price: each tariff line carries the actual free amount; a
-    # separate aggregate "Цена: Бесплатно" was a duplicate. The public amount
-    # never leaks.
+    # Owner directive 2026-12-14 §2: the real effective price stays visible
+    # and the personal privilege is one compact note, not a per-tariff
+    # rewrite of the configured price.
     tariff_lines = [line for line in rendered.text.splitlines()
                     if line.startswith("• ")]
-    assert tariff_lines and all("Бесплатно" in line for line in tariff_lines)
+    assert tariff_lines and all("100 ⭐" in line for line in tariff_lines)
+    assert rendered.text.count("Для вас бесплатно") == 1
     assert "Цена: Бесплатно" not in rendered.text
-    assert "Цена: 100 ⭐" not in rendered.text
-    assert rendered.text.count("Бесплатно") == len(tariff_lines)
     assert "привилегия владельца" not in rendered.text
     labels = [button.text for row in rendered.rows for button in row]
     assert any("бесплатно" in label.lower() for label in labels)
@@ -388,7 +387,8 @@ def test_owner_invalid_price_panel_runs_free(bad_price):
     rendered = panel.product_view(view, viewer_user_id=OWNER_ID)
 
     assert "привилегия владельца" not in rendered.text
-    assert "Бесплатно" in rendered.text
+    assert "Недоступно" in rendered.text
+    assert "Для вас бесплатно" in rendered.text
     assert panel.action_possible(view) is True
 
 
@@ -406,7 +406,8 @@ def test_owner_invalid_price_preview_runs_free():
         stage="preview", description="Напомни полить цветы")
     rendered = panel.preview_view(session, offer, viewer_user_id=OWNER_ID)
 
-    assert "Стоимость: Бесплатно" in rendered.text
+    assert "Стоимость: Недоступно" in rendered.text
+    assert "Для вас бесплатно" in rendered.text
     assert "привилегия владельца" not in rendered.text
     assert "Оплата звёздами Telegram" not in rendered.text
     labels = [button.text for row in rendered.rows for button in row]
@@ -453,6 +454,7 @@ def test_owner_missing_price_panel_runs_free():
     rendered = panel.product_view(view, viewer_user_id=OWNER_ID)
 
     assert "привилегия владельца" not in rendered.text
+    assert "Для вас бесплатно" in rendered.text
     assert panel.action_possible(view) is True
 
 
@@ -519,7 +521,9 @@ async def test_owner_natural_language_intake_is_free_with_public_price(
         assert preview["free"] is True
         assert [b["label"] for b in preview["buttons"]][0] == \
             "Начать голосование"
-        assert "Бесплатно. Решает голосование." in outcome.text
+        assert "Стоимость: 75 ⭐." in outcome.text
+        assert "Для вас бесплатно" in outcome.text
+        assert "0 ⭐" in outcome.text
         assert "Публичная цена чата" not in outcome.text
         assert "привилегия владельца" not in outcome.text
 
