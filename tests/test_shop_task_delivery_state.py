@@ -23,6 +23,7 @@ from services.action_grants import engage_emergency_stop, scope_key_for
 from services.shop_catalog import ProductKey
 from services.shop_orders import FinancialState, OrderStatus
 from services.shop_task_effect import TaskEffect
+from services.stars_payments import LedgerKind
 from tests.test_shop_personality_task_effects import (
     BUYER,
     CHAT,
@@ -803,6 +804,111 @@ async def test_orphan_sweep_does_not_refund_scheduled_task(tmp_path):
         worker._now_fn = lambda: NOW + timedelta(seconds=60)
         assert await worker.sweep_executing() == []
         assert stack.store.get(order.order_id).status is OrderStatus.EXECUTING
+    finally:
+        worker.close()
+        await stack.db.close()
+        stack.store.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "failure, unknown",
+    [("send_failed", False), ("delivery_unknown", True)],
+    ids=["failed", "unknown"],
+)
+async def test_failed_last_run_after_delivery_is_attention_not_delivered(
+        tmp_path, failure, unknown):
+    """F1 (SHOP-TASK-SHORTFALL-R11): one of two promised runs did not deliver.
+
+    ``stop_on_failure=false`` must not turn a failed/unknown occurrence into a
+    completed run (and must not confirm the order delivery): the buyer got one
+    real send out of the promised two, so the order fails with
+    ``refund_attention`` — the delivered part is never auto-refunded — and
+    exactly one credit/attention pair exists.
+    """
+    stack = await Stack(
+        tmp_path, values=settings_values(task=100)).init()
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "тик"}],
+        trigger={"kind": "interval", "every": 60, "misfire": "skip"},
+        limits={"max_runs": 2, "stop_on_failure": False})
+    order, grant = await _task_order(stack, plan, duration=3600)
+    queue, effects, worker = await _worker_stack(stack)
+    effects.register(ProductKey.TASK, TaskEffect(
+        db=stack.db, now_fn=lambda: NOW).handler)
+
+    class SecondRunFails:
+        def __init__(self):
+            self.calls = 0
+
+        async def __call__(self, step, ctx):
+            self.calls += 1
+            if self.calls == 1:
+                return {"ok": True, "delivered": True,
+                        "result": {"delivered": True}}
+            return {"ok": False, "reason": failure}
+
+    executor = SecondRunFails()
+    runner = managed_directives.DirectiveRunner(
+        stack.db, executor=executor, worker_id="failed-second-run",
+        settlement=worker.settle_directive)
+    try:
+        await queue.enqueue(stack.store.get(order.order_id), grant)
+        ticked = await worker.tick()
+        assert ticked and ticked[0].status == "completed"
+        scheduled = stack.store.get(order.order_id)
+        assert scheduled.status is OrderStatus.EXECUTING
+        directive = await managed_directives.get_directive(
+            stack.db, _directive_id(scheduled.execution_ref))
+        assert directive is not None and directive.next_due_at is not None
+        first_due = int(directive.next_due_at)
+
+        # The first promised run really delivers; the multi-run order stays
+        # honestly executing instead of an early "Выполнено".
+        await runner.run_due(now=first_due)
+        assert executor.calls == 1
+        assert stack.store.get(order.order_id).status \
+            is OrderStatus.EXECUTING
+
+        # The last promised run fails/unknown. Its occurrence executed but
+        # did not deliver, so it must not be counted as a completed run and
+        # the order must never be confirmed delivered.
+        await runner.run_due(now=first_due + 60)
+        assert executor.calls == 2
+        failed = stack.store.get(order.order_id)
+        assert failed.status is OrderStatus.FAILED
+        assert failed.financial_state is FinancialState.REFUND_ATTENTION
+        assert failed.refund is not None
+        assert failed.refund.status == "attention"
+
+        final = await managed_directives.get_directive(
+            stack.db, directive.directive_id)
+        assert final is not None
+        assert final.state == managed_directives.STATE_COMPLETED
+        assert managed_directives.completed_run_count(final) == 1
+        assert managed_directives.promised_run_count(final) == 2
+        assert managed_directives.requested_run_shortfall(final) is True
+        assert managed_directives.outcome_unknown(final) is unknown
+        assert managed_directives.delivery_confirmed(final) is True
+        # Internal run counters never leak into the public plan contract.
+        assert "_runs_completed" not in final.limits
+        assert "_runs_attempted" not in final.limits
+
+        entries = stack.store.entries_for_order(order.order_id)
+        assert [entry.kind for entry in entries].count(
+            LedgerKind.PAYMENT_CREDIT) == 1
+        attention = [entry for entry in entries
+                     if entry.kind is LedgerKind.REFUND_ATTENTION
+                     and entry.refund_state == "attention"]
+        assert len(attention) == 1
+        assert not [entry for entry in entries if entry.requires_refund]
+
+        # Restart/sweep neither re-sends nor writes a second credit/attention.
+        assert await worker.settle_task_orders() == []
+        await runner.run_due(now=first_due + 240)
+        assert executor.calls == 2
+        assert len(stack.store.entries_for_order(order.order_id)) \
+            == len(entries)
     finally:
         worker.close()
         await stack.db.close()

@@ -493,7 +493,8 @@ class ManagedDirective:
     trigger: dict
     steps: tuple[dict, ...]
     #: Internal ``limits_json`` storage: public limits plus the private
-    #: completed-run counter. Never expose it directly; read ``limits``.
+    #: delivered/attempted run counters and durable facts. Never expose it
+    #: directly; read ``limits``.
     _limits: dict
     targets: dict
     grant_id: str
@@ -1365,11 +1366,22 @@ def _initial_next_due(trigger: dict, *, starts_at: int | None,
     return None
 
 
+#: Internal durable counter: occurrences that ran and delivered every step.
+#: Compared with :func:`promised_run_count` to detect a paid shortfall. A
+#: failed/unknown occurrence must never be counted here.
 _RUNS_COMPLETED_KEY = "_runs_completed"
+#: Internal durable counter: occurrences actually executed (successful or
+#: failed). This is what spends ``max_runs`` so a permanently failing run
+#: cannot extend the accepted term; it is not a delivery fact.
+_RUNS_ATTEMPTED_KEY = "_runs_attempted"
 _CONSECUTIVE_FAILURES_KEY = "_consecutive_failures"
 #: Internal durable fact: at least one occurrence completed with every step
-#: ``done``. ``run_count`` alone is not delivery (a skipped/failed last step
-#: can also advance it). Kept in the existing limits blob, never public.
+#: ``done``, so a real delivery happened. ``run_count`` alone is not delivery
+#: (a skipped/failed last step can also advance it). This is not an order-level
+#: completion: settlement also requires the delivered-occurrence count to reach
+#: the promised grid (``requested_run_shortfall``), so one failed/unknown run
+#: after an earlier good one can never confirm the order as delivered.
+#: Kept in the existing limits blob, never public.
 _DELIVERY_CONFIRMED_KEY = "_delivery_confirmed"
 #: Internal durable fact: a step resolved to ``unknown`` (the external effect
 #: may already have happened). Kept in the existing limits blob, never public;
@@ -1379,7 +1391,7 @@ _OUTCOME_UNKNOWN_KEY = "_outcome_unknown"
 
 
 def _raw_limits(directive: ManagedDirective) -> dict:
-    """Copy the internal limits storage (public limits + run counter).
+    """Copy the internal limits storage (public limits + internal facts).
 
     Only durable-state writers use this; readers of a directive's public
     contract use ``directive.limits``.
@@ -1389,20 +1401,39 @@ def _raw_limits(directive: ManagedDirective) -> dict:
 
 
 def _runs_completed(directive: ManagedDirective) -> int:
-    """Return the durable number of runs that actually executed.
+    """Return the durable number of occurrences that actually delivered.
 
-    ``run_count`` is the occurrence index (the key of the step rows), not the
-    run budget: a dropped occurrence advances it without executing anything.
-    The completed-run counter lives in the existing ``limits_json`` blob so a
-    chat-local drop never consumes ``max_runs``. It is internal: the public
-    ``directive.limits`` property filters it out.
+    An occurrence counts only when every step of it is ``done``: a
+    failed/unknown last step executes too but did not deliver, so it must not
+    inflate the paid shortfall comparison. ``run_count`` is the occurrence
+    index (the key of the step rows), not the run budget: a dropped occurrence
+    advances it without executing anything. The counter lives in the existing
+    ``limits_json`` blob so a chat-local drop never consumes ``max_runs``. It
+    is internal: the public ``directive.limits`` property filters it out.
     """
     value = _int_or_none(_raw_limits(directive).get(_RUNS_COMPLETED_KEY))
     return max(0, int(value or 0))
 
 
+def _runs_attempted(directive: ManagedDirective) -> int:
+    """Return the durable number of occurrences that actually executed.
+
+    This is the ``max_runs`` budget counter, not a delivery fact: a failed or
+    unknown occurrence was attempted and must not leave the schedule running
+    past the accepted count (otherwise a permanent failure could retry
+    forever). Directives written before the counter existed counted every
+    executed occurrence as completed, so their completed counter is the
+    legacy attempt count.
+    """
+    raw = _raw_limits(directive)
+    value = _int_or_none(raw.get(_RUNS_ATTEMPTED_KEY))
+    if value is None:
+        value = _int_or_none(raw.get(_RUNS_COMPLETED_KEY))
+    return max(0, int(value or 0))
+
+
 def completed_run_count(directive: ManagedDirective) -> int:
-    """Durable number of occurrences that actually executed (public fact)."""
+    """Durable number of occurrences that actually delivered (public fact)."""
     return _runs_completed(directive)
 
 
@@ -1412,12 +1443,19 @@ def _limits_with_runs(limits: Mapping, runs: int) -> dict:
     return clean
 
 
+def _limits_with_attempts(limits: Mapping, runs: int) -> dict:
+    clean = dict(limits) if isinstance(limits, Mapping) else {}
+    clean[_RUNS_ATTEMPTED_KEY] = max(0, int(runs))
+    return clean
+
+
 def _public_limits(limits: Mapping) -> dict:
     """Copy limits without internal durable counters/facts."""
     if not isinstance(limits, Mapping):
         return {}
-    internal = {_RUNS_COMPLETED_KEY, _DELIVERY_CONFIRMED_KEY,
-                _OUTCOME_UNKNOWN_KEY, _CONSECUTIVE_FAILURES_KEY}
+    internal = {_RUNS_COMPLETED_KEY, _RUNS_ATTEMPTED_KEY,
+                _DELIVERY_CONFIRMED_KEY, _OUTCOME_UNKNOWN_KEY,
+                _CONSECUTIVE_FAILURES_KEY}
     return {key: value for key, value in limits.items()
             if key not in internal}
 
@@ -1472,10 +1510,13 @@ def requested_run_shortfall(directive: ManagedDirective) -> bool:
 
     Every occurrence may have delivered, yet a bounded paid task that ends
     early (``completed``/``expired``/``failed``) sent fewer occurrences than
-    the buyer confirmed — a restart, a merged/skipped misfire or the term can
-    drop paid runs. ``run_count`` alone cannot tell (a skipped occurrence
-    advances it without executing), so the completed-run counter is compared
-    with :func:`promised_run_count`.
+    the buyer confirmed — a restart, a merged/skipped misfire, the term or a
+    failed/unknown run (even under ``stop_on_failure=False``) can drop paid
+    runs. ``run_count`` alone cannot tell (a skipped occurrence advances it
+    without executing), so the delivered-occurrence counter is compared with
+    :func:`promised_run_count`. A failed/unknown occurrence spends the run
+    budget but never increments that counter, so one undelivered promised run
+    always leaves a shortfall.
 
     A user/admin ``stopped``/``cancelled`` directive is a deliberate end and
     is never a shortfall; an open-ended schedule has no promised count.
@@ -2240,12 +2281,13 @@ async def update_directive(
             if effect_reason:
                 return DirectiveResult(False, directive=row,
                                        reason_code=effect_reason)
-        # An edit never resets the completed-run counter. That counter is part
-        # of the directive's term (how much of ``max_runs`` is already spent),
-        # not of its editable public limits: a steps-only edit keeps the raw
-        # blob untouched, and an explicit limits change keeps the counter so
+        # An edit never resets the durable run counters. They are part of the
+        # directive's term (how much of ``max_runs`` is already spent), not of
+        # its editable public limits: a steps-only edit keeps the raw blob
+        # untouched, and an explicit limits change keeps both counters so
         # ``max_runs`` can be lowered but never silently reset/extended.
         runs_completed = _runs_completed(row)
+        runs_attempted = _runs_attempted(row)
         if limits is None:
             new_limits = _raw_limits(row)
         else:
@@ -2253,7 +2295,8 @@ async def update_directive(
             if clean_limits is None:
                 return DirectiveResult(False, directive=row,
                                        reason_code=reason)
-            new_limits = _limits_with_runs(clean_limits, runs_completed)
+            new_limits = _limits_with_attempts(clean_limits, runs_attempted)
+            new_limits = _limits_with_runs(new_limits, runs_completed)
             if _raw_limits(row).get(_DELIVERY_CONFIRMED_KEY):
                 # A delivery that already happened is not erased by an edit.
                 new_limits[_DELIVERY_CONFIRMED_KEY] = True
@@ -2297,12 +2340,13 @@ async def update_directive(
                                    reason_code=REASON_DIRECTIVE_UNBOUNDED)
         new_revision = int(row.revision) + 1
         new_generation = int(row.generation) + 1
-        # The preserved counter applies to the edited directive too: if the
-        # explicit ``max_runs`` is already spent, the edit settles it as
-        # completed instead of leaving it active with an exhausted budget.
+        # The preserved counters apply to the edited directive too: if the
+        # explicit ``max_runs`` is already spent by executed occurrences, the
+        # edit settles it as completed instead of leaving it active with an
+        # exhausted budget.
         max_runs = _int_or_none(new_limits.get("max_runs"))
         budget_exhausted = (max_runs is not None
-                            and runs_completed >= int(max_runs))
+                            and runs_attempted >= int(max_runs))
         new_state = STATE_COMPLETED if budget_exhausted else row.state
         next_due = None if budget_exhausted else _initial_next_due(
             new_trigger, starts_at=row.starts_at, now=ts,
@@ -3534,8 +3578,13 @@ async def complete_step(
                 conn, directive_id, revision=row.revision, ts=ts)
         elif int(step_index) >= last_index:
             run_count = row.run_count + 1
-            runs_completed += 1
-            new_limits = _limits_with_runs(new_limits, runs_completed)
+            # One occurrence was executed. The attempt always spends the
+            # ``max_runs`` budget and advances the schedule, but only a fully
+            # ``done`` occurrence is a delivered run: a failed/unknown last
+            # step must not inflate the delivered counter (it is the paid
+            # shortfall oracle in ``requested_run_shortfall``).
+            runs_attempted = _runs_attempted(row) + 1
+            new_limits = _limits_with_attempts(new_limits, runs_attempted)
             state_cursor = await conn.execute(
                 "SELECT state FROM %s WHERE directive_id=? AND revision=? "
                 "AND occurrence=?" % ACTION_DIRECTIVE_STEPS_TABLE,
@@ -3543,15 +3592,19 @@ async def complete_step(
             occurrence_states = [
                 str(_row_get(item, "state", 0) or "")
                 for item in await state_cursor.fetchall()]
-            if len(occurrence_states) == len(row.steps) and all(
-                    state == STEP_DONE for state in occurrence_states):
+            all_done = (len(occurrence_states) == len(row.steps)
+                        and all(state == STEP_DONE
+                                for state in occurrence_states))
+            if all_done:
+                runs_completed += 1
+                new_limits = _limits_with_runs(new_limits, runs_completed)
                 # Durable delivery fact: every step of this occurrence
                 # actually succeeded. Never derived from run_count alone.
                 new_limits[_DELIVERY_CONFIRMED_KEY] = True
             new_state, next_due = _next_due_after_run(
                 dataclasses.replace(row, run_count=run_count,
                                     _limits=new_limits),
-                now=ts, completed_runs=runs_completed)
+                now=ts, completed_runs=runs_attempted)
             new_generation = row.generation + 1
             completed_steps = 0
             if row.trigger.get("kind") == TRIGGER_EVENT:
