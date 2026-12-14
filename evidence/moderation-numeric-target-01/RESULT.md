@@ -90,10 +90,10 @@ evidence/moderation-numeric-target-01/
   RESULT.md
   identity.json
   checks.json
-  raw/base_new_tests.log
-  raw/candidate_new_tests.log
-  raw/base_targeted.log
-  raw/candidate_targeted.log
-  raw/candidate_shop_panel.log
+  raw/base_new_tests.log.txt
+  raw/candidate_new_tests.log.txt
+  raw/base_targeted.log.txt
+  raw/candidate_targeted.log.txt
+  raw/candidate_shop_panel.log.txt
   raw/llm_env_check.txt
 ```

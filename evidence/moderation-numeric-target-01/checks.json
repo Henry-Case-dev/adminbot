@@ -13,13 +13,13 @@
         "test_plain_numeric_target_still_validated_by_directory",
         "test_plain_numeric_target_answer_also_works_via_panel_handler"
       ],
-      "log": "raw/base_new_tests.log"
+      "log": "raw/base_new_tests.log.txt"
     },
     "candidate": {
       "command": "/scratch/oc-abvenv312/bin/python -m pytest -q tests/test_moderation_numeric_target_plain_2026_12_14.py",
       "failed": 0,
       "passed": 8,
-      "log": "raw/candidate_new_tests.log"
+      "log": "raw/candidate_new_tests.log.txt"
     }
   },
   "targeted_suite": {
@@ -40,12 +40,12 @@
     "base": {
       "failed": 6,
       "passed": 261,
-      "log": "raw/base_targeted.log"
+      "log": "raw/base_targeted.log.txt"
     },
     "candidate": {
       "failed": 2,
       "passed": 265,
-      "log": "raw/candidate_targeted.log"
+      "log": "raw/candidate_targeted.log.txt"
     },
     "base_identical_failures": [
       "tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant",
@@ -58,7 +58,7 @@
     "candidate": {
       "failed": 0,
       "passed": 53,
-      "log": "raw/candidate_shop_panel.log"
+      "log": "raw/candidate_shop_panel.log.txt"
     }
   },
   "checks": [
