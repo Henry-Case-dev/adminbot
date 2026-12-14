@@ -1,0 +1,23 @@
+{
+  "config": {
+    "chat_id": -1005778012842,
+    "grouping_supplementary": true,
+    "member_id": 7001,
+    "mode": "deterministic",
+    "note": "real Dispatcher/handlers/service/SQLite + virtual Telegram transport; external LLM/effect/planner boundaries frozen; local simulation, not official client",
+    "owner_id": 9001,
+    "personality_vote_enabled": true,
+    "role": "member",
+    "surface": "telegram-shop-panel"
+  },
+  "expected": "owner/member Telegram cards and preview expose real prices, dynamic moderation conditions/tariffs, disabled product absent, approved personality grouping and no duplicate privilege line",
+  "run_id": "vtsim-20261214T231320Z-shop-price-349-telegram-telegram-grouped-persona-78e95c",
+  "scenario": "shop-price-349-telegram-telegram-grouped-personality",
+  "seed": 349,
+  "started_at": "2026-12-14T23:13:20.156+00:00",
+  "version": {
+    "commit": "a48715b03cea9eceaf89a5d4393fcff6b9f81076",
+    "dirty": true,
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-PRICE-DISPLAY-349-VISUAL-FIX"
+  }
+}

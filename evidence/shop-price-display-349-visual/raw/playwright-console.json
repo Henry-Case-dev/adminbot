@@ -1,0 +1,2867 @@
+{
+  "console": [
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "member",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "member",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "member",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "member",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "member",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "member",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 320,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "member",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "member",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "member",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 1280,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 390,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "who": "owner",
+      "width": 320,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    }
+  ],
+  "page_errors": []
+}
