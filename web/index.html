@@ -17199,6 +17199,17 @@
                         <span class="shop-card__title">{{ p.title }}</span>
                         <span class="shop-card__desc">{{ shopProductDescription(p) }}</span>
                         <span class="shop-card__price">{{ shopStorefrontPriceLabel(p) }}</span>
+                        <span v-if="shopStorefrontPrivilegeLabel(p)"
+                              class="shop-card__privilege"
+                              data-shop-card-privilege>{{ shopStorefrontPrivilegeLabel(p) }}</span>
+                        <span v-if="shopModerationConditionRows(p).length"
+                              class="shop-card__conditions"
+                              data-shop-card-moderation-conditions>
+                          <span v-for="row in shopModerationConditionRows(p)"
+                                :key="'shop-card-cond-' + row.key"
+                                class="shop-card__condition"
+                                :data-shop-condition="row.key">{{ row.title }} — {{ row.condition_label }}</span>
+                        </span>
                         <span v-if="shopConflict(p)" class="shop-card__conflict"
                               :class="'is-' + shopConflictTone(p)"
                               data-shop-conflict>
@@ -18564,6 +18575,18 @@
                                 :value="shopTargetDraft(shopCheckoutProduct).request"
                                 @input="shopUpdateTarget(shopCheckoutProduct, 'request', $event.target.value)"></textarea>
                       <div class="shop-hint">Бот уточнит недостающего участника или срок.</div>
+                      <details v-if="shopModerationConditionRows(shopCheckoutProduct).length"
+                               class="shop-details-block"
+                               data-shop-moderation-conditions>
+                        <summary>Условия действий</summary>
+                        <div v-for="row in shopModerationConditionRows(shopCheckoutProduct)"
+                             :key="'shop-checkout-cond-' + row.key"
+                             class="shop-kv__row"
+                             :data-shop-moderation-condition="row.key">
+                          <span>{{ row.title }}</span>
+                          <strong>{{ row.condition_label }}</strong>
+                        </div>
+                      </details>
                     </div>
                     <div v-else-if="shopCheckoutProduct.key === 'personality_vote'" class="shop-field">
                       <label class="shop-field__label" for="shop-vote">Какую личность предложить</label>
@@ -18640,6 +18663,9 @@
                            data-shop-summary-price>
                         <span>{{ shopCheckoutPriceCaption() }}</span><strong>{{ shopCheckoutPriceLabel() }}</strong>
                       </div>
+                      <div v-if="shopCheckoutPrivilegeLabel()"
+                           class="shop-summary__privilege"
+                           data-shop-summary-privilege>{{ shopCheckoutPrivilegeLabel() }}</div>
                       <div v-if="shopCheckoutProduct.key !== 'avatar'">
                         <span>Область</span><strong>{{ shopCheckoutProduct.scope_label }}</strong>
                       </div>

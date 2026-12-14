@@ -225,8 +225,8 @@ async def test_owner_warning_shows_actual_free_price(tmp_path):
         session = store.get(CHAT, BUYER)
         assert session is not None and session.stage == PANEL_TIER_WAIT_STAGE
         text = stack.bot.sent[-1]["text"]
-        assert "Стоимость: Бесплатно" in text
-        assert "75" not in text
+        assert "Стоимость: 75 ⭐" in text
+        assert "Для вас бесплатно · 0 ⭐" in text
         assert "голосование начнётся автоматически" in text
     finally:
         store.close()

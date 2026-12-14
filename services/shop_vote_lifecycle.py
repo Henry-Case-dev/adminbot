@@ -1070,12 +1070,10 @@ class ShopVoteLifecycle:
 
     @staticmethod
     def _price_text(order: Order) -> str:
-        quote = order.quote
-        if quote is None:
+        from services.shop_commercial_display import order_price_display
+        if order.quote is None:
             return "неизвестно"
-        if int(quote.actual_price_xtr) <= 0:
-            return "Бесплатно"
-        return f"{int(quote.actual_price_xtr)} ★"
+        return order_price_display(order).display_label.replace("⭐", "★")
 
     # ── ballots ────────────────────────────────────────────────────────
     def record_ballot(self, poll_id: str, *, user_id: int,

@@ -38,6 +38,7 @@ from services import shop_vote_conditions as conditions
 from services import shop_vote_policy as vote_policy
 from services import shop_votes as votes
 from services.shop_participation import ParticipationProfileService
+from services.shop_commercial_display import offer_price_display
 from services.shop_catalog import (
     MODERATION_ACTION_POLICIES,
     MODERATION_ACTION_TITLES,
@@ -883,21 +884,18 @@ def _offer_price_xtr(offer) -> int | None:
 
 
 def _price_text(offer) -> str:
-    """The one actual price for this buyer, not the public list price.
+    """The real configured/effective public price of the offer.
 
-    A server-resolved owner/authorized bypass is free even when the public
-    price is valid; showing 75★ while the free poll will auto-continue is the
-    contradiction this label must avoid.  An invalid or missing public price
-    stays explicitly unavailable for a regular buyer.
+    Owner-free changes only the payable amount; the public price stays
+    truthful and a separate compact privilege line explains the personal
+    waiver (owner directive 2026-12-14 §2).  Missing/invalid configuration is
+    never shown as free.
     """
-    if _owner_free(offer):
-        return "Бесплатно"
-    if getattr(offer, "price_state", None) is PriceState.INVALID:
-        return "Недоступно"
-    price = _offer_price_xtr(offer)
-    if price is None:
-        return "Недоступно"
-    return "Бесплатно" if price <= 0 else f"{price} ⭐"
+    return offer_price_display(offer).public_label
+
+
+def _privilege_text(offer) -> str:
+    return offer_price_display(offer).privilege_label
 
 
 def _owner_free(offer) -> bool:
@@ -3080,7 +3078,8 @@ class ShopModerationIntake:
                     product_key=product.value, session_id=session_id,
                     intent=intent, proposal_text=proposal_text,
                     chat_id=int(chat_id))
-        price_text = _price_text(offer)
+        price_display = offer_price_display(offer)
+        price_text = price_display.public_label
         owner_free = _owner_free(offer)
         price_value = _offer_price_xtr(offer)
         free = bool(owner_free or (price_value is not None and price_value <= 0))
@@ -3180,10 +3179,15 @@ class ShopModerationIntake:
             # the unambiguous @username over an emoji-only display name.
             who = moderation.preview_target(intent)
             title = moderation.build_question(intent, who=who)
-            if free:
+            if price_display.privilege_label:
+                price_line = (
+                    f"Стоимость: {price_text}. "
+                    f"{price_display.privilege_label} · "
+                    f"{price_display.payable_label}. Решает голосование.")
+            elif free:
                 price_line = "Бесплатно. Решает голосование."
             else:
-                price_line = (f"{_price_text(offer)}. При отклонении "
+                price_line = (f"{price_text}. При отклонении "
                               "голосования — возврат.")
             lines = [title, "", price_line]
             admin_note = moderation.admin_demotion_note(intent)
@@ -3206,7 +3210,7 @@ class ShopModerationIntake:
                 and offer.projected_restriction_seconds is not None
                 and int(offer.projected_restriction_seconds)
                 > int(offer.effective.free_upto_seconds)
-                and int(offer.price_xtr or 0) > 0
+                and int(offer.effective_price_xtr or 0) > 0
                 and intent.duration_seconds)
             if over_free:
                 lines.append(
@@ -3223,6 +3227,10 @@ class ShopModerationIntake:
                 f"Срок роли: {_human(duration_seconds)}.",
                 f"Стоимость: {price_text}.",
             ]
+            if price_display.privilege_label:
+                lines.append(
+                    f"{price_display.privilege_label} · "
+                    f"{price_display.payable_label}.")
             lines.append(
                 "Условия: изменение вступит в силу по результату голосования."
                 if free else
@@ -3278,6 +3286,11 @@ class ShopModerationIntake:
                                    "tier_id", "") or ""),
             "price_xtr": int(offer.price_xtr or 0),
             "price_text": price_text,
+            "public_price_xtr": price_display.public_price_xtr,
+            "payable_price_xtr": price_value,
+            "payable_text": price_display.payable_label,
+            "privilege_label": price_display.privilege_label,
+            "price_display_state": price_display.state,
             "free": bool(free),
             "effective_price_xtr": offer.effective_price_xtr,
             "base_price_xtr": offer.base_price_xtr,
@@ -3511,7 +3524,8 @@ class ShopModerationIntake:
                 tier_id=str(getattr(nearest, "tier_id", "") or "") or None)
         if chosen_offer is None:
             return "", [], {}
-        price_text = _price_text(chosen_offer)
+        chosen_display = offer_price_display(chosen_offer)
+        price_text = chosen_display.public_label
         owner_free = _owner_free(chosen_offer)
         price_value = _offer_price_xtr(chosen_offer)
         price_known = price_value is not None
@@ -3535,6 +3549,10 @@ class ShopModerationIntake:
              f"продолжу с ближайшим тарифом — {term_text}."),
             f"Стоимость: {price_text}",
         ]
+        if chosen_display.privilege_label:
+            lines.append(
+                f"{chosen_display.privilege_label} · "
+                f"{chosen_display.payable_label}")
         if free:
             lines.append("Если не выбрать другой срок, голосование начнётся "
                          "автоматически.")
@@ -3614,42 +3632,66 @@ class ShopModerationIntake:
                 tier_id=(tier_id or None))
             if offer is None:
                 continue
-            key = (seconds, tier_id, _price_text(offer))
+            display = offer_price_display(offer)
+            key = (seconds, tier_id, display.public_label)
             if key in seen:
                 continue
             seen.add(key)
-            options.append({"seconds": int(seconds),
-                            "tier_id": tier_id,
-                            "price_text": _price_text(offer),
-                            "label": _human(seconds)})
+            options.append({
+                "seconds": int(seconds),
+                "tier_id": tier_id,
+                "price_text": display.public_label,
+                "public_price_xtr": display.public_price_xtr,
+                "effective_price_xtr": offer.effective_price_xtr,
+                "base_price_xtr": offer.base_price_xtr,
+                "payable_price_xtr": _offer_price_xtr(offer),
+                "free": display.free_for_all,
+                "effective_free": display.free_for_all,
+                "privilege_label": display.privilege_label,
+                "label": _human(seconds)})
         if getattr(effective, "indefinite_tier", None) is not None:
             offer, _reason = await self._offer(
                 product_key=product.value, user_id=int(user_id),
                 chat_id=int(chat_id), duration_seconds=None, target=target,
                 indefinite=True)
             if offer is not None:
-                options.append({"seconds": 0, "indefinite": True,
-                                "tier_id": str(getattr(
-                                    getattr(offer, "tier", None),
-                                    "tier_id", "") or ""),
-                                "price_text": _price_text(offer),
-                                "label": "бессрочно"})
+                display = offer_price_display(offer)
+                options.append({
+                    "seconds": 0, "indefinite": True,
+                    "tier_id": str(getattr(
+                        getattr(offer, "tier", None),
+                        "tier_id", "") or ""),
+                    "price_text": display.public_label,
+                    "public_price_xtr": display.public_price_xtr,
+                    "effective_price_xtr": offer.effective_price_xtr,
+                    "base_price_xtr": offer.base_price_xtr,
+                    "payable_price_xtr": _offer_price_xtr(offer),
+                    "free": display.free_for_all,
+                    "effective_free": display.free_for_all,
+                    "privilege_label": display.privilege_label,
+                    "label": "бессрочно"})
         if not options and current is not None:
+            display = offer_price_display(current)
+            tier_id = str(getattr(getattr(current, "tier", None),
+                                  "tier_id", "") or "")
+            common = {
+                "tier_id": tier_id,
+                "price_text": display.public_label,
+                "public_price_xtr": display.public_price_xtr,
+                "effective_price_xtr": current.effective_price_xtr,
+                "base_price_xtr": current.base_price_xtr,
+                "payable_price_xtr": _offer_price_xtr(current),
+                "free": display.free_for_all,
+                "effective_free": display.free_for_all,
+                "privilege_label": display.privilege_label,
+            }
             if bool(getattr(current, "indefinite", False)):
                 options.append({"seconds": 0, "indefinite": True,
-                                "tier_id": str(getattr(
-                                    getattr(current, "tier", None),
-                                    "tier_id", "") or ""),
-                                "price_text": _price_text(current),
-                                "label": "бессрочно"})
+                                "label": "бессрочно", **common})
             else:
                 seconds = int(getattr(current, "duration_seconds", 0) or 0)
                 options.append({"seconds": seconds,
-                                "tier_id": str(getattr(
-                                    getattr(current, "tier", None),
-                                    "tier_id", "") or ""),
-                                "price_text": _price_text(current),
-                                "label": _human(seconds)})
+                                "label": _human(seconds), **common})
         return options
 
     @staticmethod

@@ -163,6 +163,7 @@ function ctx(intake, catalog, mode) {
     shopRefreshIntakePreview: methods.shopRefreshIntakePreview,
     shopStorefrontSubtitle: methods.shopStorefrontSubtitle,
     shopStorefrontPriceLabel: methods.shopStorefrontPriceLabel,
+    shopStorefrontPrivilegeLabel: methods.shopStorefrontPrivilegeLabel,
     shopCheckoutBadgeLabel: methods.shopCheckoutBadgeLabel,
     shopCheckoutBadgeTone: methods.shopCheckoutBadgeTone,
     loadShopOrders: async function () {},
@@ -392,8 +393,11 @@ function priceLabels(c) {
     price_state: 'configured', price_state_raw: 'configured',
   };
   assert.strictEqual(
-    methods.shopStorefrontPriceLabel.call(owner, paidProduct), 'Бесплатно',
-    'владельцу карточка показывает бесплатность');
+    methods.shopStorefrontPriceLabel.call(owner, paidProduct), '10 ★',
+    'владельцу карточка показывает реальную цену');
+  assert.strictEqual(
+    methods.shopStorefrontPrivilegeLabel.call(owner, paidProduct),
+    'Для вас бесплатно', 'владельцу показывается компактная привилегия');
 
   const member = ctx(null, {
     owner_privilege: false,

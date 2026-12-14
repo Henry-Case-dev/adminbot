@@ -39,6 +39,13 @@ from handlers.shop import get_shop_service
 from services import action_grants as grants
 from services import chat_access
 from services.param_catalog import CATEGORY_LIMITS
+from services.shop_commercial_display import (
+    moderation_action_display_row,
+    moderation_action_views,
+    order_price_display,
+    product_privilege_label,
+    tier_privilege_label,
+)
 from services.shop_catalog import (
     AuthorizationSource,
     OfferContext,
@@ -791,21 +798,30 @@ def _product_availability(effective, spec, chat_id: int | None, *,
     }
 
 
-def _tier_payloads(effective) -> list[dict[str, Any]]:
+def _tier_payloads(effective, *, owner_privilege: bool = False
+                   ) -> list[dict[str, Any]]:
     """Canonical tier rows for every consumer (both ``id`` and ``tier_id``).
 
     An indefinite tariff stays visible with its stored name/price, but when the
     product's executor cannot represent an unbounded term it is explicitly
     ``available=false`` with a machine reason instead of a buy affordance.
+    The public effective price is never rewritten by the owner privilege;
+    ``privilege_label``/``payable_price_xtr`` describe the personal waiver.
     """
     rows: list[dict[str, Any]] = []
     for tier in effective.tiers:
         payload = tier.as_payload()
         price = effective.tier_effective_price(tier)
+        payload["base_price_xtr"] = payload.get("price_xtr")
         payload["effective_price_xtr"] = price
         payload["effective_free"] = price == 0
         payload["free_reason"] = (effective.free_reason(
             indefinite=bool(tier.indefinite)) if price == 0 else "")
+        privilege = tier_privilege_label(
+            effective, tier, owner_privilege=owner_privilege)
+        payload["privilege_label"] = privilege
+        payload["payable_price_xtr"] = (
+            0 if privilege else price)
         if tier.indefinite and not action_supports_indefinite(
                 effective.spec, effective.action_key):
             payload["available"] = False
@@ -821,8 +837,14 @@ def _tier_payloads(effective) -> list[dict[str, Any]]:
 
 def _product_payload(effective, chat_id: int | None, *,
                      vote_ready: bool | None = None,
-                     updated_at: str | None = None) -> dict[str, Any]:
+                     updated_at: str | None = None,
+                     owner_privilege: bool = False) -> dict[str, Any]:
     spec = effective.spec
+    privilege = product_privilege_label(
+        effective, owner_privilege=owner_privilege)
+    fixed_public = (effective.price_xtr
+                    if effective.price_state is PriceState.CONFIGURED
+                    and not effective.has_tiers else None)
     return {
         "key": spec.key.value,
         "title": spec.title,
@@ -854,6 +876,8 @@ def _product_payload(effective, chat_id: int | None, *,
         "price_label": _price_label(effective),
         "storefront_price_label": _storefront_price_label(effective),
         "price_semantics": _price_semantics(effective),
+        "privilege_label": privilege,
+        "payable_price_xtr": (0 if privilege else fixed_public),
         "enabled_mode": _enabled_mode(effective, chat_id),
         "tiers_supported": bool(spec.tiers_supported),
         "supports_indefinite": bool(spec.supports_indefinite),
@@ -870,7 +894,8 @@ def _product_payload(effective, chat_id: int | None, *,
                          if effective.tiers else None),
         "tier_max_xtr": (max(_tier_prices(effective))
                          if effective.tiers else None),
-        "tiers": _tier_payloads(effective),
+        "tiers": _tier_payloads(
+            effective, owner_privilege=owner_privilege),
         "default_tier_duration": effective.default_tier_duration,
         "availability": _product_availability(
             effective, spec, chat_id, vote_ready=vote_ready),
@@ -893,13 +918,16 @@ def _moderation_storefront_block(catalog: Any, spec: Any,
                                  chat_id: int | None, *,
                                  reference: Any = None,
                                  vote_ready: bool | None = None,
-                                 updated_at: str | None = None
+                                 updated_at: str | None = None,
+                                 owner_privilege: bool = False
                                  ) -> dict[str, Any] | None:
     """Server-resolved shared grid + per-action rows for the storefront.
 
     The UI displays the effective tier names/prices/modes from this payload;
     it never computes a price.  The final price of a concrete action is the
     same value the semantic intake/checkout resolves with ``action_key``.
+    ``display_actions`` contains only currently available purchase variants
+    with their truthful commercial conditions (free/free-period/grid/fixed).
     """
     if getattr(spec, "key", None) is not ProductKey.MODERATION:
         return None
@@ -913,14 +941,17 @@ def _moderation_storefront_block(catalog: Any, spec: Any,
                                       action_key=action_key)
         actions.append(_action_payload(
             effective, action_key, chat_id, vote_ready=vote_ready,
-            updated_at=updated_at))
+            updated_at=updated_at, owner_privilege=owner_privilege))
     return {
-        "shared_tiers": (_tier_payloads(reference)
+        "shared_tiers": (_tier_payloads(
+            reference, owner_privilege=owner_privilege)
                          if reference is not None else []),
         "long_actions": [row for row in actions
                          if row.get("kind") == "duration"],
         "one_shot_actions": [row for row in actions
                              if row.get("kind") == "one_shot"],
+        "display_actions": moderation_action_views(
+            catalog, owner_privilege=owner_privilege),
     }
 
 
@@ -1085,13 +1116,16 @@ def _enrich_product(payload: dict[str, Any], *,
 def _action_payload(action_eff: Any, action_key: str,
                     chat_id: int | None, *,
                     vote_ready: bool | None = None,
-                    updated_at: str | None = None) -> dict[str, Any]:
+                    updated_at: str | None = None,
+                    owner_privilege: bool = False) -> dict[str, Any]:
     """Action-level editor row for the final four-mode/one-shot contract."""
     spec = action_eff.spec
     kind = action_eff.action_kind or (
         "duration" if action_key in MODERATION_DURATION_ACTIONS
         else "one_shot")
     mode = action_eff.pricing_mode.value
+    display_row = moderation_action_display_row(
+        action_eff, action_key, owner_privilege=owner_privilege)
     return {
         "key": action_key,
         "title": MODERATION_ACTION_TITLES.get(action_key, action_key),
@@ -1121,11 +1155,17 @@ def _action_payload(action_eff: Any, action_key: str,
         "price_xtr": action_eff.price_xtr,
         "price_label": _price_label(action_eff),
         "storefront_price_label": _storefront_price_label(action_eff),
+        "condition_label": (display_row.get("condition_label", "")
+                            if display_row else ""),
+        "display_available": display_row is not None,
+        "privilege_label": (display_row.get("privilege_label", "")
+                            if display_row else ""),
         "inherits": action_eff.pricing_source.value.startswith("global_"),
         "revision": action_eff.revision,
         "config_revision": action_eff.revision,
         "updated_at": updated_at,
-        "tiers": _tier_payloads(action_eff),
+        "tiers": _tier_payloads(
+            action_eff, owner_privilege=owner_privilege),
         "enabled": bool(action_eff.enabled),
         "enabled_source": action_eff.enabled_source.value,
         "enabled_mode": _enabled_mode(action_eff, chat_id),
@@ -1230,14 +1270,20 @@ async def _catalog_payload(request: Request, user,
     scope_updated = getattr(catalog.scope, "updated_at", None)
     for spec in catalog.products:
         effective = _catalog_product_effective(catalog, spec)
+        # Disabled products disappear from the user storefront; the admin
+        # management overview keeps the full catalog (owner directive §2).
+        if not bool(getattr(effective, "enabled", True)):
+            continue
         payload = _product_payload(
             effective, chat_id,
-            vote_ready=vote_ready, updated_at=scope_updated)
+            vote_ready=vote_ready, updated_at=scope_updated,
+            owner_privilege=admin_flag)
         payload["conflict"] = await _catalog_conflict(
             service, user, spec.key, chat_id, tiers=payload['tiers'])
         moderation = _moderation_storefront_block(
             catalog, spec, chat_id, reference=effective,
-            vote_ready=vote_ready, updated_at=scope_updated)
+            vote_ready=vote_ready, updated_at=scope_updated,
+            owner_privilege=admin_flag)
         if moderation is not None:
             payload["moderation"] = moderation
             # The product row is a reference grid; a concrete action (and its
@@ -1527,6 +1573,7 @@ async def _order_payload(service: Any, order: Order,
     can_view_amount = bool(
         viewer_is_buyer or viewer_is_payer or viewer_is_admin)
     amount_out = amount if can_view_amount else None
+    price_display = order_price_display(order)
     return {
         "order_id": order.order_id,
         "product_key": getattr(order.product_key, "value", str(order.product_key)),
@@ -1540,6 +1587,17 @@ async def _order_payload(service: Any, order: Order,
         "status_tone": _STATUS_TONES.get(status, "muted"),
         "amount_xtr": amount_out,
         "currency": "XTR" if amount_out is not None else None,
+        # Purchase-time commercial snapshot (frozen quote/list price), never
+        # recalculated from the current catalog. Only the order's buyer,
+        # confirmed payer or global admin may see the amounts.
+        "price_display_label": (price_display.display_label
+                                if can_view_amount else None),
+        "list_price_xtr": (price_display.public_price_xtr
+                           if can_view_amount else None),
+        "payable_price_xtr": (price_display.payable_price_xtr
+                              if can_view_amount else None),
+        "privilege_label": (price_display.privilege_label
+                            if can_view_amount else ""),
         # Сумму видит только покупатель/подтверждённый плательщик (или
         # глобальный admin в пределах своего контракта). Оба пути (list/detail)
         # уже отфильтрованы; флаг выводится из фактической связи, а не

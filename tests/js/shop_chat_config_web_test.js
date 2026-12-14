@@ -2088,7 +2088,7 @@ function p0Ctx(extra) {
   assert.strictEqual(methods.shopCheckoutPriceLabel.call(checkoutCtx), '25 ★');
   checkoutCtx.shopCheckoutKind = 'admin';
   assert.strictEqual(methods.shopCheckoutPriceLabel.call(checkoutCtx),
-    'Бесплатно', 'P0: админ-запуск бесплатен');
+    '25 ★', 'P0: админ-запуск показывает реальный публичный тариф');
   assert.strictEqual(checkoutCtx.shopCheckoutTier.priceLabel, '25 ★',
     'P0: публичный тариф не скрыт админ-режимом');
   checkoutCtx.shopCheckoutKind = 'user';
@@ -2167,7 +2167,7 @@ function p0Ctx(extra) {
   methods.shopOpenAdminTest.call(adminRunCtx, adminProduct);
   assert.strictEqual(adminRunCtx.shopCheckoutKind, 'admin');
   assert.strictEqual(methods.shopCheckoutPriceLabel.call(adminRunCtx),
-    'Бесплатно');
+    '25 ★', 'P0: админ-запуск показывает реальный публичный тариф');
   assert.strictEqual(adminRunCtx.shopCheckoutTier.priceLabel, '25 ★',
     'P0: админ-запуск не скрывает публичный тариф');
 }

@@ -276,6 +276,9 @@ class ShopProductOffer:
     effective: EffectiveProduct
     offers: tuple[Offer, ...] = ()
     error: str | None = None
+    #: Canonical live display projection for moderation actions (conditions,
+    #: individual free periods/prices) shared with the Web/Mini App.
+    moderation: Mapping[str, Any] | None = None
 
     @property
     def available(self) -> bool:
@@ -1388,6 +1391,7 @@ class ShopPaymentService:
             durations = (list(tiers) or [None])
             offers: list[Offer] = []
             error: str | None = None
+            owner_privilege = False
             for tier in durations:
                 try:
                     # SHOP-AUCTION-01: the claim view (holder + auction price)
@@ -1397,6 +1401,10 @@ class ShopPaymentService:
                     context = await self._context_for_product(
                         spec.key, user_id=user_id, chat_id=chat_id,
                         duration_seconds=duration)
+                    viewer = getattr(context, "viewer", None)
+                    if viewer is not None and getattr(
+                            viewer, "has_global_bypass", False):
+                        owner_privilege = True
                 except Exception as exc:      # noqa: BLE001 — товар витрины
                     error = exc.__class__.__name__
                     continue
@@ -1408,8 +1416,18 @@ class ShopPaymentService:
                     logger.info("[shop] offer evaluation failed | product=%s | "
                                 "reason=%s", spec.key.value,
                                 exc.__class__.__name__)
-            views.append(ShopProductOffer(spec, effective, tuple(offers),
-                                          error=error))
+            moderation_info = None
+            if spec.key is ProductKey.MODERATION:
+                from services.shop_commercial_display import (
+                    moderation_action_views,
+                )
+                moderation_info = {
+                    "actions": moderation_action_views(
+                        catalog, owner_privilege=owner_privilege),
+                }
+            views.append(ShopProductOffer(
+                spec, effective, tuple(offers), error=error,
+                moderation=moderation_info))
         return views
 
     async def start_purchase(self, product_key: ProductKey | str, *,

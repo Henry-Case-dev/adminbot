@@ -706,7 +706,7 @@ async def test_admin_free_run_does_not_take_stars(tmp_path):
             source=AvatarSource(PNG, "image/png", "sent"),
             user_id=BUYER, chat_id=CHAT, duration_seconds=3600,
             mode="admin")
-        assert preview.price_text == "Бесплатный запуск администратора"
+        assert preview.price_text == "15 ⭐ · Для вас бесплатно"
         result = await stack.avatar.confirm(
             preview.order_id, user_id=BUYER, chat_id=CHAT)
         assert result.kind == "free"

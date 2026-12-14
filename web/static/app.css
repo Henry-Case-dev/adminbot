@@ -10452,6 +10452,10 @@ body > .sticky-save[data-save-panel] {
 .shop-card__status.is-warn { color:var(--warn); border-color:rgba(246,197,111,.35); }
 .shop-card__status.is-err { color:var(--err-text); border-color:rgba(240,113,120,.35); }
 .shop-card__chevron { color:var(--text-3); font-size:18px; align-self:center; }
+.shop-card__privilege { align-self:flex-start; font-size:10.5px; font-weight:600; color:var(--ok); }
+.shop-card__conditions { display:flex; flex-direction:column; gap:2px; margin-top:3px; font-size:10.5px; line-height:1.35; color:var(--text-2); }
+.shop-card__condition { overflow-wrap:anywhere; }
+.shop-summary__privilege { margin-top:6px; font-size:12px; font-weight:600; color:var(--ok); justify-content:flex-end; }
 .shop-card__conflict { font-size:11px; line-height:1.35; color:var(--text-2); overflow-wrap:anywhere; }
 .shop-card__conflict.is-warn { color:var(--warn); }
 .shop-card__conflict.is-err { color:var(--err-text); }

@@ -794,13 +794,25 @@ def scope_warning() -> str:
 
 
 def price_label(quote, *, admin_mode: bool = False) -> str:
-    if admin_mode:
-        return "Бесплатный запуск администратора"
+    """Purchase-time price snapshot for the avatar preview/confirmation.
+
+    A verified owner/admin privilege waives only the payable amount; the real
+    public price stays visible with a compact «Для вас бесплатно» note.  The
+    admin mode flag remains accepted for call-site compatibility, but does not
+    replace the real configured price with an artificial label.
+    """
+    del admin_mode
     if quote is None:
         return "Бесплатно"
-    if int(getattr(quote, "actual_price_xtr", 0) or 0) <= 0:
+    public = int(getattr(quote, "list_price_xtr", 0) or 0)
+    actual = int(getattr(quote, "actual_price_xtr", 0) or 0)
+    auth = getattr(getattr(quote, "authorization_source", None), "value",
+                   getattr(quote, "authorization_source", ""))
+    if str(auth or "") == "admin_bypass" and public > 0:
+        return f"{public} ⭐ · Для вас бесплатно"
+    if actual <= 0:
         return "Бесплатно"
-    return f"{int(quote.actual_price_xtr)} ⭐"
+    return f"{actual} ⭐"
 
 
 def failure_text(free: bool) -> str:

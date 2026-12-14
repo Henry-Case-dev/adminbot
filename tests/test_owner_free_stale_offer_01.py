@@ -239,8 +239,10 @@ async def test_owner_indefinite_ban_confirms_with_one_click(tmp_path):
         assert preview.preview["duration_seconds"] is None
         assert preview.preview["price_xtr"] == 0
         assert preview.preview["owner_privilege"] is True
-        assert "Бесплатно. Решает голосование." in preview.text
-        assert preview.text.count("Бесплатно") == 1
+        assert "Стоимость: 5000 ⭐." in preview.text
+        assert "Для вас бесплатно" in preview.text
+        assert "0 ⭐" in preview.text
+        assert preview.text.count("Для вас бесплатно") == 1
         assert [b["label"] for b in preview.preview["buttons"]][0] == \
             "Начать голосование"
         _assert_no_payment_words(preview.text)
