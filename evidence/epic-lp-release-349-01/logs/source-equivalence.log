@@ -1,0 +1,29 @@
+candidate_code=a25d9d65b7eeb7425cb39aaff26e167e297f0245
+candidate_tree=f8ae0567bb4d5d49a4033def24957b119f66f7d4
+integration_candidate=574df719dcb18626f828e258c708552105e5e026
+integration_tree=43074a2a32bef6640a337727af7642261c121f6e
+base_2_58_348=1fa059a40d4d141e78821edc6cba1ba034c58bac
+base_tree=d2c0688fcff0e81d217373e378ddde69105a63bb
+--- non-evidence diff 574..candidate ---
+M	CHANGELOG.md
+M	README.md
+M	config/settings.py
+M	plans/docs/param-registry-round1025.meta.md
+--- runtime product files 1fa..integration vs release candidate ---
+EQUAL handlers/shop_panel.py sha256=a4ea3c5937dd0cec124a2524c698a6d94c3fec1e51846c84af879f2e40102fd4
+EQUAL services/direct_l1.py sha256=2517f0f3bef8aa5a98ca9dcac52917b5ee8bbca45bbdf46d579ec912d60e4a23
+EQUAL services/disk_retention.py sha256=b80200793a2bf70c3f42260c0951acf4e8d3438524abb955722a42f7fe17fb98
+EQUAL services/managed_directives.py sha256=be41cecc8e71371ec18edafdd4a504691205ca32e808428d2e46f09259669bbe
+EQUAL services/memory_backup.py sha256=51e60d282b1c78cc8ce509fc8041e4e2e987a8dd801fdbe84bf7fdf5b990af61
+EQUAL services/prompt_registry.py sha256=a56ed1107cbc0e2cd1a3d31aaa0f25e97021e64c5fdc74aed40c811f4259e08e
+EQUAL services/shop_moderation_intake.py sha256=ddc1ac0b25ab93d073ec7dc64d9ccf2c14b2a60982ed1aa56a516c4c821e7648
+EQUAL services/shop_moderation_intent.py sha256=a9a523a656ae617c9d28839f557b45a16cfe8ea315eed4fbe6cd99a360405c9a
+EQUAL services/shop_panel.py sha256=fab42b245d54905d7a6c892ebb318a9f6aebe2cc322a9277f67ebee6e3a4c18a
+EQUAL services/shop_vote_effects.py sha256=40d8e4f410849780a87e1c198d7294c8055cf97739e75e283446c7572a44e304
+EQUAL services/shop_vote_lifecycle.py sha256=5f337b1aa53cd1f8368f9fa4f680ddeeeaccbb2eff2ed58e61d994cc20eb3885
+EQUAL web/api/shop.py sha256=3dd8350218125ddb52d9f9b6cbca77152777afe08c3809ad90022f217f55b71f
+--- config/settings.py diff 574..candidate ---
+ config/settings.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+- APP_VERSION = 2.58.348
++ APP_VERSION = 2.58.349

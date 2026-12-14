@@ -1,0 +1,4 @@
+CHECK FAILED:
+  - TSV расходится с каталогом (устарел/правлен вручную)
+  - screen-map расходится с каталогом
+  - параметры без нового места: 58 (пример: ['shop.auction.moderation_actions', 'shop.moderation.actions.delete_message.enabled', 'shop.moderation.actions.delete_message.free_upto_seconds'])
