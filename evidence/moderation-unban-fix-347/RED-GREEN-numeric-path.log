@@ -1,4 +1,4 @@
-### PRE-FIX (d9e3f1fad) — numeric identity-answer path
+### PRE-FIX (candidate e7c4d68b3 with the numeric-path hunk reverted; former local commit d9e3f1fad) — numeric identity-answer path
     warnings.warn(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html

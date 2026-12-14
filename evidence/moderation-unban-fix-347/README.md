@@ -14,5 +14,5 @@
 3. `pytest-adjacent-347.log` — смежные наборы (215 passed).
 4. `pytest-all-moderation-347.log` — все moderation-тесты (567 passed, 5 pre-existing failures).
 5. `baseline-failures-347.log` — те же 5 тестов на базовом `0b9a2004d` (до кандидата).
-6. `RED-GREEN-numeric-path.log` — RED на `d9e3f1fad`, GREEN на кандидате.
+6. `RED-GREEN-numeric-path.log` — RED на кандидате с откатанным numeric-hunk, GREEN на кандидате.
 7. `runner/` — подготовленный семантический стенд; синтаксически проверен, но в этом контейнере **не исполнялся** (нет продуктовой LLM/PG). Запускать только на VPS с `ADMINBOT_SEMANTIC_ENV_FILE` и доступной PG.

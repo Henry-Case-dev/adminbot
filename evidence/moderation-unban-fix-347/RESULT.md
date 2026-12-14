@@ -23,7 +23,7 @@
 
 `participant_directory` при live-проверке `getChatMember` считал любую комбинацию `is_member=false` или `status in (left, kicked)` отсутствием участника и возвращал `not_member` ещё до того, как обратное действие получало идентичность. Для бана это правильно (человека нет в чате), но для разбана текущий `kicked` — это и есть состояние, которое покупается для снятия. В результате превью отвечало `target_not_member`, и последующая проверка `verify_target(reverse=True)` уже не могла ничего исправить: до неё не доходило, потому что `target_user_id` оставался пустым.
 
-Дополнительно тот же разрыв сохранялся на отдельной точке входа: если бот сам спросил цель, а пользователь ответил голым числовым Telegram ID, `_describe_moderation` разрешал ID без reverse-допуска. Первый коммит (`d9e3f1fad`) исправил именованные пути и L1-план, но не этот ответ.
+Дополнительно тот же разрыв сохранялся на отдельной точке входа: если бот сам спросил цель, а пользователь ответил голым числовым Telegram ID, `_describe_moderation` разрешал ID без reverse-допуска. Первый вариант фикса (`d9e3f1fad`, локальный pre-amend) исправил именованные пути и L1-план, но не этот ответ; код-кандидат `e7c4d68b3` содержит оба исправления. RED воспроизводится откатом одного hunk в `services/shop_moderation_intake.py` (см. `git show e7c4d68b3 -- services/shop_moderation_intake.py`).
 
 ## 3. Что изменено
 
@@ -66,10 +66,10 @@
 | Целевой регресс | `tests/test_moderation_unban_banned_target_347.py` | **11 passed** | `pytest-unban-347.log` |
 | Смежные | `test_moderation_natural_target_resolution.py`, `test_shop_moderation_intake.py`, `test_shop_moderation_intent.py`, `test_moderation_342_regressions.py`, `test_addressee_resolution.py` | **215 passed** | `pytest-adjacent-347.log` |
 | Все moderation | `tests/test_moderation_*.py tests/test_shop_moderation_*.py` | **567 passed, 5 failed** (pre-existing) | `pytest-all-moderation-347.log` |
-| RED/GREEN numeric-пути | 3 numeric-теста на `d9e3f1fad` → на кандидате | **1 failed / 2 passed → 3 passed** | `RED-GREEN-numeric-path.log` |
+| RED/GREEN numeric-пути | 3 numeric-теста: кандидат с откатанным numeric-hunk → кандидат | **1 failed / 2 passed → 3 passed** | `RED-GREEN-numeric-path.log` |
 | Baseline тех же 5 | те же 5 тестов на базе `0b9a2004d` | **5 failed** — идентично | `baseline-failures-347.log` |
 
-5 pre-existing failures полного прогона: `test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window` и 4 live-dispatcher теста (`test_moderation_interaction_live_01/220/230`). Они падают одинаково на базе до кандидата и на `d9e3f1fad`, к изменённым файлам и контракту разбана не относятся; в этой задаче не исправлялись.
+5 pre-existing failures полного прогона: `test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window` и 4 live-dispatcher теста (`test_moderation_interaction_live_01/220/230`). Они падают одинаково на базе до кандидата и на варианте без numeric-hunk, к изменённым файлам и контракту разбана не относятся; в этой задаче не исправлялись.
 
 ## 6. Границы и незакрытые проверки
 
