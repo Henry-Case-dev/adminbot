@@ -172,6 +172,7 @@ def register_real_effects(stack, tmp_path, overrides=None):
     # Owned by the stack so ``VoteSimStack.close``/``restart`` release the
     # SQLite handle instead of leaking one connection per test.
     stack.avatar_store = avatar_store
+    stack.avatar_assets = assets
     return overrides
 
 
@@ -983,6 +984,23 @@ async def test_web_checkout_for_every_product_uses_the_same_quote(tmp_path):
 
     stack.service.set_task_planner(planner)
     shop_handler.setup_shop(stack.service)
+    from services.shop_avatar import ProfilePhoto
+    from services.shop_avatar_effect import AvatarPurchaseService
+    from tests.test_shop_avatar_effect import PNG as AVATAR_PNG
+
+    class _WebAvatarProfile:
+        async def current_photo(self, *, with_bytes=True):
+            return ProfilePhoto(
+                file_unique_id="web-base", file_id="fid-base",
+                content=(AVATAR_PNG if with_bytes else b""), mime="image/png")
+
+    avatar_purchase = AvatarPurchaseService(
+        shop=stack.service, store=stack.avatar_store,
+        assets=stack.avatar_assets, profile=_WebAvatarProfile(),
+        db=stack.db)
+    stack.service.set_checkout_preflight(avatar_purchase.preflight_order)
+    stack.service.set_checkout_target_validator(
+        avatar_purchase.validate_target)
     try:
         request = _web_request()
         user = SimpleNamespace(id=DEFAULT_BUYER)
@@ -1008,10 +1026,13 @@ async def test_web_checkout_for_every_product_uses_the_same_quote(tmp_path):
                 stack.orders.store.list_by_user(DEFAULT_BUYER)
                 if order.product_key is ProductKey.PERSONALITY_VOTE] == []
 
+        avatar_asset = await stack.avatar_assets.save(
+            stack.db, chat_id=DEFAULT_CHAT, content=AVATAR_PNG,
+            mime="image/png", kind="source", key="web-avatar")
         web_targets = {
             "personality": ({"text": "будь строгим"}, 3600),
             "task": ({"text": "напомни"}, 0),
-            "avatar": ({"file_id": "fid:web-avatar", "origin": "sent"}, 3600),
+            "avatar": ({"asset_id": avatar_asset.asset_id}, 3600),
             "image_generation": (None, 0),
         }
         for product_value, (target, duration) in web_targets.items():

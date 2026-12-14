@@ -25,9 +25,11 @@ healed by the retry: the directive is found, then the overlay is written.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
+import weakref
 from datetime import datetime, timezone
-from typing import Mapping, Protocol
+from typing import Mapping, NamedTuple, Protocol
 
 from services import chat_params
 from services import managed_directives
@@ -41,7 +43,9 @@ from services.shop_execution import (
 from services.shop_orders import Order, OrderStatus
 from services.shop_personality_session import (
     PERSONALITY_OVERRIDE_KEY,
+    active_personality,
     build_override,
+    overlay_holders,
     personality_user_key,
 )
 
@@ -63,6 +67,28 @@ EFFECT_REF_PREFIX = "directive:"
 #: still recognises the same session.
 COMPENSATION_MARKER_PREFIX = "compensation:"
 COMPENSATION_REASON_CHECKPOINT = "checkpoint_unwritable"
+
+#: Why the single cancellation primitive did or did not stop the session.
+#: The web control must not guess: "the overlay is still applied" and "the
+#: overlay is gone but the durable row is not confirmed" are different states
+#: and need different user-facing text.
+CANCEL_CANCELLED = "cancelled"
+CANCEL_ALREADY_TERMINAL = "already_terminal"
+CANCEL_CLEAR_FAILED = "clear_failed"
+CANCEL_CLEAR_UNVERIFIED = "clear_unverified"
+CANCEL_TRANSITION_FAILED = "transition_failed"
+CANCEL_NOT_FOUND = "not_found"
+
+
+class CancelOutcome(NamedTuple):
+    """Structured answer of ``_cancel_session``: ``ok`` plus the reason.
+
+    ``ok`` is the historical boolean answer used by the panel/stop callers;
+    ``reason`` explains a refusal without adding a second cancellation path.
+    """
+
+    ok: bool
+    reason: str
 
 
 class PersonalityOverrideStore(Protocol):
@@ -98,16 +124,23 @@ class ChatParamsPersonalityStore:
             raise RuntimeError("chat_params cache unavailable")
         return cache
 
+    async def _read_full(self, chat_id: int) -> tuple[Mapping, str | None]:
+        # A cached absence cannot certify that a holder is gone.
+        root, updated_at, available = await self._cache().get_chat_params_fresh(
+            int(chat_id))
+        if not available or not isinstance(root, Mapping):
+            raise chat_params.AccessStorageUnavailable(
+                "chat_params profile unavailable")
+        return root, updated_at
+
     async def get(self, chat_id: int) -> Mapping | None:
-        root = await self._cache().get_chat_params(int(chat_id))
+        root, _updated_at = await self._read_full(int(chat_id))
         return (root.get("overrides") or {}).get(
-            PERSONALITY_OVERRIDE_KEY) if isinstance(root, Mapping) else None
+            PERSONALITY_OVERRIDE_KEY)
 
     async def get_for_user(self, chat_id: int, user_id: int
                            ) -> Mapping | None:
-        root = await self._cache().get_chat_params(int(chat_id))
-        if not isinstance(root, Mapping):
-            return None
+        root, _updated_at = await self._read_full(int(chat_id))
         return (root.get("overrides") or {}).get(
             personality_user_key(user_id))
 
@@ -118,9 +151,13 @@ class ChatParamsPersonalityStore:
             logger.warning("[shop-personality] chat_params PG unavailable | "
                            "chat=%s", chat_id)
             return False
-        cache = self._cache()
         for _ in range(3):
-            root, updated_at = await cache.get_chat_params_full(int(chat_id))
+            try:
+                root, updated_at = await self._read_full(int(chat_id))
+            except Exception:  # noqa: BLE001 — unavailable is not empty
+                logger.warning("[shop-personality] chat_params read failed | "
+                               "chat=%s", chat_id, exc_info=True)
+                return False
             overrides = dict((root or {}).get("overrides") or {})
             current = overrides.get(key)
             if owned is not None and not owned(current):
@@ -141,9 +178,14 @@ class ChatParamsPersonalityStore:
             else:
                 overrides[key] = dict(target)
             try:
+                # Include the deletion in the writer's CAS revalidation.
+                removal = {"removed": frozenset({key})} if target is None else {}
                 await chat_params.set_chat_params(
                     int(chat_id), {"overrides": overrides}, pg=pg,
-                    expected_updated_at=updated_at)
+                    expected_updated_at=updated_at, **removal)
+                if owned is not None:
+                    verified, _ = await self._read_full(chat_id)
+                    return not owned((verified.get("overrides") or {}).get(key))
                 return True
             except chat_params.ChatParamsConflict as exc:
                 # A chat that never wrote parameters has no profile row yet.
@@ -375,6 +417,11 @@ class PersonalityEffect:
         #: recovers.  ``None`` keeps the marker-only behaviour for callers
         #: that do not own the order store.
         self.order_lookup = order_lookup
+        # Serialize effect installation with cancellation for the same order.
+        self._order_locks = weakref.WeakValueDictionary()
+
+    def _order_lock(self, order_id: str) -> asyncio.Lock:
+        return self._order_locks.setdefault(str(order_id), asyncio.Lock())
 
     async def _fresh_order(self, order: Order) -> Order:
         reader = self._order_reader
@@ -510,6 +557,10 @@ class PersonalityEffect:
                       action_key: str, resume_cursor: str = "",
                       checkpoint=None) -> str:
         del job_id, action_key, resume_cursor
+        async with self._order_lock(order.order_id):
+            return await self._install(order, grant_id, checkpoint)
+
+    async def _install(self, order: Order, grant_id: str, checkpoint) -> str:
         order = await self._fresh_order(order)
         if order.product_key is not ProductKey.PERSONALITY:
             raise ShopEffectFailed("wrong_product")
@@ -674,10 +725,11 @@ class PersonalityEffect:
                     "-" if expires_at is None else int(expires_at))
         return f"{EFFECT_REF_PREFIX}{directive.directive_id}"
 
-    async def cancel(self, order: Order, *, actor_user_id=None,
-                     reason: str = "admin_cancel",
-                     actor_source: str = "admin") -> bool:
-        """Owner/admin/stop cancellation: stop the directive and clear overlay.
+    async def _cancel_session(self, *, order_id: str, chat_id: int | None,
+                              directive, actor_user_id=None,
+                              reason: str = "admin_cancel",
+                              actor_source: str = "admin") -> CancelOutcome:
+        """The one cancellation primitive: clear the live Core, then stop.
 
         ``actor_source`` distinguishes the buyer's own panel action
         (``shop_panel``) from an administrative stop without creating a second
@@ -689,11 +741,22 @@ class PersonalityEffect:
         transition.  Cancelling first would strand a terminal directive above
         a still-active overlay: readers keep applying the purchased Core even
         though the session is over.  If the single-writer layer refuses the
-        removal, the session stays ACTIVE and ``False`` is returned — no
+        removal, the session stays ACTIVE and ``clear_failed`` is returned — no
         false success and nothing left inconsistent for a retry to heal.
+
+        The outcome distinguishes the two failure states so the caller can
+        tell the admin the truth: ``clear_failed`` means the purchased Core is
+        still in effect, ``transition_failed`` means the Core is already gone
+        but the durable row could not be confirmed as stopped.
         """
-        directive = await _directive_for_order(self._db, order)
         directive_id = directive.directive_id if directive is not None else ""
+        # An empty selector would match ANY overlay holder, so a session this
+        # caller cannot identify is not ours to clear.  Refuse instead of
+        # wiping another purchase's Core and claiming a successful cancel.
+        if chat_id is not None and not (order_id or directive_id):
+            logger.warning("[shop-personality] cancel without selector — "
+                           "refused | chat=%s", chat_id)
+            return CancelOutcome(False, CANCEL_CLEAR_FAILED)
         # The overlay is the live effect: clear it by order id even when no
         # directive row was found (or the lookup raced), otherwise the chat
         # keeps the old character although the order is stopped.  Clearing
@@ -702,25 +765,27 @@ class PersonalityEffect:
         # nothing a retry cannot converge.  A failed chat_params write must
         # NOT be reported as success.
         cleared = True
-        if order.chat_id is not None:
+        if chat_id is not None:
             try:
                 cleared = bool(await self._overrides.clear(
-                    int(order.chat_id), order_id=order.order_id,
+                    int(chat_id), order_id=order_id,
                     directive_id=directive_id))
             except Exception:      # noqa: BLE001 — retry must stay possible
                 cleared = False
                 logger.warning("[shop-personality] overlay clear failed | "
-                               "order=%s", order.order_id, exc_info=True)
+                               "order=%s", order_id, exc_info=True)
             if not cleared:
-                logger.warning(
-                    "[shop-personality] cancel clear failed — session kept "
-                    "active | order=%s | directive=%s", order.order_id,
-                    directive_id)
-                return False
+                # A false writer result can mean either that the paid holder
+                # remains or that the write committed but its verification
+                # read failed. Inspect the fresh effective state before
+                # choosing user-facing failure semantics.
+                if await self.overlay_state(chat_id, order_id, directive_id) == "active":
+                    return CancelOutcome(False, CANCEL_CLEAR_FAILED)
+                return CancelOutcome(False, CANCEL_CLEAR_UNVERIFIED)
         if directive is None:
             # Nothing durable to stop; the overlay clear is the whole
             # cancellation and never claims success over a failed write.
-            return True
+            return CancelOutcome(True, CANCEL_CANCELLED)
         result = None
         try:
             result = await managed_directives.cancel_directive(
@@ -733,44 +798,89 @@ class PersonalityEffect:
                 directive.directive_id, exc_info=True)
         stopped = bool(getattr(result, "ok", False)) \
             or directive.state in managed_directives.TERMINAL_STATES
+        if not stopped:
+            # The overlay has already been removed above: the paid Core is
+            # gone, only the durable row is unconfirmed.  Reporting this as a
+            # refused clear would tell the admin the personality still acts.
+            outcome = CancelOutcome(False, CANCEL_TRANSITION_FAILED)
+        elif directive.state in managed_directives.TERMINAL_STATES:
+            outcome = CancelOutcome(True, CANCEL_ALREADY_TERMINAL)
+        else:
+            outcome = CancelOutcome(True, CANCEL_CANCELLED)
         logger.info("[shop-personality] cancelled | order=%s | directive=%s | "
-                    "ok=%s | cleared=%s", order.order_id,
-                    directive_id, stopped, cleared)
-        return stopped
+                    "ok=%s | cleared=%s | reason=%s", order_id, directive_id,
+                    outcome.ok, cleared, outcome.reason)
+        return outcome
+
+    async def cancel(self, order: Order, *, actor_user_id=None,
+                     reason: str = "admin_cancel",
+                     actor_source: str = "admin") -> bool:
+        """Owner/admin/stop cancellation by order: clear overlay, stop session."""
+        async with self._order_lock(order.order_id):
+            directive = await _directive_for_order(self._db, order)
+            outcome = await self._cancel_session(
+                order_id=str(order.order_id or ""), chat_id=order.chat_id,
+                directive=directive, actor_user_id=actor_user_id,
+                reason=reason, actor_source=actor_source)
+            return outcome.ok
+
+    async def cancel_directive(self, directive_id: str, *, actor_user_id=None,
+                               reason: str = "admin_cancel",
+                               actor_source: str = "admin") -> CancelOutcome:
+        """Admin cancellation keyed by the durable directive (web control).
+
+        The admin surface knows the directive id, not the ``Order``; it must
+        still stop the effect through this same primitive instead of only
+        transitioning the row, otherwise the purchased Core keeps applying
+        until expiry while the caller reports a cancellation (F1).  ``ok`` is
+        false when the directive is unknown or the overlay removal was refused;
+        no caller may turn that into a success.  ``reason`` says which of the
+        two happened so the web control can describe the real state.
+        """
+        directive = await managed_directives.get_directive(
+            self._db, str(directive_id))
+        if directive is None:
+            return CancelOutcome(False, CANCEL_NOT_FOUND)
+        async with self._order_lock(directive.order_id):
+            # The worker can finish its profile write while this request waits.
+            # Resolve the row again under the lock and stop the resulting state.
+            directive = await managed_directives.get_directive(
+                self._db, str(directive_id))
+            if directive is None:
+                return CancelOutcome(False, CANCEL_NOT_FOUND)
+            return await self._cancel_session(
+                order_id=str(directive.order_id or ""),
+                chat_id=directive.chat_id, directive=directive,
+                actor_user_id=actor_user_id, reason=reason,
+                actor_source=actor_source)
 
     async def session_live(self, order: Order, *, now: datetime | None = None
                            ) -> bool:
-        """Есть ли у доставленного заказа реально живая личность.
-
-        Срок заказа (``quote.duration_seconds``) не является источником
-        истины для активного окна: directive живёт по своему ``expires_at``, а
-        overlay может пережить частично неудачную отмену. Панель обязана
-        показывать/разрешать остановку, пока действует хотя бы один из них.
-        """
-        moment = _now_ts(now or self._now())
+        """Only the effective overlay changes the Core, even after a partial stop."""
         directive = await _directive_for_order(self._db, order)
-        if directive is not None \
-                and directive.state in managed_directives.LIVE_STATES:
-            if directive.expires_at is None \
-                    or moment < int(directive.expires_at):
-                return True
-        if order.chat_id is None:
-            return False
+        return await self.overlay_state(
+            order.chat_id, order.order_id, getattr(directive, "directive_id", ""),
+            now=now) == "active"
+
+    async def overlay_state(self, chat_id, order_id, directive_id, *, now=None) -> str:
+        """Distinguish this purchase, another holder, base Core and read failure."""
+        if chat_id is None:
+            return "unknown"
         try:
-            document = await self._overrides.get(int(order.chat_id))
-        except Exception:      # noqa: BLE001 — неизвестное состояние не живое
-            logger.warning("[shop-personality] live check failed | order=%s",
-                           order.order_id, exc_info=True)
-            return False
-        if not isinstance(document, Mapping):
-            return False
-        if str(document.get("order_id") or "") != str(order.order_id):
-            return False
-        expires_at = document.get("expires_at")
-        try:
-            return expires_at is None or moment < int(expires_at)
-        except (TypeError, ValueError):
-            return False
+            document = await self._overrides.get(int(chat_id))
+        except Exception:  # noqa: BLE001 — unknown is not a positive state
+            logger.warning(
+                "[shop-personality] overlay state read failed | directive=%s",
+                directive_id, exc_info=True)
+            return "unknown"
+        moment = _now_ts(now or self._now())
+        active = active_personality(document, now=moment)
+        if active is None:
+            return "base"
+        if any(_holder_owned_by(holder, order_id, directive_id)
+               for holder in overlay_holders(active, now=moment)):
+            return "active"
+        return "other"
 
     async def current_document(self, chat_id: int) -> Mapping | None:
         return await self._overrides.get(int(chat_id))
@@ -1087,6 +1197,13 @@ def default_effect() -> PersonalityEffect | None:
 
 
 __all__ = [
+    "CANCEL_ALREADY_TERMINAL",
+    "CANCEL_CANCELLED",
+    "CANCEL_CLEAR_FAILED",
+    "CANCEL_CLEAR_UNVERIFIED",
+    "CANCEL_NOT_FOUND",
+    "CANCEL_TRANSITION_FAILED",
+    "CancelOutcome",
     "ChatParamsPersonalityStore",
     "EFFECT_REF_PREFIX",
     "PersonalityEffect",

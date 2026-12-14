@@ -121,6 +121,17 @@ def _render_app_css() -> str:
     return text.replace(_VERSION_TAG, APP_VERSION)
 
 
+def _render_shop(index: str) -> str:
+    """Share the storefront and checkout templates without the admin shell."""
+    from pathlib import Path
+    page = Path(__file__).with_name('shop.html').read_text(encoding='utf-8')
+    for name in ('store', 'checkout'):
+        start, end = f'<!-- shop:{name} -->', f'<!-- /shop:{name} -->'
+        fragment = index[index.index(start) + len(start):index.index(end)]
+        page = page.replace(start, fragment)
+    return page.replace(_VERSION_TAG, APP_VERSION)
+
+
 def _startup_diag() -> None:
     """10.17 (F1 miniapp-mobile-dns-round1017, T-1670/T-1672): стартовая
     диагностика host/scheme/path для absolute-URL настроек. R17: логируем
@@ -361,6 +372,10 @@ def create_app(cache: ConfigCache, control=None, memory=None) -> FastAPI:
     @app.get("/web/index.html", include_in_schema=False)
     async def web_index_html():
         return _html_response(rendered_index)
+
+    @app.get("/web/shop", include_in_schema=False)
+    async def web_shop():
+        return _html_response(_render_shop(rendered_index))
 
     # 10.17 (F1 miniapp-mobile-dns-round1017, T-1670/T-1672): явные HEAD-роуты
     # для детерминированной внешней диагностики (`curl -I`/проверки из

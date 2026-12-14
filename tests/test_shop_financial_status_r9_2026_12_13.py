@@ -16,10 +16,13 @@ on the real store; the refund/replacement lifecycle is genuine, not a fixture.
 """
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from handlers import shop_panel as panel_handler
 from services.shop_execution import ShopOrderExecuteWorker
+from services.shop_store import reconcile_refunds_async
 from services.shop_orders import (
     FinancialState,
     OrderStatus,
@@ -95,6 +98,59 @@ async def test_personal_surfaces_show_replacement_with_pending_refund(tmp_path):
         await panel_handler.shop_panel_callback(card)
         assert "Заменена новой услугой · Возвращаю звёзды" in \
             card.message.edited[-1][0]
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_outbid_unknown_refund_requires_reconciliation_until_proven(tmp_path):
+    store, service, old, _second = await _real_replaced_paid(tmp_path)
+    calls = []
+
+    async def refund(charge_id, amount_xtr):
+        calls.append((charge_id, amount_xtr))
+        raise TimeoutError
+
+    async def transactions(*, offset, limit):
+        return SimpleNamespace(transactions=[SimpleNamespace(
+            id="returned-a", amount=-old.payment.amount_xtr, date=NOW,
+            receiver=SimpleNamespace(user=SimpleNamespace(id=BUYER)))])
+
+    async def check_views(expected):
+        bot = FakeBot()
+        mine = FakeCallback("sp:mine", bot=bot)
+        status = FakeCallback(f"sp:st:{old.order_id}", bot=bot)
+        card = FakeCallback(f"sp:o:{old.order_id}", bot=bot)
+        for callback in (mine, status, card):
+            await panel_handler.shop_panel_callback(callback)
+        for text in (bot.sent[-1]["text"], status.answers[-1]["text"],
+                     card.message.edited[-1][0]):
+            assert f"Заменена новой услугой · {expected}" in text
+            for other in ("Возвращаю звёзды", "Звёзды возвращены",
+                          "Возврат звёзд требует проверки"):
+                if other != expected:
+                    assert other not in text
+
+    try:
+        _wire(service)
+        api = SimpleNamespace(refund=refund)
+        await check_views("Возвращаю звёзды")
+        for _ in range(2):
+            result = await reconcile_refunds_async(store, service.orders, api, now=NOW)
+            assert [item["outcome"] for item in result] == ["attention"]
+            assert store.confirmed_refunds() == []
+            assert store.get(old.order_id).financial_state is FinancialState.REFUND_PENDING
+            await check_views("Возврат звёзд требует проверки")
+
+        history = SimpleNamespace(get_star_transactions=transactions)
+        result = await reconcile_refunds_async(
+            store, service.orders, api, star_port=history, now=NOW)
+        assert [item["outcome"] for item in result] == ["confirmed"]
+        assert await reconcile_refunds_async(
+            store, service.orders, api, star_port=history, now=NOW) == []
+        assert calls == [("charge-r9-a", old.payment.amount_xtr)]
+        assert [(row.charge_id, row.amount_xtr) for row in store.confirmed_refunds()] == calls
+        await check_views("Звёзды возвращены")
     finally:
         store.close()
 

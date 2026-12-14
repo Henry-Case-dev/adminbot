@@ -217,7 +217,8 @@ async def test_two_compatible_shared_purchases_both_hold(tmp_path):
         assert len(_live(stack.shop_store, first.order.order_id)) == 1
         assert len(_live(stack.shop_store, second.order.order_id)) == 1
         key = claims.behavior_key(CHAT, TARGET, "answer_language")
-        held = [c for c in stack.shop_store.live_claims((key,))
+        held = [c for c in stack.shop_store.live_claims(
+                    (key,), now=int(stack.now.timestamp()))
                 if c.state is claims.ClaimState.HELD]
         assert {c.holder_order_id for c in held} == {
             first.order.order_id, second.order.order_id}

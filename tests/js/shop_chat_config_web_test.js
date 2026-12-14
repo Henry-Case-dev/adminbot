@@ -892,6 +892,55 @@ const pEpochRace = (async function epochRace() {
     'поздний ответ предыдущего чата отброшен');
   assert.strictEqual(ctx.shopAdminLoading, false,
     'после гонки не остаётся зависший loading');
+
+  const superseded = methods.loadShopAdminOverview.call(ctx);
+  const current = methods.loadShopAdminOverview.call(ctx);
+  const active = { kpi: { active_actions: 1 }, actions: [{
+    id: 'd1', kind: 'directive', can_cancel: true, state: 'active',
+  }] };
+  calls[3].d.resolve(active);
+  await current;
+  calls[2].d.reject({ aborted: true, timeout: true });
+  await superseded;
+  assert.strictEqual(ctx.shopAdminOverview, active);
+  assert.strictEqual(ctx.shopAdminError, '');
+
+  ctx.loadShopAdminOverview = methods.loadShopAdminOverview;
+  for (const failure of [{ aborted: true, timeout: true }, { status: 503 }]) {
+    const reason = 'Обычная личность восстановлена, но отмену не удалось подтвердить.';
+    const requests = [];
+    const pendingRefresh = deferred();
+    const responses = [{ status: 409, message: reason }, pendingRefresh.promise,
+      { kpi: { active_actions: 0 }, actions: [{ ...active.actions[0], state: 'inactive' }] },
+      { ok: true }, { kpi: { active_actions: 0 }, actions: [] }];
+    ctx.api = async function (path, opts) {
+      requests.push([opts.method || 'GET', path]);
+      const response = responses.shift();
+      if (response.status || response.timeout) throw response;
+      return response;
+    };
+    ctx.shopAdminOverview = active;
+    const cancellation = methods.shopAdminCancelAction.call(ctx, active.actions[0]);
+    await Promise.resolve();
+    assert.strictEqual(ctx.shopAdminLoading, true);
+    assert.strictEqual(ctx.shopAdminNotice, reason);
+    assert.strictEqual(ctx.shopAdminOverview, null, '409 сразу скрывает старые действия и счётчик');
+    pendingRefresh.reject(failure);
+    await cancellation;
+    assert.strictEqual(ctx.shopAdminNotice, reason);
+    assert.strictEqual(ctx.shopAdminOverview, null, 'сбой обновления скрывает старую сводку');
+    assert.ok(ctx.shopAdminError);
+    assert.strictEqual(ctx.shopAdminLoading, false);
+    assert.strictEqual(ctx.shopAdminBusy, '');
+    await ctx.loadShopAdminOverview();
+    assert.strictEqual(ctx.shopAdminError, '');
+    assert.strictEqual(ctx.shopAdminOverview.kpi.active_actions, 0);
+    await methods.shopAdminCancelAction.call(ctx, ctx.shopAdminOverview.actions[0]);
+    assert.deepStrictEqual(ctx.shopAdminOverview.actions, []);
+    const cancel = ['POST', '/api/shop/admin/directives/d1/cancel'];
+    const refresh = ['GET', '/api/shop/admin/overview'];
+    assert.deepStrictEqual(requests, [cancel, refresh, refresh, cancel, refresh]);
+  }
 })();
 
 // ── 5. Save failure keeps draft and releases lock; retry works ──────────
@@ -1643,6 +1692,7 @@ function p0Ctx(extra) {
     shopOpenAdminTest: methods.shopOpenAdminTest,
     shopSelectTier: methods.shopSelectTier,
     shopStartCheckout: methods.shopStartCheckout,
+    shopResetCheckoutOffer: methods.shopResetCheckoutOffer,
     shopNeedsUserInput: function () { return false; },
     shopRequiresPrompt: function () { return false; },
     shopUsesIntake: function () { return false; },
@@ -2132,6 +2182,69 @@ const pP0CheckoutCas = (async function checkoutCas() {
   };
   ctx.shopCheckoutProduct = product;
   ctx.lastPayload = null;
+  for (const status of ['invoice_created', 'authorized_unpaid', 'error']) {
+    for (const stage of ['checkout', 'orders', 'current']) {
+      if (status === 'error' && stage !== 'checkout') continue;
+      let release, markLoading;
+      const hold = new Promise(resolve => { release = resolve; });
+      const loading = new Promise(resolve => { markLoading = resolve; });
+      const invoices = [];
+      const card = p0Ctx({
+        shopCheckoutDisabled: methods.shopCheckoutDisabled,
+        shopCheckoutBlockedReason: methods.shopCheckoutBlockedReason,
+        shopCloseCheckout: methods.shopCloseCheckout,
+        shopMode: 'store', shopUserTab: 'store',
+        shopOpenInvoice: link => invoices.push(link),
+        async apiImpl() {
+          if (stage === 'checkout') await hold;
+          if (status === 'error') throw new Error('old request failed');
+          return { status, invoice_link: 'invoice-1' };
+        },
+        async loadShopOrders() { markLoading(); await hold; },
+      });
+      card.shopOpenProduct(product);
+      const pending = methods.shopConfirmCheckout.call(card);
+      assert.strictEqual(card.apiCalls, 1);
+      if (stage === 'orders') await Promise.race([loading, pending]);
+      if (stage !== 'current') {
+        card.shopOpenProduct(product); // same key, different window
+        card.shopSetNotice('new', 'info');
+        card.shopLastOrder = null;
+      }
+      const next = card.shopCheckoutProduct;
+      release();
+      await pending;
+      assert.deepStrictEqual(invoices, status === 'invoice_created' && stage !== 'checkout'
+        ? ['invoice-1'] : []);
+      assert.strictEqual(card.shopCheckoutProduct, stage === 'current' ? null : next);
+      assert.strictEqual(card.shopUserTab, stage === 'current' ? 'orders' : 'store');
+      assert.strictEqual(card.shopCheckoutBusy, '');
+      if (stage !== 'current') {
+        assert.strictEqual(card.notice.text, 'new');
+        assert.strictEqual(card.shopLastOrder, null);
+      }
+    }
+  }
+  // Keep a failed cancellation retryable, without reviving a superseded card.
+  for (const result of ['cancelled', 'error', 'current', 'retry']) {
+    let finish;
+    const card = p0Ctx({
+      shopCloseCheckout: methods.shopCloseCheckout,
+      apiImpl: () => new Promise((resolve, reject) => {
+        finish = () => result === 'error' || result === 'retry' ? reject(new Error()) : resolve({status: 'cancelled'});
+      }),
+    });
+    card.shopOpenProduct({key: 'moderation'});
+    card.shopIntake = { session_id: 'old' };
+    const pending = methods.shopCancelIntake.call(card);
+    if (result !== 'current' && result !== 'retry') card.shopOpenProduct(product);
+    const next = card.shopCheckoutProduct;
+    finish();
+    await pending;
+    assert.strictEqual(card.shopCheckoutProduct, result === 'current' ? null : next);
+    if (result === 'retry') assert.strictEqual(card.shopIntake.session_id, 'old');
+    assert.strictEqual(card.shopIntakeBusy, false);
+  }
   await methods.shopStartCheckout.call(ctx, product, 'user');
   assert.strictEqual(ctx.lastPayload.expected_config_revision, 'rev-1');
   assert.strictEqual(ctx.lastPayload.expected_updated_at,
@@ -2170,6 +2283,27 @@ const pP0CheckoutCas = (async function checkoutCas() {
   assert.ok(/изменились/i.test(conflict.notice.text));
   assert.ok(/Оплата не/i.test(conflict.notice.text));
 
+  // The real API adapter stores a JSON error detail in ApiError.message.
+  // Render a reason from the server code, not the raw machine code or a
+  // client guess about whether price, duration, or availability changed.
+  const reasonedConflict = p0Ctx();
+  reasonedConflict.shopCheckoutProduct = product;
+  reasonedConflict.apiImpl = function () {
+    const err = new Error('request failed');
+    err.status = 409;
+    err.message = { code: 'config_revision_conflict',
+                    current_config_revision: 'rev-2' };
+    throw err;
+  };
+  await methods.shopStartCheckout.call(reasonedConflict, product, 'user');
+  assert.ok(/настройки товара изменились/i.test(reasonedConflict.notice.text),
+    reasonedConflict.notice.text);
+  assert.ok(/Оплата не начата/.test(reasonedConflict.notice.text)
+    && /Звёзды не списывались/.test(reasonedConflict.notice.text),
+  reasonedConflict.notice.text);
+  assert.ok(!/config_revision_conflict|current_config_revision/.test(
+    reasonedConflict.notice.text), 'technical conflict code stays hidden');
+
   // Stale status is also fail-closed, not a silent old-price order.
   const stale = p0Ctx();
   stale.shopCheckoutProduct = product;
@@ -2180,6 +2314,35 @@ const pP0CheckoutCas = (async function checkoutCas() {
   assert.strictEqual(stale.loadShopCalls, 1);
   assert.ok(/изменились/i.test(stale.notice.text));
   assert.strictEqual(staleResp && staleResp.status, 'stale');
+
+  for (const status of ['stale', 409, 412]) {
+    const card = p0Ctx();
+    card.shopOpenProduct(tierProduct);
+    assert.strictEqual(card.shopCheckoutCtaLabel(), 'Оплатить 50 ★');
+    card.apiImpl = async function () {
+      if (typeof status === 'number') throw { status };
+      return { status };
+    };
+    // Hold the refresh to exercise a second click before new terms arrive.
+    let finishRefresh;
+    const refreshing = new Promise(started => {
+      card.loadShop = () => new Promise(resolve => {
+        finishRefresh = resolve;
+        started();
+      });
+    });
+    const pending = card.shopStartCheckout(card.shopCheckoutProduct, 'user');
+    await Promise.race([refreshing, pending]);
+    assert.strictEqual(typeof finishRefresh, 'function');
+    assert.strictEqual(card.shopCheckoutProduct, null, String(status));
+    assert.strictEqual(card.shopCheckoutTier, null);
+    assert.strictEqual(card.shopCatalog, null, 'no stale card during refresh');
+    finishRefresh(); // no catalog returned, as after a failed reload
+    await pending;
+    await methods.shopConfirmCheckout.call(card);
+    assert.strictEqual(card.apiCalls, 1);
+    assert.ok(/Звёзды не списывались/.test(card.notice.text));
+  }
 })();
 
 const pLiveFiniteGate = (async function liveFiniteGate() {

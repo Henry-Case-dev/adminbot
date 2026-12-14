@@ -1,0 +1,283 @@
+diff --git a/services/shop_personality_effect.py b/services/shop_personality_effect.py
+index 4f5facb5e..5fd153e65 100644
+--- a/services/shop_personality_effect.py
++++ b/services/shop_personality_effect.py
+@@ -27,7 +27,7 @@ from __future__ import annotations
+ 
+ import logging
+ from datetime import datetime, timezone
+-from typing import Mapping, Protocol
++from typing import Mapping, NamedTuple, Protocol
+ 
+ from services import chat_params
+ from services import managed_directives
+@@ -64,6 +64,27 @@ EFFECT_REF_PREFIX = "directive:"
+ COMPENSATION_MARKER_PREFIX = "compensation:"
+ COMPENSATION_REASON_CHECKPOINT = "checkpoint_unwritable"
+ 
++#: Why the single cancellation primitive did or did not stop the session.
++#: The web control must not guess: "the overlay is still applied" and "the
++#: overlay is gone but the durable row is not confirmed" are different states
++#: and need different user-facing text.
++CANCEL_CANCELLED = "cancelled"
++CANCEL_ALREADY_TERMINAL = "already_terminal"
++CANCEL_CLEAR_FAILED = "clear_failed"
++CANCEL_TRANSITION_FAILED = "transition_failed"
++CANCEL_NOT_FOUND = "not_found"
++
++
++class CancelOutcome(NamedTuple):
++    """Structured answer of ``_cancel_session``: ``ok`` plus the reason.
++
++    ``ok`` is the historical boolean answer used by the panel/stop callers;
++    ``reason`` explains a refusal without adding a second cancellation path.
++    """
++
++    ok: bool
++    reason: str
++
+ 
+ class PersonalityOverrideStore(Protocol):
+     async def get(self, chat_id: int) -> Mapping | None: ...
+@@ -677,7 +698,7 @@ class PersonalityEffect:
+     async def _cancel_session(self, *, order_id: str, chat_id: int | None,
+                               directive, actor_user_id=None,
+                               reason: str = "admin_cancel",
+-                              actor_source: str = "admin") -> bool:
++                              actor_source: str = "admin") -> CancelOutcome:
+         """The one cancellation primitive: clear the live Core, then stop.
+ 
+         ``actor_source`` distinguishes the buyer's own panel action
+@@ -690,8 +711,13 @@ class PersonalityEffect:
+         transition.  Cancelling first would strand a terminal directive above
+         a still-active overlay: readers keep applying the purchased Core even
+         though the session is over.  If the single-writer layer refuses the
+-        removal, the session stays ACTIVE and ``False`` is returned — no
++        removal, the session stays ACTIVE and ``clear_failed`` is returned — no
+         false success and nothing left inconsistent for a retry to heal.
++
++        The outcome distinguishes the two failure states so the caller can
++        tell the admin the truth: ``clear_failed`` means the purchased Core is
++        still in effect, ``transition_failed`` means the Core is already gone
++        but the durable row could not be confirmed as stopped.
+         """
+         directive_id = directive.directive_id if directive is not None else ""
+         # An empty selector would match ANY overlay holder, so a session this
+@@ -700,7 +726,7 @@ class PersonalityEffect:
+         if chat_id is not None and not (order_id or directive_id):
+             logger.warning("[shop-personality] cancel without selector — "
+                            "refused | chat=%s", chat_id)
+-            return False
++            return CancelOutcome(False, CANCEL_CLEAR_FAILED)
+         # The overlay is the live effect: clear it by order id even when no
+         # directive row was found (or the lookup raced), otherwise the chat
+         # keeps the old character although the order is stopped.  Clearing
+@@ -723,11 +749,11 @@ class PersonalityEffect:
+                     "[shop-personality] cancel clear failed — session kept "
+                     "active | order=%s | directive=%s", order_id,
+                     directive_id)
+-                return False
++                return CancelOutcome(False, CANCEL_CLEAR_FAILED)
+         if directive is None:
+             # Nothing durable to stop; the overlay clear is the whole
+             # cancellation and never claims success over a failed write.
+-            return True
++            return CancelOutcome(True, CANCEL_CANCELLED)
+         result = None
+         try:
+             result = await managed_directives.cancel_directive(
+@@ -740,37 +766,48 @@ class PersonalityEffect:
+                 directive.directive_id, exc_info=True)
+         stopped = bool(getattr(result, "ok", False)) \
+             or directive.state in managed_directives.TERMINAL_STATES
++        if not stopped:
++            # The overlay has already been removed above: the paid Core is
++            # gone, only the durable row is unconfirmed.  Reporting this as a
++            # refused clear would tell the admin the personality still acts.
++            outcome = CancelOutcome(False, CANCEL_TRANSITION_FAILED)
++        elif directive.state in managed_directives.TERMINAL_STATES:
++            outcome = CancelOutcome(True, CANCEL_ALREADY_TERMINAL)
++        else:
++            outcome = CancelOutcome(True, CANCEL_CANCELLED)
+         logger.info("[shop-personality] cancelled | order=%s | directive=%s | "
+-                    "ok=%s | cleared=%s", order_id, directive_id, stopped,
+-                    cleared)
+-        return stopped
++                    "ok=%s | cleared=%s | reason=%s", order_id, directive_id,
++                    outcome.ok, cleared, outcome.reason)
++        return outcome
+ 
+     async def cancel(self, order: Order, *, actor_user_id=None,
+                      reason: str = "admin_cancel",
+                      actor_source: str = "admin") -> bool:
+         """Owner/admin/stop cancellation by order: clear overlay, stop session."""
+         directive = await _directive_for_order(self._db, order)
+-        return await self._cancel_session(
++        outcome = await self._cancel_session(
+             order_id=str(order.order_id or ""), chat_id=order.chat_id,
+             directive=directive, actor_user_id=actor_user_id, reason=reason,
+             actor_source=actor_source)
++        return outcome.ok
+ 
+     async def cancel_directive(self, directive_id: str, *, actor_user_id=None,
+                                reason: str = "admin_cancel",
+-                               actor_source: str = "admin") -> bool:
++                               actor_source: str = "admin") -> CancelOutcome:
+         """Admin cancellation keyed by the durable directive (web control).
+ 
+         The admin surface knows the directive id, not the ``Order``; it must
+         still stop the effect through this same primitive instead of only
+         transitioning the row, otherwise the purchased Core keeps applying
+-        until expiry while the caller reports a cancellation (F1).  ``False``
+-        means the directive is unknown or the overlay removal was refused; no
+-        caller may turn that into a success.
++        until expiry while the caller reports a cancellation (F1).  ``ok`` is
++        false when the directive is unknown or the overlay removal was refused;
++        no caller may turn that into a success.  ``reason`` says which of the
++        two happened so the web control can describe the real state.
+         """
+         directive = await managed_directives.get_directive(
+             self._db, str(directive_id))
+         if directive is None:
+-            return False
++            return CancelOutcome(False, CANCEL_NOT_FOUND)
+         return await self._cancel_session(
+             order_id=str(directive.order_id or ""), chat_id=directive.chat_id,
+             directive=directive, actor_user_id=actor_user_id, reason=reason,
+@@ -1125,6 +1162,12 @@ def default_effect() -> PersonalityEffect | None:
+ 
+ 
+ __all__ = [
++    "CANCEL_ALREADY_TERMINAL",
++    "CANCEL_CANCELLED",
++    "CANCEL_CLEAR_FAILED",
++    "CANCEL_NOT_FOUND",
++    "CANCEL_TRANSITION_FAILED",
++    "CancelOutcome",
+     "ChatParamsPersonalityStore",
+     "EFFECT_REF_PREFIX",
+     "PersonalityEffect",
+diff --git a/tests/test_shop_personality_admin_cancel.py b/tests/test_shop_personality_admin_cancel.py
+index 58d98339a..4a9a80caa 100644
+--- a/tests/test_shop_personality_admin_cancel.py
++++ b/tests/test_shop_personality_admin_cancel.py
+@@ -315,6 +315,7 @@ async def test_cancel_that_cannot_clear_overlay_reports_no_success(
+         assert "ok" not in response.json() or \
+             response.json().get("ok") is not True
+         assert "обычную личность" in response.json()["detail"]
++        assert "личность продолжает действовать" in response.json()["detail"]
+         directive = await managed_directives.get_directive(
+             stack.db, directive_id)
+         assert directive is not None
+@@ -339,6 +340,67 @@ async def test_cancel_that_cannot_clear_overlay_reports_no_success(
+         set_default_effect(None)
+ 
+ 
++@pytest.mark.asyncio
++async def test_cancel_whose_transition_fails_after_clear_tells_restored(
++        stack, overlay, http_client, monkeypatch):
++    """N3: the overlay clear can succeed while the durable transition fails.
++
++    The paid Core is removed FIRST, so after a control-DB write failure the
++    base personality is already back.  The 409 must say exactly that instead
++    of the «личность продолжает действовать» text, the row must not be
++    reported cancelled, and the retry must converge to a terminal row.
++    """
++    effect = _effect(stack, overlay)
++    set_default_effect(effect)
++    real_cancel = managed_directives.cancel_directive
++
++    async def failing_transition(*_args, **_kwargs):
++        raise RuntimeError("control DB write failed")
++
++    try:
++        _order, directive_id = await _install_personality(stack, effect)
++        paid = await prompt_composer.resolve_core_ref(CHAT)
++        assert paid.source == "temporary"
++        assert paid.text == PERSONA
++
++        # Only the durable transition fails; the overlay clear is untouched.
++        monkeypatch.setattr(
++            managed_directives, "cancel_directive", failing_transition)
++        response = await http_client.post(
++            _cancel_url(directive_id), headers=headers(ADMIN_ID, CHAT))
++        assert response.status_code == 409, response.text
++        detail = response.json()["detail"]
++        assert "Обычная личность восстановлена" in detail
++        assert "не удалось подтвердить" in detail
++        assert "продолжает действовать" not in detail
++        assert response.json().get("ok") is not True
++
++        # The paid persona is really gone for the Writer's real resolver.
++        restored = await prompt_composer.resolve_core_ref(CHAT)
++        assert restored.source != "temporary"
++        assert restored.text == BASE_CORE
++        assert PERSONA not in restored.text
++        row = await managed_directives.get_directive(stack.db, directive_id)
++        assert row is not None
++        assert row.state == managed_directives.STATE_ACTIVE
++
++        # The fault is transient: the same cancel converges on retry.
++        monkeypatch.setattr(
++            managed_directives, "cancel_directive", real_cancel)
++        retry = await http_client.post(
++            _cancel_url(directive_id), headers=headers(ADMIN_ID, CHAT))
++        assert retry.status_code == 200, retry.text
++        assert retry.json()["ok"] is True
++        assert retry.json()["personality_cleared"] is True
++        row = await managed_directives.get_directive(stack.db, directive_id)
++        assert row is not None
++        assert row.state == managed_directives.STATE_CANCELLED
++        assert (await prompt_composer.resolve_core_ref(CHAT)).text == \
++            BASE_CORE
++    finally:
++        set_default_effect(None)
++
++
+ @pytest.mark.asyncio
+ async def test_unwired_effect_does_not_report_cancelled(
+         stack, overlay, http_client):
+diff --git a/web/api/shop.py b/web/api/shop.py
+index e43077e89..52eeaaa51 100644
+--- a/web/api/shop.py
++++ b/web/api/shop.py
+@@ -4546,7 +4546,11 @@ async def _cancel_personality_directive(
+ 
+     Success is only reported after the effect reports the session stopped with
+     the paid Core cleared; a refused overlay write is a 409 the admin can
+-    retry, never a "cancelled" row above a still-live personality.
++    retry, never a "cancelled" row above a still-live personality.  The two
++    409 states differ because the effect clears the Core before the durable
++    transition: ``clear_failed`` means the purchased personality still acts,
++    ``transition_failed`` means the ordinary personality is already restored
++    and only the confirmation is missing.
+     """
+     from services import managed_directives
+     from services import shop_personality_effect
+@@ -4560,7 +4564,7 @@ async def _cancel_personality_directive(
+             detail="Не удалось вернуть обычную личность. Смена личности "
+                    "сейчас недоступна.")
+     try:
+-        cancelled = await effect.cancel_directive(
++        outcome = await effect.cancel_directive(
+             directive.directive_id, actor_user_id=int(user_id),
+             actor_source="admin", reason="admin_cancel")
+     except Exception as exc:      # noqa: BLE001
+@@ -4569,7 +4573,16 @@ async def _cancel_personality_directive(
+         raise HTTPException(
+             status_code=503,
+             detail="Не удалось вернуть обычную личность. Попробуйте ещё раз.")
+-    if not cancelled:
++    if not outcome.ok:
++        # The effect clears the paid Core BEFORE the durable transition.  A
++        # refused/raced transition therefore leaves the ordinary personality
++        # already restored; repeating the «личность продолжает действовать»
++        # text there would be a false statement to the admin.
++        if outcome.reason == shop_personality_effect.CANCEL_TRANSITION_FAILED:
++            raise HTTPException(
++                status_code=409,
++                detail="Обычная личность восстановлена, но отмену не удалось "
++                       "подтвердить. Повторите попытку.")
+         raise HTTPException(
+             status_code=409,
+             detail="Не удалось вернуть обычную личность. Отмена не применена, "

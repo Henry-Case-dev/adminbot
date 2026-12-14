@@ -1,0 +1,19 @@
+{
+  "task": "SHOP-EXEC-PERSONALITY-TASK-01",
+  "round": "r8",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-6e6be082",
+  "candidate_commit": "98dc39412603585afc9e21378f508734c6a9da78",
+  "candidate_tree": "644cce61227ded5574c1cd840377ae5fa2192b5b",
+  "parent_commit": "654fc8bfc5376ad33e4e381716a655eb8a752a1f",
+  "parent_tree": "6d43430dd675f9677919a776fcf63bb68fb2ecf0",
+  "base_commit": "70a34a62db228831c9209329a904a34441e6eb29",
+  "base_tree": "48880cc89af303e7b97871d70cf917c112d42e60",
+  "commit_date": "2026-12-13 14:16:50 +0000",
+  "changed_files": [
+    "services/shop_personality_effect.py",
+    "web/api/shop.py",
+    "tests/test_shop_personality_admin_cancel.py"
+  ],
+  "python": "/scratch/oc-abvenv312/bin/python (3.12)",
+  "worktree_dirty_after_export": false
+}

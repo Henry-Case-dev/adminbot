@@ -92,6 +92,7 @@ class AuctionSettings:
             "factor": round(self.factor_millis / 1000.0, 3),
             "products": list(self.products),
             "moderation_actions": list(self.moderation_actions),
+            "known_products": sorted(KNOWN_AUCTION_PRODUCTS),
             "keys": {
                 "enabled": AUCTION_ENABLED_KEY,
                 "factor_millis": AUCTION_FACTOR_KEY,

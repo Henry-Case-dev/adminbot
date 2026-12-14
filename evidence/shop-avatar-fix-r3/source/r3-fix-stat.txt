@@ -1,0 +1,7 @@
+ bot.py                           |   5 ++
+ services/shop_avatar_effect.py   |  64 +++++++++++++-
+ services/shop_service.py         |  72 +++++++++++++++-
+ tests/test_shop_avatar_effect.py | 174 +++++++++++++++++++++++++++++++++++++++
+ tests/test_shop_web.py           | 115 ++++++++++++++++++++++++++
+ web/api/shop.py                  |  23 ++++++
+ 6 files changed, 449 insertions(+), 4 deletions(-)

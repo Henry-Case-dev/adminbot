@@ -1434,6 +1434,15 @@ async def on_startup():
                     membership_port=_ShopMembership(bot), db=db)
                 _shop_service.set_checkout_preflight(
                     _avatar_service.preflight_order)
+                # The same product owner releases an unconfirmed checkout:
+                # an invoice/free failure must not keep the global avatar slot
+                # and its source/baseline files for the retention window.
+                _shop_service.set_checkout_abort(
+                    _avatar_service.abandon_checkout)
+                # The web boundary must resolve media before a draft/quote:
+                # the same avatar owner validates file_id/asset_id/media_ref.
+                _shop_service.set_checkout_target_validator(
+                    _avatar_service.validate_target)
                 setup_avatar_shop(_avatar_service)
                 _avatar_lifecycle_ref = _AvatarLifecycle(
                     store=_avatar_store, assets=_avatar_assets,

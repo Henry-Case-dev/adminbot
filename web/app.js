@@ -6828,6 +6828,161 @@
     return !!(c.owner_privilege || c.is_global_admin);
   }
 
+  // Keep server wording and amount, normalizing only the currency mark.
+  function shopPriceText(value, free) {
+    if (free === true) return 'Бесплатно';
+    if (typeof value === 'number') {
+      if (!isFinite(value) || value < 0) return 'Цена не указана';
+      return value === 0 ? 'Бесплатно' : (value + ' ★');
+    }
+    var text = String(value == null ? '' : value).trim();
+    if (!text) return 'Цена не указана';
+    if (text.toLowerCase() === 'бесплатно') return 'Бесплатно';
+    return text.replace(/\u2b50\ufe0f?/g, '★');
+  }
+
+  // SHOP-AUCTION-01: the live holder of an exclusive effect.  Only the
+  // server's canonical conflict payload is read; no price or holder is
+  // derived on the client.  ``state: unavailable`` stays an honest unknown.
+  function shopConflictOf(product) {
+    var conflict = product && product.conflict;
+    if (!conflict || typeof conflict !== 'object') return null;
+    var state = String(conflict.state || '');
+    if (state !== 'exclusive' && state !== 'blocked') return null;
+    return conflict;
+  }
+
+  // Conflict of the currently open checkout offer.  Intake products build
+  // their amount in a server preview, so they never render an auction card.
+  // Kept as a plain function so every checkout label agrees even when a
+  // caller only carries the product (no full view model).
+  function shopCheckoutConflictOf(self) {
+    var product = self && self.shopCheckoutProduct;
+    if (!product) return null;
+    if (typeof self.shopUsesIntake === 'function'
+        && self.shopUsesIntake(product)) return null;
+    return shopConflictOf(product);
+  }
+
+  function shopConflictHolderText(conflict) {
+    if (!conflict) return '';
+    var label = String(conflict.holder_label || '').trim();
+    if (label) return label;
+    return conflict.holder_user_id != null
+      ? 'другой участник' : '';
+  }
+
+  // Local countdown from the server's absolute end time.  The value is only
+  // a display of the confirmed expiry; the server remains authoritative.
+  function shopConflictRemainingText(iso, nowMs) {
+    if (!iso) return '';
+    var end = Date.parse(iso);
+    if (!isFinite(end)) return '';
+    var now = (nowMs == null) ? Date.now() : Number(nowMs);
+    var total = Math.floor((end - now) / 1000);
+    if (!isFinite(total) || total <= 0) return '';
+    if (total < 60) return 'меньше минуты';
+    var days = Math.floor(total / 86400);
+    var hours = Math.floor((total % 86400) / 3600);
+    var minutes = Math.floor((total % 3600) / 60);
+    var parts = [];
+    if (days) parts.push(days + ' д');
+    if (hours) parts.push(hours + ' ч');
+    if (minutes) parts.push(minutes + ' мин');
+    return parts.join(' ');
+  }
+
+  function shopAuctionRefundText(auction) {
+    if (!auction) return '';
+    if (auction.refund_queued) return 'возврат в очереди';
+    if (auction.refund_required) return 'нужен возврат Stars';
+    return 'возврат не требуется';
+  }
+
+  function shopAuctionAuditText(auction) {
+    if (!auction) return '';
+    var role = auction.role === 'new' ? 'новая услуга' : 'заменённая услуга';
+    var stateMap = {
+      swapped: 'замещено', applied: 'применено', restored: 'восстановлено',
+      failed: 'ошибка замещения',
+    };
+    var parts = [role, stateMap[String(auction.state || '')] || 'состояние неизвестно'];
+    if (auction.admin_seizure) parts.push('административное замещение');
+    var refund = shopAuctionRefundText(auction);
+    if (refund) parts.push(refund);
+    return parts.join(' · ');
+  }
+
+  // Server conditions are prose owned by the intake; replace only the exact
+  // price token with the same canonical value the grid and CTA show.
+  function shopIntakeConditionsText(preview, fallback) {
+    var text = (preview && preview.conditions) || fallback || '';
+    text = String(text);
+    var shownPrice = preview && preview.price_text;
+    if (!text) return text;
+    if (shownPrice == null || shownPrice === '') {
+      return text.replace(/\u2b50\ufe0f?/g, '★');
+    }
+    var canonical = shopPriceText(
+      preview.price_xtr != null && preview.price_xtr !== ''
+        ? preview.price_xtr : shownPrice,
+      preview.free === true);
+    return text.split(String(shownPrice)).join(canonical)
+      .replace(/\u2b50\ufe0f?/g, '★');
+  }
+
+  function shopStaleOfferNotice(resp) {
+    var message = String((resp && resp.message) || '').trim();
+    if (message) return message.replace(/\u2b50\ufe0f?/g, '★');
+    return 'Условия предложения изменились. Проверьте обновлённое ' +
+      'предложение и подтвердите ещё раз.';
+  }
+
+  function shopReloadStaleCheckout(self, product, result) {
+    if (self.shopCheckoutProduct !== product) return;
+    var free = self.shopIsFree(product) || shopOwnerPrivilegeOf(self);
+    self.shopSetNotice(shopCatalogStaleNotice(result, free), 'warn');
+    // Discard both snapshots before awaiting the server. A slow or failed
+    // reload must not let the user reopen the rejected catalog entry.
+    self.shopResetCheckoutOffer();
+    self.shopCatalog = null;
+    return self.loadShop();
+  }
+
+  function shopCatalogStaleNotice(result, freeFallback) {
+    var detail = result && result.detail;
+    if (!detail && result && result.message
+        && typeof result.message === 'object') detail = result.message;
+    var code = String((detail && detail.code) || '').toLowerCase();
+    var rawMessage = result && typeof result.message === 'string'
+      ? result.message : (detail && detail.message);
+    var message = String(rawMessage || '').trim();
+    var technical = /^(?:conflict|stale|catalog_changed|catalog_version_conflict|config_conflict|config_revision_conflict|tier_not_found|tier_disabled|409|412|request failed|HTTP\s+\d+)$/i;
+    if (technical.test(message)) message = '';
+    if (message) return message.replace(/\u2b50\ufe0f?/g, '★');
+
+    var reason;
+    if (code === 'tier_not_found') {
+      reason = 'Выбранный тариф больше не найден.';
+    } else if (code === 'tier_disabled') {
+      reason = 'Выбранный тариф отключён.';
+    } else if (code === 'catalog_version_conflict') {
+      reason = 'Каталог обновился после открытия карточки.';
+    } else if (code === 'config_conflict'
+               || code === 'config_revision_conflict') {
+      reason = 'Настройки товара изменились после открытия карточки.';
+    } else if (code === 'bid_changed') {
+      reason = 'Условия замены изменились: ставка или активная услуга обновились.';
+    } else {
+      reason = freeFallback ? 'Предложение изменилось.' : 'Условия предложения изменились.';
+    }
+
+    return freeFallback === true
+      ? reason + ' Обновите витрину и выберите товар заново.'
+      : reason + ' Оплата не начата. Звёзды не списывались. ' +
+        'Обновите витрину и выберите тариф заново.';
+  }
+
   // COMPOSITION-F1: one reader for the current server offer, usable from
   // partial test contexts as well as the Vue method layer. A moderation /
   // personality-vote preview is the sole material-offer authority at consent.
@@ -6902,14 +7057,14 @@
       var indefinite = raw.indefinite === true
         || !isFinite(seconds) || seconds <= 0;
       var priceText = String(raw.price_text || '');
-      var free = /^\s*бесплатн/i.test(priceText);
-      var price = null;
-      if (free) {
-        price = 0;
-      } else {
-        var amount = priceText.match(/\d+(?:[.,]\d+)?/);
-        if (amount) price = Number(String(amount[0]).replace(',', '.'));
-      }
+      var price = (raw.price_xtr != null && raw.price_xtr !== '')
+        ? Number(raw.price_xtr) : null;
+      if (price != null && !isFinite(price)) price = null;
+      var priceLabel = shopPriceText(
+        price != null ? price : priceText,
+        raw.effective_free === true || raw.free === true);
+      var free = raw.effective_free === true || raw.free === true
+        || priceLabel === 'Бесплатно';
       var tierId = (raw.tier_id != null && raw.tier_id !== '')
         ? String(raw.tier_id) : '';
       var label = String(raw.label || '');
@@ -6950,14 +7105,14 @@
         price_xtr: price,
         effective_price_xtr: price,
         effective_free: free,
-        price_label: priceText,
+        price_label: priceLabel,
         free: free,
         inherit: false,
         enabled: true,
         available: true,
         order: i,
         label: label,
-        priceLabel: priceText || 'Цена не указана',
+        priceLabel: priceLabel,
         selectable: true,
         fromPreview: true,
         _index: i,
@@ -7005,8 +7160,10 @@
           duration_seconds: indefinite ? null : seconds,
           indefinite: indefinite, name: name,
         }),
-        priceLabel: String(preview.price_text
-          || (preview.free === true ? 'Бесплатно' : 'Цена не указана')),
+        priceLabel: shopPriceText(
+          preview.price_xtr != null && preview.price_xtr !== ''
+            ? preview.price_xtr : preview.price_text,
+          preview.free === true),
       };
     }
     return (self && self.shopCheckoutTier) || null;
@@ -7052,7 +7209,7 @@
           ? { state: 'free', price: 0, label: 'Бесплатно' }
           : { state: 'invalid', price: null, label: 'Недоступно' };
       }
-      return { state: 'paid', price: fixed, label: fixed + ' ★' };
+      return { state: 'paid', price: fixed, label: shopPriceText(fixed) };
     }
     var tierViews = shopTiersOf(product);
     var tiered = mode === 'tiers' || product.has_tiers
@@ -7084,7 +7241,7 @@
         var effectivePrice = Number(selected.effective_price_xtr);
         if (isFinite(effectivePrice) && effectivePrice > 0) {
           return { state: 'paid', price: effectivePrice,
-                   label: effectivePrice + ' ★' };
+                   label: shopPriceText(effectivePrice) };
         }
         return { state: 'invalid', price: null, label: 'Недоступно' };
       }
@@ -7099,7 +7256,7 @@
       if (tierPrice === 0) {
         return { state: 'free', price: 0, label: 'Бесплатно' };
       }
-      return { state: 'paid', price: tierPrice, label: tierPrice + ' ★' };
+      return { state: 'paid', price: tierPrice, label: shopPriceText(tierPrice) };
     }
     // Legacy payload without an explicit mode: unset/zero stays free; a
     // positive amount is ambiguous under a chat scope and must not be shown,
@@ -7133,6 +7290,10 @@
     return 'генераций';
   }
 
+  function shopGenerationCount(count) {
+    return shopPluralCount(count, 'генерация', 'генерации', 'генераций');
+  }
+
   function shopActionLabel(product, opts) {
     var key = product && product.key;
     var o = opts || {};
@@ -7142,7 +7303,7 @@
       ? null : Number(o.packSize);
     function pay() {
       return (price != null && isFinite(price) && price > 0)
-        ? ('Оплатить ' + price + ' ★') : 'Оплатить';
+        ? ('Оплатить ' + shopPriceText(price)) : 'Оплатить';
     }
     if (key === 'moderation' || key === 'personality_vote') {
       return free ? 'Начать голосование' : pay();
@@ -7156,7 +7317,7 @@
       if (hasPack) {
         var amount = 'Купить ' + pack + ' ' + shopGenerationsWord(pack);
         return (price != null && isFinite(price) && price > 0)
-          ? (amount + ' за ' + price + ' ★') : amount;
+          ? (amount + ' за ' + shopPriceText(price)) : amount;
       }
       return pay();
     }
@@ -7227,17 +7388,17 @@
         && tier.effective_price_xtr !== '') {
       var effective = Number(tier.effective_price_xtr);
       if (isFinite(effective) && effective >= 0) {
-        return effective === 0 ? 'Бесплатно' : (effective + ' ★');
+        return effective === 0 ? 'Бесплатно' : shopPriceText(effective);
       }
     }
     var raw = tier && tier.price_xtr;
     if (raw === '' || raw == null) {
-      if (tier && tier.price_label) return String(tier.price_label);
+      if (tier && tier.price_label) return shopPriceText(tier.price_label);
       return 'Цена не указана';
     }
     var price = Number(raw);
     if (!isFinite(price) || price < 0) return 'Цена не указана';
-    return price === 0 ? 'Бесплатно' : (price + ' ★');
+    return price === 0 ? 'Бесплатно' : shopPriceText(price);
   }
 
   function shopTierViewOf(tier, index, product) {
@@ -7269,6 +7430,14 @@
       effective_price_xtr: raw.effective_price_xtr,
       effective_free: raw.effective_free === true,
       price_label: raw.price_label,
+      // SHOP-AUCTION-01: the server's replacement price/revision for THIS
+      // tariff. The auction card/checkout never computes a bid locally.
+      required_xtr: raw.required_xtr == null ? null : Number(raw.required_xtr),
+      bid_revision: raw.bid_revision == null
+        ? null : String(raw.bid_revision),
+      requiredLabel: (raw.required_xtr == null
+        || !isFinite(Number(raw.required_xtr)))
+        ? '' : shopPriceText(Number(raw.required_xtr)),
       free: free,
       inherit: inherit,
       enabled: enabled,
@@ -7535,6 +7704,26 @@
     }
     return { state: 'available', label: 'Доступно', tone: 'ok',
              blocking: false };
+  }
+
+  // A storefront target can be listed without configuration access. Keep
+  // explicit reads/writes on the normal API path, including a real denial.
+  function loadScopeSettings(vm) {
+    var scope = (vm.accessChats || []).find(function (row) {
+      return String(row.chat_id) === String(vm.activeChatId);
+    });
+    if (!vm.isGlobalAdmin && scope && (scope.access === 'member' || scope.access === 'user')) {
+      vm.configLoading = false;
+      vm.configGroups = [];
+      vm.configItems = [];
+      vm.keyStatusOwn = null;
+      vm.directDiagnostics = null;
+      _markAppReady();
+      _setAppBusy(false);
+      return;
+    }
+    vm.loadConfig();
+    vm.loadKeyStatus();
   }
 
   var app = Vue.createApp({
@@ -9043,6 +9232,7 @@
         shopSupportCopied: '',
         // SHOP-UI-UX-CONTRACT §12-§21: compact storefront + separate admin.
         shopMode: 'store',
+        shopCompact: window.location.pathname === '/web/shop',
         shopUserTab: 'store',
         shopAdminTab: 'products',
         shopCheckoutProduct: null,
@@ -9105,6 +9295,14 @@
         // Dirty drafts are kept per scope so a scope switch neither loses nor
         // retargets unsaved input.
         shopMenuBehaviorDrafts: {},
+        // SHOP-AUCTION-01 §22: coefficient + product applicability editor.
+        // The draft mirrors the canonical settings payload; the server owns
+        // the price formula and all validation.
+        shopAuctionDraft: null,
+        shopAuctionBusy: false,
+        shopAuctionError: '',
+        shopAuctionNotice: '',
+        shopAuctionDraftOriginal: '',
         shopVotes: null,
         shopVotesEpoch: 0,
         shopVotesLoading: false,
@@ -9120,8 +9318,9 @@
         },
         shopAdminAvatarUpload: null,
         shopAdminAvatarBusy: false,
+        shopAdminAvatarUploadSeq: 0,
+        shopAdminAvatarError: '',
         shopAdminStopBusy: false,
-        shopAvatarPreview: '',
         // Moderation/personality_vote semantic intake (shop_votes API).
         shopIntake: null,
         shopIntakeBusy: false,
@@ -15794,7 +15993,7 @@
           this.oversightLoadFunnel();
         }
         // v0.6 §3: админский срез магазина появляется вместе с правами.
-        if (v && this.activeTab === 'shop'
+        if (v && this.activeTab === 'shop' && !this.shopCompact
             && typeof this.loadShopAdminOverview === 'function') {
           this.loadShopAdminOverview();
         }
@@ -15810,6 +16009,12 @@
           this.shopTimersPreviewInvalidate();
         }
         // v0.6 §3: витрина магазина зависит от выбранного чата (scope/target).
+        // Uploaded references belong to the scope in which the file was selected.
+        this.shopAdminAvatarUploadSeq = Number(this.shopAdminAvatarUploadSeq || 0) + 1;
+        this.shopAdminAvatarBusy = false;
+        this.shopAdminAvatarError = '';
+        this.shopAdminAvatarUpload = null;
+        if (this.shopTargets) delete this.shopTargets.avatar;
         // Перечитываем только когда экран магазина реально открыт.
         if (this.activeTab === 'shop'
             && typeof this.loadShop === 'function') {
@@ -15819,8 +16024,10 @@
           if (typeof this.shopResetCheckoutOffer === 'function') {
             this.shopResetCheckoutOffer();
           }
+          this.shopCatalog = null;
           this.loadShop();
         }
+        if (this.shopCompact) return;
         // SHOP-CHAT-CONFIG-WEB-01 §5.2: the shop admin overview is scoped too.
         // Reload it for the new scope (epoch + AbortController inside the
         // loader discards a late response from the previous chat).
@@ -16035,6 +16242,10 @@
     // активной вкладки дёргается позже в mounted после auth.
     created: function () {
       getInitData();                       // кэш initData ДО записи hash
+      if (this.shopCompact) {
+        this.activeTab = 'shop';
+        return;
+      }
       this._syncShellMode();               // F1: shell-режим по ширине
       this.initSidebarCollapsed();         // EVOL-023 §3: rail на desktop
       this.initExpandState();              // F24: реактивный стейт аккордеонов
@@ -16054,6 +16265,10 @@
 
     mounted: function () {
       var self = this;
+      if (this.shopCompact) {
+        this.startCompactShop();
+        return;
+      }
       // T-1099/§6.4.4: hashchange — ЕДИНСТВЕННЫЙ «применитель» роута;
       // BackButton.onClick регистрируется ровно ОДИН раз на BOOT (без
       // перерегистрации → без накопления stale-колбэков/петель).
@@ -16196,8 +16411,7 @@
         // Контекст чата (activeChatId) — ДО loadConfig: первый рендер сразу
         // в per-chat слое (F-7 T-854); без контекста — старый глобальный вид.
         self.loadAccessCtx().then(function () {
-          self.loadConfig();
-          self.loadKeyStatus();
+          loadScopeSettings(self);
           if (self.canViewTab('access')) self.loadLocalAdmins();
           // LP-11-C: холодный старт/перезагрузка сразу на «Памяти» —
           // watcher activeTab мог сработать ДО прихода `me` (guard
@@ -16737,8 +16951,7 @@
             return;
           }
           self.loadAccessCtx().then(function () {
-            self.loadConfig();
-            self.loadKeyStatus();
+            loadScopeSettings(self);
             if (self.canViewTab('access')) self.loadLocalAdmins();
             // SAC-REV-R2-F1: вкладку/её загрузчики запускаем ТОЛЬКО после
             // применения области — первый Core/overview/persona запрос уже
@@ -17442,6 +17655,12 @@
             && !this.shopTimersLeaveGuard(id)) {
           return;
         }
+        // SHOP-AUCTION-01 §22: the auction editor lives in the same settings
+        // tab and follows the same "save / discard / stay" rule.
+        if (typeof this.shopAuctionLeaveGuard === 'function'
+            && !this.shopAuctionLeaveGuard(id)) {
+          return;
+        }
         // F3 (§5.1/§5.2) + D13 (§18I.3): смена области при несохранённых
         // правках — guard называет область и число полей; отказ = область
         // НЕ меняем (черновик не теряем). Защитно: стабы без guard-метода
@@ -17573,8 +17792,7 @@
             this.reloadSpeech(true);
           }
         }
-        this.loadConfig();
-        this.loadKeyStatus();
+        loadScopeSettings(this);
         // F1: активный экран «Опыта» (или «Статус» с цепочкой) сразу читает
         // pipeline НОВОЙ области — иначе до следующего входа показывались бы
         // счётчики прошлого чата.
@@ -19418,12 +19636,14 @@
           this.directDiagnostics = null;
           return;
         }
+        var chatId = this.activeChatId;
         try {
-          this.directDiagnostics = await this.api(
+          var diagnostics = await this.api(
             '/api/direct/context-diagnostics?chat_id='
-            + encodeURIComponent(this.activeChatId));
+            + encodeURIComponent(chatId));
+          if (chatId === this.activeChatId) this.directDiagnostics = diagnostics;
         } catch (e) {
-          this.directDiagnostics = null;
+          if (chatId === this.activeChatId) this.directDiagnostics = null;
         }
       },
       // §35: force-keywords read-only (гарантия §21 не отключаема, D-PM-4).
@@ -34503,6 +34723,37 @@
         };
         return map[key] || (product && product.summary) || '';
       },
+      startCompactShop: async function () {
+        var tg = window.Telegram && window.Telegram.WebApp;
+        this.shopError = '';
+        if (tg && tg.ready) tg.ready();
+        if (!this.hasInitData()) {
+          this.shopError = 'Откройте магазин в Telegram.';
+          return;
+        }
+        this.shopLoading = true;
+        try {
+          this.me = await this.api('/api/me');
+          // The shop uses the same chat directory as the main selector. Never
+          // default to the first chat or silently fall back to global prices.
+          var chats = await this.api('/api/access/chats');
+          this.accessChats = chats;
+          var saved;
+          try { saved = localStorage.getItem('adminbot.active_chat_id'); } catch (e) { /* optional */ }
+          var selected = chats.find(function (c) { return String(c.chat_id) === saved; });
+          if (selected) {
+            this.activeChatId = selected.chat_id;
+            this.syncActiveChatTitle();
+          } else {
+            this.shopLoading = false;
+            if (!chats.length) this.shopError = 'Нет доступных чатов для покупки.';
+          }
+        } catch (e) {
+          this.shopLoading = false;
+          this.shopError = e.status === 401 ? 'Откройте магазин заново в Telegram.'
+            : 'Не удалось открыть магазин. Повторите попытку.';
+        }
+      },
       shopProductIcon: function (product) {
         var key = product && product.key;
         // Only glyphs present in the self-hosted PUA subset: an unknown name
@@ -34531,7 +34782,7 @@
           // Until the server resolves that reference as tiers, a FREE/
           // unconfigured product label is not a real commercial promise.
           if (product.pricing_mode === 'tiers' && product.storefront_price_label) {
-            return String(product.storefront_price_label);
+            return shopPriceText(product.storefront_price_label);
           }
           return 'Тарифы';
         }
@@ -34543,10 +34794,10 @@
           return 'Недоступно';
         }
         if (product.storefront_price_label) {
-          return String(product.storefront_price_label);
+          return shopPriceText(product.storefront_price_label);
         }
         if (product.pricing_mode === 'inherit' && product.price_label) {
-          return String(product.price_label);
+          return shopPriceText(product.price_label);
         }
         if (product.pricing_mode === 'free') return 'Бесплатно';
         if (product.pricing_mode === 'fixed') {
@@ -34555,7 +34806,7 @@
           }
           var fixedPrice = Number(product.price_xtr);
           if (!isFinite(fixedPrice) || fixedPrice <= 0) return 'Недоступно';
-          return fixedPrice + ' ★';
+          return shopPriceText(fixedPrice);
         }
         if (product.pricing_mode === 'tiers'
             || product.has_tiers || product.tiers_raw_present) {
@@ -34565,6 +34816,60 @@
         // above. A legacy payload without a server label must stay neutral:
         // it may be a global price shown under a chat scope.
         return '—';
+      },
+      shopConflict: function (product) {
+        return shopConflictOf(product);
+      },
+      shopConflictHolder: function (product) {
+        return shopConflictHolderText(shopConflictOf(product));
+      },
+      shopConflictRemaining: function (product) {
+        var conflict = shopConflictOf(product);
+        return conflict ? shopConflictRemainingText(conflict.active_until) : '';
+      },
+      // Short storefront line: occupied effect, holder and the remaining time.
+      // The replacement price is per tariff and is rendered next to each
+      // tariff row from the server's ``required_xtr`` — never derived here.
+      shopStorefrontConflictLine: function (product) {
+        var conflict = shopConflictOf(product);
+        if (!conflict) return '';
+        var parts = [];
+        if (conflict.state === 'blocked' || conflict.protected) {
+          parts.push('Замена недоступна');
+          if (conflict.protected_reason === 'vote_in_progress') {
+            parts.push('идёт голосование');
+          } else if (conflict.protected_reason === 'auction_disabled') {
+            parts.push('аукцион выключен');
+          }
+          return parts.join(' · ');
+        }
+        var holder = shopConflictHolderText(conflict);
+        parts.push('Занято' + (holder ? ': ' + holder : ''));
+        var left = shopConflictRemainingText(conflict.active_until);
+        if (left) parts.push('осталось ' + left);
+        if (!conflict.biddable) parts.push('замена сейчас недоступна');
+        return parts.join(' · ');
+      },
+      shopConflictTone: function (product) {
+        var conflict = shopConflictOf(product);
+        if (!conflict) return 'muted';
+        return conflict.state === 'blocked' || conflict.protected
+          ? 'err' : (conflict.biddable ? 'warn' : 'muted');
+      },
+      shopAdminBidLabel: function (conflict) {
+        if (!conflict) return '';
+        if (conflict.state === 'blocked' || conflict.protected) {
+          return 'Защищено от замены';
+        }
+        var holder = shopConflictHolderText(conflict);
+        var parts = [holder ? ('Занято: ' + holder) : 'Занято'];
+        if (conflict.current_bid_xtr != null) {
+          parts.push('ставка ' + Number(conflict.current_bid_xtr) + ' ★');
+        }
+        if (conflict.required_xtr != null) {
+          parts.push('перебить за ' + Number(conflict.required_xtr) + ' ★');
+        }
+        return parts.join(' · ');
       },
       shopAdminModeLabel: function (mode) {
         var map = {
@@ -34644,7 +34949,7 @@
         if (sharedGrid) {
           if (!sharedGrid.length) return 'Тарифы не настроены';
           if (product.pricing_mode === 'tiers' && product.price_label) {
-            return String(product.price_label);
+            return shopPriceText(product.price_label);
           }
           var gridTiers = shopTiersOf(product);
           if (!gridTiers.length) return 'Тарифы не настроены';
@@ -34660,7 +34965,7 @@
         }
         // New contract: the server already calculated the effective range.
         if (product.pricing_mode && product.price_label) {
-          return String(product.price_label);
+          return shopPriceText(product.price_label);
         }
         if (product.pricing_mode === 'inherit') {
           var inheritSource = (typeof this.shopAdminSourceLabel === 'function')
@@ -34682,14 +34987,14 @@
               || String(product.price_state_raw || '') === 'null';
             return explicitZero ? 'Бесплатно' : 'Ошибка конфигурации';
           }
-          return fixedPrice + ' ★';
+          return shopPriceText(fixedPrice);
         }
         if (product.has_tiers) {
           var tiers = this.shopTierOptions(product);
           if (!tiers.length) return 'Бесплатно';
           return tiers.map(function (t) {
-            return (t.label || '') + ': ' + (Number(t.price_xtr) === 0
-              ? 'бесплатно' : (t.price_xtr + ' ★'));
+            return (t.label || '') + ': '
+              + shopTierPriceText(t, t.free, t.inherit);
           }).join(' · ');
         }
         // Legacy/global fallback: do not print a raw price under a chat
@@ -34931,16 +35236,38 @@
       },
       shopCheckoutBadgeTone: function () {
         var c = this.shopCatalog && this.shopCatalog.checkout;
+        var ownerStore = this.shopMode !== 'admin'
+          && shopOwnerPrivilegeOf(this);
         if (!c) return 'badge-muted';
+        if (ownerStore) {
+          if (c.state === 'unavailable' || c.state === 'closed') {
+            return 'badge-err';
+          }
+          return 'badge-ok';
+        }
         if (c.state === 'open') return 'badge-ok';
         if (c.state === 'partial') return 'badge-warn';
         return 'badge-err';
+      },
+      shopStorefrontSubtitle: function () {
+        // An owner pays nothing here; a Stars/payment subtitle would promise a
+        // price the cards do not show. Members keep the truthful Stars line.
+        if (shopOwnerPrivilegeOf(this)) return 'Возможности бота';
+        return 'Возможности бота за Telegram Stars';
       },
       shopCheckoutBadgeLabel: function () {
         var c = this.shopCatalog && this.shopCatalog.checkout;
         if (!c) {
           if (this.shopLoading) return 'Загрузка…';
           return this.shopError ? 'Магазин недоступен' : 'Статус неизвестен';
+        }
+        var ownerStore = this.shopMode !== 'admin'
+          && shopOwnerPrivilegeOf(this);
+        if (ownerStore) {
+          if (c.state === 'unavailable' || c.state === 'closed') {
+            return 'Магазин недоступен';
+          }
+          return 'Доступно';
         }
         if (c.state === 'open') return 'Оплата доступна';
         if (c.state === 'partial') return 'Только бесплатно';
@@ -34959,7 +35286,7 @@
         var b = this.shopBalance;
         if (b && b.credits_available && b.credits != null) {
           var n = Number(b.credits);
-          return n + ' ' + (n === 1 ? 'генерация' : 'генераций');
+          if (Number.isInteger(n) && n >= 0) return shopGenerationCount(n);
         }
         if (b && b.free && b.free.available) {
           if (b.free.status === 'available') return 'Бесплатные генерации доступны';
@@ -34998,18 +35325,16 @@
       },
       shopPackSize: function () {
         var product = this.shopCheckoutProduct;
-        if (product && product.pack_size != null
-            && isFinite(Number(product.pack_size))
-            && Number(product.pack_size) > 0) {
-          return Number(product.pack_size);
-        }
         var packages = this.shopBalance && this.shopBalance.packages;
-        if (packages && packages.size != null
-            && isFinite(Number(packages.size))
-            && Number(packages.size) > 0) {
-          return Number(packages.size);
-        }
-        return null;
+        var size = product && product.pack_size;
+        if (size == null && product && product.image_billing) size = product.image_billing.pack_size;
+        if (size == null && packages) size = packages.size;
+        return Number.isInteger(Number(size)) && Number(size) > 0 ? Number(size) : null;
+      },
+      shopPackSizeLabel: function () {
+        var size = this.shopPackSize();
+        return size == null ? ''
+          : shopGenerationCount(size);
       },
       shopCheckoutSummaryLabel: function () {
         var p = this.shopCheckoutProduct;
@@ -35028,6 +35353,9 @@
       shopCheckoutFooterNote: function () {
         var p = this.shopCheckoutProduct;
         if (!p) return '';
+        // No image -> no purchase exists yet. Neither Stars text nor a
+        // "result after launch" promise is truthful at this stage.
+        if (p.key === 'avatar' && !this.shopAvatarImageReady(p)) return '';
         // Admin runs carry their one explicit note in the summary. A free or
         // owner-free run gets no financial warning at all: there is nothing
         // to charge, refund or confirm in Stars. The server preview's own
@@ -35114,7 +35442,8 @@
       },
       shopIntakePreviewText: function () {
         var p = this.shopIntake && this.shopIntake.preview;
-        return (p && p.conditions) || (this.shopIntake && this.shopIntake.message) || '';
+        return shopIntakeConditionsText(
+          p, (this.shopIntake && this.shopIntake.message) || '');
       },
       // COMPOSITION-F1: the server preview is the one authority for the
       // material offer at the consent point. The catalog snapshot that opened
@@ -35136,11 +35465,14 @@
       shopCheckoutSummaryTier: function () {
         return shopCheckoutSummaryTierOf(this);
       },
-      shopRefreshIntakePreview: async function () {
+      shopRefreshIntakePreview: async function (staleMessage) {
+        var epoch = Number(this.shopOfferEpoch || 0);
         // The server can refuse a stale confirm with STATUS_UNAVAILABLE and an
         // empty preview. Re-run describe for the same durable session/text so
         // the user sees current server conditions instead of re-typing the
-        // whole request.
+        // whole request. The concrete refusal from the failed confirm (for
+        // example «Изменилось: стоимость... звёзды не списаны») is kept while
+        // the refreshed card is shown; describe itself carries no reason.
         var product = this.shopCheckoutProduct;
         if (!product) {
           this.shopIntakeError = 'Не удалось обновить предложение. ' +
@@ -35163,15 +35495,18 @@
             method: 'POST',
             body: JSON.stringify(body),
           });
+          if (!shopOfferEpochIsCurrent(this, epoch)) return false;
           this.shopIntake = resp || null;
           if (resp && resp.status === 'preview') {
-            this.shopSetNotice('Условия предложения изменились. Проверьте ' +
-              'обновлённое предложение и подтвердите ещё раз.', 'warn');
+            this.shopSetNotice(shopStaleOfferNotice({
+              message: staleMessage || (resp && resp.message),
+            }), 'warn');
             return true;
           }
           this.shopIntakeError = this.shopIntakeStatusMessage(resp, wasFree);
           return false;
         } catch (e) {
+          if (!shopOfferEpochIsCurrent(this, epoch)) return false;
           this.shopIntakeError = (e && e.status === 404)
             ? 'Семантическое оформление ещё не подключено на сервере.'
             : 'Не удалось обновить предложение. Попробуйте ещё раз.';
@@ -35299,8 +35634,7 @@
               preview: resp.preview || {},
               message: resp.message || '',
             };
-            this.shopSetNotice('Условия предложения изменились. Проверьте ' +
-              'обновлённое предложение и подтвердите ещё раз.', 'warn');
+            this.shopSetNotice(shopStaleOfferNotice(resp), 'warn');
             return;
           }
           if (resp && resp.status === 'unavailable'
@@ -35308,7 +35642,8 @@
             // Real server response on a stale fingerprint: unavailable with
             // an empty preview. Refresh the same durable session through
             // describe; never force the user to re-describe unchanged text.
-            await this.shopRefreshIntakePreview();
+            // Keep the concrete reason/no-debit from the failed confirm.
+            await this.shopRefreshIntakePreview(resp.message || '');
             return;
           }
           this.shopIntake = resp || null;
@@ -35332,7 +35667,6 @@
             this.shopMode = 'store';
             this.shopUserTab = 'orders';
             this.shopCheckoutProduct = null;
-            this.shopAvatarPreview = '';
             await this.loadShopOrders();
           } else if (resp && resp.message) {
             // A stale/unbound card (or another honest refusal) returns the
@@ -35362,11 +35696,11 @@
         }
       },
       shopCancelIntake: async function () {
+        if (this.shopCheckoutBusy || this.shopIntakeBusy) return;
         if (!this.shopIntake || !this.shopIntake.session_id) {
           this.shopCloseCheckout();
           return;
         }
-        if (this.shopIntakeBusy) return;
         var epoch = shopOfferNextEpoch(this);
         var wasFree = this.shopIntakeIsFree();
         this.shopIntakeBusy = true;
@@ -35389,13 +35723,14 @@
           }
         } catch (e) {
           if (!shopOfferEpochIsCurrent(this, epoch)) return;
-          this.shopSetNotice(wasFree
-            ? 'Не удалось отменить. Попробуйте ещё раз.'
-            : 'Не удалось отменить. Звёзды не списаны.', 'warn');
+          this.shopSetNotice('Не удалось отменить. Попробуйте ещё раз.', 'warn');
+          return;
         } finally {
-          if (shopOfferEpochIsCurrent(this, epoch)) this.shopIntakeBusy = false;
-          this.shopCloseCheckout();
+          if (shopOfferEpochIsCurrent(this, epoch)) {
+            this.shopIntakeBusy = false;
+          }
         }
+        if (shopOfferEpochIsCurrent(this, epoch)) this.shopCloseCheckout();
       },
       shopOpenProduct: function (product) {
         if (!product) return;
@@ -35457,7 +35792,6 @@
         this.shopIntakeBusy = false;
         this.shopCheckoutProduct = null;
         this.shopCheckoutTier = null;
-        this.shopAvatarPreview = '';
         this.shopIntake = null;
         this.shopIntakeError = '';
       },
@@ -35471,6 +35805,75 @@
       shopOfferIsCurrent: function (epoch) {
         return Number(this.shopOfferEpoch || 0) === Number(epoch);
       },
+      shopCheckoutConflict: function () {
+        return shopCheckoutConflictOf(this);
+      },
+      shopCheckoutConflictHolder: function () {
+        return shopConflictHolderText(shopCheckoutConflictOf(this));
+      },
+      shopCheckoutConflictRemaining: function () {
+        var conflict = shopCheckoutConflictOf(this);
+        return conflict
+          ? shopConflictRemainingText(conflict.active_until) : '';
+      },
+      shopCheckoutConflictRequired: function () {
+        var conflict = shopCheckoutConflictOf(this);
+        if (!conflict || !conflict.biddable) return null;
+        var p = this.shopCheckoutProduct;
+        var tier = this.shopCheckoutTier
+          || (p ? this.shopSelectedTier(p) : null);
+        var raw = tier && tier.required_xtr != null
+          ? tier.required_xtr : conflict.required_xtr;
+        if (raw == null || raw === '') return null;
+        var value = Number(raw);
+        return (isFinite(value) && value >= 0) ? value : null;
+      },
+      shopCheckoutConflictBaseLabel: function () {
+        var p = this.shopCheckoutProduct;
+        if (!p) return '—';
+        return shopPricingResolution(p, this.shopCheckoutTier || null,
+                                     this).label;
+      },
+      shopCheckoutConflictRequiredLabel: function () {
+        var required = this.shopCheckoutConflictRequired();
+        if (required == null) return '—';
+        if (required === 0) return 'Бесплатно';
+        return required + ' ★';
+      },
+      shopCheckoutConflictNote: function () {
+        var conflict = shopCheckoutConflictOf(this);
+        if (!conflict) return '';
+        // A blocked/non-biddable holder is explained once, in the availability
+        // note above. Do not repeat the same refusal here.
+        if (conflict.state === 'blocked' || conflict.protected
+            || !conflict.biddable) {
+          return '';
+        }
+        if (this.shopCheckoutKind === 'admin'
+            || shopOwnerPrivilegeOf(this)) {
+          return 'Действующая услуга завершится при запуске новой. '
+            + 'Административное замещение не списывает Stars.';
+        }
+        return 'Действующая услуга завершится при запуске новой. '
+          + 'Если она была оплачена Stars, предыдущему покупателю вернутся '
+          + 'Stars автоматически; за бесплатную услугу возврата нет.';
+      },
+      shopCheckoutConflictBlockedReason: function () {
+        var conflict = shopCheckoutConflictOf(this);
+        if (!conflict) return '';
+        if (conflict.state !== 'blocked' && !conflict.protected
+            && conflict.biddable) return '';
+        if (conflict.protected_reason === 'vote_in_progress'
+            || conflict.state === 'blocked') {
+          return 'Заменить нельзя: идёт голосование или действует защита.';
+        }
+        return 'Заменить нельзя: действующая услуга не участвует в аукционе.';
+      },
+      shopCheckoutPriceCaption: function () {
+        var conflict = shopCheckoutConflictOf(this);
+        if (conflict && conflict.biddable) return 'Стоимость перебития';
+        return 'Стоимость';
+      },
       shopCheckoutPriceLabel: function () {
         var p = this.shopCheckoutProduct;
         if (!p) return '—';
@@ -35478,11 +35881,19 @@
         var preview = shopIntakePreviewOf(this, p);
         if (preview) {
           // One current server amount for the whole summary, including the
-          // owner-bypass/free case. Never the old snapshot tier price.
-          return String(preview.price_text
-            || (preview.free === true ? 'Бесплатно' : 'Цена не указана'));
+          // owner-bypass/free case. Never the old snapshot tier price and
+          // never a second star glyph from the server's text field.
+          return shopPriceText(
+            preview.price_xtr != null && preview.price_xtr !== ''
+              ? preview.price_xtr : preview.price_text,
+            preview.free === true);
         }
         if (shopOwnerPrivilegeOf(this)) return 'Бесплатно';
+        var conflict = shopCheckoutConflictOf(this);
+        if (conflict && conflict.biddable) {
+          var required = this.shopCheckoutConflictRequired();
+          if (required != null) return shopPriceText(required);
+        }
         var res = shopPricingResolution(
           p, this.shopCheckoutTier || null, this);
         return res.label;
@@ -35495,6 +35906,18 @@
         var availability = shopProductAvailabilityOf(p, this);
         if (this.shopCheckoutKind !== 'admin' && availability.blocking) {
           return 'Покупка недоступна';
+        }
+        if (p.key === 'avatar' && !this.shopAvatarImageReady(p)) {
+          return this.shopCheckoutKind === 'admin'
+            ? 'Изображение не выбрано' : 'Пришлите фото в чат';
+        }
+        var conflict = shopCheckoutConflictOf(this);
+        if (conflict && conflict.biddable) {
+          if (this.shopCheckoutKind === 'admin'
+              || shopOwnerPrivilegeOf(this)) return 'Заменить бесплатно';
+          var required = this.shopCheckoutConflictRequired();
+          if (required === 0) return 'Заменить бесплатно';
+          if (required != null) return 'Перебить за ' + required + ' ★';
         }
         if (this.shopUsesIntake(p)) return this.shopIntakeCtaLabel();
         var res = shopPricingResolution(
@@ -35514,6 +35937,9 @@
       shopCheckoutBlockedReason: function () {
         var p = this.shopCheckoutProduct;
         if (!p) return '';
+        var conflictReason = (typeof this.shopCheckoutConflictBlockedReason === 'function')
+          ? this.shopCheckoutConflictBlockedReason() : '';
+        if (conflictReason) return conflictReason;
         if (this.shopUsesIntake(p) && this.shopCheckoutKind === 'admin') {
           return 'Административный запуск этой услуги пока недоступен.';
         }
@@ -35566,7 +35992,10 @@
           }
           return;
         }
+        var epoch = Number(this.shopOfferEpoch || 0);
         var resp = await this.shopStartCheckout(p, this.shopCheckoutKind);
+        // Orders may have finished loading after a different offer opened.
+        if (this.shopCheckoutProduct !== p || !shopOfferEpochIsCurrent(this, epoch)) return;
         if (resp && (resp.status === 'invoice_created'
                      || resp.status === 'authorized_unpaid')) {
           this.shopCloseCheckout();
@@ -35580,7 +36009,9 @@
         for (var i = 0; i < list.length; i++) {
           var o = list[i];
           if (!o) continue;
-          if (o.display_status === 'awaiting_payment'
+          if (o.display_status === 'quoted'
+              || o.display_status === 'draft'
+              || o.display_status === 'awaiting_payment'
               || o.display_status === 'cancelled'
               || o.display_status === 'refunded'
               || o.display_status === 'refund_confirmed'
@@ -35863,6 +36294,15 @@
         if (this.shopAdminLeavePrompt) return false;
         this.shopAdminLeavePrompt = {
           target: 'timers', kind: 'switch', nextChatId: nextChatId,
+          saving: false, error: '',
+        };
+        return false;
+      },
+      shopAuctionLeaveGuard: function (nextChatId) {
+        if (!this.shopAuctionDirty()) return true;
+        if (this.shopAdminLeavePrompt) return false;
+        this.shopAdminLeavePrompt = {
+          target: 'auction', kind: 'switch', nextChatId: nextChatId,
           saving: false, error: '',
         };
         return false;
@@ -36251,6 +36691,198 @@
           if (epoch === this.shopMenuBehaviorEpoch) {
             this.shopMenuBehaviorBusy = false;
           }
+        }
+      },
+      shopAuctionSettings: function () {
+        var settings = this.shopAdminOverview
+          && this.shopAdminOverview.settings;
+        return (settings && settings.auction) || null;
+      },
+      shopAuctionReadOnly: function () {
+        var payload = this.shopAuctionSettings();
+        return !!(payload && payload.can_edit_param === false);
+      },
+      shopAuctionHistoryAvailable: function () {
+        return !!(this.shopAdminOverview
+          && this.shopAdminOverview.replacements_available === true);
+      },
+      shopAuctionDraftKeyOf: function (draft) {
+        if (!draft) return '';
+        var factor = this.shopAuctionFactorMillisOf(draft);
+        var products = (draft.products || []).slice().sort();
+        return (draft.enabled ? '1' : '0') + '|'
+          + (factor == null ? 'invalid' : String(factor)) + '|'
+          + products.join(',');
+      },
+      shopAuctionBuildDraft: function (payload) {
+        payload = payload || {};
+        var millis = Number(payload.factor_millis);
+        if (!isFinite(millis) || millis <= 0) millis = 2000;
+        var draft = {
+          enabled: payload.enabled !== false,
+          factor: String(millis / 1000),
+          products: Array.isArray(payload.products)
+            ? payload.products.slice() : [],
+          original: '',
+        };
+        draft.original = this.shopAuctionDraftKeyOf(draft);
+        return draft;
+      },
+      shopAuctionSyncDraft: function (data) {
+        var payload = data && data.settings && data.settings.auction;
+        if (!payload) return;
+        // A reload never discards unsaved input; it only refreshes the
+        // server snapshot the editor compares against.
+        if (this.shopAuctionDraft && this.shopAuctionDirty()) return;
+        this.shopAuctionDraft = this.shopAuctionBuildDraft(payload);
+      },
+      shopAuctionFactorMillisOf: function (draft) {
+        if (!draft) return null;
+        var value = Number(draft.factor);
+        if (!isFinite(value) || value <= 1) return null;
+        var millis = Math.round(value * 1000);
+        return millis > 1000 ? millis : null;
+      },
+      shopAuctionFactorMillis: function () {
+        return this.shopAuctionFactorMillisOf(this.shopAuctionDraft);
+      },
+      shopAuctionDirty: function () {
+        var draft = this.shopAuctionDraft;
+        return !!draft
+          && this.shopAuctionDraftKeyOf(draft) !== (draft.original || '');
+      },
+      shopAuctionFactorHint: function () {
+        var millis = this.shopAuctionFactorMillis();
+        if (millis == null) return 'Коэффициент должен быть больше 1.0.';
+        var factor = (millis / 1000).toFixed(3).replace(/0+$/, '')
+          .replace(/\.$/, '');
+        return 'Текущая ставка умножается на ' + factor + '. Цена никогда не '
+          + 'ниже обычной стоимости выбранного тарифа.';
+      },
+      shopAuctionProductTitle: function (key) {
+        var products = (this.shopAdminOverview
+          && this.shopAdminOverview.products) || [];
+        for (var i = 0; i < products.length; i++) {
+          if (String(products[i].key) === String(key)
+              && products[i].title) return products[i].title;
+        }
+        var fallback = { personality: 'Личность', avatar: 'Аватар',
+                         task: 'Поручение' };
+        return fallback[key] || String(key);
+      },
+      shopAuctionActiveConflicts: function () {
+        var products = (this.shopAdminOverview
+          && this.shopAdminOverview.products) || [];
+        var rows = [];
+        products.forEach(function (product) {
+          var conflict = product && product.conflict;
+          if (!conflict || typeof conflict !== 'object') return;
+          if (conflict.state !== 'exclusive' && conflict.state !== 'blocked') {
+            return;
+          }
+          rows.push({
+            key: String(product.key),
+            title: product.title || String(product.key),
+            conflict: conflict,
+          });
+        });
+        return rows;
+      },
+      shopAuctionReplacements: function () {
+        var rows = (this.shopAdminOverview
+          && this.shopAdminOverview.replacements) || [];
+        return Array.isArray(rows) ? rows : [];
+      },
+      shopReplacementDateLabel: function (replacement) {
+        if (!replacement || replacement.created_at == null
+            || replacement.created_at === '') return '';
+        var raw = replacement.created_at;
+        // The admin payload serialises the audit timestamp as ISO, while a
+        // raw replacement can still carry epoch seconds.
+        var date = (typeof raw === 'number' || /^\d+$/.test(String(raw)))
+          ? new Date(Number(raw) * 1000)
+          : new Date(String(raw));
+        if (!isFinite(date.getTime())) return '';
+        try {
+          return date.toLocaleString('ru-RU', {
+            day: '2-digit', month: '2-digit', year: '2-digit',
+            hour: '2-digit', minute: '2-digit',
+          });
+        } catch (e) {
+          return '';
+        }
+      },
+      shopAuctionProductOptions: function () {
+        var payload = this.shopAuctionSettings();
+        var known = (payload && Array.isArray(payload.known_products))
+          ? payload.known_products.slice() : [];
+        var selected = (this.shopAuctionDraft
+          && this.shopAuctionDraft.products) || [];
+        selected.forEach(function (key) {
+          if (known.indexOf(key) < 0) known.push(key);
+        });
+        var self = this;
+        return known.map(function (key) {
+          return {
+            key: key,
+            title: self.shopAuctionProductTitle(key),
+            checked: selected.indexOf(key) >= 0,
+          };
+        });
+      },
+      shopAuctionToggleProduct: function (key) {
+        var draft = this.shopAuctionDraft;
+        if (!draft || this.shopAuctionReadOnly()) return;
+        var index = draft.products.indexOf(key);
+        if (index >= 0) draft.products.splice(index, 1);
+        else draft.products.push(key);
+      },
+      shopAdminSaveAuction: async function () {
+        var draft = this.shopAuctionDraft;
+        if (!draft || this.shopAuctionBusy) return false;
+        if (this.shopAuctionReadOnly()) {
+          this.shopAuctionError = 'Нет права изменять аукцион в этой области.';
+          return false;
+        }
+        var millis = this.shopAuctionFactorMillis();
+        if (millis == null) {
+          this.shopAuctionError = 'Коэффициент должен быть больше 1.0.';
+          return false;
+        }
+        this.shopAuctionBusy = true;
+        this.shopAuctionError = '';
+        this.shopAuctionNotice = '';
+        try {
+          var data = await this.api('/api/shop/admin/settings/auction', {
+            method: 'POST',
+            body: JSON.stringify({
+              enabled: !!draft.enabled,
+              factor_millis: millis,
+              products: (draft.products || []).slice(),
+            }),
+            timeoutMs: 20000,
+          });
+          var payload = (data && data.auction) || null;
+          if (payload) {
+            this.shopAuctionDraft = this.shopAuctionBuildDraft(payload);
+            if (this.shopAdminOverview && this.shopAdminOverview.settings) {
+              var previous = this.shopAdminOverview.settings.auction || {};
+              this.shopAdminOverview = Object.assign(
+                {}, this.shopAdminOverview, {
+                  settings: Object.assign({}, this.shopAdminOverview.settings, {
+                    auction: Object.assign({}, previous, payload),
+                  }),
+                });
+            }
+          }
+          this.shopAuctionNotice = (data && data.note)
+            || 'Настройки аукциона сохранены.';
+          return true;
+        } catch (e) {
+          this.shopAuctionError = this.shopAdminSaveErrorMessage(e);
+          return false;
+        } finally {
+          this.shopAuctionBusy = false;
         }
       },
       loadShopTimers: async function () {
@@ -36723,6 +37355,20 @@
       shopAdminUploadAvatar: async function (ev) {
         var file = ev && ev.target && ev.target.files && ev.target.files[0];
         if (!file) return;
+        ev.target.value = '';
+        this.shopAdminAvatarError = '';
+        var uploadSeq = Number(this.shopAdminAvatarUploadSeq || 0) + 1;
+        this.shopAdminAvatarUploadSeq = uploadSeq;
+        var isCurrentUpload = function (vm) {
+          return Number(vm.shopAdminAvatarUploadSeq || 0) === uploadSeq;
+        };
+        // Do not keep an older asset selected while a replacement is being
+        // uploaded. A failed upload must leave confirmation unavailable.
+        this.shopAdminAvatarUpload = null;
+        this.shopTargets.avatar = {
+          avatar_name: file.name || '',
+          avatar_mime: file.type || '',
+        };
         this.shopAdminAvatarBusy = true;
         this.shopAdminNotice = '';
         try {
@@ -36735,6 +37381,7 @@
             reader.onerror = reject;
             reader.readAsDataURL(file);
           });
+          if (!isCurrentUpload(this)) return;
           var resp = await this.api('/api/shop/admin/avatar/upload', {
             method: 'POST',
             body: JSON.stringify({
@@ -36744,23 +37391,36 @@
               chat_id: this.activeChatId == null ? null : Number(this.activeChatId),
             }),
           });
-          this.shopAdminAvatarUpload = resp || null;
-          if (resp && resp.target) {
-            this.shopTargets.avatar = Object.assign(
-              {}, this.shopTargets.avatar || {}, {
-                avatar_name: resp.target.description || 'avatar',
-                avatar_mime: resp.target.mime_type || resp.mime || '',
-                avatar_asset_id: resp.asset_id,
-              });
+          if (!isCurrentUpload(this)) return;
+          var assetId = resp && resp.asset_id;
+          if (!assetId && resp && resp.target) assetId = resp.target.asset_id;
+          var mime = resp && resp.target && (resp.target.mime_type || resp.mime || file.type);
+          if (!resp || resp.ok !== true || !resp.target || typeof assetId !== 'string'
+              || !assetId.trim() || (resp.target.asset_id && resp.target.asset_id !== assetId)
+              || !data || !['image/png', 'image/jpeg'].includes(mime)) {
+            throw new Error('invalid avatar response');
           }
-          this.shopAdminNotice = (resp && resp.note)
-            || 'Изображение аватара загружено.';
+          var preview = 'data:' + mime + ';base64,' + data;
+          var image = new Image();
+          image.src = preview;
+          await image.decode();
+          if (!isCurrentUpload(this)) return;
+          this.shopAdminAvatarUpload = { filename: file.name };
+          this.shopTargets.avatar = {
+            avatar_name: file.name, avatar_mime: mime,
+            avatar_asset_id: assetId, avatar_preview_data_url: preview,
+          };
         } catch (e) {
+          if (!isCurrentUpload(this)) return;
           this.shopAdminAvatarUpload = null;
-          this.shopAdminNotice = (e && e.detail)
-            ? String(e.detail) : 'Не удалось загрузить изображение аватара.';
+          this.shopTargets.avatar = {
+            avatar_name: file.name || '',
+            avatar_mime: file.type || '',
+          };
+          this.shopAdminAvatarError = e && e.status === 422 && typeof e.message === 'string'
+            && e.message !== 'HTTP 422' ? e.message : 'Не удалось загрузить изображение. Выберите файл ещё раз.';
         } finally {
-          this.shopAdminAvatarBusy = false;
+          if (isCurrentUpload(this)) this.shopAdminAvatarBusy = false;
         }
       },
       shopAdminFilteredOrders: function () {
@@ -37260,6 +37920,10 @@
           this.shopTimersDraft = null;
           this.shopTimersDraftOriginal = '';
           this.shopTimersError = '';
+        } else if (prompt.target === 'auction') {
+          this.shopAuctionDraft = null;
+          this.shopAuctionError = '';
+          this.shopAuctionNotice = '';
         } else {
           this.shopAdminCloseEditorNow();
         }
@@ -37272,9 +37936,14 @@
         if (!prompt || prompt.saving) return;
         prompt.saving = true;
         prompt.error = '';
-        var ok = prompt.target === 'timers'
-          ? await this.shopAdminSaveTimers()
-          : await this.shopAdminSaveProduct();
+        var ok;
+        if (prompt.target === 'timers') {
+          ok = await this.shopAdminSaveTimers();
+        } else if (prompt.target === 'auction') {
+          ok = await this.shopAdminSaveAuction();
+        } else {
+          ok = await this.shopAdminSaveProduct();
+        }
         prompt.saving = false;
         // A late response must not revive a prompt the operator dismissed or
         // replaced while the request was in flight.
@@ -37287,8 +37956,9 @@
             this.shopAdminLeavePrompt = null;
             return;
           }
-          prompt.error = this.shopTimersError
-            || 'Не удалось сохранить таймеры.';
+          prompt.error = prompt.target === 'auction'
+            ? (this.shopAuctionError || 'Не удалось сохранить настройки аукциона.')
+            : (this.shopTimersError || 'Не удалось сохранить таймеры.');
           return;
         }
         // Product save closes the editor/prompt itself on success; voting
@@ -38421,13 +39091,17 @@
         try {
           await this.api(url, { method: 'POST' });
           this.shopAdminNotice = 'Действие отменено.';
-          await this.loadShopAdminOverview();
         } catch (e) {
           this.shopAdminNotice = (e && e.status === 404)
             ? 'Действие уже отменено или завершено.'
-            : ((e && e.detail) ? String(e.detail)
-              : 'Не удалось отменить действие.');
+            : ((e && e.status && typeof e.message === 'string' && e.message !== 'HTTP ' + e.status)
+              ? e.message : 'Не удалось подтвердить отмену. Повторите попытку.');
         } finally {
+          // The server may have cleared the effect but failed to transition
+          // its durable row. Don't keep reporting the old action or KPI
+          // while the authoritative refresh is still in flight.
+          this.shopAdminOverview = null;
+          await this.loadShopAdminOverview();
           this.shopAdminBusy = '';
         }
       },
@@ -38571,19 +39245,26 @@
           canResume: confirmed && stopped === true,
         };
       },
-      shopAvatarPicked: function (ev) {
-        var file = ev && ev.target && ev.target.files && ev.target.files[0];
-        if (!file) {
-          this.shopAvatarPreview = '';
-          return;
+      shopAvatarImageReady: function (product) {
+        if (!product || product.key !== 'avatar') return true;
+        var draft = this.shopTargetDraft(product) || {};
+        return !!(String(draft.avatar_asset_id || '').trim()
+          || String(draft.avatar_file_id || '').trim()
+          || String(draft.avatar_media_ref || '').trim());
+      },
+      shopAvatarReferenceLabel: function (product) {
+        var draft = this.shopTargetDraft(product) || {};
+        var name = String(draft.avatar_name || '').trim();
+        if (!this.shopAvatarImageReady(product)) {
+          return name ? (name + ' · не загружено') : '';
         }
-        this.shopUpdateTarget(this.shopCheckoutProduct, 'avatar_name', file.name || '');
-        this.shopUpdateTarget(this.shopCheckoutProduct, 'avatar_mime', file.type || '');
-        try {
-          this.shopAvatarPreview = window.URL.createObjectURL(file);
-        } catch (e) {
-          this.shopAvatarPreview = '';
-        }
+        return name || 'Изображение загружено';
+      },
+      shopAvatarPreviewUrl: function (product) {
+        if (!product || product.key !== 'avatar') return '';
+        var draft = this.shopTargetDraft(product) || {};
+        var src = String(draft.avatar_preview_data_url || '').trim();
+        return /^data:image\/(?:png|jpeg);base64,/i.test(src) ? src : '';
       },
       shopAdminStatusRows: function () {
         var s = (this.shopAdminOverview && this.shopAdminOverview.settings) || {};
@@ -38619,10 +39300,14 @@
           });
         }
         if (s.image) {
+          var packSize = Number(s.image.pack_size);
+          var packLabel = Number.isInteger(packSize) && packSize > 0
+            ? shopGenerationCount(packSize)
+            : 'Размер пакета не указан';
           rows.push({
             label: 'Пакет генераций',
-            value: (s.image.pack_size + ' шт · '
-              + (s.image.price_label || 'цена не задана')),
+            value: (packLabel + ' · '
+              + shopPriceText(s.image.price_label || 'цена не задана')),
             tone: 'muted',
           });
           rows.push({
@@ -38642,8 +39327,12 @@
         // the public storefront card.
         var rows = shopSelectableTierViews(product);
         if (!shopOwnerPrivilegeOf(this)) return rows;
+        // A verified owner replaces any holder for free: the public
+        // replacement price is not a second user-facing amount.
         return rows.map(function (tier) {
-          return Object.assign({}, tier, { priceLabel: 'Бесплатно' });
+          return Object.assign({}, tier, {
+            priceLabel: 'Бесплатно', requiredLabel: '',
+          });
         });
       },
       shopTierOptions: function (product) {
@@ -38825,6 +39514,8 @@
       },
       shopTargetDraft: function (product) {
         if (!product || !this.shopTargets) return {};
+        if (product.key === 'avatar' && this.shopCheckoutKind === 'user'
+            && this.shopAdminAvatarUpload) return {};
         return this.shopTargets[product.key] || {};
       },
       // Минимальная осмысленность prompt — зеркало серверного
@@ -38875,16 +39566,21 @@
           return proposal ? { text: proposal } : null;
         }
         if (product.key === 'avatar') {
+          // The avatar executor needs a real media reference. A local file
+          // name is not an image and there is no user upload seam in the
+          // Mini App: only the admin test flow can carry an uploaded
+          // asset_id. Never synthesize file_id from a name.
+          var mediaRef = text('avatar_media_ref');
+          var assetId = text('avatar_asset_id');
+          var fileId = text('avatar_file_id');
+          if (!mediaRef && !assetId && !fileId) return null;
           var name = text('avatar_name');
-          if (!name) return null;
-          var avatar = { description: name };
+          var avatar = {};
+          if (name) avatar.description = name;
           var mime = text('avatar_mime');
           if (mime) avatar.mime_type = mime;
-          var mediaRef = text('avatar_media_ref');
           if (mediaRef) avatar.media_ref = mediaRef;
-          var assetId = text('avatar_asset_id');
           if (assetId) avatar.asset_id = assetId;
-          var fileId = text('avatar_file_id');
           if (fileId) avatar.file_id = fileId;
           return avatar;
         }
@@ -38968,7 +39664,7 @@
         return 'text-gray-300';
       },
       shopSetNotice: function (text, kind) {
-        this.shopNotice = String(text || '');
+        this.shopNotice = String(text || '').replace(/\u2b50\ufe0f?/g, '★');
         this.shopNoticeKind = kind || 'info';
       },
       loadShop: async function () {
@@ -39031,10 +39727,12 @@
           this.loadShopBalance();
           await this.loadShopOrders();
           if (epoch !== this.shopEpoch) return;
-          if (this.isGlobalAdmin) this.loadShopAdminOverview();
+          if (this.isGlobalAdmin && !this.shopCompact) this.loadShopAdminOverview();
         } catch (e) {
-          if (e && e.aborted) return;
           if (epoch !== this.shopEpoch) return;
+          if (e && e.aborted && !e.timeout) return;
+          this.shopCatalog = null;
+          this.shopResetCheckoutOffer();
           this.shopError = (e && e.status === 403)
             ? 'Нет доступа к магазину.'
             : 'Не удалось загрузить магазин. Проверьте соединение и повторите.';
@@ -39117,12 +39815,14 @@
             return;
           }
           this.shopAdminOverview = data;
+          if (typeof this.shopAuctionSyncDraft === 'function') this.shopAuctionSyncDraft(data);
           if (this.shopAdminTab === 'orders') {
             await this.loadShopAdminOrders();
           }
         } catch (e) {
-          if (e && e.aborted) return;
           if (epoch !== this.shopAdminEpoch) return;
+          // A timeout also aborts fetch, but invalidates the current summary.
+          if (e && e.aborted && !e.timeout) return;
           this.shopAdminOverview = null;
           this.shopAdminError = (e && e.status === 403)
             ? 'Управление магазином доступно только глобальному администратору.'
@@ -39138,6 +39838,7 @@
         this.shopAdminTab = tab;
         if (tab === 'orders') this.loadShopAdminOrders();
         if (tab === 'settings') {
+          if (typeof this.shopAuctionSyncDraft === 'function') this.shopAuctionSyncDraft(this.shopAdminOverview);
           this.loadShopMenuBehavior();
           this.loadShopTimers();
         }
@@ -39279,9 +39980,11 @@
             return;
           }
           if (!target) {
-            this.shopSetNotice(this.shopRequiresPrompt(product)
-              ? 'Опишите запрос для генерации изображения.'
-              : 'Опишите, что должно быть сделано.', 'warn');
+            this.shopSetNotice(product.key === 'avatar'
+              ? 'Аватар меняется в чате. Отправьте боту фотографию.'
+              : (this.shopRequiresPrompt(product)
+                ? 'Опишите запрос для генерации изображения.'
+                : 'Опишите, что должно быть сделано.'), 'warn');
             return;
           }
         }
@@ -39299,6 +40002,15 @@
         if (selectedTier && selectedTier.serverId != null) {
           payload.tier_id = selectedTier.serverId;
         }
+        // SHOP-AUCTION-01 §16–§19: confirm the exact displayed revision.  The
+        // server recomputes the replacement price and rejects a stale bid
+        // instead of silently charging a different amount.
+        var conflict = shopConflictOf(product);
+        if (conflict && conflict.biddable) {
+          var bidRevision = (selectedTier && selectedTier.bid_revision)
+            || conflict.bid_revision;
+          if (bidRevision) payload.expected_bid = String(bidRevision);
+        }
         // If the server exposes a catalog/product revision, use it as CAS so
         // a stale window cannot place an order against an old price. Unknown
         // fields are ignored by the current backend; CORE enforces them.
@@ -39315,6 +40027,7 @@
           payload.expected_updated_at = catalogUpdatedAt;
         }
         if (catalogVersion != null) payload.catalog_version = catalogVersion;
+        var epoch = Number(this.shopOfferEpoch || 0);
         this.shopCheckoutBusy = product.key + ':' + payload.kind;
         this.shopSetNotice('', 'info');
         try {
@@ -39322,25 +40035,16 @@
             method: 'POST',
             body: JSON.stringify(payload),
           });
+          if (this.shopCheckoutProduct !== product || !shopOfferEpochIsCurrent(this, epoch)) return null;
           this.shopLastOrder = resp || null;
           var status = resp && resp.status;
           if (status === 'stale' || status === 'catalog_changed'
               || status === 'conflict') {
-            var staleFree = this.shopIsFree(product)
-              || shopOwnerPrivilegeOf(this);
-            this.shopSetNotice(staleFree
-              ? 'Предложение изменилось. Обновите витрину и выберите заново.'
-              : ('Настройки магазина изменились. Оплата не начата — '
-                 + 'обновите витрину и выберите тариф заново. '
-                 + 'Звёзды не списывались.'), 'warn');
-            await this.loadShop();
+            await shopReloadStaleCheckout(this, product, resp);
             return resp || null;
           }
           if (status === 'invoice_created') {
-            this.shopSetNotice((resp.message || 'Счёт создан.')
-              + (resp.invoice_link
-                ? ' Нажмите «Открыть счёт», чтобы перейти к оплате.' : ''),
-              'ok');
+            this.shopSetNotice(resp.message || 'Счёт создан.', 'ok');
             if (resp.invoice_link) {
               this.shopOpenInvoice(resp.invoice_link, resp.order_id);
             }
@@ -39363,28 +40067,24 @@
               || shopOwnerPrivilegeOf(this);
             this.shopSetNotice(freeRun
               ? 'Покупка не начата. Попробуйте ещё раз.'
-              : (resp.message || 'Покупка не начата. Stars не списывались.'),
+              : (resp.message
+                 ? String(resp.message).replace(/\u2b50\ufe0f?/g, '★')
+                 : 'Покупка не начата. Stars не списывались.'),
               'warn');
           } else {
             var generic = (this.shopIsFree(product)
               || shopOwnerPrivilegeOf(this))
               ? 'Покупка не начата.' : 'Покупка не начата. Stars не списывались.';
-            this.shopSetNotice((resp && resp.message) || generic, 'warn');
+            this.shopSetNotice((resp && resp.message)
+              ? String(resp.message).replace(/\u2b50\ufe0f?/g, '★')
+              : generic, 'warn');
           }
           await this.loadShopOrders();
           return resp || null;
         } catch (e) {
+          if (this.shopCheckoutProduct !== product || !shopOfferEpochIsCurrent(this, epoch)) return null;
           if (e && (e.status === 409 || e.status === 412)) {
-            // Stale catalog/price: fail closed, never silently retry against
-            // the old snapshot or an old price.
-            var staleCatchFree = this.shopIsFree(product)
-              || shopOwnerPrivilegeOf(this);
-            this.shopSetNotice(staleCatchFree
-              ? 'Предложение изменилось. Обновите витрину и выберите заново.'
-              : ('Настройки магазина изменились. Оплата не начата — '
-                 + 'обновите витрину и выберите тариф заново. '
-                 + 'Звёзды не списывались.'), 'warn');
-            await this.loadShop();
+            await shopReloadStaleCheckout(this, product, e);
             return null;
           }
           var detail = (e && e.detail) ? String(e.detail) : '';
@@ -39399,7 +40099,7 @@
           }
           return null;
         } finally {
-          this.shopCheckoutBusy = '';
+          if (this.shopCheckoutProduct === product) this.shopCheckoutBusy = '';
         }
       },
       shopOpenInvoice: function (link, orderId) {
@@ -39419,7 +40119,13 @@
         }
         try {
           var vm = this;
+          var card = vm.shopCheckoutProduct;
+          var chat = vm.activeChatId;
+          var order = vm.shopLastOrder;
           wa.openInvoice(link, function (result) {
+            // The originating card normally closes before Telegram responds.
+            if (vm.activeChatId !== chat || vm.shopLastOrder !== order
+                || (vm.shopCheckoutProduct && vm.shopCheckoutProduct !== card)) return;
             // invoiceClosed !== successful_payment: не объявляем оплату
             // подтверждённой. Статус обновится после backend-факта.
             if (result === 'paid') {
@@ -39446,6 +40152,47 @@
       shopOrderStatusTone: function (order) {
         if (!order) return 'muted';
         return order.status_tone || 'muted';
+      },
+      // Buyer-facing refund fact from the order's real financial state. An
+      // empty string means there is no refund event to show.
+      shopOrderRefundLabel: function (order) {
+        var state = String((order && order.refund && order.refund.state) || '');
+        var map = {
+          pending: 'Возвращаю звёзды',
+          confirmed: 'Звёзды возвращены',
+          attention: 'Возврат требует внимания',
+        };
+        return map[state] || '';
+      },
+      shopAuctionAuditLabel: function (auction) {
+        return shopAuctionAuditText(auction);
+      },
+      shopReplacementKindLabel: function (replacement) {
+        if (!replacement) return '';
+        if (replacement.kind === 'admin' || replacement.admin_seizure) {
+          return 'Административное замещение';
+        }
+        return 'Перебитие ставки';
+      },
+      shopReplacementBidLabel: function (replacement) {
+        if (!replacement) return '';
+        var before = Number(replacement.replaced_bid_xtr || 0);
+        var after = Number(replacement.new_bid_xtr || 0);
+        return before + ' ★ → ' + after + ' ★';
+      },
+      shopReplacementRefundLabel: function (replacement) {
+        if (!replacement) return '';
+        if (replacement.refund_queued) return 'возврат в очереди';
+        if (replacement.refund_required) return 'нужен возврат';
+        return 'без возврата';
+      },
+      shopReplacementStateLabel: function (replacement) {
+        var map = {
+          swapped: 'замещено', applied: 'применено',
+          restored: 'восстановлено', failed: 'ошибка замещения',
+        };
+        var state = String((replacement && replacement.state) || '');
+        return map[state] || (state || 'состояние неизвестно');
       },
       // Сумма — только покупателю/плательщику. Сервер уже фильтрует, но
       // шаблон не должен печатать чужую сумму даже при ошибке данных.

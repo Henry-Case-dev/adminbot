@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Магазин Adminbot</title>
+  <script src="/static/vendor/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/static/vendor/tailwind.css?v=__APP_VERSION__">
+  <link rel="stylesheet" href="/static/app.css?v=__APP_VERSION__">
+</head>
+<body class="shop-compact">
+  <main id="app" v-cloak class="shop-shell" data-shop-page>
+    <label v-if="accessChats.length" class="shop-field">
+      <span class="shop-field__label">Чат для покупок</span>
+      <select class="field" v-model="activeChatId" @change="syncActiveChatTitle()" :disabled="!!shopCheckoutProduct">
+        <option disabled :value="null">Выберите чат</option>
+        <option v-for="chat in accessChats" :key="chat.chat_id" :value="chat.chat_id">{{ chat.title }}</option>
+      </select>
+    </label>
+    <template v-if="activeChatId != null">
+      <!-- shop:store -->
+      <!-- shop:checkout -->
+    </template>
+    <div v-else-if="shopError" class="shop-note shop-note--err" role="alert">
+      {{ shopError }} <button type="button" class="btn-ghost" @click="startCompactShop()">Повторить</button>
+    </div>
+    <div v-else-if="shopLoading" role="status">Загружаем магазин…</div>
+  </main>
+  <script src="/static/vendor/vue.global.prod.min.js"></script>
+  <script src="/web/app.js?v=__APP_VERSION__"></script>
+</body>
+</html>

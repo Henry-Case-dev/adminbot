@@ -20,6 +20,7 @@ RBAC: все маршруты требуют подписанный Telegram ini
 """
 from __future__ import annotations
 
+import hashlib
 import inspect
 import json
 import logging
@@ -77,6 +78,7 @@ from services.shop_orders import (
     OrderStatus,
     RefundNotAllowed,
 )
+from services.shop_service import avatar_payload_present
 from services.shop_task_plan import (
     CONTENT_QUESTION,
     PlanClarificationRequired,
@@ -111,6 +113,8 @@ _REASON_LABELS: dict[str, str] = {
 }
 
 _STATUS_LABELS: dict[str, str] = {
+    "draft": "Не оформлено",
+    "quoted": "Предложение не завершено",
     "paid": "Оплачено",
     "authorized_unpaid": "Запущено",
     "refund_pending": "Возвращаю звёзды",
@@ -133,6 +137,8 @@ _STATUS_LABELS: dict[str, str] = {
 }
 
 _STATUS_TONES: dict[str, str] = {
+    "draft": "muted",
+    "quoted": "muted",
     "paid": "ok",
     "authorized_unpaid": "ok",
     "refund_confirmed": "ok",
@@ -167,6 +173,7 @@ _CHECKOUT_CLOSED_MESSAGES: dict[str, str] = {
 
 
 class CheckoutRequest(BaseModel):
+    expected_bid: str | None = None
     product_key: str = Field(min_length=1, max_length=64)
     duration_seconds: int | None = Field(default=None, ge=0)
     #: Выбранный тариф (стабильный серверный id). При наличии сервер берёт
@@ -249,11 +256,6 @@ def _map_web_payload(target: Any) -> Any:
         mapped["text"] = mapped["request"]
     if "avatar_name" in mapped and "description" not in mapped:
         mapped["description"] = mapped["avatar_name"]
-    if ("avatar_name" in mapped and "file_id" not in mapped
-            and "asset_id" not in mapped and "media_ref" not in mapped):
-        # Legacy web avatar field carried the Telegram/server-side image id;
-        # the merged avatar executor needs a real media reference.
-        mapped["file_id"] = mapped["avatar_name"]
     return mapped
 
 
@@ -1133,6 +1135,15 @@ def _action_payload(action_eff: Any, action_key: str,
     }
 
 
+def _bid_revision(conflict: Any) -> str | None:
+    if not conflict or conflict.state.value not in ('exclusive', 'blocked'):
+        return None
+    # A new holder can have the same revision and price as its predecessor.
+    facts = (conflict.holder_order_id, conflict.revision, conflict.active_until,
+             conflict.current_bid_xtr, conflict.required_xtr, conflict.biddable)
+    return hashlib.sha256(json.dumps(facts).encode()).hexdigest()
+
+
 def _conflict_payload(offer: Any) -> dict[str, Any] | None:
     """SHOP-AUCTION-01: live holder/bid/replacement price for the storefront."""
     conflict = getattr(offer, "conflict", None)
@@ -1145,9 +1156,8 @@ def _conflict_payload(offer: Any) -> dict[str, Any] | None:
         "state": state,
         "resource_key": conflict.resource_key,
         "holder_user_id": conflict.holder_user_id,
-        "holder_label": conflict.holder_label or (
-            f"участник {int(conflict.holder_user_id)}"
-            if conflict.holder_user_id is not None else ""),
+        "holder_label": conflict.holder_label,
+        "bid_revision": _bid_revision(conflict),
         "active_until": _ts_iso(conflict.active_until),
         "current_bid_xtr": int(conflict.current_bid_xtr or 0),
         "required_xtr": required,
@@ -1164,7 +1174,7 @@ def _conflict_payload(offer: Any) -> dict[str, Any] | None:
 
 
 async def _catalog_conflict(service: Any, user, product_key: Any,
-                            chat_id: int | None) -> dict[str, Any] | None:
+                            chat_id: int | None, *, tiers=()) -> dict[str, Any] | None:
     provider = getattr(service, "context_provider", None)
     builder = getattr(provider, "context_for_offer", None)
     if not callable(builder):
@@ -1175,14 +1185,39 @@ async def _catalog_conflict(service: Any, user, product_key: Any,
             context = await context
         if context is None:
             return None
-        offer = (await service.catalog_for(chat_id)).evaluate(
-            product_key, context)
+        conflict = context.conflict
+        if not conflict:
+            return None
+        payload = _conflict_payload(context)
+        uid = conflict.holder_user_id
+        if uid == int(user.id):
+            payload['holder_label'] = 'Вы'
+        elif uid and not conflict.holder_label:
+            names = await _identity_labels([uid])
+            payload['holder_label'] = names.get(uid, 'Другой участник')
+        if conflict.biddable:
+            # Use the same typed provider as checkout, including self/owner
+            # pricing. Never combine tariff rows from two different holders.
+            for tier in tiers:
+                if tier.get('available') is False or tier.get('enabled') is False:
+                    continue
+                selected = builder(product_key, user_id=int(user.id), chat_id=chat_id,
+                                   duration_seconds=tier.get('duration_seconds'))
+                if inspect.isawaitable(selected):
+                    selected = await selected
+                view = selected.conflict
+                if not view or not view.biddable or (
+                        view.holder_order_id, view.revision, view.current_bid_xtr
+                ) != (conflict.holder_order_id, conflict.revision, conflict.current_bid_xtr):
+                    return {'state': 'unavailable'}
+                tier['required_xtr'] = view.required_xtr
+                tier['bid_revision'] = _bid_revision(view)
     except Exception:      # noqa: BLE001 — storefront shows no live bid
         logger.info("[shop-web] conflict view unavailable | product=%s | %s",
                     getattr(product_key, "value", product_key),
                     "error")
-        return None
-    return _conflict_payload(offer)
+        return {'state': 'unavailable'}
+    return payload
 
 
 async def _catalog_payload(request: Request, user,
@@ -1199,7 +1234,7 @@ async def _catalog_payload(request: Request, user,
             effective, chat_id,
             vote_ready=vote_ready, updated_at=scope_updated)
         payload["conflict"] = await _catalog_conflict(
-            service, user, spec.key, chat_id)
+            service, user, spec.key, chat_id, tiers=payload['tiers'])
         moderation = _moderation_storefront_block(
             catalog, spec, chat_id, reference=effective,
             vote_ready=vote_ready, updated_at=scope_updated)
@@ -1574,6 +1609,51 @@ def _cancel_draft(service: Any, draft: Order, reason: str,
                     draft.order_id, exc.__class__.__name__)
 
 
+def _cancel_unstarted_quote(service: Any, order: Order, reason: str) -> None:
+    """Cancel a quote that never advanced to a real checkout.
+
+    A failed preflight/invoice validation must not leave a ``quoted`` row in
+    the buyer's purchase history or the active count. If the order already
+    moved to ``awaiting_payment``, an invoice may exist: leave it to the
+    payment/refund lifecycle instead of cancelling a payable order.
+    """
+    try:
+        current = service.orders.store.get(order.order_id)
+    except Exception:      # noqa: BLE001 — cleanup is best-effort
+        return
+    if current is None or current.status is not OrderStatus.QUOTED:
+        return
+    _cancel_draft(service, current, reason)
+
+
+def _cancel_failed_free_authorization(service: Any, order: Order,
+                                      reason: str) -> None:
+    """Release an unconfirmed free/admin run (no Stars invoice exists).
+
+    The free path moves ``quoted`` -> ``awaiting_payment`` before
+    ``authorize_free`` validates availability/avatar payload. A failure there
+    would otherwise leave a false "Ожидаю оплату" order. A real payment or a
+    completed authorization is never cancelled.
+    """
+    try:
+        current = service.orders.store.get(order.order_id)
+    except Exception:      # noqa: BLE001 — cleanup is best-effort
+        return
+    if current is None:
+        return
+    if current.status is OrderStatus.QUOTED:
+        _cancel_draft(service, current, reason)
+        return
+    if current.status is not OrderStatus.AWAITING_PAYMENT:
+        return
+    if current.payment is not None:
+        return
+    if current.financial_state not in (FinancialState.NONE,
+                                       FinancialState.AWAITING_PAYMENT):
+        return
+    _cancel_draft(service, current, reason)
+
+
 def _clarification_response(parameter: str, question: str | None) -> dict[str, Any]:
     """Typed pre-payment question for a web TASK checkout (no order/invoice)."""
     prompt = str(question or "").strip() or CONTENT_QUESTION
@@ -1741,6 +1821,8 @@ async def _create_order_quote(
     task_plan: dict[str, Any] | None = None,
     tier_id: str | None = None,
     catalog: ShopCatalog | None = None,
+    expected_bid: str | None = None,
+    check_bid: bool = False,
 ) -> tuple[Order | None, str | None, dict[str, Any] | None]:
     """Создать draft + замороженный quote.
 
@@ -1778,6 +1860,38 @@ async def _create_order_quote(
                 _map_web_payload(target), chat_id=chat_id)
             if normalized_target is None:
                 return None, "payload_invalid", None
+            if spec.key is ProductKey.AVATAR:
+                if not avatar_payload_present(normalized_target):
+                    # A file name/description is not an image. Refuse before a
+                    # draft/quote exists: the avatar executor needs a real
+                    # file_id/asset_id/MediaRef, and the Mini App has no user
+                    # upload seam. The chat flow (sent/reply image) remains the
+                    # canonical source; never fabricate an id from the name.
+                    return None, "avatar_image_required", None
+                # A non-empty string is not a resolved media reference. The
+                # web boundary must have the product's server-side resolver and
+                # its later preflight; on the real service they are the avatar
+                # owner (same rule, no second media engine). Without them no
+                # avatar checkout opens.
+                preflight_ready = getattr(
+                    service, "has_checkout_preflight", None)
+                validator_ready = getattr(
+                    service, "has_checkout_target_validator", None)
+                validate_target = getattr(
+                    service, "validate_checkout_target", None)
+                if not (callable(preflight_ready) and preflight_ready()
+                        and callable(validator_ready) and validator_ready()
+                        and callable(validate_target)):
+                    return None, "avatar_unavailable", None
+                try:
+                    await validate_target(
+                        product_key=spec.key, target=normalized_target,
+                        chat_id=chat_id)
+                except Exception as exc:      # noqa: BLE001 — no order yet
+                    logger.info(
+                        "[shop-web] avatar target unresolved | %s",
+                        exc.__class__.__name__)
+                    return None, "avatar_image_required", None
             if task_plan is not None and spec.key is ProductKey.TASK:
                 # Server-compiled plan: freeze it into the same payload/target
                 # the paid TaskEffect reads, so execution never recompiles.
@@ -1811,6 +1925,15 @@ async def _create_order_quote(
     if context is None:
         _cancel_draft(service, draft, "provider_unavailable", orders=orders)
         return None, "context_provider_missing", None
+    # A stale-bid guard applies only when the client confirmed a specific
+    # displayed revision.  Without an explicit ``expected_bid`` the server
+    # still recomputes the live replacement price below, so the old web
+    # contract (tier price for the selected term) keeps working.
+    if (check_bid and expected_bid is not None
+            and expected_bid != _bid_revision(context.conflict)):
+        _cancel_draft(service, draft, 'bid_changed', orders=orders)
+        raise CheckoutStale('bid_changed', {
+            'message': 'Условия замены изменились. Проверьте новое предложение.'})
     if spec.scope is ProductScope.CHAT and (
             context.chat_id is None or int(context.chat_id) != int(chat_id)):
         _cancel_draft(service, draft, "scope_mismatch", orders=orders)
@@ -1869,18 +1992,60 @@ async def _checkout_response(service: Any, order: Order,
         except Exception as exc:      # noqa: BLE001
             logger.info("[shop-web] invoice rejected | %s | %s",
                         exc.__class__.__name__, str(exc)[:160])
+            # The order row and the product's own session/slot must both
+            # reflect that no payable invoice exists (one shared boundary).
+            await service.abandon_checkout(
+                order.order_id, reason="invoice_rejected")
+            _cancel_unstarted_quote(service, order, "invoice_rejected")
             reasons = [r.value for r in getattr(exc, "reasons", ())]
             labels = [_REASON_LABELS.get(r, r) for r in reasons]
+            avatar_reason = str(getattr(exc, "reason", "") or "")
+            if order.product_key is ProductKey.AVATAR and (
+                    reasons == [UnavailableReason.TARGET_UNAVAILABLE.value]
+                    or avatar_reason in ("source_missing", "source_invalid")):
+                # The real AvatarPurchaseService raises AvatarPurchaseError
+                # (``.reason``, no ``.reasons``). Route it to the same honest
+                # chat-image instruction instead of a generic unavailable text.
+                message = ("Аватар меняется в чате. Отправьте боту фотографию "
+                           "или ответьте ею на сообщение с просьбой. "
+                           "Заказ не создан.")
+            else:
+                detail = (", ".join(labels) if labels else "")
+                if detail:
+                    message = (f"Счёт не создан: {detail}. "
+                               "Stars не списывались.")
+                elif hasattr(exc, "reasons"):
+                    # A real offer refusal without a typed reason.
+                    message = ("Счёт не создан: товар сейчас недоступен. "
+                               "Stars не списывались.")
+                else:
+                    # Transport/config failure, not an offer refusal.
+                    message = ("Не удалось создать счёт. "
+                               "Stars не списывались. Повторите попытку.")
             return {
                 "status": "offer_unavailable",
                 "order_id": order.order_id,
-                "message": ("Счёт не создан: "
-                            + (", ".join(labels) if labels
-                               else "товар сейчас недоступен.")
-                            + ". Stars не списывались."),
+                "message": message,
                 "reasons": reasons,
             }
         invoice = result.invoice if isinstance(result.invoice, str) else None
+        if invoice is not None and not invoice.strip():
+            invoice = None
+        if invoice is None:
+            # Never answer «Счёт создан» without a link the buyer can open.
+            # The service already refuses a non-raising empty transport
+            # result; this keeps the response contract true independently.
+            logger.info("[shop-web] invoice created without a link | %s",
+                        order.order_id)
+            await service.abandon_checkout(
+                order.order_id, reason="invoice_link_missing")
+            return {
+                "status": "offer_unavailable",
+                "order_id": order.order_id,
+                "message": ("Не удалось создать счёт. "
+                            "Stars не списывались. Повторите попытку."),
+                "reasons": [],
+            }
         return {
             "status": "invoice_created",
             "order_id": result.order.order_id,
@@ -1902,10 +2067,16 @@ async def _checkout_response(service: Any, order: Order,
     except Exception as exc:      # noqa: BLE001
         logger.info("[shop-web] free/admin rejected | %s | %s",
                     exc.__class__.__name__, str(exc)[:160])
+        await service.abandon_checkout(
+            order.order_id, reason="free_rejected")
+        _cancel_failed_free_authorization(service, order, "free_rejected")
         return {
             "status": "offer_unavailable",
             "order_id": order.order_id,
-            "message": ("Запуск не подтверждён: " + str(exc)[:160] + "."),
+            # Never echo the transport/exception text: "authorize down" is
+            # not a user-facing reason and this branch moves no Stars.
+            "message": ("Не удалось подтвердить запуск. "
+                        "Повторите попытку."),
         }
     if admin_bypass:
         message = "Административный запуск подтверждён. Stars не списываются."
@@ -2025,6 +2196,8 @@ async def shop_checkout(
         task_plan=task_plan,
         tier_id=body.tier_id,
         catalog=checkout_catalog,
+        expected_bid=body.expected_bid,
+        check_bid=True,
     )
     if error == "context_provider_missing":
         return {"status": "closed", "reason": "context_provider_missing",
@@ -2044,6 +2217,23 @@ async def shop_checkout(
         return {"status": "target_required",
                 "message": "Выберите цель действия (пользователь/сообщение или "
                            "предложение) перед покупкой."}
+    if error == "avatar_image_required":
+        return {
+            "status": "target_required",
+            "reason": "avatar_image_required",
+            "message": _no_debit(
+                "Аватар меняется в чате. Отправьте боту фотографию или "
+                "ответьте ею на сообщение с просьбой. Заказ не создан.",
+                free_request),
+        }
+    if error == "avatar_unavailable":
+        return {
+            "status": "offer_unavailable",
+            "reason": "avatar_unavailable",
+            "message": _no_debit(
+                "Смена аватара сейчас недоступна. Попробуйте позже. "
+                "Заказ не создан.", free_request),
+        }
     if error == "target_invalid":
         return {"status": "target_invalid",
                 "message": "Цель указана неверно или относится к другому чату."}
@@ -2137,6 +2327,11 @@ async def shop_orders(
         return _orders_unavailable(
             "Не удалось прочитать ваши покупки — статус покупок неизвестен. "
             "Повторите позже.")
+    # A draft/quoted row is an unfinished offer, not a purchase. It must not
+    # appear in "Мои покупки" or count as an active service; a real attempt
+    # either becomes awaiting_payment (invoice) or is cancelled.
+    orders = [order for order in orders
+              if order.status not in (OrderStatus.DRAFT, OrderStatus.QUOTED)]
     viewer_is_admin = _is_global_admin(request, user)
     try:
         payload = [await _order_payload(
@@ -2758,6 +2953,8 @@ async def _directive_actions(chat_id: int | None, db: Any
         logger.warning("[shop-web] directives read failed | %s",
                        exc.__class__.__name__)
         return [], "Не удалось прочитать активные поручения."
+    from services import shop_personality_effect
+    effect = shop_personality_effect.default_effect()
     actions: list[dict[str, Any]] = []
     for directive in rows:
         source_kind = str(getattr(directive, "source_kind", "") or "")
@@ -2766,6 +2963,7 @@ async def _directive_actions(chat_id: int | None, db: Any
                    else {})
         product_kind = str(targets.get("kind") or "")
         title = {
+            "shop_personality": "Временная личность",
             "personality": "Временная личность",
             "task": "Поручение",
             "avatar": "Смена аватара",
@@ -2778,6 +2976,17 @@ async def _directive_actions(chat_id: int | None, db: Any
         if product_kind == "moderation_admin_restore":
             title = "Восстановление прав администратора"
         excerpt = str(getattr(directive, "source_text", "") or "").strip()
+        state = str(getattr(directive, "state", ""))
+        if product_kind == "shop_personality":
+            observed = await effect.overlay_state(
+                directive.chat_id, directive.order_id, directive.directive_id
+            ) if effect else "unknown"
+            if observed == "unknown":
+                state = "unknown"
+                title = "Временная личность. Состояние неизвестно"
+            elif observed != "active":
+                state = "inactive"
+                title = "Временная личность не действует"
         actions.append({
             "id": str(directive.directive_id),
             "kind": "directive",
@@ -2793,7 +3002,7 @@ async def _directive_actions(chat_id: int | None, db: Any
                            or getattr(directive, "created_at", None)),
             "ends_at": getattr(directive, "expires_at", None),
             "next_due_at": getattr(directive, "next_due_at", None),
-            "state": str(getattr(directive, "state", "")),
+            "state": state,
             "summary": excerpt[:200],
             "run_count": int(getattr(directive, "run_count", 0) or 0),
             "completed_steps": int(
@@ -3188,6 +3397,9 @@ async def _admin_overview(request: Request, user,
         payload = _product_payload(effective, chat_id, vote_ready=vote_ready,
                                    updated_at=scope_updated)
         payload.update(_raw_price_view(request, spec, chat_id=chat_id))
+        if spec.key in (ProductKey.PERSONALITY, ProductKey.AVATAR):
+            payload['conflict'] = await _catalog_conflict(
+                service, user, spec.key, chat_id, tiers=payload['tiers'])
         payload["can_edit"] = not any(
             key in denied for key in _product_write_keys(spec))
         if spec.key is ProductKey.IMAGE_GENERATION:
@@ -3324,7 +3536,8 @@ async def _admin_overview(request: Request, user,
         "purchases": finance.get("paid_orders"),
         "free_orders": finance.get("free_orders"),
         "admin_runs": finance.get("admin_runs"),
-        "active_actions": len(logical_actions),
+        "active_actions": sum(
+            a.get("state") not in ("inactive", "unknown") for a in logical_actions),
         "refunds_xtr": finance.get("refunds_xtr"),
         "note": finance.get("note", ""),
     }
@@ -3391,6 +3604,7 @@ async def _admin_overview(request: Request, user,
         "products": products,
         "orders": active_orders,
         "replacements": replacements,
+        "replacements_available": bool(is_global_admin),
         "orders_available": store is not None,
         "orders_note": orders_note,
         "actions": logical_actions,
@@ -3561,11 +3775,19 @@ def _admin_order_matches(
 
 
 async def _admin_order_payloads(service: Any, orders: list[Order], *,
-                                viewer_id: int) -> list[dict[str, Any]]:
+                                viewer_id: int,
+                                replacements: list[dict] | None = None
+                                ) -> list[dict[str, Any]]:
     payloads: list[dict[str, Any]] = []
+    replacements = list(replacements or ())
     for order in orders:
         payload = await _order_payload(
             service, order, viewer_id=viewer_id, viewer_is_admin=True)
+        # The replacement audit is the durable link between a displaced and a
+        # new order. Surface it on the journal row so the admin sees the same
+        # fact as the order detail instead of recomputing it in the browser.
+        payload["auction"] = _order_auction_audit(
+            order.order_id, replacements)
         payload["buyer_user_id"] = int(order.buyer_user_id)
         payload["scope_key"] = _scope_key(order.chat_id)
         payload["scope_label"] = _scope_label(order.chat_id)
@@ -3624,7 +3846,8 @@ async def shop_admin_orders(
                      "detail": "Не удалось прочитать журнал заказов."})
     try:
         payloads = await _admin_order_payloads(
-            service, orders, viewer_id=int(user.id))
+            service, orders, viewer_id=int(user.id),
+            replacements=_replacements_payload(service))
     except _LedgerUnavailable:
         return JSONResponse(
             status_code=503,
@@ -3676,6 +3899,8 @@ async def shop_admin_order_detail(
                             detail="Статус возвратов временно недоступен.")
     payload = await _order_payload(
         service, order, viewer_id=int(user.id), viewer_is_admin=True)
+    payload["auction"] = _order_auction_audit(
+        order.order_id, _replacements_payload(service))
     payload["buyer_user_id"] = int(order.buyer_user_id)
     payload["buyer_label"] = (
         await _identity_labels([order.buyer_user_id])
@@ -4483,16 +4708,40 @@ async def shop_admin_cancel_directive(
     request: Request,
     user: Annotated[Any, Depends(requires_global_admin())],
 ) -> dict[str, Any]:
-    """Cancel one long-running directive (task/temporary personality)."""
+    """Cancel one long-running directive (task/temporary personality).
+
+    The durable row is not the whole effect: a temporary personality keeps
+    applying its purchased Core through the ``shop.personality`` overlay until
+    that overlay is removed.  A bare directive transition would therefore
+    report a cancellation while the paid Core stays live (F1).  The owning
+    effect cancels that session (clearing the overlay first); only a generic
+    task/restoration directive is stopped by the directive engine alone.
+    """
     try:
         db = grants.get_control_db()
     except grants.ControlDatabaseUnavailable:
         raise HTTPException(status_code=503,
                             detail="Хранилище поручений не подключено.")
+    from services import managed_directives
     try:
-        from services import managed_directives
+        directive = await managed_directives.get_directive(db, directive_id)
+    except Exception as exc:      # noqa: BLE001
+        logger.warning("[shop-web] directive read failed | %s",
+                       exc.__class__.__name__)
+        raise HTTPException(status_code=503,
+                            detail="Не удалось отменить поручение.")
+    if directive is None:
+        raise HTTPException(status_code=404,
+                            detail="Поручение не найдено или уже завершено.")
+    targets = (directive.targets
+               if isinstance(getattr(directive, "targets", {}), Mapping)
+               else {})
+    if str(targets.get("kind") or "") == "shop_personality":
+        return await _cancel_personality_directive(
+            db, directive, user_id=int(user.id))
+    try:
         result = await managed_directives.cancel_directive(
-            db, directive_id, actor_user_id=int(user.id),
+            db, directive.directive_id, actor_user_id=int(user.id),
             actor_source="admin", reason="admin_cancel")
     except Exception as exc:      # noqa: BLE001
         logger.warning("[shop-web] directive cancel failed | %s",
@@ -4505,9 +4754,6 @@ async def shop_admin_cancel_directive(
             else 409
         raise HTTPException(status_code=status,
                             detail="Поручение не найдено или уже завершено.")
-    cancelled = getattr(result, "directive", None)
-    targets = (getattr(cancelled, "targets", {})
-               if isinstance(getattr(cancelled, "targets", {}), Mapping) else {})
     if str(targets.get("kind") or "") == "moderation_admin_restore":
         # The restoration's dedicated grant is an internal authority, not a
         # user-facing action.  Cancelling the duty must also retire it.
@@ -4515,6 +4761,64 @@ async def shop_admin_cancel_directive(
         await moderation.revoke_admin_restore_grant(
             db, targets, reason="admin_cancel", actor_user_id=int(user.id))
     return {"ok": True, "directive_id": directive_id, "state": "cancelled"}
+
+
+async def _cancel_personality_directive(
+    db: Any, directive: Any, *, user_id: int,
+) -> dict[str, Any]:
+    """Cancel a temporary-personality session through its owning effect.
+
+    Require both confirmed overlay removal and a terminal durable row.
+    """
+    from services import managed_directives
+    from services import shop_personality_effect
+
+    effect = shop_personality_effect.default_effect()
+    if effect is None:
+        logger.warning("[shop-web] personality effect not wired — cancel "
+                       "refused | directive=%s", directive.directive_id)
+        raise HTTPException(
+            status_code=503,
+            detail="Сейчас не удалось вернуть обычную личность. "
+                   "Повторите отмену позже.")
+    try:
+        outcome = await effect.cancel_directive(
+            directive.directive_id, actor_user_id=int(user_id),
+            actor_source="admin", reason="admin_cancel")
+    except Exception as exc:      # noqa: BLE001
+        logger.warning("[shop-web] personality cancel failed | %s",
+                       exc.__class__.__name__)
+        raise HTTPException(
+            status_code=503,
+            detail="Не удалось вернуть обычную личность. Попробуйте ещё раз.")
+    unconfirmed = "Не удалось подтвердить отмену. Повторите попытку."
+    if not outcome.ok:
+        if outcome.reason == shop_personality_effect.CANCEL_CLEAR_FAILED:
+            raise HTTPException(
+                status_code=409,
+                detail="Не удалось вернуть обычную личность. Временная "
+                       "личность продолжает действовать. Повторите попытку.")
+        if outcome.reason == shop_personality_effect.CANCEL_TRANSITION_FAILED:
+            observed = await effect.overlay_state(
+                directive.chat_id, directive.order_id, directive.directive_id)
+            if observed in ("base", "other"):
+                message = ("Обычная личность восстановлена" if observed == "base"
+                           else "В чате действует другая временная личность")
+                raise HTTPException(
+                    status_code=409, detail=f"{message}, но отмену не удалось "
+                                            "подтвердить. Повторите попытку.")
+        raise HTTPException(status_code=503, detail=unconfirmed)
+    try:
+        after = await managed_directives.get_directive(
+            db, directive.directive_id)
+    except Exception as exc:      # noqa: BLE001
+        logger.warning("[shop-web] directive re-read failed | %s",
+                       exc.__class__.__name__)
+        after = None
+    if after is None or after.state not in managed_directives.TERMINAL_STATES:
+        raise HTTPException(status_code=503, detail=unconfirmed)
+    return {"ok": True, "directive_id": directive.directive_id,
+            "state": after.state, "personality_cleared": True}
 
 
 @shop_router.post("/admin/votes/{vote_id}/cancel")

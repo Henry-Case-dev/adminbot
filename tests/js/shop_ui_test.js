@@ -57,6 +57,12 @@ global.sessionStorage = {
   setItem(k, v) { this._s[k] = String(v); },
   removeItem(k) { delete this._s[k]; },
 };
+global.localStorage = {
+  _s: {},
+  getItem(k) { return this._s[k] == null ? null : this._s[k]; },
+  setItem(k, v) { this._s[k] = String(v); },
+  removeItem(k) { delete this._s[k]; },
+};
 global.history = { replaceState() {} };
 global.Chart = function () {};
 global.fetch = async function () { throw new Error('no fetch in test'); };
@@ -392,9 +398,51 @@ assert.deepStrictEqual(methods.shopTargetPayload.call(targetCtx, {
   key: 'personality_vote',
 }), { text: 'сделать бота пиратом' }, 'голосование — shared payload text');
 targetCtx.shopTargets.avatar = { avatar_name: 'avatar.png', avatar_mime: 'image/png' };
+assert.strictEqual(methods.shopTargetPayload.call(targetCtx, { key: 'avatar' }),
+  null, 'имя файла без реальной ссылки на изображение не отправляется');
+targetCtx.shopTargets.avatar = {
+  avatar_name: 'avatar.png', avatar_mime: 'image/png',
+  avatar_asset_id: 'avat_123',
+};
 assert.deepStrictEqual(methods.shopTargetPayload.call(targetCtx, { key: 'avatar' }),
-  { description: 'avatar.png', mime_type: 'image/png' },
-  'аватар — shared payload description/mime_type');
+  { description: 'avatar.png', mime_type: 'image/png', asset_id: 'avat_123' },
+  'аватар — описание и реальный asset_id из загруженного изображения');
+assert.strictEqual(methods.shopAvatarReferenceLabel.call({
+  shopTargetDraft: function () { return targetCtx.shopTargets.avatar; },
+  shopAvatarImageReady: methods.shopAvatarImageReady,
+}, { key: 'avatar' }), 'avatar.png',
+'подтверждение показывает выбранное имя файла, не внутренний asset ID');
+targetCtx.shopTargets.avatar.avatar_preview_data_url =
+  'data:image/png;base64,WA==';
+assert.strictEqual(methods.shopAvatarPreviewUrl.call({
+  shopTargetDraft: function () { return targetCtx.shopTargets.avatar; },
+}, { key: 'avatar' }), 'data:image/png;base64,WA==',
+'превью строится из данных выбранного изображения');
+targetCtx.shopTargets.avatar.avatar_preview_data_url =
+  'data:text/html;base64,WA==';
+assert.strictEqual(methods.shopAvatarPreviewUrl.call({
+  shopTargetDraft: function () { return targetCtx.shopTargets.avatar; },
+}, { key: 'avatar' }), '', 'превью не принимает не-image data URL');
+
+const avatarGateCtx = {
+  shopCheckoutProduct: { key: 'avatar', availability: { state: 'available' } },
+  shopCheckoutKind: 'user',
+  shopCheckoutBlockedReason: function () { return ''; },
+  shopUsesIntake: function () { return false; },
+  shopNeedsUserInput: methods.shopNeedsUserInput,
+  shopRequiresPrompt: methods.shopRequiresPrompt,
+  shopImagePromptError: methods.shopImagePromptError,
+  shopTargetPayload: methods.shopTargetPayload,
+  shopTargetDraft: methods.shopTargetDraft,
+  shopTargets: { avatar: { avatar_name: 'avatar.png' } },
+};
+assert.strictEqual(methods.shopCheckoutDisabled.call(avatarGateCtx), true,
+  'avatar без реального изображения не находится в состоянии покупки');
+avatarGateCtx.shopTargets.avatar = { avatar_name: 'avatar.png',
+  avatar_asset_id: 'avat_1' };
+assert.strictEqual(methods.shopCheckoutDisabled.call(avatarGateCtx), false,
+  'загруженный asset_id разрешает оформление');
+
 
 const imageProduct = { key: 'image_generation', requires_target: true,
   requires_prompt: true };
@@ -572,6 +620,9 @@ const ctaCtx = {
   shopTierOptions: methods.shopTierOptions,
   shopSelectedTier: methods.shopSelectedTier,
   shopUsesIntake: methods.shopUsesIntake,
+  shopTargets: {},
+  shopTargetDraft: methods.shopTargetDraft,
+  shopAvatarImageReady: methods.shopAvatarImageReady,
 };
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
   'Запустить поручение', 'NULL price: CTA называет действие, не «Запустить бесплатно»');
@@ -587,10 +638,14 @@ ctaCtx.shopCheckoutProduct = { key: 'personality', pricing_mode: 'fixed',
   price_xtr: 25, availability: { state: 'available' } };
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
   'Оплатить 25 ★', 'явный fixed: оплата с фактической суммой');
+ctaCtx.shopTargets.avatar = { avatar_asset_id: 'avat_1' };
 ctaCtx.shopCheckoutProduct = { key: 'avatar', pricing_mode: 'free',
   availability: { state: 'available' } };
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
   'Установить аватар', 'avatar free CTA называет действие');
+ctaCtx.shopTargets.avatar = {};
+assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
+  'Пришлите фото в чат', 'avatar без изображения не обещает покупку');
 ctaCtx.shopCheckoutKind = 'admin';
 ctaCtx.shopCheckoutProduct = { key: 'task', pricing_mode: 'fixed',
   price_xtr: 25, availability: { state: 'available' } };
@@ -761,9 +816,12 @@ const activeRows = methods.shopActiveOrders.call({ shopOrders: [
   { order_id: 'a-pay', display_status: 'awaiting_payment' },
   { order_id: 'a-cancel', display_status: 'cancelled' },
   { order_id: 'a-refund', display_status: 'refunded' },
+  { order_id: 'a-quote', display_status: 'quoted' },
+  { order_id: 'a-draft', display_status: 'draft' },
 ] });
 assert.deepStrictEqual(activeRows.map(function (o) { return o.order_id; }),
-  ['a-run', 'a-free'], 'active tab excludes delivered and closed orders');
+  ['a-run', 'a-free'],
+  'active tab excludes delivered, closed and unconfirmed quote orders');
 
 // ── 6b. Ошибка чтения покупок ≠ «покупок нет» ───────────────────────────
 const okOrders = methods.shopOrdersState.call({},
@@ -806,13 +864,22 @@ assert.strictEqual(invoiceNotices[0].kind, 'warn');
 assert.ok(/6\.1/.test(invoiceNotices[0].text), 'сообщение называет версию');
 
 invoiceNotices.length = 0;
+let finishInvoice;
 global.window.Telegram = { WebApp: {
   isVersionAtLeast: function (v) { return v === '6.1'; },
-  openInvoice: function () { invoiceCalls += 1; },
+  openInvoice: function (link, callback) { invoiceCalls += 1; finishInvoice = callback; },
 } };
+invoiceCtx.shopCheckoutProduct = {key: 'personality'};
 methods.shopOpenInvoice.call(invoiceCtx, 'https://t.me/$new', 'o-new');
 assert.strictEqual(invoiceCalls, 1, 'SDK >= 6.1: openInvoice вызывается');
 assert.strictEqual(invoiceNotices.length, 0, 'успешный вызов без лишних notices');
+invoiceCtx.shopCheckoutProduct = {key: 'personality'};
+finishInvoice('cancelled');
+assert.strictEqual(invoiceNotices.length, 0, 'старое окно не пишет в новую карточку');
+methods.shopOpenInvoice.call(invoiceCtx, 'https://t.me/$next', 'o-next');
+invoiceCtx.shopCheckoutProduct = null;
+finishInvoice('paid');
+assert.match(invoiceNotices[0].text, /Ждём подтверждения сервера/);
 global.window.Telegram = null;
 
 // ── 6e. Админ-журнал заказов, голосования, пакет генераций ──────────────
@@ -836,7 +903,7 @@ const statusCtx = {
     context_provider_configured: true,
     scope_label: 'Весь бот',
     native_panel: { available: true },
-    image: { pack_size: 3, price_label: '25 ★', free_daily: 0 },
+    image: { pack_size: 5, price_label: '25 ⭐️', free_daily: 0 },
   } },
   shopTimers: { available: true, scope: 'chat', inherited: false },
 };
@@ -848,8 +915,13 @@ assert.ok(statusRows.some(function (r) {
   return r.label === 'Таймеры голосований' && /Свои таймеры чата/.test(r.value);
 }), 'настройки показывают источник таймеров голосований');
 assert.ok(statusRows.some(function (r) {
-  return r.label === 'Пакет генераций' && /3/.test(r.value);
-}), 'настройки показывают реальный размер пакета генераций');
+  return r.label === 'Пакет генераций'
+    && r.value === '5 генераций · 25 ★';
+}), 'настройки показывают фактический размер пакета и одну валютную метку');
+assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, {
+  key: 'paid', pricing_mode: 'fixed', price_xtr: 25,
+  price_state: 'configured', storefront_price_label: '25 ⭐️',
+}), '25 ★', 'витрина приводит серверную цену к одному знаку валюты');
 assert.ok(statusRows.some(function (r) {
   return r.label === 'Бесплатных в сутки' && /безлимит/.test(r.value);
 }), '0 бесплатных в сутки — безлимит, а не «нет»');
@@ -883,7 +955,16 @@ assert.strictEqual(imageEditorCtx.shopAdminDraft.resume_pending, false,
 assert.strictEqual(methods.shopBalancePrimaryLabel.call({
   shopBalance: { credits_available: true, credits: 4,
                  free: { available: true, status: 'available' } },
-}), '4 генераций', 'баланс показывает купленные кредиты');
+}), '4 генерации', 'баланс показывает купленные кредиты');
+assert.strictEqual(methods.shopBalancePrimaryLabel.call({
+  shopBalance: { credits_available: true, credits: 1,
+                 free: { available: true, status: 'available' } },
+}), '1 генерация', 'баланс использует русское склонение для одного кредита');
+assert.strictEqual(methods.shopPackSizeLabel.call({
+  shopCheckoutProduct: { key: 'image_generation', pack_size: 5 },
+  shopBalance: null,
+  shopPackSize: methods.shopPackSize,
+}), '5 генераций', 'checkout показывает серверный размер пакета до покупки');
 assert.ok(/Бесплатных сегодня: 1/.test(methods.shopBalanceHint.call({
   shopBalance: { credits_available: true, credits: 4,
                  free: { available: true, status: 'available',
@@ -918,6 +999,9 @@ function ownerCheckoutCtx(owner, product) {
     shopTierPrice: methods.shopTierPrice,
     shopUsesIntake: methods.shopUsesIntake,
     shopPackSize: methods.shopPackSize,
+    shopTargets: {},
+    shopTargetDraft: methods.shopTargetDraft,
+    shopAvatarImageReady: methods.shopAvatarImageReady,
     shopBalance: { packages: { size: 3 } },
   };
 }
@@ -972,6 +1056,7 @@ function freeProduct(key) {
   return { key: key, pricing_mode: 'free', availability: { state: 'available' } };
 }
 const ctaFreeCtx = ownerCheckoutCtx(false, freeProduct('personality'));
+ctaFreeCtx.shopTargets.avatar = { avatar_asset_id: 'avat_1' };
 [
   ['personality', 'Изменить личность'],
   ['task', 'Запустить поручение'],
@@ -1088,6 +1173,7 @@ const confirmFingerprint = (async function () {
   // the user-facing free error.
   const freeErrorNotices = [];
   const freeCheckoutCtx = {
+    shopResetCheckoutOffer: methods.shopResetCheckoutOffer,
     shopCheckoutProduct: { key: 'task', pricing_mode: 'free',
                            availability: { state: 'available' } },
     shopCheckoutKind: 'user',
@@ -1163,10 +1249,10 @@ const confirmFingerprint = (async function () {
   assertFreeNeutral(notConfigured, 'free not_configured');
 
   const paidNotices = [];
+  const paidProduct = { key: 'personality', pricing_mode: 'fixed',
+    price_xtr: 25, availability: { state: 'available' } };
   const paidCtx = Object.assign({}, freeCheckoutCtx, {
-    shopCheckoutProduct: { key: 'personality', pricing_mode: 'fixed',
-                           price_xtr: 25,
-                           availability: { state: 'available' } },
+    shopCheckoutProduct: paidProduct,
     shopTargetDraft: function () { return { core_text: 'спокойнее' }; },
     shopSetNotice: function (text) { paidNotices.push(text); },
     api: async function () { return { status: 'stale' }; },
@@ -1177,6 +1263,8 @@ const confirmFingerprint = (async function () {
   assert.ok(/Оплата не начата/.test(paidStale)
     && /Звёзды не списывались/.test(paidStale), paidStale);
   paidNotices.length = 0;
+  paidCtx.shopCheckoutProduct = paidProduct;
+  paidCtx.shopCatalog = freeCheckoutCtx.shopCatalog;
   paidCtx.api = async function () { throw { status: 409 }; };
   await methods.shopStartCheckout.call(paidCtx, paidCtx.shopCheckoutProduct,
     'user');
@@ -1244,6 +1332,105 @@ const confirmFingerprint = (async function () {
   await methods.shopStartIntake.call(paidStart, paidIntakeProduct);
   assert.ok(/Звёзды не списаны/.test(paidStart.shopIntake.message),
     'paid intake start keeps the server no-debit message');
+
+  // Selecting a replacement invalidates an old avatar before the upload
+  // settles; success then binds the new server-issued reference and filename.
+  const originalFileReader = global.FileReader;
+  const originalImage = global.Image;
+  global.Image = class { async decode() {} };
+  global.FileReader = function () {
+    this.readAsDataURL = function () {
+      this.result = 'data:image/png;base64,iVBORw0KGgo=';
+      this.onload();
+    };
+  };
+  try {
+    const replacement = { name: 'new-avatar.png', type: 'image/png' };
+    const avatarUploadCtx = {
+      activeChatId: -1005778012842,
+      shopTargets: { avatar: { avatar_name: 'old-avatar.png',
+        avatar_mime: 'image/png', avatar_asset_id: 'old-asset',
+        avatar_preview_data_url: 'data:image/png;base64,old' } },
+      shopAdminAvatarUpload: { filename: 'old-avatar.png', asset_id: 'old-asset' },
+      shopAdminAvatarBusy: false,
+      shopAdminNotice: '',
+      shopTargetDraft: methods.shopTargetDraft,
+      shopTargetPayload: methods.shopTargetPayload,
+      shopNeedsUserInput: methods.shopNeedsUserInput,
+      shopAvatarImageReady: methods.shopAvatarImageReady,
+      shopAvatarReferenceLabel: methods.shopAvatarReferenceLabel,
+      shopAdminUploadAvatar: methods.shopAdminUploadAvatar,
+      api: async function () { throw new Error('upload refused'); },
+    };
+    await methods.shopAdminUploadAvatar.call(avatarUploadCtx,
+      { target: { files: [replacement] } });
+    assert.deepStrictEqual(avatarUploadCtx.shopTargets.avatar, {
+      avatar_name: 'new-avatar.png', avatar_mime: 'image/png',
+    }, 'failed replacement leaves only its name, not the old asset reference');
+    assert.strictEqual(methods.shopAvatarImageReady.call(avatarUploadCtx,
+      { key: 'avatar' }), false,
+    'failed replacement cannot confirm the previously selected image');
+    assert.strictEqual(methods.shopTargetPayload.call(avatarUploadCtx,
+      { key: 'avatar' }), null,
+    'failed replacement does not build a payload from filename alone');
+
+    avatarUploadCtx.api = async function () {
+      return { ok: true, asset_id: 'new-asset', filename: 'new-avatar.png',
+        target: { description: 'new-avatar.png', mime_type: 'image/png' } };
+    };
+    await methods.shopAdminUploadAvatar.call(avatarUploadCtx,
+      { target: { files: [replacement] } });
+    assert.strictEqual(methods.shopAvatarImageReady.call(avatarUploadCtx,
+      { key: 'avatar' }), true);
+    assert.strictEqual(methods.shopAvatarReferenceLabel.call(avatarUploadCtx,
+      { key: 'avatar' }), 'new-avatar.png');
+    assert.strictEqual(methods.shopAvatarPreviewUrl.call(avatarUploadCtx,
+      { key: 'avatar' }), 'data:image/png;base64,iVBORw0KGgo=');
+    assert.deepStrictEqual(methods.shopTargetPayload.call(avatarUploadCtx,
+      { key: 'avatar' }), {
+      description: 'new-avatar.png', mime_type: 'image/png',
+      asset_id: 'new-asset',
+    });
+
+    avatarUploadCtx.api = async function () {
+      return { ok: true, filename: 'incomplete.png', target: {
+        description: 'incomplete.png', mime_type: 'image/png',
+      } };
+    };
+    await methods.shopAdminUploadAvatar.call(avatarUploadCtx,
+      { target: { files: [{ name: 'incomplete.png', type: 'image/png' }] } });
+    assert.strictEqual(methods.shopAvatarImageReady.call(avatarUploadCtx,
+      { key: 'avatar' }), false,
+    'успешный HTTP без asset_id не выдаётся за загруженное изображение');
+    assert.strictEqual(methods.shopAvatarPreviewUrl.call(avatarUploadCtx,
+      { key: 'avatar' }), '', 'неполный ответ не сохраняет старое превью');
+
+    let releaseOldUpload;
+    avatarUploadCtx.api = function () {
+      return new Promise(function (resolve) { releaseOldUpload = resolve; });
+    };
+    const oldUpload = methods.shopAdminUploadAvatar.call(avatarUploadCtx,
+      { target: { files: [{ name: 'old-pending.png', type: 'image/png' }] } });
+    await Promise.resolve();
+    avatarUploadCtx.api = async function () {
+      return { ok: true, asset_id: 'newest-asset', filename: 'newest.png',
+        target: { description: 'newest.png', mime_type: 'image/png' } };
+    };
+    await methods.shopAdminUploadAvatar.call(avatarUploadCtx,
+      { target: { files: [{ name: 'newest.png', type: 'image/png' }] } });
+    releaseOldUpload({ ok: true, asset_id: 'stale-asset',
+      target: { description: 'old-pending.png', mime_type: 'image/png' } });
+    await oldUpload;
+    assert.strictEqual(avatarUploadCtx.shopTargets.avatar.avatar_asset_id,
+      'newest-asset', 'запоздалый ответ не перезаписывает новую загрузку');
+    assert.strictEqual(methods.shopAvatarReferenceLabel.call(avatarUploadCtx,
+      { key: 'avatar' }), 'newest.png');
+  } finally {
+    if (originalImage === undefined) delete global.Image;
+    else global.Image = originalImage;
+    if (originalFileReader === undefined) delete global.FileReader;
+    else global.FileReader = originalFileReader;
+  }
 })().then(function () {
   console.log('SHOP-UI-OK');
 }).catch(function (err) {
@@ -1262,7 +1449,7 @@ for (const marker of ['data-shop-page', 'data-shop-products',
   'data-shop-admin-banner', 'data-shop-confirm', 'data-shop-balance',
   'data-shop-target-prompt', 'data-shop-personality-text',
   'data-shop-task-text', 'data-shop-moderation-text', 'data-shop-vote-text',
-  'data-shop-avatar-input', 'data-shop-admin-blocked',
+  'data-shop-admin-blocked',
   'data-shop-intake', 'data-shop-intake-preview',
   'data-shop-intake-error',
   'data-shop-admin-orders-error', 'data-shop-admin-order',
@@ -1281,10 +1468,17 @@ for (const marker of ['data-shop-page', 'data-shop-products',
 for (const forbidden of ['aria-label="Действие модерации"',
   'aria-label="ID пользователя для действия"',
   'aria-label="ID сообщения для действия"',
-  'placeholder="Действие: mute / kick / delete_message"']) {
+  'placeholder="Действие: mute / kick / delete_message"',
+  // The Mini App has no user upload seam: a local file picker would fake a
+  // payload the server cannot receive.
+  'data-shop-avatar-input']) {
   assert.ok(html.indexOf(forbidden) < 0,
     'в пользовательском UI осталось техническое поле: ' + forbidden);
 }
+assert.ok(html.indexOf('Пришлите фотографию в чат') >= 0,
+  'avatar checkout explains the real chat-image action');
+assert.ok(html.indexOf('Аватар меняется во всех чатах') >= 0,
+  'avatar checkout states the global scope');
 assert.ok(/activeTab === 'shop'/.test(html), 'нет ветки activeTab=shop');
 assert.ok(/navigateTo\('#\/shop'\)|navTo\('#\/shop'\)/.test(html),
   'нет двери в магазин');
@@ -1532,6 +1726,147 @@ const refreshCtx = {
     'the single admin-run note stays in the banner');
   assert.ok(html.indexOf('shopCheckoutSummaryLabel()') < 0,
     'checkout summary does not repeat the post-launch/post-payment status');
+
+  // ── AV-02: a member/user scope must not request admin-only config ──────
+  // The storefront is available to ordinary chat members. Entering such a
+  // scope must not call /api/config or /api/config/keys/status: the server
+  // would answer 403 and the UI would show a false access failure. A chat
+  // admin still loads both, because it genuinely may edit them.
+  function scopeSwitch(access, isGlobal) {
+    const requested = [];
+    const ctx = {
+      activeChatId: null,
+      activeTab: 'help',
+      route: '',
+      scopeOpen: true,
+      scopeEpoch: 0,
+      isGlobalAdmin: !!isGlobal,
+      accessChats: [{ chat_id: -1005778012842, access: access }],
+      configLoading: true,
+      configGroups: [{ old: true }],
+      configItems: [{ key: 'old.option' }],
+      keyStatusOwn: { old: true },
+      directDiagnostics: { old: true },
+      syncActiveChatTitle: function () {},
+      api: function (path) {
+        requested.push(path);
+        return Promise.resolve({});
+      },
+      loadConfig: function () { return this.api('/api/config'); },
+      loadKeyStatus: function () {
+        return this.api('/api/config/keys/status');
+      },
+    };
+    methods.setActiveChat.call(ctx, -1005778012842);
+    return { ctx: ctx, requested: requested };
+  }
+
+  const memberScope = scopeSwitch('member', false);
+  assert.deepStrictEqual(memberScope.requested, [],
+    'AV-02: member scope must not request /api/config or keys/status');
+  assert.deepStrictEqual(memberScope.ctx.configItems, [],
+    'AV-02: member scope keeps no admin config data');
+  assert.strictEqual(memberScope.ctx.configLoading, false,
+    'AV-02: member scope is not left in a loading state');
+  assert.strictEqual(memberScope.ctx.keyStatusOwn, null,
+    'AV-02: member scope keeps no admin key status');
+  assert.strictEqual(memberScope.ctx.directDiagnostics, null,
+    'AV-02: member scope keeps no admin diagnostics');
+
+  const userScope = scopeSwitch('user', false);
+  assert.deepStrictEqual(userScope.requested, [],
+    'AV-02: user scope must not request admin config endpoints');
+
+  const chatAdminScope = scopeSwitch('admin', false);
+  assert.deepStrictEqual(chatAdminScope.requested,
+    ['/api/config', '/api/config/keys/status'],
+    'AV-02: a chat admin still loads config and key status');
+
+  // ── SHOP-AUCTION-01: conflict card + checkout revision ────────────────
+  const auctionProduct = {
+    key: 'personality',
+    title: 'Личность',
+    pricing_mode: 'tiers',
+    availability: { state: 'available' },
+    executor_available: true,
+    tiers: [{
+      id: 'tier-1h', duration_seconds: 3600, price_xtr: 50,
+      effective_price_xtr: 50, enabled: true, available: true,
+    }],
+    conflict: {
+      state: 'exclusive', biddable: true,
+      holder_label: 'Лена', holder_user_id: 777,
+      active_until: new Date(Date.now() + 3600 * 1000).toISOString(),
+      current_bid_xtr: 50, required_xtr: 100, bid_revision: 'rev-total',
+    },
+  };
+  const tierView = {
+    id: 'tier-1h', serverId: 'tier-1h', duration_seconds: 3600,
+    price_xtr: 50, effective_price_xtr: 50, selectable: true,
+    required_xtr: 100, bid_revision: 'rev-tier',
+  };
+  const auctionUi = Object.assign({}, methods, {
+    shopCatalog: { owner_privilege: false },
+    shopCheckoutProduct: auctionProduct,
+    shopCheckoutTier: tierView,
+    shopCheckoutKind: 'user',
+    shopIntakeBusy: false,
+    shopCheckoutBusy: '',
+  });
+  assert.ok(/Занято: Лена/.test(
+    auctionUi.shopStorefrontConflictLine(auctionProduct)),
+    'storefront card names the current holder');
+  assert.strictEqual(auctionUi.shopCheckoutPriceLabel(), '100 ★',
+    'checkout summary shows the server replacement price');
+  assert.strictEqual(auctionUi.shopCheckoutCtaLabel(), 'Перебить за 100 ★',
+    'checkout CTA names the exact replacement price');
+  assert.strictEqual(auctionUi.shopCheckoutConflictRequiredLabel(), '100 ★',
+    'conflict card shows the replacement amount');
+  assert.ok(/Если она была оплачена Stars/.test(
+    auctionUi.shopCheckoutConflictNote()),
+    'refund wording is conditional, not a confirmed return');
+
+  let checkoutBody = null;
+  const checkoutCtx = Object.assign({}, methods, {
+    shopCheckoutBusy: '',
+    shopOfferEpoch: 0,
+    shopCheckoutProduct: auctionProduct,
+    shopCheckoutTier: tierView,
+    shopCatalog: {},
+    shopCheckoutBlocked: function () { return ''; },
+    shopNeedsUserInput: function () { return false; },
+    shopSetNotice: function () {},
+    loadShopOrders: async function () {},
+    shopIsFree: function () { return false; },
+    api: async function (url, opts) {
+      checkoutBody = JSON.parse(opts.body);
+      return { status: 'closed' };
+    },
+  });
+  await methods.shopStartCheckout.call(
+    checkoutCtx, auctionProduct, 'user');
+  assert.strictEqual(checkoutBody.tier_id, 'tier-1h',
+    'checkout sends the selected server tariff');
+  assert.strictEqual(checkoutBody.expected_bid, 'rev-tier',
+    'checkout confirms the displayed bid revision');
+
+  const blockedProduct = Object.assign({}, auctionProduct, {
+    conflict: { state: 'blocked', biddable: false,
+                protected_reason: 'vote_in_progress' },
+  });
+  checkoutBody = null;
+  const blockedCtx = Object.assign({}, checkoutCtx, {
+    shopCheckoutProduct: blockedProduct,
+    shopCheckoutTier: null,
+  });
+  await methods.shopStartCheckout.call(
+    blockedCtx, blockedProduct, 'user');
+  assert.strictEqual(checkoutBody.expected_bid, undefined,
+    'a blocked holder never sends a bid revision');
+  assert.ok(/Замена недоступна/.test(
+    methods.shopStorefrontConflictLine.call({}, blockedProduct)),
+    'blocked storefront state refuses replacement honestly');
+
   console.log('SHOP-UI-OK');
 })().catch(function (err) {
   console.error(err);

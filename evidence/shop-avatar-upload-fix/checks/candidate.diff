@@ -1,0 +1,635 @@
+diff --git a/services/shop_service.py b/services/shop_service.py
+index c832d2e22..3b0c3c017 100644
+--- a/services/shop_service.py
++++ b/services/shop_service.py
+@@ -107,13 +107,13 @@ def resolve_payload_secret(value: str | bytes | None = None) -> str | bytes:
+     return raw
+ 
+ 
+-def _avatar_payload_present(value: Any) -> bool:
++def avatar_payload_present(value: Any) -> bool:
+     """True when a quote/target carries a real avatar image reference."""
+     if not isinstance(value, MappingABC) or not value:
+         return False
+     for key in ("target", "avatar", "payload", "params"):
+         nested = value.get(key)
+-        if isinstance(nested, MappingABC) and _avatar_payload_present(nested):
++        if isinstance(nested, MappingABC) and avatar_payload_present(nested):
+             return True
+     for key in ("file_id", "asset_id"):
+         text = value.get(key)
+@@ -128,7 +128,7 @@ def _avatar_payload_present(value: Any) -> bool:
+ def _avatar_quote_payload_present(order) -> bool:
+     quote = getattr(order, "quote", None)
+     terms = getattr(quote, "terms", None)
+-    return _avatar_payload_present(terms)
++    return avatar_payload_present(terms)
+ 
+ 
+ #: Same free-text aliases ``shop_catalog.normalize_product_payload`` accepts.
+@@ -536,7 +536,7 @@ class ShopPaymentService:
+         if self._checkout_preflight is not None:
+             return          # preflight resolves and binds it
+         target = getattr(context, "target", None) if context is not None else None
+-        if _avatar_payload_present(target) or _avatar_quote_payload_present(order):
++        if avatar_payload_present(target) or _avatar_quote_payload_present(order):
+             return
+         raise shop_catalog.OfferUnavailable(
+             ProductKey.AVATAR.value,
+diff --git a/tests/js/shop_ui_test.js b/tests/js/shop_ui_test.js
+index d0fcff6f2..fb589f2bd 100644
+--- a/tests/js/shop_ui_test.js
++++ b/tests/js/shop_ui_test.js
+@@ -392,9 +392,35 @@ assert.deepStrictEqual(methods.shopTargetPayload.call(targetCtx, {
+   key: 'personality_vote',
+ }), { text: 'сделать бота пиратом' }, 'голосование — shared payload text');
+ targetCtx.shopTargets.avatar = { avatar_name: 'avatar.png', avatar_mime: 'image/png' };
++assert.strictEqual(methods.shopTargetPayload.call(targetCtx, { key: 'avatar' }),
++  null, 'имя файла без реальной ссылки на изображение не отправляется');
++targetCtx.shopTargets.avatar = {
++  avatar_name: 'avatar.png', avatar_mime: 'image/png',
++  avatar_asset_id: 'avat_123',
++};
+ assert.deepStrictEqual(methods.shopTargetPayload.call(targetCtx, { key: 'avatar' }),
+-  { description: 'avatar.png', mime_type: 'image/png' },
+-  'аватар — shared payload description/mime_type');
++  { description: 'avatar.png', mime_type: 'image/png', asset_id: 'avat_123' },
++  'аватар — описание и реальный asset_id из загруженного изображения');
++
++const avatarGateCtx = {
++  shopCheckoutProduct: { key: 'avatar', availability: { state: 'available' } },
++  shopCheckoutKind: 'user',
++  shopCheckoutBlockedReason: function () { return ''; },
++  shopUsesIntake: function () { return false; },
++  shopNeedsUserInput: methods.shopNeedsUserInput,
++  shopRequiresPrompt: methods.shopRequiresPrompt,
++  shopImagePromptError: methods.shopImagePromptError,
++  shopTargetPayload: methods.shopTargetPayload,
++  shopTargetDraft: methods.shopTargetDraft,
++  shopTargets: { avatar: { avatar_name: 'avatar.png' } },
++};
++assert.strictEqual(methods.shopCheckoutDisabled.call(avatarGateCtx), true,
++  'avatar без реального изображения не находится в состоянии покупки');
++avatarGateCtx.shopTargets.avatar = { avatar_name: 'avatar.png',
++  avatar_asset_id: 'avat_1' };
++assert.strictEqual(methods.shopCheckoutDisabled.call(avatarGateCtx), false,
++  'загруженный asset_id разрешает оформление');
++
+ 
+ const imageProduct = { key: 'image_generation', requires_target: true,
+   requires_prompt: true };
+@@ -572,6 +598,9 @@ const ctaCtx = {
+   shopTierOptions: methods.shopTierOptions,
+   shopSelectedTier: methods.shopSelectedTier,
+   shopUsesIntake: methods.shopUsesIntake,
++  shopTargets: {},
++  shopTargetDraft: methods.shopTargetDraft,
++  shopAvatarImageReady: methods.shopAvatarImageReady,
+ };
+ assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
+   'Запустить поручение', 'NULL price: CTA называет действие, не «Запустить бесплатно»');
+@@ -587,10 +616,14 @@ ctaCtx.shopCheckoutProduct = { key: 'personality', pricing_mode: 'fixed',
+   price_xtr: 25, availability: { state: 'available' } };
+ assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
+   'Оплатить 25 ★', 'явный fixed: оплата с фактической суммой');
++ctaCtx.shopTargets.avatar = { avatar_asset_id: 'avat_1' };
+ ctaCtx.shopCheckoutProduct = { key: 'avatar', pricing_mode: 'free',
+   availability: { state: 'available' } };
+ assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
+   'Установить аватар', 'avatar free CTA называет действие');
++ctaCtx.shopTargets.avatar = {};
++assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
++  'Пришлите фото в чат', 'avatar без изображения не обещает покупку');
+ ctaCtx.shopCheckoutKind = 'admin';
+ ctaCtx.shopCheckoutProduct = { key: 'task', pricing_mode: 'fixed',
+   price_xtr: 25, availability: { state: 'available' } };
+@@ -761,9 +794,12 @@ const activeRows = methods.shopActiveOrders.call({ shopOrders: [
+   { order_id: 'a-pay', display_status: 'awaiting_payment' },
+   { order_id: 'a-cancel', display_status: 'cancelled' },
+   { order_id: 'a-refund', display_status: 'refunded' },
++  { order_id: 'a-quote', display_status: 'quoted' },
++  { order_id: 'a-draft', display_status: 'draft' },
+ ] });
+ assert.deepStrictEqual(activeRows.map(function (o) { return o.order_id; }),
+-  ['a-run', 'a-free'], 'active tab excludes delivered and closed orders');
++  ['a-run', 'a-free'],
++  'active tab excludes delivered, closed and unconfirmed quote orders');
+ 
+ // ── 6b. Ошибка чтения покупок ≠ «покупок нет» ───────────────────────────
+ const okOrders = methods.shopOrdersState.call({},
+@@ -918,6 +954,9 @@ function ownerCheckoutCtx(owner, product) {
+     shopTierPrice: methods.shopTierPrice,
+     shopUsesIntake: methods.shopUsesIntake,
+     shopPackSize: methods.shopPackSize,
++    shopTargets: {},
++    shopTargetDraft: methods.shopTargetDraft,
++    shopAvatarImageReady: methods.shopAvatarImageReady,
+     shopBalance: { packages: { size: 3 } },
+   };
+ }
+@@ -972,6 +1011,7 @@ function freeProduct(key) {
+   return { key: key, pricing_mode: 'free', availability: { state: 'available' } };
+ }
+ const ctaFreeCtx = ownerCheckoutCtx(false, freeProduct('personality'));
++ctaFreeCtx.shopTargets.avatar = { avatar_asset_id: 'avat_1' };
+ [
+   ['personality', 'Изменить личность'],
+   ['task', 'Запустить поручение'],
+@@ -1262,7 +1302,7 @@ for (const marker of ['data-shop-page', 'data-shop-products',
+   'data-shop-admin-banner', 'data-shop-confirm', 'data-shop-balance',
+   'data-shop-target-prompt', 'data-shop-personality-text',
+   'data-shop-task-text', 'data-shop-moderation-text', 'data-shop-vote-text',
+-  'data-shop-avatar-input', 'data-shop-admin-blocked',
++  'data-shop-admin-blocked',
+   'data-shop-intake', 'data-shop-intake-preview',
+   'data-shop-intake-error',
+   'data-shop-admin-orders-error', 'data-shop-admin-order',
+@@ -1281,10 +1321,17 @@ for (const marker of ['data-shop-page', 'data-shop-products',
+ for (const forbidden of ['aria-label="Действие модерации"',
+   'aria-label="ID пользователя для действия"',
+   'aria-label="ID сообщения для действия"',
+-  'placeholder="Действие: mute / kick / delete_message"']) {
++  'placeholder="Действие: mute / kick / delete_message"',
++  // The Mini App has no user upload seam: a local file picker would fake a
++  // payload the server cannot receive.
++  'data-shop-avatar-input']) {
+   assert.ok(html.indexOf(forbidden) < 0,
+     'в пользовательском UI осталось техническое поле: ' + forbidden);
+ }
++assert.ok(html.indexOf('Пришлите фотографию в чат') >= 0,
++  'avatar checkout explains the real chat-image action');
++assert.ok(html.indexOf('Аватар меняется во всех чатах') >= 0,
++  'avatar checkout states the global scope');
+ assert.ok(/activeTab === 'shop'/.test(html), 'нет ветки activeTab=shop');
+ assert.ok(/navigateTo\('#\/shop'\)|navTo\('#\/shop'\)/.test(html),
+   'нет двери в магазин');
+diff --git a/tests/test_shop_web.py b/tests/test_shop_web.py
+index 5ead71142..6b3b3bc65 100644
+--- a/tests/test_shop_web.py
++++ b/tests/test_shop_web.py
+@@ -35,9 +35,11 @@ from services.shop_catalog import (
+     AuthorizationSource,
+     MappingSettings,
+     OfferContext,
++    OfferUnavailable,
+     PRODUCT_SPECS,
+     ProductKey,
+     ShopCatalog,
++    UnavailableReason,
+     ViewerContext,
+ )
+ from services.shop_config import ShopScope
+@@ -932,7 +934,12 @@ def test_personality_long_payload_257_and_1700_is_not_rejected(harness):
+ 
+ 
+ def test_payload_keys_accept_shared_and_legacy_forms(harness):
+-    """F2: web legacy and commercial shared payload keys both work."""
++    """F2: web legacy and commercial shared payload keys both work.
++
++    A file name is a description, never an image reference. The avatar
++    product accepts only a real ``asset_id``/``file_id``/``media_ref``; a
++    name-only payload is refused before a draft/quote exists.
++    """
+     # task is free in the test catalog; socket must not return target_invalid.
+     harness.harness.service.set_task_planner(_TaskPlannerStub([WEB_TASK_PLAN]))
+     resp = harness.post(
+@@ -951,13 +958,22 @@ def test_payload_keys_accept_shared_and_legacy_forms(harness):
+                         "asset_id": "asset-avatar-1"}})
+     assert resp.status_code == 200, resp.text
+     assert resp.json()["status"] == "invoice_created", resp.text
+-    # avatar legacy file name form.
++    # A legacy file name without a real media reference is not a purchase.
++    before = len(harness.harness.service.orders.store.list_by_user(USER_ID))
+     resp = harness.post(
+         "/api/shop/checkout", headers=headers(USER_ID),
+         json={"product_key": "avatar", "duration_seconds": 3600,
+               "target": {"avatar_name": "avatar.png"}})
+     assert resp.status_code == 200, resp.text
+-    assert resp.json()["status"] == "invoice_created", resp.text
++    body = resp.json()
++    assert body["status"] == "target_required", body
++    assert body.get("reason") == "avatar_image_required", body
++    assert "фотографию" in body["message"], body
++    after = len(harness.harness.service.orders.store.list_by_user(USER_ID))
++    assert after == before, "неудачная попытка не создаёт заказ"
++    rows = harness.get("/api/shop/orders", headers=headers(USER_ID)).json()
++    assert all(row["product_key"] != "avatar" or row["status"] != "quoted"
++               for row in rows["orders"])
+     # Non-string payload is a real validation error, not a 256-char rejection.
+     resp = harness.post(
+         "/api/shop/checkout", headers=headers(USER_ID),
+@@ -2606,3 +2622,74 @@ def test_admin_votes_and_history_use_durable_store(monkeypatch, tmp_path):
+             assert by_text["items"][0]["vote_id"] == "v-done"
+     finally:
+         store.close()
++
++
++def test_avatar_invoice_preflight_failure_leaves_no_quoted_order(harness):
++    """F2/F3: a failed avatar preflight must not leave a ``quoted`` purchase.
++
++    The image reference is real, but availability/preview validation refuses
++    before payment. The fresh quote is cancelled, and the message names the
++    actual chat-image action instead of leaking a raw reason code.
++    """
++    async def _deny(order, context):
++        raise OfferUnavailable(
++            ProductKey.AVATAR.value,
++            (UnavailableReason.TARGET_UNAVAILABLE,))
++
++    harness.harness.service.set_checkout_preflight(_deny)
++    resp = harness.post(
++        "/api/shop/checkout", headers=headers(USER_ID),
++        json={"product_key": "avatar", "duration_seconds": 3600,
++              "target": {"description": "avatar.png",
++                         "asset_id": "avat_missing"}})
++    assert resp.status_code == 200, resp.text
++    body = resp.json()
++    assert body["status"] == "offer_unavailable", body
++    assert "фотографию" in body["message"], body
++    order = harness.harness.service.orders.store.get(body["order_id"])
++    assert order.status is OrderStatus.CANCELLED
++    assert order.payment is None
++    quoted = [o for o in harness.harness.service.orders.store.list_by_user(USER_ID)
++              if o.status is OrderStatus.QUOTED]
++    assert quoted == [], "незавершённый quote не остаётся в покупках"
++    rows = harness.get("/api/shop/orders", headers=headers(USER_ID)).json()
++    assert [r for r in rows["orders"] if r["status"] == "quoted"] == []
++
++
++def test_avatar_free_run_failure_never_leaves_false_awaiting_payment(harness):
++    """F3: owner/admin free avatar failure is not shown as «Ожидаю оплату»."""
++    async def _deny(order, context):
++        raise OfferUnavailable(
++            ProductKey.AVATAR.value,
++            (UnavailableReason.TARGET_UNAVAILABLE,))
++
++    harness.harness.service.set_checkout_preflight(_deny)
++    resp = harness.post(
++        "/api/shop/checkout", headers=headers(ADMIN_ID),
++        json={"product_key": "avatar", "duration_seconds": 3600,
++              "kind": "admin",
++              "target": {"description": "avatar.png",
++                         "asset_id": "avat_missing"}})
++    assert resp.status_code == 200, resp.text
++    body = resp.json()
++    assert body["status"] == "offer_unavailable", body
++    order = harness.harness.service.orders.store.get(body["order_id"])
++    assert order.status is OrderStatus.CANCELLED
++    assert order.status is not OrderStatus.AWAITING_PAYMENT
++    rows = harness.get("/api/shop/orders", headers=headers(ADMIN_ID)).json()
++    assert [r for r in rows["orders"]
++            if r["display_status"] == "awaiting_payment"] == []
++
++
++def test_unfinished_quote_is_hidden_from_purchases_with_human_label(harness):
++    """F3: a leftover quote is not a purchase and never prints a raw status."""
++    order = _make_order(harness.harness, ProductKey.AVATAR, chat_id=CHAT_ID)
++    rows = harness.get("/api/shop/orders", headers=headers(USER_ID)).json()
++    assert rows["orders"] == []
++    detail = harness.get(f"/api/shop/orders/{order.order_id}",
++                         headers=headers(USER_ID))
++    assert detail.status_code == 200, detail.text
++    row = detail.json()["order"]
++    assert row["status"] == "quoted"
++    assert row["status_label"] == "Предложение не завершено"
++    assert row["status_tone"] == "muted"
+diff --git a/web/api/shop.py b/web/api/shop.py
+index 8a6221f8f..8cfef93ac 100644
+--- a/web/api/shop.py
++++ b/web/api/shop.py
+@@ -77,6 +77,7 @@ from services.shop_orders import (
+     OrderStatus,
+     RefundNotAllowed,
+ )
++from services.shop_service import avatar_payload_present
+ from services.shop_task_plan import (
+     CONTENT_QUESTION,
+     PlanClarificationRequired,
+@@ -111,6 +112,8 @@ _REASON_LABELS: dict[str, str] = {
+ }
+ 
+ _STATUS_LABELS: dict[str, str] = {
++    "draft": "Не оформлено",
++    "quoted": "Предложение не завершено",
+     "paid": "Оплачено",
+     "authorized_unpaid": "Запущено",
+     "refund_pending": "Возвращаю звёзды",
+@@ -133,6 +136,8 @@ _STATUS_LABELS: dict[str, str] = {
+ }
+ 
+ _STATUS_TONES: dict[str, str] = {
++    "draft": "muted",
++    "quoted": "muted",
+     "paid": "ok",
+     "authorized_unpaid": "ok",
+     "refund_confirmed": "ok",
+@@ -249,11 +254,6 @@ def _map_web_payload(target: Any) -> Any:
+         mapped["text"] = mapped["request"]
+     if "avatar_name" in mapped and "description" not in mapped:
+         mapped["description"] = mapped["avatar_name"]
+-    if ("avatar_name" in mapped and "file_id" not in mapped
+-            and "asset_id" not in mapped and "media_ref" not in mapped):
+-        # Legacy web avatar field carried the Telegram/server-side image id;
+-        # the merged avatar executor needs a real media reference.
+-        mapped["file_id"] = mapped["avatar_name"]
+     return mapped
+ 
+ 
+@@ -1574,6 +1574,51 @@ def _cancel_draft(service: Any, draft: Order, reason: str,
+                     draft.order_id, exc.__class__.__name__)
+ 
+ 
++def _cancel_unstarted_quote(service: Any, order: Order, reason: str) -> None:
++    """Cancel a quote that never advanced to a real checkout.
++
++    A failed preflight/invoice validation must not leave a ``quoted`` row in
++    the buyer's purchase history or the active count. If the order already
++    moved to ``awaiting_payment``, an invoice may exist: leave it to the
++    payment/refund lifecycle instead of cancelling a payable order.
++    """
++    try:
++        current = service.orders.store.get(order.order_id)
++    except Exception:      # noqa: BLE001 — cleanup is best-effort
++        return
++    if current is None or current.status is not OrderStatus.QUOTED:
++        return
++    _cancel_draft(service, current, reason)
++
++
++def _cancel_failed_free_authorization(service: Any, order: Order,
++                                      reason: str) -> None:
++    """Release an unconfirmed free/admin run (no Stars invoice exists).
++
++    The free path moves ``quoted`` -> ``awaiting_payment`` before
++    ``authorize_free`` validates availability/avatar payload. A failure there
++    would otherwise leave a false "Ожидаю оплату" order. A real payment or a
++    completed authorization is never cancelled.
++    """
++    try:
++        current = service.orders.store.get(order.order_id)
++    except Exception:      # noqa: BLE001 — cleanup is best-effort
++        return
++    if current is None:
++        return
++    if current.status is OrderStatus.QUOTED:
++        _cancel_draft(service, current, reason)
++        return
++    if current.status is not OrderStatus.AWAITING_PAYMENT:
++        return
++    if current.payment is not None:
++        return
++    if current.financial_state not in (FinancialState.NONE,
++                                       FinancialState.AWAITING_PAYMENT):
++        return
++    _cancel_draft(service, current, reason)
++
++
+ def _clarification_response(parameter: str, question: str | None) -> dict[str, Any]:
+     """Typed pre-payment question for a web TASK checkout (no order/invoice)."""
+     prompt = str(question or "").strip() or CONTENT_QUESTION
+@@ -1778,6 +1823,14 @@ async def _create_order_quote(
+                 _map_web_payload(target), chat_id=chat_id)
+             if normalized_target is None:
+                 return None, "payload_invalid", None
++            if spec.key is ProductKey.AVATAR and not avatar_payload_present(
++                    normalized_target):
++                # A file name/description is not an image. Refuse before a
++                # draft/quote exists: the avatar executor needs a real
++                # file_id/asset_id/MediaRef, and the Mini App has no user
++                # upload seam. The chat flow (sent/reply image) remains the
++                # canonical source; never fabricate an id from the name.
++                return None, "avatar_image_required", None
+             if task_plan is not None and spec.key is ProductKey.TASK:
+                 # Server-compiled plan: freeze it into the same payload/target
+                 # the paid TaskEffect reads, so execution never recompiles.
+@@ -1869,15 +1922,23 @@ async def _checkout_response(service: Any, order: Order,
+         except Exception as exc:      # noqa: BLE001
+             logger.info("[shop-web] invoice rejected | %s | %s",
+                         exc.__class__.__name__, str(exc)[:160])
++            _cancel_unstarted_quote(service, order, "invoice_rejected")
+             reasons = [r.value for r in getattr(exc, "reasons", ())]
+             labels = [_REASON_LABELS.get(r, r) for r in reasons]
++            if reasons == [UnavailableReason.TARGET_UNAVAILABLE.value] \
++                    and order.product_key is ProductKey.AVATAR:
++                message = ("Аватар меняется в чате. Отправьте боту фотографию "
++                           "или ответьте ею на сообщение с просьбой. "
++                           "Заказ не создан.")
++            else:
++                message = ("Счёт не создан: "
++                           + (", ".join(labels) if labels
++                              else "товар сейчас недоступен.")
++                           + ". Stars не списывались.")
+             return {
+                 "status": "offer_unavailable",
+                 "order_id": order.order_id,
+-                "message": ("Счёт не создан: "
+-                            + (", ".join(labels) if labels
+-                               else "товар сейчас недоступен.")
+-                            + ". Stars не списывались."),
++                "message": message,
+                 "reasons": reasons,
+             }
+         invoice = result.invoice if isinstance(result.invoice, str) else None
+@@ -1902,6 +1963,7 @@ async def _checkout_response(service: Any, order: Order,
+     except Exception as exc:      # noqa: BLE001
+         logger.info("[shop-web] free/admin rejected | %s | %s",
+                     exc.__class__.__name__, str(exc)[:160])
++        _cancel_failed_free_authorization(service, order, "free_rejected")
+         return {
+             "status": "offer_unavailable",
+             "order_id": order.order_id,
+@@ -2044,6 +2106,15 @@ async def shop_checkout(
+         return {"status": "target_required",
+                 "message": "Выберите цель действия (пользователь/сообщение или "
+                            "предложение) перед покупкой."}
++    if error == "avatar_image_required":
++        return {
++            "status": "target_required",
++            "reason": "avatar_image_required",
++            "message": _no_debit(
++                "Аватар меняется в чате. Отправьте боту фотографию или "
++                "ответьте ею на сообщение с просьбой. Заказ не создан.",
++                free_request),
++        }
+     if error == "target_invalid":
+         return {"status": "target_invalid",
+                 "message": "Цель указана неверно или относится к другому чату."}
+@@ -2137,6 +2208,11 @@ async def shop_orders(
+         return _orders_unavailable(
+             "Не удалось прочитать ваши покупки — статус покупок неизвестен. "
+             "Повторите позже.")
++    # A draft/quoted row is an unfinished offer, not a purchase. It must not
++    # appear in "Мои покупки" or count as an active service; a real attempt
++    # either becomes awaiting_payment (invoice) or is cancelled.
++    orders = [order for order in orders
++              if order.status not in (OrderStatus.DRAFT, OrderStatus.QUOTED)]
+     viewer_is_admin = _is_global_admin(request, user)
+     try:
+         payload = [await _order_payload(
+diff --git a/web/app.js b/web/app.js
+index 3c20a1598..8316dd8d7 100644
+--- a/web/app.js
++++ b/web/app.js
+@@ -9121,7 +9121,6 @@
+         shopAdminAvatarUpload: null,
+         shopAdminAvatarBusy: false,
+         shopAdminStopBusy: false,
+-        shopAvatarPreview: '',
+         // Moderation/personality_vote semantic intake (shop_votes API).
+         shopIntake: null,
+         shopIntakeBusy: false,
+@@ -35028,6 +35027,9 @@
+       shopCheckoutFooterNote: function () {
+         var p = this.shopCheckoutProduct;
+         if (!p) return '';
++        // No image -> no purchase exists yet. Neither Stars text nor a
++        // "result after launch" promise is truthful at this stage.
++        if (p.key === 'avatar' && !this.shopAvatarImageReady(p)) return '';
+         // Admin runs carry their one explicit note in the summary. A free or
+         // owner-free run gets no financial warning at all: there is nothing
+         // to charge, refund or confirm in Stars. The server preview's own
+@@ -35332,7 +35334,6 @@
+             this.shopMode = 'store';
+             this.shopUserTab = 'orders';
+             this.shopCheckoutProduct = null;
+-            this.shopAvatarPreview = '';
+             await this.loadShopOrders();
+           } else if (resp && resp.message) {
+             // A stale/unbound card (or another honest refusal) returns the
+@@ -35457,7 +35458,6 @@
+         this.shopIntakeBusy = false;
+         this.shopCheckoutProduct = null;
+         this.shopCheckoutTier = null;
+-        this.shopAvatarPreview = '';
+         this.shopIntake = null;
+         this.shopIntakeError = '';
+       },
+@@ -35496,6 +35496,10 @@
+         if (this.shopCheckoutKind !== 'admin' && availability.blocking) {
+           return 'Покупка недоступна';
+         }
++        if (p.key === 'avatar' && !this.shopAvatarImageReady(p)) {
++          return this.shopCheckoutKind === 'admin'
++            ? 'Изображение не выбрано' : 'Пришлите фото в чат';
++        }
+         if (this.shopUsesIntake(p)) return this.shopIntakeCtaLabel();
+         var res = shopPricingResolution(
+           p, this.shopCheckoutTier || null, this);
+@@ -35580,7 +35584,9 @@
+         for (var i = 0; i < list.length; i++) {
+           var o = list[i];
+           if (!o) continue;
+-          if (o.display_status === 'awaiting_payment'
++          if (o.display_status === 'quoted'
++              || o.display_status === 'draft'
++              || o.display_status === 'awaiting_payment'
+               || o.display_status === 'cancelled'
+               || o.display_status === 'refunded'
+               || o.display_status === 'refund_confirmed'
+@@ -38571,19 +38577,12 @@
+           canResume: confirmed && stopped === true,
+         };
+       },
+-      shopAvatarPicked: function (ev) {
+-        var file = ev && ev.target && ev.target.files && ev.target.files[0];
+-        if (!file) {
+-          this.shopAvatarPreview = '';
+-          return;
+-        }
+-        this.shopUpdateTarget(this.shopCheckoutProduct, 'avatar_name', file.name || '');
+-        this.shopUpdateTarget(this.shopCheckoutProduct, 'avatar_mime', file.type || '');
+-        try {
+-          this.shopAvatarPreview = window.URL.createObjectURL(file);
+-        } catch (e) {
+-          this.shopAvatarPreview = '';
+-        }
++      shopAvatarImageReady: function (product) {
++        if (!product || product.key !== 'avatar') return true;
++        var draft = this.shopTargetDraft(product) || {};
++        return !!(String(draft.avatar_asset_id || '').trim()
++          || String(draft.avatar_file_id || '').trim()
++          || String(draft.avatar_media_ref || '').trim());
+       },
+       shopAdminStatusRows: function () {
+         var s = (this.shopAdminOverview && this.shopAdminOverview.settings) || {};
+@@ -38875,16 +38874,21 @@
+           return proposal ? { text: proposal } : null;
+         }
+         if (product.key === 'avatar') {
++          // The avatar executor needs a real media reference. A local file
++          // name is not an image and there is no user upload seam in the
++          // Mini App: only the admin test flow can carry an uploaded
++          // asset_id. Never synthesize file_id from a name.
++          var mediaRef = text('avatar_media_ref');
++          var assetId = text('avatar_asset_id');
++          var fileId = text('avatar_file_id');
++          if (!mediaRef && !assetId && !fileId) return null;
+           var name = text('avatar_name');
+-          if (!name) return null;
+-          var avatar = { description: name };
++          var avatar = {};
++          if (name) avatar.description = name;
+           var mime = text('avatar_mime');
+           if (mime) avatar.mime_type = mime;
+-          var mediaRef = text('avatar_media_ref');
+           if (mediaRef) avatar.media_ref = mediaRef;
+-          var assetId = text('avatar_asset_id');
+           if (assetId) avatar.asset_id = assetId;
+-          var fileId = text('avatar_file_id');
+           if (fileId) avatar.file_id = fileId;
+           return avatar;
+         }
+@@ -39279,9 +39283,11 @@
+             return;
+           }
+           if (!target) {
+-            this.shopSetNotice(this.shopRequiresPrompt(product)
+-              ? 'Опишите запрос для генерации изображения.'
+-              : 'Опишите, что должно быть сделано.', 'warn');
++            this.shopSetNotice(product.key === 'avatar'
++              ? 'Аватар меняется в чате. Отправьте боту фотографию.'
++              : (this.shopRequiresPrompt(product)
++                ? 'Опишите запрос для генерации изображения.'
++                : 'Опишите, что должно быть сделано.'), 'warn');
+             return;
+           }
+         }
+diff --git a/web/index.html b/web/index.html
+index c8cdcdb00..11045725f 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -18420,20 +18420,21 @@
+                       <div class="shop-hint">Личность начнёт действовать только после победы на голосовании.</div>
+                     </div>
+                     <div v-else-if="shopCheckoutProduct.key === 'avatar'" class="shop-field">
+-                      <label class="shop-field__label" for="shop-avatar">Изображение</label>
+-                      <label class="shop-file" for="shop-avatar">
+-                        <input id="shop-avatar" type="file" accept="image/*"
+-                               class="shop-file__input" data-shop-avatar-input
+-                               @change="shopAvatarPicked($event)">
+-                        <span class="shop-file__button" aria-hidden="true">Выбрать изображение</span>
+-                        <span class="shop-file__name">{{ shopTargetDraft(shopCheckoutProduct).avatar_name || 'Файл не выбран' }}</span>
+-                      </label>
+-                      <div v-if="shopAvatarPreview" class="shop-avatar-preview">
+-                        <img :src="shopAvatarPreview" alt="Предпросмотр аватара">
++                      <div class="shop-field__label">Изображение</div>
++                      <div v-if="shopCheckoutKind === 'admin'" class="shop-hint">
++                        <template v-if="shopAvatarImageReady(shopCheckoutProduct)">
++                          Изображение загружено в настройках товара
++                          «Смена аватара».
++                        </template>
++                        <template v-else>
++                          Загрузите изображение в настройках товара
++                          «Смена аватара», затем вернитесь к запуску.
++                        </template>
+                       </div>
+-                      <div class="shop-hint shop-hint--warn">
+-                        Выберите изображение — аватар изменится во всех чатах
+-                        после подтверждения.
++                      <div v-else class="shop-hint shop-hint--warn">
++                        Пришлите фотографию в чат или ответьте ею на
++                        сообщение с просьбой. Здесь файл выбрать нельзя.
++                        Аватар меняется во всех чатах.
+                       </div>
+                     </div>
+ 

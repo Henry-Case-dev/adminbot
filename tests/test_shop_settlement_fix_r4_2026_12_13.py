@@ -126,7 +126,7 @@ def test_reverse_free_agreement_zero_price_is_not_rejected(tmp_path):
     try:
         # Free reverse: base 0 and zero bids -> legitimately 0.
         for claim in store.live_claims(
-                (claims.moderation_key(CHAT, TARGET),)):
+                (claims.moderation_key(CHAT, TARGET),), now=int(NOW.timestamp())):
             store.transition_claim(
                 claim.resource_key, claim.holder_order_id,
                 expected_revision=claim.revision, expected_state="held",

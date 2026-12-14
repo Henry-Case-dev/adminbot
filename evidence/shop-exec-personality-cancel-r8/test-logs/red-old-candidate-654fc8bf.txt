@@ -1,0 +1,82 @@
+# RED control: product files forced to old candidate 654fc8bf, new r8 test present
+# command: pytest tests/test_shop_personality_admin_cancel.py::test_cancel_whose_transition_fails_after_clear_tells_restored -q
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________ test_cancel_whose_transition_fails_after_clear_tells_restored _________
+
+stack = <tests.test_shop_personality_task_effects.Stack object at 0x7eef1c12a300>
+overlay = namespace(cache=<tests.test_shop_personality_admin_cancel._ChatParamsCache object at 0x7eef1bfae4e0>, pg=<tests.test_shop_personality_admin_cancel._Pg object at 0x7eef1bfae300>, base_core='БАЗОВЫЙ CORE: обычная личность бота без покупки')
+http_client = <httpx.AsyncClient object at 0x7eef1c080830>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7eef1c137ec0>
+
+    @pytest.mark.asyncio
+    async def test_cancel_whose_transition_fails_after_clear_tells_restored(
+            stack, overlay, http_client, monkeypatch):
+        """N3: the overlay clear can succeed while the durable transition fails.
+    
+        The paid Core is removed FIRST, so after a control-DB write failure the
+        base personality is already back.  The 409 must say exactly that instead
+        of the «личность продолжает действовать» text, the row must not be
+        reported cancelled, and the retry must converge to a terminal row.
+        """
+        effect = _effect(stack, overlay)
+        set_default_effect(effect)
+        real_cancel = managed_directives.cancel_directive
+    
+        async def failing_transition(*_args, **_kwargs):
+            raise RuntimeError("control DB write failed")
+    
+        try:
+            _order, directive_id = await _install_personality(stack, effect)
+            paid = await prompt_composer.resolve_core_ref(CHAT)
+            assert paid.source == "temporary"
+            assert paid.text == PERSONA
+    
+            # Only the durable transition fails; the overlay clear is untouched.
+            monkeypatch.setattr(
+                managed_directives, "cancel_directive", failing_transition)
+            response = await http_client.post(
+                _cancel_url(directive_id), headers=headers(ADMIN_ID, CHAT))
+            assert response.status_code == 409, response.text
+            detail = response.json()["detail"]
+>           assert "Обычная личность восстановлена" in detail
+E           AssertionError: assert 'Обычная личность восстановлена' in 'Не удалось вернуть обычную личность. Отмена не применена, личность продолжает действовать. Повторите попытку.'
+
+tests/test_shop_personality_admin_cancel.py:373: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.shop_service:shop_service.py:836 [shop] claim schema unavailable; legacy slot path
+WARNING  services.prompt_text:prompt_text.py:207 [prompt_text] scope degraded — fail-closed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-6e6be082/services/prompt_text.py", line 204, in build_scope
+    resources = await prompt_access.chat_resources(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-6e6be082/web/api/prompt_access.py", line 97, in chat_resources
+    db_overrides = await access_srv.db_override_map(cache.pg)
+                                                    ^^^^^^^^
+AttributeError: '_Cache' object has no attribute 'pg'
+WARNING  services.shop_personality_effect:shop_personality_effect.py:738 [shop-personality] cancel failed | directive=md1_8de5585ca0ef4b92b853232b7e38cec5
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-6e6be082/services/shop_personality_effect.py", line 733, in _cancel_session
+    result = await managed_directives.cancel_directive(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LIVING-PERSONALITY-2ef6a0d1792c-6e6be082/tests/test_shop_personality_admin_cancel.py", line 358, in failing_transition
+    raise RuntimeError("control DB write failed")
+RuntimeError: control DB write failed
+=============================== warnings summary ===============================
+../../../oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_shop_personality_admin_cancel.py::test_cancel_whose_transition_fails_after_clear_tells_restored
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_shop_personality_admin_cancel.py::test_cancel_whose_transition_fails_after_clear_tells_restored
+1 failed, 2 warnings in 4.03s
+exit=1

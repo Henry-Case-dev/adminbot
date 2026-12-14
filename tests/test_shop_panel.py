@@ -51,6 +51,7 @@ CHAT = -1005778012842
 BUYER = 7001
 OTHER = 7002
 SECRET = b"panel-shop-secret-0123456789"
+PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 96
 
 
 def settings_values() -> dict:
@@ -79,7 +80,12 @@ class FakeBot:
         self.precheckout = []
         self.fail_private = False
         self.usernames: dict[int, str] = {}
+        self.avatar_source = PNG_BYTES
         self._next = 9000
+
+    async def download(self, file_id, destination=None):
+        import io
+        return io.BytesIO(self.avatar_source)
 
     async def me(self):
         return SimpleNamespace(
@@ -1057,6 +1063,81 @@ async def test_avatar_image_flow_persists_file_id_payload():
     await panel_handler.shop_panel_callback(confirm)
     order = stack.store.list_by_user(BUYER)[0]
     assert order.quote.terms["payload"]["file_id"] == "avatar-file-1"
+
+
+@pytest.mark.asyncio
+async def test_free_avatar_failed_authorization_cancels_attempt_and_retry_works(
+        tmp_path):
+    """D1-2: a panel free checkout that fails before authorization leaves
+    nothing payable and no occupied slot, and an immediate retry works."""
+    from services.shop_avatar import (
+        AvatarAssetStore,
+        AvatarSessionStatus,
+        SQLiteAvatarStore,
+    )
+    from services.shop_avatar_effect import AvatarPurchaseService
+    from tests.test_shop_avatar_effect import FakeProfile
+
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.AVATAR)
+    values = settings_values()
+    values["shop.products.avatar.price_xtr"] = 0
+    stack = setup(make_stack(effects=effects, values=values))
+    avatar_store = SQLiteAvatarStore(":memory:")
+    avatar_store.ensure_schema()
+    assets = AvatarAssetStore(directory=tmp_path / "avatar-assets")
+    avatar = AvatarPurchaseService(
+        shop=stack.service, store=avatar_store, assets=assets,
+        profile=FakeProfile(), membership_port=None, db=None,
+        now_fn=lambda: NOW)
+    stack.service.set_checkout_preflight(avatar.preflight_order)
+    stack.service.set_checkout_abort(avatar.abandon_checkout)
+    try:
+        start = FakeCallback("sp:start:avatar:86400", bot=stack.bot)
+        await panel_handler.shop_panel_callback(start)
+        session = panel_handler._sessions.get(CHAT, BUYER)
+        assert session is not None and session.stage == "awaiting_image"
+        await panel_handler.shop_panel_pending_input(FakeMessage(
+            None, bot=stack.bot,
+            photo=[SimpleNamespace(file_id="avatar-file-1")]))
+        assert session.stage == "preview"
+
+        def _boom(*args, **kwargs):
+            raise RuntimeError("authorization boundary down")
+
+        stack.orders.authorize_free = _boom
+        confirm = FakeCallback(f"sp:c:{session.token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(confirm)
+        assert stack.bot.invoices == []
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        failed = orders[0]
+        assert failed.status is OrderStatus.CANCELLED
+        assert failed.payment is None
+        assert failed.financial_state is FinancialState.NONE
+        failed_session = await avatar_store.get(failed.order_id)
+        assert failed_session.status == AvatarSessionStatus.CANCELLED
+        for asset_id in (failed_session.source_asset_id,
+                         failed_session.baseline_asset_id):
+            if asset_id:
+                assert list(assets.directory.glob(f"{asset_id}.*")) == []
+        # The card never promises a payment that does not exist.
+        assert "Ожидаю оплату" not in stack.bot.edited[-1]["text"]
+
+        # The same preview retried immediately starts a real new checkout
+        # instead of dead-ending on the released order id.
+        del stack.orders.authorize_free
+        retry = FakeCallback(f"sp:c:{session.token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(retry)
+        assert stack.bot.invoices == []
+        authorized = [order for order in stack.store.list_by_user(BUYER)
+                      if order.status is OrderStatus.AUTHORIZED_UNPAID]
+        assert len(authorized) == 1
+        assert authorized[0].order_id != failed.order_id
+        assert "Запущено" in stack.bot.edited[-1]["text"]
+        assert "Ожидаю оплату" not in stack.bot.edited[-1]["text"]
+    finally:
+        avatar_store.close()
 
 
 @pytest.mark.asyncio

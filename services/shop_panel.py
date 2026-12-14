@@ -28,6 +28,7 @@ from typing import Iterable, Mapping, Sequence
 
 from services import schedule_calendar
 from services import shop_catalog
+from services.stars_payments import LedgerKind
 from services.shop_catalog import (
     AuthorizationSource,
     Offer,
@@ -903,15 +904,20 @@ def _conflict_lines(offer: Offer, *,
                     or agreement.get("moderation_contributions") or ())
         amount = (conflict.required_xtr
                   if conflict.required_xtr is not None else offer.price_xtr)
-        count = len([item for item in affected
-                     if isinstance(item, Mapping)])
-        lines = [
-            "",
-            f"Снятие ограничения затронет оплаченные вклады: {count}.",
+        lines = [""]
+        known_rows = (isinstance(affected, (list, tuple)) and bool(affected)
+                      and all(isinstance(item, Mapping) for item in affected))
+        if known_rows:
+            lines.append(f"Вкладов в ограничение: {len(affected)}.")
+        lines += [
             f"Стоимость снятия: {escape(price_label(amount))}.",
-            "После подтверждения и голосования ограничение будет снято; "
-            "каждому прежнему покупателю вернутся Stars.",
+            "Для снятия ограничения нужны твоё подтверждение и одобрение на голосовании.",
         ]
+        if known_rows and all(item.get("bid_xtr") == 0 for item in affected):
+            lines.append("За бесплатные вклады возврата нет.")
+        else:
+            lines.append("Если ограничение снимут досрочно, полный возврат Stars "
+                         "оформят только за вклады с подтверждённой оплатой.")
         return lines
     if conflict.state.value == "blocked" or conflict.protected:
         reason = conflict.protected_reason or "protected_claim"
@@ -944,8 +950,14 @@ def _conflict_lines(offer: Offer, *,
                   if conflict.required_xtr is not None else offer.price_xtr)
         lines.append(
             f"Стоимость перебития: {escape(price_label(amount))}.")
-        lines.append("Ты можешь заменить действующую услугу своей; прежнему "
-                     "покупателю вернутся Stars.")
+        # A bid alone does not prove payment. Settlement checks the displaced
+        # order only when the replacement actually takes effect.
+        lines.append("Действующая услуга прекратится, когда запустится новая.")
+        if conflict.current_bid_xtr == 0:
+            lines.append("За бесплатный запуск возврата нет.")
+        else:
+            lines.append("Если оплата прежней услуги подтверждена, при досрочной "
+                         "замене её покупателю оформят полный возврат Stars.")
     else:
         lines.append("Перебить её сейчас нельзя: услуга не участвует "
                      "в аукционе.")
@@ -1160,7 +1172,9 @@ def _terminal_status(order: Order, *, now: datetime | None = None,
 #: Financial outcomes that must be composed with a formally proven
 #: replacement. They come from the canonical ``status_text`` renderer, never
 #: from a second money source or label table.
+_REFUND_CHECK = "Возврат звёзд требует проверки"
 _REPLACEMENT_FINANCIAL_LABELS = frozenset({
+    _REFUND_CHECK,
     "Возвращаю звёзды",
     "Проверяю состояние платежа",
     "Звёзды возвращены",
@@ -1171,9 +1185,7 @@ def _replacement_status(order: Order, *,
                         late_refund_state: str | None,
                         now: datetime | None) -> str:
     """Compose the formally proven replacement with the canonical financial
-    status. A paid order's REFUND_PENDING/REFUNDED lives on the order/payment
-    fact, not on the late-payment projection (which deliberately skips paid
-    orders); ``status_text`` is the one owning precedence rule for both.
+    status. ``status_text`` owns precedence for the order and its ledger.
     """
     financial = status_text(
         order, now=now, late_refund_state=late_refund_state)
@@ -2137,11 +2149,6 @@ def preview_view(session: PanelSession, offer: Offer, *,
     if conflict is not None and conflict.state.value == "exclusive" \
             and conflict.biddable:
         lines += _conflict_lines(offer, viewer_user_id=viewer_user_id)
-        lines += [
-            "Условия завершения предыдущей покупки: она прекращается после "
-            "запуска новой услуги, прежнему покупателю оформляется полный "
-            "возврат Stars.",
-        ]
 
     confirm = confirm_cta_label(key, 0 if owner else amount)
     # Serialize both the clicked price and the material fingerprint. A changed
@@ -2678,24 +2685,40 @@ def _task_scheduled(order: Order) -> bool:
     return ref.startswith("directive:") or ref.startswith("pending:directive:")
 
 
+def _outbid_refund_state(store: object, order: Order) -> str | None:
+    """Resolve only the original charge. Attention audits survive success."""
+    rows = [row for row in store.entries_for_order(order.order_id)
+            if row.charge_id == order.payment.charge_id
+            and row.amount_xtr == order.payment.amount_xtr]
+    if any(row.kind is LedgerKind.REFUND_CONFIRMED for row in rows):
+        return "outbid_confirmed"
+    outbox = {row.refund_state for row in rows if row.requires_refund}
+    if outbox == {"pending"}:
+        return None  # the order already represents the queued refund
+    return "outbid_attention"
+
+
 def late_refund_states_for(store: object,
                            orders: Sequence[Order]) -> dict[str, str]:
-    """Canonical ``order_id → late-payment refund state`` map from the ledger.
+    """Ledger overrides for uncredited payments and pending outbid refunds.
 
-    The store owns the single money source (``late_payment_refund_state``);
-    this helper only reads it for orders without a valid payment fact. An
-    ordinary paid/refunded order keeps its ordinary precedence. A failed
-    ledger read is **not** absence: it is recorded as ``unknown`` so the
-    presentation can say it is checking the payment instead of inviting a
-    second payment. A store without the projection honestly yields an empty
-    map (legacy surface).
+    Paid orders never use a late charge. An outbid refund can remain pending
+    on the order after a provider timeout, so consult its own charge instead.
     """
     reader = getattr(store, "late_payment_refund_state", None)
-    if not callable(reader):
-        return {}
     states: dict[str, str] = {}
     for order in orders:
         if getattr(order, "payment", None) is not None:
+            if (order.financial_state is FinancialState.REFUND_PENDING
+                    and order.refund and order.refund.reason_code == "superseded_by_bid"):
+                try:
+                    state = _outbid_refund_state(store, order)
+                except Exception:  # unreadable ledger cannot prove active processing
+                    state = "outbid_attention"
+                if state:
+                    states[str(order.order_id)] = state
+            continue
+        if not callable(reader):
             continue
         try:
             state = reader(order.order_id)
@@ -2711,11 +2734,8 @@ def status_text(order: Order, *, now: datetime | None = None,
                 late_refund_state: str | None = None) -> str:
     """Понятный пользовательский статус из контракта §11.
 
-    ``late_refund_state`` is the optional canonical projection of an
-    **uncredited** late payment (ledger/refund outbox). It never turns such an
-    order into a paid one; it only replaces the misleading «Ожидаю оплату»
-    with the real refund stage. Without it the pure order contract is
-    unchanged (honest for a store-less caller).
+    ``late_refund_state`` carries separate ledger projections for uncredited
+    late charges and the original paid charge of a displaced order.
     """
     if (late_refund_state in ("pending", "attention", "confirmed")
             and order.payment is None):
@@ -2734,6 +2754,10 @@ def status_text(order: Order, *, now: datetime | None = None,
     if order.financial_state is FinancialState.REFUND_ATTENTION:
         return "Проверяю состояние платежа"
     if order.financial_state is FinancialState.REFUND_PENDING:
+        if late_refund_state == "outbid_attention":
+            return _REFUND_CHECK
+        if late_refund_state == "outbid_confirmed":
+            return "Звёзды возвращены"
         return "Возвращаю звёзды"
     if order.status is OrderStatus.REFUNDED:
         return "Звёзды возвращены"
