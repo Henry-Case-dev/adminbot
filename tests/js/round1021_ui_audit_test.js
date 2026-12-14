@@ -1,7 +1,7 @@
 'use strict';
 /* F6 round 10.21 — регресс-зонды UI-аудита (T-1990…T-2000).
  *
- * Покрытие (соответствует UI_AUDIT_REPORT.md, spec §5):
+ * Покрытие (соответствует plans/archive/ui-audit-puppeteer-round1021/UI_AUDIT_REPORT.md, spec §5):
  *   1. Liquid Glass: токены `--glass-bg`/`--glass-blur` + glass-set селекторы,
  *      sticky `--glass-bg-strong`; фолбэк `@supports not (backdrop-filter)`.
  *   2. CSS Grid: `.prov-grid/.module-list/.hub-grid` → `repeat(auto-fit,

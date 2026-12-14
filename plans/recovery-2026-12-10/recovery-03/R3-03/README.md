@@ -118,11 +118,11 @@ Status: **PASS (staging)**. Причина установлена, патч по
 ```bash
 # 1) dry-run на копии конфига
 cp /etc/opencode/opencode.jsonc /tmp/opencode.jsonc.r3-03
-python3 staging/recovery-03/R3-03/apply_mcp_policy.py \
+python3 plans/recovery-2026-12-10/recovery-03/R3-03/apply_mcp_policy.py \
   --config /tmp/opencode.jsonc.r3-03 --out /tmp/opencode.jsonc.r3-03.merged
 
 # 2) проверка diff (redacted), затем authorized apply
-python3 staging/recovery-03/R3-03/apply_mcp_policy.py --apply
+python3 plans/recovery-2026-12-10/recovery-03/R3-03/apply_mcp_policy.py --apply
 # backup: /etc/opencode/opencode.jsonc.bak.<timestamp>
 
 # 3) перечитать конфиг без «периодического рестарта»:

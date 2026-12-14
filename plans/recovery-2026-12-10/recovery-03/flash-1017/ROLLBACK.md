@@ -1,7 +1,7 @@
 # R3-03 rollback
 
 The patch changes only `/etc/opencode/opencode.jsonc` and adds files under
-`staging/recovery-03/`. There is no database migration, no product code change,
+`plans/recovery-2026-12-10/recovery-03/`. There is no database migration, no product code change,
 no media change.
 
 ## While staging
@@ -16,7 +16,7 @@ no media change.
 4. Verify:
    ```bash
    opencode mcp list
-   /usr/bin/python3 staging/recovery-03/tests/snapshot.py
+   /usr/bin/python3 plans/recovery-2026-12-10/recovery-03/tests/snapshot.py
    ```
    Remotes must still be present; the six local servers return to their original
    commands.

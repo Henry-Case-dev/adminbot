@@ -21,7 +21,7 @@ import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-sys.path.insert(0, os.path.join(ROOT, "probes_full"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "probes"))
 
 import harness_probe_full as H  # noqa: E402
 

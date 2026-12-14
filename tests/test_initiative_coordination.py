@@ -1699,7 +1699,7 @@ SEAM_NAMES = frozenset({"handle_initiative", "initiative_entry"})
 #: Каталоги вне продакшн-кода (тесты, планы, вендоры, снимки).
 _SEAM_SKIP_DIRS = frozenset({
     "tests", "plans", "docs", "node_modules", ".git", ".venv", "venv",
-    ".pytest_cache", "backups", "probes_full",
+    ".pytest_cache", "backups", "probes",
 })
 
 

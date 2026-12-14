@@ -5,7 +5,7 @@ Checks the effective config fields and the actual process population. It never
 prints secret values and never starts/stops MCP servers.
 
 Usage (inside the container, after restart):
-  python3 /workspace/adminbot/staging/recovery-03/apply-mcp-hybrid/verify_mcp_hybrid.py
+  python3 /workspace/adminbot/plans/recovery-2026-12-10/recovery-03/apply-mcp-hybrid/verify_mcp_hybrid.py
 """
 from __future__ import annotations
 

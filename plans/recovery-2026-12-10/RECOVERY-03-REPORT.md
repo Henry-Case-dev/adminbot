@@ -65,8 +65,8 @@ R3-01 работал минимум в 3 конкурирующих сессия
 **Факты (live, растут):** 06:33 — 135 процессов / ~3.9 GB PSS; 06:41 — 279 / ~6.5 GB; 06:56 — 305 / ~5.6 GB, 14 каталогов; сейчас — 322 / ~5.9 GB, 15 каталогов. cgroup `memory.current` 13.2–14.3 GB, `peak` **15.26 GB** при лимите хоста 15.6 GB. Один Location без браузера ~340 MB, с двумя браузерами ~750 MB. Рост идёт от новых каталогов, не от вызовов.
 
 **Staging (не применено):** два согласованных комплекта.
-- `staging/recovery-03/` — нативный путь: `filesystem 2.4.2` / `memory 2.2.3` / `sequential-thinking 2.2.1` modern + `pool:true`/`cwd`, protocol pin, preinstall вместо `npx`, `verify_mcp.py`, runbook.
-- `staging/recovery-03/flash-1017/` — `mcp_modern_facade.py` (modern↔legacy для stateless), `mcp_lifecycle_wrapper.py` (stateful: kill process group при EOF, без idle-таймера), `apply_config.py` (`--check/--apply`, backup, redaction).
+- `plans/recovery-2026-12-10/recovery-03/` — нативный путь: `filesystem 2.4.2` / `memory 2.2.3` / `sequential-thinking 2.2.1` modern + `pool:true`/`cwd`, protocol pin, preinstall вместо `npx`, `verify_mcp.py`, runbook.
+- `plans/recovery-2026-12-10/recovery-03/flash-1017/` — `mcp_modern_facade.py` (modern↔legacy для stateless), `mcp_lifecycle_wrapper.py` (stateful: kill process group при EOF, без idle-таймера), `apply_config.py` (`--check/--apply`, backup, redaction).
 В lab modern `tools/call` работает; wrapper с реальным `@playwright/mcp` убивает всю цепочку после close; ожидаемо −3.5–3.8 GB PSS на 27 Location. Фасад — новый компонент, cancellation id remapping не реализован; applier теряет JSONC-комментарии (backup есть). Браузеры остаются per-Location и решаются одним browser-Location, не pooling.
 
 ## 5. OpenViking / Context7
@@ -133,5 +133,5 @@ Discovery/design PASS: `restic`, `docker`, `pg_dump`, `rclone` в контейн
 - `/scratch/temp/recovery3-evidence/R3-06/REPORT.md` (+ `finding.json`, `last10.csv`, `missing.tsv`)
 - `/scratch/temp/recovery3-evidence/R3-07/API-EVIDENCE.md`, `unit-tests.log`
 - `/scratch/temp/recovery3-evidence/R3-08/REPORT.md`, `inventory.json`
-- Staging: `/workspace/adminbot/staging/recovery-03/` (MCP, pause, runbook; не применено)
+- Staging: `/workspace/adminbot/plans/recovery-2026-12-10/recovery-03/` (MCP, pause, runbook; не применено)
 - Дефекты: `plans/recovery-2026-12-10/HARNESS_DEFECTS.md` (раздел RECOVERY-03)
