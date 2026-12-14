@@ -1,0 +1,2547 @@
+diff --git a/services/chat_prompts.py b/services/chat_prompts.py
+index 334b0c3ed..320a339e5 100644
+--- a/services/chat_prompts.py
++++ b/services/chat_prompts.py
+@@ -2252,7 +2252,7 @@ DIRECT_L1_FREE_TASK_ADDENDUM = """
+ - message/reminder/addressed: text - точный текст, который ты отправишь в этот чат; для addressed обратись к адресату по имени. parts - если по смыслу нужны несколько отдельных сообщений, каждый элемент станет отдельным сообщением.
+ - analysis/composite: goal - короткая цель, capabilities - существующие возможности (например, история чата или поиск); сервер выполнит их существующими инструментами и пришлёт результат. composite - когда нужны и действия, и собранный текст.
+ - due - локальное время чата из Chat_Time_Context: day_offset от сегодняшней даты (0 сегодня, 1 завтра, -1 вчера), hour и minute. Без due поручение исполняется сейчас.
+-- Повторяющееся поручение: every_seconds - период в секундах, repeat - сколько ВСЕГО доставок за всю серию, как назвал человек ("каждые 2 минуты, всего 2 раза" - every_seconds 120, repeat 2). Это явная пользовательская граница: не превращай повтор в одноразовое поручение и не добавляй повторы, которых человек не просил. Повтор задаётся только repeat: не дублируй одинаковые элементы в parts и не создавай несколько одинаковых deliver-шагов ради повтора - повторяющееся действие это один текст и trigger, а не копии шага. Если за один запуск действительно нужны разные сообщения, уточни у человека, сколько всего доставок он ждёт.
++- Повторяющееся поручение: every_seconds - период в секундах. repeat заполняй только если человек назвал, сколько ВСЕГО доставок за всю серию ("каждые 2 минуты, всего 2 раза" - every_seconds 120, repeat 2); если общее число не названо, оставь repeat пустым - поручение будет действовать по расписанию, пока его не отменят. Не превращай повтор в одноразовое поручение и не добавляй повторы, которых человек не просил. Повтор задаётся только every_seconds/repeat: не дублируй одинаковые элементы в parts и не создавай несколько одинаковых deliver-шагов ради повтора - повторяющееся действие это один текст и trigger, а не копии шага. Если за один запуск нужны разные сообщения, а человек назвал общее число доставок, уточни, как их считать.
+ - Если человек просит отменить или снять ранее созданное бесплатное отложенное поручение (в том числе повторяющееся или подписку на событие), не создавай новое: при request_kind ordinary/deferred_self укажи "service_action": "cancel". Сервер сам найдёт твоё активное поручение в этом чате и честно ответит, если отменять нечего.
+ - Точная цель отмены (необязательное поле "cancel_target"): если в контексте есть блок [АКТИВНЫЕ ПОРУЧЕНИЯ] и человек по смыслу имеет в виду одно из них, добавь "cancel_target": {"kind": "free_task|shop_order|obligation", "order_id": null, "obligation_id": null}. Возьми obligation_id из этого блока; для заказа магазина можно указать order_id того же пункта. Однозначный kind ("shop_order" для только что оформленного заказа, "free_task" для напоминания) помогает серверу выбрать именно это обязательство, даже если живо не одно. Если подходящих живых обязательств несколько, а человек их не различил, не угадывай: используй "needs_clarification": true. Если живо ровно одно обязательство, поле можно не заполнять.
+ - "cancel_target" — это данные о цели, а не право: сервер сам проверяет владельца, чат и живое состояние и не отменяет чужое.
+diff --git a/services/direct_chat_service.py b/services/direct_chat_service.py
+index 469cb958f..e3cba769c 100644
+--- a/services/direct_chat_service.py
++++ b/services/direct_chat_service.py
+@@ -1249,7 +1249,7 @@ def _l1_usage_plan_meta(plan, meta: dict, *, fallback_flag: str,
+         _value = str(meta.get(_key) or "")
+         if _value:
+             out[_key] = _value[:64]
+-    for _key in ("l1_output_limit", "l1_output_reserve", "l1_attempts"):
++    for _key in ("l1_output_limit", "l1_attempts"):
+         _value = meta.get(_key)
+         if isinstance(_value, int) and not isinstance(_value, bool) \
+                 and _value > 0:
+@@ -5703,7 +5703,7 @@ _TURN_DIAGNOSTIC_KEYS = (
+     # P0 L1 (2026-11-17): исход попытки виден в существующей диагностике
+     # (числа/enum; ни prompt, ни ответа, ни reasoning).
+     "l1_failure_mode", "l1_finish_reason", "l1_failure_reason",
+-    "l1_attempts", "l1_output_limit", "l1_output_reserve",
++    "l1_attempts", "l1_output_limit",
+     "l1_output_field", "l1_output_source", "l1_transport_timeout",
+     "l1_transport_deadline", "l1_timeout_source", "l1_window_source",
+     "l1_window_confidence", "l1_window_estimated", "l1_provider",
+@@ -10133,7 +10133,6 @@ class DirectChatService:
+             "l1_timeout_source": str(primary_route.timeout_source or ""),
+             "l1_output_field": str(primary_route.output_field or ""),
+             "l1_output_limit": primary_route.max_output_tokens,
+-            "l1_output_reserve": int(primary_route.output_reserve or 0),
+             "l1_output_source": str(primary_route.output_source or ""),
+             "l1_window_source": str(primary_route.context_source or ""),
+             "l1_window_confidence": str(primary_route.window_confidence or ""),
+@@ -10144,9 +10143,9 @@ class DirectChatService:
+         temperature = _l1.l1_temperature(None)
+         meta["temperature_configured"] = (
+             float(temperature) if temperature is not None else None)
+-        # Матрица исхода: какие исправления request-параметров уже применены.
+-        corrected_fields = False
+-        corrected_budget = False
++        # Матрица исхода: какие содержательные исправления уже применены.
++        corrected_temperature = False
++        corrected_output_field = False
+         repaired = False
+         attempts_used = 0
+         provider_fallback_used = False
+@@ -10177,10 +10176,11 @@ class DirectChatService:
+             leg_calls = 0
+             active_temperature = temperature
+             pending_repair = ""
+-            # Внутри ноги: 1 первичный вызов + до 2 РАЗНЫХ коррекций
+-            # (`L1_MAX_CALLS_PER_LEG`): слепой идентичный повтор запрещён —
+-            # каждая следующая попытка меняет бюджет, поле или prompt.
+-            while leg_calls < _l1.L1_MAX_CALLS_PER_LEG:
++            # Счётчика попыток нет: цикл идёт, пока correction-matrix даёт
++            # НОВОЕ содержательное изменение (температура/поле output/prompt).
++            # Каждый вид применяется не более одного раза, поэтому слепого
++            # идентичного повтора не возникает (OWNER-LIMITS-REMOVAL-01).
++            while True:
+                 leg_calls += 1
+                 attempts_used += 1
+                 send_messages = (
+@@ -10217,8 +10217,8 @@ class DirectChatService:
+                         exc, failure=failure_reason_last,
+                         response_kind=response_kind,
+                         finish_reason=finish_reason_last,
+-                        corrected_fields=corrected_fields,
+-                        corrected_budget=corrected_budget,
++                        corrected_temperature=corrected_temperature,
++                        corrected_output_field=corrected_output_field,
+                         repaired=repaired,
+                         has_temperature=active_temperature is not None,
+                         output_field=route.output_field)
+@@ -10226,7 +10226,7 @@ class DirectChatService:
+                         break               # → следующая нога/fallback
+                     kind = correction["kind"]
+                     if kind == _l1.CORRECTION_DROP_TEMPERATURE:
+-                        corrected_fields = True
++                        corrected_temperature = True
+                         meta["temperature_unsupported"] = True
+                         meta["temperature_applied"] = False
+                         active_temperature = None
+@@ -10235,7 +10235,7 @@ class DirectChatService:
+                             "without | chat=%s", chat_id)
+                         continue
+                     if kind == _l1.CORRECTION_OUTPUT_FIELD:
+-                        corrected_fields = True
++                        corrected_output_field = True
+                         route = route.with_output_field(correction["field"])
+                         meta["l1_output_field"] = route.output_field
+                         meta["l1_output_source"] = route.output_source
+@@ -10243,22 +10243,6 @@ class DirectChatService:
+                             "[direct] l1 output field incompatible — retry "
+                             "with %s | chat=%s", correction["field"], chat_id)
+                         continue
+-                    if kind == _l1.CORRECTION_BUDGET:
+-                        # Обрезка/пустой content при finish_reason=length или
+-                        # reasoning-only: повтор с УВЕЛИЧЕННЫМ бюджетом — не
+-                        # тот же payload (иначе причина отказа не меняется).
+-                        corrected_budget = True
+-                        route = route.with_attempt(
+-                            leg_calls + 1, owner_limit=owner_output)
+-                        meta["l1_output_limit"] = route.max_output_tokens
+-                        meta["l1_output_reserve"] = route.output_reserve
+-                        meta["l1_output_source"] = route.output_source
+-                        logger.warning(
+-                            "[direct] l1 output budget corrected | chat=%s | "
+-                            "limit=%s | reason=%s", chat_id,
+-                            route.max_output_tokens,
+-                            correction.get("reason", "unfinished"))
+-                        continue
+                     # json/compat repair: тот же маршрут, ДРУГОЙ prompt —
+                     # reasoning-черновик в prompt НЕ переносится.
+                     repaired = True
+@@ -10292,22 +10276,9 @@ class DirectChatService:
+                     meta["source"] = label
+                     meta["inherited"] = label != "l1_slot"
+                     break
+-                # Bounded repair (D14) и обрезка: ровно одна коррекция
+-                # каждого типа на ногу; слепого повтора нет.
+-                if finish_reason_last in ("length", "max_tokens") \
+-                        and not corrected_budget:
+-                    corrected_budget = True
+-                    pending_repair = ""
+-                    route = route.with_attempt(
+-                        leg_calls + 1, owner_limit=owner_output)
+-                    meta["l1_output_limit"] = route.max_output_tokens
+-                    meta["l1_output_reserve"] = route.output_reserve
+-                    meta["l1_output_source"] = route.output_source
+-                    logger.warning(
+-                        "[direct] l1 plan truncated — retry with larger "
+-                        "output budget | chat=%s | limit=%s",
+-                        chat_id, route.max_output_tokens)
+-                    continue
++                # Одна содержательная коррекция prompt на ногу; слепого
++                # повтора нет. Локального output-потолка, который можно
++                # «повысить», больше нет.
+                 if not repaired:
+                     repaired = True
+                     meta["repair"] = 1
+@@ -10333,8 +10304,7 @@ class DirectChatService:
+         failure_mode = _l1.resolve_failure_mode(
+             plan_present=plan is not None,
+             fallback_leg=provider_fallback_used,
+-            corrected_fields=corrected_fields,
+-            corrected_budget=corrected_budget,
++            corrected_fields=corrected_temperature or corrected_output_field,
+             repaired=repaired,
+             aborted=bool(meta.get("l1_aborted")))
+         # Свежесть оси: ход без пропущенных ног не должен наследовать
+@@ -11924,9 +11894,9 @@ class DirectChatService:
+         внутри доставленной страницы (точечные метаданные reply_to_id по
+         уже известному item_id), модель связь не изобретает. Провал
+         сегмента — честная failed-строка, остальные сохраняются (H19/§6.2);
+-        дедлайн цикла — тот же резолв таймаута цепочки, что у курсора
+-        волны 2 (настройка MCA_TOOL_CHAIN_TIMEOUT_SECONDS, иначе
+-        TOOL_CHAIN_TIMEOUT_SECONDS), отмена пробрасывается. Результат —
++        общего дедлайна задачи нет: только явный операторский fuse
++        (MCA_TOOL_CHAIN_TIMEOUT_SECONDS > 0), а каждый вызов ограничен
++        собственным transport-таймаутом; отмена пробрасывается. Результат —
+         блок @@HISTORY_COVERAGE головой в
+         существующий EvidenceSource инструмента get_recent_history (сырой
+         текст страниц из source убирается — иначе пакер piece[:floor]
+@@ -12059,28 +12029,14 @@ class DirectChatService:
+                 return _short_range(reason="tail_unavailable", complete=False)
+             return None              # хвост недочитываем → паритет волны 2
+ 
++        # OWNER-LIMITS-REMOVAL-01: предел ОДНОГО запроса (LLM_TIMEOUT /
++        # LLM_TOTAL_BUDGET) — не дедлайн всего анализа истории. Без явного
++        # операторского fuse (0) цикл не получает общего потолка: каждый
++        # сегмент ограничен собственным transport-таймаутом вызова, а
++        # накопленное сохраняется; покрытие честно показывает неполноту.
+         _fuse_seconds = float(_chain_timeout_seconds())
+-        if _fuse_seconds <= 0:
+-            # LIVE 2.58.340 (msg1315/1318): with the operator fuse unset
+-            # (0 = "no fuse") this loop ran unbounded. A large history sample
+-            # (hundreds of rows) is summarised one LLM call per segment, and
+-            # each call can take 2-6 minutes on a slow/free provider. The
+-            # Writer then never ran, so a direct addressed state/history
+-            # question stayed unanswered for 40+ minutes (effectively silent)
+-            # even though the recent verbatim context already held the answer.
+-            # The docstring promises a fallback deadline ("иначе
+-            # TOOL_CHAIN_TIMEOUT_SECONDS"); restore it using the EXISTING
+-            # per-call LLM total budget — a technical hang guard, not a new
+-            # product limit. On expiry the loop stops with honest incomplete
+-            # coverage and the Writer answers from the delivered page + recent
+-            # verbatim context. An explicit operator fuse still overrides it.
+-            try:
+-                _fuse_seconds = float(getattr(
+-                    settings, "LLM_TOTAL_BUDGET", 360.0) or 360.0)
+-            except (TypeError, ValueError):
+-                _fuse_seconds = 360.0
+-            _fuse_seconds = max(1.0, _fuse_seconds)
+-        deadline = time.monotonic() + _fuse_seconds
++        deadline = (time.monotonic() + _fuse_seconds
++                    if _fuse_seconds > 0 else None)
+         segments: list = []          # готовые состояния сегментов
+         owner_of: dict = {}          # item_id -> (seg_no, event_index)
+         llm_calls = 0
+@@ -12153,7 +12109,16 @@ class DirectChatService:
+                         **_supported_kwargs(self.llm.generate, _seg_kwargs)),
+                     timeout=remaining)
+             except asyncio.TimeoutError:
+-                raise _Deadline() from None
++                if remaining is not None:
++                    # Истёк только явный операторский fuse всего цикла.
++                    raise _Deadline() from None
++                # Транспортный таймаут одного вызова: честная failed-строка,
++                # остальные сегменты продолжаются.
++                state["status"] = "failed"
++                state["reason"] = "llm_error"
++                segments.append(state)
++                return tuple(e["line"] for e
++                             in ents[-_HISTORY_SEG_BOUNDARY_LINES:])
+             except asyncio.CancelledError:
+                 raise
+             except Exception:
+diff --git a/services/direct_execution.py b/services/direct_execution.py
+index 2142b6cb7..e7cff21c9 100644
+--- a/services/direct_execution.py
++++ b/services/direct_execution.py
+@@ -15,7 +15,8 @@ Owner-approved topology (v6 §C D04; v5 §18C.7 — approved, без human gate)
+   * Orchestrator никогда не пишет финальную прозу (только JSON-решения
+     шага); L2 — единственный Writer;
+   * каждый шаг adaptive — машинная причина + цель по evidence;
+-  * границы: max steps/time/tokens/metered-cost; cycle/duplicate-защита;
++  * завершение adaptive — по прогрессу/циклу/отказу/явной политике оператора;
++    числа шагов и токенов из окна модели потолком не являются;
+   * только allowlisted tools (resolved-подсет active_tools);
+   * tool output НЕДОВЕРЕННЫЙ (prompt-injection из результатов не меняет
+     план/систему) — данные в огороженных блоках, оркестратору с явной
+@@ -112,36 +113,19 @@ REASON_EVIDENCE_REQUIRED = "evidence_required_overrides_plan"
+ DETERMINISTIC_EVIDENCE_CAPS = frozenset({"source_code", "current_state"})
+ 
+ # ── Границы adaptive-цепочки (§18C.7) ───────────────────────────────────────
+-# SMART-EXECUTION-RELIABILITY-01 (owner 2026-11-14 §B1/B3): 4 шага / 6000
+-# токенов / 4 платных вызова больше НЕ заводские пределы исследования.
+-# Числа ниже — нижние fallback'и ДЕРИВАЦИИ payload-срезов (окно модели →
+-# сколько символов запроса/сниппета реально влезает) и наблюдаемая мета.
+-# Enforcement объёма — явная операторская политика (`DIRECT_ORCHESTRATOR_MAX_*`,
+-# `MCA_TOOL_MAX_*`) ТОЛЬКО при effective `flags.budgets_enabled=true`.
+-# UR-BAN-02 (2026-11-27): без явной политики объёмных квот по-прежнему нет, НО
+-# действует физический анти-цикл шагов `ORCHESTRATOR_STEPS_HARD_MAX` (предел
+-# adaptive-цепочки, пол — `ORCHESTRATOR_MAX_STEPS`); дедлайна исследования нет,
+-# fuse не вводится.
+-ORCHESTRATOR_MAX_STEPS = 4
+-ORCHESTRATOR_MAX_TOTAL_TOKENS = 6000
+-
+-#: Legacy-число «денежного» потолка. Дефолтом политики НЕ является:
+-#: незаданный `DIRECT_ORCHESTRATOR_MAX_METERED_CALLS` = ограничения нет
+-#: (owner 2026-11-14 §B1/B3). Оставлено как историческая ссылка/метаданные.
+-ORCHESTRATOR_MAX_METERED_CALLS = 4
++# OWNER-LIMITS-REMOVAL-01 (2026-12-14): окно модели больше не превращается в
++# число шагов/токенов исследования. Оно задаёт только физический размер
++# payload-срезов (запрос/сниппет), а не количество полезных действий.
++# Завершение цепочки — по прогрессу: finish, повтор того же tool+args,
++# отсутствие нового материала, типизированная причина отказа, отмена.
++# Объёмная политика — только явное значение оператора при budgets ON;
++# дедлайна исследования и fuse по умолчанию нет.
+ ORCHESTRATOR_QUERY_CHARS = 800
+ ORCHESTRATOR_TOOL_DESC_CHARS = 140
+ ORCHESTRATOR_EVIDENCE_SNIPPET_CHARS = 400
+ 
+-# BGS-05: доли окна модели в производных границах оркестратора. Это
+-# КОЭФФИЦИЕНТЫ формулы (воспроизводимый расчёт), а не квоты: при окне 16k
+-# действуют legacy-фолбэки, при 128k+ границы растут пропорционально ёмкости.
+-#: +1 шаг оркестратора на каждые ~16k токенов окна (пол/потолок — ниже).
+-ORCHESTRATOR_STEPS_WINDOW_DIVISOR = 16384
+-#: Анти-цикл: физический потолок шагов независимо от размера окна.
+-ORCHESTRATOR_STEPS_HARD_MAX = 16
+-#: Кумулятивный бюджет решений оркестратора ≈ 1/16 окна.
+-ORCHESTRATOR_TOKENS_WINDOW_DIVISOR = 16
++# BGS-05: доли окна модели в производных РАЗМЕРАХ PAYLOAD (символы) — это
++# физическая ёмкость запроса/сниппета, не квота числа шагов.
+ #: Срез запроса в payload оркестратора, символов ≈ window_tokens (~¼ окна
+ #: при 4 char/token); структурная граница запроса — бюджет L1-стадии.
+ ORCHESTRATOR_QUERY_WINDOW_DIVISOR = 1
+@@ -171,12 +155,10 @@ def adaptive_orchestrator_enabled() -> bool:
+ 
+ 
+ def _explicit_ceiling(name: str, minimum: int = 1) -> int:
+-    """BGS-05: env/settings ``DIRECT_ORCHESTRATOR_*`` как ЖЁСТКИЙ потолок.
++    """Явное значение оператора (env/settings) или ``0`` = не задано.
+ 
+-    Возвращает явное значение оператора или ``0`` («потолок не задан»).
+-    НИКОГДА не подставляет legacy-дефолт — иначе динамическое значение из
+-    окна модели было бы мёртвым ножом, а заводское число — скрытым потолком.
+-    settings-ClassVar приоритетен (см. комментарий у констант)."""
++    Никогда не подставляет заводское число: скрытый дефолт обрывал бы
++    полезную работу по счётчику. settings-ClassVar приоритетен."""
+     try:
+         declared = getattr(settings, name, None)
+         raw = declared if declared is not None else os.getenv(name)
+@@ -188,21 +170,12 @@ def _explicit_ceiling(name: str, minimum: int = 1) -> int:
+     return value if value >= minimum else 0
+ 
+ 
+-def _apply_ceiling(value: int, ceiling: int) -> int:
+-    """``min(value, ceiling)`` при заданном потолке (``>0``), иначе ``value``."""
+-    value = max(1, int(value or 0))
+-    ceiling = int(ceiling or 0)
+-    return min(value, ceiling) if ceiling > 0 else value
+-
+-
+ def orchestrator_max_steps() -> int:
+-    """ЖЁСТКИЙ потолок шагов adaptive-цепочки (BGS-05).
++    """Явный потолок шагов оператора (``0`` = политика не задана).
+ 
+-    Env/settings ``DIRECT_ORCHESTRATOR_MAX_STEPS``; не задан → ``0`` — явной
+-    операторской политики объёма нет (UR-BAN-02: тогда действует физический
+-    анти-цикл шагов из окна модели, ``resolve_orchestrator_budget`` →
+-    ``ORCHESTRATOR_STEPS_HARD_MAX``). Динамические шаги всегда
+-    ≥ :data:`ORCHESTRATOR_MAX_STEPS`."""
++    Env/settings ``DIRECT_ORCHESTRATOR_MAX_STEPS``. Заводского потолка нет:
++    без явного значения цепочка завершается по прогрессу, а не по числу
++    шагов (OWNER-LIMITS-REMOVAL-01). Действует только при budgets ON."""
+     return _explicit_ceiling("DIRECT_ORCHESTRATOR_MAX_STEPS")
+ 
+ 
+@@ -237,34 +210,33 @@ def orchestrator_max_time_seconds() -> float:
+ 
+ 
+ def orchestrator_max_total_tokens() -> int:
+-    """ЖЁСТКИЙ потолок кумулятивных токенов оркестратора (BGS-05).
++    """Явный потолок кумулятивных токенов оператора (``0`` = не задан).
+ 
+-    Env/settings ``DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS``; не задан → ``0`` —
+-    потолка нет, действует динамическое значение из окна модели."""
++    Env/settings ``DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS``. Заводского
++    значения нет: без явной политики объём исследования не режется
++    (OWNER-LIMITS-REMOVAL-01). Действует только при budgets ON."""
+     return _explicit_ceiling("DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS")
+ 
+ 
+-# ── BGS-05: динамические границы оркестратора из реального окна модели ──────
+-# Новый бюджетный движок НЕ пишется (запрет контракта §4): источник окна —
+-# существующий Model Capacity Resolver (`model_capacity.resolve_stage_window`,
+-# тот же вызов/слот, что у Direct primary в direct_chat_service; без
+-# base_url/model — sync-путь `resolve_evidence_window_tokens`, без сети).
+-# Legacy-числа становятся нижними fallback'ами; env — жёсткие потолки.
++# ── BGS-05: физическая ёмкость payload из реального окна модели ─────────────
++# Источник окна — существующий Model Capacity Resolver
++# (`model_capacity.resolve_stage_window`, тот же вызов/слот, что у Direct
++# primary в direct_chat_service; без base_url/model — sync-путь
++# `resolve_evidence_window_tokens`, без сети). Окно определяет только размер
++# срезов запроса/сниппета — не число шагов и не бюджет исследования.
+ 
+ 
+ @dataclass(frozen=True)
+ class OrchestratorBudget:
+-    """Границы adaptive-цепочки, выведенные из окна модели (BGS-05.1).
++    """Физическая ёмкость payload оркестратора под окно модели.
+ 
+-    Воспроизводимый расчёт: все поля — детерминированная функция
+-    ``window_tokens`` (:func:`orchestrator_budget_for_window`) плюс жёсткие
+-    env-потолки (:func:`resolve_orchestrator_budget`). Числа попадают в
+-    chain_meta (наблюдаемая причина границ, §9)."""
++    ``window_tokens`` → ``query_chars``/``snippet_chars`` — детерминированная
++    функция (:func:`orchestrator_budget_for_window`). Полей «сколько шагов
++    разрешено» здесь нет: число полезных действий окно не определяет.
++    Числа попадают в chain_meta (наблюдаемая причина срезов)."""
+ 
+-    window_tokens: int          # 0 = резолвер недоступен (legacy-фолбэк)
++    window_tokens: int          # 0 = резолвер недоступен (базовый срез)
+     window_source: str          # capacity source / "fallback_default"
+-    max_steps: int
+-    max_total_tokens: int
+     query_chars: int
+     snippet_chars: int
+ 
+@@ -273,21 +245,15 @@ class OrchestratorBudget:
+         return {
+             "window_tokens": self.window_tokens,
+             "window_source": self.window_source,
+-            "max_steps": self.max_steps,
+-            "max_tokens": self.max_total_tokens,
+         }
+ 
+ 
+ def orchestrator_budget_for_window(window_tokens: int) -> OrchestratorBudget:
+-    """Чистая деривация границ из окна модели. Никогда не бросает.
+-
+-    Окно ≤ 0 (резолвер недоступен) → legacy-константы (нижний fallback,
+-    контракт §4). Иначе — доли окна из коэффициентов выше: шаги и токены
+-    растут с ёмкостью (пол — legacy-числа, потолок шагов — анти-цикл
+-    :data:`ORCHESTRATOR_STEPS_HARD_MAX`), срезы payload перестают резать
+-    середину запроса/сниппета локальным дефолтом (BGS-05.3: структурная
+-    граница запроса — бюджет L1-стадии, сниппет — превью при структурном
+-    ``EvidenceSource`` с delivered/total/ref)."""
++    """Чистая деривация размера payload-срезов из окна модели.
++
++    Окно ≤ 0 (резолвер недоступен) → базовые срезы. Иначе — доли окна из
++    коэффициентов выше; это физическая ёмкость запроса/сниппета, а не
++    продуктовый потолок исследования. Никогда не бросает."""
+     try:
+         window = max(0, int(window_tokens or 0))
+     except (TypeError, ValueError):
+@@ -295,23 +261,14 @@ def orchestrator_budget_for_window(window_tokens: int) -> OrchestratorBudget:
+     if window <= 0:
+         return OrchestratorBudget(
+             window_tokens=0, window_source="fallback_default",
+-            max_steps=ORCHESTRATOR_MAX_STEPS,
+-            max_total_tokens=ORCHESTRATOR_MAX_TOTAL_TOKENS,
+             query_chars=ORCHESTRATOR_QUERY_CHARS,
+             snippet_chars=ORCHESTRATOR_EVIDENCE_SNIPPET_CHARS)
+-    steps = max(
+-        ORCHESTRATOR_MAX_STEPS,
+-        min(ORCHESTRATOR_STEPS_HARD_MAX,
+-            window // ORCHESTRATOR_STEPS_WINDOW_DIVISOR))
+-    total_tokens = max(ORCHESTRATOR_MAX_TOTAL_TOKENS,
+-                       window // ORCHESTRATOR_TOKENS_WINDOW_DIVISOR)
+     query_chars = max(ORCHESTRATOR_QUERY_CHARS,
+                       window // ORCHESTRATOR_QUERY_WINDOW_DIVISOR)
+     snippet_chars = max(ORCHESTRATOR_EVIDENCE_SNIPPET_CHARS,
+                         window // ORCHESTRATOR_SNIPPET_WINDOW_DIVISOR)
+     return OrchestratorBudget(
+         window_tokens=window, window_source="",
+-        max_steps=steps, max_total_tokens=total_tokens,
+         query_chars=query_chars, snippet_chars=snippet_chars)
+ 
+ 
+@@ -324,7 +281,7 @@ async def _orchestrator_window(llm) -> tuple[int, str]:
+        (direct_chat_service); внутри того же хода это cache-hit без сети;
+     2. sync-путь ``resolve_evidence_window_tokens`` (registry/env/fallback,
+        сети нет);
+-    3. ``(0, "fallback_default")`` → legacy-константы. Никогда не бросает."""
++    3. ``(0, "fallback_default")`` → базовые срезы. Никогда не бросает."""
+     model = str(getattr(llm, "_chat_model", "") or "")
+     base_url = str(getattr(llm, "_base_url", "") or "")
+     if model and base_url:
+@@ -349,34 +306,25 @@ async def _orchestrator_window(llm) -> tuple[int, str]:
+ 
+ 
+ async def resolve_orchestrator_budget(*, llm) -> OrchestratorBudget:
+-    """Деривация bounds из окна модели для payload-срезов и наблюдаемости.
+-
+-    SMART-EXECUTION-RELIABILITY-01 §B1: ``max_total_tokens`` здесь —
+-    ПЛАНИРОВОЧНОЕ/наблюдаемое число (окно → доли), а не enforcement:
+-    объём исследования по токенам ограничивает только явная операторская
+-    политика при budgets ON. ``max_steps`` — иное: это физический анти-цикл
+-    (UR-BAN-02), он применяется как предел шагов, когда оператор не задал
+-    явную политику (см. ``run_adaptive_chain``). Реальные
+-    ``query_chars``/``snippet_chars`` — физический размер payload под окно.
+-    Никогда не бросает."""
++    """Физический размер payload-срезов под окно модели. Никогда не бросает.
++
++    Число шагов/токенов исследования здесь не выводится: явная операторская
++    политика читается в ``run_adaptive_chain`` только при budgets ON.
++    ``query_chars``/``snippet_chars`` — физическая ёмкость запроса/сниппета.
++    """
+     window, source = await _orchestrator_window(llm)
+     limits = orchestrator_budget_for_window(window)
+     if source:
+         limits = replace(limits, window_source=source)
+-    limits = replace(
+-        limits,
+-        max_steps=_apply_ceiling(limits.max_steps, orchestrator_max_steps()),
+-        max_total_tokens=_apply_ceiling(
+-            limits.max_total_tokens, orchestrator_max_total_tokens()))
+     return limits
+ 
+ 
+ def orchestrator_max_metered_calls() -> int:
+     """Явный «денежный» потолок оператора (0 = политика не задана).
+ 
+-    Заводского значения 4 больше нет (owner §B1/B3): обычное read-only
+-    исследование не режется счётчиком; metered/usage остаются
+-    наблюдательными осями."""
++    Заводского значения нет: обычное read-only исследование не режется
++    счётчиком; metered/usage остаются наблюдательными осями. Действует
++    только при budgets ON."""
+     return _explicit_ceiling("DIRECT_ORCHESTRATOR_MAX_METERED_CALLS")
+ 
+ 
+@@ -1502,18 +1450,17 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
+     """adaptive_tool_chain (§18C.7): orchestrator ↔ allowlisted tools →
+     evidence sources (существующий путь, не второй tool-loop).
+ 
+-    SMART-EXECUTION-RELIABILITY-01 (§A/B): завершение — по прогрессу, а не по
+-    числу шагов. Явная операторская политика (`DIRECT_ORCHESTRATOR_MAX_STEPS`
+-    / `_MAX_TOTAL_TOKENS` / `_MAX_METERED_CALLS`, `MCA_TOOL_*`) применяется
+-    ТОЛЬКО при effective `flags.budgets_enabled=true` и авторитетна как задана.
+-    Без явной политики объёмных квот нет, но действует физический анти-цикл
+-    шагов из окна модели (`ORCHESTRATOR_STEPS_HARD_MAX`) — UR-BAN-02: safety,
+-    а не продуктовая квота на объём исследования (универсального дедлайна
+-    исследования нет). Cycle-защита
+-    (повтор того же tool+args), invalid output, отказ LLM, `finish`,
+-    отсутствие прогресса (`step_skipped`) и аварийный fuse (`>0`) — остаются.
+-    tool output untrusted; orchestrator никогда не пишет прозу (L2 — Writer).
+-    CancelledError — проброс.
++    Завершение — по прогрессу, а не по числу шагов. Явная операторская
++    политика (`DIRECT_ORCHESTRATOR_MAX_STEPS` / `_MAX_TOTAL_TOKENS` /
++    `_MAX_METERED_CALLS`, `MCA_TOOL_*`) применяется ТОЛЬКО при effective
++    `flags.budgets_enabled=true` и авторитетна как задана. Без явной политики
++    ни числа шагов, ни бюджета токенов нет: длинная последовательность разных
++    полезных вызовов не останавливается счётчиком (OWNER-LIMITS-REMOVAL-01).
++    Cycle-защита (повтор того же tool+args), invalid output, отказ LLM,
++    `finish`, отсутствие нового материала (`step_skipped`) и явный
++    аварийный fuse (`>0`) — остаются; разные полезные действия циклом не
++    считаются. tool output untrusted; orchestrator никогда не пишет прозу
++    (L2 — Writer). CancelledError — проброс.
+ 
+     UR-C-CLOCK: ``time_context`` — блок ChatClock (phase="plan") во всех
+     orchestrator-payload'ах цепочки (reuse снапшота L1, UR-26.2)."""
+@@ -1534,19 +1481,12 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
+     budget = ChainBudget(budgets_enabled=chain_limits.budgets_enabled,
+                          timeout_seconds=orchestrator_max_time_seconds(),
+                          max_metered=orchestrator_max_metered_calls())
+-    # Явная объёмная политика оператора — только при budgets ON (как раньше).
+-    explicit_steps = (orchestrator_max_steps() or None) \
++    # Явная объёмная политика оператора — только при budgets ON. Без неё
++    # предела числа шагов/токенов нет (окно модели сюда не переводится).
++    max_steps = (orchestrator_max_steps() or None) \
+         if budget.limits_on else None
+     max_tokens = (orchestrator_max_total_tokens() or None) \
+         if budget.limits_on else None
+-    # UR-BAN-02 (safety, не продуктовая квота объёма): физический анти-цикл
+-    # шагов из окна модели (`ORCHESTRATOR_STEPS_HARD_MAX`, пол —
+-    # `ORCHESTRATOR_MAX_STEPS`). Считается ЧИСТОЙ деривацией окна
+-    # (`orchestrator_budget_for_window`): env-политика оператора в safety-предел
+-    # не протекает, поэтому при budgets OFF она, как и раньше, не применяется
+-    # (контракт `limits_enforced`); универсального дедлайна исследования нет.
+-    safety_steps = orchestrator_budget_for_window(limits.window_tokens).max_steps
+-    max_steps = explicit_steps or safety_steps
+     logger.info(
+         "[direct-exec] adaptive chain budget | chat=%s | window=%d | "
+         "source=%s | budgets_on=%s | max_steps=%s | max_tokens=%s | "
+@@ -1721,9 +1661,9 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
+             "tokens_spent": spent_tokens}
+     # Наблюдаемость: окно модели (payload-срезы) + явная политика цепочки.
+     meta.update(limits.as_meta())
+-    # UR-BAN-02: наблюдаемый ФАКТИЧЕСКИЙ предел шагов (анти-цикл окна модели
+-    # либо явная политика оператора), а не только деривация окна.
+-    meta["max_steps"] = int(max_steps)
++    # 0 = число шагов оператором не ограничено (завершение по прогрессу).
++    meta["max_steps"] = int(max_steps or 0)
++    meta["max_tokens"] = int(max_tokens or 0)
+     meta["limits"] = budget.as_meta()
+     meta["max_metered"] = int(budget.max_metered)
+     return ChainResult("", rounds_used=len(steps_done), degraded=degraded,
+diff --git a/services/direct_l1.py b/services/direct_l1.py
+index 94d3d0fa3..4da01c570 100644
+--- a/services/direct_l1.py
++++ b/services/direct_l1.py
+@@ -143,11 +143,11 @@ FREE_TASK_GOAL_MAX = 200
+ #: поэтому сервер принимает только реальные часы/минуты; день — смещение
+ #: относительно даты из Chat_Time_Context (модель не угадывает UTC).
+ FREE_TASK_DAY_RANGE = 3660
+-#: Повторяющееся поручение задаётся явной пользовательской границей:
+-#: период в секундах и ОБЩЕЕ число повторов ("каждые 2 минуты, всего 2 раза").
+-#: Это не скрытый продуктовый лимит: unbounded-серия не создаётся, а число
+-#: повторов приходит из запроса. Отсутствие ``repeat`` при ``every_seconds``
+-#: не превращается в one-off: поле не принимается (Writer отвечает честно).
++#: Повторяющееся поручение задаётся периодом в секундах. ``repeat`` —
++#: необязательное ОБЩЕЕ число доставок, если человек его назвал ("каждые 2
++#: минуты, всего 2 раза"); без него поручение действует бессрочно, пока его
++#: не отменят (durable interval-триггер, не непрерывный цикл). Отсутствие
++#: ``repeat`` не превращается в one-off и не требует выдуманного числа.
+ FREE_TASK_INTERVAL_MIN_SECONDS = 1
+ # ── SHOP-CANCEL-INTENT-01 (05.12.2026) ──────────────────────────────────────
+ # Действие над уже существующей управляемой услугой — отдельное РЕШЕНИЕ модели
+@@ -652,10 +652,11 @@ class FreeTask:
+     * ``due_*`` — локальные компоненты времени чата из Chat_Time_Context;
+       отсутствие — исполнить сразу. Абсолютный UTC и таймзона сюда не
+       приходят: их считает сервер (`chat_clock.local_wall_to_utc`).
+-    * ``every_seconds`` + ``repeat`` — повторяющееся поручение с явной
+-      пользовательской границей («каждые 2 минуты, всего 2 раза»). Это тот же
+-      durable-триггер ``interval`` существующего планировщика; ``repeat`` —
+-      общее число доставок, а не скрытая квота.
++    * ``every_seconds`` (+ необязательный ``repeat``) — повторяющееся
++      поручение. Это тот же durable-триггер ``interval`` существующего
++      планировщика; ``repeat`` — общее число доставок, если человек его
++      назвал. Без ``repeat`` поручение бессрочно до отмены, а не «навсегда
++      без остановки»: между доставками действует расписание.
+ 
+     В объекте нет цены, гранта, chat/user id и прав: адресат и чат берутся
+     из уже проверенного контекста хода, полномочия — только у сервера.
+@@ -671,7 +672,7 @@ class FreeTask:
+     due_minute: int | None = None
+     capabilities: tuple[str, ...] = ()
+     #: Повторяющееся поручение (существующий durable trigger ``interval``):
+-    #: период в секундах и ОБЩЕЕ число доставок, заданное пользователем.
++    #: период в секундах и, если человек назвал, ОБЩЕЕ число доставок.
+     every_seconds: int | None = None
+     repeat: int | None = None
+ 
+@@ -683,8 +684,7 @@ class FreeTask:
+     @property
+     def is_recurring(self) -> bool:
+         return (self.every_seconds is not None
+-                and int(self.every_seconds) >= FREE_TASK_INTERVAL_MIN_SECONDS
+-                and self.repeat is not None and int(self.repeat) >= 1)
++                and int(self.every_seconds) >= FREE_TASK_INTERVAL_MIN_SECONDS)
+ 
+     @property
+     def is_deferred(self) -> bool:
+@@ -1345,14 +1345,16 @@ def normalize_free_task(raw) -> "FreeTask | None":
+             return None
+         return number if number >= 1 else None
+ 
+-    # Recurring free task: period + the user's own total-run bound. Both must
+-    # come from the model's structured decision; a missing count is never
+-    # silently converted into a one-off or into an endless series.
++    # Recurring free task: period from the model's decision; repeat is the
++    # user's own total count when explicitly named. A missing repeat is an
++    # indefinite durable interval (until cancelled), never a silent one-off
++    # and never an invented count. An explicitly invalid repeat is refused.
+     every_seconds = _positive_int(raw.get("every_seconds"))
+     repeat = _positive_int(raw.get("repeat"))
++    if raw.get("repeat") is not None and repeat is None:
++        return None
+     if raw.get("every_seconds") is not None:
+-        if every_seconds is None or every_seconds < FREE_TASK_INTERVAL_MIN_SECONDS \
+-                or repeat is None:
++        if every_seconds is None or every_seconds < FREE_TASK_INTERVAL_MIN_SECONDS:
+             return None
+     elif raw.get("repeat") is not None:
+         return None
+@@ -1909,12 +1911,11 @@ def l1_timeout_seconds() -> int | None:
+ def l1_max_output_tokens() -> int | None:
+     """Явный owner-override бюджета ответа L1 (PG
+     ``limits.direct_l1_max_output_tokens`` или env
+-    ``DIRECT_L1_MAX_OUTPUT_TOKENS``); ``None`` = вывести бюджет из контракта
+-    JSON-плана и capability модели (с резервом на reasoning).
++    ``DIRECT_L1_MAX_OUTPUT_TOKENS``); ``None`` = реальный максимум модели
++    (если известен), иначе ключ output-лимита не отправляется.
+ 
+-    P0 L1 (2026-11-17): 512 как универсальный аварийный потолок удалён —
+-    при reasoning-модели он обрезал план до пустого content. Замены другим
+-    скрытым микролимитом нет: бюджет считается по схеме плана."""
++    Скрытых локальных потолков и reasoning-резервов нет
++    (OWNER-LIMITS-REMOVAL-01)."""
+     return explicit_int_setting("limits.direct_l1_max_output_tokens",
+                                 "DIRECT_L1_MAX_OUTPUT_TOKENS")
+ 
+@@ -1932,61 +1933,35 @@ def l1_temperature(default=None):
+         return default
+ 
+ 
+-# ── P0 L1 (2026-11-17): контракт output-бюджета и transport-снимок хода ─────
+-# JSON-план L1 — короткий служебный объект (закрытые enum'ы + несколько
+-# списков), а НЕ свободный текст: бюджет ответа выводится из контракта схемы,
+-# а не из окна контекста (1M контекста ≠ 1M max_tokens) и не из код-константы
+-# 512. Значения — измеренная граница эмиссии плана + документированный запас
+-# на заполненные поля; проверяются тестом-инвариантом (не 512 / не 1M).
+-L1_PLAN_OUTPUT_TOKENS = 2048
+-#: Резерв на reasoning, если он входит в completion-бюджет модели. Добавляется
+-#: только когда поддержка reasoning подтверждена каталогом ИЛИ неизвестна
+-#: (`None` — нельзя утверждать, что reasoning не тратит completion-токены).
+-L1_REASONING_RESERVE_TOKENS = 2048
+-#: Запас протокола/JSON на измеренное поле плана (относительный, от плана).
+-L1_OUTPUT_MARGIN_RATIO = 0.25
+-#: Абсолютный верх бюджета ответа L1 при неизвестном `max_output` модели:
+-#: выше — гигантский `max_completion_tokens`, который шлюз резервирует под
+-#: деньги/отклоняет. Это НЕ микролимит: он выше контракта плана на порядок.
+-L1_OUTPUT_CEILING_TOKENS = 8192
+-#: Сколько всего платных вызовов допускается на одну ногу ladder'а
+-#: (первичная попытка + не больше двух разных коррекций). Гарантия «нет
+-#: удвоения попыток/двойной оплаты» измерима и проверяется тестом.
+-L1_MAX_CALLS_PER_LEG = 3
+-
++# ── P0 L1: output-бюджет из реальных возможностей, transport-снимок хода ────
++# OWNER-LIMITS-REMOVAL-01 (2026-12-14): локальные потолки ответа (2048 +
++# reasoning-резерв 2048 + margin, ceiling 8192) удалены. Запрос несёт либо
++# явный owner-override, либо реальный максимум модели из каталога; если
++# максимум неизвестен — ключ output-лимита не отправляется и действует
++# default провайдера. Окно контекста и код-константа сюда не подмешиваются.
+ OUTPUT_SOURCE_OWNER = "owner_override"
+-OUTPUT_SOURCE_CONTRACT = "plan_contract"
+ OUTPUT_SOURCE_CAPABILITY = "model_capability"
++#: Ключ output-лимита не отправляется: провайдер применяет свой default.
++OUTPUT_SOURCE_MODEL_DEFAULT = "model_default"
+ TIMEOUT_SOURCE_OWNER = "owner_override"
+ TIMEOUT_SOURCE_TRANSPORT = "transport_policy"
+ 
+ 
+-def l1_plan_output_budget(capability=None, *, owner_limit: int | None = None,
+-                          attempt: int = 1) -> tuple[int, int, str]:
+-    """``(max_output_tokens, reasoning_reserve, source)`` для попытки L1.
++def l1_plan_output_budget(capability=None, *, owner_limit: int | None = None
++                          ) -> tuple[int | None, int, str]:
++    """``(max_output_tokens, 0, source)`` для попытки L1.
+ 
+     * явный owner-override — высший приоритет (не перезаписывается);
+-    * иначе бюджет = контракт плана + запас + (резерв reasoning, если
+-      поддержка подтверждена или неизвестна);
+-    * известный ``max_output`` модели (каталог/рантайм) — жёсткий потолок;
+-    * ``attempt > 1`` (повтор после обрезки/пустого ответа) — бюджет
+-      удваивается от базового, но не выше ``L1_OUTPUT_CEILING_TOKENS`` и не
+-      выше ``max_output`` модели. Слепой идентичный повтор не делается."""
++    * иначе — реальный ``max_output`` модели из каталога/рантайма;
++    * неизвестен — ``None``: ключ не отправляется, локального потолка нет.
++    Второй элемент оставлен для совместимости формы (резерва больше нет)."""
+     if owner_limit is not None and int(owner_limit) > 0:
+         return int(owner_limit), 0, OUTPUT_SOURCE_OWNER
+-    reasoning = getattr(capability, "supports_reasoning", None)
+-    reserve = (0 if reasoning is False else int(L1_REASONING_RESERVE_TOKENS))
+-    margin = max(256, int(L1_PLAN_OUTPUT_TOKENS * L1_OUTPUT_MARGIN_RATIO))
+-    base = int(L1_PLAN_OUTPUT_TOKENS) + int(reserve) + margin
+-    source = (OUTPUT_SOURCE_CONTRACT if not reserve
+-              else OUTPUT_SOURCE_CAPABILITY)
+-    if int(attempt or 1) > 1:
+-        base = min(int(L1_OUTPUT_CEILING_TOKENS), base * int(attempt))
+     max_output = getattr(capability, "max_output", None)
+-    if isinstance(max_output, int) and max_output > 0:
+-        base = min(base, int(max_output))
+-        source = f"{source}+max_output"
+-    return max(1, int(base)), int(reserve), source
++    if isinstance(max_output, int) and not isinstance(max_output, bool) \
++            and max_output > 0:
++        return int(max_output), 0, OUTPUT_SOURCE_CAPABILITY
++    return None, 0, OUTPUT_SOURCE_MODEL_DEFAULT
+ 
+ 
+ @dataclass(frozen=True)
+@@ -2012,14 +1987,12 @@ class L1RouteSnapshot:
+     timeout_source: str
+     output_field: str
+     max_output_tokens: int | None
+-    output_reserve: int
+     output_source: str
+     context_window: int
+     context_source: str
+     window_confidence: str
+     window_estimated: bool
+     supports_reasoning: bool | None = None
+-    max_output_ceiling: int | None = None
+     usable: bool = True
+ 
+     @property
+@@ -2039,7 +2012,6 @@ class L1RouteSnapshot:
+             "timeout_source": self.timeout_source,
+             "output_field": self.output_field,
+             "max_output_tokens": self.max_output_tokens,
+-            "output_reserve": int(self.output_reserve),
+             "output_source": self.output_source,
+             "context_window": int(self.context_window),
+             "capacity_source": str(self.context_source or ""),
+@@ -2048,21 +2020,6 @@ class L1RouteSnapshot:
+             "supports_reasoning": self.supports_reasoning,
+         }
+ 
+-    def with_attempt(self, attempt: int, capability=None,
+-                     owner_limit: int | None = None) -> "L1RouteSnapshot":
+-        """Снимок следующей попытки (исправленный бюджет) — НОВЫЙ объект.
+-
+-        Immutable-контракт сохраняется: уже отправленная попытка продолжает
+-        ссылаться на свой снимок, новая — на исправленный."""
+-        budget, reserve, source = l1_plan_output_budget(
+-            capability, owner_limit=owner_limit, attempt=attempt)
+-        if self.max_output_ceiling and budget > int(self.max_output_ceiling):
+-            # Доказанный потолок модели сильнее «повышающего» повтора.
+-            budget = int(self.max_output_ceiling)
+-        return dataclass_replace(
+-            self, max_output_tokens=budget, output_reserve=reserve,
+-            output_source=source)
+-
+     def with_output_field(self, field: str,
+                           source: str = "compatibility_repaired"
+                           ) -> "L1RouteSnapshot":
+@@ -2113,8 +2070,7 @@ def _transport_deadlines(llm) -> tuple[float | None, float | None, str]:
+ async def resolve_l1_route(slot: "L1ModelSlot", llm=None, *,
+                            context_meta: dict | None = None,
+                            owner_timeout: int | None = None,
+-                           owner_output: int | None = None,
+-                           attempt: int = 1) -> L1RouteSnapshot:
++                           owner_output: int | None = None) -> L1RouteSnapshot:
+     """Единственный резолв маршрута попытки L1 (модель/endpoint/ключ/
+     deadline/output) — общий для main и dedicated.
+ 
+@@ -2137,8 +2093,8 @@ async def resolve_l1_route(slot: "L1ModelSlot", llm=None, *,
+         timeout = float(int(owner_timeout))
+         deadline = max(float(deadline or 0.0), timeout)
+         timeout_source = TIMEOUT_SOURCE_OWNER
+-    budget, reserve, output_source = l1_plan_output_budget(
+-        capability, owner_limit=owner_output, attempt=attempt)
++    budget, _reserve, output_source = l1_plan_output_budget(
++        capability, owner_limit=owner_output)
+     field = str(getattr(capability, "output_token_field", "")
+                 or _capacity.OUTPUT_FIELD_MAX_TOKENS)
+     if field not in _capacity.OUTPUT_TOKEN_FIELDS:
+@@ -2156,7 +2112,6 @@ async def resolve_l1_route(slot: "L1ModelSlot", llm=None, *,
+         timeout_source=timeout_source,
+         output_field=field,
+         max_output_tokens=budget,
+-        output_reserve=reserve,
+         output_source=output_source,
+         context_window=int(ctx_meta.get("context_window")
+                            or getattr(capability, "context_window", 0) or 0),
+@@ -2168,7 +2123,6 @@ async def resolve_l1_route(slot: "L1ModelSlot", llm=None, *,
+                                            getattr(capability, "estimated",
+                                                    False))),
+         supports_reasoning=getattr(capability, "supports_reasoning", None),
+-        max_output_ceiling=getattr(capability, "max_output", None),
+         usable=(not dedicated or bool(key)),
+     )
+ 
+@@ -4392,7 +4346,6 @@ FAILURE_MODES = (
+ 
+ def resolve_failure_mode(*, plan_present: bool, fallback_leg: bool = False,
+                          corrected_fields: bool = False,
+-                         corrected_budget: bool = False,
+                          repaired: bool = False,
+                          aborted: bool = False) -> str:
+     """Единственная категория исхода L1 (порядок приоритетов документирован).
+@@ -4401,8 +4354,8 @@ def resolve_failure_mode(*, plan_present: bool, fallback_leg: bool = False,
+     2. нет плана → ``deterministic_fallback`` (детерминированный путь ответа);
+     3. план получен не с первой ноги ladder'а → ``provider_fallback``;
+     4. план потребовал исправления request-параметров (температура/поле
+-       output/JSON-режим) → ``compatibility_repaired``;
+-    5. план получен повтором с исправленным бюджетом/ремонтом по причине →
++       output) → ``compatibility_repaired``;
++    5. план получен повтором с содержательным ремонтом prompt →
+        ``retry_success``;
+     6. иначе ``success`` (никакой подмены «на всякий случай» нет)."""
+     if aborted:
+@@ -4413,7 +4366,7 @@ def resolve_failure_mode(*, plan_present: bool, fallback_leg: bool = False,
+         return FAILURE_MODE_PROVIDER_FALLBACK
+     if corrected_fields:
+         return FAILURE_MODE_COMPATIBILITY_REPAIRED
+-    if corrected_budget or repaired:
++    if repaired:
+         return FAILURE_MODE_RETRY_SUCCESS
+     return FAILURE_MODE_SUCCESS
+ 
+@@ -4421,7 +4374,6 @@ def resolve_failure_mode(*, plan_present: bool, fallback_leg: bool = False,
+ # ── P0 L1: корректирующие действия матрицы исхода (одно место) ──────────────
+ CORRECTION_DROP_TEMPERATURE = "drop_temperature"
+ CORRECTION_OUTPUT_FIELD = "output_field"
+-CORRECTION_BUDGET = "budget"
+ CORRECTION_JSON_REPAIR = "json_repair"
+ 
+ 
+@@ -4436,8 +4388,8 @@ def classify_l1_failure(exc: BaseException) -> str:
+ 
+ def next_l1_correction(exc: BaseException, *, failure: str = "",
+                        response_kind: str = "", finish_reason: str = "",
+-                       corrected_fields: bool = False,
+-                       corrected_budget: bool = False,
++                       corrected_temperature: bool = False,
++                       corrected_output_field: bool = False,
+                        repaired: bool = False,
+                        has_temperature: bool = False,
+                        output_field: str = "") -> dict | None:
+@@ -4446,9 +4398,11 @@ def next_l1_correction(exc: BaseException, *, failure: str = "",
+     Владелец повтора остаётся прежним (``_post`` → transport, LLMClient →
+     провайдеры, L1 → матрица хода), поэтому здесь нет ретраев: только выбор
+     ОДНОГО осмысленного изменения payload/prompt по фактической причине.
+-    Слепой идентичный повтор запрещён: ``None``, если причина не исправляется
+-    параметром запроса (429/5xx/timeout/auth/context/provider-error внутри
+-    200 — ими владеют другие слои)."""
++    Каждый вид коррекции применяется не более одного раза (флаги выше);
++    слепой идентичный повтор запрещён. Числа попыток нет: пока есть новое
++    содержательное изменение, восстановление не обрывается счётчиком
++    (OWNER-LIMITS-REMOVAL-01); причины 429/5xx/timeout/auth/context/
++    provider-error внутри 200 принадлежат другим слоям."""
+     failure = str(failure or "")
+     kind = str(response_kind or "")
+     finish = str(finish_reason or "").strip().lower()
+@@ -4476,12 +4430,13 @@ def next_l1_correction(exc: BaseException, *, failure: str = "",
+     if failure == FAILURE_INCOMPATIBLE_REQUEST:
+         parameter = incompatible_parameter(exc) or ""
+         if parameter == "temperature" and has_temperature \
+-                and not corrected_fields:
++                and not corrected_temperature:
+             return {"kind": CORRECTION_DROP_TEMPERATURE}
+-        if parameter == "max_completion_tokens" and not corrected_fields:
++        if parameter == "max_completion_tokens" \
++                and not corrected_output_field:
+             return {"kind": CORRECTION_OUTPUT_FIELD,
+                     "field": "max_tokens"}
+-        if parameter == "max_tokens" and not corrected_fields:
++        if parameter == "max_tokens" and not corrected_output_field:
+             return {"kind": CORRECTION_OUTPUT_FIELD,
+                     "field": "max_completion_tokens"}
+         return None
+@@ -4489,7 +4444,8 @@ def next_l1_correction(exc: BaseException, *, failure: str = "",
+         # D03-прецедент: провайдер мог не дать структурированного тела, но
+         # текст прямо называет температуру — единственное осмысленное
+         # исправление то же (без угадывания других параметров).
+-        if "temperature" in text and has_temperature and not corrected_fields:
++        if "temperature" in text and has_temperature \
++                and not corrected_temperature:
+             return {"kind": CORRECTION_DROP_TEMPERATURE}
+         return None
+     handled_elsewhere = {
+@@ -4504,19 +4460,19 @@ def next_l1_correction(exc: BaseException, *, failure: str = "",
+     if failure != FAILURE_BAD_RESPONSE:
+         # Неизвестный класс/LLMError без структурного статуса (D03-прецедент):
+         # единственный безопасный сигнал — явный текст о температуре.
+-        if "temperature" in text and has_temperature and not corrected_fields:
++        if "temperature" in text and has_temperature \
++                and not corrected_temperature:
+             return {"kind": CORRECTION_DROP_TEMPERATURE}
+         return None
+     if kind in (RESPONSE_KIND_REASONING_ONLY, RESPONSE_KIND_TRUNCATED_REASONING):
+-        if not corrected_budget:
+-            return {"kind": CORRECTION_BUDGET, "reason": "reasoning_only"}
+         if not repaired:
+             return {"kind": CORRECTION_JSON_REPAIR,
+                     "reason": REPAIR_REASON_REASONING_ONLY}
+         return None
+     if finish in ("length", "max_tokens"):
+-        if not corrected_budget:
+-            return {"kind": CORRECTION_BUDGET, "reason": REPAIR_REASON_TRUNCATED}
++        # Локального output-потолка нет: «повышать» нечего. Единственное
++        # осмысленное изменение — repair-prompt с требованием завершённого
++        # JSON (другой payload, не слепой повтор).
+         if not repaired:
+             return {"kind": CORRECTION_JSON_REPAIR,
+                     "reason": REPAIR_REASON_TRUNCATED}
+@@ -4750,9 +4706,7 @@ __all__ = [
+     "REPAIR_REASON_INVALID_JSON", "REPAIR_REASON_REASONING_ONLY",
+     "REPAIR_REASON_TRUNCATED", "L1RouteSnapshot", "resolve_l1_route",
+     "l1_plan_output_budget",
+-    "L1_PLAN_OUTPUT_TOKENS", "L1_REASONING_RESERVE_TOKENS",
+-    "L1_OUTPUT_CEILING_TOKENS", "L1_MAX_CALLS_PER_LEG",
+-    "OUTPUT_SOURCE_OWNER", "OUTPUT_SOURCE_CONTRACT",
++    "OUTPUT_SOURCE_OWNER", "OUTPUT_SOURCE_MODEL_DEFAULT",
+     "OUTPUT_SOURCE_CAPABILITY", "TIMEOUT_SOURCE_OWNER",
+     "TIMEOUT_SOURCE_TRANSPORT", "explicit_int_setting",
+     "resolve_failure_mode", "FAILURE_MODE_SUCCESS",
+diff --git a/services/free_tasks.py b/services/free_tasks.py
+index 98e473e9e..a26eefe62 100644
+--- a/services/free_tasks.py
++++ b/services/free_tasks.py
+@@ -160,25 +160,28 @@ def resolve_due(task, snapshot, *, now: int) -> int | None:
+ def _trigger_and_limits(task, snapshot, *, now: int):
+     """Map the validated free task to the existing durable trigger contract.
+ 
+-    * ``every_seconds`` + ``repeat`` -> the SAME ``interval`` trigger/run budget
+-      the managed scheduler already executes (bounded by the user's own count);
++    * ``every_seconds`` -> the SAME ``interval`` trigger the managed scheduler
++      already executes. ``repeat`` (when the user named a total) becomes the
++      ``max_runs`` budget; without it the interval is indefinite until
++      cancelled — a scheduled durable obligation, not a busy loop;
+     * otherwise -> the existing one-off ``at`` trigger.
+ 
+-    Returns ``(trigger, limits, scheduled, due)`` or ``(None, None, False,
+-    None)`` for an invalid due. An unbounded recurring request is never turned
+-    into a one-off here: the store rejects it honestly.
++    Returns ``(trigger, limits, scheduled, due, indefinite)`` or
++    ``(None, None, False, None, False)`` for an invalid due.
+     """
+     if bool(getattr(task, "is_recurring", False)):
+         trigger = {
+             "kind": _md.TRIGGER_INTERVAL,
+             "every": int(task.every_seconds),
+         }
+-        limits = {"max_runs": int(task.repeat)}
+-        return trigger, limits, True, 0
++        repeat = getattr(task, "repeat", None)
++        limits = {"max_runs": int(repeat)} if repeat is not None else None
++        return trigger, limits, True, 0, repeat is None
+     due = resolve_due(task, snapshot, now=now)
+     if due is None:
+-        return None, None, False, None
+-    return {"kind": _md.TRIGGER_AT, "at": int(due)}, None, False, int(due)
++        return None, None, False, None, False
++    return ({"kind": _md.TRIGGER_AT, "at": int(due)}, None, False, int(due),
++            False)
+ 
+ 
+ async def _reply(message, text: str) -> None:
+@@ -936,7 +939,7 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
+             snapshot = await chat_clock.snapshot(chat_id)
+         except Exception:
+             snapshot = None
+-    trigger, limits, recurring, due = _trigger_and_limits(
++    trigger, limits, recurring, due, indefinite = _trigger_and_limits(
+         task, snapshot, now=ts)
+     if trigger is None:
+         return {HANDLED: False, REASON: "invalid_due"}
+@@ -945,12 +948,14 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
+         goal=str(getattr(task, "goal", "") or ""))
+     if not steps:
+         return {HANDLED: False, REASON: "no_executable_steps"}
+-    if recurring:
++    if recurring and getattr(task, "repeat", None) is not None:
+         # ``repeat`` is the user's TOTAL number of deliveries, and each
+         # interval run executes every step. After identical-step dedupe, more
+         # than one distinct deliver step would silently multiply repeat ×
+         # parts (e.g. two different messages × "всего 2 раза" = 4 sends).
+-        # That is ambiguous: ask before creating any durable send.
++        # That is ambiguous: ask before creating any durable send. An
++        # indefinite series has no total count to multiply, so several
++        # distinct messages in one occurrence are the plan itself.
+         deliver_steps = [
+             step for step in steps
+             if isinstance(step, dict)
+@@ -988,7 +993,7 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
+                    _md._DEFAULT_LEASE_SECONDS)
+     result = await _md.create_free_directive(
+         _state["db"], owner_user_id=owner, chat_id=int(chat_id),
+-        steps=steps, trigger=trigger, limits=limits,
++        steps=steps, trigger=trigger, limits=limits, indefinite=indefinite,
+         source_text=_source_text(message), targets=targets,
+         idempotency_key=idempotency_key,
+         claim_worker_id=claim_owner, claim_lease_seconds=claim_lease, now=ts)
+diff --git a/services/managed_directives.py b/services/managed_directives.py
+index 5358b8d4c..2180f443f 100644
+--- a/services/managed_directives.py
++++ b/services/managed_directives.py
+@@ -1992,7 +1992,7 @@ async def create_directive(
+ async def create_free_directive(
+         db, *, owner_user_id, chat_id, steps, trigger, source_text: str = "",
+         source_kind: str = SOURCE_FREE, intent_id=None, limits=None,
+-        targets=None, starts_at=None, expires_at=None,
++        targets=None, starts_at=None, expires_at=None, indefinite: bool = False,
+         idempotency_key=None, actor_source: str = "server",
+         claim_worker_id: str | None = None,
+         claim_lease_seconds: int = _DEFAULT_LEASE_SECONDS,
+@@ -2007,7 +2007,9 @@ async def create_free_directive(
+ 
+     Deferred survival, per-step leases, event dedup and the multi-part delivery
+     cursor are exactly the existing directive mechanism; no second scheduler
+-    or parallel queue is created.
++    or parallel queue is created. An interval without an explicit user count
++    is ``indefinite``: a durable scheduled obligation until cancelled, not a
++    busy loop (OWNER-LIMITS-REMOVAL-01).
+     """
+     owner = _int_or_none(owner_user_id)
+     if owner is None:
+@@ -2024,8 +2026,14 @@ async def create_free_directive(
+         return DirectiveResult(False, reason_code=trigger_reason)
+     trigger_kind = clean_trigger.get("kind")
+     if trigger_kind not in (TRIGGER_AT, TRIGGER_INTERVAL):
+-        # Free tasks are one-off or a bounded user-requested interval; an
+-        # event/calendar schedule is not part of the free contract.
++        # Free tasks are one-off or a user-requested interval (finite or
++        # indefinite); an event/calendar schedule is not part of the free
++        # contract.
++        return DirectiveResult(False,
++                               reason_code=REASON_DIRECTIVE_INVALID)
++    if indefinite and trigger_kind != TRIGGER_INTERVAL:
++        # A one-off occurrence is already finite; an indefinite flag on it
++        # would be a contradictory term.
+         return DirectiveResult(False,
+                                reason_code=REASON_DIRECTIVE_INVALID)
+     clean_steps, step_reason = _validate_free_steps(
+@@ -2056,34 +2064,41 @@ async def create_free_directive(
+             expires = default_expiry
+         next_due = int(due)
+     else:
+-        # An interval free task reuses the EXISTING durable interval trigger
+-        # and is allowed only with an explicit user bound (repeat/max_runs or
+-        # until). No hidden default run count and no eternal free schedule.
+-        if not _bounded(clean_trigger, clean_limits, expires):
++        # An interval free task reuses the EXISTING durable interval trigger.
++        # A finite user count/until is honoured; without one the schedule is
++        # indefinite (OWNER-LIMITS-REMOVAL-01): a durable obligation until
++        # cancelled, not an invented run count and not a busy loop.
++        if bool(indefinite) and (expires_at is not None
++                                 or clean_trigger.get("until") is not None):
++            # An indefinite obligation has no end; a finite term contradicts it.
++            return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
++        if not _bounded(clean_trigger, clean_limits, expires,
++                        indefinite=bool(indefinite)):
+             return DirectiveResult(False,
+                                    reason_code=REASON_DIRECTIVE_UNBOUNDED)
+         next_due = _initial_next_due(
+             clean_trigger, starts_at=starts, now=ts, created_at=ts)
+         if next_due is None:
+             return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+-        if expires is None:
+-            until = _int_or_none(clean_trigger.get("until"))
+-            if until is not None:
+-                expires = until
+-            elif clean_limits.get("max_runs"):
+-                expires = ts + int(clean_trigger["every"]) * int(
+-                    clean_limits["max_runs"])
+-        term_floor = _scheduled_term_floor(
+-            clean_trigger, clean_limits, first_due=next_due)
+-        if term_floor is not None and (expires is None
+-                                       or int(expires) < int(term_floor)):
+-            expires = int(term_floor)
+-        if expires is None:
+-            return DirectiveResult(False,
+-                                   reason_code=REASON_DIRECTIVE_UNBOUNDED)
+-    if expires <= ts:
++        if not indefinite:
++            if expires is None:
++                until = _int_or_none(clean_trigger.get("until"))
++                if until is not None:
++                    expires = until
++                elif clean_limits.get("max_runs"):
++                    expires = ts + int(clean_trigger["every"]) * int(
++                        clean_limits["max_runs"])
++            term_floor = _scheduled_term_floor(
++                clean_trigger, clean_limits, first_due=next_due)
++            if term_floor is not None and (expires is None
++                                           or int(expires) < int(term_floor)):
++                expires = int(term_floor)
++            if expires is None:
++                return DirectiveResult(False,
++                                       reason_code=REASON_DIRECTIVE_UNBOUNDED)
++    if expires is not None and expires <= ts:
+         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+-    if starts is not None and starts >= expires:
++    if starts is not None and expires is not None and starts >= expires:
+         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+     scope_key = _normalize_scope_key(chat)
+     try:
+@@ -2127,23 +2142,24 @@ async def create_free_directive(
+             "steps_json, limits_json, targets_json, grant_id, "
+             "grant_generation, run_count, completed_steps, event_counter, "
+             "event_pending, last_event_key, next_due_at, starts_at, "
+-            "expires_at, lease_owner, lease_until, last_error, created_at, "
+-            "updated_at, idempotency_key) "
++            "expires_at, indefinite, lease_owner, lease_until, last_error, "
++            "created_at, updated_at, idempotency_key) "
+             "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,"
+-            "?,?,'',?,?,?)" % ACTION_DIRECTIVES_TABLE,
++            "?,?,?,'',?,?,?)" % ACTION_DIRECTIVES_TABLE,
+             (directive_id, owner, chat, scope_key,
+              str(source_text or "").strip(), SOURCE_FREE, None, None,
+              _clean(intent_id) or None, 1, 1, STATE_ACTIVE, "",
+              trigger_json, steps_json, limits_json, targets_json, "", 0, 0,
+-             0, 0, 0, "", int(next_due), starts, expires, claim_owner,
+-             claim_until, ts, ts, idem))
++             0, 0, 0, "", int(next_due), starts, expires,
++             1 if indefinite else 0, claim_owner, claim_until, ts, ts, idem))
+         if int(cursor.rowcount or 0) > 0:
+             await _audit(
+                 conn, directive_id=directive_id, revision=1,
+                 action="create", state=STATE_ACTIVE, actor_user_id=owner,
+                 actor_source=actor_source,
+                 detail={"steps": len(clean_steps), "trigger": trigger_kind,
+-                        "authority": "free", "bounded": True}, ts=ts)
++                        "authority": "free",
++                        "bounded": not bool(indefinite)}, ts=ts)
+         return int(cursor.rowcount or 0) > 0
+ 
+     try:
+diff --git a/services/param_catalog.py b/services/param_catalog.py
+index 0305d4098..9adc31ce3 100644
+--- a/services/param_catalog.py
++++ b/services/param_catalog.py
+@@ -1713,11 +1713,8 @@ _DIRECT_L1_PG_ONLY: list[tuple] = [
+      "ручной override владельца."),
+     ("limits.direct_l1_max_output_tokens", "limits",
+      "L1 Planner: бюджет ответа (токены)", "int", False, "limits_direct_l1",
+-     "Явный потолок ответа планировщика. Пусто — бюджет выводится из "
+-     "контракта структурированного плана и возможностей модели (с резервом "
+-     "на reasoning); "
+-     "512 как скрытый универсальный потолок не применяется. Заданное "
+-     "значение — ручной override владельца."),
++     "Явный потолок ответа планировщика. Пусто — действует реальный "
++     "максимум выбранной модели. Заданное значение — ручной предел."),
+     ("limits.direct_l1_context_tokens", "limits",
+      "L1 Planner: потолок контекста (токены)", "int", False,
+      "limits_direct_l1",
+diff --git a/services/shop_task_plan.py b/services/shop_task_plan.py
+index 852924acd..47d9a8d15 100644
+--- a/services/shop_task_plan.py
++++ b/services/shop_task_plan.py
+@@ -23,11 +23,11 @@ Recovery contract (the reason this module grew beyond one call):
+ 
+ * a structured answer is validated by the same directive grammar, and the
+   *deterministic* validation error (schema/type/enum) is fed back to the
+-  planner as an existing bounded repair (``direct_l1.build_repair_messages``,
+-  D14: one correction; a blind identical repeat is not attempted) — the same
+-  repair annotation the semantic L1 planner uses, not a parallel one;
+-* the planner owns only the deterministic repair bound
+-  (``SHOP_PLAN_MAX_REPAIRS``); it does not import an L1 ladder budget;
++  planner as an existing repair (``direct_l1.build_repair_messages``) — the
++  same repair annotation the semantic L1 planner uses, not a parallel one;
++  a blind identical repeat is not attempted, but there is no fixed count of
++  DISTINCT corrections: each error names what to fix (OWNER-LIMITS-REMOVAL-01);
++* the planner imports no L1 ladder budget;
+ * transient provider failures are owned by the transport policy
+   (``LLMClient._post`` timeout/total-budget/backoff/retry plus its configured
+   provider fallback). This layer makes exactly one semantic call per attempt
+@@ -65,12 +65,11 @@ logger = logging.getLogger(__name__)
+ #: Reason returned when the model/tool catalogue cannot produce a valid plan.
+ COMPILER_UNAVAILABLE = "task_compiler_unavailable"
+ 
+-#: Deterministic repairs after the primary planner call. Each repair quotes the
+-#: exact server validation error and changes the prompt; an identical failure
+-#: stops earlier (no blind repeat). This is loop protection for a bounded
+-#: schema-repair contour, not a product quota and not an inherited L1 ladder
+-#: budget: the transport independently owns HTTP timeout/budget/retry/fallback.
+-SHOP_PLAN_MAX_REPAIRS = 2
++#: No fixed count of repairs: each repair quotes the exact server validation
++#: error and changes the prompt. The loop stops only on an equivalent failure
++#: (same reason/detail, no progress) or when no repair prompt exists. This is
++#: loop protection by progress, not a product quota (OWNER-LIMITS-REMOVAL-01);
++#: the transport independently owns HTTP timeout/budget/retry/fallback.
+ 
+ #: Deterministic validation reasons. They are protocol codes (not user text):
+ #: the repair annotation and the caller's honest failure reason use them.
+@@ -1332,12 +1331,12 @@ async def compile_plan_outcome(*, llm, order, text: str,
+                                roster: Any = None,
+                                roster_provider: RosterProvider | None = None
+                                ) -> PlanOutcome:
+-    """Bounded model calls → validated plan, clarification, or honest failure.
++    """Model calls → validated plan, clarification, or honest failure.
+ 
+     The loop never invents a transport budget: it makes one semantic call per
+-    attempt, stops on an identical (no-progress) validation failure, and lets
+-    the transport own its own retry/backoff/fallback. Only deterministic
+-    repairs are bounded here (``SHOP_PLAN_MAX_REPAIRS``).
++    attempt, stops when a validation failure repeats without new information
++    (no progress), and lets the transport own its retry/backoff/fallback.
++    Distinct deterministic repairs are not cut by a fixed count.
+     """
+     if llm is None:
+         return PlanOutcome(reason=COMPILER_UNAVAILABLE)
+@@ -1356,12 +1355,10 @@ async def compile_plan_outcome(*, llm, order, text: str,
+     messages = _messages(catalog=catalog, order=order, text=text, now=int(now),
+                          timezone=timezone, roster=roster)
+     default_expires = _plan_expiry(order, None, int(now))
+-    max_calls = 1 + SHOP_PLAN_MAX_REPAIRS
+     attempts = 0
+     repaired = False
+-    last_signature: tuple[str, str] | None = None
+-    last_validation = PlanValidation()
+-    while attempts < max_calls:
++    seen_signatures: set[tuple[str, str]] = set()
++    while True:
+         attempts += 1
+         try:
+             raw = await llm.generate(
+@@ -1399,18 +1396,15 @@ async def compile_plan_outcome(*, llm, order, text: str,
+                                detail=validation.detail, attempts=attempts,
+                                repaired=repaired)
+         signature = (validation.reason, validation.detail)
+-        if signature == last_signature:
+-            logger.info("[shop-task-plan] no progress: identical validation "
++        if signature in seen_signatures:
++            logger.info("[shop-task-plan] no progress: equivalent validation "
+                         "failure | order=%s | reason=%s",
+                         getattr(order, "order_id", "-"),
+                         validation.reason)
+             return PlanOutcome(reason=validation.reason,
+                                detail=validation.detail, attempts=attempts,
+                                repaired=repaired, no_progress=True)
+-        last_signature = signature
+-        last_validation = validation
+-        if attempts >= max_calls:
+-            break
++        seen_signatures.add(signature)
+         repair = _repair_messages(messages, raw, validation.detail)
+         if repair is None:
+             return PlanOutcome(reason=validation.reason,
+@@ -1420,9 +1414,6 @@ async def compile_plan_outcome(*, llm, order, text: str,
+                     getattr(order, "order_id", "-"), validation.reason)
+         messages = repair
+         repaired = True
+-    return PlanOutcome(reason=last_validation.reason,
+-                       detail=last_validation.detail, attempts=attempts,
+-                       repaired=repaired)
+ 
+ 
+ async def compile_plan(*, llm, order, text: str, tools: Iterable[Mapping] | None,
+diff --git a/tests/js/asap7_f2_direct_ui_test.js b/tests/js/asap7_f2_direct_ui_test.js
+index a86704f25..b67d2d73a 100644
+--- a/tests/js/asap7_f2_direct_ui_test.js
++++ b/tests/js/asap7_f2_direct_ui_test.js
+@@ -126,12 +126,12 @@ assert.strictEqual(card.maxOutput, '700');
+ assert.strictEqual(card.context, '2400');
+ assert.strictEqual(card.autonomous, false);
+ 
+-// Дефолты (пустые поля) — честные подписи «по умолчанию»/«Авто».
++// Дефолты (пустые поля) — честные подписи без выдуманных чисел.
+ const cardDef = methods.directL1PlannerCard.call(itemsCtx(EMPTY));
+ assert.strictEqual(cardDef.temperature, 'Авто (как у основного ответа)');
+-assert.strictEqual(cardDef.timeout, '15 с (по умолчанию)');
+-assert.strictEqual(cardDef.maxOutput, '512 (по умолчанию)');
+-assert.strictEqual(cardDef.context, '1600 (по умолчанию)');
++assert.strictEqual(cardDef.timeout, 'Транспортный таймаут модели');
++assert.strictEqual(cardDef.maxOutput, 'Максимум выбранной модели');
++assert.strictEqual(cardDef.context, 'По окну выбранной модели');
+ assert.strictEqual(cardDef.inheritsMain, true);
+ 
+ // (4) REV-2 (б): autonomous OFF + L1 ON → честное «может промолчать».
+diff --git a/tests/test_bgs05_budgets.py b/tests/test_bgs05_budgets.py
+index 9075bd347..e66d577a8 100644
+--- a/tests/test_bgs05_budgets.py
++++ b/tests/test_bgs05_budgets.py
+@@ -1,28 +1,18 @@
+-"""BGS-05-BUDGET — бюджеты отражают реальность (owner 2026-11-05 §6,
+-контракт behavior-gates-simplification §4).
+-
+-SMART-EXECUTION-RELIABILITY-01 (owner 2026-11-14 §B1/B3) обновил контракт:
+-числа из окна модели остаются ДЕРИВАЦИЕЙ payload-срезов и наблюдаемой метой,
+-но НЕ потолком числа шагов; заводских 4/6000/4 больше нет, как и общего
+-дедлайна 360 с. Enforcement объёма — только явная операторская политика
+-(`DIRECT_ORCHESTRATOR_MAX_*`, `MCA_TOOL_MAX_*`, fuse `>0`) при effective
+-`flags.budgets_enabled=true`.
+-
+-Проверяем наблюдаемый контракт, а не текст исходников:
+-
+-* (a) динамическое окно модели реально течёт в деривацию границ
+-  (Model Capacity Resolver — тот же вызов, что у Direct primary);
+-  legacy-числа (4 шага / 6000 токенов / 800 символов запроса / 400 сниппет)
+-  — только нижний fallback при недоступном резолвере;
+-* (b) env ``DIRECT_ORCHESTRATOR_MAX_STEPS``/``_MAX_TOTAL_TOKENS`` — ЖЁСТКИЙ
+-  потолок при budgets ON: связывает цепочку сверху; без env цепочка не
+-  обрывается расчётным числом;
+-* (c) срез не вводит новых редактируемых ключей каталога: env-ножи
+-  остаются env-only (читаемы/живы), в каталоге их нет;
+-* (d) денежные/технические границы: заводского metered-потолка 4 нет
+-  (0 = политика не задана), анти-цикл и METERED_TOOLS не тронуты;
+-* (e) мутация «в вернуть захардкоженный дефолт как основной источник»
+-  роняет (a): пробы (a) ведут себя по-разному при разном окне.
++"""OWNER-LIMITS-REMOVAL-01 — окно модели не ограничивает число действий.
++
++Контракт после удаления искусственных потолков:
++
++* окно модели задаёт только физический размер payload-срезов
++  (запрос/сниппет) — здесь нет полей «сколько шагов разрешено»;
++* adaptive-цепочка завершается по прогрессу: `finish`, повтор того же
++  tool+args (`cycle_detected`), отсутствие нового материала, invalid output,
++  типизированный отказ, отмена. Длинная последовательность РАЗНЫХ полезных
++  вызовов не останавливается счётчиком (прежние 4/8/16 удалены);
++* объёмная политика — только явное значение оператора (`DIRECT_ORCHESTRATOR_*`,
++  `MCA_TOOL_*`) при effective `flags.budgets_enabled=true`; с budgets OFF
++  эквивалентного ограничителя нет;
++* metered/usage остаются наблюдательными осями, METERED_TOOLS и явный
++  аварийный fuse не тронуты.
+ """
+ from __future__ import annotations
+ 
+@@ -51,7 +41,7 @@ class _Router:
+     async def dispatch(self, name, arguments, ctx):
+         self.dispatched.append({"tool": name,
+                                 "arguments": dict(arguments or {})})
+-        return f"результат {name}"
++        return f"результат {name}: {arguments.get('query', '')}"
+ 
+ 
+ class _OrchLLM:
+@@ -80,46 +70,48 @@ def _tool_decisions(n: int) -> list[dict]:
+             for i in range(n)]
+ 
+ 
+-async def _run_chain(llm) -> dx.ChainResult:
++async def _run_chain(llm, *, router=None, chat_id: int = 1) -> dx.ChainResult:
+     return await dx.run_adaptive_chain(
+-        llm=llm, router=_Router(), ctx=None, plan=_plan(), query="q",
++        llm=llm, router=router or _Router(), ctx=None, plan=_plan(),
++        query="q",
+         tool_schemas=[{"function": {"name": "execute_web_search",
+                                     "description": "d"}}],
+-        chat_id=1, correlation_id="corr-bgs05")
++        chat_id=chat_id, correlation_id="corr-limits")
+ 
+ 
+-# ── (a) динамическое окно течёт в границы оркестратора ──────────────────────
++def _budgets(monkeypatch, enabled: bool) -> None:
++    async def _limits(chat_id):
++        return tool_loop.ChainLimits(budgets_enabled=enabled)
++    monkeypatch.setattr(dx, "resolve_chain_limits_for", _limits)
+ 
+ 
+-class TestDynamicWindowResolution:
+-    def test_unknown_window_falls_back_to_legacy_floors(self):
+-        """Окно недоступно → legacy-константы (нижний fallback, контракт §4)."""
++# ── (a) окно модели — только размер payload ─────────────────────────────────
++
++
++class TestWindowIsPayloadOnly:
++    def test_unknown_window_keeps_payload_floors(self):
++        """Окно недоступно → базовые срезы; полей числа шагов/токенов нет."""
+         budget = dx.orchestrator_budget_for_window(0)
+         assert budget.window_tokens == 0
+         assert budget.window_source == "fallback_default"
+-        assert budget.max_steps == dx.ORCHESTRATOR_MAX_STEPS == 4
+-        assert budget.max_total_tokens == dx.ORCHESTRATOR_MAX_TOTAL_TOKENS \
+-            == 6000
+         assert budget.query_chars == dx.ORCHESTRATOR_QUERY_CHARS == 800
+         assert budget.snippet_chars == \
+             dx.ORCHESTRATOR_EVIDENCE_SNIPPET_CHARS == 400
++        assert not hasattr(budget, "max_steps")
++        assert not hasattr(budget, "max_total_tokens")
+ 
+-    def test_large_window_scales_limits_above_legacy(self):
+-        """Окно 128k: границы растут с ёмкостью — legacy не потолок (05.2)."""
++    def test_large_window_scales_payload_slices_only(self):
++        """Окно 128k увеличивает срезы, но не вводит предел действий."""
+         budget = dx.orchestrator_budget_for_window(131072)
+-        assert budget.max_steps > 4
+-        assert budget.max_steps <= dx.ORCHESTRATOR_STEPS_HARD_MAX
+-        assert budget.max_total_tokens > 6000
+         assert budget.query_chars > 800
+         assert budget.snippet_chars > 400
+-        # Воспроизводимость: детерминированная функция окна (05.1).
+-        again = dx.orchestrator_budget_for_window(131072)
+-        assert again == budget
++        assert not hasattr(budget, "max_steps")
++        assert not hasattr(budget, "max_total_tokens")
++        assert dx.orchestrator_budget_for_window(131072) == budget
+ 
+     @pytest.mark.asyncio
+-    async def test_resolver_window_flows_into_budget(self, monkeypatch):
+-        """Probe: окно из resolve_stage_window (слот Direct primary) —
+-        основной источник границ; резолвер из direct_chat_service."""
++    async def test_resolver_window_flows_into_payload(self, monkeypatch):
++        """Окно из resolve_stage_window того же слота течёт в срезы."""
+         async def _fake_stage_window(base_url, model, *, slot=None):
+             assert slot == "direct.primary"
+             assert base_url == "http://llm.example" and model == "big-model"
+@@ -131,18 +123,13 @@ class TestDynamicWindowResolution:
+         limits = await dx.resolve_orchestrator_budget(llm=llm)
+         assert limits.window_tokens == 131072
+         assert limits.window_source == "runtime"
+-        assert limits.max_total_tokens == 131072 // 16      # 8192 > 6000
+-        assert limits.max_steps == 8                        # > legacy 4
+         assert limits.query_chars == 131072
+-        assert limits.snippet_chars == 131072 // 32         # 4096 > 400
++        assert limits.snippet_chars == 131072 // 32
++        assert not hasattr(limits, "max_steps")
+ 
+     @pytest.mark.asyncio
+     async def test_resolver_failure_falls_back_without_raise(self, monkeypatch):
+-        """Runtime-резолвер упал → sync-путь (без сети) → честное окно,
+-        границы не «молча» захардкожены, а выведены из окна.
+-
+-        SMART D1: sync-fallback неизвестной модели = планировочные 1M
+-        (16384 как универсальный fallback удалён)."""
++        """Runtime-резолвер упал → sync-путь без сети → честное окно."""
+         async def _boom(base_url, model, *, slot=None):
+             raise RuntimeError("provider discovery down")
+ 
+@@ -156,54 +143,11 @@ class TestDynamicWindowResolution:
+         limits = await dx.resolve_orchestrator_budget(llm=llm)
+         assert limits.window_tokens == 1_000_000
+         assert limits.window_source == "unknown_fallback"
+-        assert limits.max_steps == dx.ORCHESTRATOR_STEPS_HARD_MAX  # анти-цикл
+         assert limits.query_chars == 1_000_000
+-        assert limits.max_total_tokens >= 6000
+-
+-    @pytest.mark.asyncio
+-    async def test_window_derived_steps_are_a_safety_limit(self, monkeypatch):
+-        """UR-BAN-02 (заменяет прежнее «шаги не ограничены окном»): без явной
+-        операторской политики действует физический анти-цикл шагов из окна
+-        модели — при окне 128k это 8 шагов, 9-е решение не исполняется,
+-        остановка честная (`max_steps`). Деривация остаётся наблюдаемой метой
+-        (payload-срезы + `max_steps`), но теперь ещё и пределом."""
+-        async def _fake_stage_window(base_url, model, *, slot=None):
+-            return 131072, "runtime"
+-
+-        monkeypatch.setattr(mc, "resolve_stage_window", _fake_stage_window)
+-        monkeypatch.setattr(dx, "orchestrator_max_metered_calls", lambda: 0)
+-        llm = _OrchLLM(_tool_decisions(9), chat_model="big-model",
+-                       base_url="http://llm.example")
+-        result = await _run_chain(llm)
+-        assert len(result.tool_trace) == 8                  # предел анти-цикла
+-        assert result.chain_meta["reason"] == "max_steps"
+-        assert result.chain_meta["window_tokens"] == 131072
+-        assert result.chain_meta["window_source"] == "runtime"
+-        assert result.chain_meta["max_steps"] == 8
+-        assert result.chain_meta["limits"]["limits_enforced"] is True
+-        assert result.chain_meta["limits"]["max_total_calls"] == 0
+-
+-    @pytest.mark.asyncio
+-    async def test_chain_without_window_uses_legacy_floor_as_limit(
+-            self, monkeypatch):
+-        """Резолвер недоступен → честный source и нижний пол шагов (4):
+-        цепочка завершается на нём с `max_steps`, а не крутится без предела."""
+-        def _no_window(model=None):
+-            return 0, "fallback_default"
+-
+-        monkeypatch.setattr(mc, "resolve_evidence_window_tokens", _no_window)
+-        monkeypatch.setattr(dx, "orchestrator_max_metered_calls", lambda: 0)
+-        llm = _OrchLLM(_tool_decisions(9))                  # без _base_url
+-        result = await _run_chain(llm)
+-        assert len(result.tool_trace) == dx.ORCHESTRATOR_MAX_STEPS
+-        assert result.chain_meta["reason"] == "max_steps"
+-        assert result.chain_meta["max_steps"] == dx.ORCHESTRATOR_MAX_STEPS
+-        assert result.chain_meta["window_tokens"] == 0
+-        assert result.chain_meta["window_source"] == "fallback_default"
++        assert not hasattr(limits, "max_steps")
+ 
+     def test_big_window_keeps_long_query_intact(self):
+-        """BGS-05.3: на большом окне запрос не режется локальным дефолтом;
+-        структурная граница — бюджет L1-стадии, не [:800] оркестратора."""
++        """На большом окне запрос не режется локальным дефолтом 800."""
+         marker_tail = "ХВОСТ-КОНТРДОВОД который раньше терялся на позиции 900"
+         query = ("запрос " * 300) + " " + marker_tail
+         caps = dx.orchestrator_budget_for_window(131072)
+@@ -213,36 +157,19 @@ class TestDynamicWindowResolution:
+         assert marker_tail in messages[-1]["content"]
+ 
+ 
+-# ── (b) env — жёсткий потолок ────────────────────────────────────────────────
++# ── (b) только явная политика оператора при budgets ON ─────────────────────
+ 
+ 
+-class TestEnvHardCeilings:
++class TestExplicitOperatorPolicy:
+     def test_ceiling_functions_return_zero_when_unset(self, monkeypatch):
+-        monkeypatch.delenv("DIRECT_ORCHESTRATOR_MAX_STEPS", raising=False)
+-        monkeypatch.delenv("DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS",
+-                           raising=False)
++        for name in ("DIRECT_ORCHESTRATOR_MAX_STEPS",
++                     "DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS",
++                     "DIRECT_ORCHESTRATOR_MAX_METERED_CALLS"):
++            monkeypatch.delenv(name, raising=False)
++            monkeypatch.delattr(Settings, name, raising=False)
+         assert dx.orchestrator_max_steps() == 0
+         assert dx.orchestrator_max_total_tokens() == 0
+-
+-    def test_steps_ceiling_binds_over_dynamic(self, monkeypatch):
+-        monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_STEPS", "2")
+-        assert dx.orchestrator_max_steps() == 2
+-        budget = dx.orchestrator_budget_for_window(131072)
+-        assert budget.max_steps == 8                        # динамика 8
+-        assert dx._apply_ceiling(budget.max_steps, 2) == 2
+-
+-    def test_tokens_ceiling_binds_over_dynamic(self, monkeypatch):
+-        monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS", "5000")
+-        assert dx.orchestrator_max_total_tokens() == 5000
+-        budget = dx.orchestrator_budget_for_window(131072)
+-        assert dx._apply_ceiling(budget.max_total_tokens, 5000) == 5000
+-
+-    def test_no_env_dynamic_not_clamped_to_legacy(self, monkeypatch):
+-        """Без env динамическое значение НЕ обрезается legacy-числом
+-        (регрессия «мёртвого ножа» от прежнего _limit-поведения)."""
+-        monkeypatch.delenv("DIRECT_ORCHESTRATOR_MAX_STEPS", raising=False)
+-        budget = dx.orchestrator_budget_for_window(131072)
+-        assert dx._apply_ceiling(budget.max_steps, 0) == 8
++        assert dx.orchestrator_max_metered_calls() == 0
+ 
+     def test_settings_classvar_takes_priority_over_env(self, monkeypatch):
+         monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_STEPS", "3")
+@@ -251,28 +178,62 @@ class TestEnvHardCeilings:
+         assert dx.orchestrator_max_steps() == 5
+ 
+     @pytest.mark.asyncio
+-    async def test_chain_env_ceiling_binds(self, monkeypatch):
+-        """env-потолок связывает цепочку на большом окне: 2 шага, не 8."""
+-        async def _fake_stage_window(base_url, model, *, slot=None):
+-            return 131072, "runtime"
+-
+-        monkeypatch.setattr(mc, "resolve_stage_window", _fake_stage_window)
++    async def test_env_steps_binds_only_with_budgets_on(self, monkeypatch):
+         monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_STEPS", "2")
+-        monkeypatch.setattr(dx, "orchestrator_max_metered_calls", lambda: 999)
+-        llm = _OrchLLM(_tool_decisions(9), chat_model="big-model",
+-                       base_url="http://llm.example")
+-        result = await _run_chain(llm)
+-        assert len(result.tool_trace) == 2
++        _budgets(monkeypatch, True)
++        router = _Router()
++        result = await _run_chain(_OrchLLM(_tool_decisions(9)), router=router)
++        assert len(router.dispatched) == 2
++        assert result.chain_meta["reason"] == "max_steps"
+         assert result.chain_meta["max_steps"] == 2
+ 
++    @pytest.mark.asyncio
++    async def test_budgets_off_ignores_env_policy(self, monkeypatch):
++        """OFF важнее env: эквивалентного ограничителя не остаётся."""
++        monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_STEPS", "1")
++        monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS", "1")
++        _budgets(monkeypatch, False)
++        router = _Router()
++        result = await _run_chain(_OrchLLM(_tool_decisions(5)), router=router)
++        assert len(router.dispatched) == 5
++        assert result.chain_meta["reason"] == "finish"
++        assert result.chain_meta["limits"]["limits_enforced"] is False
++
++    @pytest.mark.asyncio
++    async def test_env_tokens_binds_only_with_budgets_on(self, monkeypatch):
++        monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS", "1")
++        _budgets(monkeypatch, True)
++        router = _Router()
++        result = await _run_chain(_OrchLLM(_tool_decisions(3)), router=router)
++        assert result.chain_meta["reason"] == "token_budget_exceeded"
++        assert result.chain_meta["max_tokens"] == 1
++
++    @pytest.mark.asyncio
++    async def test_explicit_metered_policy_still_applies(self, monkeypatch):
++        """Явный денежный потолок оператора по-прежнему режет платные
++        (не read-only) вызовы; read-only факты — отдельная защита ER-08."""
++        monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_METERED_CALLS", "1")
++        _budgets(monkeypatch, True)
++        decisions = [{"action": "call_tool", "tool": "generate_image",
++                      "arguments": {"prompt": f"p{i}"}, "reason": f"r{i}"}
++                     for i in range(3)]
++        result = await dx.run_adaptive_chain(
++            llm=_OrchLLM(decisions), router=_Router(), ctx=None,
++            plan=_plan(), query="q",
++            tool_schemas=[{"function": {"name": "generate_image",
++                                        "description": "d"}}],
++            chat_id=1, correlation_id="corr-metered")
++        assert result.chain_meta["max_metered"] == 1
++        assert result.chain_meta["cost_calls"] == 1
++        assert len(result.evidence_sources) == 2  # вызов + denied-строка
++        assert result.chain_meta["reason"] == tool_loop.CHAIN_COST_LIMIT_REASON
++
+ 
+-# ── (c) каталог: новых ножей нет, env-ножи живы и вне каталога ──────────────
++# ── (c) сам срез не вводит новых каталожных ключей ──────────────────────────
+ 
+ 
+ class TestCatalogClassification:
+     def test_orchestrator_knobs_are_not_catalog_entries(self):
+-        """DIRECT_ORCHESTRATOR_* не имеют редактируемой карточки в каталоге
+-        (env-only); срез не вводит новых ножей админки."""
+         editable = {spec.pg_key for spec in pc.REGISTRY.values()
+                     if spec.category is not None and not spec.hidden}
+         for name in ("DIRECT_ORCHESTRATOR_MAX_STEPS",
+@@ -281,50 +242,97 @@ class TestCatalogClassification:
+             assert name not in pc.REGISTRY
+             assert name not in editable
+ 
+-    def test_metered_knob_stays_readable_value_semantics(self, monkeypatch):
+-        """Денежный нож читаем и жив: не задан → 0 = политика не задана
+-        (заводского потолка 4 больше нет, §B1/B3); задан → значение."""
+-        monkeypatch.delenv("DIRECT_ORCHESTRATOR_MAX_METERED_CALLS",
+-                           raising=False)
+-        monkeypatch.delattr(Settings, "DIRECT_ORCHESTRATOR_MAX_METERED_CALLS",
+-                            raising=False)
+-        assert dx.orchestrator_max_metered_calls() == 0
+-        monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_METERED_CALLS", "7")
+-        assert dx.orchestrator_max_metered_calls() == 7
+-
+     def test_no_new_catalog_rows_for_budget_slice(self):
+-        """BGS-05 не удаляет и не депрекирует ключей каталога: ни одна
+-        запись REGISTRY не получила migration_class от этого среза."""
+         for spec in pc.REGISTRY.values():
+             if spec.migration_class:
+                 assert "ORCHESTRATOR" not in spec.pg_key
+ 
+ 
+-# ── (d) деньги/таймауты/анти-цикл не мигрируют ──────────────────────────────
++# ── (d) завершение по прогрессу, а не по числу шагов ────────────────────────
++
++
++class TestProgressCompletion:
++    @pytest.mark.asyncio
++    async def test_long_sequence_of_distinct_useful_steps_is_not_stopped(
++            self, monkeypatch):
++        """30 разных полезных вызовов с новым материалом — все исполнены.
++
++        Прежний анти-цикл 4/8/16 обрывал такую цепочку по числу; теперь
++        единственные причины остановки — finish/цикл/отсутствие прогресса.
++        """
++        for name in ("DIRECT_ORCHESTRATOR_MAX_STEPS",
++                     "DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS",
++                     "DIRECT_ORCHESTRATOR_MAX_METERED_CALLS"):
++            monkeypatch.delenv(name, raising=False)
++        _budgets(monkeypatch, False)
++        router = _Router()
++        result = await _run_chain(_OrchLLM(_tool_decisions(30)), router=router)
++        assert len(router.dispatched) == 30
++        assert result.chain_meta["steps"] == 30
++        assert result.chain_meta["reason"] == "finish"
++        assert result.degraded is False
++        assert result.chain_meta["max_steps"] == 0
++
++    @pytest.mark.asyncio
++    async def test_same_tool_and_args_is_still_a_cycle(self):
++        """Разные полезные действия — не цикл; тот же tool+args — цикл."""
++        router = _Router()
++        llm = _OrchLLM([
++            {"action": "call_tool", "tool": "execute_web_search",
++             "arguments": {"query": "same"}, "reason": "a"},
++            {"action": "call_tool", "tool": "execute_web_search",
++             "arguments": {"query": "same"}, "reason": "loop"}])
++        result = await _run_chain(llm, router=router)
++        assert result.chain_meta["reason"] == "cycle_detected"
++        assert len(router.dispatched) == 1
++
++    @pytest.mark.asyncio
++    async def test_finish_wins_before_any_policy(self, monkeypatch):
++        monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_STEPS", "10")
++        _budgets(monkeypatch, True)
++        llm = _OrchLLM([{"action": "finish", "reason": "done"}])
++        result = await _run_chain(llm)
++        assert result.chain_meta["reason"] == "finish"
++        assert result.chain_meta["steps"] == 0
++
++    @pytest.mark.asyncio
++    async def test_invalid_output_stops_without_blind_repair(self):
++        class _BadLLM(_OrchLLM):
++            async def generate(self, *a, **kw):
++                self.calls.append({"step": "orchestrator"})
++                return "не json"
++
++        router = _Router()
++        result = await _run_chain(_BadLLM([]), router=router)
++        assert result.chain_meta["reason"] == "orchestrator_invalid_output"
++        assert router.dispatched == []
++
++
++# ── (e) реальные защиты не ослаблены ────────────────────────────────────────
+ 
+ 
+ class TestHardProtectionsUntouched:
+     @pytest.mark.asyncio
+     async def test_chain_keeps_metered_observational_by_default(
+             self, monkeypatch):
+-        """Окно 128k не вводит денежный потолок (§B1/B3): `max_metered`
+-        по умолчанию 0 = политика не задана; счётчик metered — наблюдаемый.
+-        Деривация окна остаётся в мете, enforcement — только явная политика."""
++        """Без явной политики денежного потолка нет; счётчик наблюдаемый."""
+         async def _fake_stage_window(base_url, model, *, slot=None):
+             return 131072, "runtime"
+ 
+         monkeypatch.setattr(mc, "resolve_stage_window", _fake_stage_window)
+-        monkeypatch.delenv("DIRECT_ORCHESTRATOR_MAX_METERED_CALLS",
+-                           raising=False)
+-        monkeypatch.delattr(Settings, "DIRECT_ORCHESTRATOR_MAX_METERED_CALLS",
+-                            raising=False)
++        for name in ("DIRECT_ORCHESTRATOR_MAX_STEPS",
++                     "DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS",
++                     "DIRECT_ORCHESTRATOR_MAX_METERED_CALLS"):
++            monkeypatch.delenv(name, raising=False)
++            monkeypatch.delattr(Settings, name, raising=False)
++        _budgets(monkeypatch, True)
+         llm = _OrchLLM([{"action": "finish", "reason": "done"}],
+                        chat_model="big-model", base_url="http://llm.example")
+         result = await _run_chain(llm)
+         assert result.chain_meta["max_metered"] == 0
+         assert result.chain_meta["metered"] == 0
+         assert result.chain_meta["window_tokens"] == 131072
+-        assert result.chain_meta["max_steps"] == 8
++        assert result.chain_meta["max_steps"] == 0
+ 
+     def test_metered_tools_set_unchanged(self):
+         for name in ("execute_web_search", "fetch_article", "fact_check",
+@@ -332,7 +340,7 @@ class TestHardProtectionsUntouched:
+             assert name in tool_loop.METERED_TOOLS
+ 
+     def test_chain_deadline_resolution_unchanged(self, monkeypatch):
+-        """ER-08 резолв дедлайна не тронут: override → MCA → tool_loop."""
++        """Явный аварийный fuse — по-прежнему авторитетен."""
+         monkeypatch.delenv("DIRECT_ORCHESTRATOR_MAX_TIME_SECONDS",
+                            raising=False)
+         monkeypatch.setattr(Settings, "DIRECT_ORCHESTRATOR_MAX_TIME_SECONDS",
+@@ -344,30 +352,8 @@ class TestHardProtectionsUntouched:
+                             raising=False)
+         assert dx.orchestrator_max_time_seconds() == 360.0
+ 
+-    @pytest.mark.asyncio
+-    async def test_cycle_protection_unchanged(self, monkeypatch):
+-        """Анти-цикл жив: повтор того же (tool, args) → bounded stop."""
+-        def _no_window(model=None):
+-            return 0, "fallback_default"
+-
+-        monkeypatch.setattr(mc, "resolve_evidence_window_tokens", _no_window)
+-        router = _Router()
+-        llm = _OrchLLM([
+-            {"action": "call_tool", "tool": "execute_web_search",
+-             "arguments": {"query": "same"}, "reason": "a"},
+-            {"action": "call_tool", "tool": "execute_web_search",
+-             "arguments": {"query": "same"}, "reason": "loop"}])
+-        result = await dx.run_adaptive_chain(
+-            llm=llm, router=router, ctx=None, plan=_plan(), query="q",
+-            tool_schemas=[{"function": {"name": "execute_web_search"}}],
+-            chat_id=1, correlation_id="corr-bgs05-cycle")
+-        assert result.chain_meta["reason"] == "cycle_detected"
+-        assert len(router.dispatched) == 1
+-
+     @pytest.mark.asyncio
+     async def test_shared_logic_for_direct_and_initiative(self, monkeypatch):
+-        """BGS-05.6: границы резолвятся в общей цепочке — вне зависимости
+-        от чата/режима один и тот же llm даёт один и тот же бюджет."""
+         async def _fake_stage_window(base_url, model, *, slot=None):
+             return 131072, "runtime"
+ 
+diff --git a/tests/test_free_task_cancel_interval.py b/tests/test_free_task_cancel_interval.py
+index 6ae1e6339..80f6c5445 100644
+--- a/tests/test_free_task_cancel_interval.py
++++ b/tests/test_free_task_cancel_interval.py
+@@ -117,11 +117,13 @@ def _cancel_plan(obligation_id=None):
+ 
+ 
+ def _interval_plan(every=120, repeat=2, text="пить воду"):
++    free_task = {"needed": True, "kind": "reminder", "text": text,
++                 "every_seconds": every}
++    if repeat is not None:
++        free_task["repeat"] = repeat
+     plan = l1.normalize_l1_plan({
+         "action": "reply", "request_kind": "ordinary", "source": "llm",
+-        "free_task": {
+-            "needed": True, "kind": "reminder", "text": text,
+-            "every_seconds": every, "repeat": repeat}})
++        "free_task": free_task})
+     assert plan is not None and plan.free_task is not None
+     return plan
+ 
+@@ -388,14 +390,58 @@ async def test_cancel_during_in_flight_series_blocks_remaining_sends(db):
+         free_tasks.reset()
+ 
+ 
+-def test_interval_without_user_count_is_not_silently_one_off():
++def test_interval_without_user_count_is_indefinite_not_one_off():
++    """OWNER-LIMITS-REMOVAL-01: отсутствие общего числа доставок — это
++    бессрочное interval-поручение, а не отказ и не one-off."""
+     plan = l1.normalize_l1_plan({
+         "action": "reply", "request_kind": "ordinary", "source": "llm",
+         "free_task": {"needed": True, "kind": "reminder", "text": "x",
+                       "every_seconds": 120}})
+-    # No user count -> no recurring task and no silent one-off substitution.
+-    assert plan is not None
+-    assert plan.free_task is None
++    assert plan is not None and plan.free_task is not None
++    assert plan.free_task.is_recurring is True
++    assert plan.free_task.repeat is None
++    assert plan.free_task.is_deferred is True
++
++
++@pytest.mark.asyncio
++async def test_indefinite_interval_is_durable_and_survives_restart(db):
++    """Бессрочное interval-поручение: durable-строка без max_runs/expires,
++    доставки идут после перезапуска процесса (новый runner) до отмены."""
++    sender = Sender()
++    scheduler = _setup(db, sender)
++    try:
++        result = await free_tasks.submit_plan(
++            _interval_plan(every=120, repeat=None, text="каждые 2 минуты"),
++            Message("каждые 2 минуты"), chat_id=CHAT,
++            snapshot=_snapshot(), now=NOW)
++        assert result[free_tasks.HANDLED]
++        assert result[free_tasks.DEFERRED]
++        directive_id = result[free_tasks.DIRECTIVE_ID]
++        stored = await md.get_directive(db, directive_id)
++        assert stored is not None
++        assert stored.trigger.get("kind") == md.TRIGGER_INTERVAL
++        assert int(stored.trigger.get("every")) == 120
++        assert "max_runs" not in stored.limits
++        assert stored.indefinite is True
++        assert stored.expires_at is None
++        assert sender.sent == []
++
++        await scheduler.run_due(now=NOW + 120)
++        assert len(sender.sent) == 1
++        # Перезапуск: независимый runner на той же durable-строке продолжает
++        # расписание, не теряя и не повторяя доставки.
++        executor = md.build_tool_executor(None, bot=None, sender=sender, db=db)
++        restarted = md.DirectiveRunner(
++            db, executor=executor, worker_id="free-scheduler-restart",
++            clock=lambda: NOW)
++        await restarted.run_due(now=NOW + 240)
++        assert len(sender.sent) == 2
++        await restarted.run_due(now=NOW + 360)
++        assert len(sender.sent) == 3
++        final = await md.get_directive(db, directive_id)
++        assert final is not None and final.state == md.STATE_ACTIVE
++    finally:
++        free_tasks.reset()
+ 
+ 
+ def test_free_task_instruction_section_survives_context_budget_cap():
+diff --git a/tests/test_history_segments.py b/tests/test_history_segments.py
+index 448bdae02..0d55fc6c7 100644
+--- a/tests/test_history_segments.py
++++ b/tests/test_history_segments.py
+@@ -570,36 +570,64 @@ class TestSegmentFailure:
+                 ctx, raw, slot_chars=4000, chat_id=CHAT_ID)
+ 
+     @pytest.mark.asyncio
+-    async def test_unset_chain_fuse_bounded_by_llm_budget(self, monkeypatch):
+-        """LIVE 2.58.340 (msg1315/1318): operator fuse unset (0) must not
+-        leave the segment loop unbounded. It falls back to the existing LLM
+-        total budget, so a slow provider with many segments stops with honest
+-        incomplete coverage (reason=timeout) instead of blocking the Writer
+-        for 40+ minutes — the direct answer is delivered, not silent."""
++    async def test_unset_chain_fuse_does_not_use_request_budget_as_deadline(
++            self, monkeypatch):
++        """OWNER-LIMITS-REMOVAL-01: LLM_TOTAL_BUDGET — предел ОДНОГО запроса,
++        а не дедлайн всего анализа истории. При выключенном операторском fuse
++        длинная выборка обрабатывается целиком, даже если транспортный бюджет
++        мал: каждый вызов ограничен собственным transport-таймаутом."""
+         monkeypatch.setattr(type(settings), "MCA_TOOL_CHAIN_TIMEOUT_SECONDS",
+                             0.0)
+-        # ``settings`` is a frozen dataclass: patch the field value directly
+-        # and restore it (a class-level setattr would not shadow the instance).
+         old_budget = settings.LLM_TOTAL_BUDGET
+-        object.__setattr__(settings, "LLM_TOTAL_BUDGET", 0.4)
++        object.__setattr__(settings, "LLM_TOTAL_BUDGET", 0.1)
+         try:
+-            db = await _make_db(200)
+-            llm = SegmentLLM(delay=0.3)
++            db = await _make_db(120)
++            llm = SegmentLLM()
+             service = _service(db, llm)
+-            ctx, raw = await _make_turn(db, 200)
+-            started = time.monotonic()
++            ctx, raw = await _make_turn(db, 120)
+             block = await service.collect_history_segments(
+                 ctx, raw, slot_chars=4000, chat_id=CHAT_ID)
+-            elapsed = time.monotonic() - started
+         finally:
+             object.__setattr__(settings, "LLM_TOTAL_BUDGET", old_budget)
+-        # 160 remaining rows * 0.3s would be ~48s if the loop were unbounded.
+-        assert elapsed < 5.0
+         assert block is not None
+-        fields, _, _ = _coverage(block)
+-        assert fields["complete"] == "0", (fields, len(llm.calls), round(elapsed, 3))
+-        assert fields["reason"] == "timeout"
+-        assert len(llm.calls) < 200        # did not summarise the whole sample
++        fields, seg_lines, _ = _coverage(block)
++        assert fields["complete"] == "1"
++        assert fields["processed"] == "120"
++        assert fields["failed"] == "0"
++        assert len(seg_lines) == len(llm.calls)
++        assert len(llm.calls) < 120       # по одному вызову на сегмент
++
++    @pytest.mark.asyncio
++    async def test_single_transport_timeout_marks_segment_failed_and_continues(
++            self, monkeypatch):
++        """Таймаут одного вызова — честная failed-строка, а не остановка
++        всего анализа; следующие сегменты продолжают собираться."""
++        monkeypatch.setattr(type(settings), "MCA_TOOL_CHAIN_TIMEOUT_SECONDS",
++                            0.0)
++        db = await _make_db(120)
++
++        class _TimeoutOnce:
++            def __init__(self):
++                self.calls = 0
++
++            async def generate(self, messages, **kw):
++                self.calls += 1
++                if self.calls == 1:
++                    raise asyncio.TimeoutError()
++                return '{"events":[],"status":"ok"}'
++
++        llm = _TimeoutOnce()
++        service = _service(db, llm)
++        ctx, raw = await _make_turn(db, 120)
++        block = await service.collect_history_segments(
++            ctx, raw, slot_chars=4000, chat_id=CHAT_ID)
++        assert block is not None
++        fields, seg_lines, _ = _coverage(block)
++        assert fields["complete"] == "0"
++        assert fields["failed"] == "1"
++        assert "status=failed" in "".join(seg_lines)
++        assert len(seg_lines) > 1
++        assert llm.calls > 1
+ 
+ 
+ # ── однократность чтений (H20) ──────────────────────────────────────────────
+diff --git a/tests/test_lvs_l1_discovery_partial.py b/tests/test_lvs_l1_discovery_partial.py
+index 39a9cd677..477a051b7 100644
+--- a/tests/test_lvs_l1_discovery_partial.py
++++ b/tests/test_lvs_l1_discovery_partial.py
+@@ -83,8 +83,10 @@ async def test_unknown_id_without_card_is_documented_estimate(monkeypatch):
+     assert route.context_source == mc.SOURCE_ESTIMATED_UNKNOWN
+     assert route.window_confidence == mc.CONFIDENCE_ESTIMATED
+     assert route.window_estimated is True
+-    assert route.max_output_tokens > 1024       # не микролимит 512
+-    assert route.max_output_tokens < 1_000_000  # не выдача 1M за физический output
++    # OWNER-LIMITS-REMOVAL-01: max_output неизвестен → локальный потолок не
++    # выдумывается (ключ не отправляется), а не «умеренный» расчётный лимит.
++    assert route.max_output_tokens is None
++    assert route.output_source == l1.OUTPUT_SOURCE_MODEL_DEFAULT
+     assert route.timeout_seconds != 15.0
+     assert route.timeout_seconds >= 60.0
+ 
+@@ -116,7 +118,7 @@ async def test_partial_card_without_window_keeps_output_and_capabilities(
+ 
+     route = await _route("vendor/partial-output")
+     assert route.max_output_tokens == 4096
+-    assert route.output_source.endswith("+max_output")
++    assert route.output_source == l1.OUTPUT_SOURCE_CAPABILITY
+     assert route.output_field == mc.OUTPUT_FIELD_MAX_COMPLETION_TOKENS
+     assert route.window_estimated is True
+     assert route.usable is True
+@@ -143,8 +145,8 @@ async def test_partial_card_with_only_window_keeps_verified_window(monkeypatch):
+     route = await _route("vendor/partial-window")
+     assert route.context_window == 131072
+     assert route.context_source == mc.SOURCE_PROVIDER_CATALOG
+-    assert route.max_output_tokens > 1024
+-    assert route.output_source == l1.OUTPUT_SOURCE_CAPABILITY
++    assert route.max_output_tokens is None
++    assert route.output_source == l1.OUTPUT_SOURCE_MODEL_DEFAULT
+ 
+ 
+ @pytest.mark.asyncio
+@@ -187,7 +189,7 @@ async def test_model_without_machine_card_passes_discovery(monkeypatch):
+     assert route.model == "vendor/no-card"
+     assert route.context_source == mc.SOURCE_ESTIMATED_UNKNOWN
+     assert route.window_estimated is True
+-    assert route.max_output_tokens > 1024
++    assert route.max_output_tokens is None
+ 
+ 
+ @pytest.mark.asyncio
+@@ -240,4 +242,4 @@ async def test_public_catalog_context_is_not_replaced_by_estimate(monkeypatch):
+     assert route.context_window == 200000
+     assert route.context_source == mc.SOURCE_PROVIDER_CATALOG
+     assert route.window_estimated is False
+-    assert route.max_output_tokens == 4608  # plan contract, capped by 8192
++    assert route.max_output_tokens == 8192  # реальный max_output модели
+diff --git a/tests/test_p0_l1_model_switch.py b/tests/test_p0_l1_model_switch.py
+index 7754ed11f..a6a3d7f37 100644
+--- a/tests/test_p0_l1_model_switch.py
++++ b/tests/test_p0_l1_model_switch.py
+@@ -701,10 +701,13 @@ class TestL1RouteContract:
+         assert route.deadline_seconds == 360.0
+         assert route.timeout_source == _l1.TIMEOUT_SOURCE_TRANSPORT
+         assert route.output_field == OUTPUT_FIELD_MAX_TOKENS
+-        assert route.output_source == _l1.OUTPUT_SOURCE_CAPABILITY
+-        assert route.max_output_tokens is not None
+-        assert 2048 <= route.max_output_tokens <= _l1.L1_OUTPUT_CEILING_TOKENS
+-        assert route.output_reserve == _l1.L1_REASONING_RESERVE_TOKENS
++        # OWNER-LIMITS-REMOVAL-01: либо реальный max_output модели, либо
++        # ключ не отправляется — локального расчётного потолка нет.
++        if route.output_source == _l1.OUTPUT_SOURCE_CAPABILITY:
++            assert route.max_output_tokens > 0
++        else:
++            assert route.output_source == _l1.OUTPUT_SOURCE_MODEL_DEFAULT
++            assert route.max_output_tokens is None
+         assert route.key_slot == "main" and route.usable is True
+ 
+     @pytest.mark.asyncio
+@@ -724,28 +727,41 @@ class TestL1RouteContract:
+         assert route.max_output_tokens == 512
+         assert route.output_source == _l1.OUTPUT_SOURCE_OWNER
+ 
+-    def test_output_budget_reasoning_and_ceiling(self):
+-        """LVS-L1-14/35: reasoning-резерв учитывается; известный max_output
+-        модели — потолок; повтор не слепой и не гигантский."""
+-        class _NoReasoning:
+-            supports_reasoning = False
++    def test_output_budget_uses_real_capability_only(self):
++        """OWNER-LIMITS-REMOVAL-01: известный max_output модели уходит как
++        есть; неизвестный — ключ не отправляется; локальных потолков и
++        reasoning-резервов нет."""
++        class _Unknown:
++            supports_reasoning = True
+             max_output = None
+ 
+-        class _Reasoning:
++        class _Known:
+             supports_reasoning = True
+             max_output = 4096
+ 
+-        plain, reserve_plain, source_plain = _l1.l1_plan_output_budget(
+-            _NoReasoning())
+-        reasoning, reserve_reasoning, _ = _l1.l1_plan_output_budget(
+-            _Reasoning())
+-        assert reserve_plain == 0 and source_plain == _l1.OUTPUT_SOURCE_CONTRACT
+-        assert reserve_reasoning == _l1.L1_REASONING_RESERVE_TOKENS
+-        assert reasoning > plain
+-        assert reasoning <= 4096                    # capability ceiling
+-        retry, _, _ = _l1.l1_plan_output_budget(_Reasoning(), attempt=2)
+-        assert retry <= 4096 and retry >= reasoning
+-        assert _l1.l1_plan_output_budget(None)[0] > 512
++        unknown, reserve_unknown, source_unknown = \
++            _l1.l1_plan_output_budget(_Unknown())
++        known, reserve_known, source_known = _l1.l1_plan_output_budget(_Known())
++        assert unknown is None and reserve_unknown == 0
++        assert source_unknown == _l1.OUTPUT_SOURCE_MODEL_DEFAULT
++        assert known == 4096 and reserve_known == 0
++        assert source_known == _l1.OUTPUT_SOURCE_CAPABILITY
++        owner, _, source_owner = _l1.l1_plan_output_budget(
++            _Known(), owner_limit=777)
++        assert owner == 777 and source_owner == _l1.OUTPUT_SOURCE_OWNER
++        assert _l1.l1_plan_output_budget(None)[0] is None
++
++    def test_large_model_max_output_is_not_cut_by_a_local_ceiling(self):
++        """Модель с max_output 32000 получает именно его: прежний локальный
++        ceiling 8192 больше не обрезает корректный длинный план."""
++        class _Large:
++            supports_reasoning = True
++            max_output = 32000
++
++        budget, reserve, source = _l1.l1_plan_output_budget(_Large())
++        assert budget == 32000
++        assert reserve == 0
++        assert source == _l1.OUTPUT_SOURCE_CAPABILITY
+ 
+     @pytest.mark.asyncio
+     async def test_snapshot_is_immutable_across_model_switch(
+@@ -846,21 +862,19 @@ class TestL1RouteContract:
+ class TestRetryMatrix:
+ 
+     def test_length_and_reasoning_get_correction_not_blind_repeat(self):
+-        """LVS-L1-26/34: length/reasoning-only → увеличенный бюджет (НЕ тот
+-        же payload), второй такой же коррекции нет."""
++        """OWNER-LIMITS-REMOVAL-01: local output cap отсутствует, поэтому
++        обрезка/reasoning-only исправляются ДРУГИМ prompt (repair), а не
++        повышением несуществующего потолка; повтор той же коррекции — нет."""
+         truncated = _bad_response("truncated_reasoning", "length")
+         correction = _l1.next_l1_correction(
+             truncated, failure="bad_response",
+             response_kind="truncated_reasoning", finish_reason="length")
+-        assert correction["kind"] == _l1.CORRECTION_BUDGET
++        assert correction["kind"] == _l1.CORRECTION_JSON_REPAIR
++        assert correction["reason"] == _l1.REPAIR_REASON_REASONING_ONLY
+         assert _l1.next_l1_correction(
+             truncated, failure="bad_response",
+             response_kind="truncated_reasoning", finish_reason="length",
+-            corrected_budget=True)["kind"] == _l1.CORRECTION_JSON_REPAIR
+-        assert _l1.next_l1_correction(
+-            truncated, failure="bad_response",
+-            response_kind="truncated_reasoning", finish_reason="length",
+-            corrected_budget=True, repaired=True) is None
++            repaired=True) is None
+ 
+         empty = _bad_response("empty", "stop")
+         assert _l1.next_l1_correction(
+@@ -887,7 +901,7 @@ class TestRetryMatrix:
+             _l1.CORRECTION_DROP_TEMPERATURE
+         assert _l1.next_l1_correction(
+             temp, failure="incompatible_request", has_temperature=True,
+-            corrected_fields=True) is None
++            corrected_temperature=True) is None
+         field = lc.LLMError("LLM HTTP 422: x")
+         field.status = 422
+         field.body = '{"error": {"message": "unknown parameter max_tokens"}}'
+@@ -895,6 +909,15 @@ class TestRetryMatrix:
+             field, failure="incompatible_request", has_temperature=False)
+         assert correction["kind"] == _l1.CORRECTION_OUTPUT_FIELD
+         assert correction["field"] == OUTPUT_FIELD_MAX_COMPLETION_TOKENS
++        assert _l1.next_l1_correction(
++            field, failure="incompatible_request", has_temperature=False,
++            corrected_output_field=True) is None
++        # temperature и поле — независимые содержательные коррекции: одна не
++        # блокирует другую (раньше общий corrected_fields обрывал вторую).
++        assert _l1.next_l1_correction(
++            field, failure="incompatible_request", has_temperature=False,
++            corrected_temperature=True)["kind"] == \
++            _l1.CORRECTION_OUTPUT_FIELD
+ 
+     def test_failure_mode_one_category(self):
+         """LVS-L1-28: ровно одна категория; deterministic ≠ success."""
+@@ -907,7 +930,7 @@ class TestRetryMatrix:
+             plan_present=True, corrected_fields=True) == \
+             "compatibility_repaired"
+         assert _l1.resolve_failure_mode(
+-            plan_present=True, corrected_budget=True) == "retry_success"
++            plan_present=True, repaired=True) == "retry_success"
+         assert _l1.resolve_failure_mode(
+             plan_present=False, aborted=True) == "failed"
+         assert len(set(_l1.FAILURE_MODES)) == len(_l1.FAILURE_MODES)
+@@ -935,26 +958,28 @@ class TestRetryMatrix:
+ class TestL1Turn:
+ 
+     @pytest.mark.asyncio
+-    async def test_length_truncated_empty_content_retried_with_budget(
++    async def test_length_truncated_empty_content_recovers_with_repair(
+             self, monkeypatch):
+         """ИНЦИДЕНТ (09:27:43Z): finish_reason=length + пустой content при
+-        out=512 → deterministic fallback. Теперь: повтор с корректным
+-        бюджетом → валидный план, без подмены модели."""
++        out=512 → deterministic fallback. Теперь: содержательный repair-prompt
++        (другой payload) → валидный план; локального потолка нет, поэтому
++        бюджет запроса не «повышается» искусственно."""
+         llm = _ScriptLLM([_bad_response("truncated_reasoning", "length"),
+                           _plan_json(extent="micro")])
+         svc, react, bot, msg, user = _drive(monkeypatch, "а этот?", llm=llm)
+         await svc.handle(bot, msg, user)
+ 
+         calls = llm.calls_of("l1_planner")
+-        assert len(calls) == 2, "ровно один корректный повтор"
+-        first_budget = calls[0]["kwargs"]["max_output_tokens"]
+-        second_budget = calls[1]["kwargs"]["max_output_tokens"]
+-        assert second_budget > first_budget > 512
+-        # N8 (review): проверяем ИМЕННО payload-контракт, а не «сообщения
+-        # непустые»: повтор несёт бюджет следующей попытки (не тот же) и то
+-        # же поле output-лимита, что и первичная попытка.
+-        assert second_budget == min(_l1.L1_OUTPUT_CEILING_TOKENS,
+-                                    first_budget * 2)
++        assert len(calls) == 2, "ровно один содержательный повтор"
++        first_budget = calls[0]["kwargs"].get("max_output_tokens")
++        second_budget = calls[1]["kwargs"].get("max_output_tokens")
++        # Потолок не выдумывается и не удваивается: параметр тот же (или
++        # отсутствует, если максимум модели неизвестен).
++        assert second_budget == first_budget
++        assert calls[0]["messages"] != calls[1]["messages"], \
++            "повтор обязан нести другой repair-prompt, а не тот же запрос"
++        assert (_l1.REPAIR_ANNOTATION_NO_TEXT
++                in str(calls[1]["messages"][-1].get("content")))
+         assert (calls[0]["kwargs"].get("output_field")
+                 == calls[1]["kwargs"].get("output_field"))
+         plan_text = "".join(str(m.get("content"))
+@@ -964,7 +989,6 @@ class TestL1Turn:
+         assert diag["l1_failure_mode"] == "retry_success"
+         assert diag["l1_attempts"] == 2
+         assert diag["l1_finish_reason"] == "length"
+-        assert diag["l1_output_limit"] == second_budget
+         svc._send_direct_answer.assert_awaited_once()
+ 
+     @pytest.mark.asyncio
+@@ -978,7 +1002,10 @@ class TestL1Turn:
+         diag = _diag()
+         assert diag["l1_failure_mode"] == "success"
+         assert diag["l1_attempts"] == 1
+-        assert diag["l1_output_limit"] >= 2048   # не 512
++        # Локального потолка 512 больше нет: либо реальный max_output модели,
++        # либо параметр не отправляется вовсе.
++        limit = diag.get("l1_output_limit")
++        assert limit is None or limit > 512
+ 
+     @pytest.mark.asyncio
+     async def test_dedicated_without_key_skips_leg_never_leaks_key(
+@@ -1125,16 +1152,57 @@ class TestL1Turn:
+         svc._send_direct_answer.assert_awaited_once()
+ 
+     @pytest.mark.asyncio
+-    async def test_attempt_ceiling_per_leg(self, monkeypatch):
+-        """LVS-L1-26: число платных вызовов ограничено (нет удвоения)."""
+-        assert _l1.L1_MAX_CALLS_PER_LEG == 3
++    async def test_identical_failures_are_not_retried_blindly(self, monkeypatch):
++        """OWNER-LIMITS-REMOVAL-01: фиксированного числа попыток нет, но
++        одинаковый неуспех не повторяется: после единственного repair-prompt
++        (другой payload) ход уходит в deterministic fallback."""
+         llm = _ScriptLLM([_bad_response("empty", "stop")] * 6)
+         svc, react, bot, msg, user = _drive(monkeypatch, "а этот?", llm=llm)
+         await svc.handle(bot, msg, user)
+-        calls = len(llm.calls_of("l1_planner"))
+-        assert calls <= _l1.L1_MAX_CALLS_PER_LEG
++        calls = llm.calls_of("l1_planner")
++        assert len(calls) == 2, "primary + один содержательный repair"
++        assert calls[0]["messages"] != calls[1]["messages"]
+         assert _diag()["l1_failure_mode"] == "deterministic_fallback"
+ 
++    @pytest.mark.asyncio
++    async def test_distinct_corrections_are_not_cut_by_a_count(
++            self, monkeypatch):
++        """OWNER-LIMITS-REMOVAL-01: три разные содержательные коррекции
++        (температура, поле output, repair prompt) выполняются все — прежний
++        потолок 3 вызова обрывал корректное восстановление."""
++        temperature = lc.LLMError("LLM HTTP 400: x")
++        temperature.status = 400
++        temperature.body = (
++            '{"error": {"message": "unsupported parameter temperature"}}')
++        field = lc.LLMError("LLM HTTP 422: x")
++        field.status = 422
++        field.body = '{"error": {"message": "unknown parameter max_tokens"}}'
++        # Явная температура хода нужна, чтобы первая коррекция была применима.
++        monkeypatch.setattr(_l1, "l1_temperature",
++                            lambda default=None: 0.7)
++        llm = _ScriptLLM([
++            temperature,
++            field,
++            _bad_response("empty", "stop"),
++            _plan_json(extent="micro"),
++        ])
++        svc, react, bot, msg, user = _drive(monkeypatch, "а этот?", llm=llm)
++        await svc.handle(bot, msg, user)
++        calls = llm.calls_of("l1_planner")
++        assert len(calls) == 4
++        # Первая коррекция убрала температуру, вторая сменила поле output,
++        # третья дала repair-prompt; финальный план принят.
++        assert calls[0]["temperature"] is not None
++        assert calls[1]["temperature"] is None
++        assert calls[2]["kwargs"].get("output_field") == \
++            OUTPUT_FIELD_MAX_COMPLETION_TOKENS
++        assert calls[3]["messages"] != calls[2]["messages"]
++        assert (_l1.REPAIR_ANNOTATION
++                in str(calls[3]["messages"][-1].get("content")))
++        assert _diag()["l1_failure_mode"] == "compatibility_repaired"
++        assert _diag()["l1_attempts"] == 4
++        svc._send_direct_answer.assert_awaited_once()
++
+     def test_turn_source_has_no_local_15_second_wait(self):
+         """LVS-L1-12: в коде хода нет локального `wait_for(15)`.
+ 
+@@ -1226,17 +1294,17 @@ class TestL1Event:
+ class TestEffectiveConfiguration:
+ 
+     @pytest.mark.asyncio
+-    async def test_reasoning_model_gets_budget_above_512(self):
+-        """LVS-L1-35: сложный план с reasoning получает бюджет, достаточный
+-        для финального JSON (и не гигантский)."""
++    async def test_unknown_output_cap_sends_no_local_ceiling(self):
++        """OWNER-LIMITS-REMOVAL-01: при неизвестном max_output модели код не
++        выдумывает потолок и не резервирует reasoning — ключ не отправляется,
++        действует default провайдера."""
+         class _Cap:
+             supports_reasoning = True
+             max_output = None
+ 
+         budget, reserve, source = _l1.l1_plan_output_budget(_Cap())
+-        assert budget >= 2048 + reserve
+-        assert budget <= _l1.L1_OUTPUT_CEILING_TOKENS
+-        assert source == _l1.OUTPUT_SOURCE_CAPABILITY
++        assert budget is None and reserve == 0
++        assert source == _l1.OUTPUT_SOURCE_MODEL_DEFAULT
+ 
+     @pytest.mark.asyncio
+     async def test_route_budget_matches_capability_max_output(self,
+@@ -1253,6 +1321,6 @@ class TestEffectiveConfiguration:
+         slot = _l1.L1ModelSlot(base_url="https://nano-gpt.com/api/v1",
+                                model="z-ai/glm-5.3-uncensored", api_key="k")
+         route = await _l1.resolve_l1_route(slot, llm)
+-        assert route.max_output_tokens <= 3000
+-        assert route.output_source.endswith("+max_output")
++        assert route.max_output_tokens == 3000
++        assert route.output_source == _l1.OUTPUT_SOURCE_CAPABILITY
+         assert route.supports_reasoning is True
+diff --git a/tests/test_selfdiag_corrective_research.py b/tests/test_selfdiag_corrective_research.py
+index ef16b0b37..a227bd90c 100644
+--- a/tests/test_selfdiag_corrective_research.py
++++ b/tests/test_selfdiag_corrective_research.py
+@@ -795,8 +795,8 @@ class TestL1OutageDegradation:
+ 
+         monkeypatch.setattr(
+             dcs._dx, "resolve_orchestrator_budget",
+-            AsyncMock(return_value=SimpleNamespace(
+-                max_steps=1, max_total_tokens=10000,
++            AsyncMock(return_value=dcs._dx.OrchestratorBudget(
++                window_tokens=10000, window_source="test",
+                 query_chars=1000, snippet_chars=1000)))
+         reader = _FakeReader()
+         router = ToolRouter(_deps(reader=reader))
+diff --git a/tests/test_shop_task_plan_contract_2026_12_12.py b/tests/test_shop_task_plan_contract_2026_12_12.py
+index ee3bbf906..b52d5947c 100644
+--- a/tests/test_shop_task_plan_contract_2026_12_12.py
++++ b/tests/test_shop_task_plan_contract_2026_12_12.py
+@@ -30,6 +30,7 @@ from services.shop_context import (
+     ShopContextProvider,
+     StoreSlotPort,
+ )
++from services import shop_task_plan as stp
+ from services.shop_task_plan import REASON_INDEFINITE_INVALID, validate_plan
+ from tests.support.vote_simulation import (
+     DEFAULT_CHAT,
+@@ -289,3 +290,67 @@ def test_finite_max_runs_without_date_still_allowed_without_indefinite():
+     assert validated.ok
+     assert "indefinite" not in validated.plan
+     assert validated.plan["limits"]["max_runs"] == 5
++
++
++# ---------------------------------------------------------------------------
++# OWNER-LIMITS-REMOVAL-01 — repairs are limited by progress, not by a count
++# ---------------------------------------------------------------------------
++
++
++class _PlanLLM:
++    async def generate(self, messages, **kwargs):
++        return "{}"
++
++
++def _validation_factory(validations):
++    queue = list(validations)
++
++    def _validate(*args, **kwargs):
++        return queue.pop(0)
++    return _validate
++
++
++@pytest.mark.asyncio
++async def test_distinct_repairs_are_not_cut_by_a_fixed_count(monkeypatch):
++    """Три РАЗНЫЕ детерминированные ошибки валидации не обрываются счётчиком;
++    четвёртый ответ принимается как план."""
++    validations = [
++        stp.PlanValidation(reason="r1", detail="d1", repairable=True),
++        stp.PlanValidation(reason="r1", detail="d2", repairable=True),
++        stp.PlanValidation(reason="r2", detail="d3", repairable=True),
++        stp.PlanValidation(plan={"steps": [{"action": "noop"}],
++                                 "trigger": {"kind": "at", "at": FUTURE}}),
++    ]
++    monkeypatch.setattr(stp, "validate_plan", _validation_factory(validations))
++    monkeypatch.setattr(
++        stp, "_repair_messages",
++        lambda messages, raw, detail: list(messages) + [
++            {"role": "user", "content": f"repair:{detail}"}])
++    order = SimpleNamespace(chat_id=CHAT, buyer_user_id=BUYER, quote=None)
++    outcome = await stp.compile_plan_outcome(
++        llm=_PlanLLM(), order=order, text="поручение", tools=[],
++        now=int(NOW.timestamp()), timezone="Europe/Moscow")
++    assert outcome.ok and outcome.attempts == 4
++    assert outcome.repaired is True
++
++
++@pytest.mark.asyncio
++async def test_equivalent_validation_failure_stops_without_progress(monkeypatch):
++    """Одинаковая ошибка (тот же reason+detail) — отсутствие прогресса, а не
++    бесконечный ремонт."""
++    validations = [
++        stp.PlanValidation(reason="r", detail="same", repairable=True),
++        stp.PlanValidation(reason="r", detail="same", repairable=True),
++    ]
++    monkeypatch.setattr(stp, "validate_plan", _validation_factory(validations))
++    monkeypatch.setattr(
++        stp, "_repair_messages",
++        lambda messages, raw, detail: list(messages) + [
++            {"role": "user", "content": "repair"}])
++    order = SimpleNamespace(chat_id=CHAT, buyer_user_id=BUYER, quote=None)
++    outcome = await stp.compile_plan_outcome(
++        llm=_PlanLLM(), order=order, text="поручение", tools=[],
++        now=int(NOW.timestamp()), timezone="Europe/Moscow")
++    assert outcome.ok is False
++    assert outcome.no_progress is True
++    assert outcome.attempts == 2
+diff --git a/tests/test_unified_reply_ur_b_search_first.py b/tests/test_unified_reply_ur_b_search_first.py
+index 9048fdae6..966a01ffc 100644
+--- a/tests/test_unified_reply_ur_b_search_first.py
++++ b/tests/test_unified_reply_ur_b_search_first.py
+@@ -870,81 +870,74 @@ async def _run_endless(llm=None, router=None):
+     return llm, router, result
+ 
+ 
+-class TestAdaptivePhysicalStepBound:
+-    """UR-BAN-02: adaptive-chain не крутится без предела шагов.
+-
+-    Сценарий, который до правки не был ограничен ничем: модель каждый раунд
+-    просит новый запрос, инструмент каждый раз отдаёт новый непустой материал.
+-    Ни повтора аргументов, ни отсутствия прироста нет — сработать может только
+-    физический анти-цикл `ORCHESTRATOR_STEPS_HARD_MAX`, а не продуктовая квота
+-    на объём исследования.
+-    """
++def _patch_budgets(monkeypatch, enabled: bool) -> None:
++    from services import tool_loop
+ 
+-    @pytest.mark.asyncio
+-    async def test_new_material_every_round_stops_at_physical_limit(self):
+-        llm, router, result = await _run_endless()
+-        # Предел — существующий анти-цикл из окна модели: не больше
+-        # ORCHESTRATOR_STEPS_HARD_MAX и не меньше ORCHESTRATOR_MAX_STEPS.
+-        assert _dx.ORCHESTRATOR_STEPS_HARD_MAX == 16
+-        assert llm.calls == result.chain_meta["max_steps"], (
+-            "фактических вызовов %d, наблюдаемый предел %d"
+-            % (llm.calls, result.chain_meta["max_steps"]))
+-        assert _dx.ORCHESTRATOR_MAX_STEPS <= llm.calls \
+-            <= _dx.ORCHESTRATOR_STEPS_HARD_MAX
+-        # Ровно предел вызовов: 17-го нет (проверка стоит ДО очередного шага).
+-        assert len(router.dispatched) == llm.calls
+-        assert result.chain_meta["reason"] == "max_steps"
+-        assert result.chain_meta["steps"] == llm.calls
+-        # Полученный материал не выброшен и не заменён ложным успехом.
+-        assert len(result.evidence_sources) == llm.calls
+-        assert all(s.content for s in result.evidence_sources)
+-        assert result.degraded is True
++    async def _limits(chat_id):
++        return tool_loop.ChainLimits(budgets_enabled=enabled)
++    monkeypatch.setattr(_dx, "resolve_chain_limits_for", _limits)
+ 
+-    @pytest.mark.asyncio
+-    async def test_hard_cycle_cap_is_the_enforced_bound(self, monkeypatch):
+-        """Предел применяется как есть: при пределе 16 — ровно 16 шагов.
+ 
+-        Окно модели здесь инъектируется (верхнеуровневый резолвер каталога
+-        моделей), решение «без явной политики ограничить шаги этим пределом»
+-        выполняется настоящим кодом.
+-        """
++class _FinishAfterN(_EndlessOrchestratorLLM):
++    """N разных полезных вызовов, затем finish (проверка без счётчика)."""
+ 
+-        async def _budget(*, llm):      # noqa: A002 - контракт резолвера
+-            return _dx.OrchestratorBudget(
+-                window_tokens=262144, window_source="test_injected",
+-                max_steps=16, max_total_tokens=16384,
+-                query_chars=800, snippet_chars=400)
++    def __init__(self, n: int):
++        super().__init__()
++        self.limit = int(n)
+ 
+-        monkeypatch.setattr(_dx, "resolve_orchestrator_budget", _budget)
+-        llm, router, result = await _run_endless()
+-        assert llm.calls == 16
+-        assert len(router.dispatched) == 16
+-        assert result.chain_meta["reason"] == "max_steps"
+-        assert result.chain_meta["max_steps"] == 16
+-        # Никакого 17-го вызова оркестратора.
+-        assert llm.calls < _EndlessOrchestratorLLM.SAFETY
++    async def generate(self, messages, **kwargs):
++        self.calls += 1
++        if self.calls > self.limit:
++            return json.dumps({"action": "finish",
++                               "reason": "материала достаточно"})
++        return json.dumps({
++            "action": "call_tool", "tool": "execute_web_search",
++            "arguments": {"query": "запрос-%d" % self.calls},
++            "reason": "новый материал"})
++
++
++class TestAdaptiveProgressNotCount:
++    """OWNER-LIMITS-REMOVAL-01: число шагов окном/константой не ограничено.
++
++    Модель каждый раунд просит новый запрос, инструмент каждый раз отдаёт
++    новый непустой материал. Ни повтора аргументов, ни отсутствия прироста
++    нет — цепочка обязана дойти до `finish`, а не остановиться на 4/8/16.
++    """
++
++    @pytest.mark.asyncio
++    async def test_new_material_every_round_runs_until_finish(self):
++        llm, router, result = await _run_endless(llm=_FinishAfterN(40))
++        assert llm.calls == 41               # 40 разных шагов + finish
++        assert len(router.dispatched) == 40
++        assert result.chain_meta["reason"] == "finish"
++        assert result.chain_meta["steps"] == 40
++        assert result.chain_meta["max_steps"] == 0   # политика не задана
++        assert len(result.evidence_sources) == 40
++        assert all(s.content for s in result.evidence_sources)
++        assert result.degraded is False
+ 
+     @pytest.mark.asyncio
+-    async def test_material_is_kept_after_the_limit(self):
+-        llm, router, result = await _run_endless()
+-        assert result.tool_context.count("Новый факт") == llm.calls
+-        assert len(result.tool_trace) == len(router.dispatched)
++    async def test_material_is_kept(self):
++        llm, router, result = await _run_endless(llm=_FinishAfterN(20))
++        assert result.tool_context.count("Новый факт") == 20
++        assert len(result.tool_trace) == len(router.dispatched) == 20
+ 
+     @pytest.mark.asyncio
+-    async def test_explicit_operator_policy_larger_than_window_cap_is_applied(
++    async def test_explicit_operator_policy_larger_is_applied(
+             self, monkeypatch):
+-        """Явная политика оператора авторитетна и может быть больше предела
+-        окна модели: она не зажимается анти-циклом."""
++        """Явная политика оператора авторитетна: 25 шагов, не 16."""
++        _patch_budgets(monkeypatch, True)
+         monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_STEPS", "25")
+-        llm, router, result = await _run_endless()
++        llm, router, result = await _run_endless(llm=_FinishAfterN(40))
+         assert llm.calls == 25
+         assert len(router.dispatched) == 25
+         assert result.chain_meta["reason"] == "max_steps"
+ 
+     @pytest.mark.asyncio
+     async def test_explicit_operator_policy_smaller_is_applied(self, monkeypatch):
++        _patch_budgets(monkeypatch, True)
+         monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_STEPS", "3")
+-        llm, router, result = await _run_endless()
++        llm, router, result = await _run_endless(llm=_FinishAfterN(40))
+         assert llm.calls == 3
+         assert len(router.dispatched) == 3
+         assert result.chain_meta["reason"] == "max_steps"
+diff --git a/web/app.js b/web/app.js
+index d97d670f2..bf64dbeb3 100644
+--- a/web/app.js
++++ b/web/app.js
+@@ -32985,9 +32985,9 @@
+           effectiveSource: effectiveSource,
+           inheritsMain: !dedicated,
+           temperature: temp === '' ? 'Авто (как у основного ответа)' : temp,
+-          timeout: timeout === '' ? '15 с (по умолчанию)' : (timeout + ' с'),
+-          maxOutput: maxOut === '' ? '512 (по умолчанию)' : maxOut,
+-          context: ctx === '' ? '1600 (по умолчанию)' : ctx,
++          timeout: timeout === '' ? 'Транспортный таймаут модели' : (timeout + ' с'),
++          maxOutput: maxOut === '' ? 'Максимум выбранной модели' : maxOut,
++          context: ctx === '' ? 'По окну выбранной модели' : ctx,
+           autonomous: autonomous,
+         };
+       },
