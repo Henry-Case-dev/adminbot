@@ -619,6 +619,9 @@ _SYSTEM_PROMPT = (
     "чего действительно не хватает. Если твой вопрос явно просит выбрать "
     "участника, выставь clarify_target=true, даже если capability уже выбрана; "
     "не ставь его для вопросов о сроке или условии действия. "
+    "Поле action_named — true, если пользователь сам назвал действие или "
+    "возможность в этом сообщении; false, если сообщение только уточняет "
+    "срок, условие или участника уже оформляемого действия. "
     "Не придумывай capability, не придумывай идентификаторы, не добавляй "
     "полей. Если просьба не про модерацию — needs_clarification=true и "
     "question с просьбой уточнить. Срок понимай буквально: «день»=86400, "
@@ -726,6 +729,14 @@ class ParsedIntent:
     needs_clarification: bool = False
     question: str = ""
     clarify_target: bool | None = None
+    #: Explicit semantic fact of THIS turn: the user's own words named the
+    #: action (``True``) versus only a parameter of an already-offered action
+    #: (``False``).  ``None`` means the model did not state it (older/other
+    #: transport); callers must then keep their previous conservative rule.
+    #: This is not a phrase table: the model reads the meaning, the flag makes
+    #: the difference between "на час" and "замуть на час" explicit instead of
+    #: guessing from the defaulted capability.
+    action_named: bool | None = None
 
 
 SCHEDULE_KINDS = frozenset({"interval", "calendar"})
@@ -844,14 +855,27 @@ def parse_llm_intent(raw: str) -> ParsedIntent:
         question=question,
         clarify_target=(data.get("clarify_target")
                         if isinstance(data.get("clarify_target"), bool) else None),
+        action_named=(data.get("action_named")
+                      if isinstance(data.get("action_named"), bool) else None),
     )
 
 
 def _bot_identity(bot) -> tuple[str, int | None, str]:
-    """Formal identity of the bot itself, never a hardcoded user/name."""
+    """Formal identity of the bot itself, never a hardcoded user/name.
+
+    ``aiogram.Bot`` caches the result of ``getMe`` in ``_me``; production
+    startup calls it before the Direct/shop routers are used.  Reading that
+    cache keeps the own-bot refusal available without another network call;
+    an explicit ``username``/name attribute (test or transport wrapper) still
+    wins for compatibility.
+    """
     if bot is None:
         return "", None, ""
-    username = str(getattr(bot, "username", "") or "").lstrip("@").casefold()
+    cached = getattr(bot, "_me", None)
+    username = str(
+        getattr(bot, "username", "")
+        or getattr(cached, "username", "")
+        or getattr(bot, "_bot_username", "") or "").lstrip("@").casefold()
     raw_id = getattr(bot, "id", None)
     try:
         user_id = int(raw_id) if raw_id is not None else None
@@ -859,6 +883,7 @@ def _bot_identity(bot) -> tuple[str, int | None, str]:
         user_id = None
     name = " ".join(str(
         getattr(bot, "first_name", "")
+        or getattr(cached, "first_name", "")
         or getattr(bot, "character_name", "") or "").split()).casefold()
     return username, user_id, name
 
@@ -1122,7 +1147,8 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                               db=None, bot=None,
                               mtproto=None,
                               known_unresolved: Mapping | None = None,
-                              text: str = ""
+                              text: str = "",
+                              allow_short_numeric: bool = False
                               ) -> ParsedIntent:
     """Resolve an explicit identity through the canonical full roster.
 
@@ -1291,10 +1317,18 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
         # The prompt routes an explicit numeric id to target_username, so any
         # positive id is accepted there.  In free-form target_mention five
         # digits is the practical lower bound: shorter numbers are usually
-        # durations/years/quantities.  The bot's own id is always meaningful
-        # (it is a refused target).  The canonical resolver still verifies
-        # every id against live membership.
+        # durations/years/quantities.  The exception is a number the user
+        # actually typed in this turn: a bare 4-digit Telegram id is still a
+        # formal identifier, and the canonical resolver verifies it against
+        # live membership.  The bot's own id is always meaningful (it is a
+        # refused target).
+        typed_in_turn = False
+        if allow_short_numeric and text:
+            typed_in_turn = bool(re.search(
+                rf"(?<![\w@]){re.escape(token_value)}(?!\w)",
+                str(text)))
         if (slot_name == "username" or len(token_value) >= 5
+                or typed_in_turn
                 or (known_bot_id is not None
                     and token_number == int(known_bot_id))):
             numeric_tokens.append(token_value)
@@ -1503,7 +1537,8 @@ async def resolve_explicit_target(parsed: ParsedIntent, *, roster,
                                   lookup_member=None, chat_id: int | None = None,
                                   db=None, bot=None, mtproto=None,
                                   known_unresolved: Mapping | None = None,
-                                  text: str = ""
+                                  text: str = "",
+                                  allow_short_numeric: bool = False
                                   ) -> ParsedIntent:
     """Resolve an explicitly named identity through the canonical directory.
 
@@ -1515,7 +1550,8 @@ async def resolve_explicit_target(parsed: ParsedIntent, *, roster,
     return await _materialize_target(
         parsed, roster=roster, lookup_member=lookup_member, chat_id=chat_id,
         db=db, bot=bot, mtproto=mtproto,
-        known_unresolved=known_unresolved, text=text)
+        known_unresolved=known_unresolved, text=text,
+        allow_short_numeric=allow_short_numeric)
 
 
 async def parse_intent(llm, text: str, *, chat_title: str = "",
@@ -1543,7 +1579,9 @@ async def parse_intent(llm, text: str, *, chat_title: str = "",
                                   if roster is not None else ""),
                 bot=bot)
             + (f"\nОформляется {pending_action}. Участник пока не выбран. "
-               "Если ответ меняет только срок или условия, оставь поля цели пустыми."
+               "Если ответ меняет только срок или условия, оставь поля цели "
+               "пустыми, укажи capability оформляемого действия и "
+               "action_named=false."
                if pending_action else "")
             + "\nПросьба пользователя: " + body},
     ]

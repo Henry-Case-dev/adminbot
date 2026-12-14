@@ -760,6 +760,12 @@ async def on_startup():
 
     # ── SmartModule: DirectChat (Epic 50, Section 58.4) — общий DI ──
     bot_user = await bot.get_me()
+    # The own-bot moderation refusal reads the formal bot identity from the
+    # same object the bot already fetched.  aiogram caches getMe only in
+    # ``Bot.me()``, while this startup path calls ``get_me()`` directly; keep
+    # the already fetched identity available without a second network call.
+    if getattr(bot, "_me", None) is None:
+        bot._me = bot_user
     # Epic 60 (63.1): рубильник THROTTLE_PERSISTENT_ENABLED → persistent
     # token bucket (throttle_state); false → дефолт DirectChatService
     # строит старый in-memory DirectChatThrottle.

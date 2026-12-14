@@ -579,6 +579,12 @@ def _apply_established(parsed, params: Mapping | None, *, reply=None,
         return parsed
     action = str(params.get("capability")
                  or params.get("action") or "").strip().lower()
+    action = moderation.canonical_checkout_action(action)
+    if action not in moderation.MODERATION_CAPABILITIES:
+        # A service label or a model-invented action is not a capability id.
+        # Keep the specialized parser as the only source of the action when
+        # the plan field is not a real moderation capability.
+        action = ""
     duration = conditions.int_or_none(params.get("duration_seconds"))
     effect = conditions.int_or_none(params.get("effect_duration_seconds"))
     cadence = conditions.int_or_none(params.get("cadence"))
@@ -1559,6 +1565,7 @@ class ShopModerationIntake:
                        session_id: str = "",
                        duration_seconds: int | None = None,
                        established: Mapping | None = None,
+                       context_action: str = "",
                        thread_id: int | None | object = _THREAD_UNSPECIFIED,
                        replace_proposal: bool = False,
                        expected_revision: int | None = None,
@@ -1633,6 +1640,7 @@ class ShopModerationIntake:
             user_id=user_id, chat_id=chat_id, session_id=session_id,
             proposal_text=proposal_text, product=product, reply=reply,
             existing=session, established_params=established,
+            context_action=context_action,
             body=body, user_text=user_text,
             expected_state=expected_state,
             expected_revision=expected_revision,
@@ -1644,6 +1652,7 @@ class ShopModerationIntake:
                                    reply: moderation.ReplyTarget | None,
                                    existing,
                                    established_params: Mapping | None = None,
+                                   context_action: str = "",
                                    body: str = "",
                                    user_text: str = "",
                                    expected_state: str | None = None,
@@ -1652,6 +1661,15 @@ class ShopModerationIntake:
                                    ) -> IntakeOutcome:
         spec = self._catalog.get_spec(product)
         bot = getattr(self._service, "bot", None)
+        # A reply to another buyer's moderation card carries that card's
+        # already-established action as formal context.  It is a product fact
+        # (the card the replier saw), not a second semantic read: the
+        # specialized parser may still default a short parameter-only reply to
+        # another capability (live S2: «на час» -> mute on a media_restrict
+        # card).  The target is never inherited with it.
+        context_action = moderation.canonical_checkout_action(context_action)
+        if context_action not in moderation.MODERATION_CAPABILITIES:
+            context_action = ""
         # ``missing`` containing ``target`` means no addressee is established,
         # whatever identity an earlier preview kept for the retry editor.  A
         # later continuation must not resolve it as the answer to a different
@@ -1661,6 +1679,10 @@ class ShopModerationIntake:
             and "target" in set(getattr(existing, "missing", ()) or ()))
         established = (None if stored_target_absent
                        else self._stored_addressee(existing))
+        # The durable addressee is a fact of the *open draft*, not an L1 echo.
+        # A continuation that only supplies a term may legitimately keep it
+        # (S4); a fresh request must ground its target in the current words.
+        stored_addressee = established
         carried: dict[str, Any] = self._stored_params(existing)
         if stored_target_absent:
             for key in ("target_user_id", "target_username",
@@ -1790,8 +1812,10 @@ class ShopModerationIntake:
                                     "mtproto", None),
                     known_unresolved=carried,
                     user_text=current_text,
-                    pending_action=(carried.get("capability") or carried.get("action")
-                                    if stored_target_absent else None))
+                    pending_action=(context_action
+                                    or (carried.get("capability")
+                                        or carried.get("action")
+                                        if stored_target_absent else None)))
             except moderation.IntentError as exc:
                 if (existing is not None
                         and exc.reason_code in _TECHNICAL_INTENT_FAILURES):
@@ -1834,6 +1858,7 @@ class ShopModerationIntake:
             has_parse_target = _has_explicit_target(
                 parsed, roster=roster, reply=reply)
         plan_id = _current_participant_id(l1_ref_candidate)
+        l1_current_target = False
         if l1_target is not None:
             # Resolve L1's selection in the same directory. An unsupported
             # handle can be repaired, but competing identities require input.
@@ -1852,9 +1877,13 @@ class ShopModerationIntake:
                     known_unresolved=carried,
                     # The first read may keep only a label («Сергей») while
                     # the user typed the exact @username; resolve this turn's
-                    # words, not the accumulated proposal text.
+                    # words, not the accumulated proposal text.  A short
+                    # numeric id is accepted here because L1 put it in the
+                    # explicit target slot; the same number in free-form text
+                    # is still not reinterpreted.
                     text=(str(user_text or "").strip()
-                          or str(body or "").strip() or proposal_text))
+                          or str(body or "").strip() or proposal_text),
+                    allow_short_numeric=True)
             elif plan_id is not None:
                 l1_resolution = moderation.ParsedIntent(
                     target_ref=l1_ref_candidate.ref,
@@ -1864,6 +1893,26 @@ class ShopModerationIntake:
             else:
                 l1_resolution = None
             if l1_resolution is not None:
+                # The L1 plan is a semantic read of the current message, but
+                # it also echoes a target carried from the conversation
+                # (live S4: «на час» still returned the old participant).
+                # Suppressing the participant question is allowed only for a
+                # target this turn's own words actually name, or for the
+                # addressee already established by this open draft.  An
+                # inherited/echo identity of a fresh request is not evidence.
+                already_established = bool(
+                    stored_addressee is not None
+                    and stored_addressee.user_id is not None
+                    and l1_resolution.target_user_id is not None
+                    and int(stored_addressee.user_id)
+                    == int(l1_resolution.target_user_id))
+                l1_current_target = bool(
+                    l1_resolution.target_user_id is not None
+                    and (already_established
+                         or moderation.target_named_in_text(
+                             l1_target, current_text, roster=roster, bot=bot)
+                         or moderation.candidate_named_in_text(
+                             l1_ref_candidate, current_text, bot=bot)))
                 selected_ids = {plan_id, parsed.target_user_id,
                                 l1_resolution.target_user_id,
                                 _current_participant_id(roster.get(parsed.target_ref))}
@@ -1915,6 +1964,23 @@ class ShopModerationIntake:
             identity_expected=self._identity_expected(existing))
         parsed = _apply_structured_term(
             parsed, established_params=established_params)
+        # Only a turn that did NOT name an action may inherit the card's
+        # action.  A parameter-only reply ("на час") has no action of its own;
+        # the parser still fills a default capability, so the explicit
+        # ``action_named`` fact decides instead of guessing from capability.
+        # A turn that names an action keeps it: the caller compares it with the
+        # card's and sends an explicit conflicting request down the ordinary
+        # L1/Writer path.  Older/other transports without the flag keep the
+        # previous conservative rule (target clarification only).
+        parameter_only = (parsed.action_named is False
+                          or (parsed.action_named is None
+                              and bool(parsed.clarify_target)))
+        named_opposite = moderation.is_reverse_action(
+            context_action, parsed.capability)
+        if (context_action and parsed.capability != context_action
+                and parameter_only
+                and (parsed.action_named is False or not named_opposite)):
+            parsed = replace(parsed, capability=context_action)
         if (existing is not None
                 and moderation.is_reverse_action(
                     str(carried.get("capability")
@@ -1940,6 +2006,15 @@ class ShopModerationIntake:
         keep_params = _params_from_parsed(parsed)
         meta = moderation.MODERATION_CAPABILITIES.get(parsed.capability)
         ask_target = parsed.clarify_target
+        if ask_target and l1_current_target:
+            # The specialized parse may ask for a participant because its
+            # prompt lost the identity, while the first semantic read (L1) of
+            # THIS turn already carries a resolver-verified target.  Asking
+            # again would discard a valid target (live final-accept S5: L1
+            # returned u6003/6003, the specialized parse said clarify_target,
+            # and the reverse checkout never appeared).  A merely carried or
+            # echoed target is not current evidence and must still ask.
+            ask_target = False
         if (ask_target is None and existing is not None and meta
                 and parsed.needs_clarification and not has_parse_target):
             # Older responses carry only a general question flag. A complete
