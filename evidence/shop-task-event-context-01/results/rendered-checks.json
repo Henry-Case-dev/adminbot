@@ -2,9 +2,9 @@
   "mode": "deterministic-controlled-fixture",
   "not_a_semantic_model_run": true,
   "source_binding": {
-    "candidate": "14d5d42299333ffb5f12090f35cfe76df85395e5",
-    "candidate_tree": "62241414f4eb93f022f8b32faa89d7b70baef597",
-    "product_files_checked": 13973,
+    "candidate": "10067a25531bdc6be5d86c12dfbac982b7ba8e60",
+    "candidate_tree": "e7a83840cf40449fb3e1f7281b31cbd8d5c8d6b1",
+    "product_files_checked": 12508,
     "result": "PASS"
   },
   "viewports": {

@@ -2,33 +2,50 @@
 
 ## Candidate binding
 
-- Candidate `14d5d42299333ffb5f12090f35cfe76df85395e5`
-  (tree `62241414f4eb93f022f8b32faa89d7b70baef597`, `APP_VERSION 2.58.347`,
-  branch `fix/shop-task-event-context-2026-12-14`, base `5c4d86729`).
-- Source verification `results/source-verification.json`: 13,973 product files
-  hashed against the candidate's Git blob IDs, `mismatch/missing/extra = []`,
-  `result PASS`. Test-support overlay same harness commit
-  `030696fc8eab0a359cfa241ba7996f1ef2b79648` plus the accepted r5 one-hunk
-  virtual Telegram overlay; product bytes are a `git archive` of the candidate.
+- Current candidate `10067a25531bdc6be5d86c12dfbac982b7ba8e60`
+  (tree `e7a83840cf40449fb3e1f7281b31cbd8d5c8d6b1`), branch
+  `fix/shop-task-event-context-2026-12-14`, base `5c4d86729`, product
+  `2.58.347`.
+- The product behavior fix is commit
+  `14d5d42299333ffb5f12090f35cfe76df85395e5` (tree
+  `62241414f4eb93f022f8b32faa89d7b70baef597`). Commit `10067a255` only
+  corrects schema-version test pins/comment (`PRAGMA user_version == 63` →
+  dynamic migration head; `services/shop_store.py` comment) with no product
+  behavior change.
+- `results/source-verification.json`: 12,508 product files hashed against the
+  current candidate's Git blob IDs (excluding `tests/support/`, `tests/__init__.py`
+  and `evidence/`), `mismatch/missing/extra = []`, `result PASS`.
 - Real-semantic runner reused unmodified from evidence commit
   `10af22eb150765484a587d72be3e9fca1a83a493`
   (`evidence/shop-acceptance-current/run_current.py`,
   `journey_runner_current.py`, `run_with_product_llm.py`).
 
-Source snapshot preparation (no product file patched):
+Source snapshot preparation for the deterministic fixture (no product file
+patched):
 
 ```
-git archive --format=tar 14d5d4229 | tar -x -C <prepared-candidate-src>
-for rel in tests/__init__.py tests/support/virtual_telegram_sim.py   tests/support/virtual_telegram_log.py tests/support/virtual_semantic.py   tests/support/virtual_semantic_scenario.py   tests/support/vote_simulation.py tests/support/grant_clock.py; do
-  git show 030696fc8eab0a359cfa241ba7996f1ef2b79648:$rel \
-    > <prepared-candidate-src>/$rel
-done
-git show 10af22eb1:evidence/shop-acceptance-current/overlay/tests/support/virtual_telegram_sim.py \
-  > <prepared-candidate-src>/tests/support/virtual_telegram_sim.py
+git archive --format=tar 10067a25531bdc6be5d86c12dfbac982b7ba8e60 | tar -x -C <snapshot-src>
 ```
 
 `results/source-verification.json` records the independent Git-blob
-verification of the prepared tree (`PASS`).
+verification of that snapshot (`PASS`). Real-semantic S3 attempts used the
+harness overlay from commit `030696fc8eab0a359cfa241ba7996f1ef2b79648` plus
+the accepted r5 virtual-Telegram overlay from evidence commit `10af22eb1`.
+
+## Review follow-up corrections
+
+- Schema-version pins updated to the dynamic migration head (new head is 64
+  with `directive_event_content_v64`, not 63):
+  `tests/test_shop_claims_conflict.py` (fresh/v58 upgrade/code-only rollback),
+  `tests/test_shop_window_lifecycle_02.py` (v60 upgrade/legacy repair);
+  stale "63 in this release" comments updated in `tests/test_shop_durable.py`
+  and `services/shop_store.py`.
+- `tests/test_mtproto_identity_01.py:2411,2428` left at 63 deliberately: it
+  constructs an old-schema SQLite fixture and asserts the old-schema upgrade
+  path does not change the fixture's marker.
+- `results/pytest-targeted.log` is explicitly force-added (exact path only,
+  never indiscriminate) because `.gitignore` has `*.log`. Verified content has
+  only pytest progress/warning/summary, with no secrets/private data.
 
 ## Root cause and fix
 
@@ -61,7 +78,8 @@ postprocessor, no new artificial limit):
 
 ## Deterministic verification
 
-Command (candidate source used is the prepared archive above):
+Command run on exact candidate tree (17 original suites plus the 4 schema
+pin/fixture suites):
 
 ```
 /scratch/oc-abvenv312/bin/python -m pytest -q \
@@ -81,10 +99,14 @@ Command (candidate source used is the prepared archive above):
   tests/test_shop_personality_task_effects.py \
   tests/test_shop_task_plan_contract_2026_12_12.py \
   tests/test_shop_pending_input_plain_2026_12_12.py \
-  tests/test_direct_chat.py
+  tests/test_direct_chat.py \
+  tests/test_shop_claims_conflict.py \
+  tests/test_shop_window_lifecycle_02.py \
+  tests/test_shop_durable.py \
+  tests/test_mtproto_identity_01.py
 ```
 
-Result: `596 passed` (`results/pytest-targeted.log`). New focused suite
+Result: `794 passed` (`results/pytest-targeted.log`). New focused suite
 `tests/test_shop_task_event_context_01.py`: 12 passed, including real
 `direct_chat_handler` text and caption/photo intake, stored row content,
 executor context projection, loop/LLM prompt containing actual event text,
@@ -97,8 +119,8 @@ provenance and absence of invented text/log leakage).
 
 ## Real-semantic S3 attempt — external blocker (not product failure)
 
-Attempted bounded S3 event runner on the exact candidate with the accepted
-scripts:
+Attempted bounded S3 event runner on candidate `14d5d4229` (same product
+behavior as current candidate; later commit changes only test pins/comments):
 
 1. Configured harness provider (`apinet.cloud`, `deepseek-v4-flash`):
    `LLM HTTP 403 | code=insufficient_user_quota`; plan compilation stopped
@@ -111,9 +133,9 @@ scripts:
 
 Exact verdict: **`UNVERIFIED: external provider quota/auth unavailable`**.
 No claim is made that a real model answered an S3 event based on its content.
-The blocker is external credentials/quota; the deterministic tests above prove
-the corrected product path, and the visual evidence below is explicitly
-labelled as a deterministic fixture. Summary: `results/real-semantic-blockers.json`.
+The blocker is external credentials/quota; deterministic tests above prove the
+corrected product path, and visual evidence below is explicitly labelled as a
+deterministic fixture. Summary: `results/real-semantic-blockers.json`.
 
 ## Visual-quality evidence (`Telegram: сообщение события и ответ поручения по его содержанию`)
 
@@ -124,18 +146,16 @@ product path (`direct_chat_handler` -> `notify_event` -> durable row ->
 the external LLM boundary with a fixture that fails closed unless the actual
 stored event text is in the loop prompt.
 
-Commands:
+Commands run against the current candidate snapshot:
 
 ```
 python evidence/shop-task-event-context-01/run_deterministic_fixture.py \
-  --source <prepared-candidate-src> \
-  --out <probe>/deterministic
+  --source <snapshot-src> --out <probe>/out
 python evidence/shop-task-event-context-01/render_telegram_messages.py \
-  --input <probe>/deterministic/deterministic-run.json \
-  --out <probe>/rendered
+  --input <probe>/out/deterministic-run.json --out <probe>/out
 ```
 
-Retained results:
+Retained results (rerun on current candidate `10067a255`):
 
 - `results/deterministic-run.json` — actual captured event text, stored row
   content, real loop prompt, delivered message and checks (all true).
@@ -157,6 +177,7 @@ ordinary readable contrast and no decorative chrome.
 - Official Telegram client rendering was not exercised; rendering is the
   labelled local Telegram-style fixture at 360/1024 px.
 - No production, real Telegram/Stars, other worktrees, or workflow DB state
-  was changed. Disposable probe source/work directories were cleaned after
+  was changed. Disposable source/work/probe directories were cleaned after
   copying the retained evidence above; this directory is the retained
   candidate-bound evidence.
+- Verify hashes: `cd evidence/shop-task-event-context-01 && sha256sum -c SHA256SUMS`.

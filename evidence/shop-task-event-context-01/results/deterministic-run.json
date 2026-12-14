@@ -17,7 +17,7 @@
     "event_key": "msg:-1001234567890:60:message"
   },
   "execution": {
-    "directive_id": "md1_eee55602734b41498c87833f54e1b6b7",
+    "directive_id": "md1_2271a47233c04b51b48b55e7b2b35a78",
     "steps_run": 1,
     "loop_prompt": "Дай короткий совет по новому сообщению.\n\nДанные:\nСобытие: chat_id=-1001234567890, user_id=7001, message_id=60, kind=message, has_media=false, reply_to_bot=false\nТекст события:\nИду надолго в парк, жарко, солнце, дождя не обещают.",
     "fixture_answer": "Жарко и солнечно: возьми воду, панаму и лёгкую одежду.",
@@ -36,9 +36,9 @@
     "delivery_matches_fixture": true
   },
   "source_binding": {
-    "candidate": "14d5d42299333ffb5f12090f35cfe76df85395e5",
-    "candidate_tree": "62241414f4eb93f022f8b32faa89d7b70baef597",
-    "product_files_checked": 13973,
+    "candidate": "10067a25531bdc6be5d86c12dfbac982b7ba8e60",
+    "candidate_tree": "e7a83840cf40449fb3e1f7281b31cbd8d5c8d6b1",
+    "product_files_checked": 12508,
     "result": "PASS"
   }
 }

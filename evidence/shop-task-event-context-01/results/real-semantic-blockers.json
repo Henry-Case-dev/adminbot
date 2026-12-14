@@ -1,6 +1,5 @@
 {
-  "candidate": "14d5d42299333ffb5f12090f35cfe76df85395e5",
-  "source_verification": "results/source-verification.json",
+  "source_verification": "results/source-verification.json (current candidate product tree)",
   "runner_source_commit": "10af22eb150765484a587d72be3e9fca1a83a493",
   "attempts": [
     {
@@ -15,11 +14,17 @@
       "provider": "nano-gpt.com",
       "model": "deepseek-v4-flash",
       "command": "SHOP_JOURNEY_REPO=<candidate-src> ... python evidence/shop-acceptance-current/run_with_product_llm.py --scenario s3 --out <out> --work <work> --bootstrap-out <bootstrap.json>",
-      "raw": ["results/real-s3-product-provider.json", "results/real-s3-bootstrap.json"],
+      "raw": [
+        "results/real-s3-product-provider.json",
+        "results/real-s3-bootstrap.json"
+      ],
       "result": "FAIL before any event stage",
       "blocker": "LLM HTTP 401 invalid_api_key (production key rejected as Invalid session); bootstrap read succeeded with host nano-gpt.com, model deepseek-v4-flash, key_len 51; no key stored"
     }
   ],
   "semantic_verdict": "UNVERIFIED: external provider quota/auth unavailable; real-model S3 delivery based on event content was not executed. Deterministic product-path tests and the labelled deterministic visual fixture are the only positive evidence.",
-  "not_a_product_failure": true
+  "not_a_product_failure": true,
+  "candidate_tested": "14d5d42299333ffb5f12090f35cfe76df85395e5",
+  "current_candidate": "10067a25531bdc6be5d86c12dfbac982b7ba8e60",
+  "parent_to_current_note": "Current candidate differs from candidate_tested only by schema-version test pins and comments; no product behavior change."
 }
