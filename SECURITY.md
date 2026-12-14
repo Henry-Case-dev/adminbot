@@ -21,7 +21,7 @@ real secrets, production logs, Telegram session files or personal data.
 
 ## Scope and versions
 
-The `main` development branch is the only supported line. Older snapshots,
+The `master` development branch is the only supported line. Older snapshots,
 archived feature branches and third-party services (Telegram, LLM/image
 providers, hosting) are out of scope.
 
