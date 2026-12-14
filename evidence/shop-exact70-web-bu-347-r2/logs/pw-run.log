@@ -1,0 +1,623 @@
+PLAYWRIGHT_DONE
+{
+  "member": [
+    {
+      "w": 320,
+      "surface": "main",
+      "cards": 6,
+      "keys": [
+        "personality",
+        "task",
+        "moderation",
+        "personality_vote",
+        "avatar",
+        "image_generation"
+      ],
+      "prices": {
+        "personality": "от 10 ★",
+        "task": "Бесплатно",
+        "moderation": "от 25 ★",
+        "personality_vote": "25 ★",
+        "avatar": "от 5 ★",
+        "image_generation": "100 ★"
+      },
+      "bootToasts": [],
+      "shopNon200": [],
+      "overflow": false,
+      "avatarConfirmDisabled": true,
+      "avatarFileInput": false,
+      "escModalBefore": true,
+      "escClosed": true,
+      "xModalBefore": true,
+      "xClosed": true,
+      "overlayModalBefore": true,
+      "overlayClosed": true,
+      "cancelModalBefore": true,
+      "cancelClosed": true,
+      "escWithoutModal": true,
+      "task": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате",
+      "personality": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате",
+      "repeatedEsc": {
+        "opened": true,
+        "preview_visible": true,
+        "preview_text": "Предложение новой личности\nЛичность: Предложи новую личность: говори коротко и по делу.\nОбласть: этот чат.\nСрок роли: 1 сут.\nСтоимость: 25 ★.\nЕсли голосование не пройдёт, оплата не возвращается по условиям товара.\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин.\nПодтверждение создаёт заказ. Счёт придёт в чат — оплатите его в Telegram Stars.",
+        "describe": {
+          "ms": 1797256494590,
+          "url": "/api/shop/describe",
+          "status": 200,
+          "body": "{\"status\":\"preview\",\"session_id\":\"c86b8e39bc8049bfba0bcc54d69cbdd5\",\"message\":\"Предложение новой личности\\nЛичность: Предложи новую личность: говори коротко и по делу.\\nОбласть: этот чат.\\nСрок роли: 1 сут.\\nСтоимость: 25 ⭐.\\nЕсли голосование не пройдёт, оплата не возвращается по условиям товара.\\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин.\",\"question\":\"\",\"missing\":[],\"preview\":{\"action\":\"новая личность\",\"target\":\"этот чат\",\"duration_seconds\":86400,\"indefinite\":false,\"tier_id\":\"\",\"price_xtr\":25,\"price_text\":\"25 ⭐\",\"free\":false,\"effective_price_xtr\":25,\"base_price_xtr\":25,\"free_reason\":\"\",\"authorization\":[\"stars\"],\"restriction_state\":\"none\",\"restriction_revision\":0,\"conflict\":null,\"owner_privilege\":false,\"conditions\":\"Предложение новой личности\\nЛичность: Предложи новую личность: говори коротко и по делу.\\nОбласть: этот чат.\\nСрок роли: 1 сут.\\nСтоимость: 25 ⭐.\\nЕсли голосование не пройдёт, оплата не возвращается по условиям товара.\\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин.\",\"buttons\":[{\"id\":\"confirm\",\"label\":\"Оплатить 25 ⭐\"},{\"id\":\"edit\",\"label\":\"Изменить\"},{\"id\":\"cancel\",\"label\":\"Отмена\"}],\"intent\":{},\"decision_mode\":\"poll\",\"initiator_is_owner\":false,\"owner_user_id\":5885953495,\"approval\":{\"numerator\":1,\"denominator\":2,\"comparison\":\"strictly_greater\"},\"poll_seconds\":600,\"policy_mode\":\"deterministic\",\"policy_id\":\"sha256:f31e7a70defff1d4b085950ebbaa4ff193f4f985be99530088345c2621885968\",\"policy_material_id\":\"sha256:ec60e27bb8925bd07281dcc5b209224fc1b3c6edf96a8f74b5d114addd7c9c71\",\"fields\":[{\"id\":\"proposal\",\"label\":\"Изменить предложение\"},{\"id\":\"duration\",\"label\":\"Изменить срок\"}],\"duration_options\":[{\"seconds\":86400,\"tier_id\":\"\",\"price_text\":\"25 ⭐\",\"label\":\"1 сут\"}],\"action_options\":[],\"fingerprint\":\"72ca9e59896f\"},\"order_id\":\"\",\"invoice_sent\":false,\"free_authorized\":false,\"revision\":0}"
+        },
+        "describe_status": "preview",
+        "session_id_present": true,
+        "cancel_before": 0,
+        "closed_after_double_esc": true,
+        "cancels_after_double_esc": 1,
+        "cancel_calls": [
+          {
+            "ms": 1797256494923,
+            "url": "/api/shop/cancel",
+            "status": 200
+          }
+        ],
+        "cancels_after_idle_esc": 1,
+        "storefront_intact": true,
+        "modal_after": {
+          "open": false
+        }
+      },
+      "newToasts": [],
+      "nonShopNon200": [
+        {
+          "ms": 1797256480966,
+          "url": "/api/chat_lore/chats",
+          "status": 503
+        }
+      ]
+    },
+    {
+      "w": 320,
+      "surface": "compact",
+      "cards": 6,
+      "keys": [
+        "personality",
+        "task",
+        "moderation",
+        "personality_vote",
+        "avatar",
+        "image_generation"
+      ],
+      "prices": {
+        "personality": "от 10 ★",
+        "task": "Бесплатно",
+        "moderation": "от 25 ★",
+        "personality_vote": "25 ★",
+        "avatar": "от 5 ★",
+        "image_generation": "100 ★"
+      },
+      "bootToasts": [],
+      "shopNon200": [],
+      "overflow": false,
+      "avatarConfirmDisabled": true,
+      "avatarFileInput": false,
+      "escModalBefore": true,
+      "escClosed": true,
+      "xModalBefore": true,
+      "xClosed": true,
+      "overlayModalBefore": true,
+      "overlayClosed": true,
+      "cancelModalBefore": true,
+      "cancelClosed": true,
+      "escWithoutModal": true,
+      "task": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате",
+      "personality": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате",
+      "repeatedEsc": {
+        "opened": true,
+        "preview_visible": true,
+        "preview_text": "Предложение новой личности\nЛичность: Предложи новую личность: говори коротко и по делу.\nОбласть: этот чат.\nСрок роли: 1 сут.\nСтоимость: 25 ★.\nЕсли голосование не пройдёт, оплата не возвращается по условиям товара.\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин.\nПодтверждение создаёт заказ. Счёт придёт в чат — оплатите его в Telegram Stars.",
+        "describe": {
+          "ms": 1797256512807,
+          "url": "/api/shop/describe",
+          "status": 200,
+          "body": "{\"status\":\"preview\",\"session_id\":\"f3f0932aa1d944d3a916b5a31b47b19d\",\"message\":\"Предложение новой личности\\nЛичность: Предложи новую личность: говори коротко и по делу.\\nОбласть: этот чат.\\nСрок роли: 1 сут.\\nСтоимость: 25 ⭐.\\nЕсли голосование не пройдёт, оплата не возвращается по условиям товара.\\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин.\",\"question\":\"\",\"missing\":[],\"preview\":{\"action\":\"новая личность\",\"target\":\"этот чат\",\"duration_seconds\":86400,\"indefinite\":false,\"tier_id\":\"\",\"price_xtr\":25,\"price_text\":\"25 ⭐\",\"free\":false,\"effective_price_xtr\":25,\"base_price_xtr\":25,\"free_reason\":\"\",\"authorization\":[\"stars\"],\"restriction_state\":\"none\",\"restriction_revision\":0,\"conflict\":null,\"owner_privilege\":false,\"conditions\":\"Предложение новой личности\\nЛичность: Предложи новую личность: говори коротко и по делу.\\nОбласть: этот чат.\\nСрок роли: 1 сут.\\nСтоимость: 25 ⭐.\\nЕсли голосование не пройдёт, оплата не возвращается по условиям товара.\\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин.\",\"buttons\":[{\"id\":\"confirm\",\"label\":\"Оплатить 25 ⭐\"},{\"id\":\"edit\",\"label\":\"Изменить\"},{\"id\":\"cancel\",\"label\":\"Отмена\"}],\"intent\":{},\"decision_mode\":\"poll\",\"initiator_is_owner\":false,\"owner_user_id\":5885953495,\"approval\":{\"numerator\":1,\"denominator\":2,\"comparison\":\"strictly_greater\"},\"poll_seconds\":600,\"policy_mode\":\"deterministic\",\"policy_id\":\"sha256:f31e7a70defff1d4b085950ebbaa4ff193f4f985be99530088345c2621885968\",\"policy_material_id\":\"sha256:ec60e27bb8925bd07281dcc5b209224fc1b3c6edf96a8f74b5d114addd7c9c71\",\"fields\":[{\"id\":\"proposal\",\"label\":\"Изменить предложение\"},{\"id\":\"duration\",\"label\":\"Изменить срок\"}],\"duration_options\":[{\"seconds\":86400,\"tier_id\":\"\",\"price_text\":\"25 ⭐\",\"label\":\"1 сут\"}],\"action_options\":[],\"fingerprint\":\"72ca9e59896f\"},\"order_id\":\"\",\"invoice_sent\":false,\"free_authorized\":false,\"revision\":0}"
+        },
+        "describe_status": "preview",
+        "session_id_present": true,
+        "cancel_before": 0,
+        "closed_after_double_esc": true,
+        "cancels_after_double_esc": 1,
+        "cancel_calls": [
+          {
+            "ms": 1797256513141,
+            "url": "/api/shop/cancel",
+            "status": 200
+          }
+        ],
+        "cancels_after_idle_esc": 1,
+        "storefront_intact": true,
+        "modal_after": {
+          "open": false
+        }
+      },
+      "newToasts": [],
+      "nonShopNon200": []
+    },
+    {
+      "w": 360,
+      "surface": "main",
+      "cards": 6,
+      "keys": [
+        "personality",
+        "task",
+        "moderation",
+        "personality_vote",
+        "avatar",
+        "image_generation"
+      ],
+      "prices": {
+        "personality": "от 10 ★",
+        "task": "Бесплатно",
+        "moderation": "от 25 ★",
+        "personality_vote": "25 ★",
+        "avatar": "от 5 ★",
+        "image_generation": "100 ★"
+      },
+      "bootToasts": [],
+      "shopNon200": [],
+      "overflow": false,
+      "avatarConfirmDisabled": true,
+      "avatarFileInput": false,
+      "escModalBefore": true,
+      "escClosed": true,
+      "xModalBefore": true,
+      "xClosed": true,
+      "overlayModalBefore": true,
+      "overlayClosed": true,
+      "cancelModalBefore": true,
+      "cancelClosed": true,
+      "escWithoutModal": true,
+      "task": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате",
+      "personality": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате",
+      "repeatedEsc": {},
+      "newToasts": [],
+      "nonShopNon200": [
+        {
+          "ms": 1797256515636,
+          "url": "/api/chat_lore/chats",
+          "status": 503
+        }
+      ]
+    },
+    {
+      "w": 360,
+      "surface": "compact",
+      "cards": 6,
+      "keys": [
+        "personality",
+        "task",
+        "moderation",
+        "personality_vote",
+        "avatar",
+        "image_generation"
+      ],
+      "prices": {
+        "personality": "от 10 ★",
+        "task": "Бесплатно",
+        "moderation": "от 25 ★",
+        "personality_vote": "25 ★",
+        "avatar": "от 5 ★",
+        "image_generation": "100 ★"
+      },
+      "bootToasts": [],
+      "shopNon200": [],
+      "overflow": false,
+      "avatarConfirmDisabled": true,
+      "avatarFileInput": false,
+      "escModalBefore": true,
+      "escClosed": true,
+      "xModalBefore": true,
+      "xClosed": true,
+      "overlayModalBefore": true,
+      "overlayClosed": true,
+      "cancelModalBefore": true,
+      "cancelClosed": true,
+      "escWithoutModal": true,
+      "task": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате",
+      "personality": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате",
+      "repeatedEsc": {},
+      "newToasts": [],
+      "nonShopNon200": []
+    },
+    {
+      "w": 390,
+      "surface": "main",
+      "cards": 6,
+      "keys": [
+        "personality",
+        "task",
+        "moderation",
+        "personality_vote",
+        "avatar",
+        "image_generation"
+      ],
+      "prices": {
+        "personality": "от 10 ★",
+        "task": "Бесплатно",
+        "moderation": "от 25 ★",
+        "personality_vote": "25 ★",
+        "avatar": "от 5 ★",
+        "image_generation": "100 ★"
+      },
+      "bootToasts": [],
+      "shopNon200": [],
+      "overflow": false,
+      "avatarConfirmDisabled": true,
+      "avatarFileInput": false,
+      "escModalBefore": true,
+      "escClosed": true,
+      "xModalBefore": true,
+      "xClosed": true,
+      "overlayModalBefore": true,
+      "overlayClosed": true,
+      "cancelModalBefore": true,
+      "cancelClosed": true,
+      "escWithoutModal": true,
+      "task": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате",
+      "personality": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате",
+      "repeatedEsc": {
+        "opened": true,
+        "preview_visible": true,
+        "preview_text": "Предложение новой личности\nЛичность: Предложи новую личность: говори коротко и по делу.\nОбласть: этот чат.\nСрок роли: 1 сут.\nСтоимость: 25 ★.\nЕсли голосование не пройдёт, оплата не возвращается по условиям товара.\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин.\nПодтверждение создаёт заказ. Счёт придёт в чат — оплатите его в Telegram Stars.",
+        "describe": {
+          "ms": 1797256557083,
+          "url": "/api/shop/describe",
+          "status": 200,
+          "body": "{\"status\":\"preview\",\"session_id\":\"b4bbef6f06d54e49ba0634618fd37b57\",\"message\":\"Предложение новой личности\\nЛичность: Предложи новую личность: говори коротко и по делу.\\nОбласть: этот чат.\\nСрок роли: 1 сут.\\nСтоимость: 25 ⭐.\\nЕсли голосование не пройдёт, оплата не возвращается по условиям товара.\\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин.\",\"question\":\"\",\"missing\":[],\"preview\":{\"action\":\"новая личность\",\"target\":\"этот чат\",\"duration_seconds\":86400,\"indefinite\":false,\"tier_id\":\"\",\"price_xtr\":25,\"price_text\":\"25 ⭐\",\"free\":false,\"effective_price_xtr\":25,\"base_price_xtr\":25,\"free_reason\":\"\",\"authorization\":[\"stars\"],\"restriction_state\":\"none\",\"restriction_revision\":0,\"conflict\":null,\"owner_privilege\":false,\"conditions\":\"Предложение новой личности\\nЛичность: Предложи новую личность: говори коротко и по делу.\\nОбласть: этот чат.\\nСрок роли: 1 сут.\\nСтоимость: 25 ⭐.\\nЕсли голосование не пройдёт, оплата не возвращается по условиям товара.\\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин.\",\"buttons\":[{\"id\":\"confirm\",\"label\":\"Оплатить 25 ⭐\"},{\"id\":\"edit\",\"label\":\"Изменить\"},{\"id\":\"cancel\",\"label\":\"Отмена\"}],\"intent\":{},\"decision_mode\":\"poll\",\"initiator_is_owner\":false,\"owner_user_id\":5885953495,\"approval\":{\"numerator\":1,\"denominator\":2,\"comparison\":\"strictly_greater\"},\"poll_seconds\":600,\"policy_mode\":\"deterministic\",\"policy_id\":\"sha256:f31e7a70defff1d4b085950ebbaa4ff193f4f985be99530088345c2621885968\",\"policy_material_id\":\"sha256:ec60e27bb8925bd07281dcc5b209224fc1b3c6edf96a8f74b5d114addd7c9c71\",\"fields\":[{\"id\":\"proposal\",\"label\":\"Изменить предложение\"},{\"id\":\"duration\",\"label\":\"Изменить срок\"}],\"duration_options\":[{\"seconds\":86400,\"tier_id\":\"\",\"price_text\":\"25 ⭐\",\"label\":\"1 сут\"}],\"action_options\":[],\"fingerprint\":\"72ca9e59896f\"},\"order_id\":\"\",\"invoice_sent\":false,\"free_authorized\":false,\"revision\":0}"
+        },
+        "describe_status": "preview",
+        "session_id_present": true,
+        "cancel_before": 0,
+        "closed_after_double_esc": true,
+        "cancels_after_double_esc": 1,
+        "cancel_calls": [
+          {
+            "ms": 1797256557421,
+            "url": "/api/shop/cancel",
+            "status": 200
+          }
+        ],
+        "cancels_after_idle_esc": 1,
+        "storefront_intact": true,
+        "modal_after": {
+          "open": false
+        }
+      },
+      "newToasts": [],
+      "nonShopNon200": [
+        {
+          "ms": 1797256543308,
+          "url": "/api/chat_lore/chats",
+          "status": 503
+        }
+      ]
+    },
+    {
+      "w": 390,
+      "surface": "compact",
+      "cards": 6,
+      "keys": [
+        "personality",
+        "task",
+        "moderation",
+        "personality_vote",
+        "avatar",
+        "image_generation"
+      ],
+      "prices": {
+        "personality": "от 10 ★",
+        "task": "Бесплатно",
+        "moderation": "от 25 ★",
+        "personality_vote": "25 ★",
+        "avatar": "от 5 ★",
+        "image_generation": "100 ★"
+      },
+      "bootToasts": [],
+      "shopNon200": [],
+      "overflow": false,
+      "avatarConfirmDisabled": true,
+      "avatarFileInput": false,
+      "escModalBefore": true,
+      "escClosed": true,
+      "xModalBefore": true,
+      "xClosed": true,
+      "overlayModalBefore": true,
+      "overlayClosed": true,
+      "cancelModalBefore": true,
+      "cancelClosed": true,
+      "escWithoutModal": true,
+      "task": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате",
+      "personality": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате",
+      "repeatedEsc": {
+        "opened": true,
+        "preview_visible": true,
+        "preview_text": "Предложение новой личности\nЛичность: Предложи новую личность: говори коротко и по делу.\nОбласть: этот чат.\nСрок роли: 1 сут.\nСтоимость: 25 ★.\nЕсли голосование не пройдёт, оплата не возвращается по условиям товара.\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин.\nПодтверждение создаёт заказ. Счёт придёт в чат — оплатите его в Telegram Stars.",
+        "describe": {
+          "ms": 1797256576974,
+          "url": "/api/shop/describe",
+          "status": 200,
+          "body": "{\"status\":\"preview\",\"session_id\":\"32c8b18fe54f4ad490542806bee18165\",\"message\":\"Предложение новой личности\\nЛичность: Предложи новую личность: говори коротко и по делу.\\nОбласть: этот чат.\\nСрок роли: 1 сут.\\nСтоимость: 25 ⭐.\\nЕсли голосование не пройдёт, оплата не возвращается по условиям товара.\\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин.\",\"question\":\"\",\"missing\":[],\"preview\":{\"action\":\"новая личность\",\"target\":\"этот чат\",\"duration_seconds\":86400,\"indefinite\":false,\"tier_id\":\"\",\"price_xtr\":25,\"price_text\":\"25 ⭐\",\"free\":false,\"effective_price_xtr\":25,\"base_price_xtr\":25,\"free_reason\":\"\",\"authorization\":[\"stars\"],\"restriction_state\":\"none\",\"restriction_revision\":0,\"conflict\":null,\"owner_privilege\":false,\"conditions\":\"Предложение новой личности\\nЛичность: Предложи новую личность: говори коротко и по делу.\\nОбласть: этот чат.\\nСрок роли: 1 сут.\\nСтоимость: 25 ⭐.\\nЕсли голосование не пройдёт, оплата не возвращается по условиям товара.\\nРешение: «За» больше «Против» — предложение одобрено; при равенстве голосов или при отсутствии голосов — отклонено. Один голос «За» при отсутствии «Против» достаточен. Длительность голосования 10 мин.\",\"buttons\":[{\"id\":\"confirm\",\"label\":\"Оплатить 25 ⭐\"},{\"id\":\"edit\",\"label\":\"Изменить\"},{\"id\":\"cancel\",\"label\":\"Отмена\"}],\"intent\":{},\"decision_mode\":\"poll\",\"initiator_is_owner\":false,\"owner_user_id\":5885953495,\"approval\":{\"numerator\":1,\"denominator\":2,\"comparison\":\"strictly_greater\"},\"poll_seconds\":600,\"policy_mode\":\"deterministic\",\"policy_id\":\"sha256:f31e7a70defff1d4b085950ebbaa4ff193f4f985be99530088345c2621885968\",\"policy_material_id\":\"sha256:ec60e27bb8925bd07281dcc5b209224fc1b3c6edf96a8f74b5d114addd7c9c71\",\"fields\":[{\"id\":\"proposal\",\"label\":\"Изменить предложение\"},{\"id\":\"duration\",\"label\":\"Изменить срок\"}],\"duration_options\":[{\"seconds\":86400,\"tier_id\":\"\",\"price_text\":\"25 ⭐\",\"label\":\"1 сут\"}],\"action_options\":[],\"fingerprint\":\"72ca9e59896f\"},\"order_id\":\"\",\"invoice_sent\":false,\"free_authorized\":false,\"revision\":0}"
+        },
+        "describe_status": "preview",
+        "session_id_present": true,
+        "cancel_before": 0,
+        "closed_after_double_esc": true,
+        "cancels_after_double_esc": 1,
+        "cancel_calls": [
+          {
+            "ms": 1797256577356,
+            "url": "/api/shop/cancel",
+            "status": 200
+          }
+        ],
+        "cancels_after_idle_esc": 1,
+        "storefront_intact": true,
+        "modal_after": {
+          "open": false
+        }
+      },
+      "newToasts": [],
+      "nonShopNon200": []
+    },
+    {
+      "w": 1280,
+      "surface": "main",
+      "cards": 6,
+      "keys": [
+        "personality",
+        "task",
+        "moderation",
+        "personality_vote",
+        "avatar",
+        "image_generation"
+      ],
+      "prices": {
+        "personality": "от 10 ★",
+        "task": "Бесплатно",
+        "moderation": "от 25 ★",
+        "personality_vote": "25 ★",
+        "avatar": "от 5 ★",
+        "image_generation": "100 ★"
+      },
+      "bootToasts": [],
+      "shopNon200": [],
+      "overflow": false,
+      "avatarConfirmDisabled": true,
+      "avatarFileInput": false,
+      "escModalBefore": true,
+      "escClosed": true,
+      "xModalBefore": true,
+      "xClosed": true,
+      "overlayModalBefore": true,
+      "overlayClosed": true,
+      "cancelModalBefore": true,
+      "cancelClosed": true,
+      "escWithoutModal": true,
+      "task": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате",
+      "personality": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате",
+      "repeatedEsc": {},
+      "newToasts": [],
+      "nonShopNon200": [
+        {
+          "ms": 1797256580096,
+          "url": "/api/chat_lore/chats",
+          "status": 503
+        }
+      ]
+    },
+    {
+      "w": 1280,
+      "surface": "compact",
+      "cards": 6,
+      "keys": [
+        "personality",
+        "task",
+        "moderation",
+        "personality_vote",
+        "avatar",
+        "image_generation"
+      ],
+      "prices": {
+        "personality": "от 10 ★",
+        "task": "Бесплатно",
+        "moderation": "от 25 ★",
+        "personality_vote": "25 ★",
+        "avatar": "от 5 ★",
+        "image_generation": "100 ★"
+      },
+      "bootToasts": [],
+      "shopNon200": [],
+      "overflow": false,
+      "avatarConfirmDisabled": true,
+      "avatarFileInput": false,
+      "escModalBefore": true,
+      "escClosed": true,
+      "xModalBefore": true,
+      "xClosed": true,
+      "overlayModalBefore": true,
+      "overlayClosed": true,
+      "cancelModalBefore": true,
+      "cancelClosed": true,
+      "escWithoutModal": true,
+      "task": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате",
+      "personality": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате",
+      "repeatedEsc": {},
+      "newToasts": [],
+      "nonShopNon200": []
+    }
+  ],
+  "owner": {
+    "adminOpened": true,
+    "kpis": "ВЫРУЧКА\n0 ★\nЖурнал приложения\nПОКУПКИ\n0\nАКТИВНЫЕ\n0\nДействия и заказы\nВОЗВРАТЫ\n0 ★\nПодтверждено",
+    "tabs": {
+      "products": {
+        "content": true,
+        "active": [
+          "products"
+        ],
+        "error": "",
+        "overflow": false
+      },
+      "votes": {
+        "content": true,
+        "active": [
+          "votes"
+        ],
+        "error": "Активные голосования недоступны: модуль не подключён.",
+        "overflow": false
+      },
+      "history": {
+        "content": true,
+        "active": [
+          "history"
+        ],
+        "error": "",
+        "overflow": false
+      },
+      "orders": {
+        "content": true,
+        "active": [
+          "orders"
+        ],
+        "error": "",
+        "overflow": false
+      },
+      "actions": {
+        "content": true,
+        "active": [
+          "actions"
+        ],
+        "error": "",
+        "overflow": false
+      },
+      "finance": {
+        "content": true,
+        "active": [
+          "finance"
+        ],
+        "error": "",
+        "overflow": false
+      },
+      "settings": {
+        "content": true,
+        "active": [
+          "settings"
+        ],
+        "error": "",
+        "overflow": false
+      }
+    },
+    "products": [
+      [
+        "personality",
+        "10–50 ★ · 3 тарифа",
+        "Включён\n3 тарифа\nИсполнитель готов\nМожно купить"
+      ],
+      [
+        "personality_vote",
+        "25 ★",
+        "Включён\nФиксированная цена\nИсполнитель готов\nМожно купить"
+      ],
+      [
+        "task",
+        "0 ★ — бесплатно",
+        "Включён\nБесплатно\nИсполнитель готов\nМожно купить"
+      ],
+      [
+        "moderation",
+        "25–100 ★ · 2 тарифа",
+        "Включён\n2 тарифа\nИсполнитель готов\nМожно купить"
+      ],
+      [
+        "avatar",
+        "5–15 ★ · 2 тарифа",
+        "Включён\n2 тарифа\nИсполнитель готов\nМожно купить"
+      ],
+      [
+        "image_generation",
+        "100 ★",
+        "Включён\nФиксированная цена\nИсполнитель готов\nМожно купить"
+      ]
+    ],
+    "ordersEmpty": true,
+    "votesEmpty": false,
+    "settingsTimers": {
+      "editorPresent": true,
+      "editorAction": "mute",
+      "readonly": false,
+      "rows": 5,
+      "text": "Оплата Stars\nДоступна\nСекрет платежей\nНастроен\nПроверка доступности\nПодключена\nОбласть настроек\nЧат -1005778012842\nНативная панель\nПодключена в Telegram\nТаймеры голосований\nНаследуют глобальную таблицу\nПоведение меню\nЕсли в чате нет точного тарифа, бот назовёт ближайший реальный срок и подождёт выбор. Пустое окно магазина исчезнет само; оформление сохранится.\nЧат: Тестовая (isolated executor)\nВРЕМЯ ОЖИДАНИЯ ВЫБОРА ТАРИФА, СЕКУНД\n30 секунд по умолчанию. Если пользователь не выберет тариф, бот продолжит с ближайшим доступным вариантом.\nЗАКРЫВАТЬ МЕНЮ ПОСЛЕ БЕЗДЕЙСТВИЯ, СЕКУНД\n120 секунд (2 минуты) по умолчанию. Неиспользуемое окно исчезнет из чата. Незавершённое оформление сохранится.\nСохранить\nИспользовать общие настройки\nАукцион перебития\nДосрочная замена занятой услуги. Цену считает сервер по коэффициенту и текущей ставке.\nРазрешить досрочное перебитие занятой услуги\nКОЭФФИЦИЕНТ ПЕРЕБИТИЯ\nТекущая ставка умножается на 2. Цена никогда не ниже обычной стоимости выбранного тарифа.\nДЛЯ КАКИХ УСЛУГ\nСменить аватар\nПереписать личность\nДать поручение\nПоручение участвует, только если у него есть взаимоисключающий эффект. Без выбранных услуг действуют стандартные: «Личность» и «Аватар».\nСохранить\nЗамещений пока не было.\nТаймеры голосований\nПродолжительность наказания и таймер голосования различаются. Таймер действия берётся из этой таблицы.\nЧат: Тестовая (isolated executor)\nнаследует глобальную таблицу\nПостоянные правила\nРешение принимается простым большинством.\nПри равенстве голосов предложение не принимается.\nОпрос завершается по таймеру.\nКаждый опрос закрепляется с уведомлением.\nЗавершённые опросы остаются в чате и истории.\nОбласть меняется в шапке приложения: «Весь бот» или конкретный чат. Здесь редактируются только таймеры выбранной области.\nМут\nБан\nУдаление новых сообщений\nЗапрет медиа\nМут\nУкажите верхнюю границу срока эффекта и таймер голосования для этой строки.\nПРОДОЛЖИТЕЛЬНОСТЬ ЭФФЕКТА\nТАЙМЕР ГОЛОСОВАНИЯ\nСТРОКА\nсек\nмин\nч\nд\nсек\nмин\nч\nд\n↑\n↓\nУдалить\nсек\nмин\nч\nд\nсек\nмин\nч\nд\n↑\n↓\nУдалить\nсек\nмин\nч\nд\nсек\nмин\nч\nд\n↑\n↓\nУдалить\nсек\nмин\nч\nд\nсек\nмин\nч\nд\n↑\n↓\nУдалить\nСвыше 7 д\nсек\nмин\nч\nд\nБессрочно\nНаибольший таймер этого действия; не меньше любого конечного таймера.\nсек\nмин\nч\nд\n+ Добавить диапазон\nРазовые и обратные действия\nБез фиктивного срока наказания: только время голосования.\nДЕЙСТВИЕ\nТАЙМЕР ГОЛОСОВАНИЯ\nКик\nсек\nмин\nч\nд\nУдаление сообщения\nсек\nмин\nч\nд\nСнятие мута\nсек\nмин\nч\nд\nРазбан\nсек\nмин\nч\nд\nПрекращение автоудаления\nсек\nмин\nч\nд\nСнятие запрета медиа\nсек\nмин\nч\nд\nОтмена периодического ограничения\nсек\nмин\nч\nд\nИзменений нет\nСохранить таймеры\nДействующий таймер\nПроверка использует те же настройки, что и реальное оформление.\nМут\nБан\nУдаление новых сообщений\nЗапрет медиа\nКик\nУдаление сообщения\nСнятие мута\nРазбан\nПрекращение автоудаления\nСнятие запрета медиа\nОтмена периодического ограничения\nБессрочный эффект\nсек\nмин\nч\nд\nПроверить\nИсполнители товаров\nКоммерческие значения разрешаются по выбранной области: чат → глобальные defaults. «Весь бот» не перезаписывает локальные значения; inherit означает отсутствие собственного режима."
+    },
+    "editorBefore": {
+      "open": true,
+      "title": "Дать поручение",
+      "scope": "Т\nТестовая (isolated executor)",
+      "enabled": true,
+      "priceSource": "Общая настройка (наследуется). Действует: бесплатно. Изменения общих настроек применяются и к этому чату."
+    },
+    "toggledOff": false,
+    "saveDisabled": false,
+    "afterSave": {
+      "editorOpen": false,
+      "notice": "Настройки сохранены.",
+      "error": "",
+      "rowStates": "Выключен\nБесплатно\nИсполнитель готов\nПокупка недоступна"
+    },
+    "editorReopened": {
+      "open": true,
+      "enabled": false,
+      "title": "Дать поручение"
+    },
+    "editorEscapeObservation": {
+      "stillOpen": true,
+      "note": "outside SHOP-CHECKOUT-ESCAPE fix scope; reported as honest observation"
+    },
+    "afterRestore": {
+      "notice": "Настройки сохранены.",
+      "error": "",
+      "rowStates": "Включён\nБесплатно\nИсполнитель готов\nМожно купить"
+    },
+    "bootToasts": [],
+    "newToasts": [],
+    "shopNon200": [
+      {
+        "ms": 1797256641801,
+        "url": "/api/shop/admin/overview",
+        "status": "ERR",
+        "err": "AbortError"
+      },
+      {
+        "ms": 1797256647353,
+        "url": "/api/shop/admin/overview",
+        "status": "ERR",
+        "err": "AbortError"
+      }
+    ],
+    "nonShopNon200": [
+      {
+        "ms": 1797256614516,
+        "url": "/api/chat_lore/chats",
+        "status": 503
+      },
+      {
+        "ms": 1797256614653,
+        "url": "/api/memory/embeddings",
+        "status": 503
+      },
+      {
+        "ms": 1797256614785,
+        "url": "/api/memory/embedding-change",
+        "status": 503
+      }
+    ],
+    "overflow": false
+  }
+}

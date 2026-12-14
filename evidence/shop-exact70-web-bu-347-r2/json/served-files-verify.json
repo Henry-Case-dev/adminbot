@@ -1,0 +1,79 @@
+{
+  "candidate": "5c4d86729ddad27c97e064be6534ef2963542c40",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-EXACT70-WEB-BU-01-r2",
+  "base": "http://127.0.0.1:47952",
+  "app_version": "2.58.347",
+  "all_match": true,
+  "results": [
+    {
+      "path": "web/index.html",
+      "served_url": "http://127.0.0.1:47952/web/",
+      "served_sha256": "2134cdf1553c3e09b768bc68fe22faf3b5280a3768a902732796671f7351ae6a",
+      "served_normalized_sha256": "aab2edd620335b611f670cdb583dc9aed30158ebb3ef7f34aacc32531eccf776",
+      "committed_sha256": "aab2edd620335b611f670cdb583dc9aed30158ebb3ef7f34aacc32531eccf776",
+      "version_tokens_served": 18,
+      "match": true
+    },
+    {
+      "path": "web/app.js",
+      "served_url": "http://127.0.0.1:47952/web/app.js",
+      "served_sha256": "e096da769386f686f4c65099dd52e7e44b9caf844c652f359e86612fd5bf16cc",
+      "committed_sha256": "e096da769386f686f4c65099dd52e7e44b9caf844c652f359e86612fd5bf16cc",
+      "match": true
+    },
+    {
+      "path": "web/static/app.css",
+      "served_url": "http://127.0.0.1:47952/web/static/app.css",
+      "served_sha256": "ec205482721dd63604635cb6445ece7d218e9dec702243123c85fbf4dac26b93",
+      "served_normalized_sha256": "ec205482721dd63604635cb6445ece7d218e9dec702243123c85fbf4dac26b93",
+      "committed_sha256": "ec205482721dd63604635cb6445ece7d218e9dec702243123c85fbf4dac26b93",
+      "version_tokens_served": 0,
+      "match": true
+    },
+    {
+      "path": "web/shop.html",
+      "served_url": "http://127.0.0.1:47952/web/shop",
+      "served_sha256": "3b8c63ef50f680e6fc42056918cd3814758d8f0aea6b4a51641fde4f2ddb05f7",
+      "committed_sha256": "6d026007298e63b67a8b98c81625bb7a21a569644ae9ba5fd1cb84f826bef463",
+      "admin_shell_absent": true,
+      "version_tokens_served": 3,
+      "note": "served page is shop.html with store/checkout fragments spliced from index.html, so it is not byte-identical to shop.html; verified separately against the product renderer contract"
+    },
+    {
+      "path": "web/api/shop.py",
+      "disk_sha256": "429e662acf65bd3e984c67949b2dea11d8bb4b78e2618af495c13b7208d1af38",
+      "committed_sha256": "429e662acf65bd3e984c67949b2dea11d8bb4b78e2618af495c13b7208d1af38",
+      "match": true
+    },
+    {
+      "path": "services/shop_service.py",
+      "disk_sha256": "63751028ef53efac5b4eaf69688219d435af1e03533020aabbb4c4eb89cb4ca8",
+      "committed_sha256": "63751028ef53efac5b4eaf69688219d435af1e03533020aabbb4c4eb89cb4ca8",
+      "match": true
+    },
+    {
+      "path": "services/shop_catalog.py",
+      "disk_sha256": "15c68872216903dc47b1e624a75985bc45b0597492a9559366abce5e70351db7",
+      "committed_sha256": "15c68872216903dc47b1e624a75985bc45b0597492a9559366abce5e70351db7",
+      "match": true
+    },
+    {
+      "path": "services/shop_context.py",
+      "disk_sha256": "d03c139d79c89d967b1409885cecb69e7af8ef92a67d12c89b27095cd92f8c2e",
+      "committed_sha256": "d03c139d79c89d967b1409885cecb69e7af8ef92a67d12c89b27095cd92f8c2e",
+      "match": true
+    },
+    {
+      "path": "services/shop_config.py",
+      "disk_sha256": "b599fafde8adacafbf399c9170271a165a8a5ad26b9af3498def847a019ada6e",
+      "committed_sha256": "b599fafde8adacafbf399c9170271a165a8a5ad26b9af3498def847a019ada6e",
+      "match": true
+    },
+    {
+      "path": "web/app.py",
+      "disk_sha256": "0fcc16a322955ac000aa1bba4ccd5fed64d4fac817d13a42fcd8f3f795555618",
+      "committed_sha256": "0fcc16a322955ac000aa1bba4ccd5fed64d4fac817d13a42fcd8f3f795555618",
+      "match": true
+    }
+  ]
+}

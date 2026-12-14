@@ -1,0 +1,464 @@
+PASS identity candidate
+PASS identity candidate_tree
+PASS identity code_commit
+PASS identity code_tree
+PASS identity: served verification commit
+PASS identity: served files all match
+PASS identity: product version
+PASS identity: served app.js byte-equal candidate
+PASS pw: run count == 8
+PASS pw-main-320: 6 cards
+PASS pw-main-320: product keys
+PASS pw-main-320: prices
+PASS pw-main-320: no shop error
+PASS pw-main-320: modal opened before Esc
+PASS pw-main-320: Escape closes checkout
+PASS pw-main-320: X opens then closes
+PASS pw-main-320: backdrop opens then closes
+PASS pw-main-320: Отмена opens then closes
+PASS pw-main-320: Escape without modal keeps storefront
+PASS pw-main-320: avatar confirm disabled
+PASS pw-main-320: avatar no file input
+PASS pw-main-320: task modal free
+PASS pw-main-320: personality paid 1h/10
+PASS pw-main-320: no boot toasts
+PASS pw-main-320: no new toasts
+PASS pw-main-320: no shop non-200
+PASS pw-main-320: no horizontal overflow
+PASS pw-main-320: modal closed at end
+PASS pw-main-320: intake preview visible
+PASS pw-main-320: durable session bound
+PASS pw-main-320: two rapid Escapes close checkout
+PASS pw-main-320: exactly one cancel request
+PASS pw-main-320: no duplicate cancel after idle Esc
+PASS pw-main-320: storefront intact after cancel
+PASS pw-compact-320: 6 cards
+PASS pw-compact-320: product keys
+PASS pw-compact-320: prices
+PASS pw-compact-320: no shop error
+PASS pw-compact-320: modal opened before Esc
+PASS pw-compact-320: Escape closes checkout
+PASS pw-compact-320: X opens then closes
+PASS pw-compact-320: backdrop opens then closes
+PASS pw-compact-320: Отмена opens then closes
+PASS pw-compact-320: Escape without modal keeps storefront
+PASS pw-compact-320: avatar confirm disabled
+PASS pw-compact-320: avatar no file input
+PASS pw-compact-320: task modal free
+PASS pw-compact-320: personality paid 1h/10
+PASS pw-compact-320: no boot toasts
+PASS pw-compact-320: no new toasts
+PASS pw-compact-320: no shop non-200
+PASS pw-compact-320: no horizontal overflow
+PASS pw-compact-320: modal closed at end
+PASS pw-compact-320: intake preview visible
+PASS pw-compact-320: durable session bound
+PASS pw-compact-320: two rapid Escapes close checkout
+PASS pw-compact-320: exactly one cancel request
+PASS pw-compact-320: no duplicate cancel after idle Esc
+PASS pw-compact-320: storefront intact after cancel
+PASS pw-main-360: 6 cards
+PASS pw-main-360: product keys
+PASS pw-main-360: prices
+PASS pw-main-360: no shop error
+PASS pw-main-360: modal opened before Esc
+PASS pw-main-360: Escape closes checkout
+PASS pw-main-360: X opens then closes
+PASS pw-main-360: backdrop opens then closes
+PASS pw-main-360: Отмена opens then closes
+PASS pw-main-360: Escape without modal keeps storefront
+PASS pw-main-360: avatar confirm disabled
+PASS pw-main-360: avatar no file input
+PASS pw-main-360: task modal free
+PASS pw-main-360: personality paid 1h/10
+PASS pw-main-360: no boot toasts
+PASS pw-main-360: no new toasts
+PASS pw-main-360: no shop non-200
+PASS pw-main-360: no horizontal overflow
+PASS pw-main-360: modal closed at end
+PASS pw-compact-360: 6 cards
+PASS pw-compact-360: product keys
+PASS pw-compact-360: prices
+PASS pw-compact-360: no shop error
+PASS pw-compact-360: modal opened before Esc
+PASS pw-compact-360: Escape closes checkout
+PASS pw-compact-360: X opens then closes
+PASS pw-compact-360: backdrop opens then closes
+PASS pw-compact-360: Отмена opens then closes
+PASS pw-compact-360: Escape without modal keeps storefront
+PASS pw-compact-360: avatar confirm disabled
+PASS pw-compact-360: avatar no file input
+PASS pw-compact-360: task modal free
+PASS pw-compact-360: personality paid 1h/10
+PASS pw-compact-360: no boot toasts
+PASS pw-compact-360: no new toasts
+PASS pw-compact-360: no shop non-200
+PASS pw-compact-360: no horizontal overflow
+PASS pw-compact-360: modal closed at end
+PASS pw-main-390: 6 cards
+PASS pw-main-390: product keys
+PASS pw-main-390: prices
+PASS pw-main-390: no shop error
+PASS pw-main-390: modal opened before Esc
+PASS pw-main-390: Escape closes checkout
+PASS pw-main-390: X opens then closes
+PASS pw-main-390: backdrop opens then closes
+PASS pw-main-390: Отмена opens then closes
+PASS pw-main-390: Escape without modal keeps storefront
+PASS pw-main-390: avatar confirm disabled
+PASS pw-main-390: avatar no file input
+PASS pw-main-390: task modal free
+PASS pw-main-390: personality paid 1h/10
+PASS pw-main-390: no boot toasts
+PASS pw-main-390: no new toasts
+PASS pw-main-390: no shop non-200
+PASS pw-main-390: no horizontal overflow
+PASS pw-main-390: modal closed at end
+PASS pw-main-390: intake preview visible
+PASS pw-main-390: durable session bound
+PASS pw-main-390: two rapid Escapes close checkout
+PASS pw-main-390: exactly one cancel request
+PASS pw-main-390: no duplicate cancel after idle Esc
+PASS pw-main-390: storefront intact after cancel
+PASS pw-compact-390: 6 cards
+PASS pw-compact-390: product keys
+PASS pw-compact-390: prices
+PASS pw-compact-390: no shop error
+PASS pw-compact-390: modal opened before Esc
+PASS pw-compact-390: Escape closes checkout
+PASS pw-compact-390: X opens then closes
+PASS pw-compact-390: backdrop opens then closes
+PASS pw-compact-390: Отмена opens then closes
+PASS pw-compact-390: Escape without modal keeps storefront
+PASS pw-compact-390: avatar confirm disabled
+PASS pw-compact-390: avatar no file input
+PASS pw-compact-390: task modal free
+PASS pw-compact-390: personality paid 1h/10
+PASS pw-compact-390: no boot toasts
+PASS pw-compact-390: no new toasts
+PASS pw-compact-390: no shop non-200
+PASS pw-compact-390: no horizontal overflow
+PASS pw-compact-390: modal closed at end
+PASS pw-compact-390: intake preview visible
+PASS pw-compact-390: durable session bound
+PASS pw-compact-390: two rapid Escapes close checkout
+PASS pw-compact-390: exactly one cancel request
+PASS pw-compact-390: no duplicate cancel after idle Esc
+PASS pw-compact-390: storefront intact after cancel
+PASS pw-main-1280: 6 cards
+PASS pw-main-1280: product keys
+PASS pw-main-1280: prices
+PASS pw-main-1280: no shop error
+PASS pw-main-1280: modal opened before Esc
+PASS pw-main-1280: Escape closes checkout
+PASS pw-main-1280: X opens then closes
+PASS pw-main-1280: backdrop opens then closes
+PASS pw-main-1280: Отмена opens then closes
+PASS pw-main-1280: Escape without modal keeps storefront
+PASS pw-main-1280: avatar confirm disabled
+PASS pw-main-1280: avatar no file input
+PASS pw-main-1280: task modal free
+PASS pw-main-1280: personality paid 1h/10
+PASS pw-main-1280: no boot toasts
+PASS pw-main-1280: no new toasts
+PASS pw-main-1280: no shop non-200
+PASS pw-main-1280: no horizontal overflow
+PASS pw-main-1280: modal closed at end
+PASS pw-compact-1280: 6 cards
+PASS pw-compact-1280: product keys
+PASS pw-compact-1280: prices
+PASS pw-compact-1280: no shop error
+PASS pw-compact-1280: modal opened before Esc
+PASS pw-compact-1280: Escape closes checkout
+PASS pw-compact-1280: X opens then closes
+PASS pw-compact-1280: backdrop opens then closes
+PASS pw-compact-1280: Отмена opens then closes
+PASS pw-compact-1280: Escape without modal keeps storefront
+PASS pw-compact-1280: avatar confirm disabled
+PASS pw-compact-1280: avatar no file input
+PASS pw-compact-1280: task modal free
+PASS pw-compact-1280: personality paid 1h/10
+PASS pw-compact-1280: no boot toasts
+PASS pw-compact-1280: no new toasts
+PASS pw-compact-1280: no shop non-200
+PASS pw-compact-1280: no horizontal overflow
+PASS pw-compact-1280: modal closed at end
+PASS owner: admin opened
+PASS owner: 6 storefront cards
+PASS owner: boot toasts empty
+PASS owner: new toasts empty
+PASS owner: no horizontal overflow
+PASS owner: seven admin tabs
+PASS owner tab products: content
+PASS owner tab products: one active tab
+PASS owner tab products: no overflow
+PASS owner tab votes: content
+PASS owner tab votes: one active tab
+PASS owner tab votes: no overflow
+PASS owner tab history: content
+PASS owner tab history: one active tab
+PASS owner tab history: no overflow
+PASS owner tab orders: content
+PASS owner tab orders: one active tab
+PASS owner tab orders: no overflow
+PASS owner tab actions: content
+PASS owner tab actions: one active tab
+PASS owner tab actions: no overflow
+PASS owner tab finance: content
+PASS owner tab finance: one active tab
+PASS owner tab finance: no overflow
+PASS owner tab settings: content
+PASS owner tab settings: one active tab
+PASS owner tab settings: no overflow
+PASS owner products: all six
+PASS owner product prices
+PASS owner: orders honest empty
+PASS owner: votes honest unavailable
+PASS owner: timers editor real
+PASS owner: editor opens enabled
+PASS owner: toggle disables
+PASS owner: save becomes enabled
+PASS owner: save closes editor
+PASS owner: save notice
+PASS owner: saved row disabled
+PASS owner: reopen persists disabled
+PASS owner: restore notice
+PASS owner: restored row enabled
+PASS owner: no real shop 4xx/5xx
+PASS bu identity candidate
+PASS bu identity candidate
+PASS bu: run count == 8
+PASS bu-main-390: 6 cards
+PASS bu-main-390: product keys
+PASS bu-main-390: prices
+PASS bu-main-390: no shop error
+PASS bu-main-390: modal opened before Esc
+PASS bu-main-390: Escape closes checkout
+PASS bu-main-390: X opens then closes
+PASS bu-main-390: backdrop opens then closes
+PASS bu-main-390: Отмена opens then closes
+PASS bu-main-390: Escape without modal keeps storefront
+PASS bu-main-390: avatar confirm disabled
+PASS bu-main-390: avatar no file input
+PASS bu-main-390: task modal free
+PASS bu-main-390: personality paid 1h/10
+PASS bu-main-390: no boot toasts
+PASS bu-main-390: no new toasts
+PASS bu-main-390: no shop non-200
+PASS bu-main-390: no horizontal overflow
+PASS bu-main-390: modal closed at end
+PASS bu-main-390: intake preview visible
+PASS bu-main-390: durable session bound
+PASS bu-main-390: two rapid Escapes close checkout
+PASS bu-main-390: exactly one cancel request
+PASS bu-main-390: no duplicate cancel after idle Esc
+PASS bu-main-390: storefront intact after cancel
+PASS bu-compact-390: 6 cards
+PASS bu-compact-390: product keys
+PASS bu-compact-390: prices
+PASS bu-compact-390: no shop error
+PASS bu-compact-390: modal opened before Esc
+PASS bu-compact-390: Escape closes checkout
+PASS bu-compact-390: X opens then closes
+PASS bu-compact-390: backdrop opens then closes
+PASS bu-compact-390: Отмена opens then closes
+PASS bu-compact-390: Escape without modal keeps storefront
+PASS bu-compact-390: avatar confirm disabled
+PASS bu-compact-390: avatar no file input
+PASS bu-compact-390: task modal free
+PASS bu-compact-390: personality paid 1h/10
+PASS bu-compact-390: no boot toasts
+PASS bu-compact-390: no new toasts
+PASS bu-compact-390: no shop non-200
+PASS bu-compact-390: no horizontal overflow
+PASS bu-compact-390: modal closed at end
+PASS bu-compact-390: intake preview visible
+PASS bu-compact-390: durable session bound
+PASS bu-compact-390: two rapid Escapes close checkout
+PASS bu-compact-390: exactly one cancel request
+PASS bu-compact-390: no duplicate cancel after idle Esc
+PASS bu-compact-390: storefront intact after cancel
+PASS bu-main-360: 6 cards
+PASS bu-main-360: product keys
+PASS bu-main-360: prices
+PASS bu-main-360: no shop error
+PASS bu-main-360: modal opened before Esc
+PASS bu-main-360: Escape closes checkout
+PASS bu-main-360: X opens then closes
+PASS bu-main-360: backdrop opens then closes
+PASS bu-main-360: Отмена opens then closes
+PASS bu-main-360: Escape without modal keeps storefront
+PASS bu-main-360: avatar confirm disabled
+PASS bu-main-360: avatar no file input
+PASS bu-main-360: task modal free
+PASS bu-main-360: personality paid 1h/10
+PASS bu-main-360: no boot toasts
+PASS bu-main-360: no new toasts
+PASS bu-main-360: no shop non-200
+PASS bu-main-360: no horizontal overflow
+PASS bu-main-360: modal closed at end
+PASS bu-compact-360: 6 cards
+PASS bu-compact-360: product keys
+PASS bu-compact-360: prices
+PASS bu-compact-360: no shop error
+PASS bu-compact-360: modal opened before Esc
+PASS bu-compact-360: Escape closes checkout
+PASS bu-compact-360: X opens then closes
+PASS bu-compact-360: backdrop opens then closes
+PASS bu-compact-360: Отмена opens then closes
+PASS bu-compact-360: Escape without modal keeps storefront
+PASS bu-compact-360: avatar confirm disabled
+PASS bu-compact-360: avatar no file input
+PASS bu-compact-360: task modal free
+PASS bu-compact-360: personality paid 1h/10
+PASS bu-compact-360: no boot toasts
+PASS bu-compact-360: no new toasts
+PASS bu-compact-360: no shop non-200
+PASS bu-compact-360: no horizontal overflow
+PASS bu-compact-360: modal closed at end
+PASS bu-main-320: 6 cards
+PASS bu-main-320: product keys
+PASS bu-main-320: prices
+PASS bu-main-320: no shop error
+PASS bu-main-320: modal opened before Esc
+PASS bu-main-320: Escape closes checkout
+PASS bu-main-320: X opens then closes
+PASS bu-main-320: backdrop opens then closes
+PASS bu-main-320: Отмена opens then closes
+PASS bu-main-320: Escape without modal keeps storefront
+PASS bu-main-320: avatar confirm disabled
+PASS bu-main-320: avatar no file input
+PASS bu-main-320: task modal free
+PASS bu-main-320: personality paid 1h/10
+PASS bu-main-320: no boot toasts
+PASS bu-main-320: no new toasts
+PASS bu-main-320: no shop non-200
+PASS bu-main-320: no horizontal overflow
+PASS bu-main-320: modal closed at end
+PASS bu-main-320: intake preview visible
+PASS bu-main-320: durable session bound
+PASS bu-main-320: two rapid Escapes close checkout
+PASS bu-main-320: exactly one cancel request
+PASS bu-main-320: no duplicate cancel after idle Esc
+PASS bu-main-320: storefront intact after cancel
+PASS bu-compact-320: 6 cards
+PASS bu-compact-320: product keys
+PASS bu-compact-320: prices
+PASS bu-compact-320: no shop error
+PASS bu-compact-320: modal opened before Esc
+PASS bu-compact-320: Escape closes checkout
+PASS bu-compact-320: X opens then closes
+PASS bu-compact-320: backdrop opens then closes
+PASS bu-compact-320: Отмена opens then closes
+PASS bu-compact-320: Escape without modal keeps storefront
+PASS bu-compact-320: avatar confirm disabled
+PASS bu-compact-320: avatar no file input
+PASS bu-compact-320: task modal free
+PASS bu-compact-320: personality paid 1h/10
+PASS bu-compact-320: no boot toasts
+PASS bu-compact-320: no new toasts
+PASS bu-compact-320: no shop non-200
+PASS bu-compact-320: no horizontal overflow
+PASS bu-compact-320: modal closed at end
+PASS bu-compact-320: intake preview visible
+PASS bu-compact-320: durable session bound
+PASS bu-compact-320: two rapid Escapes close checkout
+PASS bu-compact-320: exactly one cancel request
+PASS bu-compact-320: no duplicate cancel after idle Esc
+PASS bu-compact-320: storefront intact after cancel
+PASS bu-main-1280: 6 cards
+PASS bu-main-1280: product keys
+PASS bu-main-1280: prices
+PASS bu-main-1280: no shop error
+PASS bu-main-1280: modal opened before Esc
+PASS bu-main-1280: Escape closes checkout
+PASS bu-main-1280: X opens then closes
+PASS bu-main-1280: backdrop opens then closes
+PASS bu-main-1280: Отмена opens then closes
+PASS bu-main-1280: Escape without modal keeps storefront
+PASS bu-main-1280: avatar confirm disabled
+PASS bu-main-1280: avatar no file input
+PASS bu-main-1280: task modal free
+PASS bu-main-1280: personality paid 1h/10
+PASS bu-main-1280: no boot toasts
+PASS bu-main-1280: no new toasts
+PASS bu-main-1280: no shop non-200
+PASS bu-main-1280: no horizontal overflow
+PASS bu-main-1280: modal closed at end
+PASS bu-compact-1280: 6 cards
+PASS bu-compact-1280: product keys
+PASS bu-compact-1280: prices
+PASS bu-compact-1280: no shop error
+PASS bu-compact-1280: modal opened before Esc
+PASS bu-compact-1280: Escape closes checkout
+PASS bu-compact-1280: X opens then closes
+PASS bu-compact-1280: backdrop opens then closes
+PASS bu-compact-1280: Отмена opens then closes
+PASS bu-compact-1280: Escape without modal keeps storefront
+PASS bu-compact-1280: avatar confirm disabled
+PASS bu-compact-1280: avatar no file input
+PASS bu-compact-1280: task modal free
+PASS bu-compact-1280: personality paid 1h/10
+PASS bu-compact-1280: no boot toasts
+PASS bu-compact-1280: no new toasts
+PASS bu-compact-1280: no shop non-200
+PASS bu-compact-1280: no horizontal overflow
+PASS bu-compact-1280: modal closed at end
+PASS bu owner identity
+PASS owner: admin opened
+PASS owner: 6 storefront cards
+PASS owner: boot toasts empty
+PASS owner: new toasts empty
+PASS owner: no horizontal overflow
+PASS owner: seven admin tabs
+PASS owner tab products: content
+PASS owner tab products: one active tab
+PASS owner tab products: no overflow
+PASS owner tab votes: content
+PASS owner tab votes: one active tab
+PASS owner tab votes: no overflow
+PASS owner tab history: content
+PASS owner tab history: one active tab
+PASS owner tab history: no overflow
+PASS owner tab orders: content
+PASS owner tab orders: one active tab
+PASS owner tab orders: no overflow
+PASS owner tab actions: content
+PASS owner tab actions: one active tab
+PASS owner tab actions: no overflow
+PASS owner tab finance: content
+PASS owner tab finance: one active tab
+PASS owner tab finance: no overflow
+PASS owner tab settings: content
+PASS owner tab settings: one active tab
+PASS owner tab settings: no overflow
+PASS owner products: all six
+PASS owner product prices
+PASS owner: orders honest empty
+PASS owner: votes honest unavailable
+PASS owner: timers editor real
+PASS owner: editor opens enabled
+PASS owner: toggle disables
+PASS owner: save becomes enabled
+PASS owner: save closes editor
+PASS owner: save notice
+PASS owner: saved row disabled
+PASS owner: reopen persists disabled
+PASS owner: restore notice
+PASS owner: restored row enabled
+PASS owner: no real shop 4xx/5xx
+PASS owner320: admin opened
+PASS owner320: seven tabs
+PASS owner320 tab products: content/one active/no overflow
+PASS owner320 tab votes: content/one active/no overflow
+PASS owner320 tab history: content/one active/no overflow
+PASS owner320 tab orders: content/one active/no overflow
+PASS owner320 tab actions: content/one active/no overflow
+PASS owner320 tab finance: content/one active/no overflow
+PASS owner320 tab settings: content/one active/no overflow
+PASS owner320: no toasts
+PASS owner320: settings status row not clipped
+PASS all runs: zero boot toasts
+PASS all runs: no shop 403/503/4xx/5xx
+CHECKS 462/462 PASS
+VERDICT PASS

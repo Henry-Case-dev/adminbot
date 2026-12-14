@@ -1,0 +1,167 @@
+{
+  "check": "SHOP-EXACT70-WEB-BU-01 r2 (re-run after approved Escape fix)",
+  "executor": "non-author visual verification executor (product read-only)",
+  "date_utc": "2026-12-14T14:07:48.510742+00:00",
+  "candidate": {
+    "commit": "5c4d86729ddad27c97e064be6534ef2963542c40",
+    "tree": "82988a57d60faf7227315c468a7a7b78a4876949",
+    "subject": "evidence(shop): independent Escape fix re-run (0b9a2004)",
+    "branch": "evidence/shop-exact70-web-bu-347-r2",
+    "product_code_commit": "ec74be9dba162c6e4adab0d2d8b2d309e8238bbd",
+    "product_code_tree": "86ddb3415e822ae554284edfe5700df062193b7d",
+    "product_code_subject": "fix(shop): close checkout on Escape in full and compact web",
+    "product_diff_since_code_commit": "(empty)",
+    "product_diff_empty": true,
+    "prior_candidate": "6bc4810a8fa164d9918e99126fc8a754851b3302",
+    "change_since_prior_exact70": "tests/js/shop_checkout_escape_test.js | 199 ++++++++++++++++++++++++++++++++++\n tests/test_webapp_js_unit.py          |   9 ++\n web/app.js                            |  45 +++++---\n 3 files changed, 240 insertions(+), 13 deletions(-)"
+  },
+  "product_version": "2.58.347",
+  "worktree": {
+    "path": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-EXACT70-WEB-BU-01-r2",
+    "method": "existing evidence worktree, branch evidence/shop-exact70-web-bu-347-r2",
+    "clean_except_evidence_dir": true
+  },
+  "stand": {
+    "base": "http://127.0.0.1:47952",
+    "root": "/tmp/opencode/shop-exact70-r2/run (throw-away, removed after evidence capture)",
+    "app": "real web.app.create_app + real shop routers + real ShopPaymentService/OrderService/SQLiteShopStore/ShopVoteStore/ShopModerationIntake",
+    "simulated_external_boundaries": [
+      "Telegram Bot API / Stars boundary (fake invoices, payments, membership, profile photo)",
+      "moderation/personality-vote intent LLM and task planner LLM (transport fixtures)",
+      "chat_params / bot_settings external storage for the admin editor write (in-memory, isolated)",
+      "memory/chat_lore background reads (not wired in the stand, 503 without toast)"
+    ],
+    "not_used": [
+      "production database",
+      "production secrets",
+      "real Telegram / Stars",
+      "queue / .env / SSH / git push / deploy"
+    ]
+  },
+  "identities": {
+    "owner_user_id": 5885953495,
+    "member_user_id": 7002,
+    "member2_user_id": 5005,
+    "fixture_member_user_id": 7001,
+    "chat_id": -1005778012842,
+    "membership_source": "stand tg_chat_membership rows (external fact for the stand)"
+  },
+  "drivers": {
+    "playwright": {
+      "python": "/scratch/oc-abvenv312/bin/python",
+      "playwright": "1.66.0",
+      "chromium": "160.0.8195.19",
+      "runs": [
+        "member main+compact 320x720",
+        "member main+compact 360x800",
+        "member main+compact 390x844",
+        "member main+compact 1280x900",
+        "owner 1280x900 (7 tabs, editor save/reopen/restore)",
+        "owner 320x720 (supplementary)"
+      ],
+      "json": [
+        "evidence/shop-exact70-web-bu-347-r2/json/playwright-owner-320.json",
+        "evidence/shop-exact70-web-bu-347-r2/json/playwright-run.json",
+        "evidence/shop-exact70-web-bu-347-r2/json/playwright-summary.json"
+      ]
+    },
+    "browser_use": {
+      "kind": "independent Browser Use server Chromium on a temp profile (not Playwright)",
+      "chrome": "156.0.8078.129",
+      "runs": [
+        "member main+compact 320/360/390/1280 (8 runs)",
+        "owner 1280x900 (7 tabs, editor save/reopen/restore)"
+      ],
+      "json": [
+        "json/bu-member-run-a.json",
+        "json/bu-member-run-b.json",
+        "json/bu-owner-run.json"
+      ],
+      "note": "Every created tab closed; no foreign tab/profile touched."
+    }
+  },
+  "matrix": {
+    "member_surfaces": [
+      "/web/#/shop (full)",
+      "/web/shop (compact)"
+    ],
+    "member_widths": [
+      320,
+      360,
+      390,
+      1280
+    ],
+    "escape_widths": [
+      320,
+      390
+    ],
+    "owner_widths": [
+      1280,
+      320
+    ],
+    "escape_repeat": "real personality_vote intake preview + two rapid Escape key events + third idle Escape"
+  },
+  "served_verification": {
+    "web/index.html": {
+      "match": true,
+      "served_sha256": "2134cdf1553c3e09b768bc68fe22faf3b5280a3768a902732796671f7351ae6a",
+      "committed_sha256": "aab2edd620335b611f670cdb583dc9aed30158ebb3ef7f34aacc32531eccf776"
+    },
+    "web/app.js": {
+      "match": true,
+      "served_sha256": "e096da769386f686f4c65099dd52e7e44b9caf844c652f359e86612fd5bf16cc",
+      "committed_sha256": "e096da769386f686f4c65099dd52e7e44b9caf844c652f359e86612fd5bf16cc"
+    },
+    "web/static/app.css": {
+      "match": true,
+      "served_sha256": "ec205482721dd63604635cb6445ece7d218e9dec702243123c85fbf4dac26b93",
+      "committed_sha256": "ec205482721dd63604635cb6445ece7d218e9dec702243123c85fbf4dac26b93"
+    },
+    "web/shop.html": {
+      "match": null,
+      "served_sha256": "3b8c63ef50f680e6fc42056918cd3814758d8f0aea6b4a51641fde4f2ddb05f7",
+      "committed_sha256": "6d026007298e63b67a8b98c81625bb7a21a569644ae9ba5fd1cb84f826bef463"
+    },
+    "web/api/shop.py": {
+      "match": true,
+      "served_sha256": null,
+      "committed_sha256": "429e662acf65bd3e984c67949b2dea11d8bb4b78e2618af495c13b7208d1af38"
+    },
+    "services/shop_service.py": {
+      "match": true,
+      "served_sha256": null,
+      "committed_sha256": "63751028ef53efac5b4eaf69688219d435af1e03533020aabbb4c4eb89cb4ca8"
+    },
+    "services/shop_catalog.py": {
+      "match": true,
+      "served_sha256": null,
+      "committed_sha256": "15c68872216903dc47b1e624a75985bc45b0597492a9559366abce5e70351db7"
+    },
+    "services/shop_context.py": {
+      "match": true,
+      "served_sha256": null,
+      "committed_sha256": "d03c139d79c89d967b1409885cecb69e7af8ef92a67d12c89b27095cd92f8c2e"
+    },
+    "services/shop_config.py": {
+      "match": true,
+      "served_sha256": null,
+      "committed_sha256": "b599fafde8adacafbf399c9170271a165a8a5ad26b9af3498def847a019ada6e"
+    },
+    "web/app.py": {
+      "match": true,
+      "served_sha256": null,
+      "committed_sha256": "0fcc16a322955ac000aa1bba4ccd5fed64d4fac817d13a42fcd8f3f795555618"
+    }
+  },
+  "artifacts": {
+    "png": 154,
+    "json": 9,
+    "logs": 9
+  },
+  "gaps": [
+    "External Telegram/Stars/profile/task-planner/intent-transport boundaries are simulated, not real Telegram WebView/Stars.",
+    "No official Telegram WebView rendering; Chromium engines are used.",
+    "Orders were not seeded; admin orders honest-empty state is verified, not an order detail.",
+    "Admin editor Escape (outside checkout) remains open after Escape; pre-existing, outside SHOP-CHECKOUT-ESCAPE fix scope, reported as observation."
+  ]
+}

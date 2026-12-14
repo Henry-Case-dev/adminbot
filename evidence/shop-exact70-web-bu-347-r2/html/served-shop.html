@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Магазин Adminbot</title>
+  <script src="/static/vendor/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/static/vendor/tailwind.css?v=2.58.347">
+  <link rel="stylesheet" href="/static/app.css?v=2.58.347">
+</head>
+<body class="shop-compact">
+  <main id="app" v-cloak class="shop-shell" data-shop-page>
+    <label v-if="accessChats.length" class="shop-field">
+      <span class="shop-field__label">Чат для покупок</span>
+      <select class="field" v-model="activeChatId" @change="syncActiveChatTitle()" :disabled="!!shopCheckoutProduct">
+        <option disabled :value="null">Выберите чат</option>
+        <option v-for="chat in accessChats" :key="chat.chat_id" :value="chat.chat_id">{{ chat.title }}</option>
+      </select>
+    </label>
+    <template v-if="activeChatId != null">
+      
+                <header class="shop-head">
+                  <div class="shop-head__titles">
+                    <div class="shop-head__title">Магазин</div>
+                    <div class="shop-head__sub">{{ shopStorefrontSubtitle() }}</div>
+                  </div>
+                  <div class="shop-head__actions">
+                    <span class="badge" :class="shopCheckoutBadgeTone()"
+                          data-shop-checkout-badge>{{ shopCheckoutBadgeLabel() }}</span>
+                    <button type="button" class="btn-ghost text-xs"
+                            :disabled="shopLoading" @click="loadShop()"
+                            data-shop-refresh>Обновить</button>
+                    <button v-if="isGlobalAdmin && !shopCompact" type="button"
+                            class="btn-ghost text-xs"
+                            @click="shopMode = 'admin'; loadShopAdminOverview()"
+                            data-shop-admin-open>Управление</button>
+                  </div>
+                </header>
+
+                <div v-if="shopError" class="shop-note shop-note--err"
+                     data-shop-error>{{ shopError }}</div>
+                <div v-if="shopNotice && !shopCheckoutProduct" class="shop-note"
+                     :class="shopNoticeKind === 'err' ? 'shop-note--err'
+                       : (shopNoticeKind === 'warn' ? 'shop-note--warn'
+                         : 'shop-note--info')"
+                     data-shop-notice role="status">{{ shopNotice }}</div>
+
+                <section class="shop-balance" data-shop-balance>
+                  <span class="shop-balance__icon msr" aria-hidden="true">{{ iconGlyph('grid_view') }}</span>
+                  <div class="shop-balance__body">
+                    <div class="shop-balance__label">Баланс генераций</div>
+                    <div class="shop-balance__value">{{ shopBalancePrimaryLabel() }}</div>
+                    <div class="shop-balance__hint">{{ shopBalanceHint() }}</div>
+                  </div>
+                  <button type="button" class="btn-ghost text-xs"
+                          :disabled="!shopProduct('image_generation')"
+                          @click="shopOpenProduct(shopProduct('image_generation'))"
+                          data-shop-balance-buy>Пополнить</button>
+                </section>
+
+                <nav class="shop-tabs" role="tablist" aria-label="Разделы магазина">
+                  <button type="button" class="shop-tab" role="tab"
+                          :aria-selected="shopUserTab === 'store'"
+                          :class="{ 'is-active': shopUserTab === 'store' }"
+                          data-shop-tab="store"
+                          @click="shopUserTab = 'store'">Витрина</button>
+                  <button type="button" class="shop-tab" role="tab"
+                          :aria-selected="shopUserTab === 'orders'"
+                          :class="{ 'is-active': shopUserTab === 'orders' }"
+                          data-shop-tab="orders"
+                          @click="shopUserTab = 'orders'">Покупки
+                    <span v-if="shopOrders.length" class="shop-tab__count">{{ shopOrders.length }}</span>
+                  </button>
+                  <button type="button" class="shop-tab" role="tab"
+                          :aria-selected="shopUserTab === 'active'"
+                          :class="{ 'is-active': shopUserTab === 'active' }"
+                          data-shop-tab="active"
+                          @click="shopUserTab = 'active'">Активные
+                    <span v-if="shopActiveOrders().length" class="shop-tab__count">{{ shopActiveOrders().length }}</span>
+                  </button>
+                </nav>
+
+                <div v-if="shopUserTab === 'store'">
+                  <div v-if="shopLoading && !shopCatalog" class="shop-skeleton"
+                       data-shop-loading>
+                    <div class="shop-skeleton__card"></div>
+                    <div class="shop-skeleton__card"></div>
+                    <div class="shop-skeleton__card"></div>
+                  </div>
+                  <div v-else-if="shopCatalog" class="shop-grid"
+                       data-shop-products>
+                    <button v-for="p in shopCatalog.products" :key="'shop-p-' + p.key"
+                            type="button" class="shop-card"
+                            :class="{ 'is-unavailable': !shopCanPurchase(p) }"
+                            :data-shop-product="p.key"
+                            @click="shopOpenProduct(p)">
+                      <span class="shop-card__icon msr" aria-hidden="true">{{ iconGlyph(shopProductIcon(p)) }}</span>
+                      <span class="shop-card__body">
+                        <span class="shop-card__title">{{ p.title }}</span>
+                        <span class="shop-card__desc">{{ shopProductDescription(p) }}</span>
+                        <span class="shop-card__price">{{ shopStorefrontPriceLabel(p) }}</span>
+                        <span v-if="shopConflict(p)" class="shop-card__conflict"
+                              :class="'is-' + shopConflictTone(p)"
+                              data-shop-conflict>
+                          {{ shopStorefrontConflictLine(p) }}
+                        </span>
+                        <span v-if="shopStorefrontTiers(p).length" class="shop-card__tiers"
+                              data-shop-card-tiers>
+                          <span v-for="t in shopStorefrontTiers(p)"
+                                :key="'shop-card-tier-' + t.id"
+                                class="shop-card__tier"
+                                :data-shop-card-tier="t.id">
+                            <span class="shop-card__tier-name">{{ t.name }}</span>
+                            <span v-if="t.durationLabel" class="shop-card__tier-duration">{{ t.durationLabel }}</span>
+                            <span class="shop-card__tier-price">{{ t.priceLabel }}</span>
+                            <span v-if="t.requiredLabel" class="shop-card__tier-bid"
+                                  data-shop-tier-bid>перебить за {{ t.requiredLabel }}</span>
+                          </span>
+                        </span>
+                        <span v-if="shopProductAvailabilityTone(p) !== 'ok'"
+                              class="shop-card__status"
+                              :class="'is-' + shopProductAvailabilityTone(p)"
+                              data-shop-availability>{{ shopProductAvailabilityLabel(p) }}</span>
+                      </span>
+                      <span class="shop-card__chevron msr" aria-hidden="true">{{ iconGlyph('chevron_right') }}</span>
+                    </button>
+                  </div>
+                  <div v-else-if="!shopError" class="shop-empty" data-shop-empty>
+                    Магазин пока не загрузился. Попробуйте обновить.
+                  </div>
+                </div>
+
+                <div v-else-if="shopUserTab === 'orders'" data-shop-orders>
+                  <div class="shop-section-head">
+                    <div class="shop-section-head__title">Мои покупки</div>
+                    <button type="button" class="btn-ghost text-xs"
+                            :disabled="shopOrdersLoading"
+                            @click="loadShopOrders()">Обновить</button>
+                  </div>
+                  <div v-if="shopOrdersError" class="shop-note shop-note--warn"
+                       data-shop-orders-error>{{ shopOrdersError }}</div>
+                  <div v-else-if="shopOrdersLoading && !shopOrders.length"
+                       class="shop-skeleton"><div class="shop-skeleton__row"></div></div>
+                  <div v-else-if="!shopOrders.length" class="shop-empty"
+                       data-shop-orders-empty>
+                    Покупок пока нет. Все оформленные заказы появятся здесь.
+                  </div>
+                  <div v-else class="shop-list" data-shop-orders-list>
+                    <article v-for="o in shopOrders" :key="'shop-o-' + o.order_id"
+                             class="shop-list__row" :data-shop-order="o.order_id">
+                      <div class="shop-list__main">
+                        <div class="shop-list__title">{{ o.product_title || o.product_key }}</div>
+                        <div class="shop-list__sub">
+                          {{ o.created_at ? o.created_at.slice(0, 16).replace('T', ' ') : '' }}
+                          <template v-if="shopOrderTierName(o)"> · {{ shopOrderTierName(o) }}</template>
+                          <template v-if="o.duration_seconds || o.indefinite">
+                            · {{ shopOrderTierDurationLabel(o) }}</template>
+                        </div>
+                      </div>
+                      <span class="shop-state" :class="'is-' + (o.status_tone || 'muted')"
+                            data-shop-order-status>{{ shopOrderStatusLabel(o) }}</span>
+                      <div class="shop-list__amount" v-if="shopOrderShowsAmount(o, me && me.telegram_id)">
+                        {{ shopOrderAmountLabel(o) }}
+                      </div>
+                      <button v-if="shopOrderSupportCommand(o)" type="button" class="btn-ghost text-xs"
+                              @click="shopCopySupport(o)"
+                              data-shop-order-support>Скопировать команду</button>
+                    </article>
+                  </div>
+                </div>
+
+                <div v-else data-shop-active>
+                  <div class="shop-section-head">
+                    <div class="shop-section-head__title">Активные действия</div>
+                    <button type="button" class="btn-ghost text-xs"
+                            :disabled="shopOrdersLoading"
+                            @click="loadShopOrders()">Обновить</button>
+                  </div>
+                  <div v-if="shopOrdersError" class="shop-note shop-note--warn">
+                    {{ shopOrdersError }}
+                  </div>
+                  <div v-else-if="shopOrdersLoading && !shopOrders.length" class="shop-skeleton"><div class="shop-skeleton__row"></div></div>
+                  <div v-else-if="!shopActiveOrders().length" class="shop-empty"
+                       data-shop-active-empty>
+                    Активных действий пока нет. Купленные поручения и временные
+                    изменения появятся здесь.
+                  </div>
+                  <div v-else class="shop-list">
+                    <article v-for="o in shopActiveOrders()" :key="'shop-a-' + o.order_id"
+                             class="shop-list__row">
+                      <div class="shop-list__main">
+                        <div class="shop-list__title">{{ o.product_title || o.product_key }}</div>
+                        <div class="shop-list__sub">
+                          <template v-if="shopOrderEndLabel(o)">Действует до {{ shopOrderEndLabel(o) }}</template>
+                          <template v-else>Состояние: {{ shopOrderStatusLabel(o) }}</template>
+                        </div>
+                      </div>
+                      <span class="shop-state" :class="'is-' + (o.status_tone || 'muted')">
+                        {{ shopOrderStatusLabel(o) }}
+                      </span>
+                    </article>
+                  </div>
+                </div>
+                
+      
+              <div v-if="shopCheckoutProduct" class="shop-modal"
+                   role="dialog" aria-modal="true"
+                   :aria-label="'Оформление: ' + shopCheckoutProduct.title"
+                   data-shop-checkout
+                   @click.self="shopCancelIntake()">
+                <div class="shop-modal__panel">
+                  <header class="shop-modal__head">
+                    <div class="min-w-0">
+                      <div class="shop-modal__title">{{ shopCheckoutProduct.title }}</div>
+                      <div class="shop-modal__sub">{{ shopProductDescription(shopCheckoutProduct) }}</div>
+                    </div>
+                    <button type="button" class="shop-modal__close"
+                            :disabled="!!shopCheckoutBusy || shopIntakeBusy"
+                            aria-label="Закрыть" @click="shopCancelIntake()">×</button>
+                  </header>
+                  <div v-if="shopCheckoutKind === 'admin'" class="shop-admin-banner"
+                       data-shop-admin-banner>
+                    При административном запуске Stars не списываются.
+                  </div>
+                  <div class="shop-modal__body">
+                    <div v-if="shopCheckoutBlockedReason()"
+                         class="shop-note"
+                         :class="shopProductAvailabilityTone(shopCheckoutProduct) === 'err' ? 'shop-note--err' : 'shop-note--warn'"
+                         data-shop-checkout-blocked>
+                      {{ shopCheckoutBlockedReason() }}
+                    </div>
+                    <div v-if="shopNotice" class="shop-note"
+                         :class="shopNoticeKind === 'err' ? 'shop-note--err'
+                           : (shopNoticeKind === 'warn' ? 'shop-note--warn'
+                             : 'shop-note--info')"
+                         data-shop-checkout-notice role="status">{{ shopNotice }}</div>
+
+                    <!-- SHOP-AUCTION-01 §16: full current-state card for an
+                         occupied exclusive effect, bound to the server's
+                         canonical conflict payload. -->
+                    <div v-if="shopCheckoutConflict() && !shopUsesIntake(shopCheckoutProduct)"
+                         class="shop-conflict-card" data-shop-checkout-conflict>
+                      <div class="shop-conflict-card__title">Сейчас действует</div>
+                      <div class="shop-kv">
+                        <div class="shop-kv__row" v-if="shopCheckoutConflictHolder()">
+                          <span>Активировал</span>
+                          <strong data-shop-conflict-holder>{{ shopCheckoutConflictHolder() }}</strong>
+                        </div>
+                        <div class="shop-kv__row" v-if="shopCheckoutConflictRemaining()">
+                          <span>Осталось</span>
+                          <strong data-shop-conflict-remaining>{{ shopCheckoutConflictRemaining() }}</strong>
+                        </div>
+                        <div class="shop-kv__row"
+                             v-if="shopCheckoutConflict().state !== 'blocked'">
+                          <span>Обычная стоимость</span>
+                          <strong data-shop-conflict-base>{{ shopCheckoutConflictBaseLabel() }}</strong>
+                        </div>
+                        <div class="shop-kv__row"
+                             v-if="shopCheckoutConflict().biddable
+                               && shopCheckoutConflictRequired() != null">
+                          <span>Стоимость перебития</span>
+                          <strong data-shop-conflict-required>{{ shopCheckoutConflictRequiredLabel() }}</strong>
+                        </div>
+                      </div>
+                      <div v-if="shopCheckoutConflictNote()"
+                           class="shop-note shop-note--muted"
+                           data-shop-conflict-note>{{ shopCheckoutConflictNote() }}</div>
+                    </div>
+
+                    <div v-if="shopCheckoutTierOptions(shopCheckoutProduct).length"
+                         class="shop-field">
+                      <div class="shop-field__label">Тариф</div>
+                      <div class="shop-tier-grid" data-shop-tiers>
+                        <button v-for="t in shopCheckoutTierOptions(shopCheckoutProduct)"
+                                :key="'shop-ct-' + t.id"
+                                type="button" class="shop-tier"
+                                :class="{ 'is-active': shopTierIsSelected(shopCheckoutProduct, t) }"
+                                :aria-pressed="shopTierIsSelected(shopCheckoutProduct, t)"
+                                :disabled="shopIntakeBusy"
+                                :data-shop-tier="t.id"
+                                @click="shopSelectTier(shopCheckoutProduct, t)">
+                          <span class="shop-tier__name">{{ t.name }}</span>
+                          <span v-if="t.durationLabel" class="shop-tier__duration">{{ t.durationLabel }}</span>
+                          <strong class="shop-tier__price">{{ t.priceLabel }}</strong>
+                        </button>
+                      </div>
+                    </div>
+                    <div v-if="shopProductAvailabilityTone(shopCheckoutProduct) !== 'ok'
+                              && !shopCheckoutBlockedReason()"
+                         class="shop-note"
+                         :class="'shop-note--' + (shopProductAvailabilityTone(shopCheckoutProduct) === 'err' ? 'err' : 'warn')"
+                         data-shop-checkout-availability>
+                      {{ shopProductAvailabilityLabel(shopCheckoutProduct) }}
+                    </div>
+
+                    <div v-if="shopCheckoutProduct.key === 'image_generation'" class="shop-field">
+                        <div v-if="shopPackSizeLabel()" class="shop-note shop-note--muted"
+                             data-shop-pack-size>
+                          {{ shopPackSizeLabel() }} в пакете
+                        </div>
+                      <label class="shop-field__label" for="shop-prompt">Что нарисовать</label>
+                      <textarea id="shop-prompt" class="field" rows="3"
+                                data-shop-target-prompt
+                                aria-label="Запрос для генерации изображения"
+                                placeholder="Опишите сцену или идею"
+                                :value="shopTargetDraft(shopCheckoutProduct).prompt"
+                                @input="shopUpdateTarget(shopCheckoutProduct, 'prompt', $event.target.value)"></textarea>
+                      <div class="shop-hint" :class="{ 'shop-hint--warn': shopImagePromptError(shopCheckoutProduct) }">
+                        {{ shopImagePromptError(shopCheckoutProduct) || 'Текст запроса не обрезается.' }}
+                      </div>
+                    </div>
+                    <div v-else-if="shopCheckoutProduct.key === 'personality'" class="shop-field">
+                      <label class="shop-field__label" for="shop-personality">Каким должен стать бот</label>
+                      <textarea id="shop-personality" class="field" rows="4"
+                                data-shop-personality-text
+                                aria-label="Описание новой личности"
+                                placeholder="Опишите характер, манеру и правила обычными словами"
+                                :value="shopTargetDraft(shopCheckoutProduct).core_text"
+                                @input="shopUpdateTarget(shopCheckoutProduct, 'core_text', $event.target.value)"></textarea>
+                      <div class="shop-hint">После подтверждения характер изменится.</div>
+                    </div>
+                    <div v-else-if="shopCheckoutProduct.key === 'task'" class="shop-field">
+                      <label class="shop-field__label" for="shop-task">Что сделать</label>
+                      <textarea id="shop-task" class="field" rows="4"
+                                data-shop-task-text
+                                aria-label="Описание поручения"
+                                placeholder="Например: весь день отвечай Лёхе на латинском"
+                                :value="shopTargetDraft(shopCheckoutProduct).request"
+                                @input="shopUpdateTarget(shopCheckoutProduct, 'request', $event.target.value)"></textarea>
+                      <div class="shop-hint">Опишите действие, адресата и срок обычными словами.</div>
+                    </div>
+                    <div v-else-if="shopCheckoutProduct.key === 'moderation'" class="shop-field">
+                      <label class="shop-field__label" for="shop-moderation">Что предложить</label>
+                      <textarea id="shop-moderation" class="field" rows="4"
+                                data-shop-moderation-text
+                                aria-label="Описание действия модерации"
+                                placeholder="Например: заткнуть Лёху на день"
+                                :value="shopTargetDraft(shopCheckoutProduct).request"
+                                @input="shopUpdateTarget(shopCheckoutProduct, 'request', $event.target.value)"></textarea>
+                      <div class="shop-hint">Бот уточнит недостающего участника или срок.</div>
+                    </div>
+                    <div v-else-if="shopCheckoutProduct.key === 'personality_vote'" class="shop-field">
+                      <label class="shop-field__label" for="shop-vote">Какую личность предложить</label>
+                      <textarea id="shop-vote" class="field" rows="4"
+                                data-shop-vote-text
+                                aria-label="Предложение новой личности"
+                                placeholder="Опишите личность, которую выберет конфа"
+                                :value="shopTargetDraft(shopCheckoutProduct).proposal"
+                                @input="shopUpdateTarget(shopCheckoutProduct, 'proposal', $event.target.value)"></textarea>
+                      <div class="shop-hint">Личность начнёт действовать только после победы на голосовании.</div>
+                    </div>
+                    <div v-else-if="shopCheckoutProduct.key === 'avatar'" class="shop-field">
+                      <div class="shop-field__label">Изображение</div>
+                      <div v-if="shopCheckoutKind === 'admin'" class="shop-file__name">
+                        <template v-if="shopAvatarImageReady(shopCheckoutProduct)">
+                          {{ shopAvatarReferenceLabel(shopCheckoutProduct) }}
+                        </template>
+                        <template v-else>
+                          Загрузите изображение в настройках товара
+                          «Смена аватара», затем вернитесь к запуску.
+                        </template>
+                      </div>
+                      <div v-if="shopCheckoutKind === 'admin'
+                                  && shopAvatarPreviewUrl(shopCheckoutProduct)"
+                           class="shop-avatar-preview">
+                        <img :src="shopAvatarPreviewUrl(shopCheckoutProduct)"
+                             alt="Предпросмотр выбранного аватара"
+                             data-shop-avatar-preview>
+                      </div>
+                      <div v-if="shopCheckoutKind !== 'admin'"
+                           class="shop-hint shop-hint--warn">
+                        Пришлите фотографию в чат или ответьте ею на
+                        сообщение с просьбой. Здесь файл выбрать нельзя.
+                      </div>
+                      <div class="shop-hint shop-hint--warn" data-shop-avatar-scope>
+                        Аватар меняется во всех чатах.
+                      </div>
+                    </div>
+
+                    <div v-if="shopUsesIntake(shopCheckoutProduct)" class="shop-intake"
+                         data-shop-intake>
+                      <div v-if="shopIntakeError" class="shop-note shop-note--warn"
+                           data-shop-intake-error>{{ shopIntakeError }}</div>
+                      <div v-if="shopIntake && shopIntake.status === 'preview'"
+                           class="shop-intake-preview" data-shop-intake-preview>
+                        <div class="shop-intake-preview__text">{{ shopIntakePreviewText() }}</div>
+                        <div v-if="shopIntakeNote()" class="shop-note shop-note--muted"
+                             data-shop-intake-note>
+                          {{ shopIntakeNote() }}
+                        </div>
+                      </div>
+                      <div v-else-if="shopIntake && shopIntake.message"
+                           class="shop-note shop-note--info" data-shop-intake-message>
+                        {{ shopIntake.message }}
+                      </div>
+                      <div v-if="shopIntake && shopIntake.missing
+                                && (shopIntake.missing.indexOf('target_required') >= 0
+                                  || shopIntake.missing.indexOf('reply_required') >= 0)"
+                           class="shop-note shop-note--warn">
+                        В Mini App нельзя выбрать сообщение для ответа. Вернитесь
+                        в чат, ответьте на сообщение участника и повторите просьбу.
+                      </div>
+                    </div>
+
+                    <div class="shop-summary" data-shop-summary>
+                      <div v-if="shopCheckoutSummaryTier()" data-shop-summary-tier-name>
+                        <span>Тариф</span><strong>{{ shopCheckoutSummaryTier().name }}</strong>
+                      </div>
+                      <div v-if="shopCheckoutSummaryTier() && shopCheckoutSummaryTier().durationLabel"
+                           data-shop-summary-tier-duration>
+                        <span>Срок</span><strong>{{ shopCheckoutSummaryTier().durationLabel }}</strong>
+                      </div>
+                      <div v-if="!shopUsesIntake(shopCheckoutProduct)"
+                           data-shop-summary-price>
+                        <span>{{ shopCheckoutPriceCaption() }}</span><strong>{{ shopCheckoutPriceLabel() }}</strong>
+                      </div>
+                      <div v-if="shopCheckoutProduct.key !== 'avatar'">
+                        <span>Область</span><strong>{{ shopCheckoutProduct.scope_label }}</strong>
+                      </div>
+                    </div>
+                    <div v-if="!shopCheckoutBlockedReason() && shopCheckoutFooterNote()" class="shop-note shop-note--muted">
+                      {{ shopCheckoutFooterNote() }}
+                    </div>
+                  </div>
+                  <footer class="shop-modal__foot">
+                    <button type="button" class="btn-ghost" :disabled="!!shopCheckoutBusy || shopIntakeBusy"
+                            @click="shopCancelIntake()">Отмена</button>
+                    <button type="button" class="btn-accent shop-modal__cta"
+                            :disabled="shopCheckoutDisabled() || !!shopCheckoutBusy || shopIntakeBusy"
+                            aria-live="polite"
+                            data-shop-confirm
+                            @click="shopConfirmCheckout()">
+                      {{ shopCheckoutBusy || shopIntakeBusy ? 'Обработка…' : shopCheckoutCtaLabel() }}
+                    </button>
+                  </footer>
+                </div>
+              </div>
+
+              
+    </template>
+    <div v-else-if="shopError" class="shop-note shop-note--err" role="alert">
+      {{ shopError }} <button type="button" class="btn-ghost" @click="startCompactShop()">Повторить</button>
+    </div>
+    <div v-else-if="shopLoading" role="status">Загружаем магазин…</div>
+  </main>
+  <script src="/static/vendor/vue.global.prod.min.js"></script>
+  <script src="/web/app.js?v=2.58.347"></script>
+</body>
+</html>
