@@ -920,7 +920,8 @@ def test_web_payload_exposes_conflict_and_auction_settings(tmp_path):
     assert payload["current_bid_xtr"] == 100
     assert payload["required_xtr"] == 200
     assert payload["biddable"] is True
-    assert payload["price_label"] == "200 ⭐"
+    # The web payload shares the Mini App's canonical U+2605 price glyph.
+    assert payload["price_label"] == "200 ★"
 
     settings = _auction_payload(catalog)
     assert settings["enabled"] is True

@@ -1169,7 +1169,7 @@ def _conflict_payload(offer: Any) -> dict[str, Any] | None:
         "revision": int(conflict.revision or 0),
         "price_label": (None if required is None else
                         ("Бесплатно" if int(required) == 0
-                         else f"{int(required)} \u2b50")),
+                         else f"{int(required)} ★")),
     }
 
 
