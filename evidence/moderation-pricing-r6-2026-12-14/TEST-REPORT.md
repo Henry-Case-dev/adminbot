@@ -3,7 +3,20 @@
 All commands use `/scratch/oc-abvenv312/bin/python -m pytest` in the worktree
 unless noted as the pristine `aa245e0ca` extraction.
 
-## Regression RED/GREEN
+## R6 follow-up (Reviewer NEEDS_FIXES: typed target clarifications in describe path)
+
+Full file `tests/test_moderation_target_edit_stage_panel.py` (24 tests):
+
+| Tree | Result | Log |
+|---|---|---|
+| prior candidate `15073890` (source `b9db3675`) | 2 failed, 22 passed | `RED-prior-candidate-r6-followup.log` |
+| fixed candidate `532b4c25` | 24 passed | `GREEN-candidate-r6-tests.log` |
+
+Failing on the prior candidate:
+- `test_describe_typed_target_clarification_clears_panel_pointer`
+- `test_describe_target_unresolved_clarification_clears_panel_pointer`
+
+## Regression RED/GREEN (initial r6)
 
 Selection: the 8 filtered r6 tests in
 `tests/test_moderation_target_edit_stage_panel.py`.
@@ -28,7 +41,7 @@ The other 5 are controls/coverage that pass on both trees.
 `tests/test_own_bot_identity_and_natural_offer.py`,
 `tests/test_moderation_natural_target_resolution.py`:
 
-**240 passed** (`GREEN-targeted-suites.log`).
+**242 passed** (`GREEN-targeted-suites.log`).
 
 ## Extended suites (candidate)
 
@@ -49,9 +62,17 @@ fails identically on pristine base (see `BASELINE-preexisting-failures.log`).
 
 - Base `aa245e0ca`: **7 failed, 2500 passed, 25500 deselected**
   (`BASELINE-broad-run-summary.txt`).
-- Candidate `b9db367529ed`: **7 failed, 2509 passed, 25500 deselected**
-  (`GREEN-broad-run.log`) — exactly the same 7 pre-existing failures, plus the
-  9 new r6 tests passing.
+- Fixed candidate `532b4c25`: **10 failed, 2508 passed, 25500 deselected**
+  (`GREEN-broad-run.log`) — the same 7 pre-existing failures plus 3
+  order-sensitive failures in `tests/test_shop_task_preview_truth_60235.py`
+  (`test_partial_execution_notice_is_truthful`,
+  `test_late_payment_cannot_materialize_three_runs_into_one_slot`,
+  `test_count_only_three_runs_survives_late_payment`).  That file passes
+  completely in isolation (**8 passed**) and together with
+  `test_shop_pending_input_plain_2026_12_12.py` +
+  `test_shop_personality_task_effects.py` (**131 passed**); the failure is
+  `grant_id=None` in the shared broad-run order and is outside the changed
+  moderation/reply paths.  11 new r6 tests pass.
 
 Pre-existing failures (identical on base, unrelated to this diff):
 1. `test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window`

@@ -1,7 +1,26 @@
 # MODERATION-PRICING-01 r6 — Builder report
 
-Status: **candidate fixed and tested, not independently approved.** No
+Status: **r6 follow-up fixed and tested, not independently approved.** No
 deployment, production write, branch change or self-approval.
+
+## Follow-up to Reviewer NEEDS_FIXES
+
+Reviewer found that typed target clarifications (`target_unresolved`,
+`target_unresolved_reply`, `target_source_unavailable`, any `target*`) reached
+through `_handle_intake_describe` / `_describe_moderation` did not clear or
+ignore stale `PanelSession.reply_target`; the durable checks tested only exact
+`"target"`, allowing a later no-reply `relation=continue` turn to substitute
+the stale panel human and revive the old rejected target.
+
+Fixed in follow-up commit `532b4c25dff70ef8341cfb5c0468508a0ea704fc`
+(tree `26bae8dcbf1014c8cb28322d7f013dceee7899b2`): one shared
+`is_target_scoped_missing` predicate for handler durable/describe checks and
+intake grounding; describe path clears/ignores the stale panel pointer like
+the edit path; `_clarify` drops the old confirmed addressee/user id for all
+target-scoped codes while preserving only an honest typed
+`target_resolution == "source_unavailable"` pending identity.  Details and
+tests are in `REVIEW-ISSUES-ADDRESSED.md`, `TEST-REPORT.md` and the new
+RED/GREEN logs.
 
 ## Defect class and port on the deployed line
 

@@ -10,7 +10,8 @@ change is part of this fix.
 - Source diff (`handlers/` + `services/`) adds no user-facing string literal and
   no callback-data literal. Command used:
   `git diff -U0 -- handlers/shop_panel.py services/shop_moderation_intake.py | grep '^+' | grep -v '^+++' | grep -E '"sp:|[А-Яа-яЁё]'`
-  returned no matches.
+  returned no matches.  The r6 follow-up (target-scoped predicate and
+  describe-path clearing) also adds no string/callback/UI-surface change.
 - User-visible behavior stays on existing surfaces: the existing truthful
   own-bot refusal text (`_REASON_TEXT["target_own_bot"]`), the existing target
   question, and the existing preview/confirm card markup. The only behavioral

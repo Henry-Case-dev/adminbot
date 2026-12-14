@@ -43,12 +43,36 @@ Observed on candidate (`probe_typed_revival-CANDIDATE.log`):
 - later plain `relation=continue` asks for the participant
   (`state=collecting`, `preview_tid=None`); no financial effect.
 
-The source-unavailable pending identity is not dropped: `_clarify` keeps a
-typed `target_resolution == "source_unavailable"` candidate, and the direct
-intake regression `test_source_unavailable_survives_reply_to_bot_question`
-passes with the honest `reply_is_current_card=True` transport fact.
+## Scenario C — typed clarification via describe path (Reviewer r6 follow-up)
 
-## Regression tests (fail on base, pass on candidate)
+1. Same saved human 5005 and target editor (`awaiting_edit_target`).
+2. Send a `relation=continue` turn (no reply) naming a typed-unresolved target.
+3. First the describe path clarifies with `target_unresolved` /
+   `target_source_unavailable`; then send a plain no-reply `relation=continue`
+   «на час».
+
+Observed on prior candidate `15073890` (`probe_describe_unresolved_revival-OLD-CANDIDATE.log`):
+- `PanelSession.reply_target` stayed 5005 after the typed clarification;
+- the later no-reply continuation became `state=preview`,
+  `preview_tid=5005`, card `Замутить @u5005 на 1 час?`.
+
+Observed on candidate `532b4c25` (`probe_describe_unresolved_revival-CANDIDATE.log`):
+- panel pointer is cleared, durable old target is gone, the later continuation
+  asks for the participant (`state=collecting`, `preview_tid=None`).
+
+For a new typed `target_source_unavailable` target
+(`probe_describe_typed_revival-*.log`): prior candidate kept old 5005 in panel
+and durable params alongside the new pending username; candidate drops old
+5005 and keeps only the honest pending `@net_takogo` source-unavailable wait,
+which still asks «не удалось проверить» on the next term-only turn.
+
+The source-unavailable pending identity is not dropped: `_clarify` keeps only
+a typed `target_resolution == "source_unavailable"` candidate (username /
+mention / label / status), and the direct intake regression
+`test_source_unavailable_survives_reply_to_bot_question` passes with the honest
+`reply_is_current_card=True` transport fact.
+
+## Regression tests (fail on base/prior candidate, pass on candidate)
 
 Run on pristine base extraction and on candidate:
 

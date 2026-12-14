@@ -39,4 +39,4 @@ tests/test_moderation_interaction_live_01.py:719: AssertionError
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 =========================== short test summary info ============================
 FAILED tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant
-1 failed, 182 passed, 2 warnings in 29.38s
+1 failed, 182 passed, 2 warnings in 23.38s

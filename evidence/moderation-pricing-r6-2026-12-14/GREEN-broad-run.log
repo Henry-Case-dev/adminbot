@@ -24,11 +24,11 @@ The event loop scope for asynchronous fixtures will default to the fixture scope
 ........................................................................ [ 57%]
 ........................................................................ [ 60%]
 ........................................................................ [ 62%]
-..............................................FF........................ [ 65%]
+................................................FF...................... [ 65%]
 ........................................................................ [ 68%]
 ........................................................................ [ 71%]
 ........................................................................ [ 74%]
-........................................................................ [ 77%]
+......................................................F.FF.............. [ 77%]
 ........................................................................ [ 80%]
 ........................................................................ [ 82%]
 ........................................................................ [ 85%]
@@ -36,7 +36,7 @@ The event loop scope for asynchronous fixtures will default to the fixture scope
 ........................................................................ [ 91%]
 ........................................................................ [ 94%]
 ........................................................................ [ 97%]
-....................................................................     [100%]
+......................................................................   [100%]
 WARNING: closed 1 leaked aiosqlite connection(s)
 
 =================================== FAILURES ===================================
@@ -59,7 +59,7 @@ __________ test_executor_never_sends_a_telegram_term_above_the_window __________
             until_ts=now + 400 * 86400)
 >       assert outcome.ok
 E       AssertionError: assert False
-E        +  where False = ExecutionOutcome(ok=False, ref='', reason='target_unavailable', rule_id='', effect_state='', compat='authority_compat_...8889405, 'end': 1831827005}]}, sub_index=0, next_sub_index=None, expected_until=1828889405, admin_rights_snapshot=None).ok
+E        +  where False = ExecutionOutcome(ok=False, ref='', reason='target_unavailable', rule_id='', effect_state='', compat='authority_compat_...8891167, 'end': 1831828767}]}, sub_index=0, next_sub_index=None, expected_until=1828891167, admin_rights_snapshot=None).ok
 
 tests/test_moderation_durable_slice_corrective.py:416: AssertionError
 ------------------------------ Captured log call -------------------------------
@@ -132,7 +132,7 @@ _______ test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer ________
         sent = [item["text"] for item in bot.sent]
 >       assert any("Ответ: как сам?" in text for text in sent)
 E       assert False
-E        +  where False = any(<generator object test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer.<locals>.<genexpr> at 0x7bec8f2d5e50>)
+E        +  where False = any(<generator object test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer.<locals>.<genexpr> at 0x79a41a09fed0>)
 
 tests/test_moderation_interaction_live_220.py:202: AssertionError
 ------------------------------ Captured log call -------------------------------
@@ -180,7 +180,7 @@ _______________ test_param_drift_with_same_panel_falls_to_direct _______________
             "same-question clarification with param drift swallowed the turn")
 E       AssertionError: same-question clarification with param drift swallowed the turn
 E       assert False
-E        +  where False = any(<generator object test_param_drift_with_same_panel_falls_to_direct.<locals>.<genexpr> at 0x7beca464e4d0>)
+E        +  where False = any(<generator object test_param_drift_with_same_panel_falls_to_direct.<locals>.<genexpr> at 0x79a424b10860>)
 
 tests/test_moderation_interaction_live_230.py:273: AssertionError
 ------------------------------ Captured log call -------------------------------
@@ -246,7 +246,7 @@ Traceback (most recent call last):
 AttributeError: 'FakeDB' object has no attribute 'db'
 __________ test_plain_shop_task_through_delayed_paid_execution[True] ___________
 
-tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2475/test_plain_shop_task_through_d0')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2482/test_plain_shop_task_through_d0')
 explicit_start = True
 
     @pytest.mark.asyncio
@@ -309,7 +309,7 @@ E           ValueError: not enough values to unpack (expected 1, got 0)
 tests/test_shop_pending_input_plain_2026_12_12.py:338: ValueError
 ------------------------------ Captured log call -------------------------------
 ERROR    asyncio:base_events.py:1833 Task exception was never retrieved
-future: <Task finished name='Task-3872' coro=<ChatActionSender._worker() done, defined at /scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py:74> exception=AssertionError("FakeTelegramSession does not implement Telegram method 'SendChatAction'")>
+future: <Task finished name='Task-3878' coro=<ChatActionSender._worker() done, defined at /scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py:74> exception=AssertionError("FakeTelegramSession does not implement Telegram method 'SendChatAction'")>
 Traceback (most recent call last):
   File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py", line 93, in _worker
     await self.bot.send_chat_action(
@@ -327,7 +327,7 @@ Traceback (most recent call last):
 AssertionError: FakeTelegramSession does not implement Telegram method 'SendChatAction'
 __________ test_plain_shop_task_through_delayed_paid_execution[False] __________
 
-tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2475/test_plain_shop_task_through_d1')
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2482/test_plain_shop_task_through_d1')
 explicit_start = False
 
     @pytest.mark.asyncio
@@ -390,7 +390,7 @@ E           ValueError: not enough values to unpack (expected 1, got 0)
 tests/test_shop_pending_input_plain_2026_12_12.py:338: ValueError
 ------------------------------ Captured log call -------------------------------
 ERROR    asyncio:base_events.py:1833 Task exception was never retrieved
-future: <Task finished name='Task-3877' coro=<ChatActionSender._worker() done, defined at /scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py:74> exception=AssertionError("FakeTelegramSession does not implement Telegram method 'SendChatAction'")>
+future: <Task finished name='Task-3883' coro=<ChatActionSender._worker() done, defined at /scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py:74> exception=AssertionError("FakeTelegramSession does not implement Telegram method 'SendChatAction'")>
 Traceback (most recent call last):
   File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py", line 93, in _worker
     await self.bot.send_chat_action(
@@ -406,6 +406,214 @@ Traceback (most recent call last):
   File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-PRICING-R6-20261214/tests/support/vote_simulation.py", line 403, in make_request
     raise AssertionError(
 AssertionError: FakeTelegramSession does not implement Telegram method 'SendChatAction'
+__________________ test_partial_execution_notice_is_truthful ___________________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2482/test_partial_execution_notice_0')
+
+    @pytest.mark.asyncio
+    async def test_partial_execution_notice_is_truthful(tmp_path):
+        stack = await _paid_stack(tmp_path)
+        try:
+>           order, directive = await _materialize(
+                stack, plan=_promise_plan(explicit_start=True, max_runs=True),
+                creation_ts=BASE)
+
+tests/test_shop_task_preview_truth_60235.py:144: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_shop_task_run_shortfall_r11.py:84: in _materialize
+    order, grant_id = await stack.order(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.test_shop_personality_task_effects.Stack object at 0x79a3df0c4260>
+product = <ProductKey.TASK: 'task'>
+target = {'text': 'напоминание', 'plan': {'steps': [{'action': 'deliver', 'text': 'Сверь показания'}], 'trigger': {'kind': 'interval', 'every': 120, 'until': 1797269025, 'misfire': 'skip'}, 'starts_at': 1797268785, 'limits': {'max_runs': 3}}}
+buyer = 7001, chat = -1005778012842, duration = 360, admin = False
+tier_id = None
+
+    async def order(self, product=ProductKey.PERSONALITY, *, target,
+                    buyer=BUYER, chat=CHAT, duration=3600, admin=False,
+                    tier_id=None):
+        draft = self.orders.create_draft(
+            buyer_user_id=buyer, product_key=product, chat_id=chat, now=NOW)
+        viewer = (ViewerContext(user_id=buyer, is_global_admin=True,
+                                global_admin_acl=True) if admin else None)
+        quoted = self.orders.freeze_quote(
+            draft.order_id,
+            context=OfferContext(chat_id=chat, viewer=viewer, target=target),
+            expected_version=draft.version, idempotency_key="quote",
+            duration_seconds=duration, tier_id=tier_id, now=NOW)
+        awaiting = self.orders.begin_checkout(
+            quoted.order_id, expected_version=quoted.version,
+            idempotency_key="checkout", now=NOW)
+        if admin or quoted.quote.authorization_source.value == "zero_price":
+            if admin:
+                async def _admin(*_args, **_kwargs):
+                    return True
+                self.grants.is_global_admin = _admin
+            result = await self.service.authorize_free(
+                awaiting.order_id, user_id=buyer,
+                expected_version=awaiting.version,
+                idempotency_key="free", admin_mode=admin, now=NOW)
+            assert result.durable
+        else:
+            from services.stars_payments import encode_invoice_payload
+            payload = encode_invoice_payload(
+                order_id=awaiting.order_id, nonce=quoted.quote.nonce,
+                amount_xtr=quoted.quote.actual_price_xtr, secret=SECRET)
+            result = await self.service.handle_successful_payment(
+                payer_user_id=buyer, chat_id=chat,
+                currency="XTR", total_amount=quoted.quote.actual_price_xtr,
+                invoice_payload=payload, charge_id=f"charge:{draft.order_id}",
+                paid_at=NOW + timedelta(minutes=1),
+                now=NOW + timedelta(minutes=1))
+            assert result.durable
+        current = self.store.get(draft.order_id)
+        grant_id = await self.grants.issue_for_order(current)
+>       assert grant_id
+E       assert None
+
+tests/test_shop_personality_task_effects.py:332: AssertionError
+________ test_late_payment_cannot_materialize_three_runs_into_one_slot _________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2482/test_late_payment_cannot_mater0')
+
+    @pytest.mark.asyncio
+    async def test_late_payment_cannot_materialize_three_runs_into_one_slot(
+            tmp_path):
+        """The exact-count backstop: late payment fails, it never delivers 1/3."""
+        stack = await _paid_stack(tmp_path)
+        try:
+            # Accepted at preview time: three slots fit inside the deadline.
+            plan = _promise_plan(explicit_start=False, max_runs=True)
+>           order, grant_id = await stack.order(
+                ProductKey.TASK,
+                target={"text": "напоминание", "plan": plan},
+                duration=3 * PERIOD,
+            )
+
+tests/test_shop_task_preview_truth_60235.py:205: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.test_shop_personality_task_effects.Stack object at 0x79a3df0c4170>
+product = <ProductKey.TASK: 'task'>
+target = {'text': 'напоминание', 'plan': {'steps': [{'action': 'deliver', 'text': 'Сверь показания'}], 'trigger': {'kind': 'interval', 'every': 120, 'until': 1797269025, 'misfire': 'skip'}, 'limits': {'max_runs': 3}}}
+buyer = 7001, chat = -1005778012842, duration = 360, admin = False
+tier_id = None
+
+    async def order(self, product=ProductKey.PERSONALITY, *, target,
+                    buyer=BUYER, chat=CHAT, duration=3600, admin=False,
+                    tier_id=None):
+        draft = self.orders.create_draft(
+            buyer_user_id=buyer, product_key=product, chat_id=chat, now=NOW)
+        viewer = (ViewerContext(user_id=buyer, is_global_admin=True,
+                                global_admin_acl=True) if admin else None)
+        quoted = self.orders.freeze_quote(
+            draft.order_id,
+            context=OfferContext(chat_id=chat, viewer=viewer, target=target),
+            expected_version=draft.version, idempotency_key="quote",
+            duration_seconds=duration, tier_id=tier_id, now=NOW)
+        awaiting = self.orders.begin_checkout(
+            quoted.order_id, expected_version=quoted.version,
+            idempotency_key="checkout", now=NOW)
+        if admin or quoted.quote.authorization_source.value == "zero_price":
+            if admin:
+                async def _admin(*_args, **_kwargs):
+                    return True
+                self.grants.is_global_admin = _admin
+            result = await self.service.authorize_free(
+                awaiting.order_id, user_id=buyer,
+                expected_version=awaiting.version,
+                idempotency_key="free", admin_mode=admin, now=NOW)
+            assert result.durable
+        else:
+            from services.stars_payments import encode_invoice_payload
+            payload = encode_invoice_payload(
+                order_id=awaiting.order_id, nonce=quoted.quote.nonce,
+                amount_xtr=quoted.quote.actual_price_xtr, secret=SECRET)
+            result = await self.service.handle_successful_payment(
+                payer_user_id=buyer, chat_id=chat,
+                currency="XTR", total_amount=quoted.quote.actual_price_xtr,
+                invoice_payload=payload, charge_id=f"charge:{draft.order_id}",
+                paid_at=NOW + timedelta(minutes=1),
+                now=NOW + timedelta(minutes=1))
+            assert result.durable
+        current = self.store.get(draft.order_id)
+        grant_id = await self.grants.issue_for_order(current)
+>       assert grant_id
+E       assert None
+
+tests/test_shop_personality_task_effects.py:332: AssertionError
+_______________ test_count_only_three_runs_survives_late_payment _______________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2482/test_count_only_three_runs_sur0')
+
+    @pytest.mark.asyncio
+    async def test_count_only_three_runs_survives_late_payment(tmp_path):
+        """Without a deadline the count is the promise and stays exactly three."""
+        stack = await _paid_stack(tmp_path)
+        try:
+            plan = _promise_plan(explicit_start=False, max_runs=True)
+            plan["trigger"].pop("until", None)
+            plan.pop("expires_at", None)
+            creation = BASE + 2 * PERIOD
+>           order, directive = await _materialize(
+                stack, plan=plan, creation_ts=creation)
+
+tests/test_shop_task_preview_truth_60235.py:241: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_shop_task_run_shortfall_r11.py:84: in _materialize
+    order, grant_id = await stack.order(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.test_shop_personality_task_effects.Stack object at 0x79a3df147710>
+product = <ProductKey.TASK: 'task'>
+target = {'text': 'напоминание', 'plan': {'steps': [{'action': 'deliver', 'text': 'Сверь показания'}], 'trigger': {'kind': 'interval', 'every': 120, 'misfire': 'skip'}, 'limits': {'max_runs': 3}}}
+buyer = 7001, chat = -1005778012842, duration = 360, admin = False
+tier_id = None
+
+    async def order(self, product=ProductKey.PERSONALITY, *, target,
+                    buyer=BUYER, chat=CHAT, duration=3600, admin=False,
+                    tier_id=None):
+        draft = self.orders.create_draft(
+            buyer_user_id=buyer, product_key=product, chat_id=chat, now=NOW)
+        viewer = (ViewerContext(user_id=buyer, is_global_admin=True,
+                                global_admin_acl=True) if admin else None)
+        quoted = self.orders.freeze_quote(
+            draft.order_id,
+            context=OfferContext(chat_id=chat, viewer=viewer, target=target),
+            expected_version=draft.version, idempotency_key="quote",
+            duration_seconds=duration, tier_id=tier_id, now=NOW)
+        awaiting = self.orders.begin_checkout(
+            quoted.order_id, expected_version=quoted.version,
+            idempotency_key="checkout", now=NOW)
+        if admin or quoted.quote.authorization_source.value == "zero_price":
+            if admin:
+                async def _admin(*_args, **_kwargs):
+                    return True
+                self.grants.is_global_admin = _admin
+            result = await self.service.authorize_free(
+                awaiting.order_id, user_id=buyer,
+                expected_version=awaiting.version,
+                idempotency_key="free", admin_mode=admin, now=NOW)
+            assert result.durable
+        else:
+            from services.stars_payments import encode_invoice_payload
+            payload = encode_invoice_payload(
+                order_id=awaiting.order_id, nonce=quoted.quote.nonce,
+                amount_xtr=quoted.quote.actual_price_xtr, secret=SECRET)
+            result = await self.service.handle_successful_payment(
+                payer_user_id=buyer, chat_id=chat,
+                currency="XTR", total_amount=quoted.quote.actual_price_xtr,
+                invoice_payload=payload, charge_id=f"charge:{draft.order_id}",
+                paid_at=NOW + timedelta(minutes=1),
+                now=NOW + timedelta(minutes=1))
+            assert result.durable
+        current = self.store.get(draft.order_id)
+        grant_id = await self.grants.issue_for_order(current)
+>       assert grant_id
+E       assert None
+
+tests/test_shop_personality_task_effects.py:332: AssertionError
 =============================== warnings summary ===============================
 ../../../oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1
   /scratch/oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
@@ -429,4 +637,7 @@ FAILED tests/test_moderation_interaction_live_230.py::test_param_drift_with_same
 FAILED tests/test_moderation_interaction_live_230.py::test_no_progress_restores_durable_params_for_next_preview
 FAILED tests/test_shop_pending_input_plain_2026_12_12.py::test_plain_shop_task_through_delayed_paid_execution[True]
 FAILED tests/test_shop_pending_input_plain_2026_12_12.py::test_plain_shop_task_through_delayed_paid_execution[False]
-7 failed, 2509 passed, 25500 deselected, 19 warnings in 562.67s (0:09:22)
+FAILED tests/test_shop_task_preview_truth_60235.py::test_partial_execution_notice_is_truthful
+FAILED tests/test_shop_task_preview_truth_60235.py::test_late_payment_cannot_materialize_three_runs_into_one_slot
+FAILED tests/test_shop_task_preview_truth_60235.py::test_count_only_three_runs_survives_late_payment
+10 failed, 2508 passed, 25500 deselected, 19 warnings in 611.39s (0:10:11)
