@@ -1,0 +1,34 @@
+{
+  "task": "SHOP-UNIVERSAL-AGENCY-01",
+  "role": "Builder",
+  "branch": "feat/shop-universal-agency-2026-12-15",
+  "base_commit": "8f7427c3800de72deb5bdffb41bd34d82ac287a3",
+  "base_version": "2.58.349",
+  "code_commit": "f57999f0aeed3a9d2aeaeb2d37b5f989667baa84",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-AGENCY-01",
+  "scope": {
+    "direct_chat_service_edited": false,
+    "handlers_shop_panel_edited": false,
+    "workflow_db_edited": false,
+    "version_changed": false,
+    "deployed": false
+  },
+  "new_files": [
+    "services/capability_catalog.py",
+    "services/universal_capabilities.py",
+    "services/media_artifacts.py",
+    "tests/test_shop_universal_agency_01.py"
+  ],
+  "canonical_tools_before": 20,
+  "canonical_tools_after": 28,
+  "new_tools": [
+    "send_message",
+    "send_media",
+    "fetch_media",
+    "resolve_participants",
+    "get_parameters",
+    "set_parameter",
+    "get_behavior_modules",
+    "set_behavior_module"
+  ]
+}
