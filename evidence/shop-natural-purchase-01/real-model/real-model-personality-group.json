@@ -166,7 +166,7 @@
   "events": [
     {
       "kind": "participant_message",
-      "user_id": 5885953495,
+      "user_id": "owner-redacted",
       "message_id": 201,
       "text": "/shop@adminbot",
       "reply_to_id": null,
@@ -174,19 +174,19 @@
     },
     {
       "kind": "button",
-      "user_id": 5885953495,
+      "user_id": "owner-redacted",
       "message_id": 1001,
       "data": "sp:per"
     },
     {
       "kind": "button",
-      "user_id": 5885953495,
+      "user_id": "owner-redacted",
       "message_id": 1001,
       "data": "sp:start:personality:0"
     },
     {
       "kind": "participant_message",
-      "user_id": 5885953495,
+      "user_id": "owner-redacted",
       "message_id": 202,
       "text": "Ты жизнерадостная молодая учительница музыки: говори легко, шути, мягко подкалывай собеседников и проявляй инициативу в разговоре.",
       "reply_to_id": null,
@@ -194,19 +194,19 @@
     },
     {
       "kind": "button",
-      "user_id": 5885953495,
+      "user_id": "owner-redacted",
       "message_id": 1002,
       "data": "sp:cc:5171caee"
     },
     {
       "kind": "button",
-      "user_id": 5885953495,
+      "user_id": "owner-redacted",
       "message_id": 1002,
       "data": "sp:nd:5171caee:3600:test-term"
     },
     {
       "kind": "button",
-      "user_id": 5885953495,
+      "user_id": "owner-redacted",
       "message_id": 1002,
       "data": "sp:c:5171caee:0:5633867b8a4a"
     },
@@ -220,7 +220,7 @@
     },
     {
       "kind": "participant_message",
-      "user_id": 5885953495,
+      "user_id": "owner-redacted",
       "message_id": 204,
       "text": "/shop@adminbot",
       "reply_to_id": null,
@@ -228,19 +228,19 @@
     },
     {
       "kind": "button",
-      "user_id": 5885953495,
+      "user_id": "owner-redacted",
       "message_id": 1004,
       "data": "sp:per"
     },
     {
       "kind": "button",
-      "user_id": 5885953495,
+      "user_id": "owner-redacted",
       "message_id": 1004,
       "data": "sp:start:personality:0"
     },
     {
       "kind": "participant_message",
-      "user_id": 5885953495,
+      "user_id": "owner-redacted",
       "message_id": 205,
       "text": "Ты спокойный пожилой экскурсовод по старым библиотекам: говори неспешно, точно и с сухим юмором.",
       "reply_to_id": null,
@@ -248,19 +248,19 @@
     },
     {
       "kind": "button",
-      "user_id": 5885953495,
+      "user_id": "owner-redacted",
       "message_id": 1005,
       "data": "sp:cc:cdc2ccbd"
     },
     {
       "kind": "button",
-      "user_id": 5885953495,
+      "user_id": "owner-redacted",
       "message_id": 1005,
       "data": "sp:nd:cdc2ccbd:3600:test-term"
     },
     {
       "kind": "button",
-      "user_id": 5885953495,
+      "user_id": "owner-redacted",
       "message_id": 1005,
       "data": "sp:c:cdc2ccbd:0:ae70cb46df53"
     }
@@ -291,6 +291,8 @@
   "saved_description_2": "спокойный пожилой экскурсовод по старым библиотекам: говорить неспешно, точно и с сухим юмором",
   "verdict": "PASS",
   "failed_checks": [],
-  "product_commit": "",
-  "timestamp_utc": "2026-12-14T22:13:48.254349+00:00"
+  "product_commit": "b1fc8d6971a0d41e58214611109a1facfe32abd3",
+  "timestamp_utc": "2026-12-14T22:13:48.254349+00:00",
+  "candidate_tree": "4f2353529b257e11aa623c5713ce1f27cdbcbed1",
+  "privacy_redaction": "synthetic owner participant user_id redacted in events; check results unchanged"
 }

@@ -9,8 +9,9 @@ No production change, no deploy, no version/manifest bump.
 
 ## Confirmed production cause (read-only inspection)
 
-Sanitized facts from production logs/DB for owner user `5885953495` in group
-`-1002661910336` (2026-12-14 20:55–20:58 UTC):
+Sanitized facts from production logs/DB for the owner account (numeric user id
+redacted) in the production group chat (numeric chat id redacted)
+(2026-12-14 20:55–20:58 UTC):
 
 - Draft `c4c121a1` opened at 20:55:43 UTC (`personality`,
   `awaiting_description`, `content_required=true`, `thread_id=None`).
@@ -76,13 +77,15 @@ Command (Python 3.12 environment required by the repo):
 /scratch/oc-abvenv312/bin/pytest -q tests/test_shop_natural_personality_group_2026_12_15.py
 ```
 
-- Base `574df719` (same test file, `evidence/shop-natural-purchase-01/base-red.log`):
+- Base `574df719` (same new test file; base run copies it to a temporary
+  pytest path because the base tree predates the new test, as shown in the log;
+  `evidence/shop-natural-purchase-01/checks/base-red.txt`):
   **7 failed, 7 passed** (14 collected). Failures: canonical L1 context for
   plain group description; reply-to-prompt with non-forum thread root; forum
   topic aiogram send; personality-vote context; task/moderation canonical
   context; avatar photo with reply-chain root (plus the real aiogram
   duplicate-thread error on forum topic).
-- Candidate `b1fc8d697` (`evidence/shop-natural-purchase-01/candidate-green.log`):
+- Candidate `b1fc8d697` (`evidence/shop-natural-purchase-01/checks/candidate-green.txt`):
   **14 passed**.
 - Covers exact production group sequence with real Dispatcher/Update/Message,
   plain description -> same draft -> content confirm «Меняем личность на эту?
@@ -97,18 +100,18 @@ Command (Python 3.12 environment required by the repo):
 ## Broad existing suites
 
 - `test_shop*.py` + `test_moderation*.py`:
-  `evidence/shop-natural-purchase-01/logs/shop-moderation-broad.log` —
+  `evidence/shop-natural-purchase-01/checks/shop-moderation-broad.txt` —
   **2578 passed, 5 failed**. All 5 failures reproduce identically on base
-  (`evidence/shop-natural-purchase-01/logs/base-identical-failures.log`):
+  (`evidence/shop-natural-purchase-01/checks/base-identical-failures.txt`):
   `test_executor_never_sends_a_telegram_term_above_the_window`,
   `test_bot_mention_with_reply_target_uses_named_participant`,
   `test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer`,
   `test_param_drift_with_same_panel_falls_to_direct`,
   `test_no_progress_restores_durable_params_for_next_preview`.
 - `test_direct_chat*.py` + prompt/fingerprint suites + `test_shop_release_258298.py`:
-  `.../logs/direct-prompts-broad.log` — **446 passed, 2 failed**; both prompt
+  `.../checks/direct-prompts-broad.txt` — **446 passed, 2 failed**; both prompt
   factory-pin mismatches are base-identical
-  (`.../logs/base-identical-failures.log`).
+  (`.../checks/base-identical-failures.txt`).
 
 No tests were weakened or removed.
 
@@ -130,7 +133,11 @@ PYTHONPATH=/tmp/shop-personality-candidate-b1fc8d697-full \
 Result: **PASS, 27/27 checks**
 (`evidence/shop-natural-purchase-01/real-model/real-model-personality-group.json`).
 Model identity recorded: host `nano-gpt.com`, model
-`deepseek/deepseek-v4.1-flash-1017-uncensored`.
+`deepseek/deepseek-v4.1-flash-1017-uncensored`. Candidate metadata in the JSON
+is bound to product commit `b1fc8d6971a0d41e58214611109a1facfe32abd3`
+(tree `4f2353529b257e11aa623c5713ce1f27cdbcbed1`); synthetic simulator event `user_id` for the owner
+participant is redacted to `owner-redacted` in the evidence JSON (no check
+results changed).
 
 Actual path exercised: real Dispatcher/handlers -> `/shop@adminbot` -> personality
 -> real L1 (real configured model) semantic continuation of plain description
@@ -180,10 +187,12 @@ existing image prompt.
 
 ## Retained evidence paths
 
-- `README.md` (this record)
-- `base-red.log`, `candidate-green.log`
-- `logs/shop-moderation-broad.log`, `logs/direct-prompts-broad.log`,
-  `logs/base-identical-failures.log`
+- `README.md` (this record), `SHA256SUMS`
+- Owner directive:
+  `plans/owner_inputs/2026-12-15-personality-group-checkout-conflict.md`
+- `checks/base-red.txt`, `checks/candidate-green.txt`
+- `checks/shop-moderation-broad.txt`, `checks/direct-prompts-broad.txt`,
+  `checks/base-identical-failures.txt`
 - `real-model/real-model-personality-group.json`
 - `render_telegram_cards.py`, `captured-states.json`, `rendered-checks.json`,
   `prompt-waiting.html`, `content-confirm.html`, `unrelated-reply.html`,
