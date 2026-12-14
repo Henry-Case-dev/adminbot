@@ -1,0 +1,53 @@
+{
+  "task": "SHOP-PRICE-DISPLAY-349-01",
+  "branch": "fix/shop-price-display-349-2026-12-14",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-PRICE-DISPLAY-349-01",
+  "base_commit": "6c8a4bd01d944669ba9bde8f729184904909be52",
+  "product_candidate_commit": "35c847d4a72ee55dec479b60f364588fbdb2e4a5",
+  "product_candidate_tree": "6d90cb5e3c51715625699ccdce87d7dfefadb155",
+  "owner_sources": [
+    "plans/owner_inputs/2026-12-14-living-personality-priorities-plan.md",
+    "plans/owner_inputs/2026-12-14-price-tariff-consistency-amendment.md"
+  ],
+  "generated_at": "2026-12-14T21:39:28.031319+00:00",
+  "python": "3.12.16",
+  "node": "v22.24.0",
+  "changed_product_test_files_sha256": {
+    "services/shop_avatar.py": "4cf0974f1aa6bbb2d8c5dde014107cbc7304ccb66d449e144c5ce82934ab3373",
+    "services/shop_commercial_display.py": "77a53b649274bc1db98cefe9f3fa054439631c90f4665e9fa81b4676a2809b9b",
+    "services/shop_moderation_intake.py": "4a3b831368fd6e184798ceafa03d63f00cd0d0da8052d606598f62f6fdbd8377",
+    "services/shop_moderation_intent.py": "b8e8df0cf4213c01e93c80e35ce2ce59ff883ab76004852b44a68012c0a11e94",
+    "services/shop_panel.py": "2834deb6e05fb927e6d4523db5f8a68fc210f0774d6f3ad4d8e76b917cb0f94b",
+    "services/shop_service.py": "36badb3e0851dd0fedbfab8fa49107be4002e23d0f59f320361759901d86a361",
+    "services/shop_vote_lifecycle.py": "da213963ce1ef490316dc4a6067befc5a6008b71ca30602c2b8db0233d543f3d",
+    "tests/js/shop_chat_config_web_test.js": "1acf1fb21772ad3d7757ab23f1b989d727e5bc6b282828280d7adbbe3637a9db",
+    "tests/js/shop_offer_presentation_ux_test.js": "f9a59b35bfc0a198161135997665314aa1fe123d450e20c4b19282d516979138",
+    "tests/js/shop_ui_test.js": "8a7da4e1ffe08a4eefdd2579a5661339dd3fdc63b8556d5131c91eb54decba99",
+    "tests/test_owner_free_stale_offer_01.py": "4fbcf8c095dc382766c4e8fce94a12bede898588672a85563c1a281febaa51bb",
+    "tests/test_shop_admin_free_status_rev50.py": "fd71dd20f25fdf301f236386878aae75c629a039d54ab0e7055e6a5b0fa92318",
+    "tests/test_shop_avatar_effect.py": "f079a52c4cc2626227c7f1fbb52c6c6428c34930566ae086a1ec3827a6caaeaa",
+    "tests/test_shop_interface_lifecycle_rev14.py": "8d5b7a7f018ed9b7caa426750e5cb67518c05f82e45524e796c1d36b563b0849",
+    "tests/test_shop_live_tier_rev31.py": "5b556a35660cc7a0f27be3ab49fb317c73da4863dd1029d4009daea5b5610cff",
+    "tests/test_shop_owner_free_privilege_01.py": "18e8da54a1052c92150b6b9abd8af68cd477c6cc947f619b6ace8097b09780ea",
+    "tests/test_shop_panel.py": "be77a8cf659d6559b9e8bd18a1b1ae643f7d32ddae4f9893db84985395e9e38f",
+    "tests/test_shop_price_display_349_01.py": "9b7f84662e7b0595db8bf65d8105feef269844082d44e5d5feefc6e5f15277fe",
+    "tests/test_shop_visual_now.py": "56cbbdecbf78a55a00a73f5c65154fd673c3e1872bc9bfcef1de9929b101bb40",
+    "web/api/shop.py": "85842022570ba18747c46dc645a3d7c19b45471d3a3a26435416f010e42ae346",
+    "web/app.js": "3a1e6dec7cda64b6005bf1c1cda3098bae0766aee74f27ad4fb4501ebaf836d2",
+    "web/index.html": "2570fa5e978b6116cd989b1922e633fee09577f33a7a97102d9de1d4d3b1e098",
+    "web/static/app.css": "09b701af719c9f9e4d41d9c84a1b168ac5a387fcfd733a5294ce80eadee6a483"
+  },
+  "base_identical_failures_verified_on_clean_base_archive": {
+    "command": "pytest tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant tests/test_moderation_interaction_live_220.py::test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer tests/test_moderation_interaction_live_230.py::test_param_drift_with_same_panel_falls_to_direct tests/test_moderation_interaction_live_230.py::test_no_progress_restores_durable_params_for_next_preview tests/test_avatars_round1017.py::TestBrotliDecisionDocs::test_docs_record_wontfix_zstd_gzip tests/test_webapp_js_unit.py tests/test_webapp_parity_smoke.py",
+    "result": "20 failed, 54 passed (same failures as candidate targeted run)",
+    "log": "logs/base-identical-failures.log"
+  },
+  "visual_surfaces": {
+    "web_miniapp": "local served stand (real FastAPI app/routers/stores, external Telegram/Stars/chat_params simulated); Playwright Chromium screenshots at 1280x900 and 390x844, owner + ordinary member; NOT official Telegram client",
+    "telegram_panels": "local HTML reconstruction of exact server-rendered panel text/buttons (not official Telegram client; ⭐ normalized to ★ only in local preview; exact text in json/telegram_views.json)"
+  },
+  "notes": [
+    "No version bump, no deploy, no AGENTS.md/workflow DB edits.",
+    "Amendment owner file was present on master commit c8b6b1887 but absent from base integration commit 6c8a4bd; added verbatim from master in docs/evidence commit."
+  ]
+}
