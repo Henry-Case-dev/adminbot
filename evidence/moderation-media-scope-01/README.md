@@ -11,6 +11,27 @@ voice messages, video notes, stickers and other media too — broader than the
 requested scope. Reverse `media_allow` also assumed one whole-media permission
 set and checked all media fields for a shop origin.
 
+## Follow-up fix (Reviewer NEEDS_FIXES)
+
+Reviewer reproduced a stale-snapshot defect during accumulation: after
+`media_restrict(photo)` stored an all-true snapshot, an administrator could set
+`can_send_videos=False`, then a second shop `media_restrict(video)` accumulated
+the scope to photo+video while reusing the old all-true snapshot; the later
+`media_allow` then restored video to true and lifted the independent admin
+restriction.
+
+`execute_capability` now merges the snapshot per field on media accumulation:
+fields already owned by the shop retain their original snapshot from the
+previous effect, while newly added fields take their freshly observed value
+(and a missing observed value removes a stale snapshot entry instead of
+granting it). The merged snapshot is stored in the new effect's
+`desired_json`, so restart, expiry, renewal and whole-media accumulation keep
+the same ownership boundary and `media_allow` never lifts an independent admin
+restriction. New regressions cover the exact photo → admin video → accumulate
+video → allow case, whole-media accumulation, restart accumulation, and an
+expired origin followed by a fresh admin-restricted video action; the existing
+single-origin test still passes.
+
 ## Fix
 
 - Formal canonical media-kind scope: `MEDIA_RESTRICT_KIND_ORDER`,
@@ -49,15 +70,18 @@ set and checked all media fields for a shop origin.
 
 ## Tests / evidence
 
-- RED (base product `817b4d8bf`, new regression file copied unchanged):
-  `RED-new-tests-base.txt` — **21 failed, 27 passed**.
-- GREEN new regression file: `GREEN-new-tests.txt` — **48 passed**.
-- Focused media/moderation suite: `GREEN-focused-suite.txt` — **384 passed**
+- RED on base product `817b4d8bf` with the updated regression file:
+  `RED-new-tests-base.txt` — **25 failed, 27 passed**.
+- RED on previous candidate `9b25333a9` (before this follow-up source fix):
+  `RED-accumulation-prefix-9b25333a.txt` — **3 failed, 49 passed** (exact
+  subset accumulation, whole-media accumulation, restart accumulation).
+- GREEN new regression file: `GREEN-new-tests.txt` — **52 passed**.
+- Focused media/moderation suite: `GREEN-focused-suite.txt` — **388 passed**
   (command in `commands.txt`).
 - Broad moderation suite (`tests/test_moderation_*.py`,
   `tests/test_shop_moderation_intent.py`,
   `tests/test_shop_moderation_intake.py`): `GREEN-moderation-broad.txt` —
-  **628 passed, 5 failed**; base run `BASE-moderation-broad.txt` —
+  **632 passed, 5 failed**; base run `BASE-moderation-broad.txt` —
   **578 passed, 5 failed** with the identical five pre-existing failures:
   `test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window`,
   `test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant`,
@@ -76,7 +100,9 @@ set and checked all media fields for a shop origin.
   2 failed on both); not caused by this change.
 - All source files compile; `git diff --check` exits 0.
 - Visual: `VISUAL.md`, `rendered_cards.json`, `rendered_checks.json`,
-  `screens/*.png` (8 renders at 360x1024 and 1024x1024, no overflow).
+  `screens/*.png` (8 renders at 360x1024 and 1024x1024, no overflow). The
+  follow-up changes no user-facing copy/keyboard/callback source; source-
+  equivalent reuse check is recorded in `VISUAL-REUSE.txt`.
 
 ## Gaps / not claimed
 

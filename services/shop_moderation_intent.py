@@ -3604,6 +3604,40 @@ def _effect_snapshot(row: Mapping | None) -> dict[str, bool]:
         _effect_desired(row).get("preserved_permissions"))
 
 
+def _merge_accumulated_media_snapshot(
+        preserved: object, *,
+        previous_desired: Mapping[str, Any],
+        observed_state: Any,
+        current_fields: Sequence[str]) -> dict[str, bool]:
+    """Merge per-field pre-restriction snapshots for media accumulation.
+
+    A field already restricted by the shop keeps the original snapshot from
+    the earlier effect.  A newly added field must instead take its currently
+    observed value before this call restricts it; reusing the old all-true
+    snapshot would later make ``media_allow`` lift an independent admin
+    restriction that appeared between the two shop actions.
+    """
+    from services import moderation_interaction as interaction
+    merged = dict(permissions_mapping(preserved))
+    previous_fields = set(_media_fields_from_mapping(previous_desired))
+    previous_snapshot = permissions_mapping(
+        previous_desired.get("preserved_permissions"))
+    observed = permissions_mapping(
+        getattr(observed_state, "send_permissions", None))
+    current = set(current_fields)
+    for name in interaction.MEDIA_SEND_PERMISSION_FIELDS:
+        if name in previous_fields:
+            if name in previous_snapshot:
+                merged[name] = bool(previous_snapshot[name])
+        elif name in current:
+            if name in observed:
+                merged[name] = bool(observed[name])
+            else:
+                # Missing live value must not leave a stale snapshot grant.
+                merged.pop(name, None)
+    return merged
+
+
 def _intent_media_scope_fields(intent: Mapping[str, Any]) -> tuple[str, ...]:
     """Granular fields requested by one media-restriction intent/renewal."""
     from services import moderation_interaction as interaction
@@ -5445,12 +5479,19 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
                     if capability == CAP_MEDIA_RESTRICT:
                         previous_fields = _media_fields_from_mapping(
                             desired_previous)
-                        union = (set(media_scope_fields)
+                        requested_fields = tuple(media_scope_fields)
+                        union = (set(requested_fields)
                                  | set(previous_fields))
                         media_scope_fields = tuple(
                             name for name in
                             interaction.MEDIA_SEND_PERMISSION_FIELDS
                             if name in union)
+                        intent["preserved_permissions"] = (
+                            _merge_accumulated_media_snapshot(
+                                intent.get("preserved_permissions"),
+                                previous_desired=desired_previous,
+                                observed_state=observed_state,
+                                current_fields=requested_fields))
                 intent["contributions"] = list(dict.fromkeys([*lineage, effect_key]))
                 intent["logical_end"] = until_ts
                 intent["logical_start"] = moment

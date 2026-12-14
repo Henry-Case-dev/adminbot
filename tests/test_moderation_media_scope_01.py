@@ -353,6 +353,165 @@ async def test_media_allow_restores_only_restricted_kinds_keeps_independent(
 
 
 @pytest.mark.asyncio
+async def test_accumulated_subset_does_not_restore_independent_admin_video(
+        media_stack):
+    stack = media_stack
+    stack.bot.seed_member()
+    _photo_vote, ok = await _apply(
+        stack, "acc-photo", "media_restrict", match_media="photo")
+    assert ok
+    assert _permission(_restrict_calls(stack)[-1], "can_send_photos") is False
+
+    # An administrator independently blocks video after the first shop action.
+    stack.bot.members[TARGET]["permissions"]["can_send_videos"] = False
+
+    _video_vote, ok = await _apply(
+        stack, "acc-video", "media_restrict", match_media="video")
+    assert ok
+    effect = await effects.get_effect(
+        stack.db.db,
+        model.effect_key("vote:acc-video:moderation", -1, -1))
+    assert effect is not None and effect["state"] == model.EFFECT_APPLIED
+    desired = json.loads(effect["desired_json"])
+    assert desired["restricted_fields"] == [
+        "can_send_photos", "can_send_videos"]
+    assert desired["preserved_permissions"]["can_send_photos"] is True
+    assert desired["preserved_permissions"]["can_send_videos"] is False
+
+    allow_vote, ok = await _apply(
+        stack, "acc-allow", "media_allow", duration=None)
+    assert ok
+    assert stack.vote_store.get(allow_vote.vote_id).state == VOTE_EXECUTED
+    allow_call = _restrict_calls(stack)[-1]
+    assert _permission(allow_call, "can_send_photos") is True
+    assert _permission(allow_call, "can_send_videos") is False
+    assert _permission(allow_call, "can_send_documents") is True
+    assert _permission(allow_call, "can_send_messages") is True
+    assert stack.bot.members[TARGET]["permissions"]["can_send_videos"] \
+        is False
+
+
+@pytest.mark.asyncio
+async def test_accumulated_whole_media_does_not_restore_admin_video(
+        media_stack):
+    stack = media_stack
+    stack.bot.seed_member()
+    _photo_vote, ok = await _apply(
+        stack, "whole-acc-photo", "media_restrict", match_media="photo")
+    assert ok
+    stack.bot.members[TARGET]["permissions"]["can_send_videos"] = False
+
+    _whole_vote, ok = await _apply(
+        stack, "whole-acc-all", "media_restrict", match_media=None)
+    assert ok
+    effect = await effects.get_effect(
+        stack.db.db,
+        model.effect_key("vote:whole-acc-all:moderation", -1, -1))
+    assert effect is not None and effect["state"] == model.EFFECT_APPLIED
+    desired = json.loads(effect["desired_json"])
+    assert set(desired["restricted_fields"]) == {
+        "can_send_audios", "can_send_documents", "can_send_photos",
+        "can_send_videos", "can_send_video_notes", "can_send_voice_notes",
+        "can_send_other_messages"}
+    assert desired["preserved_permissions"]["can_send_photos"] is True
+    assert desired["preserved_permissions"]["can_send_videos"] is False
+
+    _allow_vote, ok = await _apply(
+        stack, "whole-acc-allow", "media_allow", duration=None)
+    assert ok
+    allow_call = _restrict_calls(stack)[-1]
+    assert _permission(allow_call, "can_send_photos") is True
+    assert _permission(allow_call, "can_send_videos") is False
+    assert _permission(allow_call, "can_send_documents") is True
+    assert _permission(allow_call, "can_send_audios") is True
+    assert _permission(allow_call, "can_send_voice_notes") is True
+    assert _permission(allow_call, "can_send_video_notes") is True
+    assert _permission(allow_call, "can_send_other_messages") is True
+    assert _permission(allow_call, "can_send_messages") is True
+
+
+@pytest.mark.asyncio
+async def test_accumulated_scope_snapshot_survives_restart(media_stack):
+    stack = media_stack
+    stack.bot.seed_member()
+    _photo_vote, ok = await _apply(
+        stack, "restart-acc-photo", "media_restrict", match_media="photo")
+    assert ok
+
+    new_db = DatabaseService(stack.path)
+    await new_db.initialize()
+    shop_grants.install_shop_capabilities()
+    new_store = SQLiteShopStore(stack.path)
+    new_vote_store = ShopVoteStore(
+        stack.path, now_fn=lambda: int(stack.clock["now"]))
+    new_lifecycle = ShopVoteLifecycle(
+        store=new_vote_store, orders=OrdersAdapter(new_store),
+        bot=stack.bot, grants=ActionGrantsVotePort(new_db), db=new_db,
+        now_fn=lambda: int(stack.clock["now"]))
+    restarted = SimpleNamespace(
+        path=stack.path, db=new_db, store=new_store,
+        vote_store=new_vote_store, bot=stack.bot,
+        lifecycle=new_lifecycle, clock=stack.clock)
+    try:
+        stack.bot.members[TARGET]["permissions"]["can_send_videos"] = False
+        _video_vote, ok = await _apply(
+            restarted, "restart-acc-video", "media_restrict",
+            match_media="video")
+        assert ok
+        _allow_vote, ok = await _apply(
+            restarted, "restart-acc-allow", "media_allow", duration=None)
+        assert ok
+        allow_call = _restrict_calls(stack)[-1]
+        assert _permission(allow_call, "can_send_photos") is True
+        assert _permission(allow_call, "can_send_videos") is False
+        assert _permission(allow_call, "can_send_documents") is True
+        effect = await effects.get_effect(
+            new_db.db,
+            model.effect_key("vote:restart-acc-video:moderation", -1, -1))
+        assert effect is not None and effect["state"] == model.EFFECT_REVERTED
+    finally:
+        new_vote_store.close()
+        new_store.close()
+        await new_db.close()
+
+
+@pytest.mark.asyncio
+async def test_expired_origin_uses_fresh_snapshot_for_admin_video(
+        media_stack):
+    stack = media_stack
+    stack.bot.seed_member()
+    _photo_vote, ok = await _apply(
+        stack, "expiry-snap-photo", "media_restrict", match_media="photo")
+    assert ok
+    stack.clock["now"] = NOW + HOUR + 1
+    # The shop photo restriction expired, but an independent admin video
+    # restriction remains on the member with its own future term.
+    stack.bot.members[TARGET] = {
+        "status": "restricted", "is_member": True, "until": NOW + 2 * HOUR,
+        "permissions": {**ALL_SEND, "can_send_videos": False},
+    }
+
+    _video_vote, ok = await _apply(
+        stack, "expiry-snap-video", "media_restrict", match_media="video")
+    assert ok
+    effect = await effects.get_effect(
+        stack.db.db,
+        model.effect_key("vote:expiry-snap-video:moderation", -1, -1))
+    assert effect is not None and effect["state"] == model.EFFECT_APPLIED
+    desired = json.loads(effect["desired_json"])
+    assert desired["restricted_fields"] == ["can_send_videos"]
+    assert desired["preserved_permissions"]["can_send_videos"] is False
+
+    _allow_vote, ok = await _apply(
+        stack, "expiry-snap-allow", "media_allow", duration=None)
+    assert ok
+    allow_call = _restrict_calls(stack)[-1]
+    assert _permission(allow_call, "can_send_photos") is True
+    assert _permission(allow_call, "can_send_videos") is False
+    assert _permission(allow_call, "can_send_messages") is True
+
+
+@pytest.mark.asyncio
 async def test_subset_scope_survives_product_restart(media_stack):
     stack = media_stack
     stack.bot.seed_member()

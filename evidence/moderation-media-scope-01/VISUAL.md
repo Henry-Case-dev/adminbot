@@ -46,3 +46,15 @@ gold `★` fallback; the exact captured strings are preserved in
 All captured cards/result are readable at both widths; buttons are rendered
 from the real inline keyboard labels (confirm/edit/cancel). No separate
 native-app layout was changed in this task.
+
+## Follow-up source-equivalent reuse check
+
+The follow-up candidate (`9b25333a9` + snapshot-merge fix) changes no
+user-facing copy, keyboard, callback or rendered state. The only product diff
+from `9b25333a9` is `_merge_accumulated_media_snapshot` and the accumulation
+snapshot block in `services/shop_moderation_intent.py`; `web/api/shop.py`,
+`services/shop_vote_lifecycle.py`, `services/shop_moderation_intake.py`,
+`services/shop_vote_effects.py`, `services/managed_directives.py`,
+`services/direct_l1.py` and `services/prompt_registry.py` have no diff. See
+`VISUAL-REUSE.txt`; the existing rendered cards/screens remain
+source-equivalent for this candidate.
