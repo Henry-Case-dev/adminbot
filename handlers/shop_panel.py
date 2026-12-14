@@ -3351,28 +3351,44 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
             expected_revision = marker_revision
         replace_proposal = True
     reply = _reply_target(message)
+    # Real transport provenance: only a reply to the exact live card is "the
+    # question being answered".  Any other Telegram reply (a human's message
+    # or an ordinary own-bot message) is an explicit source of this turn.
+    reply_is_current_card = bool(
+        reply is not None and _is_reply_to_session(message, session))
     if durable_target_absent and reply is not None \
             and getattr(reply, "is_bot", False):
         # No established participant: replying to a bot message (including
         # the live question card) is not a new identity.
         reply = None
+        reply_is_current_card = False
     if reply is not None and not getattr(reply, "is_bot", False):
         session.reply_target = {
             "user_id": reply.user_id, "username": reply.username,
             "name": reply.name, "message_id": reply.message_id,
             "is_bot": bool(reply.is_bot),
         }
-    elif isinstance(getattr(session, "reply_target", None), Mapping) and any(
-            session.reply_target.get(key)
-            for key in ("user_id", "username", "message_id")):
-        # Пользователь ответил на уточняющий вопрос бота, а не на цель:
-        # сохраняем исходный реальный reply target между уточнениями.
+    elif reply_is_current_card:
+        # The card asked the question; it is not an identity.  The established
+        # person (not a fake reply) stands in for this answer.
+        if isinstance(getattr(session, "reply_target", None), Mapping) \
+                and any(session.reply_target.get(key)
+                        for key in ("user_id", "username", "message_id")):
+            reply = _session_reply_target(session)
+    elif reply is None and isinstance(
+            getattr(session, "reply_target", None), Mapping) \
+            and any(session.reply_target.get(key)
+                    for key in ("user_id", "username", "message_id")):
+        # No fresh reply: an established addressee survives the clarification.
         reply = _session_reply_target(session)
+    # An ordinary non-card bot reply is passed through unchanged: it is an
+    # actual target choice and must not be overwritten by the stored human.
     try:
         outcome = await intake.describe(
             user_id=session.user_id, chat_id=session.chat_id,
             product_key=session.product_key.value, text=text,
-            reply=reply, session_id=session.intake_session_id or "",
+            reply=reply, reply_is_current_card=reply_is_current_card,
+            session_id=session.intake_session_id or "",
             duration_seconds=session.duration_seconds,
             established=established, thread_id=session.thread_id,
             replace_proposal=replace_proposal,
@@ -4051,12 +4067,13 @@ async def _apply_intake_edit(target, session: panel.PanelSession,
         # user's natural answer was parsed as an action change and the
         # clarification could only be escaped by cancelling the draft.
         target_scope = _intake_target_scope(outcome)
-        if "target" in missing:
-            # The durable checkout has no addressee after this clarification.
-            # The panel provenance is the same fact and must not survive as a
-            # hidden fallback for a later term-only continuation.  A typed
-            # resolution status (target_source_unavailable/ambiguous/...)
-            # keeps its pending candidate for the retry and is not this case.
+        if target_scope:
+            # The durable checkout just said the addressee is not established
+            # (rejected, ambiguous, unavailable or still pending a source
+            # retry).  The panel pointer is the same fact and must not survive
+            # as a hidden identity for a later term-only relation=continue
+            # turn; a typed pending candidate stays in the durable intent and
+            # is re-read from there when the buyer answers the target card.
             session.reply_target = None
         if target_scope or reason == "reply_required":
             session.stage = "awaiting_edit_target"
