@@ -20,6 +20,7 @@ RBAC: все маршруты требуют подписанный Telegram ini
 """
 from __future__ import annotations
 
+import hashlib
 import inspect
 import json
 import logging
@@ -172,6 +173,7 @@ _CHECKOUT_CLOSED_MESSAGES: dict[str, str] = {
 
 
 class CheckoutRequest(BaseModel):
+    expected_bid: str | None = None
     product_key: str = Field(min_length=1, max_length=64)
     duration_seconds: int | None = Field(default=None, ge=0)
     #: Выбранный тариф (стабильный серверный id). При наличии сервер берёт
@@ -1133,6 +1135,15 @@ def _action_payload(action_eff: Any, action_key: str,
     }
 
 
+def _bid_revision(conflict: Any) -> str | None:
+    if not conflict or conflict.state.value not in ('exclusive', 'blocked'):
+        return None
+    # A new holder can have the same revision and price as its predecessor.
+    facts = (conflict.holder_order_id, conflict.revision, conflict.active_until,
+             conflict.current_bid_xtr, conflict.required_xtr, conflict.biddable)
+    return hashlib.sha256(json.dumps(facts).encode()).hexdigest()
+
+
 def _conflict_payload(offer: Any) -> dict[str, Any] | None:
     """SHOP-AUCTION-01: live holder/bid/replacement price for the storefront."""
     conflict = getattr(offer, "conflict", None)
@@ -1145,9 +1156,8 @@ def _conflict_payload(offer: Any) -> dict[str, Any] | None:
         "state": state,
         "resource_key": conflict.resource_key,
         "holder_user_id": conflict.holder_user_id,
-        "holder_label": conflict.holder_label or (
-            f"участник {int(conflict.holder_user_id)}"
-            if conflict.holder_user_id is not None else ""),
+        "holder_label": conflict.holder_label,
+        "bid_revision": _bid_revision(conflict),
         "active_until": _ts_iso(conflict.active_until),
         "current_bid_xtr": int(conflict.current_bid_xtr or 0),
         "required_xtr": required,
@@ -1164,7 +1174,7 @@ def _conflict_payload(offer: Any) -> dict[str, Any] | None:
 
 
 async def _catalog_conflict(service: Any, user, product_key: Any,
-                            chat_id: int | None) -> dict[str, Any] | None:
+                            chat_id: int | None, *, tiers=()) -> dict[str, Any] | None:
     provider = getattr(service, "context_provider", None)
     builder = getattr(provider, "context_for_offer", None)
     if not callable(builder):
@@ -1175,14 +1185,39 @@ async def _catalog_conflict(service: Any, user, product_key: Any,
             context = await context
         if context is None:
             return None
-        offer = (await service.catalog_for(chat_id)).evaluate(
-            product_key, context)
+        conflict = context.conflict
+        if not conflict:
+            return None
+        payload = _conflict_payload(context)
+        uid = conflict.holder_user_id
+        if uid == int(user.id):
+            payload['holder_label'] = 'Вы'
+        elif uid and not conflict.holder_label:
+            names = await _identity_labels([uid])
+            payload['holder_label'] = names.get(uid, 'Другой участник')
+        if conflict.biddable:
+            # Use the same typed provider as checkout, including self/owner
+            # pricing. Never combine tariff rows from two different holders.
+            for tier in tiers:
+                if tier.get('available') is False or tier.get('enabled') is False:
+                    continue
+                selected = builder(product_key, user_id=int(user.id), chat_id=chat_id,
+                                   duration_seconds=tier.get('duration_seconds'))
+                if inspect.isawaitable(selected):
+                    selected = await selected
+                view = selected.conflict
+                if not view or not view.biddable or (
+                        view.holder_order_id, view.revision, view.current_bid_xtr
+                ) != (conflict.holder_order_id, conflict.revision, conflict.current_bid_xtr):
+                    return {'state': 'unavailable'}
+                tier['required_xtr'] = view.required_xtr
+                tier['bid_revision'] = _bid_revision(view)
     except Exception:      # noqa: BLE001 — storefront shows no live bid
         logger.info("[shop-web] conflict view unavailable | product=%s | %s",
                     getattr(product_key, "value", product_key),
                     "error")
-        return None
-    return _conflict_payload(offer)
+        return {'state': 'unavailable'}
+    return payload
 
 
 async def _catalog_payload(request: Request, user,
@@ -1199,7 +1234,7 @@ async def _catalog_payload(request: Request, user,
             effective, chat_id,
             vote_ready=vote_ready, updated_at=scope_updated)
         payload["conflict"] = await _catalog_conflict(
-            service, user, spec.key, chat_id)
+            service, user, spec.key, chat_id, tiers=payload['tiers'])
         moderation = _moderation_storefront_block(
             catalog, spec, chat_id, reference=effective,
             vote_ready=vote_ready, updated_at=scope_updated)
@@ -1786,6 +1821,8 @@ async def _create_order_quote(
     task_plan: dict[str, Any] | None = None,
     tier_id: str | None = None,
     catalog: ShopCatalog | None = None,
+    expected_bid: str | None = None,
+    check_bid: bool = False,
 ) -> tuple[Order | None, str | None, dict[str, Any] | None]:
     """Создать draft + замороженный quote.
 
@@ -1888,6 +1925,15 @@ async def _create_order_quote(
     if context is None:
         _cancel_draft(service, draft, "provider_unavailable", orders=orders)
         return None, "context_provider_missing", None
+    # A stale-bid guard applies only when the client confirmed a specific
+    # displayed revision.  Without an explicit ``expected_bid`` the server
+    # still recomputes the live replacement price below, so the old web
+    # contract (tier price for the selected term) keeps working.
+    if (check_bid and expected_bid is not None
+            and expected_bid != _bid_revision(context.conflict)):
+        _cancel_draft(service, draft, 'bid_changed', orders=orders)
+        raise CheckoutStale('bid_changed', {
+            'message': 'Условия замены изменились. Проверьте новое предложение.'})
     if spec.scope is ProductScope.CHAT and (
             context.chat_id is None or int(context.chat_id) != int(chat_id)):
         _cancel_draft(service, draft, "scope_mismatch", orders=orders)
@@ -2150,6 +2196,8 @@ async def shop_checkout(
         task_plan=task_plan,
         tier_id=body.tier_id,
         catalog=checkout_catalog,
+        expected_bid=body.expected_bid,
+        check_bid=True,
     )
     if error == "context_provider_missing":
         return {"status": "closed", "reason": "context_provider_missing",
@@ -3349,6 +3397,9 @@ async def _admin_overview(request: Request, user,
         payload = _product_payload(effective, chat_id, vote_ready=vote_ready,
                                    updated_at=scope_updated)
         payload.update(_raw_price_view(request, spec, chat_id=chat_id))
+        if spec.key in (ProductKey.PERSONALITY, ProductKey.AVATAR):
+            payload['conflict'] = await _catalog_conflict(
+                service, user, spec.key, chat_id, tiers=payload['tiers'])
         payload["can_edit"] = not any(
             key in denied for key in _product_write_keys(spec))
         if spec.key is ProductKey.IMAGE_GENERATION:
@@ -3553,6 +3604,7 @@ async def _admin_overview(request: Request, user,
         "products": products,
         "orders": active_orders,
         "replacements": replacements,
+        "replacements_available": bool(is_global_admin),
         "orders_available": store is not None,
         "orders_note": orders_note,
         "actions": logical_actions,
@@ -3723,11 +3775,19 @@ def _admin_order_matches(
 
 
 async def _admin_order_payloads(service: Any, orders: list[Order], *,
-                                viewer_id: int) -> list[dict[str, Any]]:
+                                viewer_id: int,
+                                replacements: list[dict] | None = None
+                                ) -> list[dict[str, Any]]:
     payloads: list[dict[str, Any]] = []
+    replacements = list(replacements or ())
     for order in orders:
         payload = await _order_payload(
             service, order, viewer_id=viewer_id, viewer_is_admin=True)
+        # The replacement audit is the durable link between a displaced and a
+        # new order. Surface it on the journal row so the admin sees the same
+        # fact as the order detail instead of recomputing it in the browser.
+        payload["auction"] = _order_auction_audit(
+            order.order_id, replacements)
         payload["buyer_user_id"] = int(order.buyer_user_id)
         payload["scope_key"] = _scope_key(order.chat_id)
         payload["scope_label"] = _scope_label(order.chat_id)
@@ -3786,7 +3846,8 @@ async def shop_admin_orders(
                      "detail": "Не удалось прочитать журнал заказов."})
     try:
         payloads = await _admin_order_payloads(
-            service, orders, viewer_id=int(user.id))
+            service, orders, viewer_id=int(user.id),
+            replacements=_replacements_payload(service))
     except _LedgerUnavailable:
         return JSONResponse(
             status_code=503,
@@ -3838,6 +3899,8 @@ async def shop_admin_order_detail(
                             detail="Статус возвратов временно недоступен.")
     payload = await _order_payload(
         service, order, viewer_id=int(user.id), viewer_is_admin=True)
+    payload["auction"] = _order_auction_audit(
+        order.order_id, _replacements_payload(service))
     payload["buyer_user_id"] = int(order.buyer_user_id)
     payload["buyer_label"] = (
         await _identity_labels([order.buyer_user_id])

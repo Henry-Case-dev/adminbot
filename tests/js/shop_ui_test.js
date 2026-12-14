@@ -57,6 +57,12 @@ global.sessionStorage = {
   setItem(k, v) { this._s[k] = String(v); },
   removeItem(k) { delete this._s[k]; },
 };
+global.localStorage = {
+  _s: {},
+  getItem(k) { return this._s[k] == null ? null : this._s[k]; },
+  setItem(k, v) { this._s[k] = String(v); },
+  removeItem(k) { delete this._s[k]; },
+};
 global.history = { replaceState() {} };
 global.Chart = function () {};
 global.fetch = async function () { throw new Error('no fetch in test'); };
@@ -1720,6 +1726,147 @@ const refreshCtx = {
     'the single admin-run note stays in the banner');
   assert.ok(html.indexOf('shopCheckoutSummaryLabel()') < 0,
     'checkout summary does not repeat the post-launch/post-payment status');
+
+  // ── AV-02: a member/user scope must not request admin-only config ──────
+  // The storefront is available to ordinary chat members. Entering such a
+  // scope must not call /api/config or /api/config/keys/status: the server
+  // would answer 403 and the UI would show a false access failure. A chat
+  // admin still loads both, because it genuinely may edit them.
+  function scopeSwitch(access, isGlobal) {
+    const requested = [];
+    const ctx = {
+      activeChatId: null,
+      activeTab: 'help',
+      route: '',
+      scopeOpen: true,
+      scopeEpoch: 0,
+      isGlobalAdmin: !!isGlobal,
+      accessChats: [{ chat_id: -1005778012842, access: access }],
+      configLoading: true,
+      configGroups: [{ old: true }],
+      configItems: [{ key: 'old.option' }],
+      keyStatusOwn: { old: true },
+      directDiagnostics: { old: true },
+      syncActiveChatTitle: function () {},
+      api: function (path) {
+        requested.push(path);
+        return Promise.resolve({});
+      },
+      loadConfig: function () { return this.api('/api/config'); },
+      loadKeyStatus: function () {
+        return this.api('/api/config/keys/status');
+      },
+    };
+    methods.setActiveChat.call(ctx, -1005778012842);
+    return { ctx: ctx, requested: requested };
+  }
+
+  const memberScope = scopeSwitch('member', false);
+  assert.deepStrictEqual(memberScope.requested, [],
+    'AV-02: member scope must not request /api/config or keys/status');
+  assert.deepStrictEqual(memberScope.ctx.configItems, [],
+    'AV-02: member scope keeps no admin config data');
+  assert.strictEqual(memberScope.ctx.configLoading, false,
+    'AV-02: member scope is not left in a loading state');
+  assert.strictEqual(memberScope.ctx.keyStatusOwn, null,
+    'AV-02: member scope keeps no admin key status');
+  assert.strictEqual(memberScope.ctx.directDiagnostics, null,
+    'AV-02: member scope keeps no admin diagnostics');
+
+  const userScope = scopeSwitch('user', false);
+  assert.deepStrictEqual(userScope.requested, [],
+    'AV-02: user scope must not request admin config endpoints');
+
+  const chatAdminScope = scopeSwitch('admin', false);
+  assert.deepStrictEqual(chatAdminScope.requested,
+    ['/api/config', '/api/config/keys/status'],
+    'AV-02: a chat admin still loads config and key status');
+
+  // ── SHOP-AUCTION-01: conflict card + checkout revision ────────────────
+  const auctionProduct = {
+    key: 'personality',
+    title: 'Личность',
+    pricing_mode: 'tiers',
+    availability: { state: 'available' },
+    executor_available: true,
+    tiers: [{
+      id: 'tier-1h', duration_seconds: 3600, price_xtr: 50,
+      effective_price_xtr: 50, enabled: true, available: true,
+    }],
+    conflict: {
+      state: 'exclusive', biddable: true,
+      holder_label: 'Лена', holder_user_id: 777,
+      active_until: new Date(Date.now() + 3600 * 1000).toISOString(),
+      current_bid_xtr: 50, required_xtr: 100, bid_revision: 'rev-total',
+    },
+  };
+  const tierView = {
+    id: 'tier-1h', serverId: 'tier-1h', duration_seconds: 3600,
+    price_xtr: 50, effective_price_xtr: 50, selectable: true,
+    required_xtr: 100, bid_revision: 'rev-tier',
+  };
+  const auctionUi = Object.assign({}, methods, {
+    shopCatalog: { owner_privilege: false },
+    shopCheckoutProduct: auctionProduct,
+    shopCheckoutTier: tierView,
+    shopCheckoutKind: 'user',
+    shopIntakeBusy: false,
+    shopCheckoutBusy: '',
+  });
+  assert.ok(/Занято: Лена/.test(
+    auctionUi.shopStorefrontConflictLine(auctionProduct)),
+    'storefront card names the current holder');
+  assert.strictEqual(auctionUi.shopCheckoutPriceLabel(), '100 ★',
+    'checkout summary shows the server replacement price');
+  assert.strictEqual(auctionUi.shopCheckoutCtaLabel(), 'Перебить за 100 ★',
+    'checkout CTA names the exact replacement price');
+  assert.strictEqual(auctionUi.shopCheckoutConflictRequiredLabel(), '100 ★',
+    'conflict card shows the replacement amount');
+  assert.ok(/Если она была оплачена Stars/.test(
+    auctionUi.shopCheckoutConflictNote()),
+    'refund wording is conditional, not a confirmed return');
+
+  let checkoutBody = null;
+  const checkoutCtx = Object.assign({}, methods, {
+    shopCheckoutBusy: '',
+    shopOfferEpoch: 0,
+    shopCheckoutProduct: auctionProduct,
+    shopCheckoutTier: tierView,
+    shopCatalog: {},
+    shopCheckoutBlocked: function () { return ''; },
+    shopNeedsUserInput: function () { return false; },
+    shopSetNotice: function () {},
+    loadShopOrders: async function () {},
+    shopIsFree: function () { return false; },
+    api: async function (url, opts) {
+      checkoutBody = JSON.parse(opts.body);
+      return { status: 'closed' };
+    },
+  });
+  await methods.shopStartCheckout.call(
+    checkoutCtx, auctionProduct, 'user');
+  assert.strictEqual(checkoutBody.tier_id, 'tier-1h',
+    'checkout sends the selected server tariff');
+  assert.strictEqual(checkoutBody.expected_bid, 'rev-tier',
+    'checkout confirms the displayed bid revision');
+
+  const blockedProduct = Object.assign({}, auctionProduct, {
+    conflict: { state: 'blocked', biddable: false,
+                protected_reason: 'vote_in_progress' },
+  });
+  checkoutBody = null;
+  const blockedCtx = Object.assign({}, checkoutCtx, {
+    shopCheckoutProduct: blockedProduct,
+    shopCheckoutTier: null,
+  });
+  await methods.shopStartCheckout.call(
+    blockedCtx, blockedProduct, 'user');
+  assert.strictEqual(checkoutBody.expected_bid, undefined,
+    'a blocked holder never sends a bid revision');
+  assert.ok(/Замена недоступна/.test(
+    methods.shopStorefrontConflictLine.call({}, blockedProduct)),
+    'blocked storefront state refuses replacement honestly');
+
   console.log('SHOP-UI-OK');
 })().catch(function (err) {
   console.error(err);
