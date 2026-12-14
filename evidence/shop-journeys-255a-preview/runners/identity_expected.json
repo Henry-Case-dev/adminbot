@@ -1,0 +1,109 @@
+{
+  "additional_product_files": {
+    "web/api/shop.py": {
+      "255a8d14": "429e662acf65bd3e984c67949b2dea11d8bb4b78e2618af495c13b7208d1af38",
+      "60235": "5760a9ba532234993d87c80b2a9f7a20c02994df6ca885ab73b4f46c0c271857",
+      "note": "differs by one star glyph (merge d2665fcaf); not imported by J1-J5 Telegram runners"
+    }
+  },
+  "archive_excludes": [
+    "evidence",
+    "plans",
+    "media",
+    "extra_images"
+  ],
+  "baseline_60235": {
+    "config/settings.py": "30e7c092230f21cf3c8de6e2ce3c25e6d98628e60266ed51601932e62b772e7b",
+    "handlers/direct_chat.py": "f0acd86b50bafa30bc3572a6b4c238b094b1f5f6f87646d088b77b43473986fc",
+    "handlers/shop.py": "0f541a47b666ce86775ebc0fc0f58e0edd3662fa416b7aadd2c0b24a733149c0",
+    "handlers/shop_panel.py": "e5d851295e161b4b27b87b5d66ecd783f00e6a9a05e96072697287f3cecafe41",
+    "handlers/shop_service_cancel.py": "bd1b69b87e515d25f465cb52c4c19630b3cf68841f4fbfef9f0295193749b173",
+    "services/direct_chat_service.py": "2240998a4b8c2e32c848a754e10c9fc9ef2cc1c34a01329568c5ce792ad0bd81",
+    "services/direct_l1.py": "60c19d56d6ce193b97f77a68f8e372ac009231d12dd7e3b8aba79ac4edf97e71",
+    "services/free_tasks.py": "ab57d87a84b8f515c1ceeb528d897275c043cb93fd29ccb1a619767dde80e1a4",
+    "services/managed_directives.py": "bda0184d1aca6c944c887ae4e4fa9f6dbd46e06754d873ecbe00bd2e25de7e1f",
+    "services/shop_catalog.py": "15c68872216903dc47b1e624a75985bc45b0597492a9559366abce5e70351db7",
+    "services/shop_execution.py": "b4c4fd99f51c13f24eedda40fd51f08a7deed1c62aa4f2ec83096f7b26a246be",
+    "services/shop_moderation_intake.py": "5434401f8b03388466f022b37e80ca534de3e7ec3c7de50747c99c1fbd87a6c4",
+    "services/shop_orders.py": "da6b46151f1b4d74c8bd08cf23756427a5e3b4b4bb4ea872785d35b3389ffd24",
+    "services/shop_panel.py": "74935c4ac92c953f9d66ce9b557e7a82097d01020f53784f35312b872faa3973",
+    "services/shop_panel_store.py": "1ef9b2ba5bfa036f00dc397ebbdf1bfec8660a0cceedad2c73c07e46af60a8ca",
+    "services/shop_service.py": "63751028ef53efac5b4eaf69688219d435af1e03533020aabbb4c4eb89cb4ca8",
+    "services/shop_task_effect.py": "e568b5f241b78804c96173144b1b1a1fbd0fe314c3f478876198a0e06b391f9c",
+    "services/shop_task_plan.py": "5e094844ae90446afb85c8e691d819b9ed14736be5e1e3599b3b2c4cf9556aca",
+    "services/stars_payments.py": "b9010d70257ab3a1b29e8bdb459aedfa40e2e4ffe6e9083ebae1063bd79cae93",
+    "tests/support/grant_clock.py": "8066b9ba0c124abab9776e0465a8401bd719a0d40c5b1490cb97fdd1a991fc3f",
+    "tests/support/virtual_semantic.py": "b4e6d1ceaf5efa47dace3c705a9b4682740dce8b656a1cb84cbd68ac26d89a78",
+    "tests/support/virtual_semantic_scenario.py": "616bb71ef0dab0f0a2d90dc18ede366484195b1eb84a32472efbaa538c5a1745",
+    "tests/support/virtual_telegram_log.py": "03562c8989731d56874181842c79b1689c274ce1cc67a695830a18226d89a1aa",
+    "tests/support/virtual_telegram_sim.py": "595e4c18bf69ce5e62c049a6cf142d7bbbce47ff1aafe446d67745382e1e199e",
+    "tests/support/vote_simulation.py": "e8978e07c212fa4663d2bece22ae45cb36a4b7eba714d47ad6741ec176d4244e",
+    "tools/virtual_sim_viewer/render.py": "0627eec0f949eb91d615aeb02aed2a1025442bf4afe3b30d405aea98b49994c6"
+  },
+  "commit": "255a8d143cc13b577590b9c6b2e68048c35c23a0",
+  "compare_to_60235": {
+    "differ": {
+      "services/shop_panel.py": {
+        "255a8d14": "c51ed9d3cbf101b5dafece9928457ecf41a03cc51c373556580aa4bb8a5d3b3a",
+        "60235": "74935c4ac92c953f9d66ce9b557e7a82097d01020f53784f35312b872faa3973"
+      }
+    },
+    "same": [
+      "config/settings.py",
+      "handlers/direct_chat.py",
+      "handlers/shop.py",
+      "handlers/shop_panel.py",
+      "handlers/shop_service_cancel.py",
+      "services/direct_chat_service.py",
+      "services/direct_l1.py",
+      "services/free_tasks.py",
+      "services/managed_directives.py",
+      "services/shop_catalog.py",
+      "services/shop_execution.py",
+      "services/shop_moderation_intake.py",
+      "services/shop_orders.py",
+      "services/shop_panel_store.py",
+      "services/shop_service.py",
+      "services/shop_task_effect.py",
+      "services/shop_task_plan.py",
+      "services/stars_payments.py",
+      "tests/support/grant_clock.py",
+      "tests/support/virtual_semantic.py",
+      "tests/support/virtual_semantic_scenario.py",
+      "tests/support/virtual_telegram_log.py",
+      "tests/support/virtual_telegram_sim.py",
+      "tests/support/vote_simulation.py",
+      "tools/virtual_sim_viewer/render.py"
+    ]
+  },
+  "files": {
+    "config/settings.py": "30e7c092230f21cf3c8de6e2ce3c25e6d98628e60266ed51601932e62b772e7b",
+    "handlers/direct_chat.py": "f0acd86b50bafa30bc3572a6b4c238b094b1f5f6f87646d088b77b43473986fc",
+    "handlers/shop.py": "0f541a47b666ce86775ebc0fc0f58e0edd3662fa416b7aadd2c0b24a733149c0",
+    "handlers/shop_panel.py": "e5d851295e161b4b27b87b5d66ecd783f00e6a9a05e96072697287f3cecafe41",
+    "handlers/shop_service_cancel.py": "bd1b69b87e515d25f465cb52c4c19630b3cf68841f4fbfef9f0295193749b173",
+    "services/direct_chat_service.py": "2240998a4b8c2e32c848a754e10c9fc9ef2cc1c34a01329568c5ce792ad0bd81",
+    "services/direct_l1.py": "60c19d56d6ce193b97f77a68f8e372ac009231d12dd7e3b8aba79ac4edf97e71",
+    "services/free_tasks.py": "ab57d87a84b8f515c1ceeb528d897275c043cb93fd29ccb1a619767dde80e1a4",
+    "services/managed_directives.py": "bda0184d1aca6c944c887ae4e4fa9f6dbd46e06754d873ecbe00bd2e25de7e1f",
+    "services/shop_catalog.py": "15c68872216903dc47b1e624a75985bc45b0597492a9559366abce5e70351db7",
+    "services/shop_execution.py": "b4c4fd99f51c13f24eedda40fd51f08a7deed1c62aa4f2ec83096f7b26a246be",
+    "services/shop_moderation_intake.py": "5434401f8b03388466f022b37e80ca534de3e7ec3c7de50747c99c1fbd87a6c4",
+    "services/shop_orders.py": "da6b46151f1b4d74c8bd08cf23756427a5e3b4b4bb4ea872785d35b3389ffd24",
+    "services/shop_panel.py": "c51ed9d3cbf101b5dafece9928457ecf41a03cc51c373556580aa4bb8a5d3b3a",
+    "services/shop_panel_store.py": "1ef9b2ba5bfa036f00dc397ebbdf1bfec8660a0cceedad2c73c07e46af60a8ca",
+    "services/shop_service.py": "63751028ef53efac5b4eaf69688219d435af1e03533020aabbb4c4eb89cb4ca8",
+    "services/shop_task_effect.py": "e568b5f241b78804c96173144b1b1a1fbd0fe314c3f478876198a0e06b391f9c",
+    "services/shop_task_plan.py": "5e094844ae90446afb85c8e691d819b9ed14736be5e1e3599b3b2c4cf9556aca",
+    "services/stars_payments.py": "b9010d70257ab3a1b29e8bdb459aedfa40e2e4ffe6e9083ebae1063bd79cae93",
+    "tests/support/grant_clock.py": "8066b9ba0c124abab9776e0465a8401bd719a0d40c5b1490cb97fdd1a991fc3f",
+    "tests/support/virtual_semantic.py": "b4e6d1ceaf5efa47dace3c705a9b4682740dce8b656a1cb84cbd68ac26d89a78",
+    "tests/support/virtual_semantic_scenario.py": "616bb71ef0dab0f0a2d90dc18ede366484195b1eb84a32472efbaa538c5a1745",
+    "tests/support/virtual_telegram_log.py": "03562c8989731d56874181842c79b1689c274ce1cc67a695830a18226d89a1aa",
+    "tests/support/virtual_telegram_sim.py": "595e4c18bf69ce5e62c049a6cf142d7bbbce47ff1aafe446d67745382e1e199e",
+    "tests/support/vote_simulation.py": "e8978e07c212fa4663d2bece22ae45cb36a4b7eba714d47ad6741ec176d4244e",
+    "tools/virtual_sim_viewer/render.py": "0627eec0f949eb91d615aeb02aed2a1025442bf4afe3b30d405aea98b49994c6"
+  },
+  "tree": "9cbfeee4714e0618afab65b8c645c86826d53c1a",
+  "version": "2.58.346"
+}

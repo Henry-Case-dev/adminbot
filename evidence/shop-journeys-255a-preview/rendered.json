@@ -1,0 +1,140 @@
+{
+  "entries": [
+    {
+      "name": "paid_preview_live_j1",
+      "text": "📋 <b>Поручение</b>\nПоручение: Бот, дай поручение: через две минуты напомни «Проверь заявки», повторяй каждые две минуты до шестой минуты включительно — всего три раза.\nОбласть действия: эта беседа\nСрок: каждые 2 минуты, 3 раза, последний запуск по расписанию 14.12 07:23 UTC\nМасштаб: ≈ 3 запуска по расписанию; точное число зависит от момента запуска\nСтоимость: 50 ⭐\n\nОплата звёздами Telegram. Звёзды спишутся при оплате счёта. Если оплата не пройдёт или вы отмените оформление до неё, списания не будет. Если поручение выполнится не полностью, напишите /paysupport. Оплату проверим.",
+      "keyboard": [
+        [
+          {
+            "data": "sp:c:72fd2b04:50:11aa60508415",
+            "text": "Подтвердить и оплатить"
+          }
+        ],
+        [
+          {
+            "data": "sp:bk:72fd2b04",
+            "text": "← Назад"
+          },
+          {
+            "data": "sp:e:72fd2b04",
+            "text": "Изменить"
+          }
+        ],
+        [
+          {
+            "data": "sp:x:72fd2b04",
+            "text": "Отмена"
+          }
+        ]
+      ],
+      "screens": {
+        "320": {
+          "scrollWidth": 320,
+          "viewport": 320,
+          "overflow": [],
+          "path": "screenshots/paid-preview-320.png"
+        },
+        "1280": {
+          "scrollWidth": 1280,
+          "viewport": 1280,
+          "overflow": [],
+          "path": "screenshots/paid-preview-1280.png"
+        }
+      },
+      "internal_tokens_in_visible_text": []
+    },
+    {
+      "name": "free_preview_candidate",
+      "text": "📋 <b>Поручение</b>\nПоручение: Бот, дай поручение: через две минуты напомни «Проверь заявки», повторяй каждые две минуты до шестой минуты включительно — всего три раза.\nОбласть действия: эта беседа\nСрок: каждые 2 минуты, 3 раза, последний запуск по расписанию 14.12 07:23 UTC\nМасштаб: ≈ 3 запуска по расписанию; точное число зависит от момента запуска\nСтоимость: Бесплатно\n\nПоручение запустится сразу после подтверждения и работает до указанного момента.\nПодтвердите запуск: оценка масштаба выше относится к этому плану.",
+      "keyboard": [
+        [
+          {
+            "data": "sp:c:evidence-255a-preview:0:53df5ced29d1",
+            "text": "Запустить поручение"
+          }
+        ],
+        [
+          {
+            "data": "sp:bk:evidence-255a-preview",
+            "text": "← Назад"
+          },
+          {
+            "data": "sp:e:evidence-255a-preview",
+            "text": "Изменить"
+          }
+        ],
+        [
+          {
+            "data": "sp:x:evidence-255a-preview",
+            "text": "Отмена"
+          }
+        ]
+      ],
+      "screens": {
+        "320": {
+          "scrollWidth": 320,
+          "viewport": 320,
+          "overflow": [],
+          "path": "screenshots/free-preview-320.png"
+        },
+        "1280": {
+          "scrollWidth": 1280,
+          "viewport": 1280,
+          "overflow": [],
+          "path": "screenshots/free-preview-1280.png"
+        }
+      },
+      "internal_tokens_in_visible_text": []
+    },
+    {
+      "name": "deadline_preview_candidate",
+      "text": "📋 <b>Поручение</b>\nПоручение: Бот, напоминай каждые 2 минуты до 07:23\nОбласть действия: эта беседа\nСрок: каждые 2 минуты, до 14.12 07:23 UTC, последний запуск по расписанию около 14.12 07:23 UTC\nМасштаб: ≈ 3 запуска по расписанию; точное число зависит от момента запуска\nСтоимость: 50 ⭐\n\nОплата звёздами Telegram. Звёзды спишутся при оплате счёта. Если оплата не пройдёт или вы отмените оформление до неё, списания не будет. Если поручение выполнится не полностью, напишите /paysupport. Оплату проверим.",
+      "keyboard": [
+        [
+          {
+            "data": "sp:c:evidence-255a-preview:50:e86bf01cf605",
+            "text": "Подтвердить и оплатить"
+          }
+        ],
+        [
+          {
+            "data": "sp:bk:evidence-255a-preview",
+            "text": "← Назад"
+          },
+          {
+            "data": "sp:e:evidence-255a-preview",
+            "text": "Изменить"
+          }
+        ],
+        [
+          {
+            "data": "sp:x:evidence-255a-preview",
+            "text": "Отмена"
+          }
+        ]
+      ],
+      "screens": {
+        "320": {
+          "scrollWidth": 320,
+          "viewport": 320,
+          "overflow": [],
+          "path": "screenshots/deadline-preview-320.png"
+        },
+        "1280": {
+          "scrollWidth": 1280,
+          "viewport": 1280,
+          "overflow": [],
+          "path": "screenshots/deadline-preview-1280.png"
+        }
+      },
+      "internal_tokens_in_visible_text": []
+    }
+  ],
+  "widths": [
+    320,
+    1280
+  ],
+  "candidate": "/tmp/opencode/shop-journeys-255a/candidate",
+  "candidate_head": "255a8d143cc13b577590b9c6b2e68048c35c23a0",
+  "candidate_tree": "9cbfeee4714e0618afab65b8c645c86826d53c1a"
+}

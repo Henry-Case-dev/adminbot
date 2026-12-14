@@ -1,0 +1,11 @@
+SHOP-JOURNEYS-255A-PREVIEW-01 — identity gate
+
+Candidate commit : 255a8d143cc13b577590b9c6b2e68048c35c23a0
+Candidate tree   : 9cbfeee4714e0618afab65b8c645c86826d53c1a
+APP_VERSION      : 2.58.346
+Product root     : /tmp/shop-journeys-255a/candidate
+Tar commit id    : 255a8d143cc13b577590b9c6b2e68048c35c23a0  (git get-tar-commit-id; ok=True)
+Payload tar SHA-256     : 2183c91613d76549dc842eb761d9cd413c0d8270111146ec82cb863dc1e33420
+Payload tar.gz SHA-256  : b9f3fb8fab306e8ad2c8d3395c82d6eb84b50fcd65c88e3e4e72a10b54e600c4
+services/shop_panel.py  : c51ed9d3cbf101b5dafece9928457ecf41a03cc51c373556580aa4bb8a5d3b3a
+Note: archive deleted after verification per cleanup; hashes retained.

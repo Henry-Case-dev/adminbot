@@ -1,0 +1,23 @@
+{
+  "config": {
+    "buyer": 7001,
+    "model": {
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+      "provider": "nano-gpt.com"
+    },
+    "text": "Бот, дай поручение: через две минуты напомни «Проверь заявки», повторяй каждые две минуты до шестой минуты включительно — всего три раза."
+  },
+  "expected": "plain natural text continues the open task draft; real L1 relation=continue; paid preview has truthful copy",
+  "run_id": "vtsim-20261214T071513Z-shop-j1-preview-255a-ebdd96",
+  "scenario": "shop-j1-preview-255a",
+  "seed": 255,
+  "started_at": "2026-12-14T07:15:13.438+00:00",
+  "version": {
+    "commit": "255a8d143cc13b577590b9c6b2e68048c35c23a0",
+    "product_root": "/tmp/shop-journeys-255a/candidate",
+    "stars": "virtual XTR; no real Stars",
+    "telegram": "virtual (tests.support.virtual_telegram_sim)",
+    "tree": "9cbfeee4714e0618afab65b8c645c86826d53c1a",
+    "version": "2.58.346"
+  }
+}
