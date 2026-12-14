@@ -2003,6 +2003,19 @@ def session_target(session: PanelSession) -> dict:
     return target
 
 
+def apply_offer_selection(session: PanelSession, offer: Offer) -> None:
+    """Persist the resolved tariff term on the draft before rendering it.
+
+    A start callback may select a finite term only by duration, leaving
+    ``session.tier_id`` empty until the catalog resolves the priced tier.
+    The displayed card and its confirmation fingerprint must be built from
+    that same resolved tier, not from the pre-resolution request.
+    """
+    session.duration_seconds = int(offer.duration_seconds or 0)
+    tier = getattr(offer, "tier", None)
+    session.tier_id = str(getattr(tier, "tier_id", "") or "") or None
+
+
 def confirmation_fingerprint(session: PanelSession, offer: Offer) -> str:
     """Fingerprint of the exact preview the buyer is confirming.
 
@@ -2012,11 +2025,14 @@ def confirmation_fingerprint(session: PanelSession, offer: Offer) -> str:
     the updated proposal at an unshown price or against another addressee.
     """
     conflict = getattr(offer, "conflict", None)
+    tier = getattr(offer, "tier", None)
     payload = {
         "product": session.product_key.value,
         "target": session_target(session),
         "offer_duration": int(getattr(offer, "duration_seconds", 0) or 0),
-        "tier_id": str(getattr(session, "tier_id", "") or ""),
+        # The offer's resolved tier is the tariff actually quoted; the draft's
+        # pre-resolution tier_id may still be empty on the first preview.
+        "tier_id": str(getattr(tier, "tier_id", "") or ""),
         "indefinite": bool(getattr(offer, "indefinite", False)),
         "price_xtr": (int(offer.price_xtr)
                       if getattr(offer, "price_xtr", None) is not None
@@ -2866,6 +2882,10 @@ async def preview_for_session(
     if not offer.can_purchase:
         reason = _reasons_text(offer.reasons)
         return unavailable_session_view(session, reason or None), None, None
+    # Synchronize the draft with the resolved offer *before* rendering, so the
+    # card's confirm callback, the saved draft and the later confirm all use
+    # the exact same tier/term.
+    apply_offer_selection(session, offer)
     clock = None
     reader = getattr(service, "now", None)
     if callable(reader):
@@ -3732,6 +3752,7 @@ __all__ = [
     "close_view",
     "confirm_cta_label",
     "confirmation_fingerprint",
+    "apply_offer_selection",
     "cta_label",
     "cancelled_session_view",
     "clear_session_task_plan",
