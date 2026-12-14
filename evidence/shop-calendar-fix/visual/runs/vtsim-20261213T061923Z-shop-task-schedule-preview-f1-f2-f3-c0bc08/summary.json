@@ -1,0 +1,10 @@
+{
+  "checks": 11,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-13T06:19:23.894+00:00",
+  "notes": "Frontend is the recorded product output; Telegram, Stars and the LLM plan shape are simulated. The delivery times come from the real DirectiveRunner on the same plan.",
+  "run_id": "vtsim-20261213T061923Z-shop-task-schedule-preview-f1-f2-f3-c0bc08",
+  "scenario": "shop-task-schedule-preview-f1-f2-f3",
+  "verdict": "PASS"
+}

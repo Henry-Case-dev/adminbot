@@ -78,7 +78,7 @@ from services.shop_orders import (
     OrderStatus,
     RefundNotAllowed,
 )
-from services.shop_service import avatar_payload_present
+from services.shop_service import TaskScheduleUnreachable, avatar_payload_present
 from services.shop_task_plan import (
     CONTENT_QUESTION,
     PlanClarificationRequired,
@@ -1989,6 +1989,23 @@ async def _checkout_response(service: Any, order: Order,
                 order.order_id, context=context,
                 expected_version=order.version,
                 idempotency_key=f"web-invoice:{order.order_id}")
+        except TaskScheduleUnreachable as exc:
+            # The schedule fit when the card was compiled and no longer fits
+            # at this instant. This is a refusal before any checkout attempt,
+            # not a failed invoice: the quoted order and its version stay as
+            # they are, so the buyer re-confirms an updated schedule instead
+            # of losing the quote (calendar review F2-M1). No Stars move.
+            logger.info("[shop-web] schedule unreachable | order=%s | "
+                        "%s of %s", order.order_id, exc.available,
+                        exc.promised)
+            from services import shop_panel as _shop_panel
+            return {
+                "status": "offer_unavailable",
+                "reason": "schedule_unreachable",
+                "order_id": order.order_id,
+                "message": _shop_panel.checkout_error_text(exc),
+                "reasons": [],
+            }
         except Exception as exc:      # noqa: BLE001
             logger.info("[shop-web] invoice rejected | %s | %s",
                         exc.__class__.__name__, str(exc)[:160])
@@ -2064,6 +2081,26 @@ async def _checkout_response(service: Any, order: Order,
             expected_version=awaiting.version,
             idempotency_key=f"web-authorize:{order.order_id}",
             admin_mode=admin_bypass)
+    except TaskScheduleUnreachable as exc:
+        # A free/admin run has no Stars path, but its plan is just as
+        # unreachable: refuse before authorization and release the
+        # unconfirmed attempt through the same boundary every other free
+        # failure uses (the service already ran it; these calls are
+        # idempotent). The buyer gets the concrete schedule text, not a
+        # generic transport error.
+        logger.info("[shop-web] schedule unreachable | order=%s | %s of %s",
+                    order.order_id, exc.available, exc.promised)
+        await service.abandon_checkout(
+            order.order_id, reason="free_schedule_unreachable")
+        _cancel_failed_free_authorization(service, order,
+                                          "free_schedule_unreachable")
+        from services import shop_panel as _shop_panel
+        return {
+            "status": "offer_unavailable",
+            "reason": "schedule_unreachable",
+            "order_id": order.order_id,
+            "message": _shop_panel.checkout_error_text(exc, free=True),
+        }
     except Exception as exc:      # noqa: BLE001
         logger.info("[shop-web] free/admin rejected | %s | %s",
                     exc.__class__.__name__, str(exc)[:160])

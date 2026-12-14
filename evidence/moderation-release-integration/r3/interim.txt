@@ -1,0 +1,19 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+......F................................................................. [ 38%]
+........................................................................ [ 76%]
+............................................                             [100%]
+=================================== FAILURES ===================================
+_ test_incidental_username_keeps_selected_target[selection3-\u041c\u0430\u0440\u043a\u0430-\u043e\u0441\u043a\u043e\u0440\u0431\u043b\u0435\u043d\u0438\u044f] _
+tests/test_virtual_semantic_p3_target_fallback.py:144: in test_incidental_username_keeps_selected_target
+    assert result.status == 'preview', result
+E   AssertionError: IntakeOutcome(status='clarification', session_id='3d46ba94806e4dc59793da873979aef7', text='Под это имя подходят нескол...invoice_sent=False, free_authorized=False, revision=0, reason='', retryable=False, progress_key='', written_revision=1)
+E   assert 'clarification' == 'preview'
+E     
+E     - preview
+E     + clarification
+=========================== short test summary info ============================
+FAILED tests/test_virtual_semantic_p3_target_fallback.py::test_incidental_username_keeps_selected_target[selection3-\u041c\u0430\u0440\u043a\u0430-\u043e\u0441\u043a\u043e\u0440\u0431\u043b\u0435\u043d\u0438\u044f]
+1 failed, 187 passed, 2 warnings in 12.39s

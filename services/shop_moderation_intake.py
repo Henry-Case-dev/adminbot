@@ -25,6 +25,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 import uuid
 from dataclasses import dataclass, field, replace
 from typing import Any, Mapping
@@ -404,14 +405,99 @@ def _normalized_name(value) -> str:
     return " ".join(str(value or "").split()).casefold()
 
 
-def _has_explicit_target(parsed) -> bool:
-    """True when the message parse itself carries target evidence."""
-    return bool(
-        getattr(parsed, "target_user_id", None) is not None
-        or str(getattr(parsed, "target_resolution", "") or "")
-        or str(getattr(parsed, "target_ref", "") or "").strip()
-        or str(getattr(parsed, "target_username", "") or "").strip()
-        or str(getattr(parsed, "target_mention", "") or "").strip())
+def _has_explicit_target(parsed, *, roster=None, reply=None) -> bool:
+    """True when the message parse itself carries usable target evidence.
+
+    A ``target_ref`` is a roster handle chosen by the model, not a verified
+    identity: an invented handle must not suppress the first semantic read
+    (L1) of the same message.  Live P3 (journey14) returned ``"p20"`` for a
+    message that said ``@u6003``; treating that handle as evidence skipped the
+    L1 fallback and lost the valid target.  Identity keys (numeric id, typed
+    resolution, username, display name) are evidence in their own right.
+    """
+    if getattr(parsed, "target_user_id", None) is not None:
+        return True
+    if str(getattr(parsed, "target_resolution", "") or ""):
+        return True
+    if str(getattr(parsed, "target_username", "") or "").strip():
+        return True
+    mention = str(getattr(parsed, "target_mention", "") or "").strip()
+    if mention:
+        # A display name is a model paraphrase of what the user said.  It is
+        # identity evidence when it matches a roster identity; an inflected
+        # form («Сергея» for «Сергей») must not suppress the L1 read that
+        # carries the name the model could resolve.
+        if roster is None or roster.find_exact(mention):
+            return True
+    ref = str(getattr(parsed, "target_ref", "") or "").strip()
+    if not ref:
+        return False
+    if ref == "reply":
+        return reply is not None
+    return roster is not None and roster.get(ref) is not None
+
+
+def _current_participant_id(candidate):
+    if (candidate and not candidate.is_bot
+            and candidate.membership_status not in ("left", "kicked")):
+        return candidate.user_id
+    return None
+
+
+def _grounded_fresh_target(parsed, *, text: str, reply, roster, bot=None):
+    """Drop a selected target the current turn does not name.
+
+    After a rejected target the durable checkout has no addressee.  The
+    specialized parser can still repeat the rejected roster ref when only the
+    term changes, or choose one from the older conversation.  Only the current
+    message (or the exact participant the user replied to) is fresh evidence.
+    A username or display name typed by the user grounds the parser's
+    selection; an unmentioned ref does not.
+    """
+    ref = str(getattr(parsed, "target_ref", "") or "").strip()
+    user_id = getattr(parsed, "target_user_id", None)
+    if user_id is None and ref in ("", "reply"):
+        # Not a selected identity: an unresolved name/status is left to the
+        # normal clarification path so its honest reason survives.
+        return parsed
+    if user_id is not None:
+        # A Telegram id the user typed in this answer («6003», «ID 6003») is a
+        # formal identity key from their own words, never a stale re-selection.
+        typed_numbers = re.findall(r"\d+", str(text or ""))
+        if any(token == str(int(user_id)) for token in typed_numbers):
+            return parsed
+    if reply is not None and not bool(getattr(reply, "is_bot", False)):
+        if ref == "reply":
+            return parsed
+        reply_id = getattr(reply, "user_id", None)
+        if reply_id is not None:
+            if user_id is not None and int(user_id) == int(reply_id):
+                return parsed
+            reply_username = str(
+                getattr(reply, "username", "") or "").strip().lstrip("@")
+            parsed_username = str(
+                getattr(parsed, "target_username", "") or "").strip().lstrip("@")
+            if (reply_username and parsed_username
+                    and reply_username.casefold() == parsed_username.casefold()):
+                return parsed
+    candidate = moderation.candidate_for_target(parsed, roster)
+    if candidate is not None:
+        if reply is not None and not bool(getattr(reply, "is_bot", False)):
+            reply_id = getattr(reply, "user_id", None)
+            if (reply_id is not None and candidate.user_id is not None
+                    and int(candidate.user_id) == int(reply_id)):
+                return parsed
+        if moderation.candidate_named_in_text(candidate, text, bot=bot):
+            return parsed
+    if moderation.target_named_in_text(
+            moderation.ReplyTarget(
+                username=str(getattr(parsed, "target_username", "") or ""),
+                name=str(getattr(parsed, "target_mention", "") or "")),
+            text, roster=roster, bot=bot):
+        return parsed
+    return replace(parsed, target_ref="", target_username="",
+                   target_mention="", target_user_id=None,
+                   target_resolution="")
 
 
 def _reply_matches_carried(reply, carried: Mapping | None) -> bool:
@@ -678,7 +764,8 @@ def _unresolved_target_text(parsed, reason: str = "",
     unavailable = (reason in ("target_source_unavailable", "target_unavailable")
                    or status in ("source_unavailable", "target_unavailable"))
     if reason == "target_ambiguous":
-        text = _REASON_TEXT["target_ambiguous"]
+        return ("Возможны несколько участников. Кого ты имеешь в виду? "
+                "Напиши @username или Telegram ID либо ответь на сообщение участника.")
     elif unavailable:
         text = _REASON_TEXT["target_source_unavailable"]
     elif reason == "target_not_member":
@@ -1474,7 +1561,8 @@ class ShopModerationIntake:
                        established: Mapping | None = None,
                        thread_id: int | None | object = _THREAD_UNSPECIFIED,
                        replace_proposal: bool = False,
-                       expected_revision: int | None = None) -> IntakeOutcome:
+                       expected_revision: int | None = None,
+                       user_text: str = "") -> IntakeOutcome:
         try:
             product = ProductKey(str(product_key))
         except ValueError:
@@ -1545,7 +1633,7 @@ class ShopModerationIntake:
             user_id=user_id, chat_id=chat_id, session_id=session_id,
             proposal_text=proposal_text, product=product, reply=reply,
             existing=session, established_params=established,
-            body=body,
+            body=body, user_text=user_text,
             expected_state=expected_state,
             expected_revision=expected_revision,
             thread_id=scoped_thread)
@@ -1557,6 +1645,7 @@ class ShopModerationIntake:
                                    existing,
                                    established_params: Mapping | None = None,
                                    body: str = "",
+                                   user_text: str = "",
                                    expected_state: str | None = None,
                                    expected_revision: int | None = None,
                                    thread_id: int | None = None
@@ -1577,8 +1666,35 @@ class ShopModerationIntake:
             for key in ("target_user_id", "target_username",
                         "target_message_id", "target_label", "message_id"):
                 carried.pop(key, None)
+        # The roster sample is built from what the turn actually contains:
+        # the accumulated proposal plus the raw user text, which may name the
+        # identity the L1 paraphrase omitted.
+        roster_text = " ".join(
+            part for part in (proposal_text, str(user_text or "").strip())
+            if part)
         roster = await self._roster(
-            chat_id=chat_id, reply=reply, text=proposal_text)
+            chat_id=chat_id, reply=reply, text=roster_text)
+        current_text = str(user_text or "").strip() or body
+        if stored_target_absent and isinstance(established_params, Mapping):
+            # The plan can echo a rejected selection, including its roster
+            # handle, while changing only a term.  Keep its target keys only
+            # when the user's own current turn actually names that identity
+            # (an @username token or the person's name), not merely because a
+            # whole message happens to equal a stored label.
+            plan_target = moderation.ReplyTarget(
+                username=str(established_params.get("target_username") or ""),
+                name=str(established_params.get("target_label")
+                         or established_params.get("target_mention") or ""))
+            plan_ref = str(established_params.get("target_ref") or "").strip()
+            plan_ref_candidate = (roster.get(plan_ref)
+                                  if plan_ref and roster is not None else None)
+            if (not moderation.target_named_in_text(
+                    plan_target, current_text, roster=roster, bot=bot)
+                    and not moderation.candidate_named_in_text(
+                        plan_ref_candidate, current_text, bot=bot)):
+                established_params = {
+                    key: value for key, value in established_params.items()
+                    if not key.startswith("target_")}
         l1_target = None
         l1_ref_candidate = None
         l1_names_target = False
@@ -1607,9 +1723,7 @@ class ShopModerationIntake:
                 plan_username or plan_label or plan_mention)
             if l1_names_target:
                 # The plan is the first semantic read of this turn.  Keep its
-                # named identity (textually) as the established target; it is
-                # resolved through the canonical directory only if the message
-                # parse below does not carry the target itself.
+                # named identity for comparison with the specialized parse.
                 established = l1_target
             elif (l1_ref_candidate is not None
                     and l1_ref_candidate.user_id is not None):
@@ -1662,7 +1776,7 @@ class ShopModerationIntake:
         if parsed is None:
             try:
                 parsed = await moderation.parse_intent(
-                    self._llm, proposal_text,
+                    self._llm, current_text if stored_target_absent else proposal_text,
                     reply_author=({"name": reply.name,
                                    "username": reply.username}
                                   if reply is not None else None),
@@ -1674,7 +1788,10 @@ class ShopModerationIntake:
                     bot=bot,
                     mtproto=getattr(participant_directory.get_runtime(),
                                     "mtproto", None),
-                    known_unresolved=carried)
+                    known_unresolved=carried,
+                    user_text=current_text,
+                    pending_action=(carried.get("capability") or carried.get("action")
+                                    if stored_target_absent else None))
             except moderation.IntentError as exc:
                 if (existing is not None
                         and exc.reason_code in _TECHNICAL_INTENT_FAILURES):
@@ -1706,12 +1823,20 @@ class ShopModerationIntake:
                     expected_state=expected_state,
                     expected_revision=expected_revision,
                     thread_id=thread_id)
-        if l1_target is not None and not _has_explicit_target(parsed):
-            # The message parse omitted the participant.  Reuse the identity
-            # the first (L1) read of this turn already named, resolving it
-            # through the same canonical directory only now -- no duplicate
-            # lookup when the parse carries its own target.  A named identity
-            # wins over a roster handle, exactly as in the established target.
+        has_parse_target = _has_explicit_target(
+            parsed, roster=roster, reply=reply)
+        if stored_target_absent:
+            # The user is answering a target question.  A parser-selected
+            # identity must be named by this answer (or be the replied
+            # participant); a repeated stale ref is not an answer.
+            parsed = _grounded_fresh_target(
+                parsed, text=current_text, reply=reply, roster=roster, bot=bot)
+            has_parse_target = _has_explicit_target(
+                parsed, roster=roster, reply=reply)
+        plan_id = _current_participant_id(l1_ref_candidate)
+        if l1_target is not None:
+            # Resolve L1's selection in the same directory. An unsupported
+            # handle can be repaired, but competing identities require input.
             if l1_names_target:
                 l1_resolution = await moderation.resolve_explicit_target(
                     moderation.ParsedIntent(
@@ -1724,29 +1849,114 @@ class ShopModerationIntake:
                     chat_id=int(chat_id), db=self._db, bot=bot,
                     mtproto=getattr(participant_directory.get_runtime(),
                                     "mtproto", None),
-                    known_unresolved=carried)
-                parsed = replace(
-                    parsed,
-                    target_ref=l1_resolution.target_ref,
-                    target_username=l1_resolution.target_username,
-                    target_mention=l1_resolution.target_mention,
-                    target_user_id=l1_resolution.target_user_id,
-                    target_resolution=l1_resolution.target_resolution)
-            elif (l1_ref_candidate is not None
-                    and l1_ref_candidate.user_id is not None):
-                parsed = replace(
-                    parsed,
-                    target_ref=str(l1_ref_candidate.ref or ""),
+                    known_unresolved=carried,
+                    # The first read may keep only a label («Сергей») while
+                    # the user typed the exact @username; resolve this turn's
+                    # words, not the accumulated proposal text.
+                    text=(str(user_text or "").strip()
+                          or str(body or "").strip() or proposal_text))
+            elif plan_id is not None:
+                l1_resolution = moderation.ParsedIntent(
+                    target_ref=l1_ref_candidate.ref,
                     target_user_id=int(l1_ref_candidate.user_id),
-                    target_username=str(
-                        l1_ref_candidate.username or "").lstrip("@"),
+                    target_username=l1_ref_candidate.username,
                     target_resolution="resolved")
+            else:
+                l1_resolution = None
+            if l1_resolution is not None:
+                selected_ids = {plan_id, parsed.target_user_id,
+                                l1_resolution.target_user_id,
+                                _current_participant_id(roster.get(parsed.target_ref))}
+                selected_ids.discard(None)
+                parsed_username = str(parsed.target_username or "").strip().lstrip("@")
+                l1_username = str(
+                    l1_resolution.target_username or "").strip().lstrip("@")
+                unresolved_target_conflict = bool(
+                    parsed.target_resolution
+                    and parsed.target_user_id is None
+                    and l1_resolution.target_user_id is not None
+                    and not (parsed_username and l1_username
+                             and parsed_username.casefold()
+                             == l1_username.casefold()))
+                parsed_candidate = moderation.candidate_for_target(
+                    parsed, roster)
+                l1_named_unresolved = bool(
+                    l1_names_target
+                    and l1_resolution.target_user_id is None
+                    and str(l1_resolution.target_resolution or "")
+                    in moderation.DEFINITIVE_UNRESOLVED)
+                l1_conflicting_name = bool(
+                    l1_named_unresolved
+                    and (parsed.target_user_id is not None
+                         or str(parsed.target_ref or "").strip()
+                         not in ("", "reply"))
+                    and not moderation.target_label_matches_candidate(
+                        parsed_candidate, getattr(l1_target, "name", "")))
+                if (parsed.target_resolution == "ambiguous" or len(selected_ids) > 1
+                        or unresolved_target_conflict
+                        or l1_conflicting_name
+                        or (l1_resolution.target_resolution == "ambiguous"
+                            and has_parse_target)):
+                    parsed = replace(
+                        parsed, target_ref="", target_user_id=None,
+                        target_resolution="ambiguous")
+                elif (l1_resolution.target_user_id is not None
+                        or l1_resolution.target_resolution == "ambiguous"
+                        or not has_parse_target):
+                    parsed = replace(
+                        parsed,
+                        target_ref=l1_resolution.target_ref,
+                        target_username=l1_resolution.target_username,
+                        target_mention=l1_resolution.target_mention,
+                        target_user_id=l1_resolution.target_user_id,
+                        target_resolution=l1_resolution.target_resolution)
         parsed = _apply_established(
             parsed, carried, reply=reply, roster=roster,
             identity_expected=self._identity_expected(existing))
         parsed = _apply_structured_term(
             parsed, established_params=established_params)
+        if (existing is not None
+                and moderation.is_reverse_action(
+                    str(carried.get("capability")
+                        or carried.get("action") or ""),
+                    parsed.capability)):
+            # The specialized read of this turn named the opposite direction
+            # while L1 left its action empty (live reverse attempt 3:
+            # ``action=""``, description «поменяй запрет на разрешение»).
+            # Direction is a separate purchasable capability with its own
+            # price and vote, so the open order must not be rewritten: start
+            # a fresh durable session from this turn's own proposal and leave
+            # the old checkout exactly as it was.
+            logger.info("[shop-intake] reverse specialized action starts "
+                        "separate session | old=%s new=%s",
+                        carried.get("capability") or carried.get("action"),
+                        parsed.capability)
+            session_id = uuid.uuid4().hex
+            existing = None
+            expected_state = None
+            expected_revision = None
+            proposal_text = (str(user_text or "").strip()
+                             or body or proposal_text)
         keep_params = _params_from_parsed(parsed)
+        meta = moderation.MODERATION_CAPABILITIES.get(parsed.capability)
+        ask_target = parsed.clarify_target
+        if (ask_target is None and existing is not None and meta
+                and parsed.needs_clarification and not has_parse_target):
+            # Older responses carry only a general question flag. A complete
+            # structured turn can supply both fields missing from a paraphrase.
+            term_supplied = established_params and (
+                established_params.get("duration_seconds") or established_params.get("indefinite"))
+            ask_target = (not meta.needs_duration or parsed.duration_seconds or parsed.indefinite) \
+                and not (term_supplied and parsed.target_user_id is not None)
+        if ask_target and meta and meta.needs_target_user:
+            # A participant question invalidates the old card, including any
+            # session identity echoed by the panel as established parameters.
+            return await self._clarify(
+                session_id=session_id, user_id=user_id, chat_id=chat_id,
+                product=product, proposal_text=proposal_text,
+                question=_REASON_TEXT["target_required"], missing=("target",),
+                params=keep_params, expected_state=expected_state,
+                expected_revision=expected_revision, thread_id=thread_id)
         if parsed.needs_clarification and not parsed.capability:
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
@@ -1802,8 +2012,13 @@ class ShopModerationIntake:
                 # "participant not found".
                 question = _unresolved_target_text(
                     parsed, reason=reason, carried=carried)
+            # Ask only for what is really missing.  ``missing_parameters`` is
+            # the shared reason for *any* absent field, so the typed reason
+            # alone does not tell whether the term is the gap: a target-only
+            # miss (live «замуть на час») must not re-ask the term the user
+            # already gave.
             if ("duration" in missing_set
-                    or reason in ("missing_parameters", "duration_required")):
+                    or reason == "duration_required"):
                 duration_text = _REASON_TEXT["duration_required"]
                 if question and duration_text not in question:
                     question = f"{question} {duration_text}"
@@ -2127,6 +2342,10 @@ class ShopModerationIntake:
                        ) -> IntakeOutcome:
         now = self._now()
         current = self._store.session(session_id) if session_id else None
+        if "target_ambiguous" in missing and "target" not in missing:
+            # A conflict leaves no confirmed participant. Use the same marker
+            # as a rejected target so neither panel nor store revives it.
+            missing = (*missing, "target")
         stored_intent = dict(intent or {})
         if current is not None and isinstance(
                 getattr(current, "intent", None), Mapping):
@@ -2219,7 +2438,7 @@ class ShopModerationIntake:
         # earlier target is then not an established identity: drop it from the
         # durable representations so a stale duration/action callback cannot
         # rebuild a confirmable proposal for it.  A typed resolution status
-        # (target_source_unavailable/ambiguous/...) keeps its pending candidate
+        # (target_source_unavailable/...) keeps its pending candidate
         # for the retry and is not this case.
         target_absent = (not address_supplied
                          and "target" in set(missing or ()))
@@ -3658,6 +3877,19 @@ class ShopModerationIntake:
         else:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Это поле нельзя изменить.")
+        if moderation.is_reverse_action(current_cap, new_cap):
+            # The opposite direction is a separate purchasable order with its
+            # own price, vote and card; it is never a value of the open order's
+            # action field.  The durable intake is the authoritative boundary:
+            # the pre-L1 reply-to-card path reaches this editor without passing
+            # the handler's L1 reverse guard, so the refusal must happen here.
+            # Nothing is written: the row, fingerprint, revision and card stay
+            # exactly as they were, and the next plain message is a new turn.
+            return IntakeOutcome(
+                STATUS_CLARIFICATION, session_id=session_id,
+                text=moderation.REVERSE_ACTION_TEXT,
+                reason=moderation.REVERSE_ACTION_REASON,
+                missing=(moderation.REVERSE_ACTION_REASON,))
         if new_cap != current_cap or new_indefinite:
             # A different action/tariff grid must not inherit an unrelated
             # stable tier id from the previous preview.

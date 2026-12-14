@@ -91,8 +91,14 @@ async def _close_and_finalize_vote(stack, vote) -> None:
 
 async def run_semantic_case(stack, intake, run, case: SemanticCase, *,
                             actor_name: str = "",
-                            chat_id: int | None = None) -> CaseResult:
+                            chat_id: int | None = None,
+                            established: Mapping | None = None) -> CaseResult:
     """Drive one natural phrase through the real product path on the stand.
+
+    ``established`` is the structured plan handoff the panel passes to the
+    real intake (for example the L1 plan's ``match_media``); it is merged by
+    the same ``describe(established=...)`` seam as production, never by this
+    helper.
 
     The run log records actual virtual events (participant message, product
     preview, poll, ballots, effect) and independent checks.  Any deviation is
@@ -117,7 +123,7 @@ async def run_semantic_case(stack, intake, run, case: SemanticCase, *,
 
     outcome = await intake.describe(
         user_id=actor, chat_id=chat_id, product_key="moderation",
-        text=case.text)
+        text=case.text, established=established)
     record["describe"] = {
         "status": outcome.status,
         "reason": outcome.reason,

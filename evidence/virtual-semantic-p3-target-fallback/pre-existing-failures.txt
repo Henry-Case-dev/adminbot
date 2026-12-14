@@ -1,0 +1,19 @@
+# Comparison for the broad-selection failures (not caused by this fix)
+
+Same command, product files reverted to 8704486a (parent of 3003d5af):
+
+$ python -m pytest tests/test_asap8_initreply_binding.py tests/test_asap_speech_i_matrix.py \
+    tests/test_epic33_router_isolation.py tests/test_shop_settlement_fix_2026_12_12.py \
+    tests/test_shop_settlement_fix_r2_2026_12_12.py tests/test_shop_settlement_fix_r4_2026_12_13.py \
+    tests/test_shop_task_plan_contract_2026_12_12.py tests/test_soul1_w5_observer_gates.py -q --tb=no
+
+31 failed, 64 passed, 1 warning in 19.64s
+
+The same command with the fix applied (current candidate) reports exactly
+31 failed, 64 passed. The broad -k selection in broad-selection.txt reports
+20 failed / 2775 passed because -k deselects part of these files; the failing
+families are identical and already fail on the parent commit.
+
+Also pre-existing on the parent:
+tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+  -> AssertionError: _Bot has no get_chat_member (unrelated executor fixture).

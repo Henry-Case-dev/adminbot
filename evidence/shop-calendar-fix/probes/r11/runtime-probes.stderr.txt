@@ -1,0 +1,17 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[action-grants] EMERGENCY STOP | scope=chat:-1005778012842 | actor=- | source=admin | reason=r11-runtime-probe | generation=1 | revoked=0 | cancelled=0 | request=-
+[action-grants] emergency stop cleared | scope=chat:-1005778012842 | actor=- | source=admin | generation=2 | request=-
+[action-grants] EMERGENCY STOP | scope=chat:-1005778012842 | actor=- | source=admin | reason=r11-runtime-probe | generation=1 | revoked=0 | cancelled=0 | request=-
+[action-grants] emergency stop cleared | scope=chat:-1005778012842 | actor=- | source=admin | generation=2 | request=-
+[shop] payment payload rejected | reason=PayloadIntegrityError
+[shop] accepted charge with unverified payload refused | order=adbf36bb228b4b5b94941aec600560ea | charge=charge:probe-accepted
+[shop] payment payload rejected | reason=PayloadIntegrityError
+[shop] accepted charge with unverified payload refused | order=adbf36bb228b4b5b94941aec600560ea | charge=charge:probe-accepted
+[shop] payload secret unavailable on confirmed payment; recording orphan + refund
+[shop] charge fact read failed | charge=charge:probe-secret | reason=RuntimeError
+[shop] charge lookup unavailable; refusing financial write | order=- | charge=charge:probe-secret
+[shop] charge fact read failed | charge=charge:probe-missing | reason=RuntimeError
+[shop] charge lookup unavailable; refusing financial write | order=- | charge=charge:probe-missing
+[shop] charge fact read failed | charge=charge:probe-valid | reason=RuntimeError
+[shop] charge lookup unavailable; refusing financial write | order=4e2226051e7c4efca665b275d27c4a41 | charge=charge:probe-valid

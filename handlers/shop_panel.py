@@ -40,9 +40,22 @@ from services import command_prefix
 from services import shop_checkout_claim as checkout_claim
 from services import shop_panel as panel
 from services import shop_outcome_reaction as outcome_reaction
+# One formal source for the direction/alias semantics of moderation
+# capabilities.  The private names keep the existing handler-facing API; the
+# data itself lives beside ``MODERATION_CAPABILITIES`` so the intake can apply
+# the same rule to a specialized parse without importing this handler.
+from services.shop_moderation_intent import (
+    CHECKOUT_ACTION_ALIASES as _CHECKOUT_ACTION_ALIASES,
+    REVERSE_ACTION_REASON as _REVERSE_ACTION_REASON,
+    REVERSE_CHECKOUT_ACTIONS as _REVERSE_CHECKOUT_ACTIONS,
+    canonical_checkout_action as _canonical_checkout_action,
+    is_reverse_action as _is_reverse_action,
+    reverse_actions_for as _reverse_actions_for,
+)
 from services.direct_l1 import (
     INTAKE_RELATION_CONTINUE,
     INTAKE_RELATION_EDIT,
+    INTAKE_RELATION_NEW,
     REQUEST_KIND_ADMIN_ACTION,
 )
 from services.shop_catalog import (
@@ -703,6 +716,67 @@ def _intake_failure_view(session: panel.PanelSession,
             f"{panel.PANEL_CALLBACK_PREFIX}:r:{session.token}"),
     ),)
     return panel.PanelView(text, rows)
+
+
+def _open_checkout_capability(previous, *, user_id: int, chat_id: int,
+                              product: ProductKey,
+                              thread_id: int | None) -> str:
+    """The capability established by the currently open checkout, if any.
+
+    Reads only the same durable intake snapshot the checkout itself uses.  A
+    missing panel draft falls back to the scoped durable open session, exactly
+    like the summary/choice paths; no new state or classifier is introduced.
+    """
+    intake = _get_intake()
+    if intake is None:
+        return ""
+    snapshot = None
+    session_id = str(getattr(previous, "intake_session_id", "") or "")
+    if session_id:
+        try:
+            snapshot = intake.session_snapshot(
+                user_id=int(user_id), chat_id=int(chat_id),
+                session_id=session_id)
+        except Exception:      # noqa: BLE001 — a read miss is not a target
+            snapshot = None
+    if snapshot is None:
+        try:
+            snapshot = intake.latest_open_session(
+                user_id=int(user_id), chat_id=int(chat_id),
+                product_key=product.value, thread_id=thread_id)
+        except Exception:      # noqa: BLE001 — a read miss is not a target
+            snapshot = None
+    fields = _checkout_intent_fields(getattr(snapshot, "intent", None))
+    return _canonical_checkout_action(fields.get("capability")
+                                      or fields.get("action") or "")
+
+
+def _is_reverse_checkout_request(previous, params, *, user_id: int,
+                                 chat_id: int, product: ProductKey,
+                                 thread_id: int | None) -> bool:
+    """Whether this turn asks for the opposite action of the open checkout.
+
+    A reverse action is a distinct order by the product's own capability
+    model (each direction has its own pricing and vote lifecycle), so it is
+    never applied as an edit of the open order's action field.  The old order
+    stays untouched and the normal independent-checkout path takes over.
+    """
+    if product not in INTAKE_PRODUCTS:
+        return False
+    stage = str(getattr(previous, "stage", "")) if previous is not None else ""
+    if stage in (_CHECKOUT_CHOICE_STAGE, _CHECKOUT_CHOICE_APPLYING_STAGE):
+        # The explicit edit-vs-new choice (and its in-flight apply) owns this
+        # turn.  That stage is not a continuable field editor: a reverse turn
+        # leaves it through the ordinary new-order path below, never through
+        # the open order's action field.
+        return False
+    action = str(getattr(params, "action", "") or "").strip().lower()
+    if not action:
+        return False
+    capability = _open_checkout_capability(
+        previous, user_id=user_id, chat_id=chat_id, product=product,
+        thread_id=thread_id)
+    return _is_reverse_action(capability, action)
 
 
 def _material_checkout_mismatch(established: Mapping, params) -> bool:
@@ -2167,6 +2241,21 @@ async def execute_service_request(plan, message) -> bool:
         # ``NATURAL_PRODUCTS``, but its open content-confirmation draft is a
         # real state the buyer answers in ordinary text.
         product = previous.product_key
+    if (relation_continues and product is not None
+            and _is_reverse_checkout_request(
+                previous, params, user_id=user_id, chat_id=chat_id,
+                product=product, thread_id=_thread_id_of(message))):
+        # The opposite direction of an open restriction is a new independent
+        # order (own capability, price and vote), not an edit of this one —
+        # also while a one-field editor is open: choosing "change the target/
+        # term/action" never turns the direction around.  The old intake stays
+        # untouched; the normal independent path below creates its own preview
+        # and confirmation.
+        logger.info("[shop-panel] reverse action starts new checkout | "
+                    "previous_stage=%s product=%s",
+                    getattr(previous, "stage", ""), getattr(product, "value", ""))
+        relation = INTAKE_RELATION_NEW
+        relation_continues = False
     if product is None:
         return False
     if raw_seconds is not None and not duration_is_representable(raw_seconds):
@@ -2428,7 +2517,11 @@ async def execute_service_request(plan, message) -> bool:
                 message, session, description or body,
                 established=established_params or None,
                 expected_revision=preview_edit_revision,
-                consume_retry=preview_edit_revision is not None)
+                consume_retry=preview_edit_revision is not None,
+                # The L1 description is a semantic paraphrase and may omit
+                # the identity the user actually typed.  The raw turn text is
+                # the authoritative source for an explicit target key.
+                user_text=body)
         except Exception as exc:      # noqa: BLE001 — never lose the turn to
             # the generic Direct refusal: keep the durable draft and report the
             # concrete failure so the user can retry the same order.
@@ -2944,7 +3037,8 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
                                   established: Mapping | None = None,
                                   replace_proposal: bool = False,
                                   expected_revision: int | None = None,
-                                  consume_retry: bool = False
+                                  consume_retry: bool = False,
+                                  user_text: str = ""
                                   ) -> SendOutcome:
     intake = _get_intake()
     if intake is None:
@@ -3032,7 +3126,8 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
             duration_seconds=session.duration_seconds,
             established=established, thread_id=session.thread_id,
             replace_proposal=replace_proposal,
-            expected_revision=expected_revision)
+            expected_revision=expected_revision,
+            user_text=user_text)
     except Exception:      # noqa: BLE001 — a storage/transport failure here
         # is not a parse failure: let the caller classify it (busy vs generic)
         # instead of silently replacing it with "не удалось разобрать
@@ -3440,7 +3535,15 @@ async def _handle_intake_edit_field(callback, user_id: int, chat_id: int,
     elif field == "duration":
         view = panel.intake_duration_view(session, outcome)
     else:
-        view = panel.intake_action_view(session, outcome)
+        # The action editor lists values of the action field, not the opposite
+        # direction: an unmute/unban/media restore is its own order with its
+        # own price and vote.  The filter is formal capability data, and the
+        # callback guard below refuses a stale card that still carries one.
+        opened = _open_checkout_capability(
+            session, user_id=user_id, chat_id=chat_id,
+            product=session.product_key, thread_id=_thread_id_of(callback))
+        view = panel.intake_action_view(
+            session, outcome, excluded_actions=_reverse_actions_for(opened))
     if await _sessions.run_async("save", session) is None:
         await _answer(callback, "Оформление устарело. Откройте /shop заново.",
                       alert=True)
@@ -3541,6 +3644,16 @@ async def _handle_intake_edit_action(callback, user_id: int, chat_id: int,
     if intake is None or not session.intake_session_id:
         await _answer(callback, "Сервис предложений недоступен.", alert=True)
         return
+    opened = _open_checkout_capability(
+        session, user_id=user_id, chat_id=chat_id,
+        product=session.product_key, thread_id=_thread_id_of(callback))
+    if _is_reverse_action(opened, capability):
+        # The opposite direction is a separate order with its own price and
+        # vote, never a value of this order's action field.  This also covers
+        # a stale/replayed card rendered before the editor was filtered; the
+        # open order is left exactly as it is and nothing is charged.
+        await _answer(callback, panel.REVERSE_EDIT_ACTION_TEXT, alert=True)
+        return
     try:
         outcome = await intake.edit_field(
             user_id=user_id, chat_id=chat_id,
@@ -3550,6 +3663,12 @@ async def _handle_intake_edit_action(callback, user_id: int, chat_id: int,
         logger.warning("[shop-panel] intake action edit failed", exc_info=True)
         await _answer(callback, "Не удалось изменить действие. Попробуйте ещё "
                                 "раз.", alert=True)
+        return
+    if getattr(outcome, "reason", "") == _REVERSE_ACTION_REASON:
+        # Same formal boundary as the pre-checks above; the durable intake is
+        # authoritative and refuses without touching the open row or card.
+        await _answer(callback, outcome.text or panel.REVERSE_EDIT_ACTION_TEXT,
+                      alert=True)
         return
     await _apply_intake_edit(callback, session, outcome)
     await _answer(callback)
@@ -3619,6 +3738,14 @@ async def _handle_intake_edit_text(message, session: panel.PanelSession,
             message, session,
             panel.unavailable_session_view(session,
                                            "не удалось изменить предложение")))
+    if getattr(outcome, "reason", "") == _REVERSE_ACTION_REASON:
+        # A reverse direction expressed while a field editor is open is a
+        # separate order, never a rewrite of this checkout.  The intake refuses
+        # it without touching the row, fingerprint, revision or card; this
+        # pre-L1 reply path has no callback to alert, so answer the turn with
+        # the same truthful text and keep the open checkout as it was.
+        await _reply(message, outcome.text or panel.REVERSE_EDIT_ACTION_TEXT)
+        return True
     if getattr(outcome, "reason", "") == "target_own_bot":
         # The target is the bot itself: finish the checkout cleanly, remove
         # the open window and send one truthful reason.  No order, invoice,

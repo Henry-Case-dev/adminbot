@@ -1,0 +1,36 @@
+{
+  "missing_secret": {
+    "outcome": "payment_unrecorded",
+    "durable": false,
+    "reason": "charge_lookup_unavailable",
+    "enqueued": false,
+    "state_unchanged": true,
+    "pass": true
+  },
+  "order_not_found": {
+    "outcome": "payment_unrecorded",
+    "durable": false,
+    "reason": "charge_lookup_unavailable",
+    "enqueued": false,
+    "state_unchanged": true,
+    "pass": true
+  },
+  "valid_payload_duplicate": {
+    "outcome": "payment_unrecorded",
+    "durable": false,
+    "reason": "charge_lookup_unavailable",
+    "enqueued": false,
+    "state_unchanged": true,
+    "pass": true
+  },
+  "normal_new_payment": {
+    "outcome": "credited",
+    "durable": true,
+    "enqueued": true,
+    "job_id": "34c45b93fa8941baa0ca6193de38f48a",
+    "grants": 1,
+    "jobs": 1,
+    "managed": 1,
+    "pass": true
+  }
+}

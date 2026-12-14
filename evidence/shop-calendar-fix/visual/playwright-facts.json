@@ -1,0 +1,96 @@
+{
+  "base": "http://127.0.0.1:8761",
+  "run": "vtsim-20261213T061923Z-shop-task-schedule-preview-f1-f2-f3-c0bc08",
+  "checks": {
+    "desktop-1280": {
+      "simulation_marker": true,
+      "not_real_telegram": true,
+      "scale_three": true,
+      "runs_three": true,
+      "actual_end": true,
+      "stale_confirm_no_charge": true,
+      "invoice_seven": true,
+      "three_deliveries": true,
+      "verdict_pass": true,
+      "checks_ok": true,
+      "overflow": {
+        "scrollWidth": 1280,
+        "clientWidth": 1280,
+        "innerWidth": 1280,
+        "bodyScrollWidth": 1280
+      },
+      "overflow_x_free": true
+    },
+    "desktop-1024": {
+      "simulation_marker": true,
+      "not_real_telegram": true,
+      "scale_three": true,
+      "runs_three": true,
+      "actual_end": true,
+      "stale_confirm_no_charge": true,
+      "invoice_seven": true,
+      "three_deliveries": true,
+      "verdict_pass": true,
+      "checks_ok": true,
+      "overflow": {
+        "scrollWidth": 1024,
+        "clientWidth": 1024,
+        "innerWidth": 1024,
+        "bodyScrollWidth": 1024
+      },
+      "overflow_x_free": true
+    },
+    "mobile-390": {
+      "simulation_marker": true,
+      "not_real_telegram": true,
+      "scale_three": true,
+      "runs_three": true,
+      "actual_end": true,
+      "stale_confirm_no_charge": true,
+      "invoice_seven": true,
+      "three_deliveries": true,
+      "verdict_pass": true,
+      "checks_ok": true,
+      "overflow": {
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "innerWidth": 390,
+        "bodyScrollWidth": 390
+      },
+      "overflow_x_free": true
+    },
+    "mobile-320": {
+      "simulation_marker": true,
+      "not_real_telegram": true,
+      "scale_three": true,
+      "runs_three": true,
+      "actual_end": true,
+      "stale_confirm_no_charge": true,
+      "invoice_seven": true,
+      "three_deliveries": true,
+      "verdict_pass": true,
+      "checks_ok": true,
+      "overflow": {
+        "scrollWidth": 320,
+        "clientWidth": 320,
+        "innerWidth": 320,
+        "bodyScrollWidth": 320
+      },
+      "overflow_x_free": true
+    },
+    "index": {
+      "run_listed": true,
+      "overflow_x_free": true
+    }
+  },
+  "screens": [
+    "screens/run-desktop-1280.png",
+    "screens/run-desktop-1024.png",
+    "screens/run-mobile-390.png",
+    "screens/run-mobile-390-keyboard.png",
+    "screens/run-mobile-320.png",
+    "screens/run-mobile-320-keyboard.png",
+    "screens/index-1280.png"
+  ],
+  "console_errors": []
+}

@@ -1,0 +1,7 @@
+# BASE 8704486a (combined candidate HEAD) without the target-fallback change
+$ python -m pytest tests/test_virtual_semantic_p3_target_fallback.py -q
+FAILED tests/test_virtual_semantic_p3_target_fallback.py::test_journey14_payload_resolves_the_typed_username_not_the_ref
+FAILED tests/test_virtual_semantic_p3_target_fallback.py::test_journey14_intake_never_reports_not_member_for_a_member
+FAILED tests/test_virtual_semantic_p3_target_fallback.py::test_invented_unresolvable_ref_falls_back_to_the_l1_named_target
+FAILED tests/test_virtual_semantic_p3_target_fallback.py::test_unknown_typed_username_still_asks_and_creates_nothing
+4 failed, 2 passed, 2 warnings in 3.22s
