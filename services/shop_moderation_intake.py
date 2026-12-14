@@ -1766,13 +1766,17 @@ class ShopModerationIntake:
         # still verified against the chat by the server.  A bare number in any
         # other context (duration/price/quantity) is never reinterpreted.
         raw_body = " ".join(str(body or "").split())
+        carried_action = str(carried.get("capability")
+                             or carried.get("action") or "").strip().lower()
         if self._identity_expected(existing) and raw_body.isdigit():
+            # A reverse checkout may legitimately await the id of the very
+            # participant its restriction keeps out of the chat; the same
+            # canonical resolver must not turn that live ban into "unknown".
             candidate, id_status = await addressees.resolve_explicit_identity(
                 raw_body, "user_id", chat_id=int(chat_id), db=self._db, bot=bot,
                 mtproto=getattr(participant_directory.get_runtime(),
-                                "mtproto", None))
-            carried_action = str(carried.get("capability")
-                                 or carried.get("action") or "").strip().lower()
+                                "mtproto", None),
+                allow_banned=moderation.is_reverse_capability(carried_action))
             resolution = "resolved" if candidate is not None else id_status
             if (candidate is None and id_status == "not_a_user"
                     and bot is not None
@@ -1859,6 +1863,9 @@ class ShopModerationIntake:
                 parsed, roster=roster, reply=reply)
         plan_id = _current_participant_id(l1_ref_candidate)
         l1_current_target = False
+        plan_action = moderation.canonical_checkout_action(
+            str(carried.get("action") or carried.get("capability") or ""))
+        plan_allows_banned = moderation.is_reverse_capability(plan_action)
         if l1_target is not None:
             # Resolve L1's selection in the same directory. An unsupported
             # handle can be repaired, but competing identities require input.
@@ -1883,7 +1890,8 @@ class ShopModerationIntake:
                     # is still not reinterpreted.
                     text=(str(user_text or "").strip()
                           or str(body or "").strip() or proposal_text),
-                    allow_short_numeric=True)
+                    allow_short_numeric=True,
+                    allow_banned=plan_allows_banned)
             elif plan_id is not None:
                 l1_resolution = moderation.ParsedIntent(
                     target_ref=l1_ref_candidate.ref,
@@ -2193,7 +2201,10 @@ class ShopModerationIntake:
             getattr(self._service, "bot", None) or _NullBot(),
             chat_id=int(chat_id), user_id=intent.target_user_id,
             needs_restrict=needs_restrict, needs_delete=needs_delete,
-            buyer_user_id=int(user_id), capability=intent.capability)
+            buyer_user_id=int(user_id), capability=intent.capability,
+            # An unban/unmute/media_allow legitimately targets a participant
+            # whose current live status is the restriction being lifted.
+            reverse=moderation.is_reverse_capability(intent.capability))
         if not facts.ok:
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
@@ -4039,7 +4050,8 @@ class ShopModerationIntake:
                 chat_id=int(chat_id), db=self._db,
                 bot=getattr(self._service, "bot", None),
                 mtproto=getattr(participant_directory.get_runtime(),
-                                "mtproto", None))
+                                "mtproto", None),
+                allow_banned=moderation.is_reverse_capability(new_cap))
             status = str(probed.target_resolution or "")
             if status == "own_bot":
                 return await self._refuse_own_bot(
@@ -4353,7 +4365,10 @@ class ShopModerationIntake:
                 getattr(self._service, "bot", None) or _NullBot(),
                 chat_id=int(chat_id), user_id=frozen.target_user_id,
                 needs_restrict=needs_restrict, needs_delete=needs_delete,
-                buyer_user_id=int(user_id), capability=frozen.capability)
+                buyer_user_id=int(user_id), capability=frozen.capability,
+                # The same reverse allowance as preview: a ban is exactly the
+                # state unban is purchased to lift, not a missing member.
+                reverse=moderation.is_reverse_capability(frozen.capability))
             if not facts.ok:
                 return IntakeOutcome(
                     STATUS_CLARIFICATION, session_id=session_id,

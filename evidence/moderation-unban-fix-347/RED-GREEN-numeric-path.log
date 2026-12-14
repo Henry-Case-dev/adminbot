@@ -1,0 +1,13 @@
+### PRE-FIX (candidate e7c4d68b3 with the numeric-path hunk reverted; former local commit d9e3f1fad) — numeric identity-answer path
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_moderation_unban_banned_target_347.py::test_numeric_target_answer_of_unban_resolves_a_banned_member
+1 failed, 2 passed, 8 deselected, 2 warnings in 3.25s
+
+### POST-FIX — numeric identity-answer path
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+3 passed, 8 deselected, 2 warnings in 3.13s

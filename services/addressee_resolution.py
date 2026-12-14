@@ -639,18 +639,22 @@ async def resolve_username(
 
 async def resolve_explicit_identity(
         value: str, kind: str, *, chat_id: int, db=None, bot=None,
-        mtproto=None) -> tuple[AddresseeCandidate | None, str]:
+        mtproto=None, allow_banned: bool = False
+) -> tuple[AddresseeCandidate | None, str]:
     """Resolve a model-named username/display name with a typed status.
 
     ``kind`` is ``"username"`` or ``"name"`` (formal selector).  The returned
     status distinguishes unknown user, absent member, unavailable source,
-    ambiguity and changed username.
+    ambiguity and changed username.  ``allow_banned`` lets a reverse action
+    (unban) receive a known participant whose current live status is a ban;
+    the default answer for that state stays ``not_member``.
     """
     from services.participant_directory import (  # local: avoid import cycle
         AMBIGUOUS, RESOLVED, resolve_explicit,
     )
     result = await resolve_explicit(
-        value, kind, chat_id=int(chat_id), db=db, bot=bot, mtproto=mtproto)
+        value, kind, chat_id=int(chat_id), db=db, bot=bot, mtproto=mtproto,
+        allow_banned=allow_banned)
     if result.status == RESOLVED and result.match is not None:
         match = result.match
         return AddresseeCandidate(

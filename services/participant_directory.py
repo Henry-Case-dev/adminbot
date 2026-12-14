@@ -148,6 +148,17 @@ def _is_member_value(member: Any, status: str) -> bool | None:
     return None
 
 
+def _banned_identity_allowed(status: str, allow_banned: bool) -> bool:
+    """A live-verified ban is a membership state, not an unknown identity.
+
+    A reverse action (unban) needs the canonical name/username/id of a known
+    participant whose current status is exactly ``kicked``/``banned``.  Only
+    that state is admitted; a participant who left and an identity that was
+    never known in this chat keep the honest ``not_member`` answer.
+    """
+    return bool(allow_banned and status in (STATUS_KICKED, "banned"))
+
+
 _RIGHTS_ATTRS = (
     "can_be_edited", "can_manage_chat", "can_delete_messages",
     "can_manage_video_chats", "can_restrict_members", "can_promote_members",
@@ -584,7 +595,8 @@ class ParticipantDirectory:
                     "source": "", "verified": False, "error": NO_RIGHTS}
         return None
 
-    async def resolve_username(self, username: str, chat_id: int
+    async def resolve_username(self, username: str, chat_id: int, *,
+                               allow_banned: bool = False
                                ) -> ResolutionResult:
         token = _clean(username).lstrip("@")
         if not token or not USERNAME_RE.match(token):
@@ -714,7 +726,8 @@ class ParticipantDirectory:
             # current membership and must not be reported as absence.
             return ResolutionResult(SOURCE_UNAVAILABLE)
         if is_member is False or status in (STATUS_LEFT, STATUS_KICKED):
-            return ResolutionResult(NOT_MEMBER)
+            if not _banned_identity_allowed(status, allow_banned):
+                return ResolutionResult(NOT_MEMBER)
         if bool(_row_get(identity_user, "is_bot")):
             return ResolutionResult(NOT_A_USER)
         live_user = membership.get("user")
@@ -770,7 +783,8 @@ class ParticipantDirectory:
                 found.append(uid)
         return sorted(set(found))
 
-    async def resolve_display_name(self, value: str, chat_id: int
+    async def resolve_display_name(self, value: str, chat_id: int, *,
+                                   allow_banned: bool = False
                                    ) -> ResolutionResult:
         name = _clean(value)
         if not name:
@@ -816,7 +830,8 @@ class ParticipantDirectory:
         if not membership.get("verified"):
             return ResolutionResult(SOURCE_UNAVAILABLE)
         if is_member is False or status in (STATUS_LEFT, STATUS_KICKED):
-            return ResolutionResult(NOT_MEMBER)
+            if not _banned_identity_allowed(status, allow_banned):
+                return ResolutionResult(NOT_MEMBER)
         live_user = membership.get("user")
         if live_user is None:
             return ResolutionResult(SOURCE_UNAVAILABLE)
@@ -843,7 +858,8 @@ class ParticipantDirectory:
                 confidence=float(stored_row.get("confidence") or 0.7)))
 
     # ── diagnostics / manual resync ────────────────────────────────────────
-    async def resolve_user_id(self, value: str, chat_id: int
+    async def resolve_user_id(self, value: str, chat_id: int, *,
+                              allow_banned: bool = False
                               ) -> ResolutionResult:
         """Resolve an explicit formal Telegram user id.
 
@@ -872,7 +888,8 @@ class ParticipantDirectory:
             # applicable to this chat; do not report absence.
             return ResolutionResult(SOURCE_UNAVAILABLE)
         if is_member is False or status in (STATUS_LEFT, STATUS_KICKED):
-            return ResolutionResult(NOT_MEMBER)
+            if not _banned_identity_allowed(status, allow_banned):
+                return ResolutionResult(NOT_MEMBER)
         live_user = membership.get("user")
         if live_user is None:
             return ResolutionResult(SOURCE_UNAVAILABLE)
@@ -1033,14 +1050,20 @@ async def observe_chat_member(event: Any, *, is_my: bool = False) -> None:
 
 
 async def resolve_explicit(value: str, kind: str, *, chat_id: int,
-                           db=None, bot=None,
-                           mtproto=None) -> ResolutionResult:
+                           db=None, bot=None, mtproto=None,
+                           allow_banned: bool = False) -> ResolutionResult:
     """Resolve a model-named username/display name against real server data.
 
     ``kind`` is a formal selector: ``"username"`` or ``"name"``.  A directory
     runtime (if bound to the same db) is preferred so live Bot API checks and
     MTProto calls use one configured client; otherwise a temporary façade is
     built from the supplied dependencies.
+
+    ``allow_banned`` is a caller opt-in for a reverse action (unban): a known
+    chat identity whose *live* status is a ban is still returned, with that
+    status in ``match.membership_status``.  The default keeps reporting such an
+    identity as ``not_member``.  It never revives an unknown user or a person
+    who left.
     """
     runtime = _runtime
     # Fill missing dependencies from the process runtime, but never override
@@ -1056,7 +1079,8 @@ async def resolve_explicit(value: str, kind: str, *, chat_id: int,
         return ResolutionResult(UNKNOWN_USER)
     kind_norm = str(kind or "").strip().casefold()
     if kind_norm == "username":
-        result = await runtime.resolve_username(value, int(chat_id))
+        result = await runtime.resolve_username(
+            value, int(chat_id), allow_banned=allow_banned)
         if result.status in (RESOLVED, AMBIGUOUS, NO_RIGHTS):
             # Identity resolved, or the answer is formally ambiguous / the
             # bot has no right to inspect membership: complete answers.
@@ -1068,7 +1092,8 @@ async def resolve_explicit(value: str, kind: str, *, chat_id: int,
         # display-name/alias lookup resolves against all known chat identities
         # (never the compact prompt sample) and confirms the candidate's
         # current membership through the same live getChatMember seam.
-        named = await runtime.resolve_display_name(value, int(chat_id))
+        named = await runtime.resolve_display_name(
+            value, int(chat_id), allow_banned=allow_banned)
         if named.status in (RESOLVED, AMBIGUOUS):
             return named
         if named.status in (SOURCE_UNAVAILABLE, NO_RIGHTS):
@@ -1087,8 +1112,10 @@ async def resolve_explicit(value: str, kind: str, *, chat_id: int,
         # answer (including a verified non-member) then stands.
         return result
     if kind_norm in ("user_id", "id"):
-        return await runtime.resolve_user_id(value, int(chat_id))
-    return await runtime.resolve_display_name(value, int(chat_id))
+        return await runtime.resolve_user_id(
+            value, int(chat_id), allow_banned=allow_banned)
+    return await runtime.resolve_display_name(
+        value, int(chat_id), allow_banned=allow_banned)
 
 
 __all__ = [
