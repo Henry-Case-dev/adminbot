@@ -490,11 +490,12 @@ async def test_v60_copy_upgrades_to_v61_without_touching_drafts(tmp_path):
         conn.execute("PRAGMA user_version = 60")
         conn.commit()
 
+    head = max(step.version for step in DatabaseService.migration_steps())
     upgraded = DatabaseService(path)
     await upgraded.initialize()
     try:
         with sqlite3.connect(path) as conn:
-            assert conn.execute("PRAGMA user_version").fetchone()[0] == 63
+            assert conn.execute("PRAGMA user_version").fetchone()[0] == head
             assert conn.execute(
                 "SELECT value FROM release_marker").fetchone()[0] == "keep-me"
             names = {row[0] for row in conn.execute(
@@ -1035,12 +1036,13 @@ async def test_repair_legacy_duplicate_active_drafts(tmp_path):
                  updated, updated))
         conn.commit()
 
+    head = max(step.version for step in DatabaseService.migration_steps())
     upgraded = DatabaseService(path)
     await upgraded.initialize()
     try:
         with sqlite3.connect(path) as conn:
             assert conn.execute(
-                "PRAGMA user_version").fetchone()[0] == 63
+                "PRAGMA user_version").fetchone()[0] == head
             active = conn.execute(
                 f"SELECT token FROM {SHOP_PANEL_DRAFTS_TABLE} "
                 "WHERE chat_id=? AND user_id=? AND superseded=0 "

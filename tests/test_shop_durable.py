@@ -339,7 +339,7 @@ async def test_shop_schema_v55_reservation_ownership_additive_and_idempotent(
     """Shop schema revision 55 adds per-order ownership additively.
 
     Simulates the actual 2.58.345 production state: global migrations are
-    complete (``PRAGMA user_version`` is the runner head, 63 in this release)
+    complete (``PRAGMA user_version`` equals the dynamic migration head)
     and neither reservation table exists. Opening the store must create both
     through the same additive reconcile path as every prior shop addition,
     without inventing a migration step or moving the global ``user_version``.

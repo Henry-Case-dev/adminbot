@@ -81,8 +81,8 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 #: The shop store's own additive schema revision. It is deliberately separate
-#: from the global ``PRAGMA user_version`` (the migration-runner head, 63 in
-#: 2.58.345): the shop durable step is v53 and every later shop addition is an
+#: from the global ``PRAGMA user_version`` (the dynamic migration-runner head):
+#: the shop durable step is v53 and every later shop addition is an
 #: idempotent ``CREATE ... IF NOT EXISTS`` reconcile through ``SHOP_DDL`` /
 #: :func:`ensure_schema`, never a new global step. Bumping this revision marks
 #: the new table in release metadata while the runner version stays put.

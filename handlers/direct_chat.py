@@ -343,11 +343,13 @@ def _direct_trigger_type(message: types.Message,
 
 
 def _directive_event_payload(message: types.Message, user, text: str) -> dict:
-    """R17-safe structured event for durable event directives.
+    """Structured event for durable event directives.
 
-    Message text is passed only for an explicitly configured ``text_contains``
-    filter; it is never persisted by the directive store. Edits are not a new
-    event (the message id is the stable key), matching the spec default.
+    The text/media fields are actual event content/provenance: the directive
+    store persists them on the matched occurrence row (whitelisted fields, no
+    logs/audit) so the authorized executor receives the new message content
+    after persistence/restart. Edits are not a new event (the message id is
+    the stable key), matching the spec default.
     """
     message_id = getattr(message, "message_id", None)
     media_kind = ""
@@ -762,7 +764,9 @@ async def direct_chat_handler(message: types.Message, bot: Bot = None) -> None:
         return UNHANDLED                       # команды не перехватываются
     # EPIC-LIVING-PERSONALITY v0.6 §6: event-triggered durable directives are
     # offered every participant message (photo/voice too), independent of the
-    # direct-chat trigger/master flag. Fail-open; no reply is generated here.
+    # direct-chat trigger/master flag. The payload carries the actual event
+    # text/media/provenance; the store keeps it only on matched occurrences.
+    # Fail-open; no reply is generated here.
     await _notify_directive_event(message, user, text)
     if not text and not _has_image_attachment(message):
         # Пустая подпись без картинки — прежнее поведение (голос/видео/

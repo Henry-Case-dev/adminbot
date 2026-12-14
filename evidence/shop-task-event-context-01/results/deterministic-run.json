@@ -1,0 +1,44 @@
+{
+  "mode": "deterministic-controlled-fixture",
+  "not_a_semantic_model_run": true,
+  "label_ru": "Детерминированная фикстура: внешняя LLM-граница заменена контролируемым ответом; событие, хранилище, loop-данные и доставка — реальный продуктовый путь.",
+  "event_message": {
+    "chat_id": -1001234567890,
+    "user_id": 7001,
+    "message_id": 60,
+    "author_label": "Покупатель",
+    "text": "Иду надолго в парк, жарко, солнце, дождя не обещают.",
+    "content_stored": {
+      "has_media": false,
+      "kind": "message",
+      "reply_to_bot": false,
+      "text": "Иду надолго в парк, жарко, солнце, дождя не обещают."
+    },
+    "event_key": "msg:-1001234567890:60:message"
+  },
+  "execution": {
+    "directive_id": "md1_2271a47233c04b51b48b55e7b2b35a78",
+    "steps_run": 1,
+    "loop_prompt": "Дай короткий совет по новому сообщению.\n\nДанные:\nСобытие: chat_id=-1001234567890, user_id=7001, message_id=60, kind=message, has_media=false, reply_to_bot=false\nТекст события:\nИду надолго в парк, жарко, солнце, дождя не обещают.",
+    "fixture_answer": "Жарко и солнечно: возьми воду, панаму и лёгкую одежду.",
+    "delivered": [
+      {
+        "chat_id": -1001234567890,
+        "text": "Жарко и солнечно: возьми воду, панаму и лёгкую одежду.",
+        "reply_to": null
+      }
+    ]
+  },
+  "checks": {
+    "event_row_content_has_text": true,
+    "loop_prompt_contains_event_text": true,
+    "one_delivery": true,
+    "delivery_matches_fixture": true
+  },
+  "source_binding": {
+    "candidate": "10067a25531bdc6be5d86c12dfbac982b7ba8e60",
+    "candidate_tree": "e7a83840cf40449fb3e1f7281b31cbd8d5c8d6b1",
+    "product_files_checked": 12508,
+    "result": "PASS"
+  }
+}

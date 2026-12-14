@@ -102,11 +102,12 @@ def held_claim(*, resource: str, order_id: str = "order-live",
 @pytest.mark.asyncio
 async def test_fresh_db_reaches_v59_and_second_start_is_noop(tmp_path):
     path = str(tmp_path / "fresh.db")
+    head = max(step.version for step in DatabaseService.migration_steps())
     db = DatabaseService(path)
     await db.initialize()
     try:
         cursor = await db.db.execute("PRAGMA user_version")
-        assert int((await cursor.fetchone())[0]) == 63
+        assert int((await cursor.fetchone())[0]) == head
         cursor = await db.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
             "('shop_service_claims','shop_replacements')")
@@ -160,12 +161,13 @@ async def test_v58_copy_upgrades_once_and_keeps_v52_v58(tmp_path):
                 "image_credit_lots", "shop_avatar_sessions",
                 "shop_panel_drafts", "shop_orders"} <= tables
 
+    head = max(step.version for step in DatabaseService.migration_steps())
     upgraded = DatabaseService(path)
     await upgraded.initialize()
     try:
         with sqlite3.connect(path) as conn:
             assert conn.execute(
-                "PRAGMA user_version").fetchone()[0] == 63
+                "PRAGMA user_version").fetchone()[0] == head
             assert conn.execute(
                 "SELECT value FROM release_marker").fetchone()[0] == "keep-me"
             tables = {row[0] for row in conn.execute(
@@ -191,6 +193,7 @@ async def test_code_only_rollback_to_v58_runner_is_runnable(tmp_path,
     await db.initialize()
     await db.close()
 
+    head = max(step.version for step in DatabaseService.migration_steps())
     original = DatabaseService.migration_steps
     monkeypatch.setattr(
         DatabaseService, "migration_steps",
@@ -199,7 +202,7 @@ async def test_code_only_rollback_to_v58_runner_is_runnable(tmp_path,
     await old_code.initialize()       # must not fail on a "schema ahead" DB
     try:
         cursor = await old_code.db.execute("PRAGMA user_version")
-        assert int((await cursor.fetchone())[0]) == 63
+        assert int((await cursor.fetchone())[0]) == head
     finally:
         await old_code.close()
 

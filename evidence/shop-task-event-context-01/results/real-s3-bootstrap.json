@@ -1,0 +1,7 @@
+{
+  "source": "production-env (read-only, not stored)",
+  "ok": true,
+  "base_host": "nano-gpt.com",
+  "model": "deepseek-v4-flash",
+  "key_len": 51
+}

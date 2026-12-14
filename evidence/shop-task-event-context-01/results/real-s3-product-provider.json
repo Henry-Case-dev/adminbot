@@ -1,0 +1,106 @@
+{
+  "workdir": "/scratch/runs/b09e23f3a1543f6e/SHOP-TASK-EVENT-CONTEXT-01-63b84c5d9928/probe-8502a21c56/work-prod",
+  "model": "deepseek-v4-flash@apinet.cloud (real configured)",
+  "session_counts": {
+    "messages": 1,
+    "edited": 3,
+    "invoices": 0
+  },
+  "candidate": "14d5d42299333ffb5f12090f35cfe76df85395e5",
+  "harness_overlay": "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+  "app_version": "2.58.347",
+  "journey": "s3",
+  "verdict": "FAIL",
+  "required_stages": [
+    "s3_preview",
+    "s3_event1",
+    "s3_foreign",
+    "s3_duplicate",
+    "s3_event2",
+    "s3_recovery",
+    "s3_stop",
+    "s3_denial",
+    "s3_direct43"
+  ],
+  "completed_stages": [],
+  "missing_stages": [
+    "s3_preview",
+    "s3_event1",
+    "s3_foreign",
+    "s3_duplicate",
+    "s3_event2",
+    "s3_recovery",
+    "s3_stop",
+    "s3_denial",
+    "s3_direct43"
+  ],
+  "runtime_error": null,
+  "checks": [
+    {
+      "name": "s3_preview_available",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "s3_server_free_order",
+      "expected": [
+        true,
+        0,
+        0
+      ],
+      "actual": [
+        false,
+        0,
+        0
+      ],
+      "ok": false
+    }
+  ],
+  "failed": [
+    "s3_server_free_order"
+  ],
+  "events": [
+    {
+      "kind": "model_config",
+      "at": 1797259646.166586,
+      "provider": "nano-gpt.com",
+      "model": "deepseek-v4-flash"
+    },
+    {
+      "kind": "production_context",
+      "at": 1797259646.174494,
+      "access": "RolesAccessPort+TelegramMembershipPort",
+      "slots": "ClaimContextPort+StoreSlotPort",
+      "module_gate": "GrantsModuleGate",
+      "vote": "BotVotePort",
+      "provider_id": 130302888292528
+    },
+    {
+      "kind": "s3_preview",
+      "at": 1797259647.4088433,
+      "stage": "preview",
+      "text": "📋 <b>Поручение</b>\nПоручение: В ближайшие десять минут помогай мне собираться на прогулку. Когда я напишу, какая погода и куда собираюсь, ответь одним коротким сообщением, что лучше взять с собой. Учитывай именно новые условия. На сообщения остальных это поручение не распространяется.\nОбласть действия: эта беседа\nСрок: по плану поручения\nСтоимость: Бесплатно\n\nПоручение запустится сразу после подтверждения и работает до указанного момента.",
+      "callbacks": [
+        "sp:c:0bfcaf20:0:6b52ee132b45",
+        "sp:bk:0bfcaf20",
+        "sp:e:0bfcaf20",
+        "sp:x:0bfcaf20"
+      ],
+      "plan": null
+    },
+    {
+      "kind": "s3_confirmed",
+      "at": 1797259647.6408195,
+      "text": "📋 <b>Поручение</b>\nПоручение: В ближайшие десять минут помогай мне собираться на прогулку. Когда я напишу, какая погода и куда собираюсь, ответь одним коротким сообщением, что лучше взять с собой. Учитывай именно новые условия. На сообщения остальных это поручение не распространяется.\nОбласть действия: эта беседа\nСрок: по плану поручения\nСтоимость: Бесплатно\n\nПоручение запустится сразу после подтверждения и работает до указанного момента.\n\n⚠️ Не удалось собрать поручение по описанию; измените формулировку и попробуйте снова.",
+      "invoices": 0,
+      "orders": []
+    },
+    {
+      "kind": "check_failed",
+      "at": 1797259647.6408224,
+      "name": "s3_server_free_order"
+    }
+  ],
+  "elapsed_seconds": 3.0
+}

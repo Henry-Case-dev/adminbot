@@ -1,0 +1,15 @@
+bfff416f37888a7764b05d863ea91d9a93e1687f127f32a29abf8db7f127d1b4  ./README.md
+2731fb530ab53b37fb163a23664e684ad265bf46e3c74482c335b7dcd1a8208c  ./render_telegram_messages.py
+ae151f61a5dceb282ad3c47d1b0cb79ba422de699b8321cb21d2346ea889397c  ./results/deterministic-run.json
+2d62a28ca97f548ec053e7ddcb9cc50583278083e04b082c7e147056e0139571  ./results/pytest-targeted.log
+b7c625763f59c3aa11153ca63bf58dc70be324ba9dabfd3fb3e5ddbc7c97bc43  ./results/real-s3-apinet.json
+dd5ab6021c0e43549919867dcc3636f1b43869e0e7b01d8e367eaa51bfcfd9d4  ./results/real-s3-bootstrap.json
+cd142911a88ceb515ad29a4f5a1a768d0549ab935b317a891a372080b5f57c0c  ./results/real-s3-product-provider.json
+3c10907d513a12f3be93f5b8c6a55f2f5aeda75bfe408ceaeb8c8b3cd61d8be5  ./results/real-semantic-blockers.json
+de89e730e89d96e63455b07e65e1ea5eddd2d0938e9d9692d01dfeb8b8737d47  ./results/rendered-checks.json
+64f314aacda5539ed8e1b95b605ca4fced3d7f229a0257f662f15c3734c55ff2  ./results/source-verification.json
+4378887870580b4dd2b6ee8d4449cd5baca1bc1e9a838a97500ffbadc150ff89  ./results/telegram-event-reply-1024.html
+b79105fada132766c2a2afd4f9701483e7004b6d2eb0ab272c2ca7c581a2f322  ./results/telegram-event-reply-1024.png
+4378887870580b4dd2b6ee8d4449cd5baca1bc1e9a838a97500ffbadc150ff89  ./results/telegram-event-reply-360.html
+e4cb12f082a42be9c31ba8a3b749b750f26d5b742d101937d4cbbd0b64b293c4  ./results/telegram-event-reply-360.png
+4dfb251210922d9aa08a155d03de0482ae10433a6f6b144c3e7b68c81fa68d77  ./run_deterministic_fixture.py
