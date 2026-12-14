@@ -41,6 +41,7 @@ from services import obligation_model as obligations
 from services import shop_grants
 from services import shop_panel as panel
 from services import shop_moderation_intent as mi
+from services.shop_moderation_intake import _grounded_fresh_target
 from services.database import DatabaseService
 from services.direct_l1 import parse_l1_plan
 from tests.test_moderation_natural_target_resolution import LightWorkerDb
@@ -241,6 +242,261 @@ async def test_competing_current_identities_block_checkout(tmp_path, plan, selec
         assert not stack.orders.store.list_by_user(BUYER) and not stack.bot.invoices
     finally:
         _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_unresolved_named_target_cannot_bind_mentioned_username(tmp_path):
+    """F1: an unresolved named target is not replaced by an @username.
+
+    The user names «Илью» (no such participant in the chat) and mentions
+    ``@u6003`` only as the complainee: «Замуть Илью на час за оскорбление
+    @u6003».  The directory cannot resolve «Илью», while ``u6003`` resolves to
+    a *different* member.  The checkout must ask who is meant, not silently
+    bind the incidentally mentioned account.
+    """
+    stack = _stack(tmp_path, db=LightWorkerDb(_rows()), llm_payload=json.dumps({
+        'capability': 'mute', 'duration_seconds': 3600,
+        'target_username': 'u6003'}))
+    try:
+        result = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
+            text='Замуть Илью на час за оскорбление @u6003',
+            established={'action': 'mute', 'duration_seconds': 3600,
+                         'target_label': 'Илью'})
+        assert result.status == 'clarification', result
+        assert 'target' in tuple(result.missing or ())
+        stored = stack.vote_store.session(result.session_id)
+        assert not stored.preview.get('intent')
+        assert not stored.intent.get('target_user_id')
+        assert not (stored.intent.get('params') or {}).get('target_user_id')
+        assert stored.intent['duration_seconds'] == 3600
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('label', ['Сергей', 'Сергея'])
+async def test_named_target_that_is_the_mentioned_owner_still_previews(
+        tmp_path, label):
+    """Control for F1: the same shape resolves when the name is that member.
+
+    «Сергей»/«Сергея» names the owner of ``@u6003``, so the typed username and
+    the named person agree and a real preview is built (no needless question).
+    """
+    stack = _stack(tmp_path, db=LightWorkerDb(_rows()), llm_payload=json.dumps({
+        'capability': 'mute', 'duration_seconds': 3600,
+        'target_username': 'u6003'}))
+    try:
+        result = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
+            text='Замуть Сергея на час за оскорбление @u6003',
+            established={'action': 'mute', 'duration_seconds': 3600,
+                         'target_label': label})
+        assert result.status == 'preview', result
+        assert result.preview['intent']['target_user_id'] == TARGET
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+def _target_edit_payload(turns):
+    """Rejected-edit answers name nobody; every other turn uses *turns*."""
+    def make(messages):
+        content = str(messages[-1].get('content') or '')
+        if 'Изменяемое поле: target' in content:
+            return json.dumps({'target_mention': '',
+                               'needs_clarification': False})
+        return json.dumps(next(turns))
+    return make
+
+
+@pytest.mark.asyncio
+async def test_rejected_participant_cannot_return_with_a_term_change(tmp_path):
+    """F2: even a parser that repeats the rejected roster ref cannot revive it.
+
+    The first checkout resolves «Сергея» to member 6003 through ref ``p7``.
+    The admin then declines that person; the durable checkout keeps no target.
+    A term-only turn still makes the specialized parser return ``p7`` again —
+    that repeated handle is not fresh evidence: the participant is asked for,
+    the chosen term is kept and nothing becomes confirmable.
+    """
+    turns = iter([
+        {'capability': 'mute', 'duration_seconds': 3600, 'target_ref': 'p7'},
+        {'capability': 'mute', 'duration_seconds': 7200, 'target_ref': 'p7'},
+        {'capability': 'mute', 'duration_seconds': 7200,
+         'target_username': 'u6003'},
+    ])
+    stack = _stack(tmp_path, db=LightWorkerDb(_rows()),
+                   llm_payload=_target_edit_payload(turns))
+    try:
+        first = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation',
+            text='Замуть Сергея на час')
+        assert first.preview['intent']['target_user_id'] == TARGET
+        assert first.preview['intent']['duration_seconds'] == 3600
+
+        rejected = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=first.session_id,
+            field='target', text='не его')
+        assert rejected.status == 'clarification', rejected
+        assert 'target' in tuple(rejected.missing or ())
+
+        term = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation',
+            text='тогда на два часа', session_id=first.session_id,
+            established={'action': 'mute', 'duration_seconds': 7200})
+        assert term.status == 'clarification', term
+        assert 'target' in tuple(term.missing or ())
+        stored = stack.vote_store.session(first.session_id)
+        assert not stored.preview.get('intent')
+        assert not stored.intent.get('target_user_id')
+        assert stored.intent['duration_seconds'] == 7200
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+
+        # The answer that really names the participant still works and keeps
+        # the term chosen in the rejected attempt.
+        chosen = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation',
+            text='@u6003', session_id=first.session_id,
+            established={'action': 'mute', 'duration_seconds': 7200})
+        assert chosen.status == 'preview', chosen
+        assert chosen.preview['intent']['target_user_id'] == TARGET
+        assert chosen.preview['intent']['duration_seconds'] == 7200
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_rejected_participant_cannot_return_from_an_echoed_plan(tmp_path):
+    """F2b: the plan's own echoed target keys are not evidence either.
+
+    The L1 plan of the term turn can carry the rejected participant back in
+    ``target_username``.  Without the user naming that identity, those keys are
+    stripped: the checkout still asks for the participant.
+    """
+    turns = iter([
+        {'capability': 'mute', 'duration_seconds': 3600, 'target_ref': 'p7'},
+        {'capability': 'mute', 'duration_seconds': 7200},
+    ])
+    stack = _stack(tmp_path, db=LightWorkerDb(_rows()),
+                   llm_payload=_target_edit_payload(turns))
+    try:
+        first = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation',
+            text='Замуть Сергея на час')
+        rejected = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=first.session_id,
+            field='target', text='не его')
+        assert rejected.status == 'clarification', rejected
+
+        term = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation',
+            text='тогда на два часа', session_id=first.session_id,
+            established={'action': 'mute', 'duration_seconds': 7200,
+                         'target_username': 'u6003'})
+        assert term.status == 'clarification', term
+        assert 'target' in tuple(term.missing or ())
+        stored = stack.vote_store.session(first.session_id)
+        assert not stored.preview.get('intent')
+        assert not stored.intent.get('target_user_id')
+        assert stored.intent['duration_seconds'] == 7200
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('echo,text', [
+    ({'target_username': 'u6003'}, 'Тогда лучше @u6003'),
+    ({'target_label': 'Сергей Орлов'}, 'Тогда лучше Сергея Орлова'),
+])
+async def test_named_choice_survives_when_the_parser_omits_it(
+        tmp_path, echo, text):
+    """F3: a real natural change of mind is not lost by an echoing plan.
+
+    After the rejection the user names the person they now want («Тогда лучше
+    @u6003»).  The specialized parser omits the identity; the plan echo carries
+    it.  Because the current turn actually names that identity, the selection
+    survives together with the chosen term.
+    """
+    turns = iter([
+        {'capability': 'mute', 'duration_seconds': 3600, 'target_ref': 'p7'},
+        {'capability': 'mute', 'duration_seconds': 7200},
+    ])
+    stack = _stack(tmp_path, db=LightWorkerDb(_rows()),
+                   llm_payload=_target_edit_payload(turns))
+    try:
+        first = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation',
+            text='Замуть Сергея на час')
+        assert first.preview['intent']['target_user_id'] == TARGET
+        rejected = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=first.session_id,
+            field='target', text='не его')
+        assert rejected.status == 'clarification', rejected
+        assert 'target' in tuple(rejected.missing or ())
+
+        changed = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation',
+            text=text, session_id=first.session_id,
+            established={'action': 'mute', 'duration_seconds': 7200, **echo})
+        assert changed.status == 'preview', changed
+        assert changed.preview['intent']['target_user_id'] == TARGET
+        assert changed.preview['intent']['duration_seconds'] == 7200
+        stored = stack.vote_store.session(first.session_id)
+        assert 'target' not in set(stored.missing or ())
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_parser_named_unknown_target_does_not_bind_the_mentioned_username(
+        tmp_path):
+    """F1b: the specialized parser's own unresolved name is authoritative too.
+
+    Here the parser understood the named target («Илью») but also filled the
+    complaint's ``@u6003``.  Since «Илью» cannot be resolved and is a different
+    person from ``u6003``, the checkout asks instead of charging that account.
+    """
+    stack = _stack(tmp_path, db=LightWorkerDb(_rows()), llm_payload=json.dumps({
+        'capability': 'mute', 'duration_seconds': 3600,
+        'target_username': 'u6003', 'target_mention': 'Илью',
+        'reason': 'оскорбление'}))
+    try:
+        result = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key='moderation', reply=None,
+            text='Замуть Илью на час за оскорбление @u6003')
+        assert result.status == 'clarification', result
+        assert 'target' in tuple(result.missing or ())
+        stored = stack.vote_store.session(result.session_id)
+        assert not stored.preview.get('intent')
+        assert not stored.intent.get('target_user_id')
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+def test_fresh_target_grounding_accepts_a_typed_telegram_id():
+    """A typed id is fresh evidence; an unmentioned stale selection is not."""
+    parsed = mi.ParsedIntent(target_ref="", target_user_id=TARGET,
+                             target_resolution="resolved")
+    kept = _grounded_fresh_target(parsed, text="ID 6003", reply=None,
+                                  roster=None)
+    assert kept.target_user_id == TARGET
+    assert kept.target_resolution == "resolved"
+    dropped = _grounded_fresh_target(parsed, text="тогда на два часа",
+                                     reply=None, roster=None)
+    assert dropped.target_user_id is None
+    assert dropped.target_resolution == ""
 
 
 @pytest.mark.asyncio

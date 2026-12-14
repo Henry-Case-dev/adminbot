@@ -935,6 +935,188 @@ def _text_usernames(text: str, *, bot=None) -> tuple[str, ...]:
     return tuple(found)
 
 
+#: Word tokens of an identity label.  This is purely lexical grounding of the
+#: *user's own words*: it never interprets intent, it only answers whether a
+#: model-supplied name appears in the message the user typed.  A paraphrase the
+#: model produced (for example «Сергей» when the user typed only ``@u6003``)
+#: is not grounded and therefore cannot outrank a differently named target.
+_IDENTITY_WORD_RE = re.compile(r"[^\W\d_]+", re.UNICODE)
+
+#: Canonical resolution statuses that prove the named person is not a usable
+#: participant (as opposed to a temporary source failure).  Only these make a
+#: named, grounded identity a real competing target.
+DEFINITIVE_UNRESOLVED = frozenset({
+    "invalid_username", "unknown_user", "not_member", "username_changed",
+    "name_changed", "not_a_user",
+})
+
+
+def identity_words(value: Any) -> tuple[str, ...]:
+    """Lower-cased word tokens (>=3 letters) of a name/label/text."""
+    return tuple(
+        word.casefold()
+        for word in _IDENTITY_WORD_RE.findall(" ".join(str(value or "").split()))
+        if len(word) >= 3
+    )
+
+
+#: Russian case endings of personal names/labels (longest first).  Stripping
+#: a known ending groups the inflected forms of one name under a short key
+#: («Сергея»/«Сергею»/«Сергей» -> «серге», «Илью»/«Илья» -> «иль»).  This is
+#: deterministic word-form grouping, not a lemmatizer and not a meaning
+#: classifier: it never decides which person the user meant.
+_NAME_ENDINGS = (
+    "иями", "ями", "ами", "ого", "его", "ому", "ему", "ыми", "ими", "ией",
+    "ей", "ой", "ий", "ый", "ая", "яя", "ое", "ее", "ие", "ые", "ам", "ям",
+    "ах", "ях", "ом", "ем", "ую", "юю", "ия", "ию", "ии", "а", "я", "о",
+    "е", "ы", "и", "у", "ю", "ь", "й",
+)
+
+
+def _name_keys(word: str) -> frozenset[str]:
+    """Short form keys of one name word (ordinary case forms grouped)."""
+    low = str(word or "").casefold()
+    if len(low) < 3:
+        return frozenset({low})
+    # Three-letter names still inflect («Аня»/«Аню»/«Ане»), so their key may be
+    # two letters; longer words keep the stem at three letters or more.
+    minimum = 2 if len(low) == 3 else 3
+    keys = {low}
+    for ending in _NAME_ENDINGS:
+        if low.endswith(ending) and len(low) - len(ending) >= minimum:
+            keys.add(low[: len(low) - len(ending)])
+    return frozenset(keys)
+
+
+def _word_same(left: str, right: str) -> bool:
+    """True when two name words are ordinary forms of the same word."""
+    if not left or not right:
+        return False
+    if left == right:
+        return True
+    return bool(_name_keys(left) & _name_keys(right))
+
+
+def _label_occurs(label: str, body: str) -> bool:
+    """True when *label* occurs in *body* as a standalone token sequence."""
+    if not label or not body:
+        return False
+    return re.search(rf"(?<![\w@]){re.escape(label)}(?!\w)", body) is not None
+
+
+def identity_label_matches(left: Any, right: Any) -> bool:
+    """True when two labels name the same identity (inflection included)."""
+    left_label = " ".join(str(left or "").split()).casefold()
+    right_label = " ".join(str(right or "").split()).casefold()
+    if not left_label or not right_label:
+        return False
+    if left_label == right_label:
+        return True
+    if _label_occurs(left_label, right_label) or _label_occurs(
+            right_label, left_label):
+        return True
+    left_words = identity_words(left_label)
+    right_words = identity_words(right_label)
+    return any(_word_same(a, b) for a in left_words for b in right_words)
+
+
+def identity_named_in_text(value: Any, text: Any, *, bot=None) -> bool:
+    """True when the user's own message literally names this identity.
+
+    An ``@username`` is protocol syntax and must appear as the exact token; a
+    display name/nickname is grounded when one of its word roots appears in the
+    message.  This is not a meaning classifier: semantic target choice stays
+    with the model, while this check only rejects a model-supplied label that
+    the user never actually wrote.
+    """
+    label = " ".join(str(value or "").split())
+    if not label:
+        return False
+    if label.startswith("@"):
+        token = label.lstrip("@").casefold()
+        return any(name.casefold() == token
+                   for name in _text_usernames(text, bot=bot))
+    return identity_label_matches(label, text)
+
+
+def target_label_matches_candidate(candidate, label: Any) -> bool:
+    """True when *label* is a name/username of this resolved candidate."""
+    if candidate is None:
+        return False
+    token = " ".join(str(label or "").split()).lstrip("@").casefold()
+    if not token:
+        return False
+    username = str(getattr(candidate, "username", "") or "").lstrip("@").casefold()
+    if username and token == username:
+        return True
+    values = [getattr(candidate, "name", "")]
+    values.extend(getattr(candidate, "aliases", ()) or ())
+    return any(identity_label_matches(label, value) for value in values if value)
+
+
+def candidate_for_target(parsed: ParsedIntent, roster) -> Any:
+    """Return the roster candidate a materialized target names, if any.
+
+    Identity evidence is compared on the canonical candidate (username, live
+    display name, aliases) rather than on the model's paraphrase.
+    """
+    if roster is None:
+        return None
+    ref = str(getattr(parsed, "target_ref", "") or "").strip()
+    if ref and ref != "reply":
+        candidate = roster.get(ref)
+        if candidate is not None:
+            return candidate
+    username = str(getattr(parsed, "target_username", "") or "").strip().lstrip("@")
+    if username:
+        matches = roster.find_username(username)
+        if len(matches) == 1:
+            return matches[0]
+    user_id = getattr(parsed, "target_user_id", None)
+    if user_id is not None:
+        for item in roster.persons():
+            if item.user_id is not None and int(item.user_id) == int(user_id):
+                return item
+    return None
+
+
+def candidate_named_in_text(candidate, text: Any, *, bot=None) -> bool:
+    """True when the user's message names this candidate."""
+    if candidate is None:
+        return False
+    username = str(getattr(candidate, "username", "") or "").strip().lstrip("@")
+    if username and identity_named_in_text("@" + username, text, bot=bot):
+        return True
+    values = [getattr(candidate, "name", "")]
+    values.extend(getattr(candidate, "aliases", ()) or ())
+    return any(value and identity_named_in_text(value, text, bot=bot)
+               for value in values)
+
+
+def target_named_in_text(target: ReplyTarget | None, text: Any, *,
+                         roster=None, bot=None) -> bool:
+    """True when the user's message names this concrete target.
+
+    A username must appear as the exact typed token; a display name must be
+    grounded by its words.  This only checks whether the user wrote the
+    identity, never what the user meant.
+    """
+    if target is None:
+        return False
+    username = str(getattr(target, "username", "") or "").strip().lstrip("@")
+    if username and identity_named_in_text("@" + username, text, bot=bot):
+        return True
+    name = str(getattr(target, "name", "") or "").strip()
+    if name and identity_named_in_text(name, text, bot=bot):
+        return True
+    user_id = getattr(target, "user_id", None)
+    if user_id is not None and roster is not None:
+        for item in roster.persons():
+            if item.user_id is not None and int(item.user_id) == int(user_id):
+                return candidate_named_in_text(item, text, bot=bot)
+    return False
+
+
 async def _materialize_target(parsed: ParsedIntent, *, roster,
                               lookup_member=None, chat_id: int | None = None,
                               db=None, bot=None,
@@ -1067,6 +1249,22 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                 return replace(parsed, target_ref="", target_resolution=status)
             if named is not None:
                 mention_ids.add(named.user_id)
+            elif (status in DEFINITIVE_UNRESOLVED
+                  and identity_named_in_text(mention, text, bot=bot)):
+                # The user's named target cannot be resolved, while the model
+                # also returned an @username from elsewhere in the message
+                # (for example «Замуть Илью на час за оскорбление @u6003»).
+                # The named target stays authoritative; never silently switch
+                # to the incidentally mentioned account.  A name that is a
+                # known form of the username's owner is not a conflict.
+                username_matches = (roster.find_username(username)
+                                    if roster is not None else [])
+                if not any(target_label_matches_candidate(item, mention)
+                           for item in username_matches):
+                    return replace(
+                        parsed, target_ref="", target_user_id=None,
+                        target_username="", target_mention=mention,
+                        target_resolution="ambiguous")
 
     # 1b) A numeric Telegram user id is a formal identifier from the user's
     # own words; the model may keep it in either explicit identity slot.  The

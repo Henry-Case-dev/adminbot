@@ -25,6 +25,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 import uuid
 from dataclasses import dataclass, field, replace
 from typing import Any, Mapping
@@ -441,6 +442,62 @@ def _current_participant_id(candidate):
             and candidate.membership_status not in ("left", "kicked")):
         return candidate.user_id
     return None
+
+
+def _grounded_fresh_target(parsed, *, text: str, reply, roster, bot=None):
+    """Drop a selected target the current turn does not name.
+
+    After a rejected target the durable checkout has no addressee.  The
+    specialized parser can still repeat the rejected roster ref when only the
+    term changes, or choose one from the older conversation.  Only the current
+    message (or the exact participant the user replied to) is fresh evidence.
+    A username or display name typed by the user grounds the parser's
+    selection; an unmentioned ref does not.
+    """
+    ref = str(getattr(parsed, "target_ref", "") or "").strip()
+    user_id = getattr(parsed, "target_user_id", None)
+    if user_id is None and ref in ("", "reply"):
+        # Not a selected identity: an unresolved name/status is left to the
+        # normal clarification path so its honest reason survives.
+        return parsed
+    if user_id is not None:
+        # A Telegram id the user typed in this answer («6003», «ID 6003») is a
+        # formal identity key from their own words, never a stale re-selection.
+        typed_numbers = re.findall(r"\d+", str(text or ""))
+        if any(token == str(int(user_id)) for token in typed_numbers):
+            return parsed
+    if reply is not None and not bool(getattr(reply, "is_bot", False)):
+        if ref == "reply":
+            return parsed
+        reply_id = getattr(reply, "user_id", None)
+        if reply_id is not None:
+            if user_id is not None and int(user_id) == int(reply_id):
+                return parsed
+            reply_username = str(
+                getattr(reply, "username", "") or "").strip().lstrip("@")
+            parsed_username = str(
+                getattr(parsed, "target_username", "") or "").strip().lstrip("@")
+            if (reply_username and parsed_username
+                    and reply_username.casefold() == parsed_username.casefold()):
+                return parsed
+    candidate = moderation.candidate_for_target(parsed, roster)
+    if candidate is not None:
+        if reply is not None and not bool(getattr(reply, "is_bot", False)):
+            reply_id = getattr(reply, "user_id", None)
+            if (reply_id is not None and candidate.user_id is not None
+                    and int(candidate.user_id) == int(reply_id)):
+                return parsed
+        if moderation.candidate_named_in_text(candidate, text, bot=bot):
+            return parsed
+    if moderation.target_named_in_text(
+            moderation.ReplyTarget(
+                username=str(getattr(parsed, "target_username", "") or ""),
+                name=str(getattr(parsed, "target_mention", "") or "")),
+            text, roster=roster, bot=bot):
+        return parsed
+    return replace(parsed, target_ref="", target_username="",
+                   target_mention="", target_user_id=None,
+                   target_resolution="")
 
 
 def _reply_matches_carried(reply, carried: Mapping | None) -> bool:
@@ -1620,13 +1677,21 @@ class ShopModerationIntake:
         current_text = str(user_text or "").strip() or body
         if stored_target_absent and isinstance(established_params, Mapping):
             # The plan can echo a rejected selection, including its roster
-            # handle, while changing only a term. A direct answer naming
-            # that candidate is independent evidence even if intake omits it.
-            plan_candidate = roster.get(established_params.get("target_ref"))
-            answer = _normalized_name(current_text).lstrip("@")
-            named = any(answer == _normalized_name(established_params.get(key)).lstrip("@")
-                        for key in ("target_username", "target_label", "target_mention"))
-            if not named and not (plan_candidate and plan_candidate in roster.find_exact(answer)):
+            # handle, while changing only a term.  Keep its target keys only
+            # when the user's own current turn actually names that identity
+            # (an @username token or the person's name), not merely because a
+            # whole message happens to equal a stored label.
+            plan_target = moderation.ReplyTarget(
+                username=str(established_params.get("target_username") or ""),
+                name=str(established_params.get("target_label")
+                         or established_params.get("target_mention") or ""))
+            plan_ref = str(established_params.get("target_ref") or "").strip()
+            plan_ref_candidate = (roster.get(plan_ref)
+                                  if plan_ref and roster is not None else None)
+            if (not moderation.target_named_in_text(
+                    plan_target, current_text, roster=roster, bot=bot)
+                    and not moderation.candidate_named_in_text(
+                        plan_ref_candidate, current_text, bot=bot)):
                 established_params = {
                     key: value for key, value in established_params.items()
                     if not key.startswith("target_")}
@@ -1760,6 +1825,14 @@ class ShopModerationIntake:
                     thread_id=thread_id)
         has_parse_target = _has_explicit_target(
             parsed, roster=roster, reply=reply)
+        if stored_target_absent:
+            # The user is answering a target question.  A parser-selected
+            # identity must be named by this answer (or be the replied
+            # participant); a repeated stale ref is not an answer.
+            parsed = _grounded_fresh_target(
+                parsed, text=current_text, reply=reply, roster=roster, bot=bot)
+            has_parse_target = _has_explicit_target(
+                parsed, roster=roster, reply=reply)
         plan_id = _current_participant_id(l1_ref_candidate)
         if l1_target is not None:
             # Resolve L1's selection in the same directory. An unsupported
@@ -1805,8 +1878,23 @@ class ShopModerationIntake:
                     and not (parsed_username and l1_username
                              and parsed_username.casefold()
                              == l1_username.casefold()))
+                parsed_candidate = moderation.candidate_for_target(
+                    parsed, roster)
+                l1_named_unresolved = bool(
+                    l1_names_target
+                    and l1_resolution.target_user_id is None
+                    and str(l1_resolution.target_resolution or "")
+                    in moderation.DEFINITIVE_UNRESOLVED)
+                l1_conflicting_name = bool(
+                    l1_named_unresolved
+                    and (parsed.target_user_id is not None
+                         or str(parsed.target_ref or "").strip()
+                         not in ("", "reply"))
+                    and not moderation.target_label_matches_candidate(
+                        parsed_candidate, getattr(l1_target, "name", "")))
                 if (parsed.target_resolution == "ambiguous" or len(selected_ids) > 1
                         or unresolved_target_conflict
+                        or l1_conflicting_name
                         or (l1_resolution.target_resolution == "ambiguous"
                             and has_parse_target)):
                     parsed = replace(
