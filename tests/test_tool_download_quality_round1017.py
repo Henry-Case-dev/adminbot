@@ -358,7 +358,7 @@ class TestSchemaAndAdr:
         # Прежние имена и их порядок сохранены байт-в-байт.
         # SELF-DIAG-01 D3/D5-D6: → 18 (+inspect_runtime, +prompt_readback);
         # CS-AWARENESS-01 → 20.
-        assert len(TOOL_CALLING_TOOLS) == 20
+        assert len(TOOL_CALLING_TOOLS) == 28
         assert [t["function"]["name"] for t in TOOL_CALLING_TOOLS] == [
             "query_chat_memory", "dig_into_lore", "execute_web_search",
             "summarize_video", "download_media", "get_bot_health",
@@ -366,7 +366,11 @@ class TestSchemaAndAdr:
             "transcribe_video", "fetch_article", "get_user_context",
             "recognize_image", "fact_check", "edit_image",
             "read_source_code", "inspect_runtime", "prompt_readback",
-            "search_social_sources", "get_current_state"]
+            "search_social_sources", "get_current_state"] + [
+    "send_message", "send_media", "fetch_media", "resolve_participants",
+    "get_parameters", "set_parameter", "get_behavior_modules",
+    "set_behavior_module",
+]
 
     def test_adr_supersede_recorded(self):
         # 10.17: фича заархивирована @PM → артефакты лежат в plans/archive/.

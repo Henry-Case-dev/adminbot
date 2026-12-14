@@ -144,6 +144,11 @@ def _maybe_sanitize(text: str) -> str:
     return sanitize_outgoing(_sanitize_secrets(text))
 
 
+def sanitize_outgoing_text(text: str) -> str:
+    """Public egress text guard (secrets + technical tags), same pipeline."""
+    return _maybe_sanitize(str(text or ""))
+
+
 async def send_text(bot, chat_id: int, text: str, **kwargs: Any):
     """``sanitize_outgoing`` → ``bot.send_message``."""
     return await bot.send_message(chat_id, _maybe_sanitize(text), **kwargs)

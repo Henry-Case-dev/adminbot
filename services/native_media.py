@@ -35,7 +35,7 @@ VIDEO_KINDS: tuple[str, ...] = ("video", "document")
 #: расширение резолвера. Их принимает только инструмент ``transcribe_video``
 #: (STT); ``summarize_video``/``download_media``/Fast-Track «скачай» остаются
 #: строго на ``VIDEO_KINDS``.
-AUDIO_KINDS: tuple[str, ...] = ("voice", "video_note")
+AUDIO_KINDS: tuple[str, ...] = ("voice", "video_note", "audio")
 MEDIA_KINDS: tuple[str, ...] = VIDEO_KINDS + AUDIO_KINDS
 
 _DEFAULT_FETCH_TIMEOUT = 120.0
@@ -109,6 +109,12 @@ def resolve_reply_video(message) -> NativeMedia | None:
             if video_note is not None and _has_file_id(video_note):
                 return NativeMedia(source=candidate, media=video_note,
                                    kind="video_note")
+            # Audio files (music/voice messages) are supported by the same
+            # transcription service for raw-stt tool use.
+            audio = getattr(candidate, "audio", None)
+            if audio is not None and _has_file_id(audio):
+                return NativeMedia(source=candidate, media=audio,
+                                   kind="audio")
         except Exception as exc:
             # R17: только класс исключения (без str/repr/file_id/путей).
             logger.debug("[native_media] media resolve failed — skip | error=%s",
@@ -150,6 +156,13 @@ def media_suffix(media: NativeMedia) -> str:
         return ".mp4"
     if kind == "voice":
         return ".ogg"
+    if kind == "audio":
+        name = str(getattr(getattr(media, "media", None), "file_name", "")
+                   or "").lower()
+        for ext in ("mp3", "m4a", "ogg", "wav", "flac", "opus", "aac"):
+            if name.endswith("." + ext):
+                return f".{ext}"
+        return ".mp3"
     name = str(getattr(getattr(media, "media", None), "file_name", "")
                or "").lower()
     for ext in VIDEO_DOC_EXTENSIONS:

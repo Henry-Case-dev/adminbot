@@ -18,6 +18,13 @@ from services.tool_schemas import (
 )
 
 
+NEW_CAPABILITY_TOOLS = [
+    "send_message", "send_media", "fetch_media", "resolve_participants",
+    "get_parameters", "set_parameter", "get_behavior_modules",
+    "set_behavior_module",
+]
+
+
 class TestToolSchemas:
     def test_twelve_tools_in_expected_order(self):
         # Раунд 10.15 (F8, T-1611): канон R9 (память → лор → веб) + 4 новых
@@ -42,7 +49,7 @@ class TestToolSchemas:
             "transcribe_video", "fetch_article", "get_user_context",
             "recognize_image", "fact_check", "edit_image",
             "read_source_code", "inspect_runtime", "prompt_readback",
-            "search_social_sources", "get_current_state"]
+            "search_social_sources", "get_current_state"] + NEW_CAPABILITY_TOOLS
 
     def _assert_function_schema(self, tool, name, required):
         assert tool["type"] == "function"
@@ -127,7 +134,7 @@ class TestToolSchemas:
             "get_recent_history", "transcribe_video", "fetch_article",
             "get_user_context", "recognize_image", "fact_check",
             "read_source_code", "inspect_runtime", "prompt_readback",
-            "search_social_sources", "get_current_state"]
+            "search_social_sources", "get_current_state"] + NEW_CAPABILITY_TOOLS
         assert LORE_COMPILER_TOOL_NAME not in disabled
 
     def test_active_tools_image_flag_gate(self):
@@ -142,7 +149,8 @@ class TestToolSchemas:
             "get_recent_history", "compile_lore_story", "transcribe_video",
             "fetch_article", "get_user_context", "recognize_image",
             "fact_check", "read_source_code", "inspect_runtime",
-            "prompt_readback", "search_social_sources", "get_current_state"]
+            "prompt_readback", "search_social_sources",
+            "get_current_state"] + NEW_CAPABILITY_TOOLS
         names_on = [t["function"]["name"]
                     for t in active_tools(image_generation_enabled=True)]
         assert names_on == [
@@ -152,7 +160,7 @@ class TestToolSchemas:
             "transcribe_video", "fetch_article", "get_user_context",
             "recognize_image", "fact_check", "edit_image",
             "read_source_code", "inspect_runtime", "prompt_readback",
-            "search_social_sources", "get_current_state"]
+            "search_social_sources", "get_current_state"] + NEW_CAPABILITY_TOOLS
 
     def test_active_tools_default_on(self):
         """О3: код-дефолт «Летописца» — ON; F19 transcribe_video, A2
@@ -160,7 +168,7 @@ class TestToolSchemas:
         умолчанию (image OFF → 17 имён; +inspect_runtime D3;
         +prompt_readback D5/D6; +search_social_sources LP-12-B ON).
         """
-        assert len(active_tools()) == 18
+        assert len(active_tools()) == 26
 
     def test_active_tools_does_not_mutate_snapshot(self):
         """active_tools возвращает новый список — снапшот не мутируется.
@@ -168,10 +176,10 @@ class TestToolSchemas:
         и edit_image исключены: 20 − 3 = 17 при социальном источнике ON;
         social gate OFF → 16.)"""
         off = active_tools(False)
-        assert len(off) == 17
-        assert len(TOOL_CALLING_TOOLS) == 20
+        assert len(off) == 25
+        assert len(TOOL_CALLING_TOOLS) == 28
         social_off = active_tools(False, social_sources_enabled=False)
-        assert len(social_off) == 16
+        assert len(social_off) == 24
         assert "search_social_sources" not in [
             t["function"]["name"] for t in social_off]
 
@@ -196,17 +204,18 @@ class TestToolSchemas:
         # MCA-20 = 14; ASAP5 §20 (edit-route) = 15; EVOL-SRC-READER (W6) = 16;
         # SELF-DIAG-01 D3 = 17 (inspect_runtime); D5/D6 = 18 (prompt_readback);
         # LP-12-B = 19 (search_social_sources в хвосте).
-        assert len(TOOL_CALLING_TOOLS) == 20
+        assert len(TOOL_CALLING_TOOLS) == 28
 
     def test_canon_unchanged_by_action_runtime_contract(self):
         """AR-C1: типизированные ссылки/envelope живут out-of-band и НЕ
         добавляют инструмент, аргумент или новую схему в канон."""
         names = [t["function"]["name"] for t in TOOL_CALLING_TOOLS]
-        assert len(names) == 20
-        assert len(set(names)) == 20
+        assert len(names) == 28
+        assert len(set(names)) == 28
         assert names[0] == "query_chat_memory"
-        assert names[-2] == "search_social_sources"
-        assert names[-1] == "get_current_state"
+        assert names[18] == "search_social_sources"
+        assert names[19] == "get_current_state"
+        assert names[20:] == NEW_CAPABILITY_TOOLS
         blob = json.dumps(TOOL_CALLING_TOOLS, ensure_ascii=False)
         for out_of_band in ("typed_outputs", "artifact_refs",
                             "delivery_refs", "provenance"):

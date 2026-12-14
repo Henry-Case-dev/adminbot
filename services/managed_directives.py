@@ -835,9 +835,12 @@ _REF_PREFIXES = frozenset({"event", "directive", "targets", "steps", "clock"})
 LOOP_FORBIDDEN_AUTH_CLASSES = frozenset({
     "admin", "identity_change", "moderation", "external_send",
 })
-#: Existing tools never part of a purchased task loop: the source reader and
-#: the protected prompt readback (both expose internal/owner material).
-LOOP_FORBIDDEN_TOOLS = frozenset({"read_source_code", "prompt_readback"})
+#: Existing tools never part of a purchased task loop: the protected prompt
+#: readback exposes protected prompt content. ``read_source_code`` is a safe
+#: scoped read-only capability (its own SOURCE_READ_ENABLED gate, SSRF/path
+#: denylist and diagnostic policy still apply) and is allowed in agentic loops
+#: when the capability is available.
+LOOP_FORBIDDEN_TOOLS = frozenset({"prompt_readback"})
 
 
 #: Event fields persisted with the matched occurrence. Whitelisted content

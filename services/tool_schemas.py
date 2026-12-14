@@ -386,13 +386,13 @@ TOOL_TRANSCRIBE_VIDEO = {
     "function": {
         "name": "transcribe_video",
         "description": (
-            "Transcribe a video or voice note into RAW verbatim text (an "
-            "audio transcript), without retelling. Call when the user "
-            "explicitly asks for a 'transcript'/'transcription' or to repeat/"
-            "re-transcribe a voice message, video note or video. Source is a "
-            "link (YouTube/platforms/direct) OR the media from the replied "
-            "message. Return the raw transcript VERBATIM - do NOT summarize, "
-            "shorten or retell it."),
+            "Transcribe a video, voice note or audio file into RAW verbatim "
+            "text (an audio transcript), without retelling. Call when the "
+            "user explicitly asks for a 'transcript'/'transcription' or to "
+            "repeat/re-transcribe a voice message, video note, audio or "
+            "video. Source is a link (YouTube/platforms/direct) OR the media "
+            "from the replied message. Return the raw transcript VERBATIM - "
+            "do NOT summarize, shorten or retell it."),
         "parameters": {
             "type": "object",
             "properties": {
@@ -404,7 +404,7 @@ TOOL_TRANSCRIBE_VIDEO = {
                            "enum": ["link", "reply"],
                            "description": ("Where to take the media from: "
                                            "'link' - use url; 'reply' - use the "
-                                           "video/voice from the replied "
+                                           "video/voice/audio from the replied "
                                            "message.")},
             },
             "required": [],
@@ -1445,6 +1445,16 @@ TOOL_CALLING_TOOLS: list[dict] = [
     TOOL_GET_CURRENT_STATE,
 ]
 
+# Canonical capability declarations (services.capability_catalog) append their
+# schemas here through the single registration mechanism. Existing 20 names
+# keep their order; newly declared capabilities are appended in declaration
+# order.
+try:
+    from services import capability_catalog as _capability_catalog
+    _capability_catalog.sync_tool_schemas()
+except Exception:  # pragma: no cover - defensive import boundary
+    pass
+
 # Имя флагового инструмента (гейт flags.lore_compiler_enabled, О3).
 LORE_COMPILER_TOOL_NAME = "compile_lore_story"
 # Имя image-инструмента (гейт flags.image_generation_module_enabled, F5).
@@ -1664,6 +1674,15 @@ def active_tools(lore_compiler_enabled: bool = True,
         social_sources_enabled = _social_sources_tool_enabled()
     if not social_sources_enabled:
         disabled.add(SEARCH_SOCIAL_SOURCES_TOOL_NAME)
+    try:
+        from services import capability_catalog as _catalog
+        for entry in TOOL_CALLING_TOOLS:
+            name = str(((entry or {}).get("function") or {}).get("name")
+                       or "")
+            if name and not _catalog.is_tool_enabled(name):
+                disabled.add(name)
+    except Exception:  # pragma: no cover - defensive import boundary
+        pass
     if not disabled:
         return list(TOOL_CALLING_TOOLS)
     return [tool for tool in TOOL_CALLING_TOOLS
@@ -1686,9 +1705,21 @@ async def active_tools_for_chat(chat_id, lore_compiler_enabled: bool = True,
             .social_sources_enabled_for_chat(chat_id)
     except Exception:      # pragma: no cover - защитная ветка
         social_sources_enabled = _social_sources_tool_enabled()
-    return active_tools(lore_compiler_enabled, image_generation_enabled,
-                        factcheck_enabled=factcheck_enabled,
-                        social_sources_enabled=social_sources_enabled)
+    tools = active_tools(lore_compiler_enabled, image_generation_enabled,
+                         factcheck_enabled=factcheck_enabled,
+                         social_sources_enabled=social_sources_enabled)
+    out: list[dict] = []
+    try:
+        from services import capability_catalog as _catalog
+        for entry in tools:
+            name = str(((entry or {}).get("function") or {}).get("name")
+                       or "")
+            if not name or await _catalog.is_tool_enabled_for_chat(
+                    name, chat_id):
+                out.append(entry)
+    except Exception:  # pragma: no cover - defensive import boundary
+        out = tools
+    return out
 
 
 # Раунд 10.20 (БЛОК 6.2, ADR-1020-5 п.1, T-1907): tool-сет ФАКТЧЕКА —

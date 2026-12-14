@@ -690,16 +690,16 @@ class TestSanctions:
         # ASAP5 §20 (edit-route): канон 14 → 15 (+edit_image в хвост);
         # EVOL-SRC-READER (W6): канон → 16 (+read_source_code в хвост).
         # SELF-DIAG-01 D3/D5-D6: → 18 (+inspect_runtime, +prompt_readback).
-        assert len(names) == len(set(names)) == 20
-        assert names[-5] == "read_source_code"
-        assert names[-4] == "inspect_runtime"
-        assert names[-3] == "prompt_readback"
-        assert names[-2] == "search_social_sources"
-        assert names[-1] == "get_current_state"
-        assert names[-6] == "edit_image"
-        assert names[-7] == "fact_check"
+        assert len(names) == len(set(names)) == 28
+        assert names[15] == "read_source_code"
+        assert names[16] == "inspect_runtime"
+        assert names[17] == "prompt_readback"
+        assert names[18] == "search_social_sources"
+        assert names[19] == "get_current_state"
+        assert names[14] == "edit_image"
+        assert names[13] == "fact_check"
         # ASAP5 §20: +edit_image; W6: +read_source_code (сетевой инструмент).
-        assert len(tool_loop.METERED_TOOLS) == 11
+        assert len(tool_loop.METERED_TOOLS) == 12
         assert "fact_check" in tool_loop.METERED_TOOLS
 
     def test_tool_hidden_when_owner_toggle_off(self, monkeypatch):

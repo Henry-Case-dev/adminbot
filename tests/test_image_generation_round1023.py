@@ -80,7 +80,9 @@ class TestToolSchema:
             "get_user_context", "recognize_image", "fact_check",
             "edit_image", "read_source_code", "inspect_runtime",
             "prompt_readback", "search_social_sources",
-            "get_current_state"]
+            "get_current_state", "send_message", "send_media", "fetch_media",
+            "resolve_participants", "get_parameters", "set_parameter",
+            "get_behavior_modules", "set_behavior_module"]
         assert names[8] == "generate_image"
         assert IMAGE_GENERATION_TOOL_NAME == "generate_image"
 
@@ -102,10 +104,15 @@ class TestToolSchema:
         # инструменты входят в активный набор (канон 19; см. выше).
         assert [t["function"]["name"] for t in active_tools()] == \
             _FIRST_EIGHT + ["transcribe_video", "fetch_article",
-                            "get_user_context", "recognize_image",
-                            "fact_check", "read_source_code",
-                            "inspect_runtime", "prompt_readback",
-                            "search_social_sources", "get_current_state"]
+                            "get_user_context",
+                            "recognize_image", "fact_check",
+                            "read_source_code", "inspect_runtime",
+                            "prompt_readback", "search_social_sources",
+                            "get_current_state", "send_message",
+                            "send_media", "fetch_media",
+                            "resolve_participants", "get_parameters",
+                            "set_parameter", "get_behavior_modules",
+                            "set_behavior_module"]
         assert [t["function"]["name"]
                 for t in active_tools(image_generation_enabled=True)] == \
             _FIRST_EIGHT + ["generate_image", "transcribe_video",
@@ -113,7 +120,11 @@ class TestToolSchema:
                             "recognize_image", "fact_check", "edit_image",
                             "read_source_code", "inspect_runtime",
                             "prompt_readback", "search_social_sources",
-                            "get_current_state"]
+                            "get_current_state", "send_message",
+                            "send_media", "fetch_media",
+                            "resolve_participants", "get_parameters",
+                            "set_parameter", "get_behavior_modules",
+                            "set_behavior_module"]
 
     def test_factcheck_tools_unchanged(self):
         from services.tool_schemas import factcheck_tools
@@ -293,7 +304,7 @@ class TestPreGateIntegration:
         # A6: get_user_context (default ON); SELF-DIAG-01 (+inspect_runtime/
         # prompt_readback) и LP-12-B (+search_social_sources) → 18 активных
         # без двух image-инструментов (канон 20, +get_current_state).
-        assert len(names) == 18
+        assert len(names) == 26
         assert "generate_image" not in names
 
     @pytest.mark.asyncio

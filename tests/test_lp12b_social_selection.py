@@ -65,9 +65,9 @@ def _batch_result(status=sc.STATUS_OK, operation=sc.OP_READ):
 
 def test_tool_canon_is_20_and_append_only():
     names = [t["function"]["name"] for t in ts.TOOL_CALLING_TOOLS]
-    assert len(names) == 20
-    assert names[-2] == TOOL
-    assert names[-1] == "get_current_state"
+    assert len(names) == 28
+    assert names[18] == TOOL
+    assert names[19] == "get_current_state"
     assert names[:18] == [
         "query_chat_memory", "dig_into_lore", "execute_web_search",
         "summarize_video", "download_media", "get_bot_health",

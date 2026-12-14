@@ -55,6 +55,8 @@ AUTH_MODERATION = "moderation"
 AUTH_PAID_DIRECTIVE = "paid_directive"
 AUTH_IDENTITY_CHANGE = "identity_change"
 AUTH_EXTERNAL_SEND = "external_send"
+AUTH_CHAT_WRITE = _caps.AUTH_CHAT_WRITE
+AUTH_CONFIG_WRITE = _caps.AUTH_CONFIG_WRITE
 GRANT_AUTH_CLASSES = frozenset({
     AUTH_MODERATION, AUTH_PAID_DIRECTIVE, AUTH_IDENTITY_CHANGE,
     AUTH_EXTERNAL_SEND})
@@ -69,6 +71,12 @@ AUTH_CLASS_REQUIREMENT: dict[str, str] = {
     # real classes in this closed table are known, everything else is denied.
     _caps.AUTH_PAID_MEDIA: REQUIRE_USER_TURN,
     _caps.AUTH_ADMIN: REQUIRE_EXISTING_GATE,
+    # Universal Action Router writes to the trusted current chat / allowed
+    # configuration. Not grant classes: the trusted turn origin authorizes the
+    # dispatch, and the handler independently re-checks the canonical chat
+    # scope / ACL matrix at execution time.
+    _caps.AUTH_CHAT_WRITE: REQUIRE_USER_TURN,
+    _caps.AUTH_CONFIG_WRITE: REQUIRE_USER_TURN,
     AUTH_MODERATION: REQUIRE_GRANT,
     AUTH_PAID_DIRECTIVE: REQUIRE_GRANT,
     AUTH_IDENTITY_CHANGE: REQUIRE_GRANT,
@@ -443,6 +451,7 @@ __all__ = [
     "ToolClassification", "user_turn", "is_explicit_command", "origin_of",
     "capability_of", "classify_tool",
     "auth_class_of", "schema_properties", "declares_target",
+    "AUTH_CHAT_WRITE", "AUTH_CONFIG_WRITE",
     "ignored_authority_fields", "target_claims", "foreign_chat_claim",
     "decide",
 ]

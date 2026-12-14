@@ -44,6 +44,7 @@ import time
 from dataclasses import dataclass, field, replace
 
 from config.settings import settings
+from services import action_runtime as _action_runtime
 from services import tool_result
 from services.search_aggregator import (
     PUBLISHED_LABEL as _SA_PUBLISHED_LABEL,
@@ -60,7 +61,10 @@ from services.tool_loop import (
     _contract_on,
     _envelope,
     _guard_on,
+    _emit_bind_provenance,
     _record,
+    _resolve_step_bind,
+    _step_input_deps,
     _topo_order,
     cost_limited_tool,
     normalize_tool_plan,
@@ -944,6 +948,7 @@ class ChainBudget:
         self.same_calls: dict[str, int] = {}
         self.last_by_fp: dict[str, str] = {}
         self.last_info_by_fp: dict[str, dict] = {}
+        self.partial: bool = False
 
     def limit_skip(self, *, metered: bool) -> str:
         """Причина мягкого пропуска ("" — ограничений нет).
@@ -990,13 +995,17 @@ class ChainBudget:
 async def _dispatch_step(step: dict, *, router, ctx, budget: ChainBudget,
                          tool_results: list, tool_trace: list,
                          evidence_sources: list, limitations: list,
-                         chat_id, correlation_id, round_index: int = 0
-                         ) -> None:
+                         chat_id, correlation_id, round_index: int = 0,
+                         arguments_override: dict | None = None,
+                         outputs_by_step: dict | None = None
+                         ) -> str:
     """Один шаг цепочки: гварды → dispatch → envelope → evidence_source.
     Общий контракт с tool_loop (envelope/events/§17). Никогда не бросает
     (ошибка диспетча → структурный tool-error); CancelledError — проброс."""
     name = str(step.get("tool") or "")
-    arguments = dict(step.get("arguments") or {})
+    step_id = str(step.get("step_id") or name)
+    arguments = dict(arguments_override if arguments_override is not None
+                     else (step.get("arguments") or {}))
     metered = name in METERED_TOOLS
     # ER-08: «денежный» лимит применяется только к платным операциям
     # производства; read-only проверка фактов держится anti-loop гвардами.
@@ -1020,18 +1029,26 @@ async def _dispatch_step(step: dict, *, router, ctx, budget: ChainBudget,
                 correlation_id=correlation_id, args_fingerprint=fp,
                 attempt=budget.same_calls.get(fp, 0),
                 chain_limit_code=skip_code)
-            limitations.append(f"шаг {step.get('step_id', name)} не выполнен "
-                               f"({skip_code})")
+            limitations.append(f"шаг {step_id} не выполнен ({skip_code})")
             evidence_sources.append(EvidenceSource(
                 tool=name, status="denied", error_code=skip_code))
-            return
+            return "denied"
     from services.agentic_events import emit_agentic_event
     if not cached_reason:
         emit_agentic_event("TOOL_CALL_START", run_id=correlation_id,
                            chat_id=chat_id, tool=name, round=round_index)
         started = time.monotonic()
+        previous_plan_step = getattr(ctx, "current_plan_step", None)
+        try:
+            setattr(ctx, "current_plan_step", step_id)
+        except Exception:
+            previous_plan_step = None
         try:
             output = await router.dispatch(name, arguments, ctx)
+            if outputs_by_step is not None:
+                typed = _action_runtime.take_outputs(ctx, step_id)
+                if isinstance(typed, _action_runtime.TypedOutputs):
+                    outputs_by_step[step_id] = typed
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -1039,6 +1056,13 @@ async def _dispatch_step(step: dict, *, router, ctx, budget: ChainBudget,
                 "[direct-exec] step failed | tool=%s | error=%s", name,
                 f"{type(exc).__name__}: {exc}")
             output = f"ОШИБКА {name}: {type(exc).__name__}"
+        finally:
+            try:
+                setattr(ctx, "current_plan_step",
+                        previous_plan_step if previous_plan_step is not None
+                        else "")
+            except Exception:
+                pass
         duration_ms = int((time.monotonic() - started) * 1000)
         signal = tool_result.take_signal(ctx)
         budget.total_calls += 1
@@ -1076,6 +1100,9 @@ async def _dispatch_step(step: dict, *, router, ctx, budget: ChainBudget,
                                error_code=str(info.get("error_code")
                                               or "tool_error"))
         ok = status in (tool_result.STATUS_OK, tool_result.STATUS_EMPTY)
+        if info.get("partial"):
+            budget.partial = True
+            limitations.append(f"шаг {step_id} выполнен частично")
         tool_trace.append({"round": round_index, "tool": name, "ok": ok,
                            "out_chars": len(output or "")})
         evidence_sources.append(EvidenceSource(
@@ -1095,8 +1122,8 @@ async def _dispatch_step(step: dict, *, router, ctx, budget: ChainBudget,
                     f"не выполнился ({err})")
             else:
                 limitations.append(
-                    f"шаг {step.get('step_id', name)} не выполнился ({err})")
-        return
+                    f"шаг {step_id} не выполнился ({err})")
+        return status
     # cached (dedup/side_effect): тот же контракт выдачи из кэша.
     output = budget.last_by_fp.get(fp, "")
     info = dict(budget.last_info_by_fp.get(fp) or {})
@@ -1122,6 +1149,7 @@ async def _dispatch_step(step: dict, *, router, ctx, budget: ChainBudget,
     logger.info(
         "[direct-exec] duplicate skipped | tool=%s | reason=%s", name,
         cached_reason)
+    return str(info.get("status") or "ok")
 
 
 #: Технический предел РЕАЛЬНОЙ параллельной нагрузки simple-цепочки: сколько
@@ -1224,13 +1252,69 @@ async def run_simple_tools(*, plan, router, ctx, query: str, chat_id,
                 total_chars=len(str(item.get("message") or "")))
             for item in unsupported
         ]
+        valid_ids = {str(s.get("step_id") or "") for s in steps}
+        dependents: dict[str, list[str]] = {}
+        for step in steps:
+            sid = str(step.get("step_id") or "")
+            for dep in _step_input_deps(step, valid_ids):
+                if dep in valid_ids:
+                    dependents.setdefault(dep, []).append(sid)
+        blocked: dict[str, str] = {}
+        recorded_blocked: set[str] = set()
+
+        def _block_downstream(failed_id: str, reason: str) -> None:
+            stack = [failed_id]
+            while stack:
+                cur = stack.pop()
+                for nxt in dependents.get(cur, ()):
+                    if nxt in blocked:
+                        continue
+                    blocked[nxt] = reason
+                    stack.append(nxt)
+
+        def _record_skip(step: dict, reason: str) -> None:
+            name = str(step.get("tool") or "")
+            sid = str(step.get("step_id") or name)
+            fp = _args_fingerprint(name, step.get("arguments") or {})
+            info = {
+                "status": tool_result.STATUS_ERROR, "error_code": reason,
+                "error_type": reason, "data": None, "truncated": False,
+                "retryable": False, "partial": False, "usage": {},
+                "evidence_refs": [], "external_operation_id": None,
+            }
+            _record(ctx, tool_results, _envelope(
+                0, name, fp, info, metered=name in METERED_TOOLS,
+                duplicate=False, attempt=0, out_chars=0))
+            tool_trace.append({"round": 1, "tool": name, "ok": False,
+                               "out_chars": 0, "reason": reason})
+            evidence_sources.append(EvidenceSource(
+                tool=name, status=tool_result.STATUS_ERROR,
+                error_code=reason, content="", total_chars=0))
+            limitations.append(f"шаг {sid} не выполнен ({reason})")
+
+        outputs_by_step: dict[str, object] = {}
         done: set[str] = set()
         pending = list(_topo_order(steps) if steps else [])
         wave = 0
         try:
             while pending:
+                leftover: list = []
+                for step in pending:
+                    sid = str(step.get("step_id") or "")
+                    if sid in blocked:
+                        if sid not in recorded_blocked:
+                            reason = blocked[sid]
+                            _record_skip(step, reason)
+                            done.add(sid)
+                            recorded_blocked.add(sid)
+                        continue
+                    leftover.append(step)
+                pending = leftover
+                if not pending:
+                    break
                 ready = [s for s in pending
-                         if all(d in done for d in s.get("depends_on", []))]
+                         if all(d in done for d in
+                                _step_input_deps(s, valid_ids))]
                 if not ready:
                     limitations.append("chain_dependency_cycle")
                     break
@@ -1239,19 +1323,48 @@ async def run_simple_tools(*, plan, router, ctx, query: str, chat_id,
                 # окном `_SIMPLE_WAVE_CONCURRENCY` (не квотой объёма).
                 for start in range(0, len(ready), _SIMPLE_WAVE_CONCURRENCY):
                     wave_steps = ready[start:start + _SIMPLE_WAVE_CONCURRENCY]
-                    await asyncio.gather(*[
-                        _dispatch_step(step, router=router, ctx=ctx,
-                                       budget=budget,
-                                       tool_results=tool_results,
-                                       tool_trace=tool_trace,
-                                       evidence_sources=evidence_sources,
-                                       limitations=limitations, chat_id=chat_id,
-                                       correlation_id=correlation_id,
-                                       round_index=1)
-                        for step in wave_steps])
+                    to_dispatch: list[tuple[dict, dict]] = []
                     for step in wave_steps:
-                        done.add(step["step_id"])
-                        pending.remove(step)
+                        sid = str(step.get("step_id") or "")
+                        reason, bound = _resolve_step_bind(
+                            step, outputs_by_step=outputs_by_step,
+                            step_ids=valid_ids, chat_id=chat_id)
+                        if reason:
+                            _record_skip(step, reason)
+                            blocked[sid] = reason
+                            done.add(sid)
+                            pending.remove(step)
+                            _block_downstream(sid, reason)
+                            continue
+                        if bound:
+                            _emit_bind_provenance(
+                                ctx=ctx, correlation_id=correlation_id,
+                                chat_id=chat_id, step=step,
+                                tool=str(step.get("tool") or ""),
+                                outputs_by_step=outputs_by_step,
+                                chat_id_scope=chat_id)
+                        to_dispatch.append((step, bound))
+                    statuses = await asyncio.gather(*[
+                        _dispatch_step(
+                            step, router=router, ctx=ctx, budget=budget,
+                            tool_results=tool_results,
+                            tool_trace=tool_trace,
+                            evidence_sources=evidence_sources,
+                            limitations=limitations, chat_id=chat_id,
+                            correlation_id=correlation_id, round_index=1,
+                            arguments_override=bound,
+                            outputs_by_step=outputs_by_step)
+                        for step, bound in to_dispatch])
+                    for (step, _bound), status in zip(to_dispatch, statuses):
+                        sid = str(step.get("step_id") or "")
+                        done.add(sid)
+                        if step in pending:
+                            pending.remove(step)
+                        if step.get("failure_policy") == "required" and \
+                                str(status or "") not in (
+                                    tool_result.STATUS_OK,
+                                    tool_result.STATUS_EMPTY):
+                            _block_downstream(sid, "required_dependency")
                     wave += 1
         except asyncio.CancelledError:
             logger.warning(
@@ -1266,6 +1379,7 @@ async def run_simple_tools(*, plan, router, ctx, query: str, chat_id,
             "reason": "ok" if not limitations else "partial",
             "steps": len(evidence_sources),
             "ok": ok_count,
+            "partial": bool(budget.partial),
             "metered": budget.metered_calls,
             # ER-08: «денежный» счётчик отдельно — отказ chain_cost_limit
             # объясняется числами, а не догадкой (read-only его не тратит).
@@ -1285,8 +1399,9 @@ async def run_simple_tools(*, plan, router, ctx, query: str, chat_id,
             "limitations=%d | metered=%d", chat_id,
             len(evidence_sources), ok_count, len(limitations),
             budget.metered_calls)
-        return ChainResult("", rounds_used=1, degraded=bool(limitations),
-                           reason=("ok" if not limitations else "partial"),
+        degraded = bool(limitations) or bool(budget.partial)
+        return ChainResult("", rounds_used=1, degraded=degraded,
+                           reason=("ok" if not degraded else "partial"),
                            tool_trace=tool_trace, tool_context=context,
                            tool_results=tool_results,
                            evidence_sources=evidence_sources,
@@ -1644,7 +1759,8 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
     ok_count = sum(1 for s in evidence_sources
                    if s.status in (tool_result.STATUS_OK,
                                    tool_result.STATUS_EMPTY))
-    degraded = bool(limitations) or stop_reason not in ("finish",)
+    degraded = (bool(limitations) or stop_reason not in ("finish",)
+                or bool(budget.partial))
     logger.info(
         "[direct-exec] adaptive chain done | chat=%s | reason=%s | "
         "steps=%d | ok=%d | metered=%d | tokens~%d | window=%d | "
@@ -1656,6 +1772,7 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
             "reason": stop_reason,
             "steps": len(evidence_sources),
             "ok": ok_count,
+            "partial": bool(budget.partial),
             "metered": budget.metered_calls,
             "cost_calls": budget.cost_calls,
             "tokens_spent": spent_tokens}

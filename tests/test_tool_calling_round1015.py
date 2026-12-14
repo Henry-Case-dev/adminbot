@@ -108,7 +108,10 @@ class TestToolSet:
             "transcribe_video", "fetch_article", "get_user_context",
             "recognize_image", "fact_check", "edit_image",
             "read_source_code", "inspect_runtime", "prompt_readback",
-            "search_social_sources", "get_current_state"]
+            "search_social_sources", "get_current_state",
+            "send_message", "send_media", "fetch_media",
+            "resolve_participants", "get_parameters", "set_parameter",
+            "get_behavior_modules", "set_behavior_module"]
 
     def test_existing_schemas_unchanged(self):
         """Существующие 3 схемы — те же объекты и та же форма (не менялись)."""
@@ -691,7 +694,7 @@ class TestDirectChatContext:
         # D3: inspect_runtime; D5/D6: prompt_readback → 18 инструментов;
         # LP-12-B: search_social_sources → 19; CS-AWARENESS-01 →
         # get_current_state → 20.
-        assert len(captured["tools"]) == 20
+        assert len(captured["tools"]) == 28
 
     @pytest.mark.asyncio
     async def test_targetless_media_word_request_normal_tool_path(

@@ -667,3 +667,11 @@ __all__ = [
     "TOOL_CAPABILITY", "capability_for_tool", "tools_for_capability",
     "INTENT_TOOLS", "AUTHORIZING_INTENTS", "COMMAND_GROUP_CAPABILITY",
 ]
+
+
+# Canonical catalog declarations register into this allowlist in place.
+try:
+    from services import capability_catalog as _capability_catalog
+    _capability_catalog.sync_loaded_views()
+except Exception:  # pragma: no cover - defensive import boundary
+    pass
