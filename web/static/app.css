@@ -10408,8 +10408,14 @@ body > .sticky-save[data-save-panel] {
   color: var(--text-1);
   overflow-wrap: anywhere;
 }
-.shop-compact .shop-tabs { order:1; position:sticky; z-index:1; bottom:var(--shop-bottom); background:var(--surface-1); }
-.shop-compact .shop-tab { flex:1; justify-content:center; padding:8px 4px; }
+.shop-compact .shop-tabs { order:1; position:sticky; z-index:1; bottom:var(--shop-bottom); background:var(--surface-1); flex-wrap:nowrap; }
+/* §M1: the compact bottom navigation always shows whole labels. The parent
+   `.shop-compact` sets overflow-wrap:anywhere for long prose, which also
+   allowed flex labels to break letter-by-letter at 320. Content-sized flex
+   items plus nowrap keep «Покупки 3»/«Активные 3» on one line; the counts
+   remain visible. */
+.shop-compact .shop-tab { flex:1 1 auto; justify-content:center; padding:8px 4px; white-space:nowrap; overflow-wrap:normal; word-break:normal; }
+.shop-compact .shop-tab__count { flex:0 0 auto; }
 .shop-compact .shop-modal__foot { padding-bottom:calc(12px + var(--shop-bottom)); }
 .shop-compact .shop-card__tiers { display:none; }
 .shop-shell .btn-ghost { min-height: 44px; }
@@ -10418,8 +10424,8 @@ body > .sticky-save[data-save-panel] {
 .shop-head__titles { min-width:0; }
 .shop-head__title { font-size:clamp(20px,2.2vw,26px); font-weight:700; letter-spacing:-.02em; color:var(--text-1); line-height:1.2; }
 .shop-head__sub { font-size:12.5px; color:var(--text-2); margin-top:2px; }
-.shop-head__actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-.shop-scope { font-size:11.5px; color:var(--text-2); background:rgba(255,255,255,.04); border:1px solid var(--surface-border); border-radius:999px; padding:4px 9px; }
+.shop-head__actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0; max-width:100%; }
+.shop-scope { font-size:11.5px; color:var(--text-2); background:rgba(255,255,255,.04); border:1px solid var(--surface-border); border-radius:999px; padding:4px 9px; max-width:100%; }
 .shop-balance { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; padding:12px 14px; border:1px solid var(--surface-border); border-radius:14px; background:var(--glass-bg); }
 .shop-balance__icon { width:38px; height:38px; display:grid; place-items:center; border-radius:12px; background:rgba(246,197,111,.12); color:var(--warn); font-size:20px; }
 .shop-balance__label { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-2); }
@@ -10454,7 +10460,7 @@ body > .sticky-save[data-save-panel] {
 .shop-conflict-card__title { font-size:12.5px; font-weight:700; }
 .shop-check-list { display:flex; flex-wrap:wrap; gap:4px 16px; }
 .shop-auction-settings { margin-top:14px; padding-top:14px; border-top:1px solid var(--surface-border); }
-.shop-section-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+.shop-section-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
 .shop-section-head__title { font-size:15px; font-weight:700; }
 .shop-list { display:flex; flex-direction:column; gap:8px; }
 .shop-list__row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 12px; border:1px solid var(--surface-border); border-radius:12px; background:rgba(21,27,42,.4); min-width:0; }
@@ -10505,10 +10511,13 @@ body > .sticky-save[data-save-panel] {
 .shop-details span { color:var(--text-2); }
 .shop-details code { font-size:10.5px; color:var(--text-3); word-break:break-all; }
 .shop-kv { border:1px solid var(--surface-border); border-radius:12px; overflow:hidden; }
-.shop-kv__row { display:flex; gap:10px; justify-content:space-between; align-items:flex-start; padding:9px 12px; border-bottom:1px solid var(--surface-border); font-size:12px; }
+.shop-kv__row { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:flex-start; padding:9px 12px; border-bottom:1px solid var(--surface-border); font-size:12px; }
 .shop-kv__row:last-child { border-bottom:0; }
 .shop-kv__row span { color:var(--text-2); }
-.shop-kv__row strong { font-weight:600; text-align:right; }
+/* A nowrap status pill cannot shrink below its text width. Let the row wrap
+   instead: at 320 the value moves to its own right-aligned line inside the
+   .shop-kv clip box instead of losing its last characters. */
+.shop-kv__row strong { font-weight:600; text-align:right; margin-left:auto; }
 .shop-details-block { margin-top:10px; border:1px solid var(--surface-border); border-radius:10px; padding:8px 10px; }
 .shop-details-block summary { cursor:pointer; font-size:12px; font-weight:600; }
 .shop-emergency { display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:12px; border:1px solid rgba(240,113,120,.35); border-radius:12px; background:rgba(240,113,120,.06); margin-bottom:10px; }
@@ -10660,7 +10669,11 @@ body > .sticky-save[data-save-panel] {
 }
 /* ── VOTING-TIMERS-ADMIN-UI-01: timers, active votes, decision history ── */
 .shop-timers { display:flex; flex-direction:column; gap:12px; min-width:0; }
-.shop-timer-scope { display:flex; flex-direction:column; align-items:flex-end; gap:2px; min-width:0; }
+.shop-timer-scope { display:flex; flex-direction:column; align-items:flex-end; gap:2px; min-width:0; max-width:100%; }
+/* §M3: the scope chip is text, not a fixed-width pill. It may take the next
+   line inside a wrapped section head and may wrap its own long chat title
+   instead of leaving the viewport at 320/390. */
+.shop-timer-scope .badge { max-width:100%; white-space:normal; overflow-wrap:anywhere; text-align:right; }
 .shop-rules { padding:10px 12px; border:1px solid var(--surface-border); border-radius:12px; background:rgba(21,27,42,.35); font-size:12px; color:var(--text-2); }
 .shop-rules__title { font-size:12px; font-weight:700; color:var(--text-1); margin-bottom:4px; }
 .shop-rules ul { margin:0; padding-left:18px; display:flex; flex-direction:column; gap:2px; }
@@ -10733,7 +10746,11 @@ body > .sticky-save[data-save-panel] {
 }
 @media (max-width: 767px) {
   .shop-timers > .shop-section-head { flex-direction:column; align-items:flex-start; }
+  /* §M3: «Поведение меню» has the same long explanation + area chip as the
+     timers head. Stack them so the chip has the full row at 320/390. */
+  .shop-menu-behavior .shop-section-head { flex-direction:column; align-items:flex-start; }
   .shop-timer-scope { align-items:flex-start; }
+  .shop-timer-scope .badge { text-align:left; }
   .shop-timer-table__head { display:none; }
   .shop-timer-row { grid-template-columns:1fr; gap:8px; padding:10px; }
   .shop-timer-mobile-label { display:block; }

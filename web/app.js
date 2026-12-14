@@ -35516,11 +35516,9 @@
       shopStartIntake: async function () {
         var product = this.shopCheckoutProduct;
         if (!product || this.shopIntakeBusy) return;
-        if (this.shopCheckoutKind === 'admin') {
-          this.shopIntakeError = 'Административный запуск этой услуги пока ' +
-            'недоступен: семантическое оформление создаёт обычный заказ.';
-          return;
-        }
+        // Admin and ordinary runs share the canonical semantic intake. The
+        // verified owner/admin bypass is resolved by the server on the same
+        // offer preview and authorization; the client kind is only a label.
         var d = this.shopTargetDraft(product);
         var text = String(d.request || d.proposal || '').trim();
         if (!text) {
@@ -35756,12 +35754,10 @@
       },
       shopOpenAdminTest: function (product) {
         if (!product) return;
-        if (this.shopUsesIntake(product)) {
-          this.shopSetNotice('Административный запуск модерации и решения ' +
-            'конфы пока недоступен: сначала нужно подключить admin-режим ' +
-            'семантического оформления.', 'warn');
-          return;
-        }
+        // §17: every implemented product supports the same admin run in the
+        // checkout. Intake products (moderation/personality_vote) use their
+        // semantic flow; the server resolves the verified admin bypass on the
+        // same offer preview, so no separate admin runtime exists.
         if (!this.shopCanAdminRun(product)) {
           this.shopSetNotice('Эта услуга пока недоступна для запуска.', 'warn');
           return;
@@ -35940,9 +35936,6 @@
         var conflictReason = (typeof this.shopCheckoutConflictBlockedReason === 'function')
           ? this.shopCheckoutConflictBlockedReason() : '';
         if (conflictReason) return conflictReason;
-        if (this.shopUsesIntake(p) && this.shopCheckoutKind === 'admin') {
-          return 'Административный запуск этой услуги пока недоступен.';
-        }
         if (this.shopCheckoutKind === 'admin') {
           if (p.executor_available === false) {
             return 'Услуга временно недоступна: исполнитель ещё не подключён.';
@@ -36003,29 +35996,53 @@
           this.shopUserTab = 'orders';
         }
       },
+      // §12.4/§19: "Активные" is a list of current actions, not a status
+      // bucket. Only states that are actually in progress belong here:
+      // payment received but not yet executed, an authorized free/admin run,
+      // execution itself, and an open/awaiting-owner vote. Refund, completed,
+      // cancelled, failed and expired rows stay in "Покупки" with their
+      // server status. A finite term ends at created_at + duration; the
+      // server already exposes both, so no client status invention is needed.
+      shopOrderIsActive: function (order, nowMs) {
+        if (!order) return false;
+        var status = String(order.display_status || '');
+        if (status === 'vote_open' || status === 'awaiting_owner') return true;
+        if (status !== 'paid' && status !== 'authorized_unpaid'
+            && status !== 'executing') return false;
+        var end = this.shopOrderEndMs(order);
+        var now = (nowMs == null || !isFinite(Number(nowMs)))
+          ? Date.now() : Number(nowMs);
+        return end == null || end > now;
+      },
+      shopOrderEndMs: function (order) {
+        if (!order || !order.created_at || !order.duration_seconds) return null;
+        var start = Date.parse(order.created_at);
+        var duration = Number(order.duration_seconds);
+        if (!isFinite(start) || !isFinite(duration) || duration <= 0) {
+          return null;
+        }
+        return start + duration * 1000;
+      },
       shopActiveOrders: function () {
         var list = this.shopOrders || [];
+        var now = Date.now();
         var out = [];
         for (var i = 0; i < list.length; i++) {
           var o = list[i];
           if (!o) continue;
-          if (o.display_status === 'quoted'
-              || o.display_status === 'draft'
-              || o.display_status === 'awaiting_payment'
-              || o.display_status === 'cancelled'
-              || o.display_status === 'refunded'
-              || o.display_status === 'refund_confirmed'
-              || o.display_status === 'delivered') continue;
-          out.push(o);
+          if (this.shopOrderIsActive(o, now)) out.push(o);
         }
         return out;
       },
-      shopOrderEndLabel: function (order) {
-        if (!order) return '';
-        if (!order.created_at || !order.duration_seconds) return '';
-        var start = Date.parse(order.created_at);
-        if (!isFinite(start)) return '';
-        var end = new Date(start + Number(order.duration_seconds) * 1000);
+      shopOrderEndLabel: function (order, nowMs) {
+        if (!order || !this.shopOrderIsActive(order, nowMs)) return '';
+        // A vote's duration starts after the vote, so created_at + duration
+        // is not its end; the status line is the honest state there.
+        var status = String(order.display_status || '');
+        if (status === 'vote_open' || status === 'awaiting_owner') return '';
+        var endMs = this.shopOrderEndMs(order);
+        if (endMs == null) return '';
+        var end = new Date(endMs);
         try {
           return end.toLocaleString('ru-RU', {
             day: '2-digit', month: '2-digit', hour: '2-digit',

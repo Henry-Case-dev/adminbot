@@ -17423,15 +17423,16 @@
                                     @click="shopAdminOpenEditor(p)">Настроить</button>
                             <button type="button" class="btn-ghost text-xs"
                                     :disabled="p.admin_run_available === false
-                                      || shopUsesIntake(p)"
+                                      || (p.scope === 'chat' && activeChatId == null)"
                                     data-shop-admin-test
                                     @click="shopOpenAdminTest(p)">Тестировать</button>
                             <span v-if="p.admin_run_available === false"
                                   class="shop-hint" data-shop-admin-blocked>
                               Услуга временно недоступна
                             </span>
-                            <span v-else-if="shopUsesIntake(p)" class="shop-hint">
-                              Тест проходит в чате
+                            <span v-else-if="p.scope === 'chat' && activeChatId == null"
+                                  class="shop-hint" data-shop-admin-need-chat>
+                              Выберите чат для запуска
                             </span>
                           </div>
                         </div>
