@@ -1,0 +1,1011 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFFF...........FF...F..................F.                                [100%]
+=================================== FAILURES ===================================
+___________ TestChatWithTools.test_crushed_arguments_wrapped_by_loop ___________
+
+self = <tests.test_tool_loop.TestChatWithTools object at 0x706917e394c0>
+
+    @pytest.mark.asyncio
+    async def test_crushed_arguments_wrapped_by_loop(self):
+        """Кривой JSON аргументов → tool-результат «ОШИБКА …», диалог жив."""
+        llm = FakeLLM([
+            LLMChatResult(content=None,
+                          tool_calls=[LLMToolCall(id="c1", name="execute_web_search",
+                                                  arguments="{не json")],
+                          finish_reason="tool_calls"),
+            _text("ответ"),
+        ])
+        router = FakeRouter({})
+    
+        async def _never_dispatch(name, arguments, ctx):
+            raise AssertionError("dispatch не должен был вызваться")
+    
+        router.dispatch = _never_dispatch
+        out = await chat_with_tools(llm, MESSAGES, tools=[], router=router,
+                                    ctx=MagicMock())
+        assert out == "ответ"
+        tool = llm.all_messages[1][-1]
+>       assert tool["content"].startswith("ОШИБКА execute_web_search")
+E       AssertionError: assert False
+E        +  where False = <built-in method startswith of str object at 0x26721450>('ОШИБКА execute_web_search')
+E        +    where <built-in method startswith of str object at 0x26721450> = '<research_continuation>\nИсследование не завершено: источник данных отказал.\nНеподтверждённые участки (по результата...еть окончательно и явно назови конкретную техническую причину и оставшуюся неопределённость.\n</research_continuation>'.startswith
+
+tests/test_tool_loop.py:295: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.tool_loop:tool_loop.py:2720 [tools] exec failed | tool=execute_web_search | error=JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+WARNING  services.mca_events:mca_events.py:736 mca_event=tool_call | ts=1797251711 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | duration_ms=0 | attempt=1 | entity_ids={"tool": "execute_web_search", "args_fingerprint": "7bc1d325af58eef4"}
+________ TestL1RouteContract.test_dedicated_key_never_crosses_endpoint _________
+
+self = <tests.test_p0_l1_model_switch.TestL1RouteContract object at 0x706917e39f40>
+
+    def test_dedicated_key_never_crosses_endpoint(self):
+        """LVS-L1-13 и security: main-ключ не уходит на чужой endpoint;
+        тот же endpoint — ключ легитимен."""
+        hot = {
+            "models.llm_base_url": "https://main.example/v1",
+            "models.llm_model_name": "main-model",
+            "keys.llm_api_key": "sk-main",
+            "models.direct_l1_base_url": "https://other.example/v1",
+            "models.direct_l1_model_name": "l1-model",
+            "keys.direct_l1_api_key": "",
+        }
+        slot = _l1.resolve_l1_model(hot_get=lambda k, d=None: hot.get(k, d))
+>       assert slot.dedicated is True
+E       AssertionError: assert False is True
+E        +  where False = L1ModelSlot(base_url='https://main.example/v1', model='main-model', api_key='sk-main', dedicated=False, source='answer...name='answers.primary', base_url='https://main.example/v1', model='main-model', api_key='sk-main', source='answers'),)).dedicated
+
+tests/test_p0_l1_model_switch.py:779: AssertionError
+_______ TestL1Turn.test_dedicated_without_key_skips_leg_never_leaks_key ________
+
+self = <tests.test_p0_l1_model_switch.TestL1Turn object at 0x7069176ab7d0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7069169a0e90>
+
+    @pytest.mark.asyncio
+    async def test_dedicated_without_key_skips_leg_never_leaks_key(
+            self, monkeypatch):
+        """LVS-L1-13 + security: у dedicated-слота свой endpoint без ключа →
+        попытка НЕ выполняется, main-ключ не уходит; план строит main."""
+        from services import hot_config as hot
+        hot.set_config_cache(_CatalogCache({
+            "models.llm_base_url": "https://main.example/v1",
+            "models.llm_model_name": "main-model",
+            "keys.llm_api_key": "sk-main",
+            "models.direct_l1_base_url": "https://other.example/v1",
+            "models.direct_l1_model_name": "l1-model",
+            "flags.direct_l1_fallback_enabled": True,
+        }))
+        llm = _ScriptLLM([_plan_json(extent="micro")])
+    
+        async def _post(*a, **kw):       # dedicated-канал не должен звонить
+            raise AssertionError("dedicated endpoint used without own key")
+    
+        llm._post = _post
+        svc, react, bot, msg, user = _drive(monkeypatch, "а этот?", llm=llm)
+        await svc.handle(bot, msg, user)
+        assert len(llm.calls_of("l1_planner")) == 1
+        diag = _diag()
+>       assert diag["l1_skipped_leg"] == "l1_slot"
+E       AssertionError: assert 'none' == 'l1_slot'
+E         
+E         - l1_slot
+E         + none
+
+tests/test_p0_l1_model_switch.py:1007: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.param_catalog:param_catalog.py:5677 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/tmp/opencode/base-limits-check/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_episodes:mca_episodes.py:559 [mca05] repository read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/mca_episodes.py", line 554, in _fetch_all
+    cursor = await self._db.db.execute(sql, params)
+                   ^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.model_capacity:model_capacity.py:2063 MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=generic | model=main-model | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+WARNING  services.direct_chat_service:direct_chat_service.py:14163 direct: history boundary check failed | chat=-1001234567890
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/direct_chat_service.py", line 14159, in _history_partial
+    older = await self.db.get_smart_raw(
+                  ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_smart_raw'
+WARNING  services.mca_events:mca_events.py:703 mca_event unmapped reason_code | event=evidence_policy_decided | marker=unmapped:a0420dd8 | chars=20
+WARNING  services.bot_output_ledger:bot_output_ledger.py:145 [mca22] ledger record failed | chat=-1001234567890
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/bot_output_ledger.py", line 112, in record_delivered_output
+    output_id = await target_db.record_bot_output(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'record_bot_output'
+WARNING  services.direct_chat_service:direct_chat_service.py:18394 direct: fact batch bound failed — reassign skipped | chat=-1001234567890
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/direct_chat_service.py", line 18387, in _memorize_direct_reply
+    cursor = await self.db.db.execute(
+                   ^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+______ TestSingleToolLoopPolicy.test_no_progress_stops_identical_repeats _______
+
+self = <tests.test_smart_exec_ab_round1114.TestSingleToolLoopPolicy object at 0x7069176a9a60>
+
+    @pytest.mark.asyncio
+    async def test_no_progress_stops_identical_repeats(self):
+        answers = [_round(f"r{r}", [("execute_web_search", {"query": "same"})])
+                   for r in range(6)]
+        llm = FakeLLM(answers)
+        router = FakeRouter()
+        out = await chat_with_tools(llm, MESSAGES, tools=TOOLS,
+                                    router=router, ctx=MagicMock(),
+                                    chat_id=CHAT_ID)
+        assert out.degraded is True and out.reason == "no_progress"
+        assert len(router.calls) == 1             # повтор из кэша
+>       assert len(llm.all_messages) == 3         # раунд + 2 без прогресса
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert 2 == 3
+E        +  where 2 = len([[{'role': 'user', 'content': 'исследуй'}], [{'role': 'user', 'content': 'исследуй'}, {'role': 'assistant', 'content':...arguments': '{"query": "same"}'}}]}, {'role': 'tool', 'tool_call_id': 'r0_0', 'content': 'данные:execute_web_search'}]])
+E        +    where [[{'role': 'user', 'content': 'исследуй'}], [{'role': 'user', 'content': 'исследуй'}, {'role': 'assistant', 'content':...arguments': '{"query": "same"}'}}]}, {'role': 'tool', 'tool_call_id': 'r0_0', 'content': 'данные:execute_web_search'}]] = <tests.test_smart_exec_ab_round1114.FakeLLM object at 0x7069169a0f50>.all_messages
+
+tests/test_smart_exec_ab_round1114.py:367: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1001234567890
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1001234567890 | enabled=True | source=default
+WARNING  services.tool_loop:tool_loop.py:965 [tools] degraded | reason=no_progress | rounds_used=2 | calls=2 | budgets_on=True | tools=execute_web_search | partial_chars=13 | finalize=llm
+_ TestContinuationContext.test_continuation_full_handle_writer_answer_after_real_read _
+
+self = <tests.test_selfdiag_corrective_research.TestContinuationContext object at 0x7069172abe00>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2420/test_continuation_full_handle_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x70690fdcb410>
+
+    @pytest.mark.asyncio
+    async def test_continuation_full_handle_writer_answer_after_real_read(
+            self, tmp_path, monkeypatch):
+        """Owner §8.1 C: real DB/ledger + real `handle` + real router/read +
+        L2 Writer output, delivered through the real Direct answer path.
+    
+        The model provider is a deterministic fixture (no external LLM); every
+        other subject (L1 context, decision parse, tool phase, router, source
+        reader, Writer input, sending) is the production path.
+        """
+        import asyncio
+        import time
+        from config.settings import settings
+        from services import bot_output_ledger as ledger
+        from services import hot_config as hot
+        from services import image_generation as ig
+        from services.database import DatabaseService
+        from tests.test_direct_chat import (
+            FakeMemory, _bot, _make_service, _message, _user)
+        from tests.test_soul1_capability_intent import (
+            READY_CONFIG, _Cfg, _async_list, _async_none)
+        from tests.test_diagnostic_policy import ADMIN_ID
+    
+        class _FlowLLM:
+            def __init__(self):
+                self.steps = []
+                self.l2_messages = []
+                self.orchestrator_calls = 0
+                self.tool_ready = False
+    
+            async def generate(self, messages, temperature=None, chat_id=None,
+                               module=None, step=None, correlation_id=None,
+                               **kwargs):
+                self.steps.append(step)
+                if step == "l1_planner":
+                    return json.dumps({
+                        "action": "reply", "confidence": 0.9,
+                        "diagnostic_research": {
+                            "needed": True, "target": "self",
+                            "sources": ["source_code"]}}, ensure_ascii=False)
+                if step == "orchestrator":
+                    self.orchestrator_calls += 1
+                    if self.orchestrator_calls == 1:
+                        anchor = _candidate_line(
+                            "if telemetry is not None")
+                        return json.dumps({
+                            "action": "call_tool",
+                            "tool": "read_source_code",
+                            "arguments": {
+                                "operation": "read",
+                                "path": "services/checkup_service.py",
+                                "line_start": anchor, "line_end": anchor},
+                            "reason": "verify implementation",
+                            "evidence_goal": "checkup tool loop"},
+                            ensure_ascii=False)
+                    return json.dumps({"action": "finish", "reason": "enough"})
+                if step == "l2_writer":
+                    self.l2_messages = [dict(m) for m in messages]
+                    joined = "\n".join(str(m.get("content") or "")
+                                       for m in messages)
+                    self.tool_ready = "if telemetry is not None" in joined
+                    return ("По прочитанному коду: в чекапе виден "
+                            "tool-loop." if self.tool_ready
+                            else "Код прочитать не удалось.")
+                return "ok"
+    
+        class _BotMessage:
+            def __init__(self, text):
+                self.text = text
+                self.caption = None
+                self.message_id = 77
+                self.from_user = type("U", (), {"id": 999})()
+                self.chat = type("C", (), {"id": CHAT_ID,
+                                          "type": "supergroup"})()
+                self.reply_to_message = None
+    
+        db = DatabaseService(":memory:")
+        await db.initialize()
+        try:
+            await ledger.record_delivered_output(
+                db, chat_id=CHAT_ID, tg_message_id=77,
+                text="ОТЧЁТ-МАРКЕР: пустой L1; код проверен, строка 7541.",
+                output_kind="checkup_report", sent_at=int(time.time()),
+                parent_message_ref="tg:2", correlation_id="checkup:c")
+            await db.upsert_bot_reply(
+                CHAT_ID, 77, "ОТЧЁТ-МАРКЕР: пустой L1; код проверен.",
+                time.time())
+            await db.set_bot_reply_parent(CHAT_ID, 77, 2, time.time())
+            root, sha = _snapshot_repo(tmp_path)
+            monkeypatch.setattr(type(settings), "SELF_DIAG_LOCAL_REPO_ROOT",
+                                str(root))
+            monkeypatch.setattr(type(settings), "SOURCE_READ_ENABLED", True)
+            monkeypatch.setattr(type(settings), "SOURCE_READ_GITHUB_TOKEN", "")
+            monkeypatch.setattr(type(settings), "DIRECT_L1_ENABLED", True)
+            monkeypatch.setattr(type(settings),
+                                "DIRECT_DECISION_MAKING_ENABLED", True)
+            monkeypatch.setattr(type(settings), "PERSONA_ENABLED", False)
+            hot.set_config_cache(_Cfg(dict(READY_CONFIG)))
+    
+            async def _true(*_a, **_k):
+                return True
+            monkeypatch.setattr(ig, "resolve_module_enabled", _true)
+            monkeypatch.setattr(ig, "generate_and_send",
+                                _async_none())
+            llm = _FlowLLM()
+            router = ToolRouter(ToolDeps(search=None, memory=None,
+                                         aliases=None))
+            svc = _make_service(memory=FakeMemory(), db=db, llm=llm,
+                                tool_router=router, bot_id=999)
+            svc._build_user_content = _async_list([])
+            svc._image_pre_gate_block = _async_none()
+            svc._dig_pre_gate_block = _async_none()
+            message = _message(text="продолжи разбор", user=_user(ADMIN_ID))
+            message.reply_to_message = _BotMessage("ОТЧЁТ-МАРКЕР")
+            bot = _bot()
+            await svc.handle(bot, message, _user(ADMIN_ID))
+            await asyncio.sleep(0)
+            sent = [str(c.args[1]) for c in bot.send_message.await_args_list
+                    if len(c.args) > 1]
+>           assert any("в чекапе виден" in text for text in sent), sent
+E           AssertionError: ['Код прочитать не удалось.']
+E           assert False
+E            +  where False = any(<generator object TestContinuationContext.test_continuation_full_handle_writer_answer_after_real_read.<locals>.<genexpr> at 0x70690e362190>)
+
+tests/test_selfdiag_corrective_research.py:618: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.param_catalog:param_catalog.py:5677 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+  File "/tmp/opencode/base-limits-check/services/database.py", line 5956, in upsert_media_asset
+    return str(await self.write_transaction(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 2967, in write_transaction
+    return await self._write_transaction_owned(op, op_name,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 3052, in _write_transaction_owned
+    result = await op(self.db)
+             ^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 5931, in _body
+    await conn.execute(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlite3.ProgrammingError: Error binding parameter 6: type 'MagicMock' is not supported
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+  File "/tmp/opencode/base-limits-check/services/database.py", line 5956, in upsert_media_asset
+    return str(await self.write_transaction(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 2967, in write_transaction
+    return await self._write_transaction_owned(op, op_name,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 3052, in _write_transaction_owned
+    result = await op(self.db)
+             ^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 5931, in _body
+    await conn.execute(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlite3.ProgrammingError: Error binding parameter 6: type 'MagicMock' is not supported
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+  File "/tmp/opencode/base-limits-check/services/database.py", line 5956, in upsert_media_asset
+    return str(await self.write_transaction(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 2967, in write_transaction
+    return await self._write_transaction_owned(op, op_name,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 3052, in _write_transaction_owned
+    result = await op(self.db)
+             ^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 5931, in _body
+    await conn.execute(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlite3.ProgrammingError: Error binding parameter 6: type 'MagicMock' is not supported
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+  File "/tmp/opencode/base-limits-check/services/database.py", line 5956, in upsert_media_asset
+    return str(await self.write_transaction(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 2967, in write_transaction
+    return await self._write_transaction_owned(op, op_name,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 3052, in _write_transaction_owned
+    result = await op(self.db)
+             ^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 5931, in _body
+    await conn.execute(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlite3.ProgrammingError: Error binding parameter 6: type 'MagicMock' is not supported
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+  File "/tmp/opencode/base-limits-check/services/database.py", line 5956, in upsert_media_asset
+    return str(await self.write_transaction(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 2967, in write_transaction
+    return await self._write_transaction_owned(op, op_name,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 3052, in _write_transaction_owned
+    result = await op(self.db)
+             ^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 5931, in _body
+    await conn.execute(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlite3.ProgrammingError: Error binding parameter 6: type 'MagicMock' is not supported
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+  File "/tmp/opencode/base-limits-check/services/database.py", line 5956, in upsert_media_asset
+    return str(await self.write_transaction(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 2967, in write_transaction
+    return await self._write_transaction_owned(op, op_name,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 3052, in _write_transaction_owned
+    result = await op(self.db)
+             ^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 5931, in _body
+    await conn.execute(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlite3.ProgrammingError: Error binding parameter 6: type 'MagicMock' is not supported
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+  File "/tmp/opencode/base-limits-check/services/database.py", line 5956, in upsert_media_asset
+    return str(await self.write_transaction(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 2967, in write_transaction
+    return await self._write_transaction_owned(op, op_name,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 3052, in _write_transaction_owned
+    result = await op(self.db)
+             ^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/database.py", line 5931, in _body
+    await conn.execute(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlite3.ProgrammingError: Error binding parameter 6: type 'MagicMock' is not supported
+WARNING  services.model_capacity:model_capacity.py:2063 MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek-v4-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+WARNING  services.mca_events:mca_events.py:703 mca_event unmapped reason_code | event=evidence_policy_decided | marker=unmapped:a0420dd8 | chars=20
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1001234567890
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1001234567890 | enabled=True | source=default
+WARNING  services.diagnostic_policy:diagnostic_policy.py:362 [diag-policy] access_for недоступен | user=7000001
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/roles.py", line 262, in access_for
+    role_name = cache.get_role(telegram_id) if cache is not None else None
+                ^^^^^^^^^^^^^^
+AttributeError: '_Cfg' object has no attribute 'get_role'
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1001234567890
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1001234567890 | enabled=True | source=default
+WARNING  services.diagnostic_policy:diagnostic_policy.py:362 [diag-policy] access_for недоступен | user=7000001
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/diagnostic_policy.py", line 360, in resolve_actor
+    ctx = await roles_srv.access_for(int(telegram_id), chat_id, cache=cache)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/roles.py", line 262, in access_for
+    role_name = cache.get_role(telegram_id) if cache is not None else None
+                ^^^^^^^^^^^^^^
+AttributeError: '_Cfg' object has no attribute 'get_role'
+WARNING  services.mca_events:mca_events.py:736 mca_event=tool_call | ts=1797251716 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1001234567890 | trace_id=f20e3eae09af46cfaaee73045d9625a3 | duration_ms=889 | attempt=1 | entity_ids={"tool": "read_source_code", "args_fingerprint": "9a91c1f4e28b8d04"} | reason_code=rate_limit
+WARNING  services.direct_chat_service:direct_chat_service.py:8920 [direct] tool-loop degraded | chat=-1001234567890 | reason=partial | rounds_used=1
+WARNING  services.direct_chat_service:direct_chat_service.py:18394 direct: fact batch bound failed — reassign skipped | chat=-1001234567890
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/direct_chat_service.py", line 18391, in _memorize_direct_reply
+    row = await cursor.fetchone()
+          ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/cursor.py", line 57, in fetchone
+    return await self._execute(self._cursor.fetchone)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/cursor.py", line 32, in _execute
+    return await self._conn._execute(fn, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlite3.ProgrammingError: Cannot operate on a closed database.
+_ TestContinuationContext.test_continuation_plan_uses_real_ledger_report_and_reads_code _
+
+self = <tests.test_selfdiag_corrective_research.TestContinuationContext object at 0x7069172b81d0>
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2420/test_continuation_plan_uses_re0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x70690fdcae70>
+
+    @pytest.mark.asyncio
+    async def test_continuation_plan_uses_real_ledger_report_and_reads_code(
+            self, tmp_path, monkeypatch):
+        """C: реальный DB/ledger -> `_plan_direct_l1` -> structured decision.
+    
+        Отчёт выбирается по `output_kind='checkup_report'` (не по словам),
+        попадает в canonical L1-контекст; план содержит target=self, а
+        последующее чтение идёт без URL через реальный SourceReader на
+        fixture-снимке кандидата.
+        """
+        import time
+        from config.settings import settings
+        from services import bot_output_ledger as ledger
+        from services import hot_config as hot
+        from services.database import DatabaseService
+        from services.direct_chat_service import DirectChatService
+        from services.summary_aliases import AliasResolver
+        from tests.test_diagnostic_policy import ADMIN_ID, FakeBot, FakeCache
+    
+        class _PlanLLM:
+            def __init__(self):
+                self.captured = []
+    
+            async def generate(self, messages, **kwargs):
+                self.captured.append([dict(m) for m in messages])
+                return json.dumps({
+                    "action": "reply", "confidence": 0.9,
+                    "diagnostic_research": {
+                        "needed": True, "target": "self",
+                        "sources": ["source_code"]},
+                }, ensure_ascii=False)
+    
+        class _Stub:
+            _render_current_question = DirectChatService._render_current_question
+            _l1_speech_hints = DirectChatService._l1_speech_hints
+            _build_speech_understanding = \
+                DirectChatService._build_speech_understanding
+            _attach_l1_plan_meta = DirectChatService._attach_l1_plan_meta
+            _compose_speech_system = DirectChatService._compose_speech_system
+            _resolve_turn_slot_meta = DirectChatService._resolve_turn_slot_meta
+            _resolve_turn_tool_state = \
+                DirectChatService._resolve_turn_tool_state
+            _turn_aliases_snapshot = DirectChatService._turn_aliases_snapshot
+            _build_reply_parent_ref = \
+                DirectChatService._build_reply_parent_ref
+            _build_turn_request = DirectChatService._build_turn_request
+            _execute_turn = DirectChatService._execute_turn
+    
+            def _l1_reply_block(self, message, budget_tokens=None):
+                return DirectChatService._l1_reply_block(
+                    self, message, budget_tokens=budget_tokens)
+    
+            async def _history_partial(self, chat_id, window):
+                return False
+    
+            def __init__(self, llm, db):
+                self.llm = llm
+                self.db = db
+                self.memory = type("M", (), {
+                    "get_window_messages": staticmethod(
+                        lambda chat_id: _empty())})()
+                self.bot_id = 999
+                self.aliases = AliasResolver({})
+    
+        async def _empty():
+            return []
+    
+        db = DatabaseService(":memory:")
+        await db.initialize()
+        try:
+            await ledger.record_delivered_output(
+                db, chat_id=CHAT_ID, tg_message_id=77,
+                text="ОТЧЁТ-МАРКЕР: код проверен, строка 7541.",
+                output_kind="checkup_report", sent_at=int(time.time()),
+                parent_message_ref="tg:2", correlation_id="checkup:c")
+            root, sha = _snapshot_repo(tmp_path)
+            monkeypatch.setattr(type(settings), "SELF_DIAG_LOCAL_REPO_ROOT",
+                                str(root))
+            cache = FakeCache({ADMIN_ID: "admin"})
+            hot.set_config_cache(cache)
+            try:
+                message = type("M", (), {
+                    "text": "продолжай разбор", "caption": None,
+                    "message_id": 3,
+                    "chat": type("C", (), {"type": "supergroup"})(),
+                    "reply_to_message": None, "from_user": None})()
+                llm = _PlanLLM()
+>               plan, meta = await DirectChatService._plan_direct_l1(
+                    _Stub(llm, db), CHAT_ID, message, "продолжай разбор",
+                    None, bundle=None, target_name="Аня", user_id=ADMIN_ID,
+                    character_block="", character_ctx=None,
+                    lore_enabled=False, image_enabled=False,
+                    force_required=False, reply_bot=True,
+                    bot_replied_recently=True)
+
+tests/test_selfdiag_corrective_research.py:719: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.test_selfdiag_corrective_research.TestContinuationContext.test_continuation_plan_uses_real_ledger_report_and_reads_code.<locals>._Stub object at 0x70690f3c4800>
+chat_id = -1009876543210
+message = <tests.test_selfdiag_corrective_research.M object at 0x70690f3c4560>
+query = 'продолжай разбор', correlation_id = None, bundle = None
+target_name = 'Аня', user_id = 7000001, character_block = ''
+lore_enabled = False, image_enabled = False, reply_bot = True
+force_required = False, character_ctx = None, extra_media_markers = ()
+bot_replies = (), bot_replies_partial = False, bot_replies_reason = ''
+bot_replied_recently = True, reactions_enabled = False, time_snapshot = None
+history_range_note = '', state_block = ''
+
+    async def _plan_direct_l1(self, chat_id: int, message, query: str,
+                              correlation_id: str | None, *, bundle,
+                              target_name: str, user_id: int | None,
+                              character_block: str, lore_enabled: bool,
+                              image_enabled: bool, reply_bot: bool,
+                              force_required: bool = False,
+                              character_ctx=None,
+                              extra_media_markers: tuple = (),
+                              bot_replies: tuple[str, ...] = (),
+                              bot_replies_partial: bool = False,
+                              bot_replies_reason: str = "",
+                              bot_replied_recently: bool = False,
+                              reactions_enabled: bool = False,
+                              time_snapshot=None,
+                              history_range_note: str = "",
+                              state_block: str = "") -> tuple:
+        """§1.1/§1.5/§1.6 + v6 D03: pre-tool L1 Planner — 1 LLM call →
+        L1Plan.
+    
+        Ladder: configured L1 slot (dedicated, hot-first) → (fallback ON)
+        main model → дет. fallback решает вызывающий (fallback_plan).
+        Bounded repair: ровно 1 повтор при невалидном JSON (D14).
+        D03 (§18C.1): ПЕРЕД попыткой — общий permission-резолв
+        ключей/бюджета (``authorize_l1_call``): no-own-key +
+        global-forbidden и exhausted budget БЛОКИРУЮТ попытку
+        (NoApiKeyForChat пробрасывается вызывающему — тот же sandbox-путь,
+        что у обычных вызовов); ОБЕ попытки (первая + repair) учтены
+        (usage/cost/unknown-cost + бюджетный счётчик глобального ключа).
+        D03 (§18C.6): dedicated температура реально применяется в payload;
+        провайдер отверг temperature → честный единственный retry без неё
+        + флаг ``temperature_unsupported``. usage-row ``step="l1_planner"``
+        (генерится llm.generate; для dedicated слота — вручную) + agentic
+        event ``L1_PLAN`` (§1.5). Никогда не бросает, КРОМЕ
+        NoApiKeyForChat (блок политики); ``None``-план → сигнал
+        deterministic fallback (D13/D14).
+    
+        UR-A (§2.1): L1 больше не отдельный код — адаптер собирает контекст
+        прямого хода, строит `TurnRequest` и передаёт его единственному
+        исполнителю `_execute_turn` (слот/право/бюджет — общий резолв).
+    
+        P0 DIRECT-TRIGGER (26.11.2026): ``force_required`` — устаревший
+        параметр совместимости прямых вызовов; он больше не влияет ни на
+        DeliveryPolicy, ни на контекст L1 (команда «бот» не форсирует reply).
+        """
+        started = time.monotonic()
+        meta: dict = {"source": "main", "inherited": True, "fallback": "",
+                      "repair": 0, "override": "",
+                      "credential_source": "global",
+                      "temperature_applied": False}
+        system_prompt_l1 = resolve_prompt(
+            "prompts.direct_l1_planner_system_prompt",
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT)
+        # SELF-DIAG-01 corrective: typed diagnostic decision приходит как
+        # ДАННЫЕ контекста (`build_l1_context`), системный канон байт-в-байт.
+        # ── UR-A (UR-02.1): один резолв слота/ключа/бюджета на оба триггера.
+        # D03 (§18C.1): permission-политика — ПЕРЕД платными попытками
+        # (NoApiKeyForChat пробрасывается: тот же sandbox-путь).
+        _slot_meta, slot = await self._resolve_turn_slot_meta(
+            chat_id, prompt_text=system_prompt_l1)
+        meta["credential_source"] = str(_slot_meta.credential_source)
+        _l1_budget = int(_slot_meta.budget_tokens)
+        meta["l1_context_budget"] = _l1_budget
+        meta["l1_context_source"] = str(_slot_meta.budget_source or "")
+        try:
+            window = await self.memory.get_window_messages(chat_id)
+        except Exception:
+            window = []
+        # B2/R1: MemoryManager может отдавать sqlite3.Row; нормализуем на
+        # live-сайте, чтобы окно/raw count не выглядели пустыми.
+        window = _l1.normalize_window_rows(window)
+        # UR-11a: сырое окно уходит в `build_l1_context`; окно выбирает
+        # единственный allocator (`allocate_selection` через composer-helper)
+        # уже ПОСЛЕ fixed-секций и net stage budget. `select_l1_window`
+        # остаётся legacy/fail-open и на live L1 не вызывается.
+        meta["l1_window_rows_raw"] = len(tuple(window or ()))
+        # ER-08-RC (§3): фактический кап строки принадлежит allocator;
+        # отдельного 200-символьного капа на активном L1-пути нет.
+        meta["l1_line_chars_cap"] = 0
+>       _l1_reply_text = self._l1_reply_block(message,
+                                              budget_tokens=_l1_budget,
+                                              preserve=True)
+E       TypeError: TestContinuationContext.test_continuation_plan_uses_real_ledger_report_and_reads_code.<locals>._Stub._l1_reply_block() got an unexpected keyword argument 'preserve'
+
+services/direct_chat_service.py:10532: TypeError
+_ TestL1OutageDegradation.test_preserved_decision_does_not_dispatch_tool_by_itself _
+
+self = <tests.test_selfdiag_corrective_research.TestL1OutageDegradation object at 0x7069172aa270>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x70690fde4e00>
+
+    @pytest.mark.asyncio
+    async def test_preserved_decision_does_not_dispatch_tool_by_itself(
+            self, monkeypatch):
+        """D/no-auto: fallback plan объявляет tools, но инструмент вызывает
+        только модель. Orchestrator отвечает `finish` → reader не зван."""
+        from services import direct_chat_service as dcs
+    
+        monkeypatch.setattr(
+            dcs._dx, "resolve_orchestrator_budget",
+            AsyncMock(return_value=SimpleNamespace(
+                max_steps=1, max_total_tokens=10000,
+                query_chars=1000, snippet_chars=1000)))
+        reader = _FakeReader()
+        router = ToolRouter(_deps(reader=reader))
+    
+        class _FinishLLM:
+            async def generate(self, messages, **kwargs):
+                return json.dumps({"action": "finish", "reason": "enough"})
+    
+        svc = dcs.DirectChatService.__new__(dcs.DirectChatService)
+        svc.tool_router = router
+        svc.llm = _FinishLLM()
+        kept = l1.preserved_diagnostic_research(
+            {"diagnostic_needed": True, "diagnostic_target": "self",
+             "diagnostic_sources": "source_code"}, reply_to_bot=True)
+        plan = l1.fallback_plan("продолжай", diagnostic_research=kept)
+        schemas = caps.schemas_for_names(
+            ["read_source_code", "inspect_runtime"],
+            tool_schemas.active_tools(False, False))
+        ctx = ToolContext(CHAT_ID, "", user_id=1)
+        ctx.diagnostic_research = _diag_ctx()
+        await svc._l1_tool_phase(
+            None, ctx, query="продолжай", lore_enabled=False,
+            image_enabled=False, temperature=None, chat_id=CHAT_ID,
+            correlation_id="ag-D", l1_plan=plan, response_plan=None,
+            fallback_meta={}, time_line="", tool_schemas=schemas)
+>       assert reader.calls == []
+E       AssertionError: assert [{'operation'...должай', ...}] == []
+E         
+E         Left contains one more item: {'operation': 'read', 'url': '', 'repo': 'Henry-Case-dev/adminbot', 'query': 'продолжай', ...}
+E         Use -v to get more diff
+
+tests/test_selfdiag_corrective_research.py:825: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1009876543210
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1009876543210 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1009876543210
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1009876543210 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1009876543210
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1009876543210 | enabled=True | source=default
+WARNING  services.direct_execution:direct_execution.py:3041 [direct-exec] adaptive continuation failed | chat=-1009876543210
+Traceback (most recent call last):
+  File "/tmp/opencode/base-limits-check/services/direct_execution.py", line 3030, in run_tool_phase
+    second = await run_adaptive_chain(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-limits-check/services/direct_execution.py", line 1548, in run_adaptive_chain
+    safety_steps = orchestrator_budget_for_window(limits.window_tokens).max_steps
+                                                  ^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'window_tokens'
+__________ test_direct_l1_addendum_and_outage_keeps_previous_decision __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x70690e32bf80>
+
+    @pytest.mark.asyncio
+    async def test_direct_l1_addendum_and_outage_keeps_previous_decision(
+            monkeypatch):
+        """L1 пустой ответ → plan None, но предыдущее решение не потеряно.
+    
+        Проверяется фактический `_plan_direct_l1` (резолв промпта/слота/рендера
+        контекста), а не только helper. Второго классификатора/цикла нет.
+        """
+        from services import direct_chat_service as dcs
+        from services import hot_config as hot
+        from services import chat_params
+        from services import prompt_composer as pc
+        from services.summary_aliases import AliasResolver
+    
+        class _StubLLM:
+            def __init__(self):
+                self.captured = []
+    
+            async def generate(self, messages, **kwargs):
+                self.captured.append({"step": kwargs.get("step"),
+                                      "messages": [dict(m) for m in messages]})
+                raise LLMBadResponseError("empty content")
+    
+        class _Stub:
+            _render_current_question = dcs.DirectChatService._render_current_question
+            _l1_speech_hints = dcs.DirectChatService._l1_speech_hints
+            _build_speech_understanding = \
+                dcs.DirectChatService._build_speech_understanding
+            _attach_l1_plan_meta = dcs.DirectChatService._attach_l1_plan_meta
+            _compose_speech_system = dcs.DirectChatService._compose_speech_system
+            _resolve_turn_slot_meta = dcs.DirectChatService._resolve_turn_slot_meta
+            _resolve_turn_tool_state = \
+                dcs.DirectChatService._resolve_turn_tool_state
+            _turn_aliases_snapshot = dcs.DirectChatService._turn_aliases_snapshot
+            _build_reply_parent_ref = \
+                dcs.DirectChatService._build_reply_parent_ref
+            _build_turn_request = dcs.DirectChatService._build_turn_request
+            _execute_turn = dcs.DirectChatService._execute_turn
+            _recent_checkup_report = dcs.DirectChatService._recent_checkup_report
+    
+            def _l1_reply_block(self, message, budget_tokens=None):
+                return dcs.DirectChatService._l1_reply_block(
+                    self, message, budget_tokens=budget_tokens)
+    
+            async def _history_partial(self, chat_id, window):
+                return False
+    
+            def __init__(self, llm):
+                self.llm = llm
+                self.memory = type("M", (), {
+                    "get_window_messages": staticmethod(lambda chat_id: _empty())})()
+                self.db = None
+                self.bot_id = 999
+                self.aliases = AliasResolver({})
+    
+        async def _empty():
+            return []
+    
+        message = type("M", (), {
+            "text": "продолжи разбор", "caption": None, "message_id": 2,
+            "chat": type("C", (), {"type": "supergroup"})(),
+            "reply_to_message": None, "from_user": None})()
+    
+        hot.set_config_cache(None)
+        chat_params.set_chat_params_cache(None)
+        pc.reset_state()
+        # Уже установленное решение предыдущего диагностического хода.
+        l1.record_l1_diagnostics(
+            CHAT_ID, diagnostic_needed=True, diagnostic_target="self",
+            diagnostic_sources="source_code")
+        llm = _StubLLM()
+>       plan, meta = await dcs.DirectChatService._plan_direct_l1(
+            _Stub(llm), CHAT_ID, message, "продолжи разбор", None,
+            bundle=None, target_name="Аня", user_id=None,
+            character_block="", character_ctx=None, lore_enabled=False,
+            image_enabled=False, force_required=False, reply_bot=False)
+
+tests/test_selfdiag_corrective_research.py:1380: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.test_selfdiag_corrective_research.test_direct_l1_addendum_and_outage_keeps_previous_decision.<locals>._Stub object at 0x70690f30bfb0>
+chat_id = -1009876543210
+message = <tests.test_selfdiag_corrective_research.M object at 0x70690f30bf50>
+query = 'продолжи разбор', correlation_id = None, bundle = None
+target_name = 'Аня', user_id = None, character_block = '', lore_enabled = False
+image_enabled = False, reply_bot = False, force_required = False
+character_ctx = None, extra_media_markers = (), bot_replies = ()
+bot_replies_partial = False, bot_replies_reason = ''
+bot_replied_recently = False, reactions_enabled = False, time_snapshot = None
+history_range_note = '', state_block = ''
+
+    async def _plan_direct_l1(self, chat_id: int, message, query: str,
+                              correlation_id: str | None, *, bundle,
+                              target_name: str, user_id: int | None,
+                              character_block: str, lore_enabled: bool,
+                              image_enabled: bool, reply_bot: bool,
+                              force_required: bool = False,
+                              character_ctx=None,
+                              extra_media_markers: tuple = (),
+                              bot_replies: tuple[str, ...] = (),
+                              bot_replies_partial: bool = False,
+                              bot_replies_reason: str = "",
+                              bot_replied_recently: bool = False,
+                              reactions_enabled: bool = False,
+                              time_snapshot=None,
+                              history_range_note: str = "",
+                              state_block: str = "") -> tuple:
+        """§1.1/§1.5/§1.6 + v6 D03: pre-tool L1 Planner — 1 LLM call →
+        L1Plan.
+    
+        Ladder: configured L1 slot (dedicated, hot-first) → (fallback ON)
+        main model → дет. fallback решает вызывающий (fallback_plan).
+        Bounded repair: ровно 1 повтор при невалидном JSON (D14).
+        D03 (§18C.1): ПЕРЕД попыткой — общий permission-резолв
+        ключей/бюджета (``authorize_l1_call``): no-own-key +
+        global-forbidden и exhausted budget БЛОКИРУЮТ попытку
+        (NoApiKeyForChat пробрасывается вызывающему — тот же sandbox-путь,
+        что у обычных вызовов); ОБЕ попытки (первая + repair) учтены
+        (usage/cost/unknown-cost + бюджетный счётчик глобального ключа).
+        D03 (§18C.6): dedicated температура реально применяется в payload;
+        провайдер отверг temperature → честный единственный retry без неё
+        + флаг ``temperature_unsupported``. usage-row ``step="l1_planner"``
+        (генерится llm.generate; для dedicated слота — вручную) + agentic
+        event ``L1_PLAN`` (§1.5). Никогда не бросает, КРОМЕ
+        NoApiKeyForChat (блок политики); ``None``-план → сигнал
+        deterministic fallback (D13/D14).
+    
+        UR-A (§2.1): L1 больше не отдельный код — адаптер собирает контекст
+        прямого хода, строит `TurnRequest` и передаёт его единственному
+        исполнителю `_execute_turn` (слот/право/бюджет — общий резолв).
+    
+        P0 DIRECT-TRIGGER (26.11.2026): ``force_required`` — устаревший
+        параметр совместимости прямых вызовов; он больше не влияет ни на
+        DeliveryPolicy, ни на контекст L1 (команда «бот» не форсирует reply).
+        """
+        started = time.monotonic()
+        meta: dict = {"source": "main", "inherited": True, "fallback": "",
+                      "repair": 0, "override": "",
+                      "credential_source": "global",
+                      "temperature_applied": False}
+        system_prompt_l1 = resolve_prompt(
+            "prompts.direct_l1_planner_system_prompt",
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT)
+        # SELF-DIAG-01 corrective: typed diagnostic decision приходит как
+        # ДАННЫЕ контекста (`build_l1_context`), системный канон байт-в-байт.
+        # ── UR-A (UR-02.1): один резолв слота/ключа/бюджета на оба триггера.
+        # D03 (§18C.1): permission-политика — ПЕРЕД платными попытками
+        # (NoApiKeyForChat пробрасывается: тот же sandbox-путь).
+        _slot_meta, slot = await self._resolve_turn_slot_meta(
+            chat_id, prompt_text=system_prompt_l1)
+        meta["credential_source"] = str(_slot_meta.credential_source)
+        _l1_budget = int(_slot_meta.budget_tokens)
+        meta["l1_context_budget"] = _l1_budget
+        meta["l1_context_source"] = str(_slot_meta.budget_source or "")
+        try:
+            window = await self.memory.get_window_messages(chat_id)
+        except Exception:
+            window = []
+        # B2/R1: MemoryManager может отдавать sqlite3.Row; нормализуем на
+        # live-сайте, чтобы окно/raw count не выглядели пустыми.
+        window = _l1.normalize_window_rows(window)
+        # UR-11a: сырое окно уходит в `build_l1_context`; окно выбирает
+        # единственный allocator (`allocate_selection` через composer-helper)
+        # уже ПОСЛЕ fixed-секций и net stage budget. `select_l1_window`
+        # остаётся legacy/fail-open и на live L1 не вызывается.
+        meta["l1_window_rows_raw"] = len(tuple(window or ()))
+        # ER-08-RC (§3): фактический кап строки принадлежит allocator;
+        # отдельного 200-символьного капа на активном L1-пути нет.
+        meta["l1_line_chars_cap"] = 0
+>       _l1_reply_text = self._l1_reply_block(message,
+                                              budget_tokens=_l1_budget,
+                                              preserve=True)
+E       TypeError: test_direct_l1_addendum_and_outage_keeps_previous_decision.<locals>._Stub._l1_reply_block() got an unexpected keyword argument 'preserve'
+
+services/direct_chat_service.py:10532: TypeError
+=============================== warnings summary ===============================
+../../../scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_tool_loop.py::TestChatWithTools::test_crushed_arguments_wrapped_by_loop
+FAILED tests/test_p0_l1_model_switch.py::TestL1RouteContract::test_dedicated_key_never_crosses_endpoint
+FAILED tests/test_p0_l1_model_switch.py::TestL1Turn::test_dedicated_without_key_skips_leg_never_leaks_key
+FAILED tests/test_smart_exec_ab_round1114.py::TestSingleToolLoopPolicy::test_no_progress_stops_identical_repeats
+FAILED tests/test_selfdiag_corrective_research.py::TestContinuationContext::test_continuation_full_handle_writer_answer_after_real_read
+FAILED tests/test_selfdiag_corrective_research.py::TestContinuationContext::test_continuation_plan_uses_real_ledger_report_and_reads_code
+FAILED tests/test_selfdiag_corrective_research.py::TestL1OutageDegradation::test_preserved_decision_does_not_dispatch_tool_by_itself
+FAILED tests/test_selfdiag_corrective_research.py::test_direct_l1_addendum_and_outage_keeps_previous_decision
+8 failed, 33 passed, 1 warning in 9.58s
