@@ -1,0 +1,4 @@
+# fix commit: ec74be9dba162c6e4adab0d2d8b2d309e8238bbd
+# command: node tests/js/shop_checkout_escape_test.js
+SHOP-CHECKOUT-ESCAPE-OK
+EXIT=0

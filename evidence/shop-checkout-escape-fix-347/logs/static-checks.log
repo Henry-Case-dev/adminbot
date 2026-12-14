@@ -1,0 +1,9 @@
+# fix commit: ec74be9dba162c6e4adab0d2d8b2d309e8238bbd
+$ node --check web/app.js
+app_js_exit=0
+$ node --check tests/js/shop_checkout_escape_test.js
+test_js_exit=0
+$ /scratch/oc-abvenv312/bin/python -m py_compile tests/test_webapp_js_unit.py
+py_compile_exit=0
+$ git diff --check e190000bc0ab459788bec7780d1e787c75f63ad5..HEAD
+diff_check_exit=0

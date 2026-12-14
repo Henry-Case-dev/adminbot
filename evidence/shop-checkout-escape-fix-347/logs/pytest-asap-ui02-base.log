@@ -1,0 +1,32 @@
+# base commit: e190000bc0ab459788bec7780d1e787c75f63ad5
+$ cd /scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-01-d2dcad687a27-4ec44b07 && PYTHONDONTWRITEBYTECODE=1 pytest tests/test_webapp_asap_ui02_delta.py
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.F...............                                                        [100%]
+=================================== FAILURES ===================================
+_______________ test_no_magic_z_index_outside_decorative_in_card _______________
+
+    def test_no_magic_z_index_outside_decorative_in_card():
+        """Вне лестницы допустимы только декоративные подъёмы внутри карточки."""
+        bad = []
+        for m in re.finditer(r"z-index:\s*(-?\d+)\s*;", CSS):
+            if int(m.group(1)) not in (-1, 0, 1, 2):
+                line = CSS[:m.start()].count("\n") + 1
+                bad.append("app.css:%d z-index:%s" % (line, m.group(1)))
+>       assert not bad, "числовые z-index вне лестницы: %s" % ", ".join(bad)
+E       AssertionError: числовые z-index вне лестницы: app.css:2033 z-index:40, app.css:10528 z-index:80
+E       assert not ['app.css:2033 z-index:40', 'app.css:10528 z-index:80']
+
+tests/test_webapp_asap_ui02_delta.py:99: AssertionError
+=============================== warnings summary ===============================
+tests/test_webapp_asap_ui02_delta.py::test_single_z_layer_ladder_exists_and_ordered
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_webapp_asap_ui02_delta.py::test_no_magic_z_index_outside_decorative_in_card
+1 failed, 16 passed, 1 warning in 2.17s
+EXIT=1

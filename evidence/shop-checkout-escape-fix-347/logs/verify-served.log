@@ -1,0 +1,53 @@
+{
+  "web/index.html": {
+    "match": true,
+    "served_sha256": "2134cdf1553c3e09b768bc68fe22faf3b5280a3768a902732796671f7351ae6a",
+    "committed_sha256": "aab2edd620335b611f670cdb583dc9aed30158ebb3ef7f34aacc32531eccf776"
+  },
+  "web/app.js": {
+    "match": true,
+    "served_sha256": "e096da769386f686f4c65099dd52e7e44b9caf844c652f359e86612fd5bf16cc",
+    "committed_sha256": "e096da769386f686f4c65099dd52e7e44b9caf844c652f359e86612fd5bf16cc"
+  },
+  "web/static/app.css": {
+    "match": true,
+    "served_sha256": "ec205482721dd63604635cb6445ece7d218e9dec702243123c85fbf4dac26b93",
+    "committed_sha256": "ec205482721dd63604635cb6445ece7d218e9dec702243123c85fbf4dac26b93"
+  },
+  "web/shop.html": {
+    "match": null,
+    "served_sha256": "3b8c63ef50f680e6fc42056918cd3814758d8f0aea6b4a51641fde4f2ddb05f7",
+    "committed_sha256": "6d026007298e63b67a8b98c81625bb7a21a569644ae9ba5fd1cb84f826bef463"
+  },
+  "web/api/shop.py": {
+    "match": true,
+    "served_sha256": null,
+    "committed_sha256": "429e662acf65bd3e984c67949b2dea11d8bb4b78e2618af495c13b7208d1af38"
+  },
+  "services/shop_service.py": {
+    "match": true,
+    "served_sha256": null,
+    "committed_sha256": "63751028ef53efac5b4eaf69688219d435af1e03533020aabbb4c4eb89cb4ca8"
+  },
+  "services/shop_catalog.py": {
+    "match": true,
+    "served_sha256": null,
+    "committed_sha256": "15c68872216903dc47b1e624a75985bc45b0597492a9559366abce5e70351db7"
+  },
+  "services/shop_context.py": {
+    "match": true,
+    "served_sha256": null,
+    "committed_sha256": "d03c139d79c89d967b1409885cecb69e7af8ef92a67d12c89b27095cd92f8c2e"
+  },
+  "services/shop_config.py": {
+    "match": true,
+    "served_sha256": null,
+    "committed_sha256": "b599fafde8adacafbf399c9170271a165a8a5ad26b9af3498def847a019ada6e"
+  },
+  "web/app.py": {
+    "match": true,
+    "served_sha256": null,
+    "committed_sha256": "0fcc16a322955ac000aa1bba4ccd5fed64d4fac817d13a42fcd8f3f795555618"
+  }
+}
+ALL_MATCH True
