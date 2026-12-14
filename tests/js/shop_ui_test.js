@@ -809,19 +809,109 @@ assert.strictEqual(
     { owner_user_id: null }),
   '', 'без инициатора подпись пустая');
 
-const activeRows = methods.shopActiveOrders.call({ shopOrders: [
-  { order_id: 'a-run', display_status: 'executing' },
-  { order_id: 'a-free', display_status: 'authorized_unpaid' },
-  { order_id: 'a-done', display_status: 'delivered' },
-  { order_id: 'a-pay', display_status: 'awaiting_payment' },
-  { order_id: 'a-cancel', display_status: 'cancelled' },
-  { order_id: 'a-refund', display_status: 'refunded' },
-  { order_id: 'a-quote', display_status: 'quoted' },
-  { order_id: 'a-draft', display_status: 'draft' },
-] });
+const activeCtx = {
+  shopOrders: [
+    { order_id: 'a-run', display_status: 'executing' },
+    { order_id: 'a-free', display_status: 'authorized_unpaid' },
+    { order_id: 'a-paid', display_status: 'paid' },
+    { order_id: 'a-vote', display_status: 'vote_open',
+      created_at: '2026-12-14T09:00:00Z', duration_seconds: 60 },
+    { order_id: 'a-owner', display_status: 'awaiting_owner' },
+    { order_id: 'a-done', display_status: 'delivered' },
+    { order_id: 'a-pay', display_status: 'awaiting_payment' },
+    { order_id: 'a-cancel', display_status: 'cancelled' },
+    { order_id: 'a-refund', display_status: 'refunded' },
+    { order_id: 'a-quote', display_status: 'quoted' },
+    { order_id: 'a-draft', display_status: 'draft' },
+    // M4: refund/attention/expired rows are purchases, not active actions.
+    { order_id: 'a-refund-pending', display_status: 'refund_pending' },
+    { order_id: 'a-attention', display_status: 'attention' },
+    { order_id: 'a-vote-expired', display_status: 'vote_expired' },
+    { order_id: 'a-expired', display_status: 'executing',
+      created_at: '2026-12-11T19:05:00+00:00', duration_seconds: 3600 },
+  ],
+  shopOrderIsActive: methods.shopOrderIsActive,
+  shopOrderEndMs: methods.shopOrderEndMs,
+};
+const ACTIVE_NOW = Date.parse('2026-12-14T12:00:00Z');
+const activeRows = methods.shopActiveOrders.call(
+  Object.assign({}, activeCtx, { shopOrderIsActive: function (o, now) {
+    return methods.shopOrderIsActive.call(activeCtx, o, now);
+  } }));
 assert.deepStrictEqual(activeRows.map(function (o) { return o.order_id; }),
-  ['a-run', 'a-free'],
-  'active tab excludes delivered, closed and unconfirmed quote orders');
+  ['a-run', 'a-free', 'a-paid', 'a-vote', 'a-owner'],
+  'active tab keeps only in-progress states and excludes expired/refund');
+assert.strictEqual(methods.shopOrderIsActive.call(activeCtx,
+  { display_status: 'executing', created_at: '2026-12-11T19:05:00+00:00',
+    duration_seconds: 3600 }, ACTIVE_NOW), false,
+  'an elapsed finite term is not active');
+assert.strictEqual(methods.shopOrderIsActive.call(activeCtx,
+  { display_status: 'vote_open' }, ACTIVE_NOW), true,
+  'an open vote is active even when its effect term was short');
+assert.strictEqual(methods.shopOrderIsActive.call(activeCtx,
+  { display_status: 'refund_pending' }, ACTIVE_NOW), false,
+  'refund pending is not an active action');
+assert.strictEqual(methods.shopOrderIsActive.call(activeCtx,
+  { display_status: 'attention' }, ACTIVE_NOW), false,
+  'refund attention is not an active action');
+assert.strictEqual(methods.shopOrderEndLabel.call(activeCtx,
+  { display_status: 'refund_pending', created_at: '2026-12-11T19:05:00+00:00',
+    duration_seconds: 3600 }, ACTIVE_NOW), '',
+  'no "Действует до" for a refunded/completed order');
+assert.strictEqual(methods.shopOrderEndLabel.call(activeCtx,
+  { display_status: 'executing', created_at: '2026-12-20T19:05:00+00:00',
+    duration_seconds: 3600 }, ACTIVE_NOW) === '', false,
+  'an active finite service still shows its real end');
+assert.strictEqual(methods.shopOrderEndLabel.call(activeCtx,
+  { display_status: 'vote_open', created_at: '2026-12-20T19:05:00+00:00',
+    duration_seconds: 3600 }, ACTIVE_NOW), '',
+  'vote status never prints a misleading term end');
+
+// M2: §17 admin free run includes semantic-intake products.
+const adminIntakeCtx = {
+  shopCatalog: { checkout: { admin_bypass: true }, owner_privilege: true },
+  shopCheckoutKind: '', shopCheckoutProduct: null, shopCheckoutTier: null,
+  shopCheckoutBusy: '', shopIntakeBusy: false, shopIntake: null,
+  shopIntakeError: '', shopNotice: '', shopNoticeKind: 'info',
+  shopTargets: {}, shopSelected: {},
+  shopOfferEpoch: 0,
+  shopUsesIntake: methods.shopUsesIntake,
+  shopCanAdminRun: methods.shopCanAdminRun,
+  shopIsFree: methods.shopIsFree,
+  shopTierOptions: methods.shopTierOptions,
+  shopSelectedTier: methods.shopSelectedTier,
+  shopTargetDraft: function () {
+    return { request: 'заткнуть Лёху на час', proposal: '' };
+  },
+  shopSetNotice: function (text, kind) {
+    this.shopNotice = text; this.shopNoticeKind = kind;
+  },
+  api: async function () {
+    return {
+      status: 'preview', session_id: 's-admin',
+      preview: { free: true, owner_privilege: true, price_xtr: 0,
+                 fingerprint: 'fp-1' },
+      message: 'Подтвердите запуск.',
+    };
+  },
+  shopCheckoutDisabled: function () { return false; },
+};
+const adminIntakeProduct = {
+  key: 'moderation', pricing_mode: 'tiers', executor_available: true,
+  availability: { state: 'available' }, tiers: [],
+};
+methods.shopOpenAdminTest.call(adminIntakeCtx, adminIntakeProduct);
+assert.strictEqual(adminIntakeCtx.shopCheckoutKind, 'admin',
+  'admin test opens the same checkout for moderation');
+assert.strictEqual(methods.shopCheckoutBlockedReason.call(adminIntakeCtx),
+  '', 'admin intake checkout is not blocked by a fake contract gap');
+const adminStartIntakeResult = methods.shopStartIntake.call(adminIntakeCtx);
+assert.ok(adminStartIntakeResult && adminStartIntakeResult.then,
+  'admin intake start reaches the async describe call');
+assert.strictEqual(adminIntakeCtx.shopIntakeBusy, true,
+  'admin intake start is not short-circuited by the removed client guard');
+assert.ok(!/недоступен/.test(adminIntakeCtx.shopIntakeError || ''),
+  'admin intake has no fake "unavailable" refusal');
 
 // ── 6b. Ошибка чтения покупок ≠ «покупок нет» ───────────────────────────
 const okOrders = methods.shopOrdersState.call({},
