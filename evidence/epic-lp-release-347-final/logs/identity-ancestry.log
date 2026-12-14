@@ -1,0 +1,53 @@
+candidate HEAD (assembly/product+evidence merges): 4a30eb9109a57544039b0d432b391887aa581f7a
+candidate tree: ba12ef8d5470e2552446e14c9194cb3933f13128
+base 5c4d8672: 5c4d86729ddad27c97e064be6534ef2963542c40 tree 82988a57d60faf7227315c468a7a7b78a4876949
+branch: release/2.58.347-final
+
+== merge commits (first-parent) ==
+4a30eb9109a57544039b0d432b391887aa581f7a merge(docs): README humanize and runtime facts (14a109f4e)
+41f2c1c8d34f1d957a5b1a5750e2c80769cd0367 merge(evidence): exact-70 shop re-run after Escape fix (db3cadab8)
+242b99cc76fc85239b1e11105ca0c71fa564cfd9 merge(evidence): owner ban/unban acceptance r2 (e5299a0d4)
+3b1dbda012cbdd2335d1d68f5a9280f288127a69 merge(moderation): natural unban banned-target fix 347 + independent review (a01add4f3)
+
+source a01add4f3ed652844fdc0084c987d0fbaa274775: evidence(moderation): record independent APPROVED review for natural unban fix
+  ancestor_of_HEAD=yes
+source e5299a0d4b736dbaf1061522060238ba9a27f004: evidence(moderation): record independent APPROVED review for owner ban/unban r2
+  ancestor_of_HEAD=yes
+source db3cadab8582d279301dd71f8e4fd86e5f07becd: evidence(shop): record independent APPROVED review for exact-70 re-run
+  ancestor_of_HEAD=yes
+source 14a109f4e46e125cb74369249c1e6a00f8b7eb0d: docs(readme): correct runtime facts for commands, env and docker
+  ancestor_of_HEAD=yes
+source bf73c1be (product fix candidate): evidence(moderation): make the numeric-path RED reproducible from the pushed candidate
+  ancestor_of_HEAD=yes
+base_ancestor_of_HEAD=yes
+ref 14d5d4229 ancestry=not_ancestor fix(shop): persist matched event content for task execution
+ref 1cd61431c ancestry=not_ancestor fix(limits): remove artificial step/output/attempt/deadline caps
+ref 70a34a62 ancestry=ancestor fix(shop-admin): dedupe active work, human moderation/order labels
+ref 255a8d14 ancestry=ancestor fix(shop): truthful paid-task preview and exact-count coverage
+
+== product diff name-status vs base (excluding evidence/) ==
+M	README.md
+M	services/addressee_resolution.py
+M	services/participant_directory.py
+M	services/shop_moderation_intake.py
+M	services/shop_moderation_intent.py
+A	tests/test_moderation_unban_banned_target_347.py
+
+== component blob hashes ==
+services/addressee_resolution.py merged=8dd2a99164be5c966d4047d26d2cce8a41a6f8c5 bf73=8dd2a99164be5c966d4047d26d2cce8a41a6f8c5 base=423a1573f62db52138c18856358f3bfe275d7cbc eq_bf73=yes
+services/participant_directory.py merged=76091b7ec846b7ef909055a62caa0f69cbffe782 bf73=76091b7ec846b7ef909055a62caa0f69cbffe782 base=fc8f1da2c9fb46b5afa7098f80ca29ad5aebe0dd eq_bf73=yes
+services/shop_moderation_intake.py merged=92829f06eb8ad08a1562ed365c73ff068a771e6f bf73=92829f06eb8ad08a1562ed365c73ff068a771e6f base=e64bbc4a7240e5fa5356c63cb6b4177c27d4d3d4 eq_bf73=yes
+services/shop_moderation_intent.py merged=52909ecc544b850d8297a5bb1c69322196596da7 bf73=52909ecc544b850d8297a5bb1c69322196596da7 base=5ec18f6724a8248d43a1f4c0fc93593f8a7e55e4 eq_bf73=yes
+tests/test_moderation_unban_banned_target_347.py merged=40a3720603d133244cba7b21bc58048bf3fa43c3 bf73=40a3720603d133244cba7b21bc58048bf3fa43c3 base=ABSENT eq_bf73=yes
+README.md merged=64e674a0bc5ea9035c18f4112e523246f70e9aba readme_branch=64e674a0bc5ea9035c18f4112e523246f70e9aba base=5c2cf5028a81790dc779041e298648aa4c88da58 eq=yes
+
+== evidence dirs equal source branch commits ==
+moderation-unban-fix-347 intact=yes
+moderation-owner-ban-347-r2 intact=yes
+shop-exact70-web-bu-347-r2 intact=yes
+README equals docs branch=yes
+
+== review file sha256 ==
+f8aa5f048f1b1b513905659b288255d195e2de8bdce3c3438aa6b79e3ab56847  evidence/moderation-unban-fix-347/REVIEW.md
+01f0afd4cc98e3baac9e6c82e18ac4dd8a31c82b4dcb59abdec790020d038c7a  evidence/moderation-owner-ban-347-r2/REVIEW.md
+7f49621714d64cb323207fab5438cc6942755b3545d842ab38a5de3ef3143df7  evidence/shop-exact70-web-bu-347-r2/REVIEW.md

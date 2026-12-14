@@ -1,0 +1,22 @@
+== product diff name-status vs base (excluding evidence/) ==
+M	README.md
+M	services/addressee_resolution.py
+M	services/participant_directory.py
+M	services/shop_moderation_intake.py
+M	services/shop_moderation_intent.py
+A	tests/test_moderation_unban_banned_target_347.py
+
+== changed product files count ==
+6
+
+== deletions vs base (whole tree) ==
+count=0
+
+== evidence diff summary by directory ==
+     47 evidence/moderation-owner-ban-347-r2
+     10 evidence/moderation-unban-fix-347
+    192 evidence/shop-exact70-web-bu-347-r2
+
+== README diff stat ==
+ README.md | 1254 +++++++++++++++++--------------------------------------------
+ 1 file changed, 341 insertions(+), 913 deletions(-)

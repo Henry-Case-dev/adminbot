@@ -1,0 +1,58 @@
+evidence/moderation-unban-fix-347/pytest-all-moderation-347.log:21: trailing whitespace.
++    
+evidence/moderation-unban-fix-347/pytest-all-moderation-347.log:24: trailing whitespace.
++    
+evidence/moderation-unban-fix-347/pytest-all-moderation-347.log:91: trailing whitespace.
++    
+evidence/moderation-unban-fix-347/pytest-all-moderation-347.log:100: trailing whitespace.
++    
+evidence/moderation-unban-fix-347/pytest-all-moderation-347.log:102: trailing whitespace.
++    
+evidence/moderation-unban-fix-347/pytest-all-moderation-347.log:124: trailing whitespace.
++    
+evidence/moderation-unban-fix-347/pytest-all-moderation-347.log:139: trailing whitespace.
++    
+evidence/moderation-unban-fix-347/pytest-all-moderation-347.log:146: trailing whitespace.
++    
+evidence/moderation-unban-fix-347/pytest-all-moderation-347.log:148: trailing whitespace.
++    
+evidence/moderation-unban-fix-347/pytest-all-moderation-347.log:172: trailing whitespace.
++    
+evidence/moderation-unban-fix-347/pytest-all-moderation-347.log:190: trailing whitespace.
++    
+evidence/moderation-unban-fix-347/pytest-all-moderation-347.log:199: trailing whitespace.
++    
+evidence/shop-exact70-web-bu-347-r2/html/served-index.html:5924: trailing whitespace.
++                    
+evidence/shop-exact70-web-bu-347-r2/html/served-index.html:8407: trailing whitespace.
++                      
+evidence/shop-exact70-web-bu-347-r2/html/served-index.html:9218: trailing whitespace.
++                    
+evidence/shop-exact70-web-bu-347-r2/html/served-index.html:9312: trailing whitespace.
++                          
+evidence/shop-exact70-web-bu-347-r2/html/served-index.html:9673: trailing whitespace.
++                          
+evidence/shop-exact70-web-bu-347-r2/html/served-index.html:10088: trailing whitespace.
++                                
+evidence/shop-exact70-web-bu-347-r2/html/served-index.html:10167: trailing whitespace.
++                                  
+evidence/shop-exact70-web-bu-347-r2/html/served-index.html:14026: trailing whitespace.
++                              
+evidence/shop-exact70-web-bu-347-r2/html/served-index.html:14070: trailing whitespace.
++                                
+evidence/shop-exact70-web-bu-347-r2/html/served-index.html:14398: trailing whitespace.
++                              
+evidence/shop-exact70-web-bu-347-r2/html/served-index.html:14439: trailing whitespace.
++                                
+evidence/shop-exact70-web-bu-347-r2/html/served-shop.html:21: trailing whitespace.
++      
+evidence/shop-exact70-web-bu-347-r2/html/served-shop.html:204: trailing whitespace.
++                
+evidence/shop-exact70-web-bu-347-r2/html/served-shop.html:205: trailing whitespace.
++      
+evidence/shop-exact70-web-bu-347-r2/html/served-shop.html:439: trailing whitespace.
++              
+evidence/shop-exact70-web-bu-347-r2/source/served-app.css:3242: trailing whitespace.
++  
+evidence/shop-exact70-web-bu-347-r2/source/served-app.js:815: trailing whitespace.
++  // `GET /api/config.modules[]` (services/module_registry.py → 
