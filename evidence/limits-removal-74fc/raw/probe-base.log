@@ -1,0 +1,32 @@
+model_capacity: unknown model 'deepseek-v4-flash' — planning window=1000000 (CHAT_UNKNOWN_MODEL_WINDOW, estimated, НЕ provider-verified); точное окно даст каталог провайдера/реестр
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=1
+[budget_gate] chat layer unavailable — global value used | chat=1 | enabled=True | source=default
+/scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+{
+  "adaptive_chain_30_distinct_steps": {
+    "dispatched": 16,
+    "orchestrator_calls": 16,
+    "reason": "max_steps",
+    "max_steps": 16,
+    "pass": false
+  },
+  "l1_output_real_model_max": {
+    "budget": 4608,
+    "reserve": 2048,
+    "source": "model_capability+max_output",
+    "pass": false
+  },
+  "history_no_request_budget_as_task_deadline": {
+    "complete": "0",
+    "processed": "80",
+    "reason": "timeout",
+    "llm_calls": 3,
+    "pass": false
+  },
+  "free_interval_indefinite": {
+    "free_task": null,
+    "pass": false
+  }
+}
+PROBE_FAIL

@@ -30,6 +30,7 @@ from services.shop_context import (
     ShopContextProvider,
     StoreSlotPort,
 )
+from services import shop_task_plan as stp
 from services.shop_task_plan import REASON_INDEFINITE_INVALID, validate_plan
 from tests.support.vote_simulation import (
     DEFAULT_CHAT,
@@ -289,3 +290,67 @@ def test_finite_max_runs_without_date_still_allowed_without_indefinite():
     assert validated.ok
     assert "indefinite" not in validated.plan
     assert validated.plan["limits"]["max_runs"] == 5
+
+
+# ---------------------------------------------------------------------------
+# OWNER-LIMITS-REMOVAL-01 — repairs are limited by progress, not by a count
+# ---------------------------------------------------------------------------
+
+
+class _PlanLLM:
+    async def generate(self, messages, **kwargs):
+        return "{}"
+
+
+def _validation_factory(validations):
+    queue = list(validations)
+
+    def _validate(*args, **kwargs):
+        return queue.pop(0)
+    return _validate
+
+
+@pytest.mark.asyncio
+async def test_distinct_repairs_are_not_cut_by_a_fixed_count(monkeypatch):
+    """Три РАЗНЫЕ детерминированные ошибки валидации не обрываются счётчиком;
+    четвёртый ответ принимается как план."""
+    validations = [
+        stp.PlanValidation(reason="r1", detail="d1", repairable=True),
+        stp.PlanValidation(reason="r1", detail="d2", repairable=True),
+        stp.PlanValidation(reason="r2", detail="d3", repairable=True),
+        stp.PlanValidation(plan={"steps": [{"action": "noop"}],
+                                 "trigger": {"kind": "at", "at": FUTURE}}),
+    ]
+    monkeypatch.setattr(stp, "validate_plan", _validation_factory(validations))
+    monkeypatch.setattr(
+        stp, "_repair_messages",
+        lambda messages, raw, detail: list(messages) + [
+            {"role": "user", "content": f"repair:{detail}"}])
+    order = SimpleNamespace(chat_id=CHAT, buyer_user_id=BUYER, quote=None)
+    outcome = await stp.compile_plan_outcome(
+        llm=_PlanLLM(), order=order, text="поручение", tools=[],
+        now=int(NOW.timestamp()), timezone="Europe/Moscow")
+    assert outcome.ok and outcome.attempts == 4
+    assert outcome.repaired is True
+
+
+@pytest.mark.asyncio
+async def test_equivalent_validation_failure_stops_without_progress(monkeypatch):
+    """Одинаковая ошибка (тот же reason+detail) — отсутствие прогресса, а не
+    бесконечный ремонт."""
+    validations = [
+        stp.PlanValidation(reason="r", detail="same", repairable=True),
+        stp.PlanValidation(reason="r", detail="same", repairable=True),
+    ]
+    monkeypatch.setattr(stp, "validate_plan", _validation_factory(validations))
+    monkeypatch.setattr(
+        stp, "_repair_messages",
+        lambda messages, raw, detail: list(messages) + [
+            {"role": "user", "content": "repair"}])
+    order = SimpleNamespace(chat_id=CHAT, buyer_user_id=BUYER, quote=None)
+    outcome = await stp.compile_plan_outcome(
+        llm=_PlanLLM(), order=order, text="поручение", tools=[],
+        now=int(NOW.timestamp()), timezone="Europe/Moscow")
+    assert outcome.ok is False
+    assert outcome.no_progress is True
+    assert outcome.attempts == 2

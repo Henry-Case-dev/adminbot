@@ -83,8 +83,10 @@ async def test_unknown_id_without_card_is_documented_estimate(monkeypatch):
     assert route.context_source == mc.SOURCE_ESTIMATED_UNKNOWN
     assert route.window_confidence == mc.CONFIDENCE_ESTIMATED
     assert route.window_estimated is True
-    assert route.max_output_tokens > 1024       # не микролимит 512
-    assert route.max_output_tokens < 1_000_000  # не выдача 1M за физический output
+    # OWNER-LIMITS-REMOVAL-01: max_output неизвестен → локальный потолок не
+    # выдумывается (ключ не отправляется), а не «умеренный» расчётный лимит.
+    assert route.max_output_tokens is None
+    assert route.output_source == l1.OUTPUT_SOURCE_MODEL_DEFAULT
     assert route.timeout_seconds != 15.0
     assert route.timeout_seconds >= 60.0
 
@@ -116,7 +118,7 @@ async def test_partial_card_without_window_keeps_output_and_capabilities(
 
     route = await _route("vendor/partial-output")
     assert route.max_output_tokens == 4096
-    assert route.output_source.endswith("+max_output")
+    assert route.output_source == l1.OUTPUT_SOURCE_CAPABILITY
     assert route.output_field == mc.OUTPUT_FIELD_MAX_COMPLETION_TOKENS
     assert route.window_estimated is True
     assert route.usable is True
@@ -143,8 +145,8 @@ async def test_partial_card_with_only_window_keeps_verified_window(monkeypatch):
     route = await _route("vendor/partial-window")
     assert route.context_window == 131072
     assert route.context_source == mc.SOURCE_PROVIDER_CATALOG
-    assert route.max_output_tokens > 1024
-    assert route.output_source == l1.OUTPUT_SOURCE_CAPABILITY
+    assert route.max_output_tokens is None
+    assert route.output_source == l1.OUTPUT_SOURCE_MODEL_DEFAULT
 
 
 @pytest.mark.asyncio
@@ -187,7 +189,7 @@ async def test_model_without_machine_card_passes_discovery(monkeypatch):
     assert route.model == "vendor/no-card"
     assert route.context_source == mc.SOURCE_ESTIMATED_UNKNOWN
     assert route.window_estimated is True
-    assert route.max_output_tokens > 1024
+    assert route.max_output_tokens is None
 
 
 @pytest.mark.asyncio
@@ -240,4 +242,4 @@ async def test_public_catalog_context_is_not_replaced_by_estimate(monkeypatch):
     assert route.context_window == 200000
     assert route.context_source == mc.SOURCE_PROVIDER_CATALOG
     assert route.window_estimated is False
-    assert route.max_output_tokens == 4608  # plan contract, capped by 8192
+    assert route.max_output_tokens == 8192  # реальный max_output модели

@@ -1,0 +1,50 @@
+ADMIN_STAND_READY http://127.0.0.1:47842
+[api-status] method=GET path=/api/memory/embeddings status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embedding-change status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/config/overrides-map status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embedding-change status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/config/overrides-map status=503 user=5885953495 reason=-
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek-v4-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[api-status] method=GET path=/api/memory/embeddings status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embedding-change status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/config/overrides-map status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embedding-change status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/config/overrides-map status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embeddings status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embedding-change status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/config/overrides-map status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embedding-change status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/config/overrides-map status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embeddings status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embedding-change status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/config/overrides-map status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embedding-change status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/config/overrides-map status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embedding-change status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/config/overrides-map status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/experience/pipeline status=503 user=5885953495 reason=-
+/scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[api-status] method=GET path=/api/memory/lessons status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/cognition/status status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embeddings status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/cognitive-map status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/experience/pipeline status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embedding-change status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/config/overrides-map status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/experience/pipeline status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/lessons status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/cognition/status status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embeddings status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/cognitive-map status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/experience/pipeline status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embedding-change status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/config/overrides-map status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/experience/pipeline status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/lessons status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/cognition/status status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embeddings status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/cognitive-map status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/experience/pipeline status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embedding-change status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/config/overrides-map status=503 user=5885953495 reason=-

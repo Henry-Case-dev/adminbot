@@ -1,0 +1,4763 @@
+{
+  "generated_at": "2026-12-14T14:03:18.802101+00:00",
+  "engine": "Playwright (real Chromium, independent from Browser Use)",
+  "executor_session": "ses_d8b2e2959ffe1D9OWqbZ6k7g9c",
+  "executor_role": "independent non-authoring test executor (OWNER-LIMITS-REMOVAL-01)",
+  "stand": "b566de3186b0d81cca6a6cd128aed632f19406ea",
+  "stand_tree": "e05fbaccab1ffb12f1eba37e6367d09e7f6328e8",
+  "candidate_code_commit": "1cd61431c689cf4898e33f87d428f72f04c12b70",
+  "candidate_code_tree": "381b876cc98a8fac168af0784ab2f920273664f0",
+  "base_commit": "74fcbadcfcdce7e44f12365b5391d519288b764e",
+  "script": "pw_check.py",
+  "script_sha256": "17521ae5f0a4ae76662f933ba5abb017870f2a1f64dfe53b6c5b240d48d2045e",
+  "meta_path": "/scratch/runs/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-cf0ba616e200/artifact-3d76d0a36f/stand-pw/executor_meta.json",
+  "meta_sha256": "b9bbb8394512985bfad0309cf09c77c17c8c1e42555aa923761f99336ee341e0",
+  "argv": [
+    "/scratch/worktrees/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-executor/evidence/limits-removal-74fc-executor/scripts/pw_check.py"
+  ],
+  "widths": {
+    "empty-320x568": {
+      "card": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке.",
+      "card_metrics": {
+        "card": {
+          "scrollWidth": 302,
+          "clientWidth": 302,
+          "scrollHeight": 392,
+          "clientHeight": 392,
+          "rect": {
+            "left": 8,
+            "top": 181.578125,
+            "right": 312,
+            "bottom": 575.078125,
+            "width": 304,
+            "height": 393.5
+          }
+        },
+        "row": {
+          "text": "Бюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели",
+          "scrollWidth": 244,
+          "clientWidth": 244,
+          "scrollHeight": 52,
+          "clientHeight": 52,
+          "rect": {
+            "left": 38,
+            "top": 428.703125,
+            "right": 282,
+            "bottom": 481.078125,
+            "width": 244,
+            "height": 52.375
+          }
+        },
+        "value": {
+          "text": "Максимум выбранной модели · По окну выбранной модели",
+          "scrollWidth": 244,
+          "clientWidth": 244,
+          "scrollHeight": 31,
+          "clientHeight": 31,
+          "rect": {
+            "left": 38,
+            "top": 449.890625,
+            "right": 282,
+            "bottom": 481.078125,
+            "width": 244,
+            "height": 31.1875
+          }
+        },
+        "page": {
+          "innerWidth": 320,
+          "docScrollWidth": 320,
+          "bodyScrollWidth": 320
+        }
+      },
+      "limits": {
+        "groupText": "Direct: планировщик (L1): лимиты\nТемпература, таймаут, бюджет ответа планировщика и потолок его контекста. Отдельные лимиты шага планирования, на основной ответ не влияют.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: бюджет ответа (токены)\nlimits.direct_l1_max_output_tokens\nкопировать\nЯвный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.\nтокенов\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: температура\nlimits.direct_l1_temperature\nкопировать\nНасколько свободно планировщик выбирает решение. Пусто (Авто) — как у основного ответа.\nРасширенные системные\n(2)\n\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: потолок контекста (токены)\nlimits.direct_l1_context_tokens\nкопировать\nСколько контекста видит планировщик: последнее сообщение, реплика-ответ, короткое окно переписки и подсказки памяти. Основной ответ получает полный контекст независимо от этого значения.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: таймаут, секунд\nlimits.direct_l1_timeout_seconds\nкопировать\nЯвный предел ожидания плана от модели планировщика. Пусто — наследуется действующий транспортный таймаут выбранной модели (без собственного 15-секундного микролимита). Заданное значение — ручной override владельца.",
+        "description": {
+          "text": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.",
+          "scrollWidth": 236,
+          "clientWidth": 236,
+          "scrollHeight": 80,
+          "clientHeight": 80,
+          "rect": {
+            "left": 42,
+            "top": 9.171875,
+            "right": 278,
+            "bottom": 89.171875,
+            "width": 236,
+            "height": 80
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "inputs": {
+          "limits.direct_l1_max_output_tokens": {
+            "value": "",
+            "visible": true,
+            "type": "number"
+          },
+          "limits.direct_l1_temperature": {
+            "value": "",
+            "visible": true,
+            "type": "number"
+          },
+          "limits.direct_l1_context_tokens": {
+            "value": "",
+            "visible": true,
+            "type": "number"
+          },
+          "limits.direct_l1_timeout_seconds": {
+            "value": "",
+            "visible": true,
+            "type": "number"
+          }
+        },
+        "page": {
+          "innerWidth": 320,
+          "docScrollWidth": 320,
+          "bodyScrollWidth": 320
+        }
+      },
+      "network_config": [
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config",
+          200
+        ],
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config",
+          200
+        ],
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config/overrides-map",
+          503
+        ],
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config/overrides-map",
+          503
+        ]
+      ]
+    },
+    "empty-390x844": {
+      "card": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке.",
+      "card_metrics": {
+        "card": {
+          "scrollWidth": 372,
+          "clientWidth": 372,
+          "scrollHeight": 339,
+          "clientHeight": 339,
+          "rect": {
+            "left": 8,
+            "top": 345.296875,
+            "right": 382,
+            "bottom": 686.015625,
+            "width": 374,
+            "height": 340.71875
+          }
+        },
+        "row": {
+          "text": "Бюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели",
+          "scrollWidth": 314,
+          "clientWidth": 314,
+          "scrollHeight": 52,
+          "clientHeight": 52,
+          "rect": {
+            "left": 38,
+            "top": 555.640625,
+            "right": 352,
+            "bottom": 608.015625,
+            "width": 314,
+            "height": 52.375
+          }
+        },
+        "value": {
+          "text": "Максимум выбранной модели · По окну выбранной модели",
+          "scrollWidth": 314,
+          "clientWidth": 314,
+          "scrollHeight": 31,
+          "clientHeight": 31,
+          "rect": {
+            "left": 38,
+            "top": 576.828125,
+            "right": 352,
+            "bottom": 608.015625,
+            "width": 314,
+            "height": 31.1875
+          }
+        },
+        "page": {
+          "innerWidth": 390,
+          "docScrollWidth": 390,
+          "bodyScrollWidth": 390
+        }
+      },
+      "limits": {
+        "groupText": "Direct: планировщик (L1): лимиты\nТемпература, таймаут, бюджет ответа планировщика и потолок его контекста. Отдельные лимиты шага планирования, на основной ответ не влияют.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: бюджет ответа (токены)\nlimits.direct_l1_max_output_tokens\nкопировать\nЯвный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.\nтокенов\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: температура\nlimits.direct_l1_temperature\nкопировать\nНасколько свободно планировщик выбирает решение. Пусто (Авто) — как у основного ответа.\nРасширенные системные\n(2)\n\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: потолок контекста (токены)\nlimits.direct_l1_context_tokens\nкопировать\nСколько контекста видит планировщик: последнее сообщение, реплика-ответ, короткое окно переписки и подсказки памяти. Основной ответ получает полный контекст независимо от этого значения.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: таймаут, секунд\nlimits.direct_l1_timeout_seconds\nкопировать\nЯвный предел ожидания плана от модели планировщика. Пусто — наследуется действующий транспортный таймаут выбранной модели (без собственного 15-секундного микролимита). Заданное значение — ручной override владельца.",
+        "description": {
+          "text": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.",
+          "scrollWidth": 306,
+          "clientWidth": 306,
+          "scrollHeight": 48,
+          "clientHeight": 48,
+          "rect": {
+            "left": 42,
+            "top": 346.890625,
+            "right": 348,
+            "bottom": 394.890625,
+            "width": 306,
+            "height": 48
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "inputs": {
+          "limits.direct_l1_max_output_tokens": {
+            "value": "",
+            "visible": true,
+            "type": "number"
+          },
+          "limits.direct_l1_temperature": {
+            "value": "",
+            "visible": true,
+            "type": "number"
+          },
+          "limits.direct_l1_context_tokens": {
+            "value": "",
+            "visible": true,
+            "type": "number"
+          },
+          "limits.direct_l1_timeout_seconds": {
+            "value": "",
+            "visible": true,
+            "type": "number"
+          }
+        },
+        "page": {
+          "innerWidth": 390,
+          "docScrollWidth": 390,
+          "bodyScrollWidth": 390
+        }
+      },
+      "network_config": [
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config",
+          200
+        ],
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config",
+          200
+        ],
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config/overrides-map",
+          503
+        ],
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config/overrides-map",
+          503
+        ]
+      ]
+    },
+    "empty-1280x800": {
+      "card": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке.",
+      "card_metrics": {
+        "card": {
+          "scrollWidth": 331,
+          "clientWidth": 331,
+          "scrollHeight": 354,
+          "clientHeight": 354,
+          "rect": {
+            "left": 930.65625,
+            "top": 342.859375,
+            "right": 1264,
+            "bottom": 699.171875,
+            "width": 333.34375,
+            "height": 356.3125
+          }
+        },
+        "row": {
+          "text": "Бюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели",
+          "scrollWidth": 273,
+          "clientWidth": 273,
+          "scrollHeight": 52,
+          "clientHeight": 52,
+          "rect": {
+            "left": 960.65625,
+            "top": 568.796875,
+            "right": 1234,
+            "bottom": 621.171875,
+            "width": 273.34375,
+            "height": 52.375
+          }
+        },
+        "value": {
+          "text": "Максимум выбранной модели · По окну выбранной модели",
+          "scrollWidth": 273,
+          "clientWidth": 273,
+          "scrollHeight": 31,
+          "clientHeight": 31,
+          "rect": {
+            "left": 960.65625,
+            "top": 589.984375,
+            "right": 1234,
+            "bottom": 621.171875,
+            "width": 273.34375,
+            "height": 31.1875
+          }
+        },
+        "page": {
+          "innerWidth": 1280,
+          "docScrollWidth": 1280,
+          "bodyScrollWidth": 1280
+        }
+      },
+      "limits": {
+        "groupText": "Direct: планировщик (L1): лимиты\nТемпература, таймаут, бюджет ответа планировщика и потолок его контекста. Отдельные лимиты шага планирования, на основной ответ не влияют.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: бюджет ответа (токены)\nlimits.direct_l1_max_output_tokens\nкопировать\nЯвный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.\nтокенов\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: температура\nlimits.direct_l1_temperature\nкопировать\nНасколько свободно планировщик выбирает решение. Пусто (Авто) — как у основного ответа.\nРасширенные системные\n(2)\n\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: потолок контекста (токены)\nlimits.direct_l1_context_tokens\nкопировать\nСколько контекста видит планировщик: последнее сообщение, реплика-ответ, короткое окно переписки и подсказки памяти. Основной ответ получает полный контекст независимо от этого значения.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: таймаут, секунд\nlimits.direct_l1_timeout_seconds\nкопировать\nЯвный предел ожидания плана от модели планировщика. Пусто — наследуется действующий транспортный таймаут выбранной модели (без собственного 15-секундного микролимита). Заданное значение — ручной override владельца.",
+        "description": {
+          "text": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.",
+          "scrollWidth": 459,
+          "clientWidth": 459,
+          "scrollHeight": 32,
+          "clientHeight": 32,
+          "rect": {
+            "left": 266,
+            "top": 633.0625,
+            "right": 725,
+            "bottom": 665.0625,
+            "width": 459,
+            "height": 32
+          },
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        "inputs": {
+          "limits.direct_l1_max_output_tokens": {
+            "value": "",
+            "visible": true,
+            "type": "number"
+          },
+          "limits.direct_l1_temperature": {
+            "value": "",
+            "visible": true,
+            "type": "number"
+          },
+          "limits.direct_l1_context_tokens": {
+            "value": "",
+            "visible": true,
+            "type": "number"
+          },
+          "limits.direct_l1_timeout_seconds": {
+            "value": "",
+            "visible": true,
+            "type": "number"
+          }
+        },
+        "page": {
+          "innerWidth": 1280,
+          "docScrollWidth": 1280,
+          "bodyScrollWidth": 1280
+        }
+      },
+      "network_config": [
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config",
+          200
+        ],
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config/overrides-map",
+          503
+        ],
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config",
+          200
+        ],
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config/overrides-map",
+          503
+        ]
+      ]
+    },
+    "filled-320x568": {
+      "reload_card": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке.",
+      "reload_card_metrics": {
+        "card": {
+          "scrollWidth": 302,
+          "clientWidth": 302,
+          "scrollHeight": 360,
+          "clientHeight": 360,
+          "rect": {
+            "left": 8,
+            "top": 196.578125,
+            "right": 312,
+            "bottom": 558.890625,
+            "width": 304,
+            "height": 362.3125
+          }
+        },
+        "row": {
+          "text": "Бюджет ответа / контекст\n32000 · 128000",
+          "scrollWidth": 244,
+          "clientWidth": 244,
+          "scrollHeight": 37,
+          "clientHeight": 37,
+          "rect": {
+            "left": 38,
+            "top": 428.109375,
+            "right": 282,
+            "bottom": 464.890625,
+            "width": 244,
+            "height": 36.78125
+          }
+        },
+        "value": {
+          "text": "32000 · 128000",
+          "scrollWidth": 95,
+          "clientWidth": 95,
+          "scrollHeight": 16,
+          "clientHeight": 16,
+          "rect": {
+            "left": 186.5625,
+            "top": 449.296875,
+            "right": 282,
+            "bottom": 464.890625,
+            "width": 95.4375,
+            "height": 15.59375
+          }
+        },
+        "page": {
+          "innerWidth": 320,
+          "docScrollWidth": 320,
+          "bodyScrollWidth": 320
+        }
+      },
+      "reload_limits_inputs": {
+        "limits.direct_l1_max_output_tokens": {
+          "value": "32000",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_temperature": {
+          "value": "",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_context_tokens": {
+          "value": "128000",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_timeout_seconds": {
+          "value": "20",
+          "visible": true,
+          "type": "number"
+        }
+      },
+      "reopen_limits_inputs": {
+        "limits.direct_l1_max_output_tokens": {
+          "value": "32000",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_temperature": {
+          "value": "",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_context_tokens": {
+          "value": "128000",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_timeout_seconds": {
+          "value": "20",
+          "visible": true,
+          "type": "number"
+        }
+      },
+      "network_config": [
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config",
+          200
+        ],
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config/overrides-map",
+          503
+        ]
+      ]
+    },
+    "filled-390x844": {
+      "reload_card": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке.",
+      "reload_card_metrics": {
+        "card": {
+          "scrollWidth": 372,
+          "clientWidth": 372,
+          "scrollHeight": 286,
+          "clientHeight": 286,
+          "rect": {
+            "left": 8,
+            "top": 371.296875,
+            "right": 382,
+            "bottom": 659.640625,
+            "width": 374,
+            "height": 288.34375
+          }
+        },
+        "row": {
+          "text": "Бюджет ответа / контекст\n32000 · 128000",
+          "scrollWidth": 314,
+          "clientWidth": 314,
+          "scrollHeight": 16,
+          "clientHeight": 16,
+          "rect": {
+            "left": 38,
+            "top": 566.046875,
+            "right": 352,
+            "bottom": 581.640625,
+            "width": 314,
+            "height": 15.59375
+          }
+        },
+        "value": {
+          "text": "32000 · 128000",
+          "scrollWidth": 95,
+          "clientWidth": 95,
+          "scrollHeight": 16,
+          "clientHeight": 16,
+          "rect": {
+            "left": 256.5625,
+            "top": 566.046875,
+            "right": 352,
+            "bottom": 581.640625,
+            "width": 95.4375,
+            "height": 15.59375
+          }
+        },
+        "page": {
+          "innerWidth": 390,
+          "docScrollWidth": 390,
+          "bodyScrollWidth": 390
+        }
+      },
+      "reload_limits_inputs": {
+        "limits.direct_l1_max_output_tokens": {
+          "value": "32000",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_temperature": {
+          "value": "",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_context_tokens": {
+          "value": "128000",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_timeout_seconds": {
+          "value": "20",
+          "visible": true,
+          "type": "number"
+        }
+      },
+      "reopen_limits_inputs": {
+        "limits.direct_l1_max_output_tokens": {
+          "value": "32000",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_temperature": {
+          "value": "",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_context_tokens": {
+          "value": "128000",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_timeout_seconds": {
+          "value": "20",
+          "visible": true,
+          "type": "number"
+        }
+      },
+      "network_config": [
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config",
+          200
+        ],
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config/overrides-map",
+          503
+        ]
+      ]
+    },
+    "filled-1280x800": {
+      "reload_card": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке.",
+      "reload_card_metrics": {
+        "card": {
+          "scrollWidth": 331,
+          "clientWidth": 331,
+          "scrollHeight": 302,
+          "clientHeight": 302,
+          "rect": {
+            "left": 930.65625,
+            "top": 342.859375,
+            "right": 1264,
+            "bottom": 646.796875,
+            "width": 333.34375,
+            "height": 303.9375
+          }
+        },
+        "row": {
+          "text": "Бюджет ответа / контекст\n32000 · 128000",
+          "scrollWidth": 273,
+          "clientWidth": 273,
+          "scrollHeight": 16,
+          "clientHeight": 16,
+          "rect": {
+            "left": 960.65625,
+            "top": 553.203125,
+            "right": 1234,
+            "bottom": 568.796875,
+            "width": 273.34375,
+            "height": 15.59375
+          }
+        },
+        "value": {
+          "text": "32000 · 128000",
+          "scrollWidth": 95,
+          "clientWidth": 95,
+          "scrollHeight": 16,
+          "clientHeight": 16,
+          "rect": {
+            "left": 1138.5625,
+            "top": 553.203125,
+            "right": 1234,
+            "bottom": 568.796875,
+            "width": 95.4375,
+            "height": 15.59375
+          }
+        },
+        "page": {
+          "innerWidth": 1280,
+          "docScrollWidth": 1280,
+          "bodyScrollWidth": 1280
+        }
+      },
+      "reload_limits_inputs": {
+        "limits.direct_l1_max_output_tokens": {
+          "value": "32000",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_temperature": {
+          "value": "",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_context_tokens": {
+          "value": "128000",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_timeout_seconds": {
+          "value": "20",
+          "visible": true,
+          "type": "number"
+        }
+      },
+      "reopen_limits_inputs": {
+        "limits.direct_l1_max_output_tokens": {
+          "value": "32000",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_temperature": {
+          "value": "",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_context_tokens": {
+          "value": "128000",
+          "visible": true,
+          "type": "number"
+        },
+        "limits.direct_l1_timeout_seconds": {
+          "value": "20",
+          "visible": true,
+          "type": "number"
+        }
+      },
+      "network_config": [
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config",
+          200
+        ],
+        [
+          "GET",
+          "http://127.0.0.1:47841/api/config/overrides-map",
+          503
+        ]
+      ]
+    }
+  },
+  "expected": {
+    "desc": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.",
+    "group_title": "Direct: планировщик (L1): лимиты",
+    "group_description": "Температура, таймаут, бюджет ответа планировщика и потолок его контекста. Отдельные лимиты шага планирования, на основной ответ не влияют.",
+    "values": {
+      "limits.direct_l1_max_output_tokens": null,
+      "limits.direct_l1_timeout_seconds": null,
+      "limits.direct_l1_context_tokens": null
+    }
+  },
+  "checks": {
+    "empty-320x568.card.card.found": {
+      "ok": true,
+      "detail": true
+    },
+    "empty-320x568.card.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 320,
+        "expected": 321
+      }
+    },
+    "empty-320x568.card.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 320,
+        "expected": 321
+      }
+    },
+    "empty-320x568.card.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 302,
+        "expected": 303
+      }
+    },
+    "empty-320x568.card.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 181.578125,
+          "right": 312,
+          "bottom": 575.078125,
+          "width": 304,
+          "height": 393.5
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "empty-320x568.card.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 181.578125,
+          "right": 312,
+          "bottom": 575.078125,
+          "width": 304,
+          "height": 393.5
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "empty-320x568.card.row.found": {
+      "ok": true,
+      "detail": {
+        "text": "Бюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели",
+        "scrollWidth": 244,
+        "clientWidth": 244,
+        "scrollHeight": 52,
+        "clientHeight": 52,
+        "rect": {
+          "left": 38,
+          "top": 428.703125,
+          "right": 282,
+          "bottom": 481.078125,
+          "width": 244,
+          "height": 52.375
+        }
+      }
+    },
+    "empty-320x568.card.row.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 244,
+        "expected": 245
+      }
+    },
+    "empty-320x568.card.row.value_inside_row.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 38,
+          "top": 449.890625,
+          "right": 282,
+          "bottom": 481.078125,
+          "width": 244,
+          "height": 31.1875
+        },
+        "outer": {
+          "left": 38,
+          "top": 428.703125,
+          "right": 282,
+          "bottom": 481.078125,
+          "width": 244,
+          "height": 52.375
+        }
+      }
+    },
+    "empty-320x568.card.row.value_inside_row.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 38,
+          "top": 449.890625,
+          "right": 282,
+          "bottom": 481.078125,
+          "width": 244,
+          "height": 31.1875
+        },
+        "outer": {
+          "left": 38,
+          "top": 428.703125,
+          "right": 282,
+          "bottom": 481.078125,
+          "width": 244,
+          "height": 52.375
+        }
+      }
+    },
+    "empty-320x568.card.row.value_inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 38,
+          "top": 449.890625,
+          "right": 282,
+          "bottom": 481.078125,
+          "width": 244,
+          "height": 31.1875
+        },
+        "outer": {
+          "left": 8,
+          "top": 181.578125,
+          "right": 312,
+          "bottom": 575.078125,
+          "width": 304,
+          "height": 393.5
+        }
+      }
+    },
+    "empty-320x568.card.row.value_inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 38,
+          "top": 449.890625,
+          "right": 282,
+          "bottom": 481.078125,
+          "width": 244,
+          "height": 31.1875
+        },
+        "outer": {
+          "left": 8,
+          "top": 181.578125,
+          "right": 312,
+          "bottom": 575.078125,
+          "width": 304,
+          "height": 393.5
+        }
+      }
+    },
+    "empty-320x568.card.card.copy:Транспортный таймаут модели": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-320x568.card.card.copy:Максимум выбранной модели": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-320x568.card.card.copy:По окну выбранной модели": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-320x568.card.card.no_old:15 с": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-320x568.card.card.no_old:512": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-320x568.card.card.no_old:1600": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-320x568.card.card.timeout_row": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-320x568.card.card.budget_row": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-320x568.limits.section.found": {
+      "ok": true,
+      "detail": true
+    },
+    "empty-320x568.limits.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 320,
+        "expected": 321
+      }
+    },
+    "empty-320x568.limits.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 320,
+        "expected": 321
+      }
+    },
+    "empty-320x568.limits.group.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 302,
+        "expected": 303
+      }
+    },
+    "empty-320x568.limits.group.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": -314.421875,
+          "right": 312,
+          "bottom": 1315.140625,
+          "width": 304,
+          "height": 1629.5625
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "empty-320x568.limits.group.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": -314.421875,
+          "right": 312,
+          "bottom": 1315.140625,
+          "width": 304,
+          "height": 1629.5625
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "empty-320x568.limits.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 268,
+        "expected": 269
+      }
+    },
+    "empty-320x568.limits.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 25,
+          "top": -181.421875,
+          "right": 295,
+          "bottom": 158.171875,
+          "width": 270,
+          "height": 339.59375
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "empty-320x568.limits.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 25,
+          "top": -181.421875,
+          "right": 295,
+          "bottom": 158.171875,
+          "width": 270,
+          "height": 339.59375
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "empty-320x568.limits.section.title": {
+      "ok": true,
+      "detail": {
+        "expected": "Direct: планировщик (L1): лимиты",
+        "text": "Direct: планировщик (L1): лимиты\nТемпература, таймаут, бюджет ответа планировщика и потолок его контекста. Отдельные лимиты шага планирования, на основной ответ не влияют.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: бюджет ответа (токены)\nlimits.direct_l1_max_output_tokens\nкопировать\nЯвный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.\nтокенов\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: температура\nlimits.direct_l1_temperature\nкопировать\nНасколько свободно планировщик выбирает решение. Пусто (Авто) — как у основного ответа.\nРасширенные системные\n(2)\n\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: потолок контекста (токены)\nlimits.direct_l1_context_tokens\nкопировать\nСколько контекста видит планировщик: последнее сообщение, реплика-ответ, короткое окно переписки и подсказки памяти. Основной ответ получает полный контекст независимо от этого значения.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: таймаут, секунд\nlimits.direct_l1_timeout_seconds\nкопировать\nЯвный предел ожидания плана от модели планировщика. Пусто — наследуется действующий транспортный таймаут выбранной модели (без собственного 15-секундного микролимита). Заданное значение — ручной override владельца."
+      }
+    },
+    "empty-320x568.limits.description.exact": {
+      "ok": true,
+      "detail": {
+        "actual": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.",
+        "expected": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "empty-320x568.limits.description.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 236,
+        "expected": 237
+      }
+    },
+    "empty-320x568.limits.description.no_y_clip": {
+      "ok": true,
+      "detail": {
+        "actual": 80,
+        "expected": 81
+      }
+    },
+    "empty-320x568.limits.description.inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 42,
+          "top": 9.171875,
+          "right": 278,
+          "bottom": 89.171875,
+          "width": 236,
+          "height": 80
+        },
+        "outer": {
+          "left": 25,
+          "top": -181.421875,
+          "right": 295,
+          "bottom": 158.171875,
+          "width": 270,
+          "height": 339.59375
+        }
+      }
+    },
+    "empty-320x568.limits.description.inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 42,
+          "top": 9.171875,
+          "right": 278,
+          "bottom": 89.171875,
+          "width": 236,
+          "height": 80
+        },
+        "outer": {
+          "left": 25,
+          "top": -181.421875,
+          "right": 295,
+          "bottom": 158.171875,
+          "width": 270,
+          "height": 339.59375
+        }
+      }
+    },
+    "empty-320x568.limits.description.not_ellipsis": {
+      "ok": true,
+      "detail": {
+        "text": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "empty-320x568.limits.input.present:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "empty-320x568.limits.input.value:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "",
+        "expected": ""
+      }
+    },
+    "empty-320x568.limits.input.visible:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "empty-320x568.limits.input.present:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "empty-320x568.limits.input.value:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "actual": "",
+        "expected": ""
+      }
+    },
+    "empty-320x568.limits.input.visible:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "empty-320x568.limits.input.present:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "empty-320x568.limits.input.value:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "",
+        "expected": ""
+      }
+    },
+    "empty-320x568.limits.input.visible:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "empty-390x844.card.card.found": {
+      "ok": true,
+      "detail": true
+    },
+    "empty-390x844.card.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 390,
+        "expected": 391
+      }
+    },
+    "empty-390x844.card.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 390,
+        "expected": 391
+      }
+    },
+    "empty-390x844.card.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 372,
+        "expected": 373
+      }
+    },
+    "empty-390x844.card.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 345.296875,
+          "right": 382,
+          "bottom": 686.015625,
+          "width": 374,
+          "height": 340.71875
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "empty-390x844.card.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 345.296875,
+          "right": 382,
+          "bottom": 686.015625,
+          "width": 374,
+          "height": 340.71875
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "empty-390x844.card.row.found": {
+      "ok": true,
+      "detail": {
+        "text": "Бюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели",
+        "scrollWidth": 314,
+        "clientWidth": 314,
+        "scrollHeight": 52,
+        "clientHeight": 52,
+        "rect": {
+          "left": 38,
+          "top": 555.640625,
+          "right": 352,
+          "bottom": 608.015625,
+          "width": 314,
+          "height": 52.375
+        }
+      }
+    },
+    "empty-390x844.card.row.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 314,
+        "expected": 315
+      }
+    },
+    "empty-390x844.card.row.value_inside_row.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 38,
+          "top": 576.828125,
+          "right": 352,
+          "bottom": 608.015625,
+          "width": 314,
+          "height": 31.1875
+        },
+        "outer": {
+          "left": 38,
+          "top": 555.640625,
+          "right": 352,
+          "bottom": 608.015625,
+          "width": 314,
+          "height": 52.375
+        }
+      }
+    },
+    "empty-390x844.card.row.value_inside_row.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 38,
+          "top": 576.828125,
+          "right": 352,
+          "bottom": 608.015625,
+          "width": 314,
+          "height": 31.1875
+        },
+        "outer": {
+          "left": 38,
+          "top": 555.640625,
+          "right": 352,
+          "bottom": 608.015625,
+          "width": 314,
+          "height": 52.375
+        }
+      }
+    },
+    "empty-390x844.card.row.value_inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 38,
+          "top": 576.828125,
+          "right": 352,
+          "bottom": 608.015625,
+          "width": 314,
+          "height": 31.1875
+        },
+        "outer": {
+          "left": 8,
+          "top": 345.296875,
+          "right": 382,
+          "bottom": 686.015625,
+          "width": 374,
+          "height": 340.71875
+        }
+      }
+    },
+    "empty-390x844.card.row.value_inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 38,
+          "top": 576.828125,
+          "right": 352,
+          "bottom": 608.015625,
+          "width": 314,
+          "height": 31.1875
+        },
+        "outer": {
+          "left": 8,
+          "top": 345.296875,
+          "right": 382,
+          "bottom": 686.015625,
+          "width": 374,
+          "height": 340.71875
+        }
+      }
+    },
+    "empty-390x844.card.card.copy:Транспортный таймаут модели": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-390x844.card.card.copy:Максимум выбранной модели": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-390x844.card.card.copy:По окну выбранной модели": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-390x844.card.card.no_old:15 с": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-390x844.card.card.no_old:512": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-390x844.card.card.no_old:1600": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-390x844.card.card.timeout_row": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-390x844.card.card.budget_row": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-390x844.limits.section.found": {
+      "ok": true,
+      "detail": true
+    },
+    "empty-390x844.limits.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 390,
+        "expected": 391
+      }
+    },
+    "empty-390x844.limits.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 390,
+        "expected": 391
+      }
+    },
+    "empty-390x844.limits.group.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 372,
+        "expected": 373
+      }
+    },
+    "empty-390x844.limits.group.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 78.296875,
+          "right": 382,
+          "bottom": 1496.671875,
+          "width": 374,
+          "height": 1418.375
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "empty-390x844.limits.group.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 78.296875,
+          "right": 382,
+          "bottom": 1496.671875,
+          "width": 374,
+          "height": 1418.375
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "empty-390x844.limits.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 338,
+        "expected": 339
+      }
+    },
+    "empty-390x844.limits.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 25,
+          "top": 191.296875,
+          "right": 365,
+          "bottom": 463.890625,
+          "width": 340,
+          "height": 272.59375
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "empty-390x844.limits.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 25,
+          "top": 191.296875,
+          "right": 365,
+          "bottom": 463.890625,
+          "width": 340,
+          "height": 272.59375
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "empty-390x844.limits.section.title": {
+      "ok": true,
+      "detail": {
+        "expected": "Direct: планировщик (L1): лимиты",
+        "text": "Direct: планировщик (L1): лимиты\nТемпература, таймаут, бюджет ответа планировщика и потолок его контекста. Отдельные лимиты шага планирования, на основной ответ не влияют.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: бюджет ответа (токены)\nlimits.direct_l1_max_output_tokens\nкопировать\nЯвный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.\nтокенов\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: температура\nlimits.direct_l1_temperature\nкопировать\nНасколько свободно планировщик выбирает решение. Пусто (Авто) — как у основного ответа.\nРасширенные системные\n(2)\n\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: потолок контекста (токены)\nlimits.direct_l1_context_tokens\nкопировать\nСколько контекста видит планировщик: последнее сообщение, реплика-ответ, короткое окно переписки и подсказки памяти. Основной ответ получает полный контекст независимо от этого значения.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: таймаут, секунд\nlimits.direct_l1_timeout_seconds\nкопировать\nЯвный предел ожидания плана от модели планировщика. Пусто — наследуется действующий транспортный таймаут выбранной модели (без собственного 15-секундного микролимита). Заданное значение — ручной override владельца."
+      }
+    },
+    "empty-390x844.limits.description.exact": {
+      "ok": true,
+      "detail": {
+        "actual": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.",
+        "expected": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "empty-390x844.limits.description.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 306,
+        "expected": 307
+      }
+    },
+    "empty-390x844.limits.description.no_y_clip": {
+      "ok": true,
+      "detail": {
+        "actual": 48,
+        "expected": 49
+      }
+    },
+    "empty-390x844.limits.description.inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 42,
+          "top": 346.890625,
+          "right": 348,
+          "bottom": 394.890625,
+          "width": 306,
+          "height": 48
+        },
+        "outer": {
+          "left": 25,
+          "top": 191.296875,
+          "right": 365,
+          "bottom": 463.890625,
+          "width": 340,
+          "height": 272.59375
+        }
+      }
+    },
+    "empty-390x844.limits.description.inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 42,
+          "top": 346.890625,
+          "right": 348,
+          "bottom": 394.890625,
+          "width": 306,
+          "height": 48
+        },
+        "outer": {
+          "left": 25,
+          "top": 191.296875,
+          "right": 365,
+          "bottom": 463.890625,
+          "width": 340,
+          "height": 272.59375
+        }
+      }
+    },
+    "empty-390x844.limits.description.not_ellipsis": {
+      "ok": true,
+      "detail": {
+        "text": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "empty-390x844.limits.input.present:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "empty-390x844.limits.input.value:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "",
+        "expected": ""
+      }
+    },
+    "empty-390x844.limits.input.visible:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "empty-390x844.limits.input.present:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "empty-390x844.limits.input.value:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "actual": "",
+        "expected": ""
+      }
+    },
+    "empty-390x844.limits.input.visible:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "empty-390x844.limits.input.present:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "empty-390x844.limits.input.value:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "",
+        "expected": ""
+      }
+    },
+    "empty-390x844.limits.input.visible:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "empty-1280x800.card.card.found": {
+      "ok": true,
+      "detail": true
+    },
+    "empty-1280x800.card.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 1280,
+        "expected": 1281
+      }
+    },
+    "empty-1280x800.card.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 1280,
+        "expected": 1281
+      }
+    },
+    "empty-1280x800.card.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 331,
+        "expected": 332
+      }
+    },
+    "empty-1280x800.card.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 930.65625,
+          "top": 342.859375,
+          "right": 1264,
+          "bottom": 699.171875,
+          "width": 333.34375,
+          "height": 356.3125
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "empty-1280x800.card.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 930.65625,
+          "top": 342.859375,
+          "right": 1264,
+          "bottom": 699.171875,
+          "width": 333.34375,
+          "height": 356.3125
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "empty-1280x800.card.row.found": {
+      "ok": true,
+      "detail": {
+        "text": "Бюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели",
+        "scrollWidth": 273,
+        "clientWidth": 273,
+        "scrollHeight": 52,
+        "clientHeight": 52,
+        "rect": {
+          "left": 960.65625,
+          "top": 568.796875,
+          "right": 1234,
+          "bottom": 621.171875,
+          "width": 273.34375,
+          "height": 52.375
+        }
+      }
+    },
+    "empty-1280x800.card.row.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 273,
+        "expected": 274
+      }
+    },
+    "empty-1280x800.card.row.value_inside_row.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 960.65625,
+          "top": 589.984375,
+          "right": 1234,
+          "bottom": 621.171875,
+          "width": 273.34375,
+          "height": 31.1875
+        },
+        "outer": {
+          "left": 960.65625,
+          "top": 568.796875,
+          "right": 1234,
+          "bottom": 621.171875,
+          "width": 273.34375,
+          "height": 52.375
+        }
+      }
+    },
+    "empty-1280x800.card.row.value_inside_row.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 960.65625,
+          "top": 589.984375,
+          "right": 1234,
+          "bottom": 621.171875,
+          "width": 273.34375,
+          "height": 31.1875
+        },
+        "outer": {
+          "left": 960.65625,
+          "top": 568.796875,
+          "right": 1234,
+          "bottom": 621.171875,
+          "width": 273.34375,
+          "height": 52.375
+        }
+      }
+    },
+    "empty-1280x800.card.row.value_inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 960.65625,
+          "top": 589.984375,
+          "right": 1234,
+          "bottom": 621.171875,
+          "width": 273.34375,
+          "height": 31.1875
+        },
+        "outer": {
+          "left": 930.65625,
+          "top": 342.859375,
+          "right": 1264,
+          "bottom": 699.171875,
+          "width": 333.34375,
+          "height": 356.3125
+        }
+      }
+    },
+    "empty-1280x800.card.row.value_inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 960.65625,
+          "top": 589.984375,
+          "right": 1234,
+          "bottom": 621.171875,
+          "width": 273.34375,
+          "height": 31.1875
+        },
+        "outer": {
+          "left": 930.65625,
+          "top": 342.859375,
+          "right": 1264,
+          "bottom": 699.171875,
+          "width": 333.34375,
+          "height": 356.3125
+        }
+      }
+    },
+    "empty-1280x800.card.card.copy:Транспортный таймаут модели": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-1280x800.card.card.copy:Максимум выбранной модели": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-1280x800.card.card.copy:По окну выбранной модели": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-1280x800.card.card.no_old:15 с": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-1280x800.card.card.no_old:512": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-1280x800.card.card.no_old:1600": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-1280x800.card.card.timeout_row": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-1280x800.card.card.budget_row": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "empty-1280x800.limits.section.found": {
+      "ok": true,
+      "detail": true
+    },
+    "empty-1280x800.limits.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 1280,
+        "expected": 1281
+      }
+    },
+    "empty-1280x800.limits.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 1280,
+        "expected": 1281
+      }
+    },
+    "empty-1280x800.limits.group.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 1030,
+        "expected": 1031
+      }
+    },
+    "empty-1280x800.limits.group.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 232,
+          "top": 424.46875,
+          "right": 1264,
+          "bottom": 1088.0625,
+          "width": 1032,
+          "height": 663.59375
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "empty-1280x800.limits.group.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 232,
+          "top": 424.46875,
+          "right": 1264,
+          "bottom": 1088.0625,
+          "width": 1032,
+          "height": 663.59375
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "empty-1280x800.limits.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 491,
+        "expected": 492
+      }
+    },
+    "empty-1280x800.limits.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 249,
+          "top": 489.46875,
+          "right": 742,
+          "bottom": 729.671875,
+          "width": 493,
+          "height": 240.203125
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "empty-1280x800.limits.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 249,
+          "top": 489.46875,
+          "right": 742,
+          "bottom": 729.671875,
+          "width": 493,
+          "height": 240.203125
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "empty-1280x800.limits.section.title": {
+      "ok": true,
+      "detail": {
+        "expected": "Direct: планировщик (L1): лимиты",
+        "text": "Direct: планировщик (L1): лимиты\nТемпература, таймаут, бюджет ответа планировщика и потолок его контекста. Отдельные лимиты шага планирования, на основной ответ не влияют.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: бюджет ответа (токены)\nlimits.direct_l1_max_output_tokens\nкопировать\nЯвный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.\nтокенов\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: температура\nlimits.direct_l1_temperature\nкопировать\nНасколько свободно планировщик выбирает решение. Пусто (Авто) — как у основного ответа.\nРасширенные системные\n(2)\n\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: потолок контекста (токены)\nlimits.direct_l1_context_tokens\nкопировать\nСколько контекста видит планировщик: последнее сообщение, реплика-ответ, короткое окно переписки и подсказки памяти. Основной ответ получает полный контекст независимо от этого значения.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: таймаут, секунд\nlimits.direct_l1_timeout_seconds\nкопировать\nЯвный предел ожидания плана от модели планировщика. Пусто — наследуется действующий транспортный таймаут выбранной модели (без собственного 15-секундного микролимита). Заданное значение — ручной override владельца."
+      }
+    },
+    "empty-1280x800.limits.description.exact": {
+      "ok": true,
+      "detail": {
+        "actual": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.",
+        "expected": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "empty-1280x800.limits.description.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 459,
+        "expected": 460
+      }
+    },
+    "empty-1280x800.limits.description.no_y_clip": {
+      "ok": true,
+      "detail": {
+        "actual": 32,
+        "expected": 33
+      }
+    },
+    "empty-1280x800.limits.description.inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 266,
+          "top": 633.0625,
+          "right": 725,
+          "bottom": 665.0625,
+          "width": 459,
+          "height": 32
+        },
+        "outer": {
+          "left": 249,
+          "top": 489.46875,
+          "right": 742,
+          "bottom": 729.671875,
+          "width": 493,
+          "height": 240.203125
+        }
+      }
+    },
+    "empty-1280x800.limits.description.inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 266,
+          "top": 633.0625,
+          "right": 725,
+          "bottom": 665.0625,
+          "width": 459,
+          "height": 32
+        },
+        "outer": {
+          "left": 249,
+          "top": 489.46875,
+          "right": 742,
+          "bottom": 729.671875,
+          "width": 493,
+          "height": 240.203125
+        }
+      }
+    },
+    "empty-1280x800.limits.description.not_ellipsis": {
+      "ok": true,
+      "detail": {
+        "text": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "empty-1280x800.limits.input.present:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "empty-1280x800.limits.input.value:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "",
+        "expected": ""
+      }
+    },
+    "empty-1280x800.limits.input.visible:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "empty-1280x800.limits.input.present:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "empty-1280x800.limits.input.value:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "actual": "",
+        "expected": ""
+      }
+    },
+    "empty-1280x800.limits.input.visible:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "empty-1280x800.limits.input.present:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "empty-1280x800.limits.input.value:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "",
+        "expected": ""
+      }
+    },
+    "empty-1280x800.limits.input.visible:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "save.panel_visible": {
+      "ok": true,
+      "detail": {
+        "count": 1
+      }
+    },
+    "save.dirty_count_3": {
+      "ok": true,
+      "detail": {
+        "panel": "Изменено: 3\nОтмена\nСохранить изменения"
+      }
+    },
+    "save.http_200": {
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    "save.response_updated": {
+      "ok": true,
+      "detail": {
+        "body": {
+          "updated": [
+            "limits.direct_l1_max_output_tokens",
+            "limits.direct_l1_context_tokens",
+            "limits.direct_l1_timeout_seconds"
+          ]
+        }
+      }
+    },
+    "save.toast_saved": {
+      "ok": true,
+      "detail": {
+        "toasts": [
+          "Изменения сохранены (3)"
+        ]
+      }
+    },
+    "save.oracle_values": {
+      "ok": true,
+      "detail": {
+        "values": {
+          "limits.direct_l1_timeout_seconds": 20,
+          "limits.direct_l1_max_output_tokens": 32000,
+          "limits.direct_l1_context_tokens": 128000,
+          "limits.direct_l1_temperature": null
+        }
+      }
+    },
+    "filled-320x568.reload-limits.section.found": {
+      "ok": true,
+      "detail": true
+    },
+    "filled-320x568.reload-limits.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 320,
+        "expected": 321
+      }
+    },
+    "filled-320x568.reload-limits.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 320,
+        "expected": 321
+      }
+    },
+    "filled-320x568.reload-limits.group.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 302,
+        "expected": 303
+      }
+    },
+    "filled-320x568.reload-limits.group.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": -280.421875,
+          "right": 312,
+          "bottom": 1247.140625,
+          "width": 304,
+          "height": 1527.5625
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "filled-320x568.reload-limits.group.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": -280.421875,
+          "right": 312,
+          "bottom": 1247.140625,
+          "width": 304,
+          "height": 1527.5625
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "filled-320x568.reload-limits.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 268,
+        "expected": 269
+      }
+    },
+    "filled-320x568.reload-limits.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 25,
+          "top": -147.421875,
+          "right": 295,
+          "bottom": 158.171875,
+          "width": 270,
+          "height": 305.59375
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "filled-320x568.reload-limits.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 25,
+          "top": -147.421875,
+          "right": 295,
+          "bottom": 158.171875,
+          "width": 270,
+          "height": 305.59375
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "filled-320x568.reload-limits.section.title": {
+      "ok": true,
+      "detail": {
+        "expected": "Direct: планировщик (L1): лимиты",
+        "text": "Direct: планировщик (L1): лимиты\nТемпература, таймаут, бюджет ответа планировщика и потолок его контекста. Отдельные лимиты шага планирования, на основной ответ не влияют.\n\nL1 Planner: бюджет ответа (токены)\nlimits.direct_l1_max_output_tokens\nкопировать\nЯвный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.\nтокенов\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: температура\nlimits.direct_l1_temperature\nкопировать\nНасколько свободно планировщик выбирает решение. Пусто (Авто) — как у основного ответа.\nРасширенные системные\n(2)\n\n\nL1 Planner: потолок контекста (токены)\nlimits.direct_l1_context_tokens\nкопировать\nСколько контекста видит планировщик: последнее сообщение, реплика-ответ, короткое окно переписки и подсказки памяти. Основной ответ получает полный контекст независимо от этого значения.\n\nL1 Planner: таймаут, секунд\nlimits.direct_l1_timeout_seconds\nкопировать\nЯвный предел ожидания плана от модели планировщика. Пусто — наследуется действующий транспортный таймаут выбранной модели (без собственного 15-секундного микролимита). Заданное значение — ручной override владельца."
+      }
+    },
+    "filled-320x568.reload-limits.description.exact": {
+      "ok": true,
+      "detail": {
+        "actual": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.",
+        "expected": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "filled-320x568.reload-limits.description.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 236,
+        "expected": 237
+      }
+    },
+    "filled-320x568.reload-limits.description.no_y_clip": {
+      "ok": true,
+      "detail": {
+        "actual": 80,
+        "expected": 81
+      }
+    },
+    "filled-320x568.reload-limits.description.inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 42,
+          "top": 9.171875,
+          "right": 278,
+          "bottom": 89.171875,
+          "width": 236,
+          "height": 80
+        },
+        "outer": {
+          "left": 25,
+          "top": -147.421875,
+          "right": 295,
+          "bottom": 158.171875,
+          "width": 270,
+          "height": 305.59375
+        }
+      }
+    },
+    "filled-320x568.reload-limits.description.inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 42,
+          "top": 9.171875,
+          "right": 278,
+          "bottom": 89.171875,
+          "width": 236,
+          "height": 80
+        },
+        "outer": {
+          "left": 25,
+          "top": -147.421875,
+          "right": 295,
+          "bottom": 158.171875,
+          "width": 270,
+          "height": 305.59375
+        }
+      }
+    },
+    "filled-320x568.reload-limits.description.not_ellipsis": {
+      "ok": true,
+      "detail": {
+        "text": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "filled-320x568.reload-limits.input.present:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "32000",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-320x568.reload-limits.input.value:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "32000",
+        "expected": "32000"
+      }
+    },
+    "filled-320x568.reload-limits.input.present:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "value": "20",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-320x568.reload-limits.input.value:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "actual": "20",
+        "expected": "20"
+      }
+    },
+    "filled-320x568.reload-limits.input.present:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "128000",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-320x568.reload-limits.input.value:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "128000",
+        "expected": "128000"
+      }
+    },
+    "filled-320x568.reload-card.card.found": {
+      "ok": true,
+      "detail": true
+    },
+    "filled-320x568.reload-card.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 320,
+        "expected": 321
+      }
+    },
+    "filled-320x568.reload-card.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 320,
+        "expected": 321
+      }
+    },
+    "filled-320x568.reload-card.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 302,
+        "expected": 303
+      }
+    },
+    "filled-320x568.reload-card.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 196.578125,
+          "right": 312,
+          "bottom": 558.890625,
+          "width": 304,
+          "height": 362.3125
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "filled-320x568.reload-card.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 196.578125,
+          "right": 312,
+          "bottom": 558.890625,
+          "width": 304,
+          "height": 362.3125
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "filled-320x568.reload-card.row.found": {
+      "ok": true,
+      "detail": {
+        "text": "Бюджет ответа / контекст\n32000 · 128000",
+        "scrollWidth": 244,
+        "clientWidth": 244,
+        "scrollHeight": 37,
+        "clientHeight": 37,
+        "rect": {
+          "left": 38,
+          "top": 428.109375,
+          "right": 282,
+          "bottom": 464.890625,
+          "width": 244,
+          "height": 36.78125
+        }
+      }
+    },
+    "filled-320x568.reload-card.row.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 244,
+        "expected": 245
+      }
+    },
+    "filled-320x568.reload-card.row.value_inside_row.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 186.5625,
+          "top": 449.296875,
+          "right": 282,
+          "bottom": 464.890625,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 38,
+          "top": 428.109375,
+          "right": 282,
+          "bottom": 464.890625,
+          "width": 244,
+          "height": 36.78125
+        }
+      }
+    },
+    "filled-320x568.reload-card.row.value_inside_row.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 186.5625,
+          "top": 449.296875,
+          "right": 282,
+          "bottom": 464.890625,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 38,
+          "top": 428.109375,
+          "right": 282,
+          "bottom": 464.890625,
+          "width": 244,
+          "height": 36.78125
+        }
+      }
+    },
+    "filled-320x568.reload-card.row.value_inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 186.5625,
+          "top": 449.296875,
+          "right": 282,
+          "bottom": 464.890625,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 8,
+          "top": 196.578125,
+          "right": 312,
+          "bottom": 558.890625,
+          "width": 304,
+          "height": 362.3125
+        }
+      }
+    },
+    "filled-320x568.reload-card.row.value_inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 186.5625,
+          "top": 449.296875,
+          "right": 282,
+          "bottom": 464.890625,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 8,
+          "top": 196.578125,
+          "right": 312,
+          "bottom": 558.890625,
+          "width": 304,
+          "height": 362.3125
+        }
+      }
+    },
+    "filled-320x568.reload-card.card.timeout_20s": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-320x568.reload-card.card.max_output_32000": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-320x568.reload-card.card.context_128000": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-320x568.reload-card.card.timeout_row_20s": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-320x568.reload-card.card.budget_row_values": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-320x568.reopen-card.card.found": {
+      "ok": true,
+      "detail": true
+    },
+    "filled-320x568.reopen-card.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 320,
+        "expected": 321
+      }
+    },
+    "filled-320x568.reopen-card.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 320,
+        "expected": 321
+      }
+    },
+    "filled-320x568.reopen-card.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 302,
+        "expected": 303
+      }
+    },
+    "filled-320x568.reopen-card.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 196.578125,
+          "right": 312,
+          "bottom": 558.890625,
+          "width": 304,
+          "height": 362.3125
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "filled-320x568.reopen-card.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 196.578125,
+          "right": 312,
+          "bottom": 558.890625,
+          "width": 304,
+          "height": 362.3125
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "filled-320x568.reopen-card.row.found": {
+      "ok": true,
+      "detail": {
+        "text": "Бюджет ответа / контекст\n32000 · 128000",
+        "scrollWidth": 244,
+        "clientWidth": 244,
+        "scrollHeight": 37,
+        "clientHeight": 37,
+        "rect": {
+          "left": 38,
+          "top": 428.109375,
+          "right": 282,
+          "bottom": 464.890625,
+          "width": 244,
+          "height": 36.78125
+        }
+      }
+    },
+    "filled-320x568.reopen-card.row.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 244,
+        "expected": 245
+      }
+    },
+    "filled-320x568.reopen-card.row.value_inside_row.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 186.5625,
+          "top": 449.296875,
+          "right": 282,
+          "bottom": 464.890625,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 38,
+          "top": 428.109375,
+          "right": 282,
+          "bottom": 464.890625,
+          "width": 244,
+          "height": 36.78125
+        }
+      }
+    },
+    "filled-320x568.reopen-card.row.value_inside_row.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 186.5625,
+          "top": 449.296875,
+          "right": 282,
+          "bottom": 464.890625,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 38,
+          "top": 428.109375,
+          "right": 282,
+          "bottom": 464.890625,
+          "width": 244,
+          "height": 36.78125
+        }
+      }
+    },
+    "filled-320x568.reopen-card.row.value_inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 186.5625,
+          "top": 449.296875,
+          "right": 282,
+          "bottom": 464.890625,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 8,
+          "top": 196.578125,
+          "right": 312,
+          "bottom": 558.890625,
+          "width": 304,
+          "height": 362.3125
+        }
+      }
+    },
+    "filled-320x568.reopen-card.row.value_inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 186.5625,
+          "top": 449.296875,
+          "right": 282,
+          "bottom": 464.890625,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 8,
+          "top": 196.578125,
+          "right": 312,
+          "bottom": 558.890625,
+          "width": 304,
+          "height": 362.3125
+        }
+      }
+    },
+    "filled-320x568.reopen-card.card.timeout_20s": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-320x568.reopen-card.card.max_output_32000": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-320x568.reopen-card.card.context_128000": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-320x568.reopen-card.card.timeout_row_20s": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-320x568.reopen-card.card.budget_row_values": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-320x568.reopen-limits.section.found": {
+      "ok": true,
+      "detail": true
+    },
+    "filled-320x568.reopen-limits.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 320,
+        "expected": 321
+      }
+    },
+    "filled-320x568.reopen-limits.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 320,
+        "expected": 321
+      }
+    },
+    "filled-320x568.reopen-limits.group.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 302,
+        "expected": 303
+      }
+    },
+    "filled-320x568.reopen-limits.group.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": -280.421875,
+          "right": 312,
+          "bottom": 551.953125,
+          "width": 304,
+          "height": 832.375
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "filled-320x568.reopen-limits.group.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": -280.421875,
+          "right": 312,
+          "bottom": 551.953125,
+          "width": 304,
+          "height": 832.375
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "filled-320x568.reopen-limits.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 268,
+        "expected": 269
+      }
+    },
+    "filled-320x568.reopen-limits.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 25,
+          "top": -147.421875,
+          "right": 295,
+          "bottom": 158.171875,
+          "width": 270,
+          "height": 305.59375
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "filled-320x568.reopen-limits.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 25,
+          "top": -147.421875,
+          "right": 295,
+          "bottom": 158.171875,
+          "width": 270,
+          "height": 305.59375
+        },
+        "outer": {
+          "left": 0,
+          "right": 320
+        }
+      }
+    },
+    "filled-320x568.reopen-limits.section.title": {
+      "ok": true,
+      "detail": {
+        "expected": "Direct: планировщик (L1): лимиты",
+        "text": "Direct: планировщик (L1): лимиты\nТемпература, таймаут, бюджет ответа планировщика и потолок его контекста. Отдельные лимиты шага планирования, на основной ответ не влияют.\n\nL1 Planner: бюджет ответа (токены)\nlimits.direct_l1_max_output_tokens\nкопировать\nЯвный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.\nтокенов\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: температура\nlimits.direct_l1_temperature\nкопировать\nНасколько свободно планировщик выбирает решение. Пусто (Авто) — как у основного ответа.\nРасширенные системные\n(2)\n"
+      }
+    },
+    "filled-320x568.reopen-limits.description.exact": {
+      "ok": true,
+      "detail": {
+        "actual": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.",
+        "expected": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "filled-320x568.reopen-limits.description.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 236,
+        "expected": 237
+      }
+    },
+    "filled-320x568.reopen-limits.description.no_y_clip": {
+      "ok": true,
+      "detail": {
+        "actual": 80,
+        "expected": 81
+      }
+    },
+    "filled-320x568.reopen-limits.description.inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 42,
+          "top": 9.171875,
+          "right": 278,
+          "bottom": 89.171875,
+          "width": 236,
+          "height": 80
+        },
+        "outer": {
+          "left": 25,
+          "top": -147.421875,
+          "right": 295,
+          "bottom": 158.171875,
+          "width": 270,
+          "height": 305.59375
+        }
+      }
+    },
+    "filled-320x568.reopen-limits.description.inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 42,
+          "top": 9.171875,
+          "right": 278,
+          "bottom": 89.171875,
+          "width": 236,
+          "height": 80
+        },
+        "outer": {
+          "left": 25,
+          "top": -147.421875,
+          "right": 295,
+          "bottom": 158.171875,
+          "width": 270,
+          "height": 305.59375
+        }
+      }
+    },
+    "filled-320x568.reopen-limits.description.not_ellipsis": {
+      "ok": true,
+      "detail": {
+        "text": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "filled-320x568.reopen-limits.input.present:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "32000",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-320x568.reopen-limits.input.value:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "32000",
+        "expected": "32000"
+      }
+    },
+    "filled-320x568.reopen-limits.input.present:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "value": "20",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-320x568.reopen-limits.input.value:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "actual": "20",
+        "expected": "20"
+      }
+    },
+    "filled-320x568.reopen-limits.input.present:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "128000",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-320x568.reopen-limits.input.value:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "128000",
+        "expected": "128000"
+      }
+    },
+    "filled-390x844.reload-limits.section.found": {
+      "ok": true,
+      "detail": true
+    },
+    "filled-390x844.reload-limits.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 390,
+        "expected": 391
+      }
+    },
+    "filled-390x844.reload-limits.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 390,
+        "expected": 391
+      }
+    },
+    "filled-390x844.reload-limits.group.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 372,
+        "expected": 373
+      }
+    },
+    "filled-390x844.reload-limits.group.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 97.296875,
+          "right": 382,
+          "bottom": 1458.671875,
+          "width": 374,
+          "height": 1361.375
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "filled-390x844.reload-limits.group.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 97.296875,
+          "right": 382,
+          "bottom": 1458.671875,
+          "width": 374,
+          "height": 1361.375
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "filled-390x844.reload-limits.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 338,
+        "expected": 339
+      }
+    },
+    "filled-390x844.reload-limits.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 25,
+          "top": 210.296875,
+          "right": 365,
+          "bottom": 463.890625,
+          "width": 340,
+          "height": 253.59375
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "filled-390x844.reload-limits.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 25,
+          "top": 210.296875,
+          "right": 365,
+          "bottom": 463.890625,
+          "width": 340,
+          "height": 253.59375
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "filled-390x844.reload-limits.section.title": {
+      "ok": true,
+      "detail": {
+        "expected": "Direct: планировщик (L1): лимиты",
+        "text": "Direct: планировщик (L1): лимиты\nТемпература, таймаут, бюджет ответа планировщика и потолок его контекста. Отдельные лимиты шага планирования, на основной ответ не влияют.\n\nL1 Planner: бюджет ответа (токены)\nlimits.direct_l1_max_output_tokens\nкопировать\nЯвный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.\nтокенов\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: температура\nlimits.direct_l1_temperature\nкопировать\nНасколько свободно планировщик выбирает решение. Пусто (Авто) — как у основного ответа.\nРасширенные системные\n(2)\n\n\nL1 Planner: потолок контекста (токены)\nlimits.direct_l1_context_tokens\nкопировать\nСколько контекста видит планировщик: последнее сообщение, реплика-ответ, короткое окно переписки и подсказки памяти. Основной ответ получает полный контекст независимо от этого значения.\n\nL1 Planner: таймаут, секунд\nlimits.direct_l1_timeout_seconds\nкопировать\nЯвный предел ожидания плана от модели планировщика. Пусто — наследуется действующий транспортный таймаут выбранной модели (без собственного 15-секундного микролимита). Заданное значение — ручной override владельца."
+      }
+    },
+    "filled-390x844.reload-limits.description.exact": {
+      "ok": true,
+      "detail": {
+        "actual": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.",
+        "expected": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "filled-390x844.reload-limits.description.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 306,
+        "expected": 307
+      }
+    },
+    "filled-390x844.reload-limits.description.no_y_clip": {
+      "ok": true,
+      "detail": {
+        "actual": 48,
+        "expected": 49
+      }
+    },
+    "filled-390x844.reload-limits.description.inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 42,
+          "top": 346.890625,
+          "right": 348,
+          "bottom": 394.890625,
+          "width": 306,
+          "height": 48
+        },
+        "outer": {
+          "left": 25,
+          "top": 210.296875,
+          "right": 365,
+          "bottom": 463.890625,
+          "width": 340,
+          "height": 253.59375
+        }
+      }
+    },
+    "filled-390x844.reload-limits.description.inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 42,
+          "top": 346.890625,
+          "right": 348,
+          "bottom": 394.890625,
+          "width": 306,
+          "height": 48
+        },
+        "outer": {
+          "left": 25,
+          "top": 210.296875,
+          "right": 365,
+          "bottom": 463.890625,
+          "width": 340,
+          "height": 253.59375
+        }
+      }
+    },
+    "filled-390x844.reload-limits.description.not_ellipsis": {
+      "ok": true,
+      "detail": {
+        "text": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "filled-390x844.reload-limits.input.present:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "32000",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-390x844.reload-limits.input.value:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "32000",
+        "expected": "32000"
+      }
+    },
+    "filled-390x844.reload-limits.input.present:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "value": "20",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-390x844.reload-limits.input.value:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "actual": "20",
+        "expected": "20"
+      }
+    },
+    "filled-390x844.reload-limits.input.present:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "128000",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-390x844.reload-limits.input.value:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "128000",
+        "expected": "128000"
+      }
+    },
+    "filled-390x844.reload-card.card.found": {
+      "ok": true,
+      "detail": true
+    },
+    "filled-390x844.reload-card.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 390,
+        "expected": 391
+      }
+    },
+    "filled-390x844.reload-card.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 390,
+        "expected": 391
+      }
+    },
+    "filled-390x844.reload-card.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 372,
+        "expected": 373
+      }
+    },
+    "filled-390x844.reload-card.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 371.296875,
+          "right": 382,
+          "bottom": 659.640625,
+          "width": 374,
+          "height": 288.34375
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "filled-390x844.reload-card.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 371.296875,
+          "right": 382,
+          "bottom": 659.640625,
+          "width": 374,
+          "height": 288.34375
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "filled-390x844.reload-card.row.found": {
+      "ok": true,
+      "detail": {
+        "text": "Бюджет ответа / контекст\n32000 · 128000",
+        "scrollWidth": 314,
+        "clientWidth": 314,
+        "scrollHeight": 16,
+        "clientHeight": 16,
+        "rect": {
+          "left": 38,
+          "top": 566.046875,
+          "right": 352,
+          "bottom": 581.640625,
+          "width": 314,
+          "height": 15.59375
+        }
+      }
+    },
+    "filled-390x844.reload-card.row.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 314,
+        "expected": 315
+      }
+    },
+    "filled-390x844.reload-card.row.value_inside_row.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 256.5625,
+          "top": 566.046875,
+          "right": 352,
+          "bottom": 581.640625,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 38,
+          "top": 566.046875,
+          "right": 352,
+          "bottom": 581.640625,
+          "width": 314,
+          "height": 15.59375
+        }
+      }
+    },
+    "filled-390x844.reload-card.row.value_inside_row.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 256.5625,
+          "top": 566.046875,
+          "right": 352,
+          "bottom": 581.640625,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 38,
+          "top": 566.046875,
+          "right": 352,
+          "bottom": 581.640625,
+          "width": 314,
+          "height": 15.59375
+        }
+      }
+    },
+    "filled-390x844.reload-card.row.value_inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 256.5625,
+          "top": 566.046875,
+          "right": 352,
+          "bottom": 581.640625,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 8,
+          "top": 371.296875,
+          "right": 382,
+          "bottom": 659.640625,
+          "width": 374,
+          "height": 288.34375
+        }
+      }
+    },
+    "filled-390x844.reload-card.row.value_inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 256.5625,
+          "top": 566.046875,
+          "right": 352,
+          "bottom": 581.640625,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 8,
+          "top": 371.296875,
+          "right": 382,
+          "bottom": 659.640625,
+          "width": 374,
+          "height": 288.34375
+        }
+      }
+    },
+    "filled-390x844.reload-card.card.timeout_20s": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-390x844.reload-card.card.max_output_32000": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-390x844.reload-card.card.context_128000": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-390x844.reload-card.card.timeout_row_20s": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-390x844.reload-card.card.budget_row_values": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-390x844.reopen-card.card.found": {
+      "ok": true,
+      "detail": true
+    },
+    "filled-390x844.reopen-card.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 390,
+        "expected": 391
+      }
+    },
+    "filled-390x844.reopen-card.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 390,
+        "expected": 391
+      }
+    },
+    "filled-390x844.reopen-card.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 372,
+        "expected": 373
+      }
+    },
+    "filled-390x844.reopen-card.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 371.296875,
+          "right": 382,
+          "bottom": 659.640625,
+          "width": 374,
+          "height": 288.34375
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "filled-390x844.reopen-card.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 371.296875,
+          "right": 382,
+          "bottom": 659.640625,
+          "width": 374,
+          "height": 288.34375
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "filled-390x844.reopen-card.row.found": {
+      "ok": true,
+      "detail": {
+        "text": "Бюджет ответа / контекст\n32000 · 128000",
+        "scrollWidth": 314,
+        "clientWidth": 314,
+        "scrollHeight": 16,
+        "clientHeight": 16,
+        "rect": {
+          "left": 38,
+          "top": 566.046875,
+          "right": 352,
+          "bottom": 581.640625,
+          "width": 314,
+          "height": 15.59375
+        }
+      }
+    },
+    "filled-390x844.reopen-card.row.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 314,
+        "expected": 315
+      }
+    },
+    "filled-390x844.reopen-card.row.value_inside_row.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 256.5625,
+          "top": 566.046875,
+          "right": 352,
+          "bottom": 581.640625,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 38,
+          "top": 566.046875,
+          "right": 352,
+          "bottom": 581.640625,
+          "width": 314,
+          "height": 15.59375
+        }
+      }
+    },
+    "filled-390x844.reopen-card.row.value_inside_row.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 256.5625,
+          "top": 566.046875,
+          "right": 352,
+          "bottom": 581.640625,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 38,
+          "top": 566.046875,
+          "right": 352,
+          "bottom": 581.640625,
+          "width": 314,
+          "height": 15.59375
+        }
+      }
+    },
+    "filled-390x844.reopen-card.row.value_inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 256.5625,
+          "top": 566.046875,
+          "right": 352,
+          "bottom": 581.640625,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 8,
+          "top": 371.296875,
+          "right": 382,
+          "bottom": 659.640625,
+          "width": 374,
+          "height": 288.34375
+        }
+      }
+    },
+    "filled-390x844.reopen-card.row.value_inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 256.5625,
+          "top": 566.046875,
+          "right": 352,
+          "bottom": 581.640625,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 8,
+          "top": 371.296875,
+          "right": 382,
+          "bottom": 659.640625,
+          "width": 374,
+          "height": 288.34375
+        }
+      }
+    },
+    "filled-390x844.reopen-card.card.timeout_20s": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-390x844.reopen-card.card.max_output_32000": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-390x844.reopen-card.card.context_128000": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-390x844.reopen-card.card.timeout_row_20s": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-390x844.reopen-card.card.budget_row_values": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-390x844.reopen-limits.section.found": {
+      "ok": true,
+      "detail": true
+    },
+    "filled-390x844.reopen-limits.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 390,
+        "expected": 391
+      }
+    },
+    "filled-390x844.reopen-limits.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 390,
+        "expected": 391
+      }
+    },
+    "filled-390x844.reopen-limits.group.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 372,
+        "expected": 373
+      }
+    },
+    "filled-390x844.reopen-limits.group.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 97.296875,
+          "right": 382,
+          "bottom": 827.484375,
+          "width": 374,
+          "height": 730.1875
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "filled-390x844.reopen-limits.group.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 8,
+          "top": 97.296875,
+          "right": 382,
+          "bottom": 827.484375,
+          "width": 374,
+          "height": 730.1875
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "filled-390x844.reopen-limits.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 338,
+        "expected": 339
+      }
+    },
+    "filled-390x844.reopen-limits.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 25,
+          "top": 210.296875,
+          "right": 365,
+          "bottom": 463.890625,
+          "width": 340,
+          "height": 253.59375
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "filled-390x844.reopen-limits.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 25,
+          "top": 210.296875,
+          "right": 365,
+          "bottom": 463.890625,
+          "width": 340,
+          "height": 253.59375
+        },
+        "outer": {
+          "left": 0,
+          "right": 390
+        }
+      }
+    },
+    "filled-390x844.reopen-limits.section.title": {
+      "ok": true,
+      "detail": {
+        "expected": "Direct: планировщик (L1): лимиты",
+        "text": "Direct: планировщик (L1): лимиты\nТемпература, таймаут, бюджет ответа планировщика и потолок его контекста. Отдельные лимиты шага планирования, на основной ответ не влияют.\n\nL1 Planner: бюджет ответа (токены)\nlimits.direct_l1_max_output_tokens\nкопировать\nЯвный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.\nтокенов\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: температура\nlimits.direct_l1_temperature\nкопировать\nНасколько свободно планировщик выбирает решение. Пусто (Авто) — как у основного ответа.\nРасширенные системные\n(2)\n"
+      }
+    },
+    "filled-390x844.reopen-limits.description.exact": {
+      "ok": true,
+      "detail": {
+        "actual": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.",
+        "expected": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "filled-390x844.reopen-limits.description.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 306,
+        "expected": 307
+      }
+    },
+    "filled-390x844.reopen-limits.description.no_y_clip": {
+      "ok": true,
+      "detail": {
+        "actual": 48,
+        "expected": 49
+      }
+    },
+    "filled-390x844.reopen-limits.description.inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 42,
+          "top": 346.890625,
+          "right": 348,
+          "bottom": 394.890625,
+          "width": 306,
+          "height": 48
+        },
+        "outer": {
+          "left": 25,
+          "top": 210.296875,
+          "right": 365,
+          "bottom": 463.890625,
+          "width": 340,
+          "height": 253.59375
+        }
+      }
+    },
+    "filled-390x844.reopen-limits.description.inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 42,
+          "top": 346.890625,
+          "right": 348,
+          "bottom": 394.890625,
+          "width": 306,
+          "height": 48
+        },
+        "outer": {
+          "left": 25,
+          "top": 210.296875,
+          "right": 365,
+          "bottom": 463.890625,
+          "width": 340,
+          "height": 253.59375
+        }
+      }
+    },
+    "filled-390x844.reopen-limits.description.not_ellipsis": {
+      "ok": true,
+      "detail": {
+        "text": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "filled-390x844.reopen-limits.input.present:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "32000",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-390x844.reopen-limits.input.value:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "32000",
+        "expected": "32000"
+      }
+    },
+    "filled-390x844.reopen-limits.input.present:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "value": "20",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-390x844.reopen-limits.input.value:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "actual": "20",
+        "expected": "20"
+      }
+    },
+    "filled-390x844.reopen-limits.input.present:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "128000",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-390x844.reopen-limits.input.value:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "128000",
+        "expected": "128000"
+      }
+    },
+    "filled-1280x800.reload-limits.section.found": {
+      "ok": true,
+      "detail": true
+    },
+    "filled-1280x800.reload-limits.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 1280,
+        "expected": 1281
+      }
+    },
+    "filled-1280x800.reload-limits.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 1280,
+        "expected": 1281
+      }
+    },
+    "filled-1280x800.reload-limits.group.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 1030,
+        "expected": 1031
+      }
+    },
+    "filled-1280x800.reload-limits.group.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 232,
+          "top": 424.46875,
+          "right": 1264,
+          "bottom": 1069.0625,
+          "width": 1032,
+          "height": 644.59375
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "filled-1280x800.reload-limits.group.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 232,
+          "top": 424.46875,
+          "right": 1264,
+          "bottom": 1069.0625,
+          "width": 1032,
+          "height": 644.59375
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "filled-1280x800.reload-limits.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 491,
+        "expected": 492
+      }
+    },
+    "filled-1280x800.reload-limits.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 249,
+          "top": 489.46875,
+          "right": 742,
+          "bottom": 729.671875,
+          "width": 493,
+          "height": 240.203125
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "filled-1280x800.reload-limits.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 249,
+          "top": 489.46875,
+          "right": 742,
+          "bottom": 729.671875,
+          "width": 493,
+          "height": 240.203125
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "filled-1280x800.reload-limits.section.title": {
+      "ok": true,
+      "detail": {
+        "expected": "Direct: планировщик (L1): лимиты",
+        "text": "Direct: планировщик (L1): лимиты\nТемпература, таймаут, бюджет ответа планировщика и потолок его контекста. Отдельные лимиты шага планирования, на основной ответ не влияют.\n\nL1 Planner: бюджет ответа (токены)\nlimits.direct_l1_max_output_tokens\nкопировать\nЯвный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.\nтокенов\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: температура\nlimits.direct_l1_temperature\nкопировать\nНасколько свободно планировщик выбирает решение. Пусто (Авто) — как у основного ответа.\nРасширенные системные\n(2)\n\n\nL1 Planner: потолок контекста (токены)\nlimits.direct_l1_context_tokens\nкопировать\nСколько контекста видит планировщик: последнее сообщение, реплика-ответ, короткое окно переписки и подсказки памяти. Основной ответ получает полный контекст независимо от этого значения.\n\nL1 Planner: таймаут, секунд\nlimits.direct_l1_timeout_seconds\nкопировать\nЯвный предел ожидания плана от модели планировщика. Пусто — наследуется действующий транспортный таймаут выбранной модели (без собственного 15-секундного микролимита). Заданное значение — ручной override владельца."
+      }
+    },
+    "filled-1280x800.reload-limits.description.exact": {
+      "ok": true,
+      "detail": {
+        "actual": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.",
+        "expected": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "filled-1280x800.reload-limits.description.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 459,
+        "expected": 460
+      }
+    },
+    "filled-1280x800.reload-limits.description.no_y_clip": {
+      "ok": true,
+      "detail": {
+        "actual": 32,
+        "expected": 33
+      }
+    },
+    "filled-1280x800.reload-limits.description.inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 266,
+          "top": 614.0625,
+          "right": 725,
+          "bottom": 646.0625,
+          "width": 459,
+          "height": 32
+        },
+        "outer": {
+          "left": 249,
+          "top": 489.46875,
+          "right": 742,
+          "bottom": 729.671875,
+          "width": 493,
+          "height": 240.203125
+        }
+      }
+    },
+    "filled-1280x800.reload-limits.description.inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 266,
+          "top": 614.0625,
+          "right": 725,
+          "bottom": 646.0625,
+          "width": 459,
+          "height": 32
+        },
+        "outer": {
+          "left": 249,
+          "top": 489.46875,
+          "right": 742,
+          "bottom": 729.671875,
+          "width": 493,
+          "height": 240.203125
+        }
+      }
+    },
+    "filled-1280x800.reload-limits.description.not_ellipsis": {
+      "ok": true,
+      "detail": {
+        "text": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "filled-1280x800.reload-limits.input.present:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "32000",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-1280x800.reload-limits.input.value:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "32000",
+        "expected": "32000"
+      }
+    },
+    "filled-1280x800.reload-limits.input.present:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "value": "20",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-1280x800.reload-limits.input.value:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "actual": "20",
+        "expected": "20"
+      }
+    },
+    "filled-1280x800.reload-limits.input.present:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "128000",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-1280x800.reload-limits.input.value:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "128000",
+        "expected": "128000"
+      }
+    },
+    "filled-1280x800.reload-card.card.found": {
+      "ok": true,
+      "detail": true
+    },
+    "filled-1280x800.reload-card.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 1280,
+        "expected": 1281
+      }
+    },
+    "filled-1280x800.reload-card.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 1280,
+        "expected": 1281
+      }
+    },
+    "filled-1280x800.reload-card.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 331,
+        "expected": 332
+      }
+    },
+    "filled-1280x800.reload-card.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 930.65625,
+          "top": 342.859375,
+          "right": 1264,
+          "bottom": 646.796875,
+          "width": 333.34375,
+          "height": 303.9375
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "filled-1280x800.reload-card.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 930.65625,
+          "top": 342.859375,
+          "right": 1264,
+          "bottom": 646.796875,
+          "width": 333.34375,
+          "height": 303.9375
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "filled-1280x800.reload-card.row.found": {
+      "ok": true,
+      "detail": {
+        "text": "Бюджет ответа / контекст\n32000 · 128000",
+        "scrollWidth": 273,
+        "clientWidth": 273,
+        "scrollHeight": 16,
+        "clientHeight": 16,
+        "rect": {
+          "left": 960.65625,
+          "top": 553.203125,
+          "right": 1234,
+          "bottom": 568.796875,
+          "width": 273.34375,
+          "height": 15.59375
+        }
+      }
+    },
+    "filled-1280x800.reload-card.row.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 273,
+        "expected": 274
+      }
+    },
+    "filled-1280x800.reload-card.row.value_inside_row.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 1138.5625,
+          "top": 553.203125,
+          "right": 1234,
+          "bottom": 568.796875,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 960.65625,
+          "top": 553.203125,
+          "right": 1234,
+          "bottom": 568.796875,
+          "width": 273.34375,
+          "height": 15.59375
+        }
+      }
+    },
+    "filled-1280x800.reload-card.row.value_inside_row.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 1138.5625,
+          "top": 553.203125,
+          "right": 1234,
+          "bottom": 568.796875,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 960.65625,
+          "top": 553.203125,
+          "right": 1234,
+          "bottom": 568.796875,
+          "width": 273.34375,
+          "height": 15.59375
+        }
+      }
+    },
+    "filled-1280x800.reload-card.row.value_inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 1138.5625,
+          "top": 553.203125,
+          "right": 1234,
+          "bottom": 568.796875,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 930.65625,
+          "top": 342.859375,
+          "right": 1264,
+          "bottom": 646.796875,
+          "width": 333.34375,
+          "height": 303.9375
+        }
+      }
+    },
+    "filled-1280x800.reload-card.row.value_inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 1138.5625,
+          "top": 553.203125,
+          "right": 1234,
+          "bottom": 568.796875,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 930.65625,
+          "top": 342.859375,
+          "right": 1264,
+          "bottom": 646.796875,
+          "width": 333.34375,
+          "height": 303.9375
+        }
+      }
+    },
+    "filled-1280x800.reload-card.card.timeout_20s": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-1280x800.reload-card.card.max_output_32000": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-1280x800.reload-card.card.context_128000": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-1280x800.reload-card.card.timeout_row_20s": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-1280x800.reload-card.card.budget_row_values": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-1280x800.reopen-card.card.found": {
+      "ok": true,
+      "detail": true
+    },
+    "filled-1280x800.reopen-card.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 1280,
+        "expected": 1281
+      }
+    },
+    "filled-1280x800.reopen-card.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 1280,
+        "expected": 1281
+      }
+    },
+    "filled-1280x800.reopen-card.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 331,
+        "expected": 332
+      }
+    },
+    "filled-1280x800.reopen-card.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 930.65625,
+          "top": 342.859375,
+          "right": 1264,
+          "bottom": 646.796875,
+          "width": 333.34375,
+          "height": 303.9375
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "filled-1280x800.reopen-card.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 930.65625,
+          "top": 342.859375,
+          "right": 1264,
+          "bottom": 646.796875,
+          "width": 333.34375,
+          "height": 303.9375
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "filled-1280x800.reopen-card.row.found": {
+      "ok": true,
+      "detail": {
+        "text": "Бюджет ответа / контекст\n32000 · 128000",
+        "scrollWidth": 273,
+        "clientWidth": 273,
+        "scrollHeight": 16,
+        "clientHeight": 16,
+        "rect": {
+          "left": 960.65625,
+          "top": 553.203125,
+          "right": 1234,
+          "bottom": 568.796875,
+          "width": 273.34375,
+          "height": 15.59375
+        }
+      }
+    },
+    "filled-1280x800.reopen-card.row.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 273,
+        "expected": 274
+      }
+    },
+    "filled-1280x800.reopen-card.row.value_inside_row.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 1138.5625,
+          "top": 553.203125,
+          "right": 1234,
+          "bottom": 568.796875,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 960.65625,
+          "top": 553.203125,
+          "right": 1234,
+          "bottom": 568.796875,
+          "width": 273.34375,
+          "height": 15.59375
+        }
+      }
+    },
+    "filled-1280x800.reopen-card.row.value_inside_row.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 1138.5625,
+          "top": 553.203125,
+          "right": 1234,
+          "bottom": 568.796875,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 960.65625,
+          "top": 553.203125,
+          "right": 1234,
+          "bottom": 568.796875,
+          "width": 273.34375,
+          "height": 15.59375
+        }
+      }
+    },
+    "filled-1280x800.reopen-card.row.value_inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 1138.5625,
+          "top": 553.203125,
+          "right": 1234,
+          "bottom": 568.796875,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 930.65625,
+          "top": 342.859375,
+          "right": 1264,
+          "bottom": 646.796875,
+          "width": 333.34375,
+          "height": 303.9375
+        }
+      }
+    },
+    "filled-1280x800.reopen-card.row.value_inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 1138.5625,
+          "top": 553.203125,
+          "right": 1234,
+          "bottom": 568.796875,
+          "width": 95.4375,
+          "height": 15.59375
+        },
+        "outer": {
+          "left": 930.65625,
+          "top": 342.859375,
+          "right": 1264,
+          "bottom": 646.796875,
+          "width": 333.34375,
+          "height": 303.9375
+        }
+      }
+    },
+    "filled-1280x800.reopen-card.card.timeout_20s": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-1280x800.reopen-card.card.max_output_32000": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-1280x800.reopen-card.card.context_128000": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-1280x800.reopen-card.card.timeout_row_20s": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-1280x800.reopen-card.card.budget_row_values": {
+      "ok": true,
+      "detail": {
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · 20 с\nБюджет ответа / контекст\n32000 · 128000\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке."
+      }
+    },
+    "filled-1280x800.reopen-limits.section.found": {
+      "ok": true,
+      "detail": true
+    },
+    "filled-1280x800.reopen-limits.page.docScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 1280,
+        "expected": 1281
+      }
+    },
+    "filled-1280x800.reopen-limits.page.bodyScrollWidth": {
+      "ok": true,
+      "detail": {
+        "actual": 1280,
+        "expected": 1281
+      }
+    },
+    "filled-1280x800.reopen-limits.group.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 1030,
+        "expected": 1031
+      }
+    },
+    "filled-1280x800.reopen-limits.group.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 232,
+          "top": 424.46875,
+          "right": 1264,
+          "bottom": 803.859375,
+          "width": 1032,
+          "height": 379.390625
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "filled-1280x800.reopen-limits.group.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 232,
+          "top": 424.46875,
+          "right": 1264,
+          "bottom": 803.859375,
+          "width": 1032,
+          "height": 379.390625
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "filled-1280x800.reopen-limits.card.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 491,
+        "expected": 492
+      }
+    },
+    "filled-1280x800.reopen-limits.card.in_viewport.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 249,
+          "top": 489.46875,
+          "right": 742,
+          "bottom": 729.671875,
+          "width": 493,
+          "height": 240.203125
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "filled-1280x800.reopen-limits.card.in_viewport.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 249,
+          "top": 489.46875,
+          "right": 742,
+          "bottom": 729.671875,
+          "width": 493,
+          "height": 240.203125
+        },
+        "outer": {
+          "left": 0,
+          "right": 1280
+        }
+      }
+    },
+    "filled-1280x800.reopen-limits.section.title": {
+      "ok": true,
+      "detail": {
+        "expected": "Direct: планировщик (L1): лимиты",
+        "text": "Direct: планировщик (L1): лимиты\nТемпература, таймаут, бюджет ответа планировщика и потолок его контекста. Отдельные лимиты шага планирования, на основной ответ не влияют.\n\nL1 Planner: бюджет ответа (токены)\nlimits.direct_l1_max_output_tokens\nкопировать\nЯвный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.\nтокенов\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: температура\nlimits.direct_l1_temperature\nкопировать\nНасколько свободно планировщик выбирает решение. Пусто (Авто) — как у основного ответа.\nРасширенные системные\n(2)\n"
+      }
+    },
+    "filled-1280x800.reopen-limits.description.exact": {
+      "ok": true,
+      "detail": {
+        "actual": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.",
+        "expected": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "filled-1280x800.reopen-limits.description.no_x_overflow": {
+      "ok": true,
+      "detail": {
+        "actual": 459,
+        "expected": 460
+      }
+    },
+    "filled-1280x800.reopen-limits.description.no_y_clip": {
+      "ok": true,
+      "detail": {
+        "actual": 32,
+        "expected": 33
+      }
+    },
+    "filled-1280x800.reopen-limits.description.inside_card.left": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 266,
+          "top": 614.0625,
+          "right": 725,
+          "bottom": 646.0625,
+          "width": 459,
+          "height": 32
+        },
+        "outer": {
+          "left": 249,
+          "top": 489.46875,
+          "right": 742,
+          "bottom": 729.671875,
+          "width": 493,
+          "height": 240.203125
+        }
+      }
+    },
+    "filled-1280x800.reopen-limits.description.inside_card.right": {
+      "ok": true,
+      "detail": {
+        "inner": {
+          "left": 266,
+          "top": 614.0625,
+          "right": 725,
+          "bottom": 646.0625,
+          "width": 459,
+          "height": 32
+        },
+        "outer": {
+          "left": 249,
+          "top": 489.46875,
+          "right": 742,
+          "bottom": 729.671875,
+          "width": 493,
+          "height": 240.203125
+        }
+      }
+    },
+    "filled-1280x800.reopen-limits.description.not_ellipsis": {
+      "ok": true,
+      "detail": {
+        "text": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+      }
+    },
+    "filled-1280x800.reopen-limits.input.present:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "32000",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-1280x800.reopen-limits.input.value:limits.direct_l1_max_output_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "32000",
+        "expected": "32000"
+      }
+    },
+    "filled-1280x800.reopen-limits.input.present:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "value": "20",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-1280x800.reopen-limits.input.value:limits.direct_l1_timeout_seconds": {
+      "ok": true,
+      "detail": {
+        "actual": "20",
+        "expected": "20"
+      }
+    },
+    "filled-1280x800.reopen-limits.input.present:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "value": "128000",
+        "visible": true,
+        "type": "number"
+      }
+    },
+    "filled-1280x800.reopen-limits.input.value:limits.direct_l1_context_tokens": {
+      "ok": true,
+      "detail": {
+        "actual": "128000",
+        "expected": "128000"
+      }
+    }
+  },
+  "failures": [],
+  "engine_identity": {
+    "playwright_version": "1.66.0",
+    "chromium_version": "160.0.8195.19",
+    "chromium_executable": "/scratch/cache/xdg/ms-playwright/chromium-1259/chrome-linux64/chrome",
+    "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+    "device_scale_factor": 1
+  },
+  "save": {
+    "network": [
+      [
+        "GET",
+        "http://127.0.0.1:47841/api/config",
+        200
+      ],
+      [
+        "GET",
+        "http://127.0.0.1:47841/api/config/overrides-map",
+        503
+      ],
+      [
+        "GET",
+        "http://127.0.0.1:47841/api/config",
+        200
+      ],
+      [
+        "GET",
+        "http://127.0.0.1:47841/api/config/overrides-map",
+        503
+      ],
+      [
+        "GET",
+        "http://127.0.0.1:47841/api/config",
+        200
+      ],
+      [
+        "GET",
+        "http://127.0.0.1:47841/api/config/overrides-map",
+        503
+      ],
+      [
+        "POST",
+        "http://127.0.0.1:47841/api/config",
+        200
+      ]
+    ],
+    "response": {
+      "updated": [
+        "limits.direct_l1_max_output_tokens",
+        "limits.direct_l1_context_tokens",
+        "limits.direct_l1_timeout_seconds"
+      ]
+    },
+    "toasts": [
+      "Изменения сохранены (3)"
+    ],
+    "oracle": {
+      "ok": true,
+      "values": {
+        "limits.direct_l1_timeout_seconds": 20,
+        "limits.direct_l1_max_output_tokens": 32000,
+        "limits.direct_l1_context_tokens": 128000,
+        "limits.direct_l1_temperature": null
+      },
+      "writes": [
+        {
+          "key": "limits.direct_l1_max_output_tokens",
+          "value": 32000,
+          "category": "limits"
+        },
+        {
+          "key": "limits.direct_l1_context_tokens",
+          "value": 128000,
+          "category": "limits"
+        },
+        {
+          "key": "limits.direct_l1_timeout_seconds",
+          "value": 20,
+          "category": "limits"
+        }
+      ],
+      "source": "in-memory isolated settings store (stand)"
+    }
+  },
+  "passed": true
+}

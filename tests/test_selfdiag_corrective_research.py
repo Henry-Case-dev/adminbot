@@ -795,8 +795,8 @@ class TestL1OutageDegradation:
 
         monkeypatch.setattr(
             dcs._dx, "resolve_orchestrator_budget",
-            AsyncMock(return_value=SimpleNamespace(
-                max_steps=1, max_total_tokens=10000,
+            AsyncMock(return_value=dcs._dx.OrchestratorBudget(
+                window_tokens=10000, window_source="test",
                 query_chars=1000, snippet_chars=1000)))
         reader = _FakeReader()
         router = ToolRouter(_deps(reader=reader))

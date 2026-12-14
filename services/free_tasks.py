@@ -160,25 +160,28 @@ def resolve_due(task, snapshot, *, now: int) -> int | None:
 def _trigger_and_limits(task, snapshot, *, now: int):
     """Map the validated free task to the existing durable trigger contract.
 
-    * ``every_seconds`` + ``repeat`` -> the SAME ``interval`` trigger/run budget
-      the managed scheduler already executes (bounded by the user's own count);
+    * ``every_seconds`` -> the SAME ``interval`` trigger the managed scheduler
+      already executes. ``repeat`` (when the user named a total) becomes the
+      ``max_runs`` budget; without it the interval is indefinite until
+      cancelled — a scheduled durable obligation, not a busy loop;
     * otherwise -> the existing one-off ``at`` trigger.
 
-    Returns ``(trigger, limits, scheduled, due)`` or ``(None, None, False,
-    None)`` for an invalid due. An unbounded recurring request is never turned
-    into a one-off here: the store rejects it honestly.
+    Returns ``(trigger, limits, scheduled, due, indefinite)`` or
+    ``(None, None, False, None, False)`` for an invalid due.
     """
     if bool(getattr(task, "is_recurring", False)):
         trigger = {
             "kind": _md.TRIGGER_INTERVAL,
             "every": int(task.every_seconds),
         }
-        limits = {"max_runs": int(task.repeat)}
-        return trigger, limits, True, 0
+        repeat = getattr(task, "repeat", None)
+        limits = {"max_runs": int(repeat)} if repeat is not None else None
+        return trigger, limits, True, 0, repeat is None
     due = resolve_due(task, snapshot, now=now)
     if due is None:
-        return None, None, False, None
-    return {"kind": _md.TRIGGER_AT, "at": int(due)}, None, False, int(due)
+        return None, None, False, None, False
+    return ({"kind": _md.TRIGGER_AT, "at": int(due)}, None, False, int(due),
+            False)
 
 
 async def _reply(message, text: str) -> None:
@@ -936,7 +939,7 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
             snapshot = await chat_clock.snapshot(chat_id)
         except Exception:
             snapshot = None
-    trigger, limits, recurring, due = _trigger_and_limits(
+    trigger, limits, recurring, due, indefinite = _trigger_and_limits(
         task, snapshot, now=ts)
     if trigger is None:
         return {HANDLED: False, REASON: "invalid_due"}
@@ -945,12 +948,14 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
         goal=str(getattr(task, "goal", "") or ""))
     if not steps:
         return {HANDLED: False, REASON: "no_executable_steps"}
-    if recurring:
+    if recurring and getattr(task, "repeat", None) is not None:
         # ``repeat`` is the user's TOTAL number of deliveries, and each
         # interval run executes every step. After identical-step dedupe, more
         # than one distinct deliver step would silently multiply repeat ×
         # parts (e.g. two different messages × "всего 2 раза" = 4 sends).
-        # That is ambiguous: ask before creating any durable send.
+        # That is ambiguous: ask before creating any durable send. An
+        # indefinite series has no total count to multiply, so several
+        # distinct messages in one occurrence are the plan itself.
         deliver_steps = [
             step for step in steps
             if isinstance(step, dict)
@@ -988,7 +993,7 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
                    _md._DEFAULT_LEASE_SECONDS)
     result = await _md.create_free_directive(
         _state["db"], owner_user_id=owner, chat_id=int(chat_id),
-        steps=steps, trigger=trigger, limits=limits,
+        steps=steps, trigger=trigger, limits=limits, indefinite=indefinite,
         source_text=_source_text(message), targets=targets,
         idempotency_key=idempotency_key,
         claim_worker_id=claim_owner, claim_lease_seconds=claim_lease, now=ts)

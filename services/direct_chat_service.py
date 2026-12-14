@@ -1249,7 +1249,7 @@ def _l1_usage_plan_meta(plan, meta: dict, *, fallback_flag: str,
         _value = str(meta.get(_key) or "")
         if _value:
             out[_key] = _value[:64]
-    for _key in ("l1_output_limit", "l1_output_reserve", "l1_attempts"):
+    for _key in ("l1_output_limit", "l1_attempts"):
         _value = meta.get(_key)
         if isinstance(_value, int) and not isinstance(_value, bool) \
                 and _value > 0:
@@ -5703,7 +5703,7 @@ _TURN_DIAGNOSTIC_KEYS = (
     # P0 L1 (2026-11-17): исход попытки виден в существующей диагностике
     # (числа/enum; ни prompt, ни ответа, ни reasoning).
     "l1_failure_mode", "l1_finish_reason", "l1_failure_reason",
-    "l1_attempts", "l1_output_limit", "l1_output_reserve",
+    "l1_attempts", "l1_output_limit",
     "l1_output_field", "l1_output_source", "l1_transport_timeout",
     "l1_transport_deadline", "l1_timeout_source", "l1_window_source",
     "l1_window_confidence", "l1_window_estimated", "l1_provider",
@@ -10133,7 +10133,6 @@ class DirectChatService:
             "l1_timeout_source": str(primary_route.timeout_source or ""),
             "l1_output_field": str(primary_route.output_field or ""),
             "l1_output_limit": primary_route.max_output_tokens,
-            "l1_output_reserve": int(primary_route.output_reserve or 0),
             "l1_output_source": str(primary_route.output_source or ""),
             "l1_window_source": str(primary_route.context_source or ""),
             "l1_window_confidence": str(primary_route.window_confidence or ""),
@@ -10144,9 +10143,9 @@ class DirectChatService:
         temperature = _l1.l1_temperature(None)
         meta["temperature_configured"] = (
             float(temperature) if temperature is not None else None)
-        # Матрица исхода: какие исправления request-параметров уже применены.
-        corrected_fields = False
-        corrected_budget = False
+        # Матрица исхода: какие содержательные исправления уже применены.
+        corrected_temperature = False
+        corrected_output_field = False
         repaired = False
         attempts_used = 0
         provider_fallback_used = False
@@ -10177,10 +10176,11 @@ class DirectChatService:
             leg_calls = 0
             active_temperature = temperature
             pending_repair = ""
-            # Внутри ноги: 1 первичный вызов + до 2 РАЗНЫХ коррекций
-            # (`L1_MAX_CALLS_PER_LEG`): слепой идентичный повтор запрещён —
-            # каждая следующая попытка меняет бюджет, поле или prompt.
-            while leg_calls < _l1.L1_MAX_CALLS_PER_LEG:
+            # Счётчика попыток нет: цикл идёт, пока correction-matrix даёт
+            # НОВОЕ содержательное изменение (температура/поле output/prompt).
+            # Каждый вид применяется не более одного раза, поэтому слепого
+            # идентичного повтора не возникает (OWNER-LIMITS-REMOVAL-01).
+            while True:
                 leg_calls += 1
                 attempts_used += 1
                 send_messages = (
@@ -10217,8 +10217,8 @@ class DirectChatService:
                         exc, failure=failure_reason_last,
                         response_kind=response_kind,
                         finish_reason=finish_reason_last,
-                        corrected_fields=corrected_fields,
-                        corrected_budget=corrected_budget,
+                        corrected_temperature=corrected_temperature,
+                        corrected_output_field=corrected_output_field,
                         repaired=repaired,
                         has_temperature=active_temperature is not None,
                         output_field=route.output_field)
@@ -10226,7 +10226,7 @@ class DirectChatService:
                         break               # → следующая нога/fallback
                     kind = correction["kind"]
                     if kind == _l1.CORRECTION_DROP_TEMPERATURE:
-                        corrected_fields = True
+                        corrected_temperature = True
                         meta["temperature_unsupported"] = True
                         meta["temperature_applied"] = False
                         active_temperature = None
@@ -10235,29 +10235,13 @@ class DirectChatService:
                             "without | chat=%s", chat_id)
                         continue
                     if kind == _l1.CORRECTION_OUTPUT_FIELD:
-                        corrected_fields = True
+                        corrected_output_field = True
                         route = route.with_output_field(correction["field"])
                         meta["l1_output_field"] = route.output_field
                         meta["l1_output_source"] = route.output_source
                         logger.warning(
                             "[direct] l1 output field incompatible — retry "
                             "with %s | chat=%s", correction["field"], chat_id)
-                        continue
-                    if kind == _l1.CORRECTION_BUDGET:
-                        # Обрезка/пустой content при finish_reason=length или
-                        # reasoning-only: повтор с УВЕЛИЧЕННЫМ бюджетом — не
-                        # тот же payload (иначе причина отказа не меняется).
-                        corrected_budget = True
-                        route = route.with_attempt(
-                            leg_calls + 1, owner_limit=owner_output)
-                        meta["l1_output_limit"] = route.max_output_tokens
-                        meta["l1_output_reserve"] = route.output_reserve
-                        meta["l1_output_source"] = route.output_source
-                        logger.warning(
-                            "[direct] l1 output budget corrected | chat=%s | "
-                            "limit=%s | reason=%s", chat_id,
-                            route.max_output_tokens,
-                            correction.get("reason", "unfinished"))
                         continue
                     # json/compat repair: тот же маршрут, ДРУГОЙ prompt —
                     # reasoning-черновик в prompt НЕ переносится.
@@ -10292,22 +10276,9 @@ class DirectChatService:
                     meta["source"] = label
                     meta["inherited"] = label != "l1_slot"
                     break
-                # Bounded repair (D14) и обрезка: ровно одна коррекция
-                # каждого типа на ногу; слепого повтора нет.
-                if finish_reason_last in ("length", "max_tokens") \
-                        and not corrected_budget:
-                    corrected_budget = True
-                    pending_repair = ""
-                    route = route.with_attempt(
-                        leg_calls + 1, owner_limit=owner_output)
-                    meta["l1_output_limit"] = route.max_output_tokens
-                    meta["l1_output_reserve"] = route.output_reserve
-                    meta["l1_output_source"] = route.output_source
-                    logger.warning(
-                        "[direct] l1 plan truncated — retry with larger "
-                        "output budget | chat=%s | limit=%s",
-                        chat_id, route.max_output_tokens)
-                    continue
+                # Одна содержательная коррекция prompt на ногу; слепого
+                # повтора нет. Локального output-потолка, который можно
+                # «повысить», больше нет.
                 if not repaired:
                     repaired = True
                     meta["repair"] = 1
@@ -10333,8 +10304,7 @@ class DirectChatService:
         failure_mode = _l1.resolve_failure_mode(
             plan_present=plan is not None,
             fallback_leg=provider_fallback_used,
-            corrected_fields=corrected_fields,
-            corrected_budget=corrected_budget,
+            corrected_fields=corrected_temperature or corrected_output_field,
             repaired=repaired,
             aborted=bool(meta.get("l1_aborted")))
         # Свежесть оси: ход без пропущенных ног не должен наследовать
@@ -11924,9 +11894,9 @@ class DirectChatService:
         внутри доставленной страницы (точечные метаданные reply_to_id по
         уже известному item_id), модель связь не изобретает. Провал
         сегмента — честная failed-строка, остальные сохраняются (H19/§6.2);
-        дедлайн цикла — тот же резолв таймаута цепочки, что у курсора
-        волны 2 (настройка MCA_TOOL_CHAIN_TIMEOUT_SECONDS, иначе
-        TOOL_CHAIN_TIMEOUT_SECONDS), отмена пробрасывается. Результат —
+        общего дедлайна задачи нет: только явный операторский fuse
+        (MCA_TOOL_CHAIN_TIMEOUT_SECONDS > 0), а каждый вызов ограничен
+        собственным transport-таймаутом; отмена пробрасывается. Результат —
         блок @@HISTORY_COVERAGE головой в
         существующий EvidenceSource инструмента get_recent_history (сырой
         текст страниц из source убирается — иначе пакер piece[:floor]
@@ -12059,28 +12029,14 @@ class DirectChatService:
                 return _short_range(reason="tail_unavailable", complete=False)
             return None              # хвост недочитываем → паритет волны 2
 
+        # OWNER-LIMITS-REMOVAL-01: предел ОДНОГО запроса (LLM_TIMEOUT /
+        # LLM_TOTAL_BUDGET) — не дедлайн всего анализа истории. Без явного
+        # операторского fuse (0) цикл не получает общего потолка: каждый
+        # сегмент ограничен собственным transport-таймаутом вызова, а
+        # накопленное сохраняется; покрытие честно показывает неполноту.
         _fuse_seconds = float(_chain_timeout_seconds())
-        if _fuse_seconds <= 0:
-            # LIVE 2.58.340 (msg1315/1318): with the operator fuse unset
-            # (0 = "no fuse") this loop ran unbounded. A large history sample
-            # (hundreds of rows) is summarised one LLM call per segment, and
-            # each call can take 2-6 minutes on a slow/free provider. The
-            # Writer then never ran, so a direct addressed state/history
-            # question stayed unanswered for 40+ minutes (effectively silent)
-            # even though the recent verbatim context already held the answer.
-            # The docstring promises a fallback deadline ("иначе
-            # TOOL_CHAIN_TIMEOUT_SECONDS"); restore it using the EXISTING
-            # per-call LLM total budget — a technical hang guard, not a new
-            # product limit. On expiry the loop stops with honest incomplete
-            # coverage and the Writer answers from the delivered page + recent
-            # verbatim context. An explicit operator fuse still overrides it.
-            try:
-                _fuse_seconds = float(getattr(
-                    settings, "LLM_TOTAL_BUDGET", 360.0) or 360.0)
-            except (TypeError, ValueError):
-                _fuse_seconds = 360.0
-            _fuse_seconds = max(1.0, _fuse_seconds)
-        deadline = time.monotonic() + _fuse_seconds
+        deadline = (time.monotonic() + _fuse_seconds
+                    if _fuse_seconds > 0 else None)
         segments: list = []          # готовые состояния сегментов
         owner_of: dict = {}          # item_id -> (seg_no, event_index)
         llm_calls = 0
@@ -12153,7 +12109,16 @@ class DirectChatService:
                         **_supported_kwargs(self.llm.generate, _seg_kwargs)),
                     timeout=remaining)
             except asyncio.TimeoutError:
-                raise _Deadline() from None
+                if remaining is not None:
+                    # Истёк только явный операторский fuse всего цикла.
+                    raise _Deadline() from None
+                # Транспортный таймаут одного вызова: честная failed-строка,
+                # остальные сегменты продолжаются.
+                state["status"] = "failed"
+                state["reason"] = "llm_error"
+                segments.append(state)
+                return tuple(e["line"] for e
+                             in ents[-_HISTORY_SEG_BOUNDARY_LINES:])
             except asyncio.CancelledError:
                 raise
             except Exception:
