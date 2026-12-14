@@ -1,0 +1,55 @@
+=== RED probe: base e190000b app.js through the same JS regression ===
+FAIL main: checkout is one back-stack layer closed by shopCancelIntake
+AssertionError [ERR_ASSERTION]: открытый checkout — ровно один слой единого back-stack
++ actual - expected
+
++ []
+- [
+-   'shop-checkout'
+- ]
+
+    at /scratch/shop-checkout-escape-fix-347/wt/tests/js/shop_checkout_escape_test.js:136:10
+    at check (/scratch/shop-checkout-escape-fix-347/wt/tests/js/shop_checkout_escape_test.js:116:5)
+    at Object.<anonymous> (/scratch/shop-checkout-escape-fix-347/wt/tests/js/shop_checkout_escape_test.js:123:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+FAIL main: palette stays above checkout, one layer per Escape
+AssertionError [ERR_ASSERTION]: палитра остаётся верхним слоем над checkout
++ actual - expected
+
+  [
+    'palette',
+-   'shop-checkout'
+  ]
+
+    at /scratch/shop-checkout-escape-fix-347/wt/tests/js/shop_checkout_escape_test.js:155:10
+    at check (/scratch/shop-checkout-escape-fix-347/wt/tests/js/shop_checkout_escape_test.js:116:5)
+    at Object.<anonymous> (/scratch/shop-checkout-escape-fix-347/wt/tests/js/shop_checkout_escape_test.js:147:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+FAIL compact: mounted registers Escape before early return
+AssertionError [ERR_ASSERTION]: compact mounted регистрирует глобальный Esc до early return
+
+0 !== 1
+
+    at /scratch/shop-checkout-escape-fix-347/wt/tests/js/shop_checkout_escape_test.js:178:10
+    at check (/scratch/shop-checkout-escape-fix-347/wt/tests/js/shop_checkout_escape_test.js:116:5)
+    at Object.<anonymous> (/scratch/shop-checkout-escape-fix-347/wt/tests/js/shop_checkout_escape_test.js:166:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+exit=1

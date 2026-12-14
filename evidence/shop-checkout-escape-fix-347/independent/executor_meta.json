@@ -1,0 +1,59 @@
+{
+  "candidate": "0b9a2004dab16369a6f8db365929aabf1f60c3b2",
+  "candidate_tree": "fb731455e2fae3081498fa189b98b2ad944b07be",
+  "fix_commit": "ec74be9dba162c6e4adab0d2d8b2d309e8238bbd",
+  "fix_tree": "86ddb3415e822ae554284edfe5700df062193b7d",
+  "base_commit": "e190000bc0ab459788bec7780d1e787c75f63ad5",
+  "base_tree": "4fd2733571c636e04c9f2decbbcd8bcd3c1e7c4e",
+  "subject": "evidence(shop): retain raw Escape fix logs (force-added past logs/ ignore)",
+  "dirty": "?? evidence/shop-checkout-escape-fix-347/independent/",
+  "app_version": "2.58.347",
+  "chat_id": -1005778012842,
+  "owner_id": 5885953495,
+  "member_id": 7001,
+  "member_identity": 7002,
+  "member2_identity": 5005,
+  "init_data_owner": "auth_date=1797252858&query_id=AAHexecutor&user=%7B%22id%22%3A5885953495%2C%22first_name%22%3A%22U5885953495%22%2C%22username%22%3A%22u5885953495%22%7D&hash=2d8fa3b64367e20f269b7e65cd02d080e6140bacd2d735568732e8591a713079",
+  "init_data_member": "auth_date=1797252858&query_id=AAHexecutor&user=%7B%22id%22%3A7002%2C%22first_name%22%3A%22U7002%22%2C%22username%22%3A%22u7002%22%7D&hash=6adaa55e55722359d2424856f4f624b2644a82e0e1b6cb4fb914f627fcc35cb5",
+  "init_data_member2": "auth_date=1797252858&query_id=AAHexecutor&user=%7B%22id%22%3A5005%2C%22first_name%22%3A%22U5005%22%2C%22username%22%3A%22u5005%22%7D&hash=5408cb53ac06a2a085bdd3b709d9b178d937600762be4cdad1d67b7824e899dc",
+  "init_data_member_fixture_7001": "auth_date=1797252858&query_id=AAHexecutor&user=%7B%22id%22%3A7001%2C%22first_name%22%3A%22U7001%22%2C%22username%22%3A%22u7001%22%7D&hash=b0ab982add21ff476205bfe82ac374b2ab6de951edd472365db8f38135186f44",
+  "membership": {
+    "5885953495": [
+      -1005778012842,
+      5885953495,
+      "member",
+      1
+    ],
+    "7001": [
+      -1005778012842,
+      7001,
+      "member",
+      1
+    ],
+    "5005": [
+      -1005778012842,
+      5005,
+      "member",
+      1
+    ],
+    "7002": [
+      -1005778012842,
+      7002,
+      "member",
+      1
+    ]
+  },
+  "avatar_asset_dir": "/scratch/shop-checkout-escape-fix-347/run/image_artifacts/avatars",
+  "image_artifact_dir_env": "/scratch/shop-checkout-escape-fix-347/run/image_artifacts",
+  "avatar_wiring": "real preflight + pre-draft target validator + checkout abort",
+  "catalog": {
+    "personality": "tiers 10/25/50 XTR",
+    "avatar": "tiers 5/15 XTR",
+    "task": "free",
+    "moderation": "tiers 25/100 XTR",
+    "personality_vote": "fixed 25 XTR",
+    "image_generation": "pack 5 / 100 XTR"
+  },
+  "port": 47962,
+  "started_at": "2026-12-14T12:54:18.546522+00:00"
+}

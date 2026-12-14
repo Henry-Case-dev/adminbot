@@ -1,0 +1,3 @@
+A	tests/js/shop_checkout_escape_test.js
+M	tests/test_webapp_js_unit.py
+M	web/app.js

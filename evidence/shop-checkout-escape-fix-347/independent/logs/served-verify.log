@@ -1,0 +1,81 @@
+{
+  "candidate": "0b9a2004dab16369a6f8db365929aabf1f60c3b2",
+  "candidate_tree": "fb731455e2fae3081498fa189b98b2ad944b07be",
+  "fix": "ec74be9dba162c6e4adab0d2d8b2d309e8238bbd",
+  "fix_tree": "86ddb3415e822ae554284edfe5700df062193b7d",
+  "base": "e190000bc0ab459788bec7780d1e787c75f63ad5",
+  "base_tree": "4fd2733571c636e04c9f2decbbcd8bcd3c1e7c4e",
+  "version": "2.58.347",
+  "results": [
+    {
+      "path": "web/app.js",
+      "served_sha256": "e096da769386f686f4c65099dd52e7e44b9caf844c652f359e86612fd5bf16cc",
+      "candidate_sha256": "e096da769386f686f4c65099dd52e7e44b9caf844c652f359e86612fd5bf16cc",
+      "fix_sha256": "e096da769386f686f4c65099dd52e7e44b9caf844c652f359e86612fd5bf16cc",
+      "base_sha256": "f67443a1bbec0acc1c3c4f4a3fdbbbfc00ff24ba42bad56edb49394746a2f876",
+      "served_equals_candidate": true,
+      "candidate_equals_fix": true,
+      "served_differs_from_base": true
+    },
+    {
+      "path": "web/index.html",
+      "served_sha256": "2134cdf1553c3e09b768bc68fe22faf3b5280a3768a902732796671f7351ae6a",
+      "served_normalized_sha256": "aab2edd620335b611f670cdb583dc9aed30158ebb3ef7f34aacc32531eccf776",
+      "candidate_sha256": "aab2edd620335b611f670cdb583dc9aed30158ebb3ef7f34aacc32531eccf776",
+      "base_sha256": "aab2edd620335b611f670cdb583dc9aed30158ebb3ef7f34aacc32531eccf776",
+      "served_equals_candidate": true,
+      "candidate_equals_base": true,
+      "version_tokens_served": 18
+    },
+    {
+      "path": "web/static/app.css",
+      "served_sha256": "ec205482721dd63604635cb6445ece7d218e9dec702243123c85fbf4dac26b93",
+      "served_normalized_sha256": "ec205482721dd63604635cb6445ece7d218e9dec702243123c85fbf4dac26b93",
+      "candidate_sha256": "ec205482721dd63604635cb6445ece7d218e9dec702243123c85fbf4dac26b93",
+      "base_sha256": "ec205482721dd63604635cb6445ece7d218e9dec702243123c85fbf4dac26b93",
+      "served_equals_candidate": true,
+      "candidate_equals_base": true
+    },
+    {
+      "path": "web/shop.html",
+      "served_sha256": "3b8c63ef50f680e6fc42056918cd3814758d8f0aea6b4a51641fde4f2ddb05f7",
+      "candidate_sha256": "6d026007298e63b67a8b98c81625bb7a21a569644ae9ba5fd1cb84f826bef463",
+      "base_sha256": "6d026007298e63b67a8b98c81625bb7a21a569644ae9ba5fd1cb84f826bef463",
+      "candidate_equals_base": true,
+      "served_admin_shell_absent": true,
+      "note": "served page is shop.html with store/checkout fragments spliced from index.html; contract checked, not byte-equal"
+    },
+    {
+      "path": "web/index.html",
+      "candidate_equals_base": true
+    },
+    {
+      "path": "web/shop.html",
+      "candidate_equals_base": true
+    },
+    {
+      "path": "web/static/app.css",
+      "candidate_equals_base": true
+    },
+    {
+      "path": "web/app.py",
+      "candidate_equals_base": true
+    },
+    {
+      "path": "product diff base..fix",
+      "name_status": [
+        "A\ttests/js/shop_checkout_escape_test.js",
+        "M\ttests/test_webapp_js_unit.py",
+        "M\tweb/app.js"
+      ],
+      "only_expected_files": true
+    },
+    {
+      "path": "candidate vs fix product tree",
+      "changed_product_files": [],
+      "empty": true
+    }
+  ],
+  "all_ok": true
+}
+ALL_OK True

@@ -1,0 +1,587 @@
+{
+  "task": "SHOP-CHECKOUT-ESCAPE-FIX-01 independent re-run",
+  "fix_commit": "ec74be9dba162c6e4adab0d2d8b2d309e8238bbd",
+  "fix_tree": "86ddb3415e822ae554284edfe5700df062193b7d",
+  "candidate": "0b9a2004dab16369a6f8db365929aabf1f60c3b2",
+  "candidate_tree": "fb731455e2fae3081498fa189b98b2ad944b07be",
+  "base_release": "e190000bc0ab459788bec7780d1e787c75f63ad5",
+  "stand": "http://127.0.0.1:47962",
+  "driver": "playwright",
+  "runs": [
+    {
+      "surface": "main",
+      "path": "/web/#/shop",
+      "width": 360,
+      "height": 800,
+      "role": "member",
+      "user_id": 7002,
+      "checks": {
+        "esc_modal_before": true,
+        "esc_closed": true,
+        "esc_cancel_calls_delta": 0,
+        "x_modal_before": true,
+        "x_closed": true,
+        "overlay_modal_before": true,
+        "overlay_closed": true,
+        "cancel_modal_before": true,
+        "cancel_closed": true,
+        "double_esc_modal_before": true,
+        "double_esc_closed": true,
+        "double_esc_cancel_calls_delta": 0,
+        "double_esc_no_toast": true,
+        "esc_without_modal_keeps_storefront": true,
+        "esc_without_modal_path": {
+          "pathname": "/web/",
+          "hash": "#/shop"
+        }
+      },
+      "errors": [],
+      "state_initial": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 360,
+        "bodyScrollWidth": 360,
+        "innerWidth": 360,
+        "shopError": "",
+        "shopNotice": "",
+        "hash": "#/shop",
+        "pathname": "/web/"
+      },
+      "cards": 6,
+      "compact": true,
+      "adminShell": false,
+      "state_final": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 360,
+        "bodyScrollWidth": 360,
+        "innerWidth": 360,
+        "shopError": "",
+        "shopNotice": "",
+        "hash": "#/shop",
+        "pathname": "/web/"
+      },
+      "shopCalls": [
+        {
+          "ms": 1797253013399,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797253013407,
+          "url": "/api/shop/balance",
+          "status": 200
+        },
+        {
+          "ms": 1797253013407,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797253013410,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797253013415,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797253013417,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "shopNon200": [],
+      "shopAborts": [],
+      "toasts": [],
+      "consoleErrors": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        }
+      ],
+      "httpErrors": [
+        {
+          "url": "http://127.0.0.1:47962/api/chat_lore/chats",
+          "status": 503
+        }
+      ],
+      "fatalConsoleErrors": [],
+      "knownNonShopHttpErrors": [
+        {
+          "url": "http://127.0.0.1:47962/api/chat_lore/chats",
+          "status": 503
+        }
+      ],
+      "shopHttpErrors": [],
+      "ok": true
+    },
+    {
+      "surface": "main",
+      "path": "/web/#/shop",
+      "width": 390,
+      "height": 844,
+      "role": "member",
+      "user_id": 7002,
+      "checks": {
+        "esc_modal_before": true,
+        "esc_closed": true,
+        "esc_cancel_calls_delta": 0,
+        "x_modal_before": true,
+        "x_closed": true,
+        "overlay_modal_before": true,
+        "overlay_closed": true,
+        "cancel_modal_before": true,
+        "cancel_closed": true,
+        "double_esc_modal_before": true,
+        "double_esc_closed": true,
+        "double_esc_cancel_calls_delta": 0,
+        "double_esc_no_toast": true,
+        "esc_without_modal_keeps_storefront": true,
+        "esc_without_modal_path": {
+          "pathname": "/web/",
+          "hash": "#/shop"
+        }
+      },
+      "errors": [],
+      "state_initial": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "innerWidth": 390,
+        "shopError": "",
+        "shopNotice": "",
+        "hash": "#/shop",
+        "pathname": "/web/"
+      },
+      "cards": 6,
+      "compact": true,
+      "adminShell": false,
+      "state_final": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "innerWidth": 390,
+        "shopError": "",
+        "shopNotice": "",
+        "hash": "#/shop",
+        "pathname": "/web/"
+      },
+      "shopCalls": [
+        {
+          "ms": 1797253023131,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797253023136,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797253023142,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797253023144,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "shopNon200": [],
+      "shopAborts": [],
+      "toasts": [],
+      "consoleErrors": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        }
+      ],
+      "httpErrors": [
+        {
+          "url": "http://127.0.0.1:47962/api/chat_lore/chats",
+          "status": 503
+        }
+      ],
+      "fatalConsoleErrors": [],
+      "knownNonShopHttpErrors": [
+        {
+          "url": "http://127.0.0.1:47962/api/chat_lore/chats",
+          "status": 503
+        }
+      ],
+      "shopHttpErrors": [],
+      "ok": true
+    },
+    {
+      "surface": "main",
+      "path": "/web/#/shop",
+      "width": 1280,
+      "height": 900,
+      "role": "member",
+      "user_id": 7002,
+      "checks": {
+        "esc_modal_before": true,
+        "esc_closed": true,
+        "esc_cancel_calls_delta": 0,
+        "x_modal_before": true,
+        "x_closed": true,
+        "overlay_modal_before": true,
+        "overlay_closed": true,
+        "cancel_modal_before": true,
+        "cancel_closed": true,
+        "double_esc_modal_before": true,
+        "double_esc_closed": true,
+        "double_esc_cancel_calls_delta": 0,
+        "double_esc_no_toast": true,
+        "esc_without_modal_keeps_storefront": true,
+        "esc_without_modal_path": {
+          "pathname": "/web/",
+          "hash": "#/shop"
+        }
+      },
+      "errors": [],
+      "state_initial": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "innerWidth": 1280,
+        "shopError": "",
+        "shopNotice": "",
+        "hash": "#/shop",
+        "pathname": "/web/"
+      },
+      "cards": 6,
+      "compact": true,
+      "adminShell": false,
+      "state_final": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "innerWidth": 1280,
+        "shopError": "",
+        "shopNotice": "",
+        "hash": "#/shop",
+        "pathname": "/web/"
+      },
+      "shopCalls": [
+        {
+          "ms": 1797253031829,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797253031835,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797253031839,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797253031841,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "shopNon200": [],
+      "shopAborts": [],
+      "toasts": [],
+      "consoleErrors": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        }
+      ],
+      "httpErrors": [
+        {
+          "url": "http://127.0.0.1:47962/api/chat_lore/chats",
+          "status": 503
+        }
+      ],
+      "fatalConsoleErrors": [],
+      "knownNonShopHttpErrors": [
+        {
+          "url": "http://127.0.0.1:47962/api/chat_lore/chats",
+          "status": 503
+        }
+      ],
+      "shopHttpErrors": [],
+      "ok": true
+    },
+    {
+      "surface": "compact",
+      "path": "/web/shop",
+      "width": 360,
+      "height": 800,
+      "role": "member",
+      "user_id": 7002,
+      "checks": {
+        "esc_modal_before": true,
+        "esc_closed": true,
+        "esc_cancel_calls_delta": 0,
+        "x_modal_before": true,
+        "x_closed": true,
+        "overlay_modal_before": true,
+        "overlay_closed": true,
+        "cancel_modal_before": true,
+        "cancel_closed": true,
+        "double_esc_modal_before": true,
+        "double_esc_closed": true,
+        "double_esc_cancel_calls_delta": 0,
+        "double_esc_no_toast": true,
+        "esc_without_modal_keeps_storefront": true,
+        "esc_without_modal_path": {
+          "pathname": "/web/shop",
+          "hash": ""
+        }
+      },
+      "errors": [],
+      "state_initial": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 360,
+        "bodyScrollWidth": 360,
+        "innerWidth": 360,
+        "shopError": "",
+        "shopNotice": "",
+        "hash": "",
+        "pathname": "/web/shop"
+      },
+      "cards": 6,
+      "compact": true,
+      "adminShell": false,
+      "state_final": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 360,
+        "bodyScrollWidth": 360,
+        "innerWidth": 360,
+        "shopError": "",
+        "shopNotice": "",
+        "hash": "",
+        "pathname": "/web/shop"
+      },
+      "shopCalls": [
+        {
+          "ms": 1797253044277,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797253044282,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797253044292,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "shopNon200": [],
+      "shopAborts": [],
+      "toasts": [],
+      "consoleErrors": [],
+      "httpErrors": [],
+      "fatalConsoleErrors": [],
+      "knownNonShopHttpErrors": [],
+      "shopHttpErrors": [],
+      "ok": true
+    },
+    {
+      "surface": "compact",
+      "path": "/web/shop",
+      "width": 390,
+      "height": 844,
+      "role": "member",
+      "user_id": 7002,
+      "checks": {
+        "esc_modal_before": true,
+        "esc_closed": true,
+        "esc_cancel_calls_delta": 0,
+        "x_modal_before": true,
+        "x_closed": true,
+        "overlay_modal_before": true,
+        "overlay_closed": true,
+        "cancel_modal_before": true,
+        "cancel_closed": true,
+        "double_esc_modal_before": true,
+        "double_esc_closed": true,
+        "double_esc_cancel_calls_delta": 0,
+        "double_esc_no_toast": true,
+        "esc_without_modal_keeps_storefront": true,
+        "esc_without_modal_path": {
+          "pathname": "/web/shop",
+          "hash": ""
+        }
+      },
+      "errors": [],
+      "state_initial": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "innerWidth": 390,
+        "shopError": "",
+        "shopNotice": "",
+        "hash": "",
+        "pathname": "/web/shop"
+      },
+      "cards": 6,
+      "compact": true,
+      "adminShell": false,
+      "state_final": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "innerWidth": 390,
+        "shopError": "",
+        "shopNotice": "",
+        "hash": "",
+        "pathname": "/web/shop"
+      },
+      "shopCalls": [
+        {
+          "ms": 1797253054266,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797253054280,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797253054280,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "shopNon200": [],
+      "shopAborts": [],
+      "toasts": [],
+      "consoleErrors": [],
+      "httpErrors": [],
+      "fatalConsoleErrors": [],
+      "knownNonShopHttpErrors": [],
+      "shopHttpErrors": [],
+      "ok": true
+    },
+    {
+      "surface": "compact",
+      "path": "/web/shop",
+      "width": 1280,
+      "height": 900,
+      "role": "member",
+      "user_id": 7002,
+      "checks": {
+        "esc_modal_before": true,
+        "esc_closed": true,
+        "esc_cancel_calls_delta": 0,
+        "x_modal_before": true,
+        "x_closed": true,
+        "overlay_modal_before": true,
+        "overlay_closed": true,
+        "cancel_modal_before": true,
+        "cancel_closed": true,
+        "double_esc_modal_before": true,
+        "double_esc_closed": true,
+        "double_esc_cancel_calls_delta": 0,
+        "double_esc_no_toast": true,
+        "esc_without_modal_keeps_storefront": true,
+        "esc_without_modal_path": {
+          "pathname": "/web/shop",
+          "hash": ""
+        }
+      },
+      "errors": [],
+      "state_initial": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "innerWidth": 1280,
+        "shopError": "",
+        "shopNotice": "",
+        "hash": "",
+        "pathname": "/web/shop"
+      },
+      "cards": 6,
+      "compact": true,
+      "adminShell": false,
+      "state_final": {
+        "open": false,
+        "cards": 6,
+        "compact": true,
+        "adminShell": false,
+        "docScrollWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "innerWidth": 1280,
+        "shopError": "",
+        "shopNotice": "",
+        "hash": "",
+        "pathname": "/web/shop"
+      },
+      "shopCalls": [
+        {
+          "ms": 1797253063481,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797253063485,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797253063487,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "shopNon200": [],
+      "shopAborts": [],
+      "toasts": [],
+      "consoleErrors": [],
+      "httpErrors": [],
+      "fatalConsoleErrors": [],
+      "knownNonShopHttpErrors": [],
+      "shopHttpErrors": [],
+      "ok": true
+    }
+  ],
+  "all_ok": true
+}

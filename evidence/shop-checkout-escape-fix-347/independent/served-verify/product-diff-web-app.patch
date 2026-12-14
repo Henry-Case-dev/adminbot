@@ -1,0 +1,84 @@
+diff --git a/web/app.js b/web/app.js
+index 9444e656b..16799167e 100644
+--- a/web/app.js
++++ b/web/app.js
+@@ -3162,6 +3162,10 @@
+     var ids = [];
+     if (!vm) return ids;
+     if (vm.paletteOpen) ids.push('palette');
++    // SHOP-CHECKOUT-ESCAPE-347: оформление товара — модальный слой над
++    // витриной. Esc закрывает его тем же shopCancelIntake(), что X/backdrop/
++    // «Отмена», поэтому все точки закрытия остаются эквивалентными.
++    if (vm.shopCheckoutProduct) ids.push('shop-checkout');
+     if (vm.promptEditorFull) ids.push('prompt-editor');
+     if (vm.statusRecordOpen) ids.push('record');
+     if (vm.speechEditorFull) ids.push('speech-editor');
+@@ -3200,6 +3204,9 @@
+     try {
+       switch (stack[0]) {
+       case 'palette': close('closePalette'); return true;
++      case 'shop-checkout':
++        if (typeof vm.shopCancelIntake !== 'function') return false;
++        vm.shopCancelIntake(); return true;
+       case 'prompt-editor':
+         // EVOL-033 (W13, re-check 2 B2): выход по Esc/Back идёт через тот же
+         // метод, что и кнопка, — иначе после телепорта формы в `<body>` фокус
+@@ -3293,6 +3300,26 @@
+   var _onResize = null;       // F1 (§6/§7): пересчёт shell-режима
+   var _onVV = null;           // HOTFIX10: visualViewport → resize OGL-фона
+   var _onKeydown = null;      // MODERATE-2: глобальный Esc (закрытие модалки)
++  // SHOP-CHECKOUT-ESCAPE-347: одна регистрация глобального Esc для обоих
++  // входов — полного /web/ и compact /web/shop. Compact монтируется без
++  // admin-shell, но checkout-модалка у него та же, поэтому обработчик
++  // устанавливается до раннего return в mounted(). Палитра есть только в
++  // полном приложении — compact её хоткей не получает.
++  function _bindGlobalKeydown(vm, withPaletteHotkey) {
++    _appVm = vm;
++    if (_onKeydown) return;
++    _onKeydown = function (e) {
++      if (withPaletteHotkey && _appVm
++          && typeof _appVm._paletteHotkey === 'function'
++          && _appVm._paletteHotkey(e)) {
++        return;
++      }
++      if (e.key === 'Escape' && _appVm) {
++        _appVm.escClose();
++      }
++    };
++    window.addEventListener('keydown', _onKeydown);
++  }
+   var _onVisibility = null;   // F5-Q3: пауза cognition-polling при hidden
+   // F24 (ADR-1024-24 D1/C3): подписки на TMA-fullscreen-события. Ссылки на
+   // колбэки храним модульно — `offEvent` в beforeUnmount должен получить
+@@ -16266,6 +16293,10 @@
+     mounted: function () {
+       var self = this;
+       if (this.shopCompact) {
++        // SHOP-CHECKOUT-ESCAPE-347: compact /web/shop не монтирует admin-shell,
++        // но checkout там тот же — глобальный Esc регистрируется до раннего
++        // return, иначе модалка не закрывается клавиатурой.
++        _bindGlobalKeydown(this, false);
+         this.startCompactShop();
+         return;
+       }
+@@ -16358,19 +16389,7 @@
+       // MODERATE-2 + 10.8 (R10.8-1): глобальный Esc закрывает модалку модуля
+       // И route-driven окна «Доступов» (фокус может быть вне модалки —
+       // keydown на карточке недостаточно; закрытие окна = hash → #/access).
+-      _onKeydown = function (e) {
+-        // EVOL-037 (W12): Ctrl+K / Cmd+K — единственный глобальный хоткей
+-        // палитры. Обычный ввод не перехватывается (нужен модификатор),
+-        // Esc обслуживает уже открытую панель через escClose().
+-        if (_appVm && typeof _appVm._paletteHotkey === 'function'
+-            && _appVm._paletteHotkey(e)) {
+-          return;
+-        }
+-        if (e.key === 'Escape' && _appVm) {
+-          _appVm.escClose();
+-        }
+-      };
+-      window.addEventListener('keydown', _onKeydown);
++      _bindGlobalKeydown(this, true);
+       // F5-Q3: пауза polling «Осмысления» при сворачивании TMA (hidden).
+       _onVisibility = function () {
+         if (_appVm) _appVm.onVisibilityChange();

@@ -1,0 +1,116 @@
+{
+  "all_ok": true,
+  "runs": [
+    {
+      "surface": "main",
+      "width": 360,
+      "ok": true,
+      "esc": true,
+      "x": true,
+      "backdrop": true,
+      "cancel": true,
+      "double_esc": true,
+      "esc_noop": true,
+      "overflow": false,
+      "shopNon200": [],
+      "toasts": [],
+      "consoleErrors": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        }
+      ],
+      "traceback": false
+    },
+    {
+      "surface": "main",
+      "width": 390,
+      "ok": true,
+      "esc": true,
+      "x": true,
+      "backdrop": true,
+      "cancel": true,
+      "double_esc": true,
+      "esc_noop": true,
+      "overflow": false,
+      "shopNon200": [],
+      "toasts": [],
+      "consoleErrors": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        }
+      ],
+      "traceback": false
+    },
+    {
+      "surface": "main",
+      "width": 1280,
+      "ok": true,
+      "esc": true,
+      "x": true,
+      "backdrop": true,
+      "cancel": true,
+      "double_esc": true,
+      "esc_noop": true,
+      "overflow": false,
+      "shopNon200": [],
+      "toasts": [],
+      "consoleErrors": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        }
+      ],
+      "traceback": false
+    },
+    {
+      "surface": "compact",
+      "width": 360,
+      "ok": true,
+      "esc": true,
+      "x": true,
+      "backdrop": true,
+      "cancel": true,
+      "double_esc": true,
+      "esc_noop": true,
+      "overflow": false,
+      "shopNon200": [],
+      "toasts": [],
+      "consoleErrors": [],
+      "traceback": false
+    },
+    {
+      "surface": "compact",
+      "width": 390,
+      "ok": true,
+      "esc": true,
+      "x": true,
+      "backdrop": true,
+      "cancel": true,
+      "double_esc": true,
+      "esc_noop": true,
+      "overflow": false,
+      "shopNon200": [],
+      "toasts": [],
+      "consoleErrors": [],
+      "traceback": false
+    },
+    {
+      "surface": "compact",
+      "width": 1280,
+      "ok": true,
+      "esc": true,
+      "x": true,
+      "backdrop": true,
+      "cancel": true,
+      "double_esc": true,
+      "esc_noop": true,
+      "overflow": false,
+      "shopNon200": [],
+      "toasts": [],
+      "consoleErrors": [],
+      "traceback": false
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "task": "SHOP-CHECKOUT-ESCAPE-FIX-01 independent targeted re-run",
+  "date_utc": "2026-12-14",
+  "executor": "non-author independent visual/behavioral executor (read-only product)",
+  "version": "2.58.347",
+  "branch": "fix/shop-checkout-escape-347",
+  "remote_ref": "origin/fix/shop-checkout-escape-347",
+  "remote_sha_before_evidence_commit": "0b9a2004dab16369a6f8db365929aabf1f60c3b2",
+  "candidate": {
+    "commit": "0b9a2004dab16369a6f8db365929aabf1f60c3b2",
+    "tree": "fb731455e2fae3081498fa189b98b2ad944b07be",
+    "subject": "evidence(shop): retain raw Escape fix logs (force-added past logs/ ignore)"
+  },
+  "fix": {
+    "commit": "ec74be9dba162c6e4adab0d2d8b2d309e8238bbd",
+    "tree": "86ddb3415e822ae554284edfe5700df062193b7d",
+    "subject": "fix(shop): close checkout on Escape in full and compact web"
+  },
+  "base_release": {
+    "commit": "e190000bc0ab459788bec7780d1e787c75f63ad5",
+    "tree": "4fd2733571c636e04c9f2decbbcd8bcd3c1e7c4e"
+  },
+  "product_delta": {
+    "base..fix": [
+      "A tests/js/shop_checkout_escape_test.js",
+      "M tests/test_webapp_js_unit.py",
+      "M web/app.js"
+    ],
+    "candidate_vs_fix": [],
+    "unchanged": [
+      "web/index.html",
+      "web/shop.html",
+      "web/static/app.css",
+      "web/app.py"
+    ]
+  },
+  "worktree": {
+    "path": "/scratch/shop-checkout-escape-fix-347/wt",
+    "branch": "fix/shop-checkout-escape-347",
+    "head": "0b9a2004dab16369a6f8db365929aabf1f60c3b2",
+    "clean_before_evidence": true,
+    "removed_after_push": true
+  },
+  "stand": {
+    "base": "http://127.0.0.1:47962",
+    "root": "/scratch/shop-checkout-escape-fix-347/run",
+    "app": "real web.app.create_app + real shop routers + real ShopPaymentService/OrderService/SQLiteShopStore/ShopVoteStore/ShopModerationIntake",
+    "simulated_external_boundaries": [
+      "Telegram Bot API / Stars boundary",
+      "avatar Telegram profile boundary",
+      "moderation intent and task planner LLM fixtures",
+      "in-memory external chat_params/bot_settings storage (admin editor save path)",
+      "chat_lore/memory background reads are not wired in the stand"
+    ],
+    "not_used": [
+      "production DB",
+      "production secrets",
+      "real Telegram / Stars",
+      "release worktree",
+      "queue / .env / SSH / push to production / deploy"
+    ]
+  },
+  "identities": {
+    "owner_user_id": 5885953495,
+    "member_user_id": 7002,
+    "member2_user_id": 5005,
+    "fixture_member_user_id": 7001,
+    "chat_id": -1005778012842
+  },
+  "drivers": {
+    "playwright": {
+      "python": "/scratch/oc-abvenv312/bin/python",
+      "playwright": "1.66.0",
+      "chromium": "160.0.8195.19",
+      "runs": 6
+    },
+    "browser_use": {
+      "available": true,
+      "attached": true,
+      "browser": "bub7560d33",
+      "kind": "local CDP",
+      "runs": 6,
+      "note": "Independent browser driver; own new_tab tabs, all closed; no foreign tab touched."
+    }
+  },
+  "runs": {
+    "surfaces": ["/web/#/shop", "/web/shop"],
+    "widths": [360, 390, 1280],
+    "checks_per_run": [
+      "Escape closes an open checkout",
+      "X closes",
+      "backdrop closes",
+      "«Отмена» closes",
+      "double Escape closes once without a second cancel/toast",
+      "Escape with no modal keeps the storefront",
+      "no shop non-200",
+      "no horizontal overflow"
+    ]
+  },
+  "notes": "The full /web/ page still performs a background GET /api/chat_lore/chats which is 503 in this isolated stand (no chat_lore store); it is non-shop, produces no toast, and is recorded as a known stand boundary. Compact /web/shop has no such background read."
+}

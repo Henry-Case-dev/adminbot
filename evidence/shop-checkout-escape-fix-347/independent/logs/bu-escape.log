@@ -1,0 +1,66 @@
+SHOT bu-main-360-storefront.png
+CLICK open-avatar at=(180.0,584.6)
+SHOT bu-main-360-esc-before.png
+SHOT bu-main-360-esc-after.png
+CLICK open-avatar at=(180.0,584.6)
+CLICK x-close at=(321.0,271.2)
+CLICK open-avatar at=(180.0,584.6)
+CLICK open-avatar at=(180.0,584.6)
+CLICK cancel at=(295.6,713.0)
+CLICK open-avatar at=(180.0,584.6)
+SHOT bu-main-360-final.png
+SHOT bu-main-390-storefront.png
+CLICK open-avatar at=(195.0,628.6)
+SHOT bu-main-390-esc-before.png
+SHOT bu-main-390-esc-after.png
+CLICK open-avatar at=(195.0,628.6)
+CLICK x-close at=(351.0,367.2)
+CLICK open-avatar at=(195.0,628.6)
+CLICK open-avatar at=(195.0,628.6)
+CLICK cancel at=(84.4,809.0)
+CLICK open-avatar at=(195.0,628.6)
+SHOT bu-main-390-final.png
+SHOT bu-main-1280-storefront.png
+CLICK open-avatar at=(748.0,573.5)
+SHOT bu-main-1280-esc-before.png
+SHOT bu-main-1280-esc-after.png
+CLICK open-avatar at=(748.0,573.5)
+CLICK x-close at=(881.0,270.7)
+CLICK open-avatar at=(748.0,573.5)
+CLICK open-avatar at=(748.0,573.5)
+CLICK cancel at=(614.4,631.3)
+CLICK open-avatar at=(748.0,573.5)
+SHOT bu-main-1280-final.png
+SHOT bu-compact-360-storefront.png
+CLICK open-avatar at=(180.0,543.3)
+SHOT bu-compact-360-esc-before.png
+SHOT bu-compact-360-esc-after.png
+CLICK open-avatar at=(180.0,543.3)
+CLICK x-close at=(321.0,271.2)
+CLICK open-avatar at=(180.0,543.3)
+CLICK open-avatar at=(180.0,543.3)
+CLICK cancel at=(295.6,713.0)
+CLICK open-avatar at=(180.0,543.3)
+SHOT bu-compact-360-final.png
+SHOT bu-compact-390-storefront.png
+CLICK open-avatar at=(195.0,587.3)
+SHOT bu-compact-390-esc-before.png
+SHOT bu-compact-390-esc-after.png
+CLICK open-avatar at=(195.0,587.3)
+CLICK x-close at=(351.0,367.2)
+CLICK open-avatar at=(195.0,587.3)
+CLICK open-avatar at=(195.0,587.3)
+CLICK cancel at=(84.4,809.0)
+CLICK open-avatar at=(195.0,587.3)
+SHOT bu-compact-390-final.png
+SHOT bu-compact-1280-storefront.png
+CLICK open-avatar at=(640.0,440.8)
+SHOT bu-compact-1280-esc-before.png
+SHOT bu-compact-1280-esc-after.png
+CLICK open-avatar at=(640.0,440.8)
+CLICK x-close at=(881.0,270.7)
+CLICK open-avatar at=(640.0,440.8)
+CLICK open-avatar at=(640.0,440.8)
+CLICK cancel at=(614.4,631.3)
+CLICK open-avatar at=(640.0,440.8)
+SHOT bu-compact-1280-final.png
