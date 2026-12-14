@@ -1,0 +1,7 @@
+2026-12-14: isolated container has no product LLM configuration for a bounded
+natural semantic check. Checked via tests.support.virtual_semantic.has_product_llm()
+(with no values printed): has_product_llm=False; config fields set:
+base_url=True, api_key=False, model=True, embed_model=True,
+embed_base_url=True, embed_api_key=False. Local .env files are absent at
+/var/www/admin_bot/.env, /workspace/adminbot/.env and the worktree root;
+ADMINBOT_SEMANTIC_ENV_FILE is unset. Real-model semantic run: UNVERIFIED.

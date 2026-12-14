@@ -1,0 +1,329 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F...FFF................................................................. [ 26%]
+.......................................................F.......F........ [ 53%]
+........................................................................ [ 80%]
+...................................................                      [100%]
+=================================== FAILURES ===================================
+_________ test_plain_numeric_target_answer_advances_same_checkout_once _________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2525/test_plain_numeric_target_answ0')
+
+    @pytest.mark.asyncio
+    async def test_plain_numeric_target_answer_advances_same_checkout_once(tmp_path):
+        stack = await _stack(tmp_path, values=moderation_values())
+        try:
+            intake, llm, session, stored = await _open_target_question(stack)
+            token = session.token
+            session_id = stored.session_id
+            stored_revision = stored.revision
+    
+            message = _message(str(TARGET), BUYER, 5002)
+            assert message.reply_to_message is None
+            await _feed(stack, message, 5002)
+    
+            fresh = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
+            assert fresh is not None and fresh.token == token
+>           assert fresh.stage == "intake_preview"
+E           AssertionError: assert 'awaiting_description' == 'intake_preview'
+E             
+E             - intake_preview
+E             + awaiting_description
+
+tests/test_moderation_numeric_target_plain_2026_12_14.py:233: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+WARNING  services.model_capacity:model_capacity.py:2063 MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek-v4-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+ERROR    asyncio:base_events.py:1833 Task exception was never retrieved
+future: <Task finished name='Task-2' coro=<ChatActionSender._worker() done, defined at /scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py:74> exception=AssertionError("FakeTelegramSession does not implement Telegram method 'SendChatAction'")>
+Traceback (most recent call last):
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py", line 93, in _worker
+    await self.bot.send_chat_action(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 2439, in send_chat_action
+    return await self(call, request_timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 545, in __call__
+    return await self.session(self, method, timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/session/base.py", line 268, in __call__
+    return cast(TelegramType, await middleware(bot, method))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-NUMERIC-TARGET-01/tests/support/vote_simulation.py", line 403, in make_request
+    raise AssertionError(
+AssertionError: FakeTelegramSession does not implement Telegram method 'SendChatAction'
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+ERROR    asyncio:base_events.py:1833 Task exception was never retrieved
+future: <Task finished name='Task-4' coro=<ChatActionSender._worker() done, defined at /scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py:74> exception=AssertionError("FakeTelegramSession does not implement Telegram method 'SendChatAction'")>
+Traceback (most recent call last):
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py", line 93, in _worker
+    await self.bot.send_chat_action(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 2439, in send_chat_action
+    return await self(call, request_timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 545, in __call__
+    return await self.session(self, method, timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/session/base.py", line 268, in __call__
+    return cast(TelegramType, await middleware(bot, method))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-NUMERIC-TARGET-01/tests/support/vote_simulation.py", line 403, in make_request
+    raise AssertionError(
+AssertionError: FakeTelegramSession does not implement Telegram method 'SendChatAction'
+________ test_post_l1_continue_uses_raw_user_numeric_id_not_description ________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2525/test_post_l1_continue_uses_raw0')
+
+    @pytest.mark.asyncio
+    async def test_post_l1_continue_uses_raw_user_numeric_id_not_description(
+            tmp_path):
+        """If the existing L1 path runs, the raw user words still carry the id."""
+        stack = await _stack(tmp_path, values=moderation_values())
+        try:
+            intake, llm, session, stored = await _open_target_question(stack)
+            plan = L1Plan(
+                action="reply", request_kind=REQUEST_KIND_ADMIN_ACTION,
+                request_kind_source=REQUEST_KIND_SOURCE_LLM, service_id="",
+                service_params=ServiceParams(
+                    description="Кого забанить и на какой срок?",
+                    duration_seconds=None, action="ban", target_username="",
+                    target_label="", relation="continue"))
+            message = _message(str(TARGET), BUYER, 5050)
+            handled = await panel_handler.execute_service_request(plan, message)
+            assert handled is True
+            fresh = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
+            assert fresh is not None and fresh.token == session.token
+>           assert fresh.stage == "intake_preview"
+E           AssertionError: assert 'awaiting_description' == 'intake_preview'
+E             
+E             - intake_preview
+E             + awaiting_description
+
+tests/test_moderation_numeric_target_plain_2026_12_14.py:380: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+ERROR    asyncio:base_events.py:1833 Task exception was never retrieved
+future: <Task finished name='Task-28' coro=<ChatActionSender._worker() done, defined at /scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py:74> exception=AssertionError("FakeTelegramSession does not implement Telegram method 'SendChatAction'")>
+Traceback (most recent call last):
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py", line 93, in _worker
+    await self.bot.send_chat_action(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 2439, in send_chat_action
+    return await self(call, request_timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 545, in __call__
+    return await self.session(self, method, timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/session/base.py", line 268, in __call__
+    return cast(TelegramType, await middleware(bot, method))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-NUMERIC-TARGET-01/tests/support/vote_simulation.py", line 403, in make_request
+    raise AssertionError(
+AssertionError: FakeTelegramSession does not implement Telegram method 'SendChatAction'
+____________ test_plain_numeric_target_still_validated_by_directory ____________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2525/test_plain_numeric_target_stil0')
+
+    @pytest.mark.asyncio
+    async def test_plain_numeric_target_still_validated_by_directory(tmp_path):
+        stack = await _stack(tmp_path, values=moderation_values())
+        try:
+            intake, llm, session, stored = await _open_target_question(stack)
+            await _feed(stack, _message("999999999", BUYER, 5060), 5060)
+    
+            fresh = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
+            assert fresh is not None and fresh.token == session.token
+            assert fresh.stage == "awaiting_description"
+            blocked = stack.intake_store.session(stored.session_id)
+            assert blocked is not None
+            assert blocked.state == votes.SESSION_COLLECTING
+            assert blocked.question != ""
+            assert "target" not in dict(blocked.preview or {})
+            assert not stack.orders.store.list_by_user(BUYER)
+>           assert llm.l1_calls == 1
+E           assert 2 == 1
+E            +  where 2 = <tests.test_moderation_numeric_target_plain_2026_12_14._FakeL1 object at 0x79a8b8f000b0>.l1_calls
+
+tests/test_moderation_numeric_target_plain_2026_12_14.py:407: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+ERROR    asyncio:base_events.py:1833 Task exception was never retrieved
+future: <Task finished name='Task-33' coro=<ChatActionSender._worker() done, defined at /scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py:74> exception=AssertionError("FakeTelegramSession does not implement Telegram method 'SendChatAction'")>
+Traceback (most recent call last):
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py", line 93, in _worker
+    await self.bot.send_chat_action(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 2439, in send_chat_action
+    return await self(call, request_timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 545, in __call__
+    return await self.session(self, method, timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/session/base.py", line 268, in __call__
+    return cast(TelegramType, await middleware(bot, method))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-NUMERIC-TARGET-01/tests/support/vote_simulation.py", line 403, in make_request
+    raise AssertionError(
+AssertionError: FakeTelegramSession does not implement Telegram method 'SendChatAction'
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+ERROR    asyncio:base_events.py:1833 Task exception was never retrieved
+future: <Task finished name='Task-35' coro=<ChatActionSender._worker() done, defined at /scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py:74> exception=AssertionError("FakeTelegramSession does not implement Telegram method 'SendChatAction'")>
+Traceback (most recent call last):
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py", line 93, in _worker
+    await self.bot.send_chat_action(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 2439, in send_chat_action
+    return await self(call, request_timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 545, in __call__
+    return await self.session(self, method, timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/session/base.py", line 268, in __call__
+    return cast(TelegramType, await middleware(bot, method))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-NUMERIC-TARGET-01/tests/support/vote_simulation.py", line 403, in make_request
+    raise AssertionError(
+AssertionError: FakeTelegramSession does not implement Telegram method 'SendChatAction'
+________ test_plain_numeric_target_answer_also_works_via_panel_handler _________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2525/test_plain_numeric_target_answ1')
+
+    @pytest.mark.asyncio
+    async def test_plain_numeric_target_answer_also_works_via_panel_handler(
+            tmp_path):
+        """Entry-point parity: shop_panel router handles the same answer when
+        the Direct module does not consume the plain message."""
+        stack = await _stack(tmp_path, values=moderation_values())
+        try:
+            intake, llm, session, stored = await _open_target_question(stack)
+            from handlers.direct_chat import setup_direct_chat
+            setup_direct_chat(None, None, None)
+    
+            await _feed(stack, _message(str(TARGET), BUYER, 5070), 5070)
+    
+            fresh = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
+            assert fresh is not None and fresh.token == session.token
+>           assert fresh.stage == "intake_preview"
+E           AssertionError: assert 'awaiting_description' == 'intake_preview'
+E             
+E             - intake_preview
+E             + awaiting_description
+
+tests/test_moderation_numeric_target_plain_2026_12_14.py:429: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+ERROR    asyncio:base_events.py:1833 Task exception was never retrieved
+future: <Task finished name='Task-40' coro=<ChatActionSender._worker() done, defined at /scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py:74> exception=AssertionError("FakeTelegramSession does not implement Telegram method 'SendChatAction'")>
+Traceback (most recent call last):
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py", line 93, in _worker
+    await self.bot.send_chat_action(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 2439, in send_chat_action
+    return await self(call, request_timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 545, in __call__
+    return await self.session(self, method, timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/session/base.py", line 268, in __call__
+    return cast(TelegramType, await middleware(bot, method))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-NUMERIC-TARGET-01/tests/support/vote_simulation.py", line 403, in make_request
+    raise AssertionError(
+AssertionError: FakeTelegramSession does not implement Telegram method 'SendChatAction'
+__________ test_bot_mention_with_reply_target_uses_named_participant ___________
+
+    @pytest.mark.asyncio
+    async def test_bot_mention_with_reply_target_uses_named_participant():
+        """A bot mention is the addressee; the replied participant is the target."""
+        stack = _make_tiered_stack()
+        stack.bot.username = "PERMsoc_bot"
+        make_intake(stack, payload=[_payload("mute", 3600)])
+        reply = _target_message()
+        message = FakeMessage("@PERMsoc_bot, замуть LightNight34 на час",
+                              bot=stack.bot, message_id=847,
+                              reply_to_message=reply)
+        assert await panel_handler.execute_service_request(
+            _plan("mute", message.text, 3600, username="PERMsoc_bot",
+                  label="PERMsoc_bot", relation="new"), message) is True
+        assert stack.bot.sent, "no moderation answer rendered"
+        sent = stack.bot.sent[-1]["text"]
+>       assert "@light34" in sent
+E       AssertionError: assert '@light34' in 'Возможны несколько участников. Кого ты имеешь в виду? Напиши @username или Telegram ID либо ответь на сообщение участника.'
+
+tests/test_moderation_interaction_live_01.py:719: AssertionError
+_______ test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer ________
+
+    @pytest.mark.asyncio
+    async def test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer():
+        """B7: a panel prompt reply that resolves nothing must reach Direct."""
+        stack = make_stack(effects=_effects(), values=_values())
+        panel_handler.setup_shop_panel(stack.service)
+        clarification = json.dumps({
+            "capability": "mute", "duration_seconds": 3600,
+            "target_ref": "", "needs_clarification": True,
+            "question": "Кого именно замутить на 1 час?",
+        })
+        # The panel hook and a later Direct turn use the same intake parser; both
+        # answers are the same clarification, which is exactly the no-progress
+        # case.
+        intake = make_intake(stack, payload=lambda _messages: clarification)
+        created = await intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть на час")
+        assert created.session_id
+        session = panel_handler._sessions.create(
+            chat_id=CHAT, user_id=BUYER,
+            product_key=panel_handler.ProductKey.MODERATION,
+            duration_seconds=3600, stage="awaiting_description",
+            panel_message_id=877)
+        session.session_message_id = 877
+        session.intake_session_id = created.session_id
+    
+        llm = DirectEchoLLM()
+        direct_handler.setup_direct_chat(
+            _make_service(llm), BOT_ID, BOT_USERNAME)
+        bot = RecordingBot(fail_edit=True)
+        prompt = _message("Кого именно замутить на 1 час?", 877,
+                          user=_bot_user())
+        reply = _message("как сам?", 878,
+                         user=_user(BUYER), reply_to=prompt)
+    
+        await _dispatcher().feed_update(bot, Update(update_id=1, message=reply))
+    
+        sent = [item["text"] for item in bot.sent]
+>       assert any("Ответ: как сам?" in text for text in sent)
+E       assert False
+E        +  where False = any(<generator object test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer.<locals>.<genexpr> at 0x79a8b7781d80>)
+
+tests/test_moderation_interaction_live_220.py:202: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-NUMERIC-TARGET-01/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-NUMERIC-TARGET-01/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+=============================== warnings summary ===============================
+../../../oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_moderation_numeric_target_plain_2026_12_14.py::test_plain_numeric_target_answer_advances_same_checkout_once
+FAILED tests/test_moderation_numeric_target_plain_2026_12_14.py::test_post_l1_continue_uses_raw_user_numeric_id_not_description
+FAILED tests/test_moderation_numeric_target_plain_2026_12_14.py::test_plain_numeric_target_still_validated_by_directory
+FAILED tests/test_moderation_numeric_target_plain_2026_12_14.py::test_plain_numeric_target_answer_also_works_via_panel_handler
+FAILED tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant
+FAILED tests/test_moderation_interaction_live_220.py::test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer
+6 failed, 261 passed, 2 warnings in 24.38s

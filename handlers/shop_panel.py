@@ -104,6 +104,7 @@ from services.shop_moderation_intake import (
     STATUS_UNAVAILABLE as INTAKE_UNAVAILABLE,
     has_source_unavailable_target,
     is_target_scoped_missing,
+    numeric_user_id_token,
 )
 
 logger = logging.getLogger(__name__)
@@ -2034,13 +2035,15 @@ def _pending_session_accepts_text(message, session: panel.PanelSession) -> bool:
     """Only an explicit answer/edit continues the open checkout pre-L1.
 
     A checkout session is not a global text mode.  A reply to its own live
-    question, a photo for an image request, or a reply to the intended person's
-    message (when the bot asked whom) is an explicit continuation.  Any other
-    plain text — private or group — can also be an unrelated question or a new
-    independent request, so it is left to the existing L1: with the open
-    draft's goal as data, the model chooses ``relation=continue|edit|new`` and
-    only then does the checkout executor persist the answer.  This keeps the
-    ordinary reply-free path working without blindly storing unrelated text.
+    question, a photo for an image request, a reply to the intended person's
+    message (when the bot asked whom), or a bare formal numeric Telegram id
+    while the durable moderation checkout waits for that participant is an
+    explicit continuation.  Any other plain text — private or group — can also
+    be an unrelated question or a new independent request, so it is left to the
+    existing L1: with the open draft's goal as data, the model chooses
+    ``relation=continue|edit|new`` and only then does the checkout executor
+    persist the answer.  This keeps the ordinary reply-free path working
+    without blindly storing unrelated text.
     """
     if not _session_thread_scope_ok(_thread_id_of(message), session):
         return False
@@ -2055,6 +2058,19 @@ def _pending_session_accepts_text(message, session: panel.PanelSession) -> bool:
                 and _reply_to_participant(message))
     if session.stage == "awaiting_image":
         return bool(_extract_image_file_id(message))
+    if session.stage == "awaiting_description" \
+            and session.product_key is ProductKey.MODERATION \
+            and session.intake_session_id \
+            and _session_expects_target(session) \
+            and numeric_user_id_token(getattr(message, "text", None)):
+        # The bot asked for the participant and the durable checkout already
+        # waits for that identity.  A bare Telegram id is a formal key, not
+        # free text: consume it by state/identity contract exactly once,
+        # without depending on the model selecting relation=continue or
+        # echoing the number in a description.  Unrelated numbers in other
+        # stages, other users' messages and multi-number text stay on the
+        # ordinary L1 path.
+        return True
     if _reply_to_participant(message):
         # The bot asked whom to act on: replying to the person's message is the
         # explicit answer (§1/§5 owner input).
