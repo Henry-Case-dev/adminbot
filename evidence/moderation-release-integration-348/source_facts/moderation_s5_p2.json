@@ -1,0 +1,169 @@
+{
+  "schema": "moderation-release-integration-348/source-facts/v1",
+  "source_evidence": "evidence/moderation-fix-d08e-r3 (existing evidence, read-only)",
+  "source_hashes": {
+    "real-l1/s2-dialog.json": {
+      "sha256": "3c175d8215af6fe158f7afbef8b912a09ca9146abe1126d134ff021b1ac3cdda",
+      "bytes": 158200
+    },
+    "real-l1/s5-run/reverse_report.json": {
+      "sha256": "e5da09096d7e71c0df3548b4579c85339519c5db739921ded4daa017281abbe3",
+      "bytes": 43831
+    },
+    "real-l1/s5-run/vtsim-20261214T103858Z-moderation-fix-be0b-r2-reverse-f8c8c7/events.jsonl": {
+      "sha256": "9af98648e56be406fd054782652a76f5707007bb1d48ee8df059de000c83f7b9",
+      "bytes": 28868
+    }
+  },
+  "s2_step_2_present": true,
+  "s5_identity": {
+    "app_version": "2.58.346",
+    "product_commit": "74fcbadcfcdce7e44f12365b5391d519288b764e",
+    "product_tree": "43e547f67eee9dfbaaa246c6c73717255cc95e18",
+    "settings_root": "/tmp/moderation-d08e-r3-ses"
+  },
+  "p2": {
+    "order_id": "f8f7099a8e95e0891eb13e69202c032a",
+    "preview": {
+      "capability": "media_restrict",
+      "duration_seconds": 172800,
+      "free": false,
+      "missing": [],
+      "price_xtr": 75,
+      "question": "",
+      "session_id": "94834bb94b964c8ab8f8e364b025105f",
+      "state": "preview",
+      "target_label": "Сергей",
+      "target_user_id": 6003
+    },
+    "vote": {
+      "poll_id": "poll-1",
+      "vote_id": "6e3e6c2242d5453ea89b6978baab2434"
+    },
+    "vote_result": {
+      "approved": true,
+      "effect_capability": "media_restrict",
+      "effect_reason": "",
+      "effect_state": "applied",
+      "no": 0,
+      "state": "executed",
+      "yes": 3
+    },
+    "target_state": {
+      "is_member": true,
+      "permissions": {
+        "can_add_web_page_previews": true,
+        "can_send_audios": false,
+        "can_send_documents": false,
+        "can_send_messages": true,
+        "can_send_other_messages": false,
+        "can_send_photos": false,
+        "can_send_polls": true,
+        "can_send_video_notes": false,
+        "can_send_videos": false,
+        "can_send_voice_notes": false
+      },
+      "status": "restricted",
+      "until_date": 1797421139
+    },
+    "payment": {
+      "amount_xtr": 75,
+      "charge_id": "charge:p2_before_reverse",
+      "decode": {
+        "amount_xtr": 75,
+        "order_id": "f8f7099a8e95e0891eb13e69202c032a"
+      },
+      "invoice_payload": "v1|f8f7099a8e95e0891eb13e69202c032a|nGZ18vezwGf5Cy7A|75|HVdE2B2jgY2vEge5QSqWMQ",
+      "paid": true,
+      "pre_checkout_ok": true,
+      "precheckout_error": null
+    },
+    "order": {
+      "financial_state": "stars_paid",
+      "quote": "Quote(quote_id='f8f7099a8e95e0891eb13e69202c032a', revision=1, product_key=<ProductKey.MODERATION: 'moderation'>, scope=<ProductScope.CHAT: 'chat'>, chat_id=-1005778012842, origin_chat_id=-1005778012842, duration_seconds=172800, directives=(), list_price_xtr=75, actual_price_xtr=75, currency='XTR', authorization_source=<AuthorizationSource.STARS: 'stars'>, pricing_revision='0c6fcbf5d3a64ea9', nonce='nGZ18vezwGf5Cy7A', terms={'claims': [{'active_until': 1797244738, 'bid_source': 'stars', 'bid_xtr': 0, 'holder_ref': '', 'mode': 'exclusive', 'protected': True, 'resource_key': 'moderation.decision:chat:-1005778012842:target:6003', 'value': {}}], 'commerce_chat_id': -1005778012842, 'currency': 'XTR', 'indefinite': False, 'logical_term_seconds': 172800, 'params': {'capability': 'media_restrict', 'chat_id': -1005778012842, 'duration_seconds': 172800, 'proposal_ref': '94834bb94b964c8ab8f8e364b025105f', 'proposal_revision': 'sha256:7a9ad758ffdf784a5efd7466b5d2c2be', 'target_label': 'Сергей', 'target_user_id': 6003, 'target_username': 'u6003'}, 'pricing': {'action_kind': 'duration', 'active_restriction_seconds': None, 'base_price_xtr': 75, 'config_revision': '0c6fcbf5d3a64ea9', 'effective_price_xtr': 75, 'enabled': True, 'free_reason': '', 'free_upto_seconds': None, 'mode': 'tiers', 'payable_price_xtr': 75, 'price_xtr': 75, 'projected_restriction_seconds': None, 'restriction_revision': None, 'source': 'legacy', 'tier': None}, 'refund_policy': 'voluntary_cancel_after_start_no_refund', 'scope': 'chat', 'scope_label': 'В выбранном чате', 'sub_interval_max_seconds': 31622400, 'tier_duration_seconds': None, 'tier_id': None, 'tier_label': None, 'vote_policy': 'vote_loss_or_no_quorum_no_refund_after_publication', 'vote_policy_snapshot': {'approval': {'comparison': 'strictly_greater', 'denominator': 2, 'numerator': 1}, 'decision_mode': 'poll', 'effect': {'cadence': 1, 'capability': 'media_restrict', 'duration_seconds': 172800, 'starts_at': 'on_apply', 'target_scope': 'member'}, 'initiator_user_id': 7001, 'participation': {'bots_included': False, 'initiator_can_vote': True, 'target_can_vote': True}, 'planner': {'attempts': 0, 'fallback_used': False, 'issues': [], 'mode': 'server_deterministic', 'repaired': False}, 'policy_id': 'sha256:1f94e982a3b3d46ee1e3a4c530d13d3ec85451fbd84ecba1856d7c7ccd996cb3', 'poll': {'duration_seconds': 3600, 'early_completion': False, 'minimum_open_seconds': 0}, 'proposal_id': '', 'quorum': 0, 'rationale': '', 'required_quorum': 0, 'revision': 1, 'schema': 'vote_policy/v1', 'small_chat': {'applied': False, 'reason': ''}, 'target': {'label': 'Сергей', 'message_id': None, 'scope': 'member', 'user_id': 6003, 'username': 'u6003'}, 'validity_seconds': 0}, 'zero_price_means': 'free'}, frozen_at=datetime.datetime(2026, 12, 14, 10, 38, 58, tzinfo=datetime.timezone.utc), tier_label=None, indefinite=False)",
+      "status": "delivered",
+      "target": null
+    },
+    "replies": [
+      {
+        "message_id": 1001,
+        "reply_markup": {
+          "force_reply": null,
+          "inline_keyboard": [
+            [
+              {
+                "callback_data": "sp:ic:865d7658:c5ef1b68d242",
+                "callback_game": null,
+                "copy_text": null,
+                "disabled": null,
+                "icon_custom_emoji_id": null,
+                "login_url": null,
+                "pay": null,
+                "style": null,
+                "switch_inline_query": null,
+                "switch_inline_query_chosen_chat": null,
+                "switch_inline_query_current_chat": null,
+                "text": "Оплатить 75 ⭐",
+                "url": null,
+                "web_app": null
+              }
+            ],
+            [
+              {
+                "callback_data": "sp:ie:865d7658",
+                "callback_game": null,
+                "copy_text": null,
+                "disabled": null,
+                "icon_custom_emoji_id": null,
+                "login_url": null,
+                "pay": null,
+                "style": null,
+                "switch_inline_query": null,
+                "switch_inline_query_chosen_chat": null,
+                "switch_inline_query_current_chat": null,
+                "text": "Изменить",
+                "url": null,
+                "web_app": null
+              }
+            ],
+            [
+              {
+                "callback_data": "sp:ix:865d7658",
+                "callback_game": null,
+                "copy_text": null,
+                "disabled": null,
+                "icon_custom_emoji_id": null,
+                "login_url": null,
+                "pay": null,
+                "style": null,
+                "switch_inline_query": null,
+                "switch_inline_query_chosen_chat": null,
+                "switch_inline_query_current_chat": null,
+                "text": "Отмена",
+                "url": null,
+                "web_app": null
+              }
+            ]
+          ]
+        },
+        "text": "Запретить @u6003 отправлять медиа на 2 дня?\n\n75 ⭐. При отклонении голосования — возврат."
+      }
+    ]
+  },
+  "polls": [
+    {
+      "poll_id": "poll-1",
+      "open_period": 3600,
+      "question": "Запретить Сергей отправлять медиа на 2 дня?"
+    },
+    {
+      "poll_id": "poll-2",
+      "open_period": 600,
+      "question": "Снять запрет медиа с Сергей?"
+    }
+  ],
+  "reverse_vote": {
+    "poll_id": "poll-2",
+    "vote_id": "84ad1671e08d4d5f82d992f77a026b2e"
+  }
+}

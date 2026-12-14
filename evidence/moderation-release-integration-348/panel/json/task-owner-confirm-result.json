@@ -1,0 +1,119 @@
+{
+  "id": "task-owner-confirm-result",
+  "scenario": "task-owner-confirm",
+  "stage": "result-card",
+  "product": "task",
+  "role": "owner",
+  "surface": "Telegram panel (local reconstruction, not official client)",
+  "not_official_client": true,
+  "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers, service, SQLite store",
+  "note": null,
+  "message": {
+    "text": "📋 <b>Поручение</b>\nПоручение принято.\nЗапущено",
+    "plain_text": "📋 Поручение\nПоручение принято.\nЗапущено",
+    "rows": [
+      [
+        {
+          "text": "Обновить",
+          "callback_data": "sp:o:d1dd594a101ab9dbd468b473a4042d13",
+          "url": null
+        }
+      ],
+      [
+        {
+          "text": "Мои покупки",
+          "callback_data": "sp:mine",
+          "url": null
+        },
+        {
+          "text": "Закрыть",
+          "callback_data": "sp:close",
+          "url": null
+        }
+      ]
+    ],
+    "labels": [
+      "Обновить",
+      "Мои покупки",
+      "Закрыть"
+    ]
+  },
+  "expected_contains": [
+    "Поручение принято.",
+    "Запущено"
+  ],
+  "expected_buttons": [
+    "Обновить",
+    "Мои покупки",
+    "Закрыть"
+  ],
+  "facts": {
+    "preview_state": {
+      "orders": [],
+      "invoices": [],
+      "queue": [],
+      "session_stage": "preview"
+    },
+    "action": "confirm",
+    "callback_answer": {
+      "text": null,
+      "show_alert": false
+    },
+    "result_message": {
+      "text": "📋 <b>Поручение</b>\nПоручение принято.\nЗапущено",
+      "plain_text": "📋 Поручение\nПоручение принято.\nЗапущено",
+      "rows": [
+        [
+          {
+            "text": "Обновить",
+            "callback_data": "sp:o:d1dd594a101ab9dbd468b473a4042d13",
+            "url": null
+          }
+        ],
+        [
+          {
+            "text": "Мои покупки",
+            "callback_data": "sp:mine",
+            "url": null
+          },
+          {
+            "text": "Закрыть",
+            "callback_data": "sp:close",
+            "url": null
+          }
+        ]
+      ],
+      "labels": [
+        "Обновить",
+        "Мои покупки",
+        "Закрыть"
+      ]
+    },
+    "orders": [
+      {
+        "order_id": "d1dd594a101ab9dbd468b473a4042d13",
+        "product_key": "task",
+        "status": "authorized_unpaid",
+        "financial_state": "admin_bypass",
+        "actual_price_xtr": 0,
+        "payment_present": false,
+        "status_text": "Запущено"
+      }
+    ],
+    "invoices": [],
+    "queue": [
+      [
+        "d1dd594a101ab9dbd468b473a4042d13",
+        "grant:d1dd594a101ab9dbd468b473a4042d13",
+        "job:d1dd594a101ab9dbd468b473a4042d13"
+      ]
+    ],
+    "deleted": [
+      [
+        -1005778012842,
+        500
+      ]
+    ],
+    "session_after": false
+  }
+}

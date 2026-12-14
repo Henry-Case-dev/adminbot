@@ -1,0 +1,18 @@
+{
+  "web_modal_equivalent": "Web avatar/task modal evidence from shop-exact70-web-bu-347-r2 is source-equivalent for the modal-rendering files: index.html, app.css, web/api/shop.py and shop_service/catalog/context/config are byte-identical; app.js differs only in three unrelated model settings default labels (lines 33004-33008), not in shop code. A fresh candidate-bound avatar modal is also rendered in web/.",
+  "schedule_changed_files": [
+    "services/shop_panel.py",
+    "services/shop_task_plan.py",
+    "services/schedule_calendar.py",
+    "handlers/shop_panel.py",
+    "web/api/shop.py",
+    "web/app.js",
+    "web/index.html",
+    "services/shop_service.py"
+  ],
+  "moderation_ui_equal": false,
+  "moderation_content_equal": true,
+  "web_modal_behavior_source_equivalent": true,
+  "ban_renderers_equal": true,
+  "ban_intake_view_matches": true
+}

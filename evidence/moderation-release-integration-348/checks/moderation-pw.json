@@ -1,0 +1,13 @@
+{
+  "verdict": "PASS",
+  "counts": {
+    "cards": 3,
+    "widths": 2,
+    "checks": 6,
+    "passed": 6,
+    "failed": 0,
+    "screenshots": 6
+  },
+  "chromium_version": "160.0.8195.19",
+  "failures": []
+}

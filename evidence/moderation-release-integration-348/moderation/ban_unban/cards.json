@@ -1,0 +1,142 @@
+{
+  "schema": "moderation-release-integration-348/owner-ban-mapping/v1",
+  "candidate": "1fa059a40d4d141e78821edc6cba1ba034c58bac",
+  "code_commit": "0e2edcdda0adadb97ca119e54da4aecea3046df9",
+  "version": "2.58.348",
+  "not_official_client": true,
+  "existing_evidence": "evidence/moderation-owner-ban-347-r2",
+  "existing_evidence_candidate": "bf73c1becca6b596aa29f2162d7d90a466c7ce50",
+  "renderer_source_equivalence": {
+    "services/shop_panel.py": "intake_view byte-identical (file diff only adds tier-wait helpers)",
+    "services/shop_vote_lifecycle.py": "byte-identical",
+    "services/shop_votes.py": "byte-identical",
+    "services/telegram_markup.py": "byte-identical"
+  },
+  "cards": [
+    {
+      "id": "finite-ban",
+      "kind": "preview",
+      "source": "evidence/moderation-owner-ban-347-r2/raw/full_report.json case owner_ban_1h",
+      "text": "Забанить @u11 на 1 час?\n\nБесплатно. Решает голосование.",
+      "buttons": [
+        {
+          "text": "Начать голосование",
+          "data": "sp:ic:0cab2338:fcfb34fd58a2"
+        },
+        {
+          "text": "Изменить",
+          "data": "sp:ie:0cab2338"
+        },
+        {
+          "text": "Отмена",
+          "data": "sp:ix:0cab2338"
+        }
+      ],
+      "verification": {
+        "token": "0cab2338",
+        "fingerprint": "fcfb34fd58a2",
+        "current_intake_view_text_matches": true,
+        "current_intake_view_buttons_match": true
+      },
+      "expected_contains": [
+        "Забанить @u11 на 1 час?",
+        "Бесплатно. Решает голосование."
+      ],
+      "expected_buttons": [
+        "Начать голосование",
+        "Изменить",
+        "Отмена"
+      ]
+    },
+    {
+      "id": "indefinite-ban",
+      "kind": "preview",
+      "source": "evidence/moderation-owner-ban-347-r2/raw/full_report.json case owner_ban_indefinite",
+      "text": "Забанить @u12 бессрочно?\n\nБесплатно. Решает голосование.",
+      "buttons": [
+        {
+          "text": "Начать голосование",
+          "data": "sp:ic:206b59cc:82c75141a005"
+        },
+        {
+          "text": "Изменить",
+          "data": "sp:ie:206b59cc"
+        },
+        {
+          "text": "Отмена",
+          "data": "sp:ix:206b59cc"
+        }
+      ],
+      "verification": {
+        "token": "206b59cc",
+        "fingerprint": "82c75141a005",
+        "current_intake_view_text_matches": true,
+        "current_intake_view_buttons_match": true
+      },
+      "expected_contains": [
+        "Забанить @u12 бессрочно?",
+        "Бесплатно. Решает голосование."
+      ],
+      "expected_buttons": [
+        "Начать голосование",
+        "Изменить",
+        "Отмена"
+      ]
+    },
+    {
+      "id": "unban-preview",
+      "kind": "preview",
+      "source": "evidence/moderation-owner-ban-347-r2/raw/unban_report.json unban_preview",
+      "text": "Разбанить @u11?\n\nБесплатно. Решает голосование.",
+      "buttons": [
+        {
+          "text": "Начать голосование",
+          "data": "sp:ic:1ed3f075:97bd518d428c"
+        },
+        {
+          "text": "Изменить",
+          "data": "sp:ie:1ed3f075"
+        },
+        {
+          "text": "Отмена",
+          "data": "sp:ix:1ed3f075"
+        }
+      ],
+      "verification": {
+        "token": "1ed3f075",
+        "fingerprint": "97bd518d428c",
+        "current_intake_view_text_matches": true,
+        "current_intake_view_buttons_match": true
+      },
+      "expected_contains": [
+        "Разбанить @u11?",
+        "Бесплатно. Решает голосование."
+      ],
+      "expected_buttons": [
+        "Начать голосование",
+        "Изменить",
+        "Отмена"
+      ]
+    },
+    {
+      "id": "unban-result",
+      "kind": "result",
+      "source": "evidence/moderation-owner-ban-347-r2/raw/unban_report.json unban_result_text",
+      "text": "<b>U11</b> разбанен - голосование прошло <b>за 3, против 0</b>, эффект <b>применён</b>. Срок <b>бессрочный</b>, инициатор и покупатель услуги - <b>Владелец</b>, цель действия - сам <b>U11</b>. Так что гуляй, U11, дверь открыта",
+      "buttons": [],
+      "verification": {
+        "renderer_files_byte_identical_to_bf73c1be": true
+      },
+      "expected_contains": [
+        "U11",
+        "разбанен",
+        "за 3, против 0",
+        "эффект",
+        "применён",
+        "Срок",
+        "бессрочный"
+      ],
+      "expected_buttons": []
+    }
+  ]
+}

@@ -1,0 +1,376 @@
+{
+  "schema": "moderation-release-integration-348/source-equivalence/v1",
+  "candidate": "1fa059a40d4d141e78821edc6cba1ba034c58bac",
+  "candidate_tree": "d2c0688fcff0e81d217373e378ddde69105a63bb",
+  "code_commit": "0e2edcdda0adadb97ca119e54da4aecea3046df9",
+  "code_tree": "6865f72d18183cf0b5cf73a5c9ef5f8f9349be77",
+  "version": "2.58.348",
+  "avatar_task_web_modal": {
+    "existing_evidence": "evidence/shop-exact70-web-bu-347-r2",
+    "existing_evidence_candidate": "5c4d86729ddad27c97e064be6534ef2963542c40",
+    "existing_evidence_product_code": "ec74be9dba162c6e4adab0d2d8b2d309e8238bbd",
+    "files": {
+      "web/index.html": {
+        "old_rev": "5c4d86729ddad27c97e064be6534ef2963542c40",
+        "old_blob": "870378aab823090f21f596c373ed7b9b69ca2e08",
+        "old_sha256": "aab2edd620335b611f670cdb583dc9aed30158ebb3ef7f34aacc32531eccf776",
+        "new_rev": "HEAD",
+        "new_blob": "870378aab823090f21f596c373ed7b9b69ca2e08",
+        "new_sha256": "aab2edd620335b611f670cdb583dc9aed30158ebb3ef7f34aacc32531eccf776",
+        "equal": true
+      },
+      "web/app.js": {
+        "old_rev": "5c4d86729ddad27c97e064be6534ef2963542c40",
+        "old_blob": "16799167e3779e5968c5f84341831b37488e6a6e",
+        "old_sha256": "e096da769386f686f4c65099dd52e7e44b9caf844c652f359e86612fd5bf16cc",
+        "new_rev": "HEAD",
+        "new_blob": "7ce415924dc5e0d07774da3a367a8f57203a0997",
+        "new_sha256": "6f32ad1809d9a8ea051977fda07c8cd8c9e47f41a8861049c35f3d893738abce",
+        "equal": false
+      },
+      "web/static/app.css": {
+        "old_rev": "5c4d86729ddad27c97e064be6534ef2963542c40",
+        "old_blob": "9cba1e9ace2ef7f7dc6e5e025c030b30cc0b3cad",
+        "old_sha256": "ec205482721dd63604635cb6445ece7d218e9dec702243123c85fbf4dac26b93",
+        "new_rev": "HEAD",
+        "new_blob": "9cba1e9ace2ef7f7dc6e5e025c030b30cc0b3cad",
+        "new_sha256": "ec205482721dd63604635cb6445ece7d218e9dec702243123c85fbf4dac26b93",
+        "equal": true
+      },
+      "web/api/shop.py": {
+        "old_rev": "5c4d86729ddad27c97e064be6534ef2963542c40",
+        "old_blob": "bdb5c4a387f386d813d8a81048d0a31729469882",
+        "old_sha256": "429e662acf65bd3e984c67949b2dea11d8bb4b78e2618af495c13b7208d1af38",
+        "new_rev": "HEAD",
+        "new_blob": "bdb5c4a387f386d813d8a81048d0a31729469882",
+        "new_sha256": "429e662acf65bd3e984c67949b2dea11d8bb4b78e2618af495c13b7208d1af38",
+        "equal": true
+      },
+      "services/shop_service.py": {
+        "old_rev": "5c4d86729ddad27c97e064be6534ef2963542c40",
+        "old_blob": "7a8fdb319a5d39e928e4d7569976dab1253b857c",
+        "old_sha256": "63751028ef53efac5b4eaf69688219d435af1e03533020aabbb4c4eb89cb4ca8",
+        "new_rev": "HEAD",
+        "new_blob": "7a8fdb319a5d39e928e4d7569976dab1253b857c",
+        "new_sha256": "63751028ef53efac5b4eaf69688219d435af1e03533020aabbb4c4eb89cb4ca8",
+        "equal": true
+      },
+      "services/shop_catalog.py": {
+        "old_rev": "5c4d86729ddad27c97e064be6534ef2963542c40",
+        "old_blob": "093426de5a816c6b4985305bda47330e2f1e56e5",
+        "old_sha256": "15c68872216903dc47b1e624a75985bc45b0597492a9559366abce5e70351db7",
+        "new_rev": "HEAD",
+        "new_blob": "093426de5a816c6b4985305bda47330e2f1e56e5",
+        "new_sha256": "15c68872216903dc47b1e624a75985bc45b0597492a9559366abce5e70351db7",
+        "equal": true
+      },
+      "services/shop_context.py": {
+        "old_rev": "5c4d86729ddad27c97e064be6534ef2963542c40",
+        "old_blob": "7498e1b6b5ec5de4ea967fe83b663a07f84b70af",
+        "old_sha256": "d03c139d79c89d967b1409885cecb69e7af8ef92a67d12c89b27095cd92f8c2e",
+        "new_rev": "HEAD",
+        "new_blob": "7498e1b6b5ec5de4ea967fe83b663a07f84b70af",
+        "new_sha256": "d03c139d79c89d967b1409885cecb69e7af8ef92a67d12c89b27095cd92f8c2e",
+        "equal": true
+      },
+      "services/shop_config.py": {
+        "old_rev": "5c4d86729ddad27c97e064be6534ef2963542c40",
+        "old_blob": "d42a2a9000cb28a28f385f0e0cb2f373b08bf4a9",
+        "old_sha256": "b599fafde8adacafbf399c9170271a165a8a5ad26b9af3498def847a019ada6e",
+        "new_rev": "HEAD",
+        "new_blob": "d42a2a9000cb28a28f385f0e0cb2f373b08bf4a9",
+        "new_sha256": "b599fafde8adacafbf399c9170271a165a8a5ad26b9af3498def847a019ada6e",
+        "equal": true
+      },
+      "web/app.py": {
+        "old_rev": "5c4d86729ddad27c97e064be6534ef2963542c40",
+        "old_blob": "e76f02c035521b54b285485ad4d07924bad4fea4",
+        "old_sha256": "0fcc16a322955ac000aa1bba4ccd5fed64d4fac817d13a42fcd8f3f795555618",
+        "new_rev": "HEAD",
+        "new_blob": "e76f02c035521b54b285485ad4d07924bad4fea4",
+        "new_sha256": "0fcc16a322955ac000aa1bba4ccd5fed64d4fac817d13a42fcd8f3f795555618",
+        "equal": true
+      }
+    },
+    "non_app_js_modal_files_equal": true,
+    "modal_behavior_source_equivalent": true,
+    "web_app_js_equal": false,
+    "web_app_js_diff": "diff --git a/web/app.js b/web/app.js\nindex 16799167e..7ce415924 100644\n--- a/web/app.js\n+++ b/web/app.js\n@@ -33004,9 +33004,9 @@\n           effectiveSource: effectiveSource,\n           inheritsMain: !dedicated,\n           temperature: temp === '' ? 'Авто (как у основного ответа)' : temp,\n-          timeout: timeout === '' ? '15 с (по умолчанию)' : (timeout + ' с'),\n-          maxOutput: maxOut === '' ? '512 (по умолчанию)' : maxOut,\n-          context: ctx === '' ? '1600 (по умолчанию)' : ctx,\n+          timeout: timeout === '' ? 'Транспортный таймаут модели' : (timeout + ' с'),\n+          maxOutput: maxOut === '' ? 'Максимум выбранной модели' : maxOut,\n+          context: ctx === '' ? 'По окну выбранной модели' : ctx,\n           autonomous: autonomous,\n         };\n       },",
+    "web_app_js_diff_is_unrelated_model_settings_copy": true,
+    "product_files_changed_since_r2": [
+      "handlers/direct_chat.py",
+      "handlers/shop_panel.py",
+      "services/addressee_resolution.py",
+      "services/chat_prompts.py",
+      "services/database.py",
+      "services/direct_chat_service.py",
+      "services/direct_execution.py",
+      "services/direct_l1.py",
+      "services/free_tasks.py",
+      "services/managed_directives.py",
+      "services/param_catalog.py",
+      "services/participant_directory.py",
+      "services/shop_moderation_intake.py",
+      "services/shop_moderation_intent.py",
+      "services/shop_panel.py",
+      "services/shop_store.py",
+      "services/shop_task_plan.py",
+      "web/app.js"
+    ],
+    "equivalence_verdict": "Web avatar/task modal evidence from shop-exact70-web-bu-347-r2 is source-equivalent for the modal-rendering files: index.html, app.css, web/api/shop.py and shop_service/catalog/context/config are byte-identical; app.js differs only in three unrelated model settings default labels (lines 33004-33008), not in shop code. A fresh candidate-bound avatar modal is also rendered in web/."
+  },
+  "schedule_preview": {
+    "existing_evidence": "evidence/shop-calendar-exec-r13",
+    "existing_evidence_candidate": "841536a96cbe09df33dcf2f5c5cceee8e92c2a0e",
+    "existing_evidence_product_version": "2.58.346",
+    "files": {
+      "services/shop_panel.py": {
+        "old_rev": "841536a96cbe09df33dcf2f5c5cceee8e92c2a0e",
+        "old_blob": "9bfd1e91f5f421c60d8b4be6271e57a0de4e7ab4",
+        "old_sha256": "4a9c0b702fe1748e387eda009706103c5c4395e90a57f1361de8552fde71f145",
+        "new_rev": "HEAD",
+        "new_blob": "20416da1f85ffa797b3f05d16029d48f2bf8bd68",
+        "new_sha256": "2ac2f83b8181f105c7a6e8bf67350caddfa08291a903e26707b061a3b88758ea",
+        "equal": false
+      },
+      "services/shop_task_plan.py": {
+        "old_rev": "841536a96cbe09df33dcf2f5c5cceee8e92c2a0e",
+        "old_blob": "89a203d3c1753fd339994e65e79c8c6fbe161b01",
+        "old_sha256": "637196c84077d6dfd0a0e1be0625b6e6731b48b8a425d97af44e8a77a58ddcd7",
+        "new_rev": "HEAD",
+        "new_blob": "47d9a8d153ddaf7fe8074fc96c1168e6f1802bc1",
+        "new_sha256": "0814dd289baaa7dad8ff214158ec3cb0b679266dead2c152fce30a82d55e3fa7",
+        "equal": false
+      },
+      "services/schedule_calendar.py": {
+        "old_rev": "841536a96cbe09df33dcf2f5c5cceee8e92c2a0e",
+        "old_blob": "79b00c659513886e7ff72101d089909ec858803c",
+        "old_sha256": "08781d478fafdc20d5240ed37063ee15229b458e0ef9b004bd7b08ba1e5ba72f",
+        "new_rev": "HEAD",
+        "new_blob": "cf0201789f3072f05f4fb6fd7276408f1e865bcc",
+        "new_sha256": "07d8edd88900eeac150636bb1dd352fdd8a3b9dd19227f63c863cdfba32e0c64",
+        "equal": false
+      },
+      "handlers/shop_panel.py": {
+        "old_rev": "841536a96cbe09df33dcf2f5c5cceee8e92c2a0e",
+        "old_blob": "49054a0b050b6e0d828f8af940b2449e5297bf87",
+        "old_sha256": "bafd8ab58fc0ae6c5f9af3d8273525d86f0ca8a102d848faaa2e1b24a0eae063",
+        "new_rev": "HEAD",
+        "new_blob": "c1674b43a753c446e4675e92d0ef818b31a68c52",
+        "new_sha256": "77eb3f59be9b3ab69d44f38edbe193b01ba0daa404dd0115b19704f800a4b6fd",
+        "equal": false
+      },
+      "web/api/shop.py": {
+        "old_rev": "841536a96cbe09df33dcf2f5c5cceee8e92c2a0e",
+        "old_blob": "8a6221f8febef56178ac87e41f3bc5a474b05709",
+        "old_sha256": "517ba123922c2de12a039362170ea8d30ae7038fc30afcfc9c8e14daeeff3565",
+        "new_rev": "HEAD",
+        "new_blob": "bdb5c4a387f386d813d8a81048d0a31729469882",
+        "new_sha256": "429e662acf65bd3e984c67949b2dea11d8bb4b78e2618af495c13b7208d1af38",
+        "equal": false
+      },
+      "web/app.js": {
+        "old_rev": "841536a96cbe09df33dcf2f5c5cceee8e92c2a0e",
+        "old_blob": "3c20a15989715d91b695fe8c7af583f1c3950e5f",
+        "old_sha256": "f6d072d92033f5fc342bcfc73d982961ec11429a47ccec568f644234c0218c01",
+        "new_rev": "HEAD",
+        "new_blob": "7ce415924dc5e0d07774da3a367a8f57203a0997",
+        "new_sha256": "6f32ad1809d9a8ea051977fda07c8cd8c9e47f41a8861049c35f3d893738abce",
+        "equal": false
+      },
+      "web/index.html": {
+        "old_rev": "841536a96cbe09df33dcf2f5c5cceee8e92c2a0e",
+        "old_blob": "c8cdcdb00ef6036b6526716f35eaffda491019be",
+        "old_sha256": "4c1b35d33b700171cec61fac352b5231c87fef0dc9c12a698da52b44d9778ed0",
+        "new_rev": "HEAD",
+        "new_blob": "870378aab823090f21f596c373ed7b9b69ca2e08",
+        "new_sha256": "aab2edd620335b611f670cdb583dc9aed30158ebb3ef7f34aacc32531eccf776",
+        "equal": false
+      },
+      "services/shop_service.py": {
+        "old_rev": "841536a96cbe09df33dcf2f5c5cceee8e92c2a0e",
+        "old_blob": "f806f43bfbf964b7b4701d254405de6a6c0388f1",
+        "old_sha256": "5b0b3bfdc65d9d349ae384b97ae72106825709eecef44bedf90d514e9cac6045",
+        "new_rev": "HEAD",
+        "new_blob": "7a8fdb319a5d39e928e4d7569976dab1253b857c",
+        "new_sha256": "63751028ef53efac5b4eaf69688219d435af1e03533020aabbb4c4eb89cb4ca8",
+        "equal": false
+      }
+    },
+    "changed_files": [
+      "services/shop_panel.py",
+      "services/shop_task_plan.py",
+      "services/schedule_calendar.py",
+      "handlers/shop_panel.py",
+      "web/api/shop.py",
+      "web/app.js",
+      "web/index.html",
+      "services/shop_service.py"
+    ],
+    "equivalence_verdict": "NOT source-equivalent: services/shop_panel.py preview_view, _task_scale_text/task_plan_is_current, schedule service/handlers and web files changed between 841536a and 1fa. Existing schedule-preview screenshots remain historical reference only; fresh candidate-bound task schedule preview cards were rendered in panel/ for 1fa (task-member/owner confirm-preview at 360/1024)."
+  },
+  "moderation_cards": {
+    "existing_evidence": "evidence/release-2.58.347-tg-visual",
+    "existing_evidence_candidate": "6bc4810a8fa164d9918e99126fc8a754851b3302",
+    "existing_evidence_code": "7a0694942b888d6afa876ab0eab13f7244017632",
+    "files": {
+      "services/shop_moderation_intent.py": {
+        "old_rev": "7a0694942b888d6afa876ab0eab13f7244017632",
+        "old_blob": "5ec18f6724a8248d43a1f4c0fc93593f8a7e55e4",
+        "old_sha256": "90e26246021170d5a40669f69baa9fa249868f43961555e2a8d7c579e54e286c",
+        "new_rev": "HEAD",
+        "new_blob": "52909ecc544b850d8297a5bb1c69322196596da7",
+        "new_sha256": "646d788ac26a34de8a0f27d58a768d6af9fcafc9cb2f8a9179e00e10f597cbe6",
+        "equal": false
+      },
+      "services/shop_moderation_intake.py": {
+        "old_rev": "7a0694942b888d6afa876ab0eab13f7244017632",
+        "old_blob": "e64bbc4a7240e5fa5356c63cb6b4177c27d4d3d4",
+        "old_sha256": "1a0e163626020685b5246273bdbcfabac2374768b54162249ed2392ca682c508",
+        "new_rev": "HEAD",
+        "new_blob": "2d1a0d8890871ef38e37117142da33ed081e431f",
+        "new_sha256": "f8b87d96654ce0382f9629d3718f5e661da098f8178c575c7e3c7789aacf07fc",
+        "equal": false
+      },
+      "services/shop_panel.py": {
+        "old_rev": "7a0694942b888d6afa876ab0eab13f7244017632",
+        "old_blob": "b1eefd89c3670c3e86fbabad3f6a2ce05039a89a",
+        "old_sha256": "c51ed9d3cbf101b5dafece9928457ecf41a03cc51c373556580aa4bb8a5d3b3a",
+        "new_rev": "HEAD",
+        "new_blob": "20416da1f85ffa797b3f05d16029d48f2bf8bd68",
+        "new_sha256": "2ac2f83b8181f105c7a6e8bf67350caddfa08291a903e26707b061a3b88758ea",
+        "equal": false
+      },
+      "services/shop_vote_lifecycle.py": {
+        "old_rev": "7a0694942b888d6afa876ab0eab13f7244017632",
+        "old_blob": "8cc4695b7270dabafc39385ba00f1fd41519436b",
+        "old_sha256": "bce99f1f11f79160aaff1e49d365badd6629777548914e6025aaad21e56daeb5",
+        "new_rev": "HEAD",
+        "new_blob": "8cc4695b7270dabafc39385ba00f1fd41519436b",
+        "new_sha256": "bce99f1f11f79160aaff1e49d365badd6629777548914e6025aaad21e56daeb5",
+        "equal": true
+      },
+      "services/shop_votes.py": {
+        "old_rev": "7a0694942b888d6afa876ab0eab13f7244017632",
+        "old_blob": "09a11620c7a5206fb2b057f21a8f2738435fb559",
+        "old_sha256": "1f158ab6fec38a7b9e7854c5defb581a7ea85f0d2462e54ba6a320f4830f593d",
+        "new_rev": "HEAD",
+        "new_blob": "09a11620c7a5206fb2b057f21a8f2738435fb559",
+        "new_sha256": "1f158ab6fec38a7b9e7854c5defb581a7ea85f0d2462e54ba6a320f4830f593d",
+        "equal": true
+      },
+      "services/telegram_markup.py": {
+        "old_rev": "7a0694942b888d6afa876ab0eab13f7244017632",
+        "old_blob": "50c3f50153027fe45ec8ea0fad1092f7ec3027e8",
+        "old_sha256": "c15bb9f6f5476daf5297029acc761bbd5aed9f88251fb5153527eb61d4ba6efb",
+        "new_rev": "HEAD",
+        "new_blob": "50c3f50153027fe45ec8ea0fad1092f7ec3027e8",
+        "new_sha256": "c15bb9f6f5476daf5297029acc761bbd5aed9f88251fb5153527eb61d4ba6efb",
+        "equal": true
+      },
+      "handlers/shop_panel.py": {
+        "old_rev": "7a0694942b888d6afa876ab0eab13f7244017632",
+        "old_blob": "aa4e0ee6df070503ab58f4a11628dcfb697cbf1d",
+        "old_sha256": "5baf699284dc1956b2128ccd89913367b2560f584fb359dd1260f3788c78b559",
+        "new_rev": "HEAD",
+        "new_blob": "c1674b43a753c446e4675e92d0ef818b31a68c52",
+        "new_sha256": "77eb3f59be9b3ab69d44f38edbe193b01ba0daa404dd0115b19704f800a4b6fd",
+        "equal": false
+      },
+      "handlers/shop_votes.py": {
+        "old_rev": "7a0694942b888d6afa876ab0eab13f7244017632",
+        "old_blob": "8cb78130d429d691e1454af53f99e2d0c8e04431",
+        "old_sha256": "256e6e1f67b5c87d2791241f6f9cce0a9c4ba737a55d79330acae6f25d423d97",
+        "new_rev": "HEAD",
+        "new_blob": "8cb78130d429d691e1454af53f99e2d0c8e04431",
+        "new_sha256": "256e6e1f67b5c87d2791241f6f9cce0a9c4ba737a55d79330acae6f25d423d97",
+        "equal": true
+      }
+    },
+    "moderation_ui_files_equal_to_2_58_347": false,
+    "fresh_render_message_content_equal_to_old_cards": true,
+    "equivalence_verdict": "Moderation UI files changed after 2.58.347, so the old 347 screenshots are not treated as exact-candidate proof. The candidate's own renderers were rerun against the same S5 p2 facts: fresh moderation preview/confirm/result cards at 360/1024 are included; their message content matches the old cards."
+  },
+  "owner_ban_unban_mapping": {
+    "existing_evidence": "evidence/moderation-owner-ban-347-r2",
+    "existing_evidence_candidate": "bf73c1becca6b596aa29f2162d7d90a466c7ce50",
+    "files": {
+      "services/shop_vote_lifecycle.py": {
+        "old_rev": "bf73c1becca6b596aa29f2162d7d90a466c7ce50",
+        "old_blob": "8cc4695b7270dabafc39385ba00f1fd41519436b",
+        "old_sha256": "bce99f1f11f79160aaff1e49d365badd6629777548914e6025aaad21e56daeb5",
+        "new_rev": "HEAD",
+        "new_blob": "8cc4695b7270dabafc39385ba00f1fd41519436b",
+        "new_sha256": "bce99f1f11f79160aaff1e49d365badd6629777548914e6025aaad21e56daeb5",
+        "equal": true
+      },
+      "services/shop_votes.py": {
+        "old_rev": "bf73c1becca6b596aa29f2162d7d90a466c7ce50",
+        "old_blob": "09a11620c7a5206fb2b057f21a8f2738435fb559",
+        "old_sha256": "1f158ab6fec38a7b9e7854c5defb581a7ea85f0d2462e54ba6a320f4830f593d",
+        "new_rev": "HEAD",
+        "new_blob": "09a11620c7a5206fb2b057f21a8f2738435fb559",
+        "new_sha256": "1f158ab6fec38a7b9e7854c5defb581a7ea85f0d2462e54ba6a320f4830f593d",
+        "equal": true
+      },
+      "services/telegram_markup.py": {
+        "old_rev": "bf73c1becca6b596aa29f2162d7d90a466c7ce50",
+        "old_blob": "50c3f50153027fe45ec8ea0fad1092f7ec3027e8",
+        "old_sha256": "c15bb9f6f5476daf5297029acc761bbd5aed9f88251fb5153527eb61d4ba6efb",
+        "new_rev": "HEAD",
+        "new_blob": "50c3f50153027fe45ec8ea0fad1092f7ec3027e8",
+        "new_sha256": "c15bb9f6f5476daf5297029acc761bbd5aed9f88251fb5153527eb61d4ba6efb",
+        "equal": true
+      },
+      "services/shop_moderation_intent.py": {
+        "old_rev": "bf73c1becca6b596aa29f2162d7d90a466c7ce50",
+        "old_blob": "52909ecc544b850d8297a5bb1c69322196596da7",
+        "old_sha256": "646d788ac26a34de8a0f27d58a768d6af9fcafc9cb2f8a9179e00e10f597cbe6",
+        "new_rev": "HEAD",
+        "new_blob": "52909ecc544b850d8297a5bb1c69322196596da7",
+        "new_sha256": "646d788ac26a34de8a0f27d58a768d6af9fcafc9cb2f8a9179e00e10f597cbe6",
+        "equal": true
+      },
+      "handlers/shop_votes.py": {
+        "old_rev": "bf73c1becca6b596aa29f2162d7d90a466c7ce50",
+        "old_blob": "8cb78130d429d691e1454af53f99e2d0c8e04431",
+        "old_sha256": "256e6e1f67b5c87d2791241f6f9cce0a9c4ba737a55d79330acae6f25d423d97",
+        "new_rev": "HEAD",
+        "new_blob": "8cb78130d429d691e1454af53f99e2d0c8e04431",
+        "new_sha256": "256e6e1f67b5c87d2791241f6f9cce0a9c4ba737a55d79330acae6f25d423d97",
+        "equal": true
+      },
+      "services/shop_panel.py": {
+        "old_rev": "bf73c1becca6b596aa29f2162d7d90a466c7ce50",
+        "old_blob": "b1eefd89c3670c3e86fbabad3f6a2ce05039a89a",
+        "old_sha256": "c51ed9d3cbf101b5dafece9928457ecf41a03cc51c373556580aa4bb8a5d3b3a",
+        "new_rev": "HEAD",
+        "new_blob": "20416da1f85ffa797b3f05d16029d48f2bf8bd68",
+        "new_sha256": "2ac2f83b8181f105c7a6e8bf67350caddfa08291a903e26707b061a3b88758ea",
+        "equal": false
+      },
+      "handlers/shop_panel.py": {
+        "old_rev": "bf73c1becca6b596aa29f2162d7d90a466c7ce50",
+        "old_blob": "aa4e0ee6df070503ab58f4a11628dcfb697cbf1d",
+        "old_sha256": "5baf699284dc1956b2128ccd89913367b2560f584fb359dd1260f3788c78b559",
+        "new_rev": "HEAD",
+        "new_blob": "c1674b43a753c446e4675e92d0ef818b31a68c52",
+        "new_sha256": "77eb3f59be9b3ab69d44f38edbe193b01ba0daa404dd0115b19704f800a4b6fd",
+        "equal": false
+      },
+      "services/shop_moderation_intake.py": {
+        "old_rev": "bf73c1becca6b596aa29f2162d7d90a466c7ce50",
+        "old_blob": "92829f06eb8ad08a1562ed365c73ff068a771e6f",
+        "old_sha256": "8e2dbf2c50abd0d117c7a8b24c36e2a0aeb6c1003572335f3d353f44c15a8f9c",
+        "new_rev": "HEAD",
+        "new_blob": "2d1a0d8890871ef38e37117142da33ed081e431f",
+        "new_sha256": "f8b87d96654ce0382f9629d3718f5e661da098f8178c575c7e3c7789aacf07fc",
+        "equal": false
+      }
+    },
+    "vote_renderers_and_intent_byte_identical": true,
+    "intake_view_reproduces_captured_ban_unban_previews": true,
+    "fresh_mapping_package": "moderation/ban_unban/",
+    "equivalence_verdict": "The ban/unban preview cards use the unchanged shop_panel.intake_view; vote lifecycle/result and telegram_markup files are byte-identical to bf73c1be. Fresh candidate-bound mapping cards (finite ban, indefinite ban, unban preview, unban result) are included in moderation/ban_unban/ with current intake_view equality checks."
+  }
+}

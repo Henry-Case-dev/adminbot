@@ -1,0 +1,36 @@
+# Exact commands used by the non-author visual executor (worktree clean except this new evidence dir)
+cd /scratch/worktrees/b09e23f3a1543f6e/MODERATION-RELEASE-INTEGRATION-348-EXEC
+
+# 1. Telegram panel avatar/task confirm/cancel/result (real handlers/service, virtual Telegram test transport)
+PYTHONDONTWRITEBYTECODE=1 ADMINBOT_SKIP_DOTENV=1 TMPDIR=/tmp/opencode/panel-probe PYTHONPATH=$PWD \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-348/scripts/build_panel_cards.py
+PYTHONDONTWRITEBYTECODE=1 \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-348/scripts/render_panel.py
+
+# 2. Web/Mini App task_schedule_unreachable buyer error state + avatar modal
+rm -rf /tmp/opencode/mod-348-web-root && mkdir -p /tmp/opencode/mod-348-web-root
+PYTHONDONTWRITEBYTECODE=1 ADMINBOT_SKIP_DOTENV=1 \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-348/scripts/web_stand.py \
+  --worktree $PWD --root /tmp/opencode/mod-348-web-root --port 48448
+# (stand ran in background until stopped after capture)
+PYTHONDONTWRITEBYTECODE=1 \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-348/scripts/web_run.py \
+  --base http://127.0.0.1:48448 --root /tmp/opencode/mod-348-web-root
+pkill -f "evidence/moderation-release-integration-348/scripts/web_stand.py --worktree"
+
+# 3. Moderation cards: fresh current renderers + mapping of existing owner-ban/unban cards
+PYTHONDONTWRITEBYTECODE=1 ADMINBOT_SKIP_DOTENV=1 TMPDIR=/tmp/opencode/panel-probe PYTHONPATH=$PWD \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-348/scripts/build_moderation_cards.py
+PYTHONDONTWRITEBYTECODE=1 \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-348/scripts/render_moderation.py
+PYTHONDONTWRITEBYTECODE=1 ADMINBOT_SKIP_DOTENV=1 PYTHONPATH=$PWD \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-348/scripts/build_owner_ban_cards.py
+PYTHONDONTWRITEBYTECODE=1 \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-348/scripts/render_ban_cards.py
+
+# 4. Source-equivalence map for existing visual evidence
+PYTHONDONTWRITEBYTECODE=1 \
+  /scratch/oc-abvenv312/bin/python evidence/moderation-release-integration-348/scripts/source_equivalence.py
+
+# Product worktree cleanliness check (only new evidence directory is untracked)
+git status --porcelain --untracked-files=all | grep -v '^?? evidence/moderation-release-integration-348/'

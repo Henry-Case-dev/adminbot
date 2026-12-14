@@ -1,0 +1,32 @@
+{
+  "card": "unban-result",
+  "width": 1024,
+  "height": 900,
+  "failures": [],
+  "checks": {
+    "viewport": true,
+    "candidate_version_match": true,
+    "not_official_client_label_visible": true,
+    "no_document_overflow": true,
+    "no_body_overflow": true,
+    "no_overflow_nodes": true,
+    "buttons_are_real": true,
+    "buttons_not_clipped": true,
+    "buttons_match_expected": true,
+    "no_internal_tokens": true,
+    "no_service_hex_ids": true,
+    "expected_text_present": true
+  },
+  "screenshot": "moderation/ban_unban/png/unban-result-1024.png",
+  "dom": {
+    "vw": 1024,
+    "docScrollWidth": 1024,
+    "clientWidth": 1024,
+    "overflowNodes": [],
+    "buttons": [],
+    "visibleText": "Локальная реконструкция Telegram-чата\nвиртуальный транспорт\nне официальный клиент Telegram\nU11 разбанен - голосование прошло за 3, против 0, эффект применён. Срок бессрочный, инициатор и покупатель услуги - Владелец, цель действия - сам U11. Так что гуляй, U11, дверь открыта\n\nТекст и кнопки из фактического прохода продукта; кандидат 1fa / 2.58.348 проверен текущим intake_view.",
+    "forbidden_hits": [],
+    "service_hex_ids": [],
+    "missing_expected_text": []
+  }
+}

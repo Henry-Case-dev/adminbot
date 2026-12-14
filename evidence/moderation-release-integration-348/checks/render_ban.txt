@@ -1,0 +1,23 @@
+127.0.0.1 - - [14/Dec/2026 19:36:56] "GET /finite-ban.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 19:36:56] code 404, message File not found
+127.0.0.1 - - [14/Dec/2026 19:36:56] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [14/Dec/2026 19:36:57] "GET /finite-ban.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 19:36:57] "GET /indefinite-ban.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 19:36:57] "GET /indefinite-ban.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 19:36:58] "GET /unban-preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 19:36:58] "GET /unban-preview.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 19:36:58] "GET /unban-result.html HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 19:36:58] "GET /unban-result.html HTTP/1.1" 200 -
+{
+  "verdict": "PASS",
+  "counts": {
+    "cards": 4,
+    "widths": 2,
+    "checks": 8,
+    "passed": 8,
+    "failed": 0,
+    "screenshots": 8
+  },
+  "failures": [],
+  "chromium": "156.0.8078.129"
+}

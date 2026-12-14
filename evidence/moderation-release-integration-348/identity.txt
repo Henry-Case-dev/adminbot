@@ -1,0 +1,9 @@
+MODERATION-RELEASE-INTEGRATION-348 — identity
+candidate (deployed product): 1fa059a40d4d141e78821edc6cba1ba034c58bac
+candidate tree (evidence commit): d2c0688fcff0e81d217373e378ddde69105a63bb
+code commit: 0e2edcdda0adadb97ca119e54da4aecea3046df9
+code tree: 6865f72d18183cf0b5cf73a5c9ef5f8f9349be77
+version: 2.58.348
+worktree: /scratch/worktrees/b09e23f3a1543f6e/MODERATION-RELEASE-INTEGRATION-348-EXEC
+branch: evidence/moderation-release-integration-348
+product edits: none (read-only); evidence write scope: evidence/moderation-release-integration-348/**

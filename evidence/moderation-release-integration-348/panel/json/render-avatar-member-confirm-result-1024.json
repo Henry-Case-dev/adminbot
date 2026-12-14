@@ -1,0 +1,132 @@
+{
+  "card": "avatar-member-confirm-result",
+  "width": 1024,
+  "height": 900,
+  "failures": [],
+  "checks": {
+    "viewport": true,
+    "candidate_version_match": true,
+    "not_official_client_label_visible": true,
+    "no_document_overflow": true,
+    "no_body_overflow": true,
+    "no_overflow_nodes": true,
+    "bubbles_visible": true,
+    "bubbles_no_internal_overflow": true,
+    "buttons_are_real": true,
+    "buttons_not_clipped": true,
+    "buttons_match_expected": true,
+    "no_internal_tokens": true,
+    "no_service_hex_ids": true,
+    "expected_text_present": true,
+    "text_contrast>=4.5": true,
+    "button_contrast>=4.5": true,
+    "font_size>=14": true,
+    "clicks_delivered": true
+  },
+  "screenshot": "panel/png/avatar-member-confirm-result-1024.png",
+  "dom": {
+    "vw": 1024,
+    "docScrollWidth": 1024,
+    "clientWidth": 1024,
+    "bodyScrollWidth": 1024,
+    "overflowNodes": [],
+    "bubbles": [
+      {
+        "cls": "bubble",
+        "left": 184,
+        "right": 744,
+        "top": 49.1875,
+        "bottom": 250.6875,
+        "width": 560,
+        "height": 201.5,
+        "visible": true,
+        "overflow": false,
+        "fontSize": 15
+      }
+    ],
+    "buttons": [
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "text": "Обновить",
+        "action": "product-button",
+        "callback": "sp:o:8fd74e448e736564edf40d22a8a91eae",
+        "disabled": false,
+        "left": 196,
+        "right": 732,
+        "top": 155.1875,
+        "bottom": 194.9375,
+        "width": 536,
+        "height": 39.75,
+        "visible": true,
+        "clipped": false,
+        "fontSize": 15,
+        "contrast": 10.86
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "text": "Мои покупки",
+        "action": "product-button",
+        "callback": "sp:mine",
+        "disabled": false,
+        "left": 196,
+        "right": 461,
+        "top": 200.9375,
+        "bottom": 240.6875,
+        "width": 265,
+        "height": 39.75,
+        "visible": true,
+        "clipped": false,
+        "fontSize": 15,
+        "contrast": 10.86
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "text": "Закрыть",
+        "action": "product-button",
+        "callback": "sp:close",
+        "disabled": false,
+        "left": 467,
+        "right": 732,
+        "top": 200.9375,
+        "bottom": 240.6875,
+        "width": 265,
+        "height": 39.75,
+        "visible": true,
+        "clipped": false,
+        "fontSize": 15,
+        "contrast": 10.86
+      }
+    ],
+    "contrast": 13.33,
+    "visibleText": "Локальная реконструкция Telegram-чата\nвиртуальный транспорт\nне официальный клиент Telegram\n👤 Аватар\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.\nОбновить\nМои покупки\nЗакрыть\n\nТекст и кнопки получены из реального кода панели продукта; ★ в локальном HTML показан как ★ из-за отсутствия emoji-шрифта.",
+    "forbidden_hits": [],
+    "service_hex_ids": [],
+    "missing_expected_text": [],
+    "clicks": [
+      {
+        "action": "product-button",
+        "callback": "sp:o:8fd74e448e736564edf40d22a8a91eae",
+        "label": "Обновить"
+      },
+      {
+        "action": "product-button",
+        "callback": "sp:mine",
+        "label": "Мои покупки"
+      },
+      {
+        "action": "product-button",
+        "callback": "sp:close",
+        "label": "Закрыть"
+      }
+    ],
+    "bodyData": {
+      "card": "avatar-member-confirm-result",
+      "scenario": "avatar-member-confirm",
+      "stage": "result-card",
+      "candidate": "1fa059a40d4d141e78821edc6cba1ba034c58bac"
+    }
+  }
+}

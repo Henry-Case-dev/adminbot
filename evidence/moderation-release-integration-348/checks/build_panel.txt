@@ -1,0 +1,122 @@
+[shop] claim schema unavailable; legacy slot path
+{
+  "candidate": "1fa059a40d4d141e78821edc6cba1ba034c58bac",
+  "cards": [
+    "avatar-member-confirm-preview",
+    "avatar-member-confirm-result",
+    "avatar-member-cancel",
+    "avatar-owner-confirm-preview",
+    "avatar-owner-confirm-result",
+    "task-member-confirm-preview",
+    "task-member-confirm-result",
+    "task-member-cancel",
+    "task-owner-confirm-preview",
+    "task-owner-confirm-result",
+    "task-owner-cancel"
+  ],
+  "assertions": 20,
+  "tiered_observation": {
+    "scenario": "avatar-member-tiered-confirm-observation",
+    "role": "member",
+    "config": {
+      "shop.products.avatar.enabled": true,
+      "shop.products.avatar.pricing_mode": "tiers",
+      "shop.products.avatar.tiers": [
+        {
+          "duration_seconds": 3600,
+          "price_xtr": 5,
+          "label": "1 час"
+        },
+        {
+          "duration_seconds": 86400,
+          "price_xtr": 15,
+          "label": "24 часа"
+        }
+      ]
+    },
+    "preview": {
+      "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 15 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+      "plain_text": "👤 Аватар\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 15 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+      "rows": [
+        [
+          {
+            "text": "Подтвердить и оплатить",
+            "callback_data": "sp:c:98fe9e05:15:5f0194f945ff",
+            "url": null
+          }
+        ],
+        [
+          {
+            "text": "← Назад",
+            "callback_data": "sp:bk:98fe9e05",
+            "url": null
+          },
+          {
+            "text": "Изменить",
+            "callback_data": "sp:e:98fe9e05",
+            "url": null
+          }
+        ],
+        [
+          {
+            "text": "Отмена",
+            "callback_data": "sp:x:98fe9e05",
+            "url": null
+          }
+        ]
+      ],
+      "labels": [
+        "Подтвердить и оплатить",
+        "← Назад",
+        "Изменить",
+        "Отмена"
+      ]
+    },
+    "confirm_button_data_has_fingerprint": true,
+    "callback_answer": {
+      "text": "Условия изменились. Проверьте новую карточку и подтвердите ещё раз. Звёзды не списаны.",
+      "show_alert": true
+    },
+    "orders": [],
+    "invoices": [],
+    "result_message": {
+      "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 15 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+      "plain_text": "👤 Аватар\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 15 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+      "rows": [
+        [
+          {
+            "text": "Подтвердить и оплатить",
+            "callback_data": "sp:c:98fe9e05:15:53a3541bb25e",
+            "url": null
+          }
+        ],
+        [
+          {
+            "text": "← Назад",
+            "callback_data": "sp:bk:98fe9e05",
+            "url": null
+          },
+          {
+            "text": "Изменить",
+            "callback_data": "sp:e:98fe9e05",
+            "url": null
+          }
+        ],
+        [
+          {
+            "text": "Отмена",
+            "callback_data": "sp:x:98fe9e05",
+            "url": null
+          }
+        ]
+      ],
+      "labels": [
+        "Подтвердить и оплатить",
+        "← Назад",
+        "Изменить",
+        "Отмена"
+      ]
+    },
+    "observation": "With tiered avatar pricing, the confirm button fingerprint from the preview card is rejected on confirm as «Условия изменились» (no order/invoice created). The fixed-price avatar states above use a supported configured pricing mode."
+  }
+}

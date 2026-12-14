@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telegram panel — avatar-owner-confirm-preview — 2.58.348</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #0e1621; }
+body {
+  color: #e9eef5; font: 15px/1.45 -apple-system, "Segoe UI", Roboto,
+  "DejaVu Sans", sans-serif; min-height: 100vh; overflow-x: visible;
+}
+.evidence-banner {
+  background: #102235; color: #bfd3e8; border-bottom: 1px solid #24405c;
+  padding: 8px 12px; font-size: 12px; line-height: 1.35;
+  display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: center;
+  text-align: center;
+}
+.chat {
+  width: 100%; max-width: 680px; margin: 0 auto; padding: 16px 12px 24px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.bubble {
+  width: fit-content; max-width: min(560px, 100%); min-width: 0;
+  background: #182533; border-radius: 14px; padding: 10px 12px;
+  overflow-wrap: anywhere; word-break: break-word;
+}
+.bubble-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.keyboard {
+  display: grid; gap: 6px; margin-top: 9px; width: 100%;
+}
+.kbd-row {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px;
+  min-width: 0;
+}
+.inline-btn {
+  appearance: none; -webkit-appearance: none; border: 0; margin: 0;
+  font: inherit; color: #e9eef5; background: #22344a; border-radius: 9px;
+  min-width: 0; max-width: 100%; overflow-wrap: anywhere;
+  cursor: pointer; text-align: center; padding: 9px 10px;
+}
+.evidence-note {
+  color: #9fb3c8; font-size: 13px; line-height: 1.4; margin: 4px 2px 0;
+  max-width: min(560px, 100%);
+}
+.evidence-footer {
+  color: #7f94aa; font-size: 12px; margin: 0 2px; max-width: 100%;
+}
+.inline-btn:hover { background: #2a405a; }
+.inline-btn:focus-visible { outline: 2px solid #6ab3f3; outline-offset: 2px; }
+</style></head><body
+ data-card="avatar-owner-confirm-preview"
+ data-scenario="avatar-owner-confirm"
+ data-stage="confirm-card"
+ data-candidate="1fa059a40d4d141e78821edc6cba1ba034c58bac">
+<header class="evidence-banner">
+  <span>Локальная реконструкция Telegram-чата</span>
+  <span>виртуальный транспорт</span>
+  <span>не официальный клиент Telegram</span>
+</header>
+<main class="chat" role="log" aria-label="Сообщение панели магазина">
+  <div class="bubble">
+    <div class="bubble-body">👤 Аватар
+Изображение: выбрано
+Область действия: во всех чатах
+Срок: 1 день
+Стоимость: Бесплатно
+
+⚠️ Изменение затронет все чаты, а не только эту беседу.</div>
+    <div class="keyboard"><div class="kbd-row"><button type="button" class="inline-btn" data-action="product-button" data-callback="sp:c:4dafd19c:0:5de601bf769f">Получить бесплатно</button></div><div class="kbd-row"><button type="button" class="inline-btn" data-action="product-button" data-callback="sp:bk:4dafd19c">← Назад</button><button type="button" class="inline-btn" data-action="product-button" data-callback="sp:e:4dafd19c">Изменить</button></div><div class="kbd-row"><button type="button" class="inline-btn" data-action="product-button" data-callback="sp:x:4dafd19c">Отмена</button></div></div>
+  </div>
+  
+  <p class="evidence-footer">Текст и кнопки получены из реального кода панели
+  продукта; ⭐ в локальном HTML показан как ★ из-за отсутствия emoji-шрифта.</p>
+</main>
+<script>
+(function () {
+  window.__clicks = [];
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('button[data-action]');
+    if (!button) return;
+    window.__clicks.push({
+      action: button.getAttribute('data-action'),
+      callback: button.getAttribute('data-callback') || null,
+      label: (button.innerText || '').trim()
+    });
+  });
+})();
+</script>
+</body></html>

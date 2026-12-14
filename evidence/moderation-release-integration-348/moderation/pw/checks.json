@@ -1,0 +1,74 @@
+{
+  "engine": "Playwright Chromium",
+  "candidate": "1fa059a40d4d141e78821edc6cba1ba034c58bac",
+  "version": "2.58.348",
+  "base_url": "http://127.0.0.1:46557",
+  "widths": [
+    360,
+    1024
+  ],
+  "checks": [
+    {
+      "card": "preview",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/preview-360.png"
+    },
+    {
+      "card": "preview",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/preview-1024.png"
+    },
+    {
+      "card": "confirm",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/confirm-360.png"
+    },
+    {
+      "card": "confirm",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/confirm-1024.png"
+    },
+    {
+      "card": "result",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/result-360.png"
+    },
+    {
+      "card": "result",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "moderation/pw/result-1024.png"
+    }
+  ],
+  "screenshots": [
+    "moderation/pw/preview-360.png",
+    "moderation/pw/preview-1024.png",
+    "moderation/pw/confirm-360.png",
+    "moderation/pw/confirm-1024.png",
+    "moderation/pw/result-360.png",
+    "moderation/pw/result-1024.png"
+  ],
+  "failures": [],
+  "chromium_version": "160.0.8195.19",
+  "chromium_executable": "/scratch/cache/xdg/ms-playwright/chromium-1259/chrome-linux64/chrome",
+  "counts": {
+    "cards": 3,
+    "widths": 2,
+    "checks": 6,
+    "passed": 6,
+    "failed": 0,
+    "screenshots": 6
+  },
+  "verdict": "PASS"
+}

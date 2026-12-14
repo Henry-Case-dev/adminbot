@@ -1,0 +1,73 @@
+{
+  "schema": "moderation-release-integration-348/identity/v1",
+  "role": "non-author visual executor",
+  "evidence_scope": "NEW evidence/moderation-release-integration-348/** only",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-RELEASE-INTEGRATION-348-EXEC",
+  "branch": "evidence/moderation-release-integration-348",
+  "candidate": "1fa059a40d4d141e78821edc6cba1ba034c58bac",
+  "candidate_tree": "d2c0688fcff0e81d217373e378ddde69105a63bb",
+  "code_commit": "0e2edcdda0adadb97ca119e54da4aecea3046df9",
+  "code_tree": "6865f72d18183cf0b5cf73a5c9ef5f8f9349be77",
+  "version": "2.58.348",
+  "product_surface": "web/services/handlers read-only; no product/test/source/queue edits; no deploy/real Telegram/Stars/owner browser",
+  "chromium": {
+    "panel_and_web_and_ban": "156.0.8078.129 (Playwright, /usr/bin/chromium)",
+    "moderation_release_script": "160.0.8195.19 (Playwright bundled chromium)"
+  },
+  "outputs": {
+    "panel": {
+      "cards": 11,
+      "widths": [
+        360,
+        1024
+      ],
+      "scenarios": 22,
+      "screenshots": 22,
+      "checks": "panel/checks.json"
+    },
+    "web": {
+      "surfaces": [
+        "main 320",
+        "main 390",
+        "main 1280",
+        "compact 390"
+      ],
+      "screenshots": 12,
+      "checks": "web/json/results.json"
+    },
+    "moderation": {
+      "cards": [
+        "preview",
+        "confirm",
+        "result"
+      ],
+      "widths": [
+        360,
+        1024
+      ],
+      "screenshots": 6,
+      "checks": "moderation/pw/checks.json"
+    },
+    "moderation_ban_unban": {
+      "cards": [
+        "finite-ban",
+        "indefinite-ban",
+        "unban-preview",
+        "unban-result"
+      ],
+      "widths": [
+        360,
+        1024
+      ],
+      "screenshots": 8,
+      "checks": "moderation/ban_unban/checks.json"
+    }
+  },
+  "not_official_client": true,
+  "virtual_transport": {
+    "panel": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers/shop_panel.py, services/shop_panel.py, ShopPaymentService, SQLite store",
+    "web": "real web.app.create_app + shop routers/service/store/catalog/ACL from worktree; external Telegram/Stars/settings storage and task planner fixture isolated",
+    "moderation": "existing S5 p2 real-L1 facts from evidence/moderation-fix-d08e-r3 copied to source_facts; current candidate renderers; owner-ban mapping from existing raw capture with current intake_view verification"
+  },
+  "source_equivalence": "source_equivalence.json"
+}

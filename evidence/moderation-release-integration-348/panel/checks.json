@@ -1,0 +1,219 @@
+{
+  "engine": "Playwright Chromium",
+  "candidate": "1fa059a40d4d141e78821edc6cba1ba034c58bac",
+  "version": "2.58.348",
+  "base_url": "http://127.0.0.1:34935",
+  "checks": [
+    {
+      "card": "avatar-member-confirm-preview",
+      "width": 360,
+      "height": 800,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-member-confirm-preview-360.png"
+    },
+    {
+      "card": "avatar-member-confirm-preview",
+      "width": 1024,
+      "height": 900,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-member-confirm-preview-1024.png"
+    },
+    {
+      "card": "avatar-member-confirm-result",
+      "width": 360,
+      "height": 800,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-member-confirm-result-360.png"
+    },
+    {
+      "card": "avatar-member-confirm-result",
+      "width": 1024,
+      "height": 900,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-member-confirm-result-1024.png"
+    },
+    {
+      "card": "avatar-member-cancel",
+      "width": 360,
+      "height": 800,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-member-cancel-360.png"
+    },
+    {
+      "card": "avatar-member-cancel",
+      "width": 1024,
+      "height": 900,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-member-cancel-1024.png"
+    },
+    {
+      "card": "avatar-owner-confirm-preview",
+      "width": 360,
+      "height": 800,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-owner-confirm-preview-360.png"
+    },
+    {
+      "card": "avatar-owner-confirm-preview",
+      "width": 1024,
+      "height": 900,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-owner-confirm-preview-1024.png"
+    },
+    {
+      "card": "avatar-owner-confirm-result",
+      "width": 360,
+      "height": 800,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-owner-confirm-result-360.png"
+    },
+    {
+      "card": "avatar-owner-confirm-result",
+      "width": 1024,
+      "height": 900,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-owner-confirm-result-1024.png"
+    },
+    {
+      "card": "task-member-confirm-preview",
+      "width": 360,
+      "height": 800,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-member-confirm-preview-360.png"
+    },
+    {
+      "card": "task-member-confirm-preview",
+      "width": 1024,
+      "height": 900,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-member-confirm-preview-1024.png"
+    },
+    {
+      "card": "task-member-confirm-result",
+      "width": 360,
+      "height": 800,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-member-confirm-result-360.png"
+    },
+    {
+      "card": "task-member-confirm-result",
+      "width": 1024,
+      "height": 900,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-member-confirm-result-1024.png"
+    },
+    {
+      "card": "task-member-cancel",
+      "width": 360,
+      "height": 800,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-member-cancel-360.png"
+    },
+    {
+      "card": "task-member-cancel",
+      "width": 1024,
+      "height": 900,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-member-cancel-1024.png"
+    },
+    {
+      "card": "task-owner-confirm-preview",
+      "width": 360,
+      "height": 800,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-owner-confirm-preview-360.png"
+    },
+    {
+      "card": "task-owner-confirm-preview",
+      "width": 1024,
+      "height": 900,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-owner-confirm-preview-1024.png"
+    },
+    {
+      "card": "task-owner-confirm-result",
+      "width": 360,
+      "height": 800,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-owner-confirm-result-360.png"
+    },
+    {
+      "card": "task-owner-confirm-result",
+      "width": 1024,
+      "height": 900,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-owner-confirm-result-1024.png"
+    },
+    {
+      "card": "task-owner-cancel",
+      "width": 360,
+      "height": 800,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-owner-cancel-360.png"
+    },
+    {
+      "card": "task-owner-cancel",
+      "width": 1024,
+      "height": 900,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/task-owner-cancel-1024.png"
+    }
+  ],
+  "screenshots": [
+    "panel/png/avatar-member-confirm-preview-360.png",
+    "panel/png/avatar-member-confirm-preview-1024.png",
+    "panel/png/avatar-member-confirm-result-360.png",
+    "panel/png/avatar-member-confirm-result-1024.png",
+    "panel/png/avatar-member-cancel-360.png",
+    "panel/png/avatar-member-cancel-1024.png",
+    "panel/png/avatar-owner-confirm-preview-360.png",
+    "panel/png/avatar-owner-confirm-preview-1024.png",
+    "panel/png/avatar-owner-confirm-result-360.png",
+    "panel/png/avatar-owner-confirm-result-1024.png",
+    "panel/png/task-member-confirm-preview-360.png",
+    "panel/png/task-member-confirm-preview-1024.png",
+    "panel/png/task-member-confirm-result-360.png",
+    "panel/png/task-member-confirm-result-1024.png",
+    "panel/png/task-member-cancel-360.png",
+    "panel/png/task-member-cancel-1024.png",
+    "panel/png/task-owner-confirm-preview-360.png",
+    "panel/png/task-owner-confirm-preview-1024.png",
+    "panel/png/task-owner-confirm-result-360.png",
+    "panel/png/task-owner-confirm-result-1024.png",
+    "panel/png/task-owner-cancel-360.png",
+    "panel/png/task-owner-cancel-1024.png"
+  ],
+  "failures": [],
+  "chromium_version": "156.0.8078.129",
+  "counts": {
+    "cards": 11,
+    "widths": 2,
+    "scenarios": 22,
+    "passed": 22,
+    "failed": 0,
+    "screenshots": 22
+  },
+  "verdict": "PASS"
+}
