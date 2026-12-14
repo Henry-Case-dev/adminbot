@@ -579,6 +579,12 @@ def _apply_established(parsed, params: Mapping | None, *, reply=None,
         return parsed
     action = str(params.get("capability")
                  or params.get("action") or "").strip().lower()
+    action = moderation.canonical_checkout_action(action)
+    if action not in moderation.MODERATION_CAPABILITIES:
+        # A service label or a model-invented action is not a capability id.
+        # Keep the specialized parser as the only source of the action when
+        # the plan field is not a real moderation capability.
+        action = ""
     duration = conditions.int_or_none(params.get("duration_seconds"))
     effect = conditions.int_or_none(params.get("effect_duration_seconds"))
     cadence = conditions.int_or_none(params.get("cadence"))
@@ -1834,6 +1840,7 @@ class ShopModerationIntake:
             has_parse_target = _has_explicit_target(
                 parsed, roster=roster, reply=reply)
         plan_id = _current_participant_id(l1_ref_candidate)
+        l1_current_target = False
         if l1_target is not None:
             # Resolve L1's selection in the same directory. An unsupported
             # handle can be repaired, but competing identities require input.
@@ -1852,9 +1859,13 @@ class ShopModerationIntake:
                     known_unresolved=carried,
                     # The first read may keep only a label («Сергей») while
                     # the user typed the exact @username; resolve this turn's
-                    # words, not the accumulated proposal text.
+                    # words, not the accumulated proposal text.  A short
+                    # numeric id is accepted here because L1 put it in the
+                    # explicit target slot; the same number in free-form text
+                    # is still not reinterpreted.
                     text=(str(user_text or "").strip()
-                          or str(body or "").strip() or proposal_text))
+                          or str(body or "").strip() or proposal_text),
+                    allow_short_numeric=True)
             elif plan_id is not None:
                 l1_resolution = moderation.ParsedIntent(
                     target_ref=l1_ref_candidate.ref,
@@ -1864,6 +1875,9 @@ class ShopModerationIntake:
             else:
                 l1_resolution = None
             if l1_resolution is not None:
+                l1_current_target = bool(
+                    l1_names_target
+                    and l1_resolution.target_user_id is not None)
                 selected_ids = {plan_id, parsed.target_user_id,
                                 l1_resolution.target_user_id,
                                 _current_participant_id(roster.get(parsed.target_ref))}
@@ -1940,6 +1954,15 @@ class ShopModerationIntake:
         keep_params = _params_from_parsed(parsed)
         meta = moderation.MODERATION_CAPABILITIES.get(parsed.capability)
         ask_target = parsed.clarify_target
+        if ask_target and l1_current_target:
+            # The specialized parse may ask for a participant because its
+            # prompt lost the identity, while the first semantic read (L1) of
+            # THIS turn already carries a resolver-verified target.  Asking
+            # again would discard a valid target (live final-accept S5: L1
+            # returned u6003/6003, the specialized parse said clarify_target,
+            # and the reverse checkout never appeared).  A merely carried or
+            # echoed target is not current evidence and must still ask.
+            ask_target = False
         if (ask_target is None and existing is not None and meta
                 and parsed.needs_clarification and not has_parse_target):
             # Older responses carry only a general question flag. A complete

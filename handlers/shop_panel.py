@@ -46,6 +46,7 @@ from services import shop_outcome_reaction as outcome_reaction
 # the same rule to a specialized parse without importing this handler.
 from services.shop_moderation_intent import (
     CHECKOUT_ACTION_ALIASES as _CHECKOUT_ACTION_ALIASES,
+    MODERATION_CAPABILITIES as _MODERATION_CAPABILITIES,
     REVERSE_ACTION_REASON as _REVERSE_ACTION_REASON,
     REVERSE_CHECKOUT_ACTIONS as _REVERSE_CHECKOUT_ACTIONS,
     canonical_checkout_action as _canonical_checkout_action,
@@ -2090,6 +2091,127 @@ def pending_input_trigger(message, text: str | None = None):
         return None
 
 
+def _foreign_moderation_card(message, *, user_id: int):
+    """A live moderation card, replied to by someone other than its owner.
+
+    A reply to a shop card is a formal reference to that checkout surface.
+    The card is context (the product/action already shown); it never grants
+    its owner's target, identity or order to the replier.
+    """
+    reply = getattr(message, "reply_to_message", None)
+    if reply is None:
+        return None
+    author = getattr(reply, "from_user", None)
+    if author is None or not bool(getattr(author, "is_bot", False)):
+        return None
+    chat = getattr(message, "chat", None)
+    if chat is None:
+        return None
+    try:
+        card = _sessions.by_card(int(chat.id), int(reply.message_id))
+    except Exception:      # noqa: BLE001 — a read miss is not a card
+        return None
+    if (card is None or card.product_key is not ProductKey.MODERATION
+            or card.stage not in ("intake_preview", "intake_fields")
+            or int(card.user_id) == int(user_id)
+            or not _session_thread_scope_ok(_thread_id_of(message), card)):
+        return None
+    return card
+
+
+async def _continue_foreign_moderation_card(message, card, body: str) -> bool:
+    """Ask the existing moderation lane about a reply to another's card.
+
+    The reply text is the current message; the card contributes only its
+    already-established action (never its target).  If the semantic read asks
+    for the participant, the replier gets that clarification.  Anything else
+    (ordinary remark, unrelated request, model failure) falls through to the
+    normal L1/Writer path and nothing is consumed.
+    """
+    intake = _get_intake()
+    if intake is None or not body:
+        return False
+    user = getattr(message, "from_user", None)
+    chat = getattr(message, "chat", None)
+    if user is None or chat is None:
+        return False
+    user_id = int(user.id)
+    chat_id = int(chat.id)
+    action = ""
+    snapshot = None
+    if card.intake_session_id:
+        try:
+            snapshot = intake.session_snapshot(
+                user_id=int(card.user_id), chat_id=chat_id,
+                session_id=card.intake_session_id)
+        except Exception:      # noqa: BLE001 — card context is best effort
+            snapshot = None
+    if snapshot is not None:
+        fields = _checkout_intent_fields(getattr(snapshot, "intent", None))
+        action = _canonical_checkout_action(
+            fields.get("capability") or fields.get("action") or "")
+    meta = _MODERATION_CAPABILITIES.get(action)
+    if meta is None:
+        return False
+    established = {"action": action}
+    try:
+        outcome = await intake.describe(
+            user_id=user_id, chat_id=chat_id, product_key="moderation",
+            text=body, established=established, thread_id=_thread_id_of(message),
+            user_text=body)
+    except Exception:      # noqa: BLE001 — never break the ordinary turn
+        logger.info("[shop-panel] foreign-card reply parse failed",
+                    exc_info=True)
+        return False
+    suitable = (outcome.status == INTAKE_PREVIEW
+                or (outcome.status == INTAKE_CLARIFICATION
+                    and "target" in set(outcome.missing or ())))
+    parsed_parameter = False
+    if suitable and outcome.session_id:
+        try:
+            parsed_snapshot = intake.session_snapshot(
+                user_id=user_id, chat_id=chat_id,
+                session_id=outcome.session_id)
+        except Exception:      # noqa: BLE001 — best-effort confirmation
+            parsed_snapshot = None
+        if parsed_snapshot is not None:
+            fields = _checkout_intent_fields(
+                getattr(parsed_snapshot, "intent", None))
+            parsed_parameter = any(
+                fields.get(key) not in (None, "", False, 0, {}, [])
+                for key in ("duration_seconds", "indefinite",
+                            "target_user_id", "target_username",
+                            "target_label"))
+    if not suitable or (outcome.status == INTAKE_CLARIFICATION
+                        and not parsed_parameter):
+        if outcome.session_id:
+            try:
+                await intake.cancel(
+                    user_id=user_id, chat_id=chat_id,
+                    session_id=outcome.session_id)
+            except Exception:      # noqa: BLE001 — disposable draft
+                pass
+        return False
+    try:
+        session = await _sessions.run_async(
+            "create", chat_id=chat_id, user_id=user_id,
+            product_key=ProductKey.MODERATION,
+            duration_seconds=None, stage="awaiting_description",
+            panel_message_id=getattr(message, "message_id", None),
+            thread_id=_thread_id_of(message))
+    except Exception:      # noqa: BLE001 — leave the ordinary path intact
+        await intake.cancel(
+            user_id=user_id, chat_id=chat_id,
+            session_id=outcome.session_id)
+        return False
+    session.intake_session_id = outcome.session_id
+    session.description = body
+    if await _sessions.run_async("save", session) is None:
+        return False
+    await _apply_intake_edit(message, session, outcome)
+    return True
+
+
 async def try_pending_session(bot, message, text: str) -> bool:
     """Pre-L1: continue an ALREADY OPEN checkout session (state, not intent).
 
@@ -2109,6 +2231,11 @@ async def try_pending_session(bot, message, text: str) -> bool:
         return False
     body = str(getattr(message, "text", None) or text or "").strip()
     session = _active_session_for_message(message)
+    if session is None or session.stage not in _CONTINUABLE_STAGES:
+        card = _foreign_moderation_card(message, user_id=int(user.id))
+        if card is not None and await _continue_foreign_moderation_card(
+                message, card, body):
+            return True
     if session is None:
         return False
     if not _pending_session_accepts_text(message, session):
@@ -2246,6 +2373,13 @@ async def execute_service_request(plan, message) -> bool:
         product = _natural_product(
             str(getattr(plan, "service_id", "") or ""))
     params = getattr(plan, "service_params", None)
+    if (product in (ProductKey.TASK, ProductKey.PERSONALITY)
+            and _plan_carries_moderation_fields(params)):
+        # A moderation action/target is not a task or personality parameter.
+        # The canonical moderation resolver remains the authority over the
+        # model's labels; this only prevents a contradictory plan from
+        # bypassing its own service contract.
+        product = ProductKey.MODERATION
     relation = str(getattr(params, "relation", "") or "").strip().lower()
     relation_continues = relation in (INTAKE_RELATION_CONTINUE,
                                       INTAKE_RELATION_EDIT)
@@ -2489,9 +2623,15 @@ async def execute_service_request(plan, message) -> bool:
             # One continuation mechanism for every product and for plain and
             # reply text alike: the existing consumer owns content
             # confirmation (`content_required`) before any intake/preview.
+            # The structured L1 parameters of this turn (duration, action,
+            # target) are the authoritative read of the current message; they
+            # must reach the same intake instead of being dropped before the
+            # specialized parser.  The raw turn text is the identity source.
             text = description.strip() or body
             if text:
-                if await _consume_pending_session(message, session, text):
+                if await _consume_pending_session(
+                        message, session, text,
+                        established=established_params, user_text=body):
                     return True
                 # The same consumer did run; a no-progress clarification must
                 # not fall through to a second describe.  The turn is still
@@ -2652,6 +2792,29 @@ async def execute_service_request(plan, message) -> bool:
         sent = await _send_session_message(
             message, session, panel.prompt_view(session), mention=False)
     return await _report_execute_outcome(message, session, sent)
+
+
+def _plan_carries_moderation_fields(params) -> bool:
+    """True when the plan uses the moderation parameter contract.
+
+    ``action``/``target_*``/``match_media`` belong to the moderation service
+    schema.  A plan that names one of them is a moderation read even when the
+    model put the service label in another bucket (live final-accept S2: a
+    bare numeric target arrived as ``service_id=task``; ``@adminbot`` as
+    ``personality``).  This is plan-shape validation, not a second semantic
+    classifier: the action/target still go through the canonical moderation
+    resolver, and the server verifies identity and permission.
+    """
+    if params is None:
+        return False
+    for key in ("action", "target_username", "target_label", "target_ref",
+                "match_media"):
+        value = getattr(params, key, None)
+        if isinstance(value, str) and value.strip():
+            return True
+        if value not in (None, "", False, 0, {}, []):
+            return True
+    return False
 
 
 def _natural_product(value: str) -> ProductKey | None:
@@ -2833,7 +2996,9 @@ async def _send_duration_choice(target, session: panel.PanelSession) -> bool:
 
 
 async def _consume_pending_session(message, session: panel.PanelSession,
-                                   text: str) -> bool:
+                                   text: str, *,
+                                   established: Mapping | None = None,
+                                   user_text: str = "") -> bool:
     """Ответ на уже заданный вопрос сессии (в т.ч. reply на сообщение бота)."""
     if session.stage == "awaiting_clarification":
         body = str(text or "").strip()
@@ -2857,7 +3022,9 @@ async def _consume_pending_session(message, session: panel.PanelSession,
             return bool(await _edit_session_message(
                 message, session, panel.content_confirm_view(session)))
         if session.product_key in INTAKE_PRODUCTS:
-            delivered = await _handle_intake_describe(message, session, body)
+            delivered = await _handle_intake_describe(
+                message, session, body, established=established,
+                user_text=user_text)
             # A panel edit/send can fail for an old or removed prompt.  Do not
             # swallow the turn: falling through lets Direct answer the current
             # message instead of leaving it silent.

@@ -443,7 +443,10 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # разрешение адресата вместо reply-only.
     # MODERATION-INDEFINITE-01 (2026-12-06): the model now emits an explicit
     # ``indefinite`` flag instead of encoding permanence as a huge duration.
-    "shop.moderation.intent": "shop-moderation-intent-07",
+    # MODERATION-FINAL-ACCEPT-FIX-255A: the 60235/255a integration changed the
+    # prompt bytes (media/target semantics) without bumping the seal.  Record
+    # the actual active edition; no prompt text is changed here.
+    "shop.moderation.intent": "shop-moderation-intent-08",
     # Editable pre-confirmation: one-field correction of the shown proposal.
     "shop.moderation.edit_intent": "shop-moderation-edit-intent-05",
     # LP-REQUEST-KIND-01 (05.12.2026): ``shop.natural_purchase.intent``
@@ -679,7 +682,7 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
                                  "832ba84cd286"),
     # ``shop.vote_policy`` seal was removed with the inactive planner prompt
     # (owner contract 2026-12-08).
-    "shop.moderation.intent": ("shop-moderation-intent-07", "8d95a866e6b7"),
+    "shop.moderation.intent": ("shop-moderation-intent-08", "4b0b37d85c5a"),
     "shop.moderation.edit_intent": ("shop-moderation-edit-intent-05",
                                     "4da48dcb6413"),
     # LP-REQUEST-KIND-01 (05.12.2026): legacy ``shop.natural_purchase.intent``
@@ -3418,7 +3421,10 @@ def factory_set_fingerprint() -> str:
 #: factory block ``shop.task_event.semantic`` (label
 #: ``shop-task-event-semantic-01``), so the set pin includes it ->
 #: ``cc3004e9b28f``.
-FACTORY_SET_SHA256_12 = "cc3004e9b28f"
+#: MODERATION-FINAL-ACCEPT-FIX-255A: the 60235/255a integration changed the
+#: intent prompt bytes without bumping their seal; the actual active edition
+#: (intent-08) is recorded and the set pin follows -> ``2df213e3f4e7``.
+FACTORY_SET_SHA256_12 = "2df213e3f4e7"
 
 
 

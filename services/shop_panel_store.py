@@ -605,6 +605,32 @@ class SessionStore:
             self._purge()
             return self._items.get(str(token))
 
+    def by_card(self, chat_id: int, message_id: int) -> PanelSession | None:
+        """The live draft whose card is this message, regardless of owner.
+
+        Used only for a reply to a shop card: the card itself is the formal
+        product/question context, while identity and authorization still come
+        from the current sender and the durable intake.
+        """
+        if message_id is None:
+            return None
+        with self._lock:
+            self._purge()
+            candidates = [
+                session for session in self._items.values()
+                if int(session.chat_id) == int(chat_id)
+                and not session.superseded
+                and session.stage not in TERMINAL_STAGES
+                and (session.session_message_id == int(message_id)
+                     or session.panel_message_id == int(message_id))
+            ]
+            if not candidates:
+                return None
+            candidates.sort(
+                key=lambda item: (item.updated_at or item.created_at
+                                  or self._now()), reverse=True)
+            return candidates[0]
+
     def save(self, session: PanelSession) -> PanelSession | None:
         """CAS-save mutable fields; never resurrect a superseded draft.
 
@@ -1665,6 +1691,18 @@ class SQLitePanelDraftStore(SessionStore):
         if not token:
             return None
         return self._expire_view(self._fetch_read(str(token)))
+
+    def by_card(self, chat_id: int, message_id: int) -> PanelSession | None:
+        if message_id is None:
+            return None
+        row = self._read_conn.execute(
+            f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
+            f"WHERE {_ACTIVE_WHERE} AND chat_id=? "
+            "AND (session_message_id=? OR panel_message_id=?) "
+            "ORDER BY updated_at DESC LIMIT 1",
+            (int(chat_id), int(message_id), int(message_id))).fetchone()
+        return (self._expire_view(self._row_to_session(row))
+                if row is not None else None)
 
     def by_token(self, token: str, chat_id: int,
                  user_id: int) -> PanelSession | None:
