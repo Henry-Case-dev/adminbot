@@ -1,0 +1,290 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFFFFFF                                                                  [100%]
+=================================== FAILURES ===================================
+___ test_owner_task_500_shows_real_chat_price_everywhere_and_member_keeps_it ___
+
+    def test_owner_task_500_shows_real_chat_price_everywhere_and_member_keeps_it():
+        catalog = _task_catalog(override_price=500)
+        member_offer = catalog.evaluate(
+            ProductKey.TASK,
+            OfferContext(chat_id=CHAT, viewer=_member_viewer(),
+                         target={"text": "Напомни полить цветы"},
+                         executor_available=True))
+        owner_offer = catalog.evaluate(
+            ProductKey.TASK,
+            OfferContext(chat_id=CHAT, viewer=_owner_viewer(),
+                         target={"text": "Напомни полить цветы"},
+                         executor_available=True))
+    
+        # Canonical chain: real effective price 500 for both; owner payable 0.
+        assert member_offer.effective_price_xtr == 500
+        assert member_offer.price_xtr == 500
+        assert member_offer.authorization_options == (
+            AuthorizationSource.STARS,)
+        assert owner_offer.effective_price_xtr == 500
+        assert owner_offer.price_xtr == 0
+        assert owner_offer.authorization_options == (
+            AuthorizationSource.ADMIN_BYPASS,)
+    
+        member_card = panel.product_view(
+            ShopProductOffer(member_offer.product, member_offer.effective,
+                             (member_offer,)))
+        owner_card = panel.product_view(
+            ShopProductOffer(owner_offer.product, owner_offer.effective,
+                             (owner_offer,)))
+        assert "500 ⭐" in member_card.text
+        assert FOR_YOU_FREE not in member_card.text
+>       assert "500 ⭐" in owner_card.text
+E       AssertionError: assert '500 ⭐' in '📋 <b>Дать поручение</b>\nМогу выполнить разовое, продолжительное или отложенное поручение.\n\n<b>Тарифы:</b>\n• разово — Бесплатно\n\n<b>Что нужно:</b> Опишите поручение обычным сообщением: что сделать, когда и до какого момента.'
+E        +  where '📋 <b>Дать поручение</b>\nМогу выполнить разовое, продолжительное или отложенное поручение.\n\n<b>Тарифы:</b>\n• разово — Бесплатно\n\n<b>Что нужно:</b> Опишите поручение обычным сообщением: что сделать, когда и до какого момента.' = PanelView(text='📋 <b>Дать поручение</b>\nМогу выполнить разовое, продолжительное или отложенное поручение.\n\n<b>Тариф...e),), (PanelButton(text='← Назад', data='sp:home', url=None), PanelButton(text='Закрыть', data='sp:close', url=None)))).text
+
+tests/test_shop_price_display_349_01.py:209: AssertionError
+_ test_moderation_storefront_shows_dynamic_grid_conditions_and_hides_disabled __
+
+    @pytest.mark.asyncio
+    async def test_moderation_storefront_shows_dynamic_grid_conditions_and_hides_disabled():
+        catalog = _moderation_catalog()
+        owner_card, owner_view = await _moderation_card(catalog, owner=True)
+        member_card, member_view = await _moderation_card(catalog, owner=False)
+    
+        # Available actions only; disabled/unconfigured variants excluded.
+>       assert "Мут — Бесплатно до 1 дня, далее по тарифам" in owner_card.text
+E       AssertionError: assert 'Мут — Бесплатно до 1 дня, далее по тарифам' in '⚖️ <b>Модерация</b>\nПредложи административное действие в отношении участника. Конфа проголосует, выполнять его или н...» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.'
+E        +  where '⚖️ <b>Модерация</b>\nПредложи административное действие в отношении участника. Конфа проголосует, выполнять его или н...» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.' = PanelView(text='⚖️ <b>Модерация</b>\nПредложи административное действие в отношении участника. Конфа проголосует, выпо...ne)), (PanelButton(text='← Назад', data='sp:home', url=None), PanelButton(text='Закрыть', data='sp:close', url=None)))).text
+
+tests/test_shop_price_display_349_01.py:310: AssertionError
+_______ test_web_catalog_uses_shared_display_and_hides_disabled_product ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x79be5dc7dd30>
+
+    def test_web_catalog_uses_shared_display_and_hides_disabled_product(monkeypatch):
+        monkeypatch.setattr(
+            deps_mod, "settings", types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+        values = _synthetic_moderation_values()
+        values.update({
+            "shop.products.task.enabled": True,
+            "shop.products.task.pricing_mode": "fixed",
+            "shop.products.task.price_xtr": 999,
+            "shop.products.personality.enabled": True,
+            "shop.products.personality.pricing_mode": "fixed",
+            "shop.products.personality.price_xtr": 777,
+            "shop.products.personality_vote.enabled": False,
+        })
+        catalog = make_catalog(
+            values, chat_id=CHAT,
+            overrides={
+                "shop.products.task.pricing_mode": "fixed",
+                "shop.products.task.price_xtr": 500,
+            },
+            migration_state="applied")
+        harness = _Harness(catalog=catalog)
+        monkeypatch.setattr(handlers_shop, "_shop_service", harness.service)
+        with TestClient(harness.app(_Cache())) as client:
+            owner = client.get("/api/shop/catalog",
+                               headers=headers(ADMIN_ID, chat_id=CHAT)).json()
+            member = client.get("/api/shop/catalog",
+                                headers=headers(USER_ID, chat_id=CHAT)).json()
+            admin_overview = client.get(
+                "/api/shop/admin/overview",
+                headers=headers(ADMIN_ID, chat_id=CHAT)).json()
+            member_checkout = client.post(
+                "/api/shop/checkout",
+                headers=headers(USER_ID, chat_id=CHAT),
+                json={"product_key": "personality", "duration_seconds": 3600,
+                      "target": {"text": "Спокойный бот"}, "kind": "user"})
+            owner_checkout = client.post(
+                "/api/shop/checkout",
+                headers=headers(ADMIN_ID, chat_id=CHAT),
+                json={"product_key": "personality", "duration_seconds": 3600,
+                      "target": {"text": "Спокойный бот"}, "kind": "user"})
+    
+        # Disabled product disappears from the user storefront...
+>       assert "personality_vote" not in {
+            p["key"] for p in owner["products"]}
+E       AssertionError: assert 'personality_vote' not in {'avatar', 'image_generation', 'moderation', 'personality', 'personality_vote', 'task'}
+
+tests/test_shop_price_display_349_01.py:388: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.prompt_text:prompt_text.py:207 [prompt_text] scope degraded — fail-closed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/base-price-349/services/prompt_text.py", line 204, in build_scope
+    resources = await prompt_access.chat_resources(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-price-349/web/api/prompt_access.py", line 97, in chat_resources
+    db_overrides = await access_srv.db_override_map(cache.pg)
+                                                    ^^^^^^^^
+AttributeError: '_Cache' object has no attribute 'pg'
+WARNING  services.prompt_text:prompt_text.py:207 [prompt_text] scope degraded — fail-closed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/base-price-349/services/prompt_text.py", line 204, in build_scope
+    resources = await prompt_access.chat_resources(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-price-349/web/api/prompt_access.py", line 97, in chat_resources
+    db_overrides = await access_srv.db_override_map(cache.pg)
+                                                    ^^^^^^^^
+AttributeError: '_Cache' object has no attribute 'pg'
+WARNING  services.prompt_text:prompt_text.py:207 [prompt_text] scope degraded — fail-closed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/base-price-349/services/prompt_text.py", line 204, in build_scope
+    resources = await prompt_access.chat_resources(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-price-349/web/api/prompt_access.py", line 97, in chat_resources
+    db_overrides = await access_srv.db_override_map(cache.pg)
+                                                    ^^^^^^^^
+AttributeError: '_Cache' object has no attribute 'pg'
+WARNING  web.api.shop:shop.py:3511 [shop-web] admin orders read failed | AttributeError
+WARNING  web.api.shop:shop.py:3293 [shop-web] finance read failed | AttributeError
+WARNING  services.prompt_text:prompt_text.py:207 [prompt_text] scope degraded — fail-closed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/base-price-349/services/prompt_text.py", line 204, in build_scope
+    resources = await prompt_access.chat_resources(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-price-349/web/api/prompt_access.py", line 97, in chat_resources
+    db_overrides = await access_srv.db_override_map(cache.pg)
+                                                    ^^^^^^^^
+AttributeError: '_Cache' object has no attribute 'pg'
+WARNING  services.prompt_text:prompt_text.py:207 [prompt_text] scope degraded — fail-closed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/base-price-349/services/prompt_text.py", line 204, in build_scope
+    resources = await prompt_access.chat_resources(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/base-price-349/web/api/prompt_access.py", line 97, in chat_resources
+    db_overrides = await access_srv.db_override_map(cache.pg)
+                                                    ^^^^^^^^
+AttributeError: '_Cache' object has no attribute 'pg'
+____ test_moderation_free_action_with_all_tiers_disabled_is_not_advertised _____
+
+    @pytest.mark.asyncio
+    async def test_moderation_free_action_with_all_tiers_disabled_is_not_advertised():
+        values = _synthetic_moderation_values()
+        values["shop.moderation.actions.mute.pricing_mode"] = "free"
+        values["shop.products.moderation.tiers"] = [
+            {"tier_id": "s1", "name": "Час", "duration_seconds": HOUR,
+             "price_xtr": 111, "enabled": False},
+            {"tier_id": "s2", "name": "День", "duration_seconds": DAY,
+             "price_xtr": 555, "enabled": False},
+            {"tier_id": "s3", "name": "Неделя", "duration_seconds": 7 * DAY,
+             "price_xtr": 777, "enabled": False},
+            {"tier_id": "s4", "name": "Бессрочно", "indefinite": True,
+             "price_xtr": 3333, "enabled": False},
+        ]
+        catalog = make_catalog(
+            values, chat_id=CHAT, overrides={}, migration_state="applied")
+        card, view = await _moderation_card(catalog, owner=False)
+        mute_effective = catalog.effective(
+            ProductKey.MODERATION, action_key="mute")
+        assert mute_effective.pricing_mode.value == "free"
+        assert mute_effective.has_tiers
+        assert mute_effective.purchasable_tiers == ()
+        # Canonical evaluate rejects this term as TIER_DISABLED; the storefront
+        # must not advertise an unbuyable free action.
+        mute_offer = catalog.evaluate(
+            ProductKey.MODERATION,
+            OfferContext(chat_id=CHAT, viewer=_member_viewer(),
+                         target={"action_key": "mute", "target_user_id": TARGET},
+                         executor_available=True, vote_available=True),
+            duration_seconds=HOUR)
+        assert mute_offer.can_purchase is False
+>       keys = {row["key"] for row in view.moderation["actions"]}
+                                      ^^^^^^^^^^^^^^^
+E       AttributeError: 'ShopProductOffer' object has no attribute 'moderation'
+
+tests/test_shop_price_display_349_01.py:479: AttributeError
+______ test_owner_public_tariff_change_mid_checkout_requires_new_preview _______
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2657/test_owner_public_tariff_chang0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x79be5bac3110>
+
+    @pytest.mark.asyncio
+    async def test_owner_public_tariff_change_mid_checkout_requires_new_preview(
+            tmp_path, monkeypatch):
+        _install_policy(monkeypatch)
+        access = _RoleAccess({
+            OWNER_ID: {"is_global_admin": True, "global_admin_acl": True},
+        })
+        stack, catalog = await _moderation_stack(tmp_path, access)
+        try:
+            intake = _intake(stack, BAN_DAY)
+            preview = await intake.describe(
+                user_id=OWNER_ID, chat_id=CHAT, product_key="moderation",
+                text="забань u5005 на сутки", reply=_reply())
+            assert preview.status == STATUS_PREVIEW, preview.text
+            assert preview.preview["effective_price_xtr"] == 555
+>           assert preview.preview["public_price_xtr"] == 555
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           KeyError: 'public_price_xtr'
+
+tests/test_shop_price_display_349_01.py:502: KeyError
+______ test_global_chat_inheritance_override_and_reopen_stay_independent _______
+
+    @pytest.mark.asyncio
+    async def test_global_chat_inheritance_override_and_reopen_stay_independent():
+        catalog = _moderation_catalog()
+        global_catalog = make_catalog(
+            _synthetic_moderation_values(), chat_id=None, overrides={},
+            migration_state="applied")
+        chat_override = make_catalog(
+            _synthetic_moderation_values(), chat_id=CHAT,
+            overrides={
+                "shop.moderation.actions.mute.pricing_mode": "disabled",
+                "shop.moderation.actions.unban.price_xtr": 0,
+            },
+            migration_state="applied")
+    
+        global_card, _ = await _moderation_card(catalog, owner=False)
+        override_card, _ = await _moderation_card(chat_override, owner=False)
+>       assert "Мут — Бесплатно до 1 дня, далее по тарифам" in global_card.text
+E       AssertionError: assert 'Мут — Бесплатно до 1 дня, далее по тарифам' in '⚖️ <b>Модерация</b>\nПредложи административное действие в отношении участника. Конфа проголосует, выполнять его или н...» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.'
+E        +  where '⚖️ <b>Модерация</b>\nПредложи административное действие в отношении участника. Конфа проголосует, выполнять его или н...» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.' = PanelView(text='⚖️ <b>Модерация</b>\nПредложи административное действие в отношении участника. Конфа проголосует, выпо...ne)), (PanelButton(text='← Назад', data='sp:home', url=None), PanelButton(text='Закрыть', data='sp:close', url=None)))).text
+
+tests/test_shop_price_display_349_01.py:575: AssertionError
+______ test_moderation_preview_checkout_history_snapshot_and_price_change ______
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2657/test_moderation_preview_checko0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x79be5d7791c0>
+
+    @pytest.mark.asyncio
+    async def test_moderation_preview_checkout_history_snapshot_and_price_change(
+            tmp_path, monkeypatch):
+        _install_policy(monkeypatch)
+        access = _RoleAccess({
+            OWNER_ID: {"is_global_admin": True, "global_admin_acl": True},
+            MEMBER: {},
+        })
+        stack, catalog = await _moderation_stack(tmp_path, access)
+    
+        class _FreshRestrictionPort:
+            async def remaining(self, **kwargs):
+                from services.shop_context import RestrictionState
+                return RestrictionState(indefinite=False, remaining_seconds=0,
+                                        revision=0)
+    
+        # External Telegram restriction state: target has no active restriction.
+        stack.service.context_provider._moderation_state_port = \
+            _FreshRestrictionPort()
+        try:
+            # Owner: paid ban day shows 555 + personal privilege, payable 0.
+            owner_intake = _intake(stack, BAN_DAY)
+            owner_preview = await owner_intake.describe(
+                user_id=OWNER_ID, chat_id=CHAT, product_key="moderation",
+                text="забань u5005 на сутки", reply=_reply())
+            assert owner_preview.status == STATUS_PREVIEW, owner_preview.text
+            preview = owner_preview.preview
+            assert preview["effective_price_xtr"] == 555
+>           assert preview["public_price_xtr"] == 555
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           KeyError: 'public_price_xtr'
+
+tests/test_shop_price_display_349_01.py:660: KeyError
+=========================== short test summary info ============================
+FAILED tests/test_shop_price_display_349_01.py::test_owner_task_500_shows_real_chat_price_everywhere_and_member_keeps_it
+FAILED tests/test_shop_price_display_349_01.py::test_moderation_storefront_shows_dynamic_grid_conditions_and_hides_disabled
+FAILED tests/test_shop_price_display_349_01.py::test_web_catalog_uses_shared_display_and_hides_disabled_product
+FAILED tests/test_shop_price_display_349_01.py::test_moderation_free_action_with_all_tiers_disabled_is_not_advertised
+FAILED tests/test_shop_price_display_349_01.py::test_owner_public_tariff_change_mid_checkout_requires_new_preview
+FAILED tests/test_shop_price_display_349_01.py::test_global_chat_inheritance_override_and_reopen_stay_independent
+FAILED tests/test_shop_price_display_349_01.py::test_moderation_preview_checkout_history_snapshot_and_price_change
+7 failed, 2 warnings in 4.97s
