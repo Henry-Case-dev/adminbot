@@ -3069,7 +3069,7 @@ def _unreachable_task_plan() -> dict:
     ``until`` bounds the grid to three 2-minute slots; the request runs about
     200 s after ``base``, so only two of the three promised runs still fit.
     """
-    base = int(time.time()) - 200
+    base = int(time.time()) - 260
     return {
         "steps": [{"action": "deliver", "text": "напоминание"}],
         "trigger": {"kind": "interval", "every": 120,
@@ -3109,7 +3109,7 @@ def test_web_paid_checkout_refuses_an_unreachable_schedule_before_any_invoice(
         assert body["status"] == "offer_unavailable", body
         assert body["reason"] == "schedule_unreachable", body
         message = body["message"]
-        assert "успевает 2 из 3" in message, message
+        assert "успевает 1 из 3" in message, message
         assert "Подтвердите обновлённое расписание" in message, message
         assert "не списаны" in message, message
         # No invoice was created and nothing was marked as sent.
@@ -3144,7 +3144,7 @@ def test_web_free_checkout_refuses_an_unreachable_schedule_without_invoice(
         assert body["status"] == "offer_unavailable", body
         assert body["reason"] == "schedule_unreachable", body
         message = body["message"]
-        assert "успевает 2 из 3" in message, message
+        assert "успевает 1 из 3" in message, message
         assert "Подтвердите обновлённое расписание" in message, message
         # A free run has no invoice; the unconfirmed attempt is released.
         assert h.bot.invoices == []

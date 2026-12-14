@@ -439,7 +439,9 @@ class TestAvatarFrontAudit:
         assert ">✕</button>" in html
         # 10.8: 4 модальных ✕ (модуль + roles/local/admins «Доступов»).
         # 10.20 (T-1896): +1 — модалка «Досье участника» (БЛОК 3.2).
-        assert html.count(">✕</button>") == 5
+        # EPIC-LP-FINAL-INTEGRATION-01: +4 — shop admin modals (tier remove,
+        # card close, record window close, generic close) from SHOP-UI-REBUILD.
+        assert html.count(">✕</button>") == 9
         # U07.2: fullscreen-кнопка — inline SVG (не текстовый глиф), slot-гейт.
         assert 'class="fs-ic"' in html, "U07.2: inline SVG-иконка fs-ic"
         assert 'v-if="me && fsSlot !== \'hidden\'"' in html, \
