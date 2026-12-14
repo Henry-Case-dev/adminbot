@@ -1,0 +1,103 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.F..F..F                                                                 [100%]
+=================================== FAILURES ===================================
+____ test_describe_continuation_ordinary_bot_with_saved_human_not_restored _____
+
+    @pytest.mark.asyncio
+    async def test_describe_continuation_ordinary_bot_with_saved_human_not_restored():
+        # OWN-BOT-01: a fresh reply to an ordinary own-bot message in a describe
+        # continuation must not be replaced by the stored human 5005.
+        db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                             _member_named(user_id=5006,
+                                                           first="Петя")])
+        stack = _stack()
+        _wire(stack, edit_mention="", db=db)
+        session = await _open_target_editor(stack)
+        assert session.reply_target and int(session.reply_target["user_id"]) == 5005
+    
+        await _l1_continue(stack, session, "не его",
+                           reply_to_message=_ordinary_own_bot_message())
+    
+        stored = _stored_session(stack, session)
+        intent = (stored.preview or {}).get("intent") or {}
+>       assert int(intent.get("target_user_id") or 0) != 5005, stored.preview
+E       AssertionError: {'action': 'замутить', 'action_options': [{'id': 'mute', 'label': 'Мут'}, {'id': 'kick', 'label': 'Кик'}, {'id': 'ban'.....], 'approval': {'comparison': 'strictly_greater', 'denominator': 2, 'numerator': 1}, 'authorization': ['stars'], ...}
+E       assert 5005 != 5005
+E        +  where 5005 = int((5005))
+E        +    where 5005 = <built-in method get of dict object at 0x75da94fab080>('target_user_id')
+E        +      where <built-in method get of dict object at 0x75da94fab080> = {'capability': 'mute', 'duration_seconds': 3600, 'proposal_revision': 'sha256:39580d4200940f89bd7fae3023afbb27', 'proposal_text': 'Заткнуть Лёху на час. не его', ...}.get
+
+tests/test_moderation_target_edit_stage_panel.py:632: AssertionError
+_______ test_relation_continue_ordinary_bot_does_not_revive_saved_human ________
+
+    @pytest.mark.asyncio
+    async def test_relation_continue_ordinary_bot_does_not_revive_saved_human():
+        # Review r5 residual: an ordinary own-bot reply in a relation=continue
+        # turn must not be replaced by PanelSession.reply_target and preview the
+        # removed/previous participant again.
+        db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                             _member_named(user_id=5006,
+                                                           first="Петя")])
+        stack = _stack()
+        _wire(stack, edit_mention="", db=db)
+        session = await _open_target_editor(stack)
+        assert session.reply_target and int(session.reply_target["user_id"]) == 5005
+    
+        await _l1_continue(stack, session, "на час",
+                           reply_to_message=_ordinary_own_bot_message())
+    
+        stored = _stored_session(stack, session)
+        intent = (stored.preview or {}).get("intent") or {}
+>       assert int(intent.get("target_user_id") or 0) != 5005, stored.preview
+E       AssertionError: {'action': 'замутить', 'action_options': [{'id': 'mute', 'label': 'Мут'}, {'id': 'kick', 'label': 'Кик'}, {'id': 'ban'.....], 'approval': {'comparison': 'strictly_greater', 'denominator': 2, 'numerator': 1}, 'authorization': ['stars'], ...}
+E       assert 5005 != 5005
+E        +  where 5005 = int((5005))
+E        +    where 5005 = <built-in method get of dict object at 0x75da926def80>('target_user_id')
+E        +      where <built-in method get of dict object at 0x75da926def80> = {'capability': 'mute', 'duration_seconds': 3600, 'proposal_revision': 'sha256:697ff31de771d99f2ed87a6dedca170b', 'proposal_text': 'Заткнуть Лёху на час. на час', ...}.get
+
+tests/test_moderation_target_edit_stage_panel.py:718: AssertionError
+___ test_typed_target_clarification_clears_panel_pointer_and_does_not_revive ___
+
+    @pytest.mark.asyncio
+    async def test_typed_target_clarification_clears_panel_pointer_and_does_not_revive():
+        # A typed unresolved target (not only the generic "target" code) leaves
+        # the durable checkout without an addressee.  The panel pointer must not
+        # keep the old human for a later term-only relation=continue turn.
+        db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                             _member_named(user_id=5006,
+                                                           first="Петя")])
+        stack = _stack()
+        _wire(stack, edit_mention="Несуществующий", db=db)
+        session = await _open_target_editor(stack)
+        assert session.reply_target and int(session.reply_target["user_id"]) == 5005
+        card = _bot_question_card(session.session_message_id)
+    
+        await _l1_edit(stack, session, "нет, Несуществующий",
+                       reply_to_message=card)
+    
+        stored = _stored_session(stack, session)
+        assert stored.state != votes.SESSION_CANCELLED, stored.state
+        assert session.stage == "awaiting_edit_target", session.stage
+>       assert session.reply_target is None
+E       AssertionError: assert {'user_id': 5005, 'username': 'u5005', 'name': 'Лёха', 'message_id': 77, ...} is None
+E        +  where {'user_id': 5005, 'username': 'u5005', 'name': 'Лёха', 'message_id': 77, ...} = PanelSession(token='58c2c6c8', chat_id=-1005778012842, user_id=7001, product_key=<ProductKey.MODERATION: 'moderation'>...e, content_required=False, content_confirmed=False, tariff_deadline_epoch=None, target_chat_label=None, thread_id=None).reply_target
+
+tests/test_moderation_target_edit_stage_panel.py:806: AssertionError
+=============================== warnings summary ===============================
+../../../scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../scratch/oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_moderation_target_edit_stage_panel.py::test_describe_continuation_ordinary_bot_with_saved_human_not_restored
+FAILED tests/test_moderation_target_edit_stage_panel.py::test_relation_continue_ordinary_bot_does_not_revive_saved_human
+FAILED tests/test_moderation_target_edit_stage_panel.py::test_typed_target_clarification_clears_panel_pointer_and_does_not_revive
+3 failed, 5 passed, 14 deselected, 2 warnings in 6.09s

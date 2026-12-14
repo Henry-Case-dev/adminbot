@@ -1,0 +1,547 @@
+diff --git a/handlers/shop_panel.py b/handlers/shop_panel.py
+index aa4e0ee6d..20b9326ec 100644
+--- a/handlers/shop_panel.py
++++ b/handlers/shop_panel.py
+@@ -3351,28 +3351,44 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
+             expected_revision = marker_revision
+         replace_proposal = True
+     reply = _reply_target(message)
++    # Real transport provenance: only a reply to the exact live card is "the
++    # question being answered".  Any other Telegram reply (a human's message
++    # or an ordinary own-bot message) is an explicit source of this turn.
++    reply_is_current_card = bool(
++        reply is not None and _is_reply_to_session(message, session))
+     if durable_target_absent and reply is not None \
+             and getattr(reply, "is_bot", False):
+         # No established participant: replying to a bot message (including
+         # the live question card) is not a new identity.
+         reply = None
++        reply_is_current_card = False
+     if reply is not None and not getattr(reply, "is_bot", False):
+         session.reply_target = {
+             "user_id": reply.user_id, "username": reply.username,
+             "name": reply.name, "message_id": reply.message_id,
+             "is_bot": bool(reply.is_bot),
+         }
+-    elif isinstance(getattr(session, "reply_target", None), Mapping) and any(
+-            session.reply_target.get(key)
+-            for key in ("user_id", "username", "message_id")):
+-        # Пользователь ответил на уточняющий вопрос бота, а не на цель:
+-        # сохраняем исходный реальный reply target между уточнениями.
++    elif reply_is_current_card:
++        # The card asked the question; it is not an identity.  The established
++        # person (not a fake reply) stands in for this answer.
++        if isinstance(getattr(session, "reply_target", None), Mapping) \
++                and any(session.reply_target.get(key)
++                        for key in ("user_id", "username", "message_id")):
++            reply = _session_reply_target(session)
++    elif reply is None and isinstance(
++            getattr(session, "reply_target", None), Mapping) \
++            and any(session.reply_target.get(key)
++                    for key in ("user_id", "username", "message_id")):
++        # No fresh reply: an established addressee survives the clarification.
+         reply = _session_reply_target(session)
++    # An ordinary non-card bot reply is passed through unchanged: it is an
++    # actual target choice and must not be overwritten by the stored human.
+     try:
+         outcome = await intake.describe(
+             user_id=session.user_id, chat_id=session.chat_id,
+             product_key=session.product_key.value, text=text,
+-            reply=reply, session_id=session.intake_session_id or "",
++            reply=reply, reply_is_current_card=reply_is_current_card,
++            session_id=session.intake_session_id or "",
+             duration_seconds=session.duration_seconds,
+             established=established, thread_id=session.thread_id,
+             replace_proposal=replace_proposal,
+@@ -4051,12 +4067,13 @@ async def _apply_intake_edit(target, session: panel.PanelSession,
+         # user's natural answer was parsed as an action change and the
+         # clarification could only be escaped by cancelling the draft.
+         target_scope = _intake_target_scope(outcome)
+-        if "target" in missing:
+-            # The durable checkout has no addressee after this clarification.
+-            # The panel provenance is the same fact and must not survive as a
+-            # hidden fallback for a later term-only continuation.  A typed
+-            # resolution status (target_source_unavailable/ambiguous/...)
+-            # keeps its pending candidate for the retry and is not this case.
++        if target_scope:
++            # The durable checkout just said the addressee is not established
++            # (rejected, ambiguous, unavailable or still pending a source
++            # retry).  The panel pointer is the same fact and must not survive
++            # as a hidden identity for a later term-only relation=continue
++            # turn; a typed pending candidate stays in the durable intent and
++            # is re-read from there when the buyer answers the target card.
+             session.reply_target = None
+         if target_scope or reason == "reply_required":
+             session.stage = "awaiting_edit_target"
+diff --git a/services/shop_moderation_intake.py b/services/shop_moderation_intake.py
+index 92829f06e..c39065da9 100644
+--- a/services/shop_moderation_intake.py
++++ b/services/shop_moderation_intake.py
+@@ -401,6 +401,21 @@ def _params_from_intent(intent) -> dict[str, Any]:
+             if _meaningful(value)}
+ 
+ 
++#: Every durable/parameter key that can carry a participant identity.  One
++#: list is used when the old addressee must be dropped: a rejected target must
++#: not leak back through a nested ``params`` mapping or a stale plan echo.
++_TARGET_IDENTITY_PARAM_KEYS = frozenset({
++    "target_user_id", "target_username", "target_mention", "target_label",
++    "target_message_id", "message_id", "target_ref", "target_resolution",
++})
++
++
++def _without_target_identity(params: Mapping | None) -> dict[str, Any]:
++    """Drop stored target identity from carried parameters."""
++    return {key: value for key, value in (params or {}).items()
++            if key not in _TARGET_IDENTITY_PARAM_KEYS}
++
++
+ def _normalized_name(value) -> str:
+     return " ".join(str(value or "").split()).casefold()
+ 
+@@ -1562,6 +1577,7 @@ class ShopModerationIntake:
+     async def describe(self, *, user_id: int, chat_id: int,
+                        product_key: str, text: str,
+                        reply: moderation.ReplyTarget | None = None,
++                       reply_is_current_card: bool = False,
+                        session_id: str = "",
+                        duration_seconds: int | None = None,
+                        established: Mapping | None = None,
+@@ -1639,6 +1655,7 @@ class ShopModerationIntake:
+         return await self._describe_moderation(
+             user_id=user_id, chat_id=chat_id, session_id=session_id,
+             proposal_text=proposal_text, product=product, reply=reply,
++            reply_is_current_card=reply_is_current_card,
+             existing=session, established_params=established,
+             context_action=context_action,
+             body=body, user_text=user_text,
+@@ -1651,6 +1668,7 @@ class ShopModerationIntake:
+                                    product: ProductKey,
+                                    reply: moderation.ReplyTarget | None,
+                                    existing,
++                                   reply_is_current_card: bool = False,
+                                    established_params: Mapping | None = None,
+                                    context_action: str = "",
+                                    body: str = "",
+@@ -1688,6 +1706,18 @@ class ShopModerationIntake:
+             for key in ("target_user_id", "target_username",
+                         "target_message_id", "target_label", "message_id"):
+                 carried.pop(key, None)
++        if (reply is not None and reply.is_bot
++                and not reply_is_current_card):
++            # A fresh reply to an ordinary (non-card) bot message is an
++            # actual target choice, not a re-confirmation of the stored
++            # person.  Only an exact current-card reply or no fresh reply may
++            # fall back to the established addressee.  Drop the old identity
++            # from every durable/carried shape so it cannot be resolved as
++            # the target of this turn; an explicit target in this turn's
++            # words or L1 plan is still applied below.
++            established = None
++            stored_addressee = None
++            carried = _without_target_identity(carried)
+         # The roster sample is built from what the turn actually contains:
+         # the accumulated proposal plus the raw user text, which may name the
+         # identity the L1 paraphrase omitted.
+@@ -2519,32 +2549,41 @@ class ShopModerationIntake:
+             stored_intent.pop("vote_policy", None)
+         if merged_params:
+             stored_intent["params"] = merged_params
+-        # A generic target clarification (``missing=("target",)``) means the
+-        # buyer rejected/left the addressee without choosing a new one.  The
+-        # earlier target is then not an established identity: drop it from the
+-        # durable representations so a stale duration/action callback cannot
+-        # rebuild a confirmable proposal for it.  A typed resolution status
+-        # (target_source_unavailable/...) keeps its pending candidate
+-        # for the retry and is not this case.
+-        target_absent = (not address_supplied
+-                         and "target" in set(missing or ()))
++        # A target-scoped clarification means the buyer rejected/left the
++        # addressee without choosing a new one.  The earlier target is then
++        # not an established identity: drop it from the durable
++        # representations so a stale duration/action callback or a later
++        # relation=continue turn cannot rebuild a confirmable proposal for
++        # it.  A typed source-unavailable identity is kept: it is an honest
++        # pending answer until the canonical source recovers.
++        target_missing = any(
++            str(item) == "target" or str(item).startswith("target")
++            for item in missing)
++        unresolved_source = (
++            str(stored_intent.get("target_resolution") or "")
++            == "source_unavailable"
++            or str(merged_params.get("target_resolution") or "")
++            == "source_unavailable")
++        target_absent = (not address_supplied and target_missing
++                         and not unresolved_source)
+         if target_absent:
+             # ``message_id`` is the canonical message target used by
+             # delete-message checkouts; it is not derivable from the user
+             # fields above and must be cleared with them.
+-            for key in ("addressee", "target_user_id", "target_username",
+-                        "target_message_id", "target_label", "message_id"):
++            for key in _TARGET_IDENTITY_PARAM_KEYS:
+                 stored_intent.pop(key, None)
+-            for key in ("target_user_id", "target_username",
+-                        "target_message_id", "target_label", "message_id"):
+                 merged_params.pop(key, None)
++            stored_intent.pop("addressee", None)
++            nested = stored_intent.get("params")
++            if isinstance(nested, Mapping):
++                stored_intent["params"] = _without_target_identity(nested)
+             if merged_params:
+                 stored_intent["params"] = merged_params
+             else:
+                 stored_intent.pop("params", None)
+         clear_preview = (
+             current is not None and preview is None
+-            and (address_supplied or target_absent
++            and (address_supplied or target_missing
+                  or "vote_conditions" in missing))
+         session = votes.CheckoutSession(
+             session_id=session_id, user_id=int(user_id),
+@@ -4136,12 +4175,18 @@ class ShopModerationIntake:
+             target_username=(explicit_target.username
+                              if explicit_target is not None else ""),
+             needs_clarification=False)
++        # A target edit asks for a new addressee; the previously stored person
++        # is not a confirmation of it.  Other field edits legitimately retain
++        # the established human.
++        established_target = (
++            None if field == EDIT_FIELD_TARGET
++            else self._stored_addressee(session))
+         intent, reason, missing = moderation.build_intent(
+             parsed_intent, reply=current_reply, buyer_user_id=int(user_id),
+             fallback_seconds=None,
+             max_seconds=int(spec.max_duration_seconds or 0),
+             proposal_text=session.proposal_text, roster=roster,
+-            established=self._stored_addressee(session))
++            established=established_target)
+         if intent is not None and intent.schedule:
+             resolved_schedule = await moderation.resolve_schedule(
+                 int(chat_id), intent.schedule)
+@@ -4969,6 +5014,7 @@ class ShopModerationIntake:
+         return await self.describe(
+             user_id=int(user_id), chat_id=int(chat_id),
+             product_key=session.product_key, text=text, reply=reply,
++            reply_is_current_card=True,
+             session_id=session.session_id)
+ 
+     async def set_prompt_message(self, session_id: str,
+diff --git a/tests/test_moderation_target_edit_stage_panel.py b/tests/test_moderation_target_edit_stage_panel.py
+index df2f64eee..49b4bc6c4 100644
+--- a/tests/test_moderation_target_edit_stage_panel.py
++++ b/tests/test_moderation_target_edit_stage_panel.py
+@@ -25,6 +25,7 @@ from services.shop_moderation_intake import ShopModerationIntake
+ from services.shop_votes import ShopVoteStore
+ from tests.test_shop_editable_preview_2026_12_04 import (
+     _callbacks,
++    _duration_data,
+     _field_data,
+     _stack,
+     _target_message,
+@@ -529,3 +530,292 @@ async def test_reply_to_real_human_previews_that_human():
+     intent = (stored.preview or {}).get("intent") or {}
+     assert int(intent.get("target_user_id") or 0) == 5006
+     _assert_no_financial_effect(stack)
++
++
++# ── r6: current card vs established person vs actual reply ─────────────────
++# A genuine reply to an ordinary (non-card) bot message is an explicit target
++# source, never a re-confirmation of the stored human.  The intended
++# addressee survives only for an exact current-card reply or no fresh reply.
++
++async def _open_reply_preview(stack):
++    start = FakeCallback("sp:start:moderation:3600", bot=stack.bot)
++    await panel_handler.shop_panel_callback(start)
++    reply = FakeMessage("Заткнуть Лёху на час", bot=stack.bot,
++                        reply_to_message=_target_message())
++    await panel_handler.shop_panel_pending_input(reply)
++    session = panel_handler._sessions.get(CHAT, BUYER)
++    assert session is not None and session.stage == "intake_preview", session
++    return session
++
++
++async def _l1_continue(stack, session, text, *, reply_to_message):
++    from tests.test_shop_natural_purchase import make_service_plan
++    message = FakeMessage(text, bot=stack.bot, message_id=9930,
++                          reply_to_message=reply_to_message)
++    plan = make_service_plan("moderation", description=text,
++                             duration_seconds=3600, relation="continue")
++    await panel_handler.execute_service_request(plan, message)
++    return message
++
++
++@pytest.mark.asyncio
++async def test_current_card_target_edit_with_saved_human_clarifies():
++    # OWN-BOT-02: answering the target editor card with "не его" while a
++    # human is stored must not re-preview that rejected person.  The old
++    # confirm must not create an order, and another buyer stays isolated.
++    db = LightWorkerDb(_filler_rows() + [_member_row(),
++                                         _member_named(user_id=5006,
++                                                       first="Петя")])
++    stack = _stack()
++    _wire(stack, edit_mention="", db=db)
++    session = await _open_reply_preview(stack)
++    old_confirm = next(cb for cb in _callbacks(_last_card(stack))
++                       if cb.startswith("sp:ic:"))
++    await _choose_edit_field(stack, "target")
++    assert session.stage == "awaiting_edit_target", session.stage
++    assert session.reply_target and int(session.reply_target["user_id"]) == 5005
++
++    card = _bot_question_card(session.session_message_id)
++    await panel_handler.shop_panel_pending_input(
++        FakeMessage("не его", bot=stack.bot, message_id=740,
++                    reply_to_message=card))
++
++    stored = _stored_session(stack, session)
++    assert session.stage == "awaiting_edit_target", session.stage
++    assert stored.state != votes.SESSION_CANCELLED, stored.state
++    assert not (stored.preview or {}).get("intent"), stored.preview
++    assert not int(((stored.preview or {}).get("intent") or {}
++                    ).get("target_user_id") or 0), stored.preview
++    _assert_no_financial_effect(stack)
++
++    # The retained old confirm from the pre-clarification card is stale.
++    cb = FakeCallback(old_confirm, bot=stack.bot)
++    await panel_handler.shop_panel_callback(cb)
++    assert cb.answers, "stale confirm was not answered"
++    assert stack.orders.store.list_by_user(BUYER) == []
++    assert stack.bot.invoices == []
++
++    # A parallel buyer's checkout is independent.
++    start = FakeCallback("sp:start:moderation:3600", user_id=OTHER,
++                         bot=stack.bot)
++    await panel_handler.shop_panel_callback(start)
++    other = panel_handler._sessions.get(CHAT, OTHER)
++    await panel_handler.shop_panel_pending_input(
++        FakeMessage("Заткнуть Другого на час", user_id=OTHER, bot=stack.bot,
++                    message_id=731,
++                    reply_to_message=_target_message(
++                        user_id=OTHER, username="another", name="Другой",
++                        message_id=302)))
++    other_after = panel_handler._sessions.get(CHAT, OTHER)
++    assert other_after is not None
++    assert other_after.stage == other.stage
++    _assert_no_financial_effect(stack)
++
++
++@pytest.mark.asyncio
++async def test_describe_continuation_ordinary_bot_with_saved_human_not_restored():
++    # OWN-BOT-01: a fresh reply to an ordinary own-bot message in a describe
++    # continuation must not be replaced by the stored human 5005.
++    db = LightWorkerDb(_filler_rows() + [_member_row(),
++                                         _member_named(user_id=5006,
++                                                       first="Петя")])
++    stack = _stack()
++    _wire(stack, edit_mention="", db=db)
++    session = await _open_target_editor(stack)
++    assert session.reply_target and int(session.reply_target["user_id"]) == 5005
++
++    await _l1_continue(stack, session, "не его",
++                       reply_to_message=_ordinary_own_bot_message())
++
++    stored = _stored_session(stack, session)
++    intent = (stored.preview or {}).get("intent") or {}
++    assert int(intent.get("target_user_id") or 0) != 5005, stored.preview
++    _assert_no_financial_effect(stack)
++
++
++@pytest.mark.asyncio
++async def test_describe_continuation_current_card_keeps_actual_established_target():
++    # 03_CTRL: the exact card is the question, not an identity; the
++    # established human stays (assert the ACTUAL target, not just "not
++    # cancelled").
++    db = LightWorkerDb(_filler_rows() + [_member_row(),
++                                         _member_named(user_id=5006,
++                                                       first="Петя")])
++    stack = _stack()
++    _wire(stack, edit_mention="", db=db)
++    session = await _open_target_editor(stack)
++    card = _bot_question_card(session.session_message_id)
++
++    await _l1_continue(stack, session, "на час", reply_to_message=card)
++
++    stored = _stored_session(stack, session)
++    intent = (stored.preview or {}).get("intent") or {}
++    assert int(intent.get("target_user_id") or 0) == 5005, stored.preview
++    _assert_no_financial_effect(stack)
++
++
++@pytest.mark.asyncio
++async def test_duration_edit_on_current_card_keeps_actual_established_target():
++    # A term edit is not a target choice: the established human survives.
++    db = LightWorkerDb(_filler_rows() + [_member_row(),
++                                         _member_named(user_id=5006,
++                                                       first="Петя")])
++    stack = _stack()
++    _wire(stack, edit_mention="", db=db)
++    session = await _open_reply_preview(stack)
++
++    await _choose_edit_field(stack, "duration")
++    await panel_handler.shop_panel_callback(
++        FakeCallback(_duration_data(_last_card(stack), 7200), bot=stack.bot))
++
++    stored = _stored_session(stack, session)
++    intent = (stored.preview or {}).get("intent") or {}
++    assert int(intent.get("target_user_id") or 0) == 5005, stored.preview
++    assert int(intent.get("duration_seconds") or 0) == 7200, stored.preview
++    _assert_no_financial_effect(stack)
++
++
++@pytest.mark.asyncio
++async def test_new_request_ordinary_bot_without_human_clarifies_not_refuses():
++    # 04: a new request replying to an ordinary own-bot message without an
++    # explicit human is an honest clarification, not a forced refusal.
++    from tests.test_shop_natural_purchase import make_service_plan
++    db = LightWorkerDb(_filler_rows() + [_member_row()])
++    stack = _stack()
++    _wire(stack, edit_mention="", db=db)
++    message = FakeMessage("замуть его на час", bot=stack.bot, message_id=9921,
++                          reply_to_message=_ordinary_own_bot_message())
++    await panel_handler.execute_service_request(
++        make_service_plan("moderation", description="замуть его на час",
++                          duration_seconds=3600), message)
++
++    session = panel_handler._sessions.get(CHAT, BUYER)
++    stored = _stored_session(stack, session)
++    intent = (stored.preview or {}).get("intent") or {}
++    assert not int(intent.get("target_user_id") or 0), stored.preview
++    assert stored.state != votes.SESSION_CANCELLED, stored.state
++    _assert_no_financial_effect(stack)
++
++
++@pytest.mark.asyncio
++async def test_relation_continue_ordinary_bot_does_not_revive_saved_human():
++    # Review r5 residual: an ordinary own-bot reply in a relation=continue
++    # turn must not be replaced by PanelSession.reply_target and preview the
++    # removed/previous participant again.
++    db = LightWorkerDb(_filler_rows() + [_member_row(),
++                                         _member_named(user_id=5006,
++                                                       first="Петя")])
++    stack = _stack()
++    _wire(stack, edit_mention="", db=db)
++    session = await _open_target_editor(stack)
++    assert session.reply_target and int(session.reply_target["user_id"]) == 5005
++
++    await _l1_continue(stack, session, "на час",
++                       reply_to_message=_ordinary_own_bot_message())
++
++    stored = _stored_session(stack, session)
++    intent = (stored.preview or {}).get("intent") or {}
++    assert int(intent.get("target_user_id") or 0) != 5005, stored.preview
++    assert "@u5005" not in _last_card(stack)["text"]
++    _assert_no_financial_effect(stack)
++
++
++@pytest.mark.asyncio
++async def test_rejected_target_does_not_revive_on_later_continue():
++    # After the live card rejects the saved human, the panel pointer is not a
++    # hidden identity for a later term-only continuation.
++    db = LightWorkerDb(_filler_rows() + [_member_row(),
++                                         _member_named(user_id=5006,
++                                                       first="Петя")])
++    stack = _stack()
++    _wire(stack, edit_mention="", db=db)
++    session = await _open_target_editor(stack)
++    card = _bot_question_card(session.session_message_id)
++    await panel_handler.shop_panel_pending_input(
++        FakeMessage("не его", bot=stack.bot, message_id=741,
++                    reply_to_message=card))
++    assert session.reply_target is None
++    assert session.stage == "awaiting_edit_target", session.stage
++
++    await _l1_continue(stack, session, "на час",
++                       reply_to_message=_bot_question_card(
++                           session.session_message_id))
++
++    stored = _stored_session(stack, session)
++    intent = (stored.preview or {}).get("intent") or {}
++    assert int(intent.get("target_user_id") or 0) != 5005, stored.preview
++    assert stored.state != votes.SESSION_CANCELLED, stored.state
++    _assert_no_financial_effect(stack)
++
++
++@pytest.mark.asyncio
++async def test_old_confirm_after_own_bot_refusal_is_stale_and_other_buyer_isolated():
++    # After a real own-bot refusal retires the card, its retained confirm
++    # cannot create an order; a parallel buyer is untouched.
++    db = LightWorkerDb(_filler_rows() + [_member_row(),
++                                         _member_named(user_id=5006,
++                                                       first="Петя")])
++    stack = _stack()
++    _wire(stack, edit_mention="", db=db)
++    session = await _open_reply_preview(stack)
++    old_confirm = next(cb for cb in _callbacks(_last_card(stack))
++                       if cb.startswith("sp:ic:"))
++    await _choose_edit_field(stack, "target")
++    assert session.stage == "awaiting_edit_target", session.stage
++
++    await _l1_edit(stack, session, "не его",
++                   reply_to_message=_ordinary_own_bot_message())
++
++    stored = _stored_session(stack, session)
++    assert stored.state == votes.SESSION_CANCELLED, stored.state
++    assert session.stage == "cancelled"
++
++    cb = FakeCallback(old_confirm, bot=stack.bot)
++    await panel_handler.shop_panel_callback(cb)
++    assert cb.answers, "stale confirm was not answered"
++    assert stack.orders.store.list_by_user(BUYER) == []
++    assert stack.bot.invoices == []
++
++    start = FakeCallback("sp:start:moderation:3600", user_id=OTHER,
++                         bot=stack.bot)
++    await panel_handler.shop_panel_callback(start)
++    assert panel_handler._sessions.get(CHAT, OTHER) is not None
++    _assert_no_financial_effect(stack)
++
++
++@pytest.mark.asyncio
++async def test_typed_target_clarification_clears_panel_pointer_and_does_not_revive():
++    # A typed unresolved target (not only the generic "target" code) leaves
++    # the durable checkout without an addressee.  The panel pointer must not
++    # keep the old human for a later term-only relation=continue turn.
++    db = LightWorkerDb(_filler_rows() + [_member_row(),
++                                         _member_named(user_id=5006,
++                                                       first="Петя")])
++    stack = _stack()
++    _wire(stack, edit_mention="Несуществующий", db=db)
++    session = await _open_target_editor(stack)
++    assert session.reply_target and int(session.reply_target["user_id"]) == 5005
++    card = _bot_question_card(session.session_message_id)
++
++    await _l1_edit(stack, session, "нет, Несуществующий",
++                   reply_to_message=card)
++
++    stored = _stored_session(stack, session)
++    assert stored.state != votes.SESSION_CANCELLED, stored.state
++    assert session.stage == "awaiting_edit_target", session.stage
++    assert session.reply_target is None
++    assert stored.missing and any(
++        str(item).startswith("target") for item in stored.missing), stored.missing
++    intent = dict(stored.intent or {})
++    assert not int(intent.get("target_user_id") or 0), intent
++    params = dict(intent.get("params") or {})
++    assert not int(params.get("target_user_id") or 0), params
++
++    # A later plain term turn must ask for the participant, not preview 5005.
++    await _l1_continue(stack, session, "на час", reply_to_message=None)
++
++    stored = _stored_session(stack, session)
++    intent = (stored.preview or {}).get("intent") or {}
++    assert int(intent.get("target_user_id") or 0) != 5005, stored.preview
++    assert "@u5005" not in _last_card(stack)["text"]
++    _assert_no_financial_effect(stack)
+diff --git a/tests/test_shop_moderation_intake.py b/tests/test_shop_moderation_intake.py
+index fd679de49..d06f1a3b7 100644
+--- a/tests/test_shop_moderation_intake.py
++++ b/tests/test_shop_moderation_intake.py
+@@ -884,7 +884,8 @@ async def test_source_unavailable_survives_reply_to_bot_question(tmp_path):
+             text="замьютить @leha на час", reply=None)
+         second = await stack.intake.describe(
+             user_id=BUYER, chat_id=CHAT, product_key="moderation",
+-            text="на час", reply=bot_reply, session_id=first.session_id)
++            text="на час", reply=bot_reply, reply_is_current_card=True,
++            session_id=first.session_id)
+         assert second.status == STATUS_CLARIFICATION
+         assert "не удалось проверить" in second.question
+         assert "Не нашёл" not in second.question

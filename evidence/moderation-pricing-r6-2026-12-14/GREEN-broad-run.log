@@ -1,0 +1,432 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  2%]
+.........F.....................................F.......F..FF............ [  5%]
+........................................................................ [  8%]
+........................................................................ [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 25%]
+........................................................................ [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 42%]
+........................................................................ [ 45%]
+........................................................................ [ 48%]
+........................................................................ [ 51%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+..............................................FF........................ [ 65%]
+........................................................................ [ 68%]
+........................................................................ [ 71%]
+........................................................................ [ 74%]
+........................................................................ [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 82%]
+........................................................................ [ 85%]
+........................................................................ [ 88%]
+........................................................................ [ 91%]
+........................................................................ [ 94%]
+........................................................................ [ 97%]
+....................................................................     [100%]
+WARNING: closed 1 leaked aiosqlite connection(s)
+
+=================================== FAILURES ===================================
+__________ test_executor_never_sends_a_telegram_term_above_the_window __________
+
+    @pytest.mark.asyncio
+    async def test_executor_never_sends_a_telegram_term_above_the_window():
+        class _Bot:
+            def __init__(self):
+                self.until_date = None
+    
+            async def restrict_chat_member(self, **kwargs):
+                self.until_date = int(kwargs["until_date"])
+    
+        now = int(time.time())
+        bot = _Bot()
+        outcome = await moderation.execute_capability(
+            bot, chat_id=CHAT,
+            intent={"capability": moderation.CAP_MUTE, "target_user_id": TARGET},
+            until_ts=now + 400 * 86400)
+>       assert outcome.ok
+E       AssertionError: assert False
+E        +  where False = ExecutionOutcome(ok=False, ref='', reason='target_unavailable', rule_id='', effect_state='', compat='authority_compat_...8889405, 'end': 1831827005}]}, sub_index=0, next_sub_index=None, expected_until=1828889405, admin_rights_snapshot=None).ok
+
+tests/test_moderation_durable_slice_corrective.py:416: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.shop_moderation_intent:shop_moderation_intent.py:3593 [shop-moderation] moderation state unavailable | chat=-1001234567890 | target=555
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-PRICING-R6-20261214/services/shop_moderation_intent.py", line 3590, in read_moderation_state
+    member = await bot.get_chat_member(chat_id=int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^
+AttributeError: '_Bot' object has no attribute 'get_chat_member'. Did you mean: 'restrict_chat_member'?
+__________ test_bot_mention_with_reply_target_uses_named_participant ___________
+
+    @pytest.mark.asyncio
+    async def test_bot_mention_with_reply_target_uses_named_participant():
+        """A bot mention is the addressee; the replied participant is the target."""
+        stack = _make_tiered_stack()
+        stack.bot.username = "PERMsoc_bot"
+        make_intake(stack, payload=[_payload("mute", 3600)])
+        reply = _target_message()
+        message = FakeMessage("@PERMsoc_bot, замуть LightNight34 на час",
+                              bot=stack.bot, message_id=847,
+                              reply_to_message=reply)
+        assert await panel_handler.execute_service_request(
+            _plan("mute", message.text, 3600, username="PERMsoc_bot",
+                  label="PERMsoc_bot", relation="new"), message) is True
+        assert stack.bot.sent, "no moderation answer rendered"
+        sent = stack.bot.sent[-1]["text"]
+>       assert "@light34" in sent
+E       AssertionError: assert '@light34' in 'Возможны несколько участников. Кого ты имеешь в виду? Напиши @username или Telegram ID либо ответь на сообщение участника.'
+
+tests/test_moderation_interaction_live_01.py:719: AssertionError
+_______ test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer ________
+
+    @pytest.mark.asyncio
+    async def test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer():
+        """B7: a panel prompt reply that resolves nothing must reach Direct."""
+        stack = make_stack(effects=_effects(), values=_values())
+        panel_handler.setup_shop_panel(stack.service)
+        clarification = json.dumps({
+            "capability": "mute", "duration_seconds": 3600,
+            "target_ref": "", "needs_clarification": True,
+            "question": "Кого именно замутить на 1 час?",
+        })
+        # The panel hook and a later Direct turn use the same intake parser; both
+        # answers are the same clarification, which is exactly the no-progress
+        # case.
+        intake = make_intake(stack, payload=lambda _messages: clarification)
+        created = await intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть на час")
+        assert created.session_id
+        session = panel_handler._sessions.create(
+            chat_id=CHAT, user_id=BUYER,
+            product_key=panel_handler.ProductKey.MODERATION,
+            duration_seconds=3600, stage="awaiting_description",
+            panel_message_id=877)
+        session.session_message_id = 877
+        session.intake_session_id = created.session_id
+    
+        llm = DirectEchoLLM()
+        direct_handler.setup_direct_chat(
+            _make_service(llm), BOT_ID, BOT_USERNAME)
+        bot = RecordingBot(fail_edit=True)
+        prompt = _message("Кого именно замутить на 1 час?", 877,
+                          user=_bot_user())
+        reply = _message("как сам?", 878,
+                         user=_user(BUYER), reply_to=prompt)
+    
+        await _dispatcher().feed_update(bot, Update(update_id=1, message=reply))
+    
+        sent = [item["text"] for item in bot.sent]
+>       assert any("Ответ: как сам?" in text for text in sent)
+E       assert False
+E        +  where False = any(<generator object test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer.<locals>.<genexpr> at 0x7bec8f2d5e50>)
+
+tests/test_moderation_interaction_live_220.py:202: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-PRICING-R6-20261214/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-PRICING-R6-20261214/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+_______________ test_param_drift_with_same_panel_falls_to_direct _______________
+
+    @pytest.mark.asyncio
+    async def test_param_drift_with_same_panel_falls_to_direct():
+        """msg889/894: a re-parse may change a parameter, the card may not.
+    
+        The parser returns the same question but a different duration.  The
+        rendered clarification is byte-identical, so the panel edit is a
+        "message is not modified" no-op and the turn must reach Direct, not be
+        swallowed as delivered.
+        """
+        stack = make_stack(effects=_effects(), values=_values())
+        panel_handler.setup_shop_panel(stack.service)
+        intake = make_intake(stack, payload=[_clarification(),
+                                             _clarification(duration_seconds=7200)])
+        created = await intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть на час")
+        assert created.session_id
+        session = await _open_panel(intake, created)
+    
+        llm = DirectEchoLLM()
+        direct_handler.setup_direct_chat(
+            _make_service(llm), BOT_ID, BOT_USERNAME)
+        bot = RecordingBot(fail_edit=True)
+        prompt = _message(QUESTION, 877, user=_bot_user())
+        reply = _message("как сам?", 889, user=_user(BUYER), reply_to=prompt)
+    
+        await _dispatcher().feed_update(bot, Update(update_id=10, message=reply))
+    
+        sent = [item["text"] for item in bot.sent]
+>       assert any("Ответ: как сам?" in text for text in sent), (
+            "same-question clarification with param drift swallowed the turn")
+E       AssertionError: same-question clarification with param drift swallowed the turn
+E       assert False
+E        +  where False = any(<generator object test_param_drift_with_same_panel_falls_to_direct.<locals>.<genexpr> at 0x7beca464e4d0>)
+
+tests/test_moderation_interaction_live_230.py:273: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-PRICING-R6-20261214/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-PRICING-R6-20261214/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+__________ test_no_progress_restores_durable_params_for_next_preview ___________
+
+    @pytest.mark.asyncio
+    async def test_no_progress_restores_durable_params_for_next_preview():
+        """msg889→894: the failed reparse must not corrupt the durable draft.
+    
+        The no-op reply returns to Direct, but the reparsed duration (7200) was
+        already written.  The durable intake row must be restored to 3600, and a
+        later target-only reply must preview the original 1-hour term, not
+        "На 2 ч тарифа нет".
+        """
+        stack = make_stack(effects=_effects(), values=_values())
+        panel_handler.setup_shop_panel(stack.service)
+        intake = make_intake(stack, payload=[
+            _clarification(),
+            _clarification(duration_seconds=7200),
+            _payload("mute", None),
+        ])
+        created = await intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть на час")
+        assert created.session_id
+        session = await _open_panel(intake, created)
+    
+        llm = DirectEchoLLM()
+        direct_handler.setup_direct_chat(
+            _make_service(llm), BOT_ID, BOT_USERNAME)
+        bot = RecordingBot(fail_edit=True)
+        prompt = _message(QUESTION, 877, user=_bot_user())
+        reply = _message("как сам?", 889, user=_user(BUYER), reply_to=prompt)
+        dp = _dispatcher()
+        await dp.feed_update(bot, Update(update_id=20, message=reply))
+    
+        # Durable intake store, not the in-memory panel session.
+        stored = stack.intake_store.session(created.session_id)
+        assert stored is not None
+>       assert int(stored.intent["params"]["duration_seconds"]) == 3600
+E       assert 7200 == 3600
+E        +  where 7200 = int(7200)
+
+tests/test_moderation_interaction_live_230.py:315: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-PRICING-R6-20261214/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-PRICING-R6-20261214/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+__________ test_plain_shop_task_through_delayed_paid_execution[True] ___________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2475/test_plain_shop_task_through_d0')
+explicit_start = True
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("explicit_start", [True, False])
+    async def test_plain_shop_task_through_delayed_paid_execution(tmp_path, explicit_start):
+        from services import free_tasks, managed_directives as md, shop_task_plan
+        from services.shop_orders import OrderStatus
+        from tests.test_shop_acceptance_virtual_e2e import _last_sent, _last_edit, _data
+    
+        stack = await _stack(tmp_path)
+        base = int(stack.now.timestamp())
+        text = "Каждые две минуты пиши «Пора гулять» трижды, закончи через шесть минут"
+        llm = _FakeL1(_plan(request_kind="ordinary", service_params={"relation": "continue"},
+                            free_task={"needed": True, "kind": "reminder", "text": "Пора гулять"}))
+        service = _wire_direct(stack, llm)
+        service.free_task = free_tasks.submit_plan
+    
+        async def send(chat_id, body, reply_to):
+            return await stack.bot.send_message(chat_id, body)
+    
+        executor = md.build_tool_executor(None, stack.bot, sender=send, db=stack.db,
+                                          now_fn=lambda: stack.clock["now"])
+        free_tasks.setup(stack.db, executor=executor, sender=send)
+    
+        async def planner(**kwargs):
+            raw = {"trigger": {"kind": "interval", "every": 120, "until": base + 360,
+                               "misfire": "skip"}, "limits": {"max_runs": 3},
+                   "steps": [{"action": "deliver", "text": "Пора гулять"}]}
+            if explicit_start:
+                raw["starts_at"] = base + 120
+            return shop_task_plan.validate_plan(raw, allowed_tools=set(), now=base).plan
+    
+        stack.service.set_task_planner(planner)
+        try:
+            await _feed(stack, _message("/shop", BUYER, 40), 40)
+            window = _last_sent(stack)["message_id"]
+            for number, prefix in enumerate(("sp:p:task", "sp:start:task:"), 41):
+                card = _last_sent(stack) if number == 41 else _last_edit(stack)
+                data = next(value for value in _data(card) if value.startswith(prefix))
+                await _feed_callback(stack, _callback(data, BUYER, window), number)
+            draft = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
+            assert draft.stage == "awaiting_description"
+            message = _message(text, BUYER, window + 3)
+            await _feed(stack, message, 43)
+            await _feed(stack, message, 43)
+            fresh = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
+            assert fresh.token == draft.token and fresh.description == text
+            assert fresh.stage == "preview" and llm.l1_calls == 1
+            assert "l2_writer" not in llm.steps
+            assert "БЕСПЛАТНОЕ ПОРУЧЕНИЕ" in _prompt_text(llm)
+            assert "≈ 3 запуска" in _last_edit(stack)["text"]
+            assert not stack.session.invoices and not stack.orders.store.list_by_user(BUYER)
+            assert not (await (await stack.db.db.execute("SELECT 1 FROM action_directives")).fetchone())
+            confirm = next(v for v in _data(_last_edit(stack)) if v.startswith("sp:c:"))
+            await _feed_callback(stack, _callback(confirm, BUYER, fresh.session_message_id), 44)
+>           invoice, = stack.session.invoices
+            ^^^^^^^^
+E           ValueError: not enough values to unpack (expected 1, got 0)
+
+tests/test_shop_pending_input_plain_2026_12_12.py:338: ValueError
+------------------------------ Captured log call -------------------------------
+ERROR    asyncio:base_events.py:1833 Task exception was never retrieved
+future: <Task finished name='Task-3872' coro=<ChatActionSender._worker() done, defined at /scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py:74> exception=AssertionError("FakeTelegramSession does not implement Telegram method 'SendChatAction'")>
+Traceback (most recent call last):
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py", line 93, in _worker
+    await self.bot.send_chat_action(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 2439, in send_chat_action
+    return await self(call, request_timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 545, in __call__
+    return await self.session(self, method, timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/session/base.py", line 268, in __call__
+    return cast(TelegramType, await middleware(bot, method))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-PRICING-R6-20261214/tests/support/vote_simulation.py", line 403, in make_request
+    raise AssertionError(
+AssertionError: FakeTelegramSession does not implement Telegram method 'SendChatAction'
+__________ test_plain_shop_task_through_delayed_paid_execution[False] __________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-2475/test_plain_shop_task_through_d1')
+explicit_start = False
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("explicit_start", [True, False])
+    async def test_plain_shop_task_through_delayed_paid_execution(tmp_path, explicit_start):
+        from services import free_tasks, managed_directives as md, shop_task_plan
+        from services.shop_orders import OrderStatus
+        from tests.test_shop_acceptance_virtual_e2e import _last_sent, _last_edit, _data
+    
+        stack = await _stack(tmp_path)
+        base = int(stack.now.timestamp())
+        text = "Каждые две минуты пиши «Пора гулять» трижды, закончи через шесть минут"
+        llm = _FakeL1(_plan(request_kind="ordinary", service_params={"relation": "continue"},
+                            free_task={"needed": True, "kind": "reminder", "text": "Пора гулять"}))
+        service = _wire_direct(stack, llm)
+        service.free_task = free_tasks.submit_plan
+    
+        async def send(chat_id, body, reply_to):
+            return await stack.bot.send_message(chat_id, body)
+    
+        executor = md.build_tool_executor(None, stack.bot, sender=send, db=stack.db,
+                                          now_fn=lambda: stack.clock["now"])
+        free_tasks.setup(stack.db, executor=executor, sender=send)
+    
+        async def planner(**kwargs):
+            raw = {"trigger": {"kind": "interval", "every": 120, "until": base + 360,
+                               "misfire": "skip"}, "limits": {"max_runs": 3},
+                   "steps": [{"action": "deliver", "text": "Пора гулять"}]}
+            if explicit_start:
+                raw["starts_at"] = base + 120
+            return shop_task_plan.validate_plan(raw, allowed_tools=set(), now=base).plan
+    
+        stack.service.set_task_planner(planner)
+        try:
+            await _feed(stack, _message("/shop", BUYER, 40), 40)
+            window = _last_sent(stack)["message_id"]
+            for number, prefix in enumerate(("sp:p:task", "sp:start:task:"), 41):
+                card = _last_sent(stack) if number == 41 else _last_edit(stack)
+                data = next(value for value in _data(card) if value.startswith(prefix))
+                await _feed_callback(stack, _callback(data, BUYER, window), number)
+            draft = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
+            assert draft.stage == "awaiting_description"
+            message = _message(text, BUYER, window + 3)
+            await _feed(stack, message, 43)
+            await _feed(stack, message, 43)
+            fresh = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
+            assert fresh.token == draft.token and fresh.description == text
+            assert fresh.stage == "preview" and llm.l1_calls == 1
+            assert "l2_writer" not in llm.steps
+            assert "БЕСПЛАТНОЕ ПОРУЧЕНИЕ" in _prompt_text(llm)
+            assert "≈ 3 запуска" in _last_edit(stack)["text"]
+            assert not stack.session.invoices and not stack.orders.store.list_by_user(BUYER)
+            assert not (await (await stack.db.db.execute("SELECT 1 FROM action_directives")).fetchone())
+            confirm = next(v for v in _data(_last_edit(stack)) if v.startswith("sp:c:"))
+            await _feed_callback(stack, _callback(confirm, BUYER, fresh.session_message_id), 44)
+>           invoice, = stack.session.invoices
+            ^^^^^^^^
+E           ValueError: not enough values to unpack (expected 1, got 0)
+
+tests/test_shop_pending_input_plain_2026_12_12.py:338: ValueError
+------------------------------ Captured log call -------------------------------
+ERROR    asyncio:base_events.py:1833 Task exception was never retrieved
+future: <Task finished name='Task-3877' coro=<ChatActionSender._worker() done, defined at /scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py:74> exception=AssertionError("FakeTelegramSession does not implement Telegram method 'SendChatAction'")>
+Traceback (most recent call last):
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py", line 93, in _worker
+    await self.bot.send_chat_action(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 2439, in send_chat_action
+    return await self(call, request_timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 545, in __call__
+    return await self.session(self, method, timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/session/base.py", line 268, in __call__
+    return cast(TelegramType, await middleware(bot, method))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-PRICING-R6-20261214/tests/support/vote_simulation.py", line 403, in make_request
+    raise AssertionError(
+AssertionError: FakeTelegramSession does not implement Telegram method 'SendChatAction'
+=============================== warnings summary ===============================
+../../../oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+../../../oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+tests/test_shop_auction.py: 3 warnings
+tests/test_shop_web.py: 14 warnings
+  /scratch/worktrees/b09e23f3a1543f6e/MODERATION-PRICING-R6-20261214/web/api/shop.py:1303: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+    return datetime.utcfromtimestamp(numeric).replace(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+FAILED tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant
+FAILED tests/test_moderation_interaction_live_220.py::test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer
+FAILED tests/test_moderation_interaction_live_230.py::test_param_drift_with_same_panel_falls_to_direct
+FAILED tests/test_moderation_interaction_live_230.py::test_no_progress_restores_durable_params_for_next_preview
+FAILED tests/test_shop_pending_input_plain_2026_12_12.py::test_plain_shop_task_through_delayed_paid_execution[True]
+FAILED tests/test_shop_pending_input_plain_2026_12_12.py::test_plain_shop_task_through_delayed_paid_execution[False]
+7 failed, 2509 passed, 25500 deselected, 19 warnings in 562.67s (0:09:22)
