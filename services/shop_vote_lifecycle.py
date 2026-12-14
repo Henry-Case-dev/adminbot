@@ -994,7 +994,14 @@ class ShopVoteLifecycle:
                 target_username=str(intent.get("target_username") or ""),
                 target_message_id=intent.get("message_id"),
                 duration_seconds=intent.get("duration_seconds"),
+                indefinite=bool(intent.get("indefinite")),
                 cadence=int(intent.get("cadence") or 1),
+                match_media=str(intent.get("match_media") or ""),
+                schedule=(dict(intent.get("schedule") or {})
+                          if isinstance(intent.get("schedule"), Mapping)
+                          else None),
+                effect_duration_seconds=intent.get(
+                    "effect_duration_seconds"),
                 reason=str(intent.get("reason") or ""))
             if owner_mode:
                 text = moderation.build_owner_confirmation_text(
@@ -3721,6 +3728,11 @@ class ShopVoteLifecycle:
         if capability == "ban" and indefinite:
             action_key = "permanent_ban"
         action_label = MODERATION_ACTION_TITLES.get(action_key or "", "")
+        media_filter = str(intent.get("match_media")
+                           or effect.get("match_media") or "")
+        if capability == moderation.CAP_MEDIA_RESTRICT and media_filter:
+            action_label = moderation.media_restriction_action_label(
+                media_filter)
         if fresh.kind == KIND_MODERATION:
             term_phrase = ""
             if term_kind == "indefinite":
@@ -3776,8 +3788,7 @@ class ShopVoteLifecycle:
             "extended": bool(projected is not None or existing is not None),
             "existing_remaining": (int(existing) if existing else None),
             "periodicity": self._periodicity_text(schedule),
-            "media_filter": str(intent.get("match_media")
-                                or effect.get("match_media") or ""),
+            "media_filter": media_filter,
             "effect_state": effect_state,
             "effect_applied_at": effect_applied_at,
             "effect_until": effect_until,
@@ -3940,7 +3951,9 @@ class ShopVoteLifecycle:
         if facts.get("periodicity"):
             lines.append(f"Периодичность: {facts['periodicity']}")
         if facts.get("media_filter"):
-            lines.append(f"Фильтр: {facts['media_filter']}")
+            filter_text = moderation.media_filter_phrase(
+                facts["media_filter"]) or str(facts["media_filter"])
+            lines.append(f"Фильтр: {filter_text}")
         lines.append("Роли (установлены сервером; не переставляй их):")
         if facts.get("initiator_identity"):
             lines.append(

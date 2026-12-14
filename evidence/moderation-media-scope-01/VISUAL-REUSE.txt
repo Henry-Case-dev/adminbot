@@ -1,0 +1,24 @@
+Follow-up candidate source-equivalent visual reuse check
+========================================================
+Previous rendered candidate: 9b25333a99e37cc422bfd7f9fec24e2860bf7347
+Follow-up base: same branch commit 9b25333a9; new candidate is the commit
+containing this file.
+
+Command:
+  git diff --name-only 9b25333a9 -- \
+    web/api/shop.py services/shop_vote_lifecycle.py \
+    services/shop_moderation_intake.py services/shop_vote_effects.py \
+    services/managed_directives.py services/direct_l1.py \
+    services/prompt_registry.py
+Result: empty (no copy/UI-producing files changed).
+
+Command:
+  git diff --unified=0 9b25333a9 -- services/shop_moderation_intent.py
+Result hunks: only the new `_merge_accumulated_media_snapshot` helper near
+`_effect_snapshot` and the accumulation block in `execute_capability`.
+No changes to `build_question`, `action_text`, `_action_details_lines`,
+media phrase/action-label helpers, keyboards, callbacks or result copy.
+
+Therefore the existing `rendered_cards.json`, `rendered_checks.json` and
+`screens/*.png` captured for 9b25333a9 remain source-equivalent for this
+follow-up; they were intentionally retained without redrawing.

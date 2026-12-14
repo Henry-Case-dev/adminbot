@@ -2655,7 +2655,26 @@ def _vote_conditions(intent: Mapping[str, Any]) -> list[str]:
         parts.append(f"каждое {cadence_int}-е сообщение")
     media = str(intent.get("match_media") or "")
     if media:
-        parts.append("только " + _MEDIA_LABELS.get(media, media))
+        capability = str(intent.get("capability")
+                         or intent.get("action") or "").strip().lower()
+        media_text = ""
+        if capability == "media_restrict":
+            from services.shop_moderation_intent import (
+                media_restriction_phrase_for,
+            )
+            media_text = media_restriction_phrase_for(media)
+        if not media_text:
+            tokens = [part.strip().lower() for part in media.split(",")
+                      if part.strip()]
+            labels = [_MEDIA_LABELS.get(token, token) for token in tokens]
+            if len(labels) == 1:
+                media_text = labels[0]
+            elif len(labels) == 2:
+                media_text = f"{labels[0]} и {labels[1]}"
+            elif labels:
+                media_text = ", ".join(labels[:-1]) + " и " + labels[-1]
+        if media_text:
+            parts.append("только " + media_text)
     effect = intent.get("effect_duration_seconds")
     if effect is not None:
         parts.append("одно срабатывание: " + _human_term(effect))

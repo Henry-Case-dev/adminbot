@@ -164,6 +164,9 @@ async def _intent_for_order(order, *, store, llm, bot) -> moderation.IntentDraft
     parsed = moderation.ParsedIntent(
         capability=parsed.capability, duration_seconds=parsed.duration_seconds,
         indefinite=indefinite, cadence=parsed.cadence,
+        match_media=parsed.match_media,
+        schedule=parsed.schedule,
+        effect_duration_seconds=parsed.effect_duration_seconds,
         target_ref=parsed.target_ref, target_username=parsed.target_username,
         target_mention=parsed.target_mention, reason=parsed.reason,
         needs_clarification=parsed.needs_clarification,
@@ -248,7 +251,11 @@ def build_moderation_handler(*, bot, store: votes.ShopVoteStore,
                 target_message_id=intent.target_message_id,
                 duration_seconds=intent.duration_seconds,
                 indefinite=intent.indefinite,
-                cadence=intent.cadence, reason=intent.reason,
+                cadence=intent.cadence,
+                match_media=intent.match_media,
+                schedule=intent.schedule,
+                effect_duration_seconds=intent.effect_duration_seconds,
+                reason=intent.reason,
                 proposal_text=intent.proposal_text,
                 revision=intent.revision)
         document = _vote_policy_snapshot(order)
