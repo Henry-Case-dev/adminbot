@@ -1,0 +1,8 @@
+[2026-12-14T14:05:03Z] python_pw=Python 3.12.16
+[2026-12-14T14:05:03Z] python_bu=Python 3.12.16
+[2026-12-14T14:05:03Z] playwright=1.66.0
+[2026-12-14T14:05:03Z] browser_use=1.0.12
+[2026-12-14T14:05:04Z] browser_harness=0.1.16
+[2026-12-14T14:05:04Z] playwright_chromium=/scratch/cache/xdg/ms-playwright/chromium-1259/chrome-linux64/chrome
+[2026-12-14T14:05:04Z] system_chromium=Chromium 156.0.8078.129 built on Debian GNU/Linux 12 (bookworm)
+[2026-12-14T14:05:04Z] uname=Linux e2f68a079f65 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 GNU/Linux

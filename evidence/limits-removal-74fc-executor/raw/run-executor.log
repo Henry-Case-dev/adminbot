@@ -1,0 +1,32 @@
+[2026-12-14T14:03:13Z] executor=OWNER-LIMITS-REMOVAL-01 independent non-authoring executor
+[2026-12-14T14:03:13Z] session=ses_d8b2e2959ffe1D9OWqbZ6k7g9c
+[2026-12-14T14:03:13Z] worktree=/scratch/worktrees/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-executor
+[2026-12-14T14:03:13Z] HEAD=b566de3186b0d81cca6a6cd128aed632f19406ea tree=e05fbaccab1ffb12f1eba37e6367d09e7f6328e8
+[2026-12-14T14:03:13Z] candidate_code=1cd61431c689cf4898e33f87d428f72f04c12b70 tree=381b876cc98a8fac168af0784ab2f920273664f0
+[2026-12-14T14:03:13Z] base=74fcbadcfcdce7e44f12365b5391d519288b764e
+[2026-12-14T14:03:13Z] pw_python=/scratch/oc-abvenv312/bin/python (Python 3.12.16)
+[2026-12-14T14:03:13Z] bu_python=/tmp/buvenv/bin/python (Python 3.12.16)
+[2026-12-14T14:03:13Z] playwright_browsers=/scratch/cache/xdg/ms-playwright
+[2026-12-14T14:03:13Z] chromium_system=Chromium 156.0.8078.129 built on Debian GNU/Linux 12 (bookworm)
+[2026-12-14T14:03:13Z] start stand pw root=/scratch/runs/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-cf0ba616e200/artifact-3d76d0a36f/stand-pw port=47841
+[2026-12-14T14:03:18Z] stand healthy: http://127.0.0.1:47841
+[2026-12-14T14:03:18Z] command: PLAYWRIGHT_BROWSERS_PATH=/scratch/cache/xdg/ms-playwright LIMITS_EXEC_META=/scratch/runs/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-cf0ba616e200/artifact-3d76d0a36f/stand-pw/executor_meta.json LIMITS_EXEC_BASE=http://127.0.0.1:47841 /scratch/oc-abvenv312/bin/python /scratch/worktrees/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-executor/evidence/limits-removal-74fc-executor/scripts/pw_check.py
+PW_RESULT PASS checks=375 failures=0
+[2026-12-14T14:04:08Z] playwright_exit=0
+[2026-12-14T14:04:08Z] stop stand pw pid=83648
+[2026-12-14T14:04:08Z] start stand bu root=/scratch/runs/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-cf0ba616e200/artifact-3d76d0a36f/stand-bu port=47842
+[2026-12-14T14:04:13Z] stand healthy: http://127.0.0.1:47842
+[2026-12-14T14:04:13Z] command: LIMITS_EXEC_META=/scratch/runs/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-cf0ba616e200/artifact-3d76d0a36f/stand-bu/executor_meta.json LIMITS_EXEC_BASE=http://127.0.0.1:47842 LIMITS_EXEC_BU_PROFILE=/scratch/runs/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-cf0ba616e200/artifact-3d76d0a36f/bu-profile /tmp/buvenv/bin/python /scratch/worktrees/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-executor/evidence/limits-removal-74fc-executor/scripts/bu_check.py
+new_tab: D56CEA36AC46178BFE68FE52F050A743 about:blank
+new_tab: F4E2CC88FD425155AE1AEEE70C4E3E15 about:blank
+new_tab: 5D27CEB6032DCE15AC3AE523DABA8FFB about:blank
+new_tab: 0BADB14B92E857A66646142D1BC58954 about:blank
+new_tab: A1F16DD3881F57F08F50DC0983E800F7 about:blank
+new_tab: CF118FDA62A4BEC6045C95AC4839F896 about:blank
+new_tab: 1304329661E6DEE7C9EA7761D75C7B20 about:blank
+BU_RESULT PASS checks=373 failures=0
+[2026-12-14T14:05:03Z] browseruse_exit=0
+[2026-12-14T14:05:03Z] stop stand bu pid=96102
+/scratch/worktrees/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-executor/evidence/limits-removal-74fc-executor/json/stand-meta.json
+[2026-12-14T14:05:04Z] stand_meta_written=/scratch/worktrees/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-executor/evidence/limits-removal-74fc-executor/json/stand-meta.json
+[2026-12-14T14:05:04Z] done pw_exit=0 bu_exit=0

@@ -1,0 +1,70 @@
+{
+  "generated_at": "2026-12-14T14:05:04.768814+00:00",
+  "executor_session": "ses_d8b2e2959ffe1D9OWqbZ6k7g9c",
+  "executor_role": "independent non-authoring test executor (OWNER-LIMITS-REMOVAL-01)",
+  "candidate_code_commit": "1cd61431c689cf4898e33f87d428f72f04c12b70",
+  "base_commit": "74fcbadcfcdce7e44f12365b5391d519288b764e",
+  "runs": {
+    "pw": {
+      "generated_at": "2026-12-14T14:03:18.053527+00:00",
+      "executor_session": "ses_d8b2e2959ffe1D9OWqbZ6k7g9c",
+      "executor_role": "independent non-authoring test executor (OWNER-LIMITS-REMOVAL-01)",
+      "worktree": "/scratch/worktrees/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-executor",
+      "head": "b566de3186b0d81cca6a6cd128aed632f19406ea",
+      "tree": "e05fbaccab1ffb12f1eba37e6367d09e7f6328e8",
+      "subject": "evidence(limits): rendered admin L1 copy at 320/390/1280 (PW + BU)",
+      "dirty": "?? evidence/limits-removal-74fc-executor/\n?? evidence/limits-removal-74fc-review/",
+      "candidate_code_commit": "1cd61431c689cf4898e33f87d428f72f04c12b70",
+      "candidate_code_tree": "381b876cc98a8fac168af0784ab2f920273664f0",
+      "base_commit": "74fcbadcfcdce7e44f12365b5391d519288b764e",
+      "owner_id": 5885953495,
+      "chat_id": -1005778012842,
+      "port": 47841,
+      "config_store": "in-memory ConfigCache subclass (stand)",
+      "telegram_directory": "labelled stand shim",
+      "stand_script_sha256": "dbf9ecff7f90574a28ae73ebd63eb4a6bb8a541f4d3cf297e0d3073b228d35fb",
+      "python_version": "3.12.16",
+      "argv": [
+        "/scratch/worktrees/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-executor/evidence/limits-removal-74fc-executor/scripts/admin_stand.py",
+        "--worktree",
+        "/scratch/worktrees/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-executor",
+        "--root",
+        "/scratch/runs/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-cf0ba616e200/artifact-3d76d0a36f/stand-pw",
+        "--port",
+        "47841"
+      ],
+      "note": "initData and stand token are throw-away local values; no production DB, network, Telegram or Stars is used"
+    },
+    "bu": {
+      "generated_at": "2026-12-14T14:04:12.910161+00:00",
+      "executor_session": "ses_d8b2e2959ffe1D9OWqbZ6k7g9c",
+      "executor_role": "independent non-authoring test executor (OWNER-LIMITS-REMOVAL-01)",
+      "worktree": "/scratch/worktrees/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-executor",
+      "head": "b566de3186b0d81cca6a6cd128aed632f19406ea",
+      "tree": "e05fbaccab1ffb12f1eba37e6367d09e7f6328e8",
+      "subject": "evidence(limits): rendered admin L1 copy at 320/390/1280 (PW + BU)",
+      "dirty": "?? evidence/limits-removal-74fc-executor/\n?? evidence/limits-removal-74fc-review/",
+      "candidate_code_commit": "1cd61431c689cf4898e33f87d428f72f04c12b70",
+      "candidate_code_tree": "381b876cc98a8fac168af0784ab2f920273664f0",
+      "base_commit": "74fcbadcfcdce7e44f12365b5391d519288b764e",
+      "owner_id": 5885953495,
+      "chat_id": -1005778012842,
+      "port": 47842,
+      "config_store": "in-memory ConfigCache subclass (stand)",
+      "telegram_directory": "labelled stand shim",
+      "stand_script_sha256": "dbf9ecff7f90574a28ae73ebd63eb4a6bb8a541f4d3cf297e0d3073b228d35fb",
+      "python_version": "3.12.16",
+      "argv": [
+        "/scratch/worktrees/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-executor/evidence/limits-removal-74fc-executor/scripts/admin_stand.py",
+        "--worktree",
+        "/scratch/worktrees/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-executor",
+        "--root",
+        "/scratch/runs/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-cf0ba616e200/artifact-3d76d0a36f/stand-bu",
+        "--port",
+        "47842"
+      ],
+      "note": "initData and stand token are throw-away local values; no production DB, network, Telegram or Stars is used"
+    }
+  },
+  "note": "Throw-away signed initData, the stand bot token and the RAM settings store were intentionally omitted; every state lived under the throw-away run root. No production DB/network/Telegram/Stars was used."
+}

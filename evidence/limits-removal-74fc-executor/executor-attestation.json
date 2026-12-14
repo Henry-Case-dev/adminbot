@@ -1,0 +1,96 @@
+{
+  "schema": "adminbot.executor-attestation.v1",
+  "task": "OWNER-LIMITS-REMOVAL-01",
+  "role": "independent non-authoring test executor",
+  "role_distinct_from_builder_author": true,
+  "executor_session": "ses_d8b2e2959ffe1D9OWqbZ6k7g9c",
+  "executor_made_product_changes": false,
+  "executor_edited_tests_or_source": false,
+  "candidate": {
+    "product_commit": "1cd61431c689cf4898e33f87d428f72f04c12b70",
+    "product_tree": "381b876cc98a8fac168af0784ab2f920273664f0",
+    "base_commit": "74fcbadcfcdce7e44f12365b5391d519288b764e",
+    "evidence_head_checked_out": "b566de3186b0d81cca6a6cd128aed632f19406ea",
+    "evidence_tree_checked_out": "e05fbaccab1ffb12f1eba37e6367d09e7f6328e8",
+    "non_evidence_diff_vs_product_commit": "empty"
+  },
+  "branch": "evidence/limits-removal-executor-2026-12-14",
+  "executed_at_utc": {
+    "start": "2026-12-14T14:02:59Z",
+    "end": "2026-12-14T14:05:04Z"
+  },
+  "host": {
+    "uname": "Linux e2f68a079f65 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 GNU/Linux",
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+    "isolation": "throw-away run root /scratch/runs/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-cf0ba616e200/artifact-3d76d0a36f"
+  },
+  "commands": {
+    "orchestration": "LIMITS_EXEC_RUN_ROOT=<throw-away-dir> evidence/limits-removal-74fc-executor/scripts/run_executor.sh",
+    "playwright": "PLAYWRIGHT_BROWSERS_PATH=/scratch/cache/xdg/ms-playwright LIMITS_EXEC_META=<run-root>/stand-pw/executor_meta.json LIMITS_EXEC_BASE=http://127.0.0.1:47841 /scratch/oc-abvenv312/bin/python evidence/limits-removal-74fc-executor/scripts/pw_check.py",
+    "browseruse": "LIMITS_EXEC_META=<run-root>/stand-bu/executor_meta.json LIMITS_EXEC_BASE=http://127.0.0.1:47842 LIMITS_EXEC_BU_PROFILE=<run-root>/bu-profile /tmp/buvenv/bin/python evidence/limits-removal-74fc-executor/scripts/bu_check.py",
+    "timestamped_log": "raw/run-executor.log"
+  },
+  "tool_versions": {
+    "python_playwright_run": "3.12.16",
+    "python_browseruse_run": "3.12.16",
+    "playwright": "1.66.0",
+    "playwright_chromium": "160.0.8195.19",
+    "playwright_chromium_executable": "/scratch/cache/xdg/ms-playwright/chromium-1259/chrome-linux64/chrome",
+    "browser_use": "1.0.12",
+    "browser_harness": "0.1.16",
+    "browseruse_chromium": "Chromium 156.0.8078.129",
+    "browseruse_chromium_executable": "/usr/bin/chromium",
+    "browseruse_user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+    "daemon_name": "bue11d4164"
+  },
+  "results": {
+    "playwright": {
+      "artifact": "json/playwright-result.json",
+      "checks": 375,
+      "failures": 0,
+      "screenshots": 42,
+      "verdict": "PASS"
+    },
+    "browseruse": {
+      "artifact": "json/browseruse-result.json",
+      "checks": 373,
+      "failures": 0,
+      "screenshots": 18,
+      "verdict": "PASS"
+    },
+    "total_checks": 748,
+    "total_failures": 0,
+    "overall_verdict": "PASS"
+  },
+  "coverage": {
+    "widths": ["320x568", "390x844", "1280x800"],
+    "states": ["empty", "filled-save", "reload", "reopen"],
+    "surfaces": [
+      "Direct -> Модели card [data-direct-l1-planner]",
+      "Direct -> Лимиты section limits_direct_l1"
+    ],
+    "asserted_copy": [
+      "Транспортный таймаут модели",
+      "Максимум выбранной модели",
+      "По окну выбранной модели"
+    ],
+    "asserted_old_copy_absent": ["15 с", "512", "1600"],
+    "persisted_values": {
+      "limits.direct_l1_timeout_seconds": 20,
+      "limits.direct_l1_max_output_tokens": 32000,
+      "limits.direct_l1_context_tokens": 128000
+    },
+    "persistence_oracle": "/__stand__/state (independent in-memory stand store, not the UI)"
+  },
+  "gaps": [
+    "Virtual sandbox only: no real Telegram, Stars, production database or production deployment was exercised.",
+    "Other admin endpoints that require PostgreSQL (overrides-map, memory/experience) return the app's own 503 inside the stand; the affected Direct Модели/Лимиты surfaces use /api/config and pass.",
+    "Unrelated backend and semantic-chat scenarios of the broader task were not re-run; this attestation covers the rendered admin copy change only."
+  ],
+  "review_report": {
+    "path": "evidence/limits-removal-74fc-review/REVIEW-R2.md",
+    "sha256": "45df4012b001664dfffc1f9aa07d4dbdc5bd3f0139acd1c3106c801eac8b5a2c",
+    "note": "Transcribed by Orchestrator from the independent Reviewer session; unchanged by this executor and included only as context."
+  },
+  "checksums": "SHA256SUMS covers this directory's payload"
+}
