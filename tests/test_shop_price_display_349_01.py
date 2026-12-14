@@ -446,6 +446,117 @@ def test_web_catalog_uses_shared_display_and_hides_disabled_product(monkeypatch)
 
 
 @pytest.mark.asyncio
+async def test_moderation_free_action_with_all_tiers_disabled_is_not_advertised():
+    values = _synthetic_moderation_values()
+    values["shop.moderation.actions.mute.pricing_mode"] = "free"
+    values["shop.products.moderation.tiers"] = [
+        {"tier_id": "s1", "name": "Час", "duration_seconds": HOUR,
+         "price_xtr": 111, "enabled": False},
+        {"tier_id": "s2", "name": "День", "duration_seconds": DAY,
+         "price_xtr": 555, "enabled": False},
+        {"tier_id": "s3", "name": "Неделя", "duration_seconds": 7 * DAY,
+         "price_xtr": 777, "enabled": False},
+        {"tier_id": "s4", "name": "Бессрочно", "indefinite": True,
+         "price_xtr": 3333, "enabled": False},
+    ]
+    catalog = make_catalog(
+        values, chat_id=CHAT, overrides={}, migration_state="applied")
+    card, view = await _moderation_card(catalog, owner=False)
+    mute_effective = catalog.effective(
+        ProductKey.MODERATION, action_key="mute")
+    assert mute_effective.pricing_mode.value == "free"
+    assert mute_effective.has_tiers
+    assert mute_effective.purchasable_tiers == ()
+    # Canonical evaluate rejects this term as TIER_DISABLED; the storefront
+    # must not advertise an unbuyable free action.
+    mute_offer = catalog.evaluate(
+        ProductKey.MODERATION,
+        OfferContext(chat_id=CHAT, viewer=_member_viewer(),
+                     target={"action_key": "mute", "target_user_id": TARGET},
+                     executor_available=True, vote_available=True),
+        duration_seconds=HOUR)
+    assert mute_offer.can_purchase is False
+    keys = {row["key"] for row in view.moderation["actions"]}
+    assert "mute" not in keys
+    assert "Мут —" not in card.text
+    # Independent one-shot pricing remains available and displayed.
+    assert "unban" in keys
+    assert "Разбан — 321 ⭐" in card.text
+
+
+@pytest.mark.asyncio
+async def test_owner_public_tariff_change_mid_checkout_requires_new_preview(
+        tmp_path, monkeypatch):
+    _install_policy(monkeypatch)
+    access = _RoleAccess({
+        OWNER_ID: {"is_global_admin": True, "global_admin_acl": True},
+    })
+    stack, catalog = await _moderation_stack(tmp_path, access)
+    try:
+        intake = _intake(stack, BAN_DAY)
+        preview = await intake.describe(
+            user_id=OWNER_ID, chat_id=CHAT, product_key="moderation",
+            text="забань u5005 на сутки", reply=_reply())
+        assert preview.status == STATUS_PREVIEW, preview.text
+        assert preview.preview["effective_price_xtr"] == 555
+        assert preview.preview["public_price_xtr"] == 555
+        assert preview.preview["price_xtr"] == 0
+        assert preview.preview["privilege_label"] == FOR_YOU_FREE
+        old_fp = preview.preview["fingerprint"]
+
+        changed_values = _synthetic_moderation_values()
+        changed_values["shop.products.moderation.tiers"] = [
+            {"tier_id": "s1", "name": "Час", "duration_seconds": HOUR,
+             "price_xtr": 111},
+            {"tier_id": "s2", "name": "День", "duration_seconds": DAY,
+             "price_xtr": 999},
+            {"tier_id": "s3", "name": "Неделя", "duration_seconds": 7 * DAY,
+             "price_xtr": 777},
+            {"tier_id": "s4", "name": "Бессрочно", "indefinite": True,
+             "price_xtr": 3333},
+        ]
+        changed_catalog = make_catalog(
+            changed_values, chat_id=CHAT, overrides={},
+            migration_state="applied")
+        stack.catalog = changed_catalog
+        stack.service.catalog = changed_catalog
+
+        refused = await intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=old_fp)
+        assert refused.status == "unavailable", (refused.reason, refused.text)
+        assert refused.reason == "price_changed"
+        assert stack.orders.store.list_by_user(OWNER_ID) == []
+        assert stack.session.invoices == []
+
+        fresh = await intake.refresh_preview(
+            user_id=OWNER_ID, chat_id=CHAT, session_id=preview.session_id)
+        assert fresh.status == STATUS_PREVIEW, fresh.text
+        assert fresh.preview["effective_price_xtr"] == 999
+        assert fresh.preview["public_price_xtr"] == 999
+        assert fresh.preview["price_xtr"] == 0
+        assert fresh.preview["privilege_label"] == FOR_YOU_FREE
+        assert "Стоимость: 999 ⭐." in fresh.text
+        assert f"{FOR_YOU_FREE} · 0 ⭐" in fresh.text
+
+        done = await intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=fresh.preview["fingerprint"])
+        assert done.status == STATUS_PURCHASED, done.text
+        assert done.free_authorized is True
+        assert done.invoice_sent is False
+        assert stack.session.invoices == []
+        order = stack.orders.store.get(done.order_id)
+        assert order.quote.authorization_source is \
+            AuthorizationSource.ADMIN_BYPASS
+        assert order.quote.list_price_xtr == 999
+        assert order.quote.actual_price_xtr == 0
+        assert panel.order_price_text(order) == f"999 ⭐ · {FOR_YOU_FREE}"
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
 async def test_global_chat_inheritance_override_and_reopen_stay_independent():
     catalog = _moderation_catalog()
     global_catalog = make_catalog(

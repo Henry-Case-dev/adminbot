@@ -963,6 +963,8 @@ _MATERIAL_LABELS: tuple[tuple[str, str], ...] = (
     ("offer_indefinite", "срок"),
     ("offer_tier_id", "тариф"),
     ("price_xtr", "стоимость"),
+    ("effective_price_xtr", "публичная стоимость"),
+    ("base_price_xtr", "базовая стоимость"),
     ("free_reason", "основание бесплатности"),
     ("restriction_state", "ограничение"),
     ("restriction_revision", "ограничение"),
@@ -1185,12 +1187,15 @@ def _material_payload(*, product: ProductKey, proposal_text: str,
     excluded from the material hash:
 
     * ``price_kind``/``pricing_revision`` — display/diagnostic labels; a
-      config save with the same payable/auth/restriction/conflict is not a new
-      commercial condition;
-    * ``effective_price_xtr``/``base_price_xtr`` — public base prices; an
-      owner-free payable stays 0, so a public price edit is not a new charge;
+      config save with the same confirmed price/auth/restriction/conflict is
+      not a new commercial condition;
     * ticking ``active/projected_restriction_seconds`` — time passing alone is
       not a condition change (``restriction_state/revision`` remains).
+
+    The displayed public/effective tariff (``effective_price_xtr`` and frozen
+    ``base_price_xtr``) IS material even when the owner's payable amount is 0:
+    a paid tariff change mid-checkout must refresh the shown card and require
+    fresh confirmation, and the frozen quote list price must match the card.
 
     Every remaining key has a human label in ``_MATERIAL_LABELS``, so the
     confirm diff and the fingerprint cannot diverge.
@@ -1225,6 +1230,14 @@ def _material_payload(*, product: ProductKey, proposal_text: str,
         "price_xtr": (int(offer.price_xtr)
                       if getattr(offer, "price_xtr", None) is not None
                       else None),
+        "effective_price_xtr": (
+            int(offer.effective_price_xtr)
+            if getattr(offer, "effective_price_xtr", None) is not None
+            else None),
+        "base_price_xtr": (
+            int(offer.base_price_xtr)
+            if getattr(offer, "base_price_xtr", None) is not None
+            else None),
         "free_reason": str(getattr(offer, "free_reason", "") or ""),
         "restriction_state": _restriction_state(offer),
         "restriction_revision": getattr(
@@ -4587,6 +4600,22 @@ class ShopModerationIntake:
                 preview_price):
             # Цена изменилась между предпросмотром и подтверждением: не
             # списывать другую сумму без нового предпросмотра.
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text=_stale_text(free_now, price=True) + change_tail,
+                reason="price_changed")
+        stored_material = preview_source.get("material")
+        changed_material_keys = set()
+        if isinstance(stored_material, Mapping):
+            changed_material_keys = {
+                key for key in set(stored_material) | set(current_material)
+                if stored_material.get(key) != current_material.get(key)}
+        if (changed_material_keys
+                and changed_material_keys <= {
+                    "effective_price_xtr", "base_price_xtr"}):
+            # Only the displayed public/effective tariff changed; the owner's
+            # personal payable amount may stay 0.  The frozen quote list price
+            # and shown card must not diverge: refresh/re-confirm.
             return IntakeOutcome(
                 STATUS_UNAVAILABLE, session_id=session_id,
                 text=_stale_text(free_now, price=True) + change_tail,

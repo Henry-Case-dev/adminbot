@@ -755,28 +755,53 @@ async def test_avatar_free_status_and_failure_text(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_owner_free_public_price_change_is_immaterial(tmp_path):
-    """F4: a public price edit with unchanged payable does not stale a card."""
+async def test_owner_free_public_price_change_requires_fresh_confirmation(
+        tmp_path):
+    """Owner directive §4: displayed public tariff change is material even
+    when the owner's payable amount stays 0."""
     stack = _stack(tmp_path)
     try:
         preview = await _describe(stack, user_id=OWNER_ID,
                                   text="забань u5005 навсегда")
         assert preview.status == STATUS_PREVIEW
-        # Owner-free payable stays 0; only the public base/effective price
-        # changes.  It is not part of the material fingerprint anymore.
-        stack.service.catalog = ShopCatalog(settings=MappingSettings(
+        assert preview.preview["effective_price_xtr"] == 5000
+        assert preview.preview["public_price_xtr"] == 5000
+        assert preview.preview["price_xtr"] == 0
+        # Owner-free payable stays 0, but the displayed/frozen public tariff
+        # changes 5000 -> 9000.  The old card must not confirm silently.
+        changed_catalog = ShopCatalog(settings=MappingSettings(
             _values(ban_tiers=[
                 {"tier_id": "t1", "duration_seconds": 3600, "price_xtr": 100},
                 {"tier_id": "t5", "indefinite": True, "price_xtr": 9000,
                  "label": "навсегда"},
             ])))
+        stack.catalog = changed_catalog
+        stack.service.catalog = changed_catalog
         confirmed = await stack.intake.confirm(
             user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
             expected_fingerprint=preview.preview["fingerprint"])
-        assert confirmed.status == STATUS_PURCHASED, (
+        assert confirmed.status == STATUS_UNAVAILABLE, (
             confirmed.reason, confirmed.text)
+        assert confirmed.reason == "price_changed"
+        assert _orders(stack, OWNER_ID) == []
+        assert stack.bot.invoices == []
+
+        refreshed = await stack.intake.refresh_preview(
+            user_id=OWNER_ID, chat_id=CHAT_A,
+            session_id=preview.session_id)
+        assert refreshed.status == STATUS_PREVIEW, refreshed.text
+        assert refreshed.preview["effective_price_xtr"] == 9000
+        assert refreshed.preview["public_price_xtr"] == 9000
+        assert refreshed.preview["price_xtr"] == 0
+        assert "Стоимость: 9000 ⭐." in refreshed.text
+        assert "Для вас бесплатно" in refreshed.text
+        done = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
+            expected_fingerprint=refreshed.preview["fingerprint"])
+        assert done.status == STATUS_PURCHASED, (done.reason, done.text)
         order = _orders(stack, OWNER_ID)[0]
         assert order.quote.actual_price_xtr == 0
+        assert order.quote.list_price_xtr == 9000
         assert order.quote.indefinite is True
         assert stack.bot.invoices == []
     finally:
@@ -811,6 +836,7 @@ def _material_offer(**overrides):
     from types import SimpleNamespace
     values = dict(
         indefinite=True, duration_seconds=0, price_xtr=0,
+        effective_price_xtr=0, base_price_xtr=0,
         authorization_options=("admin_bypass",),
         active_restriction_seconds=5, restriction_revision=7,
         conflict=SimpleNamespace(
@@ -874,9 +900,10 @@ def test_fingerprint_and_note_use_the_same_material_fields():
     base = _material()
     assert "price_kind" not in base
     assert "pricing_revision" not in base
-    # Immaterial public base/effective prices are not hashed either.
-    assert "effective_price_xtr" not in base
-    assert "base_price_xtr" not in base
+    # Displayed public/effective/base tariff is material even for owner-free
+    # payable 0, so a mid-checkout tariff change refreshes consent.
+    assert "effective_price_xtr" in base
+    assert "base_price_xtr" in base
     for key, value in base.items():
         changed = dict(base)
         changed[key] = _mutate(value)
@@ -887,6 +914,10 @@ def test_fingerprint_and_note_use_the_same_material_fields():
     assert "условия голосования" in _material_change_note(base, changed)
     changed = dict(base, free_reason="owner_privilege")
     assert "основание бесплатности" in _material_change_note(base, changed)
+    changed = dict(base, effective_price_xtr=555)
+    assert "публичная стоимость" in _material_change_note(base, changed)
+    changed = dict(base, base_price_xtr=555)
+    assert "базовая стоимость" in _material_change_note(base, changed)
     changed = dict(base, params={"capability": "ban", "target_user_id": 1})
     assert "цель и условия" in _material_change_note(base, changed)
     changed = dict(base, proposal="другое предложение")

@@ -427,6 +427,12 @@ def moderation_action_display_row(
         return None
     tiers = _moderation_tier_rows(effective)
     if not tiers:
+        if effective.has_tiers:
+            # A configured shared grid with every duration tier disabled /
+            # unavailable is not a purchasable free action: canonical
+            # evaluate() rejects it with TIER_DISABLED.  Never advertise an
+            # action that cannot be bought merely because pricing_mode is free.
+            return None
         # Legacy fixed duration price (pre-canonical scope): keep it visible
         # only when the canonical resolver actually configured a price.
         if effective.price_xtr is None or int(effective.price_xtr) < 0:

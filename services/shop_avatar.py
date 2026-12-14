@@ -33,6 +33,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Iterable, Mapping, Protocol, Sequence
 
 from services import action_runtime as action_refs
@@ -796,23 +797,17 @@ def scope_warning() -> str:
 def price_label(quote, *, admin_mode: bool = False) -> str:
     """Purchase-time price snapshot for the avatar preview/confirmation.
 
-    A verified owner/admin privilege waives only the payable amount; the real
-    public price stays visible with a compact «Для вас бесплатно» note.  The
-    admin mode flag remains accepted for call-site compatibility, but does not
-    replace the real configured price with an artificial label.
+    Delegates to the one canonical purchase snapshot projection: the real
+    public price stays visible with a compact «Для вас бесплатно» note and the
+    frozen quote amount is never recalculated from the current catalog.  The
+    admin mode flag remains accepted for call-site compatibility only.
     """
     del admin_mode
     if quote is None:
         return "Бесплатно"
-    public = int(getattr(quote, "list_price_xtr", 0) or 0)
-    actual = int(getattr(quote, "actual_price_xtr", 0) or 0)
-    auth = getattr(getattr(quote, "authorization_source", None), "value",
-                   getattr(quote, "authorization_source", ""))
-    if str(auth or "") == "admin_bypass" and public > 0:
-        return f"{public} ⭐ · Для вас бесплатно"
-    if actual <= 0:
-        return "Бесплатно"
-    return f"{actual} ⭐"
+    from services.shop_commercial_display import order_price_display
+    return order_price_display(
+        SimpleNamespace(quote=quote, payment=None)).display_label
 
 
 def failure_text(free: bool) -> str:
