@@ -1,0 +1,116 @@
+{
+  "candidate": {
+    "commit": "6bc4810a8fa164d9918e99126fc8a754851b3302",
+    "tree": "56cd7ecb35c98f3dc3435561d2e9572242d0a715",
+    "parent_code_candidate": "7a0694942b888d6afa876ab0eab13f7244017632",
+    "parent_tree": "4534099541956190bd58813ab6a6f5c97fc91a04",
+    "app_version": "2.58.347",
+    "shop_schema_version": 55,
+    "branch": "release/2.58.347-lp-fixes",
+    "worktree": "/tmp/opencode/owner-ban-347",
+    "worktree_clean": true,
+    "product_root_used": "/tmp/opencode/owner-ban-347"
+  },
+  "harness": {
+    "commit": "030696fc8",
+    "tree": "27251ff7982c8d66094695dc942ec329534fd6fd",
+    "overlay": "/tmp/opencode/harness-030696",
+    "files": {
+      "tests/support/virtual_semantic.py": "fe8dee2a7909614beb0ace7fa2b14ce955cffa44e68c98982c8f7322e6881742",
+      "tests/support/virtual_semantic_scenario.py": "6621c1d94d0f6da6f7af7d9d8ba56ac0cbcbb8b5d1988c567b44444cd0a88ac6",
+      "tests/support/virtual_telegram_sim.py": "bb3b1e09114cba1d0d0b20188b899d69534f3decc31f26c2f60939d3120b114a",
+      "tests/support/virtual_telegram_log.py": "ba5368dc96776f197222ffea70edb01d337125ce35968ea357d60e9f2b63a047"
+    }
+  },
+  "product_files": {
+    "services/shop_moderation_intent.py": "90e26246021170d5a40669f69baa9fa249868f43961555e2a8d7c579e54e286c",
+    "services/shop_moderation_intake.py": "1a0e163626020685b5246273bdbcfabac2374768b54162249ed2392ca682c508",
+    "handlers/shop_panel.py": "5baf699284dc1956b2128ccd89913367b2560f584fb359dd1260f3788c78b559",
+    "config/settings.py": "b8b169aff1f1abe2b6104967bebfe95d8fcdef3a9c768034d2d3aef8b61dba95",
+    "services/shop_store.py": "14e995e3c876ccbe5b746fd2b8e4de8b6caf201e55a9ed98d783ab45df345478"
+  },
+  "runner": {
+    "base": "run_owner_ban.py",
+    "base_sha256": "8ce07a966e805c73b8842d4908bc572bb73fcaee10cc5959e2d1d2d80a371149",
+    "full": "run_owner_ban_full.py",
+    "full_sha256": "d4f18b245b0c6dd293cb6968aa4a8cfe94470b152bae26976fcd0a96568c0e5e"
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "owner_identity": {
+    "source": "settings.ADMIN_USER_ID",
+    "sha256": "316e52bad714abf933842e0085a243d3614874bd35d04fda59854eaed08862bd",
+    "not_admin_run_flag": true,
+    "stand_chat_creator": true
+  },
+  "telegram": {
+    "mode": "virtual",
+    "chat_id": -1005778012842,
+    "real_telegram_used": false
+  },
+  "stars": {
+    "mode": "virtual",
+    "real_stars_used": false,
+    "initial_balances": {
+      "7301": 10000,
+      "7302": 10000
+    }
+  },
+  "catalog": {
+    "price_xtr": 75,
+    "tiers": [
+      {
+        "duration_seconds": 600,
+        "price_xtr": 75,
+        "label": "10 минут"
+      },
+      {
+        "duration_seconds": 1800,
+        "price_xtr": 75,
+        "label": "30 минут"
+      },
+      {
+        "duration_seconds": 2400,
+        "price_xtr": 75,
+        "label": "40 минут"
+      },
+      {
+        "duration_seconds": 3600,
+        "price_xtr": 75,
+        "label": "1 час"
+      },
+      {
+        "duration_seconds": 7200,
+        "price_xtr": 75,
+        "label": "2 часа"
+      },
+      {
+        "indefinite": true,
+        "price_xtr": 75,
+        "label": "Бессрочно"
+      }
+    ],
+    "unban_price_xtr": 75
+  },
+  "run": {
+    "run_id": "vtsim-20261214T124437Z-owner-natural-ban-full-725f08",
+    "run_dir_vps": "/tmp/opencode/owner-ban-runlogs/vtsim-20261214T124437Z-owner-natural-ban-full-725f08",
+    "config_cache_read_only": true,
+    "real_product_llm": true
+  },
+  "commands": [
+    "git worktree add --detach /tmp/opencode/owner-ban-347 6bc4810a8fa164d9918e99126fc8a754851b3302",
+    "ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env PYTHONPATH=/tmp/opencode/harness-030696:/tmp/opencode/owner-ban-347 /var/www/admin_bot/venv/bin/python /tmp/opencode/run_owner_ban_full.py --out /tmp/opencode/owner-ban-full.json --commit 6bc4810a8fa164d9918e99126fc8a754851b3302 --product-root /tmp/opencode/owner-ban-347 --workdir /tmp/opencode/owner-ban-work --run-root /tmp/opencode/owner-ban-runlogs"
+  ],
+  "secrets": "No secret, token, cookie or env value is stored in this evidence.",
+  "production": {
+    "head_before": "70a34a62db228831c9209329a904a34441e6eb29",
+    "head_after": "70a34a62db228831c9209329a904a34441e6eb29",
+    "deployed_version": "2.58.346",
+    "candidate_deployed": false,
+    "status_lines_preexisting": 5,
+    "writes_or_restart": false
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "algorithm": "sha256",
+  "created_at": "2026-12-14T12:47:21.209+00:00",
+  "files": [
+    {
+      "path": "events.jsonl",
+      "sha256": "c8a68c8d37e81d2b3dfc704677d5cd58c03677a2e04b6acf8c07e2ca7e372071",
+      "size": 36389
+    },
+    {
+      "path": "final_state.json",
+      "sha256": "9d84e8b471d1b111992f986a5886b4a62bcb4008be10c08e42971f74512d8f24",
+      "size": 19322
+    },
+    {
+      "path": "run.json",
+      "sha256": "d57ab4a8290b5ca269a3afbeb649888589b5509e817fd61b7447257d6e9b8b3e",
+      "size": 4772
+    },
+    {
+      "path": "summary.json",
+      "sha256": "176d570832f0be3b6927e531a1e064ffda23aeadf266180c64d9bffeb224231b",
+      "size": 251
+    },
+    {
+      "path": "timeline.md",
+      "sha256": "61695679a85765ff9cfe37d7a6ad07fb6a2a122569780140ef7416575d5ef4b1",
+      "size": 19431
+    }
+  ],
+  "run_id": "vtsim-20261214T124437Z-owner-natural-ban-full-725f08"
+}

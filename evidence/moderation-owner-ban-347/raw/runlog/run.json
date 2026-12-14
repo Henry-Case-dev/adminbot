@@ -1,0 +1,199 @@
+{
+  "config": {
+    "mode": "semantic",
+    "model": {
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+      "provider": "nano-gpt.com"
+    },
+    "owner": "settings.ADMIN_USER_ID",
+    "participants": [
+      {
+        "first_name": "Владелец",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "owner",
+        "until_date": 0,
+        "user_id": 5885953495,
+        "username": "owner"
+      },
+      {
+        "first_name": "Марина",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7301,
+        "username": "u7301"
+      },
+      {
+        "first_name": "Олег",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7302,
+        "username": "u7302"
+      },
+      {
+        "first_name": "U11",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7001,
+        "username": "u11"
+      },
+      {
+        "first_name": "U12",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7002,
+        "username": "u12"
+      },
+      {
+        "first_name": "U13",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7003,
+        "username": "u13"
+      },
+      {
+        "first_name": "U14",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7004,
+        "username": "u14"
+      },
+      {
+        "first_name": "U15",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7005,
+        "username": "u15"
+      },
+      {
+        "first_name": "U16",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7006,
+        "username": "u16"
+      },
+      {
+        "first_name": "Тони",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7101,
+        "username": "toni1"
+      },
+      {
+        "first_name": "Тони",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7102,
+        "username": "toni2"
+      },
+      {
+        "first_name": "U20",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "left",
+        "until_date": 0,
+        "user_id": 7201,
+        "username": "u20"
+      },
+      {
+        "first_name": "Голос1",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7401,
+        "username": "voter1"
+      },
+      {
+        "first_name": "Голос2",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7402,
+        "username": "voter2"
+      },
+      {
+        "first_name": "Голос3",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7403,
+        "username": "voter3"
+      },
+      {
+        "first_name": "Бот",
+        "is_bot": true,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "bot",
+        "until_date": 0,
+        "user_id": 30000,
+        "username": "adminbot"
+      }
+    ],
+    "price_xtr": 75
+  },
+  "expected": "owner finite/indefinite ban -> real L1/intake/panel/vote/effect -> follow-up -> restart -> negatives/neighbors",
+  "mode": "semantic",
+  "run_id": "vtsim-20261214T124437Z-owner-natural-ban-full-725f08",
+  "scenario": "owner-natural-ban-full",
+  "seed": 88,
+  "started_at": "2026-12-14T12:44:37.624+00:00",
+  "version": {
+    "commit": "6bc4810a8fa164d9918e99126fc8a754851b3302",
+    "product_root": "/tmp/opencode/owner-ban-347"
+  }
+}

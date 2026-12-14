@@ -1,0 +1,99 @@
+{
+  "before": {
+    "path": "/tmp/opencode/owner-ban-work/vote-simulation.db",
+    "orders": [
+      {
+        "order_id": "899c4fa411ed32f2a5dbdfd8dd46b018",
+        "status": "delivered",
+        "financial_state": "admin_bypass",
+        "price_xtr": null
+      },
+      {
+        "order_id": "ae9770a815a4a96d68c4d9a05d4eefb9",
+        "status": "delivered",
+        "financial_state": "admin_bypass",
+        "price_xtr": null
+      }
+    ],
+    "banned": [
+      {
+        "chat_id": -1005778012842,
+        "user_id": 7001,
+        "until_date": 1797257678
+      },
+      {
+        "chat_id": -1005778012842,
+        "user_id": 7002,
+        "until_date": 0
+      }
+    ],
+    "unbanned": [],
+    "public_counts": {
+      "596e1d99aca148c49907ad3b439bb10e": 1,
+      "e375855b173d4cada6e22c230cc26929": 1
+    },
+    "messages": 7,
+    "rich_messages": 0,
+    "u11": {
+      "status": "kicked",
+      "is_member": false,
+      "until_date": 1797257678,
+      "permissions": {}
+    },
+    "u12": {
+      "status": "kicked",
+      "is_member": false,
+      "until_date": 0,
+      "permissions": {}
+    }
+  },
+  "after": {
+    "path": "/tmp/opencode/owner-ban-work/vote-simulation.db",
+    "orders": [
+      {
+        "order_id": "899c4fa411ed32f2a5dbdfd8dd46b018",
+        "status": "delivered",
+        "financial_state": "admin_bypass",
+        "price_xtr": null
+      },
+      {
+        "order_id": "ae9770a815a4a96d68c4d9a05d4eefb9",
+        "status": "delivered",
+        "financial_state": "admin_bypass",
+        "price_xtr": null
+      }
+    ],
+    "banned": [
+      {
+        "chat_id": -1005778012842,
+        "user_id": 7001,
+        "until_date": 1797257678
+      },
+      {
+        "chat_id": -1005778012842,
+        "user_id": 7002,
+        "until_date": 0
+      }
+    ],
+    "unbanned": [],
+    "public_counts": {
+      "596e1d99aca148c49907ad3b439bb10e": 1,
+      "e375855b173d4cada6e22c230cc26929": 1
+    },
+    "messages": 7,
+    "rich_messages": 0,
+    "u11": {
+      "status": "kicked",
+      "is_member": false,
+      "until_date": 1797257678,
+      "permissions": {}
+    },
+    "u12": {
+      "status": "kicked",
+      "is_member": false,
+      "until_date": 0,
+      "permissions": {}
+    }
+  },
+  "path_same": true
+}
