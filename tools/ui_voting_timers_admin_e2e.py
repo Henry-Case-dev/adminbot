@@ -3,7 +3,9 @@
 Real ``web/index.html`` + ``web/static/*`` served locally; ``/api/*`` is
 stubbed.  This is a UI contract probe (not production acceptance): it drives
 the actual rendered controls for the timers editor, active polls and decision
-history at desktop and mobile viewports.
+history at desktop and mobile viewports. The 320/390 inherited-status check
+measures the rendered status pill against the viewport and its .shop-kv clip
+box; document.scrollWidth alone cannot see that clip.
 
 Run: .venv\\Scripts\\python.exe tools\\ui_voting_timers_admin_e2e.py
 Evidence: plans/features/voting-timers-admin-ui-01/evidence/
@@ -406,6 +408,10 @@ def _api_response(route) -> tuple[int, dict]:
 PROBE_JS = r"""
 (() => {
   const de = document.documentElement;
+  // The layout contract must be measured in its natural state. Earlier
+  // clicks can make a browser scroll an overflow:hidden .shop-kv sideways,
+  // which would hide the very clipping checked below.
+  document.querySelectorAll('.shop-kv').forEach(kv => { kv.scrollLeft = 0; });
   const rows = [...document.querySelectorAll('[data-shop-timer-row]')];
   const one = document.querySelector('[data-shop-timer-oneoff]');
   const save = document.querySelector('[data-shop-timers-save]');
@@ -436,9 +442,111 @@ PROBE_JS = r"""
     votes: document.querySelectorAll('[data-shop-vote]').length,
     history: document.querySelectorAll('[data-shop-history]').length,
     historyDetails: document.querySelectorAll('[data-shop-history-details]').length,
+    // 320 regression: document.scrollWidth alone stays 320 because .shop-kv
+    // clips its overflow. Every visible admin node must also stay in the
+    // viewport, and the timers inheritance value must fit the .shop-kv box.
+    clippedNodes: [...document.querySelectorAll('[data-shop-admin] *')]
+      .filter(n => {
+        const cs = getComputedStyle(n);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+        if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') return false;
+        const b = n.getBoundingClientRect();
+        return b.width > 0 && (b.right > window.innerWidth + 1 || b.left < -1);
+      })
+      .map(n => ({tag: n.tagName, cls: String(n.className).slice(0, 60),
+                  text: (n.innerText || '').slice(0, 80)})),
+    timersStatus: (() => {
+      const s = [...document.querySelectorAll('.shop-kv__row strong')]
+        .find(n => (n.textContent || '').includes('Наследуют глобальную таблицу'));
+      if (!s) return null;
+      const kv = s.closest('.shop-kv');
+      const b = s.getBoundingClientRect();
+      const k = kv ? kv.getBoundingClientRect() : null;
+      return {right: Math.round(b.right * 100) / 100,
+              kvRight: k ? Math.round(k.right * 100) / 100 : null,
+              insideViewport: b.right <= window.innerWidth + 0.5,
+              insideKv: !!k && b.right <= k.right + 0.5};
+    })(),
   };
 })()
 """
+
+
+def _route_api(route) -> None:
+    try:
+        status, payload = _api_response(route)
+    except Exception as exc:  # noqa: BLE001
+        status, payload = 500, {"error": str(exc)}
+    route.fulfill(status=status, content_type="application/json",
+                  body=json.dumps(payload, ensure_ascii=False))
+
+
+def _check_inherited_status(browser) -> dict:
+    """Rendered 320/390 check of the longest admin status value.
+
+    The chat inherits the global timers table here, so the status pill reads
+    «Наследуют глобальную таблицу». Document-level scrollWidth stays clean
+    because .shop-kv clips, so the check measures the rendered node and the
+    .shop-kv box itself.
+    """
+    result = {"checks": {}, "failures": []}
+    for width, height in ((320, 700), (390, 844)):
+        payload = json.loads(json.dumps(_global_timers()))
+        payload.update({"scope": "chat", "chat_id": CHAT_ID, "updated_at": "c1",
+                        "chat_title": "Тестовая", "inherited": True})
+        TIMERS[CHAT_ID] = payload
+        ctx = browser.new_context(viewport={"width": width, "height": height},
+                                  is_mobile=True, has_touch=True)
+        try:
+            ctx.add_init_script(M.TMA_STUB)
+            ctx.add_init_script(
+                "() => localStorage.setItem('adminbot.active_chat_id', '%s')"
+                % CHAT_ID)
+            ctx.route("**/api/**", _route_api)
+            page = ctx.new_page()
+            page.goto("http://127.0.0.1:%d/web/index.html#/shop" % PORT,
+                      wait_until="load")
+            page.wait_for_selector("[data-shop-page]", timeout=20000)
+            _open_admin(page)
+            page.click("[data-shop-admin-tab='settings']")
+            page.wait_for_selector("[data-shop-timers]", timeout=15000)
+            page.wait_for_function(
+                "() => [...document.querySelectorAll('.shop-kv__row strong')]"
+                ".some(n => (n.textContent || '').includes("
+                "'Наследуют глобальную таблицу'))", timeout=15000)
+            page.wait_for_timeout(300)
+            facts = page.evaluate(PROBE_JS)
+            result["checks"][str(width)] = facts
+            if facts["horizontalOverflow"]:
+                result["failures"].append(
+                    "%dpx: document overflows horizontally" % width)
+            if facts["clippedNodes"]:
+                result["failures"].append(
+                    "%dpx: visible admin nodes leave the viewport: %s"
+                    % (width, json.dumps(facts["clippedNodes"],
+                                         ensure_ascii=False)))
+            status = facts.get("timersStatus")
+            if status is None:
+                result["failures"].append(
+                    "%dpx: timers inheritance status row is missing" % width)
+            elif not (status["insideViewport"] and status["insideKv"]):
+                result["failures"].append(
+                    "%dpx: timers inheritance status is clipped: %s"
+                    % (width, json.dumps(status, ensure_ascii=False)))
+            page.screenshot(path=os.path.join(
+                SHOTS, "inherited-%d-settings.png" % width), full_page=False)
+            try:
+                page.locator("[data-shop-timers]").screenshot(
+                    path=os.path.join(SHOTS, "inherited-%d-timers.png" % width))
+            except Exception as exc:  # noqa: BLE001
+                result["failures"].append(
+                    "%dpx: timers screenshot: %s" % (width, str(exc)[:160]))
+        except Exception as exc:  # noqa: BLE001
+            result["failures"].append("%dpx: probe: %s" % (width, str(exc)[:300]))
+        finally:
+            ctx.close()
+    TIMERS[CHAT_ID] = _chat_timers()
+    return result
 
 
 def _click_text(page, selector: str, text: str) -> bool:
@@ -476,14 +584,7 @@ def _run_viewport(browser, key: str, width: int, height: int, mobile: bool):
     ctx.add_init_script(
         "() => localStorage.setItem('adminbot.active_chat_id', '%s')" % CHAT_ID)
 
-    def _route(route):
-        try:
-            status, payload = _api_response(route)
-        except Exception as exc:  # noqa: BLE001
-            status, payload = 500, {"error": str(exc)}
-        route.fulfill(status=status, content_type="application/json",
-                      body=json.dumps(payload, ensure_ascii=False))
-    ctx.route("**/api/**", _route)
+    ctx.route("**/api/**", _route_api)
     page = ctx.new_page()
     page.on("console", lambda m: result["console"].append(
         "%s: %s" % (m.type, m.text[:200])) if m.type == "error" else None)
@@ -739,6 +840,7 @@ def main() -> int:
                 for key, width, height, mobile in VIEWPORTS:
                     out["viewports"][key] = _run_viewport(
                         browser, key, width, height, mobile)
+                out["inherited_status"] = _check_inherited_status(browser)
             finally:
                 browser.close()
     finally:
@@ -746,6 +848,8 @@ def main() -> int:
     failures = []
     for key, value in out["viewports"].items():
         failures.extend("%s: %s" % (key, item) for item in value["failures"])
+    for item in out.get("inherited_status", {}).get("failures", []):
+        failures.append("inherited_status: " + item)
     out["failures"] = failures
     with open(RAW, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, indent=2)

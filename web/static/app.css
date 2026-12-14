@@ -10511,10 +10511,13 @@ body > .sticky-save[data-save-panel] {
 .shop-details span { color:var(--text-2); }
 .shop-details code { font-size:10.5px; color:var(--text-3); word-break:break-all; }
 .shop-kv { border:1px solid var(--surface-border); border-radius:12px; overflow:hidden; }
-.shop-kv__row { display:flex; gap:10px; justify-content:space-between; align-items:flex-start; padding:9px 12px; border-bottom:1px solid var(--surface-border); font-size:12px; }
+.shop-kv__row { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:flex-start; padding:9px 12px; border-bottom:1px solid var(--surface-border); font-size:12px; }
 .shop-kv__row:last-child { border-bottom:0; }
 .shop-kv__row span { color:var(--text-2); }
-.shop-kv__row strong { font-weight:600; text-align:right; }
+/* A nowrap status pill cannot shrink below its text width. Let the row wrap
+   instead: at 320 the value moves to its own right-aligned line inside the
+   .shop-kv clip box instead of losing its last characters. */
+.shop-kv__row strong { font-weight:600; text-align:right; margin-left:auto; }
 .shop-details-block { margin-top:10px; border:1px solid var(--surface-border); border-radius:10px; padding:8px 10px; }
 .shop-details-block summary { cursor:pointer; font-size:12px; font-weight:600; }
 .shop-emergency { display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:12px; border:1px solid rgba(240,113,120,.35); border-radius:12px; background:rgba(240,113,120,.06); margin-bottom:10px; }
