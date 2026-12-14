@@ -1,0 +1,16 @@
+--- evidence/shop-natural-purchase-01
+rc=0 entries=19 ok=19 bad=0
+--- evidence/shop-price-display-349-01
+rc=0 entries=37 ok=37 bad=0
+--- evidence/shop-price-display-349-visual
+rc=0 entries=179 ok=179 bad=0
+--- evidence/moderation-release-integration-349
+rc=0 entries=205 ok=205 bad=0
+--- key hashes
+3a9bb83ff5842f6fca8faa070588037f2a4f931767e2dac9880838a62bed89e5  evidence/shop-natural-purchase-01/REVIEW.md
+27890aa201f4c5f214346238ac8367818ccf1b480c20d4a05bfeeadcb209590c  evidence/shop-price-display-349-visual/REVIEW.md
+127d3c35a04378b1a508b1eb3babee0c6c0bf55bd83139bd51521cbc3ebd5fe4  evidence/shop-price-display-349-01/README.md
+91f8ab5bde33b3ec098cc8eb96cc80dcbec4e4f2929e6df7f86740e6e6e0d215  evidence/shop-price-display-349-visual/README.md
+1bf0b6b8400274fd9fc79bcc1799238688a863f743716dbb54bda9318433fb9c  evidence/moderation-release-integration-349/REVIEW.md
+--- note
+evidence/shop-price-display-349-visual/raw/telegram-run.log (listed in approved SHA256SUMS, gitignored by *.log and absent from branch commit e9bc66633) restored from evidence branch worktree SHOP-PRICE-DISPLAY-349-VISUAL-FIX and force-added; sha256 matches aab9824544aba1e95b9078be53240645775e35bc647b6183dabc0248da598add.

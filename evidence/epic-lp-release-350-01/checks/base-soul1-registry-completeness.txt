@@ -1,0 +1,45 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........F...                                                             [100%]
+=================================== FAILURES ===================================
+_____________ test_registry_consumer_pointers_point_at_real_lines ______________
+
+    def test_registry_consumer_pointers_point_at_real_lines():
+        """Трассируемость SOUL-AMD.3.1: указатель потребителя — реальная строка."""
+        from services import prompt_registry as _pr
+    
+        pointers = {
+            "internal.lore.init": ("lore_worker.py", "LORE_INIT_SYSTEM_PROMPT"),
+            "internal.lore.merge": ("lore_worker.py", "LORE_MERGE_SYSTEM_PROMPT"),
+            "internal.lore.story": ("lore_compiler_service.py",
+                                    "LORE_STORY_SYSTEM_PROMPT"),
+            "message.checkup_fallback_notice": ("checkup_service.py",
+                                                "CHECKUP_FALLBACK_NOTICE"),
+        }
+        for block_id, (filename, needle) in pointers.items():
+            spec = _pr.block(block_id)
+            assert spec is not None, block_id
+            hits = [c for c in spec.consumers if c.startswith(filename + ":")]
+            assert hits, (block_id, spec.consumers)
+            lines = (ROOT / "services" / filename).read_text(
+                encoding="utf-8").splitlines()
+            for pointer in hits:
+                number = int(pointer.split(":")[1].split()[0])
+>               assert needle in lines[number - 1], (
+                    f"{block_id}: {pointer} не содержит {needle} "
+                    f"(фактически: {lines[number - 1]!r})")
+E               AssertionError: internal.lore.init: lore_worker.py:709 не содержит LORE_INIT_SYSTEM_PROMPT (фактически: '        auto_lore = profile.auto_lore or ""')
+E               assert 'LORE_INIT_SYSTEM_PROMPT' in '        auto_lore = profile.auto_lore or ""'
+
+tests/test_soul1_registry_completeness.py:244: AssertionError
+=============================== warnings summary ===============================
+tests/test_soul1_registry_completeness.py::test_registry_ids_unique_and_fields_filled
+  /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_soul1_registry_completeness.py::test_registry_consumer_pointers_point_at_real_lines
+1 failed, 11 passed, 1 warning in 2.28s

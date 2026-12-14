@@ -1,0 +1,113 @@
+candidate_code=8046e01ad2fad570649790e4c6afbca259930318
+candidate_tree=4fb3ff7243f0623f17539c45dd32cf70ed1d3d28
+runtime_product_commit=dd6005197946b50ac4459ca6868b05b22f11558c
+runtime_product_tree=c321b5eb0b620788257fc7fb5fb8e5a42de127e7
+base_deployed_2_58_349=8f7427c3800de72deb5bdffb41bd34d82ac287a3
+base_tree=cd993a030b8ed1324f1d9ef1b55ded5ffe08f487
+personality_product=b1fc8d6971a0d41e58214611109a1facfe32abd3
+personality_evidence=628fadec8399ebe12860bc21e546239e7f37b0c4
+price_product=a48715b03cea9eceaf89a5d4393fcff6b9f81076
+price_evidence=e9bc66633c87ac43e4da19af4d226be9b25c3842
+--- non-evidence diff 8f7427c38..candidate ---
+M	CHANGELOG.md
+M	README.md
+M	config/settings.py
+M	docs/prompt-versioning-contract.md
+M	handlers/shop_panel.py
+M	plans/docs/param-registry-round1025.meta.md
+A	scripts/run_shop_personality_group_semantic.py
+M	services/direct_chat_service.py
+M	services/shop_avatar.py
+A	services/shop_commercial_display.py
+M	services/shop_moderation_intake.py
+M	services/shop_moderation_intent.py
+M	services/shop_panel.py
+M	services/shop_service.py
+M	services/shop_vote_lifecycle.py
+M	tests/js/shop_chat_config_web_test.js
+M	tests/js/shop_offer_presentation_ux_test.js
+M	tests/js/shop_ui_test.js
+M	tests/test_evol018_prompt_audit.py
+M	tests/test_owner_free_stale_offer_01.py
+M	tests/test_shop_admin_free_status_rev50.py
+M	tests/test_shop_avatar_effect.py
+M	tests/test_shop_interface_lifecycle_rev14.py
+M	tests/test_shop_interface_lifecycle_rev20.py
+M	tests/test_shop_live_tier_rev31.py
+A	tests/test_shop_natural_personality_group_2026_12_15.py
+M	tests/test_shop_owner_free_privilege_01.py
+M	tests/test_shop_panel.py
+M	tests/test_shop_pending_input_plain_2026_12_12.py
+A	tests/test_shop_price_display_349_01.py
+M	tests/test_shop_visual_now.py
+M	tests/test_shop_web.py
+M	web/api/shop.py
+M	web/app.js
+M	web/index.html
+M	web/static/app.css
+--- source hashes (merged) ---
+handlers/shop_panel.py sha256=657d2179443b20315e0d1fca3107a67abee6a2f5ea323874dce835797bf75ab8
+services/direct_chat_service.py sha256=4c46f13f238f74c8e88cb3ec53f6ce9da3b1b934cd5d544ae0619e0040beabe3
+services/shop_panel.py sha256=9e9de32387bce6237f8ab6aba83b047fe70b25ce3e3c8ec5eefe372f3028281a
+services/shop_commercial_display.py sha256=7c810439a22662903428ffcac1431b2f60da604050e3baf22c91ffc8f2a666c0
+services/shop_moderation_intake.py sha256=03ed2a6582314f68e9993efec49f8d689946213fc520cf6264a4aa39de5e5064
+services/shop_moderation_intent.py sha256=79f192f8b24ff4f1e61359b6690968071e36b09a9373a86e58bbd5b4a204d58d
+services/shop_vote_lifecycle.py sha256=042a5744cc9a69ac3e3568652d1effb9c9947cc08187323d968f4ba169a72e52
+services/shop_avatar.py sha256=dbd59391840811150998f56e6e45d9d6c5b4e9687a76997c5201cae6b3f169e8
+services/shop_service.py sha256=36badb3e0851dd0fedbfab8fa49107be4002e23d0f59f320361759901d86a361
+web/api/shop.py sha256=46e36ac2542a83d38f7b4b2395ef9a2fd1e6372fa5a831c07f95750da5c36174
+web/app.js sha256=dcc101966653ff3fec2e6ba2dbda27d0f83d6c9b53260c46b8074d616b624297
+web/index.html sha256=9cb817c646994e74204b1064a33b7de1475bc5828f4b5f1e28a6ead47e19ab05
+web/static/app.css sha256=09b701af719c9f9e4d41d9c84a1b168ac5a387fcfd733a5294ce80eadee6a483
+--- combined vs personality b1fc8d697 ---
+EQUAL handlers/shop_panel.py
+EQUAL services/direct_chat_service.py
+DIFF services/shop_panel.py 86	57	services/shop_panel.py
+DIFF web/app.js 202	61	web/app.js
+DIFF web/index.html 33	1	web/index.html
+DIFF web/static/app.css 4	0	web/static/app.css
+DIFF web/api/shop.py 69	11	web/api/shop.py
+DIFF services/shop_commercial_display.py 516	0	services/shop_commercial_display.py
+--- combined vs price a48715b ---
+EQUAL web/app.js
+EQUAL web/index.html
+EQUAL web/static/app.css
+EQUAL services/shop_commercial_display.py
+EQUAL services/shop_avatar.py
+EQUAL services/shop_service.py
+DIFF services/shop_panel.py 8	2	services/shop_panel.py
+DIFF services/shop_moderation_intake.py 13	6	services/shop_moderation_intake.py
+DIFF services/shop_moderation_intent.py 467	104	services/shop_moderation_intent.py
+DIFF services/shop_vote_lifecycle.py 16	3	services/shop_vote_lifecycle.py
+DIFF web/api/shop.py 20	1	web/api/shop.py
+DIFF handlers/shop_panel.py 144	34	handlers/shop_panel.py
+DIFF services/direct_chat_service.py 64	31	services/direct_chat_service.py
+--- services/shop_panel.py delta vs price candidate (only IMAGE_PROMPT_UI refactor, identical text) ---
+diff --git a/services/shop_panel.py b/services/shop_panel.py
+index 61658fc20..7287ca269 100644
+--- a/services/shop_panel.py
++++ b/services/shop_panel.py
+@@ -176,6 +176,13 @@ PROMPT_UI: dict[ProductKey, str] = {
+     ),
+ }
+ 
++#: Canonical image-request prompt shared by the rendered card and the L1
++#: open-checkout context (no second copy of user-facing text).
++IMAGE_PROMPT_UI: str = (
++    "Пришлите изображение или ответьте на сообщение с картинкой. "
++    "Одно изображение — и я покажу условия покупки."
++)
++
+ SEMANTIC_PRODUCTS = frozenset({
+     ProductKey.PERSONALITY,
+     ProductKey.TASK,
+@@ -2082,8 +2089,7 @@ def prompt_view(session: PanelSession) -> PanelView:
+         session.product_key, ("🛒", "Товар", "", ""))
+     if session.stage == "awaiting_image":
+         text = (f"{emoji} <b>{escape(label)}</b>\n"
+-                "Пришлите изображение или ответьте на сообщение с картинкой. "
+-                "Одно изображение — и я покажу условия покупки.")
++                f"{escape(IMAGE_PROMPT_UI)}")
+     else:
+         prompt = PROMPT_UI.get(
+             session.product_key,

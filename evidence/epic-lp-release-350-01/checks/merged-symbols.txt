@@ -1,0 +1,8 @@
+== python compileall:
+compileall exit recorded 0 (empty output)
+== duplicate top-level Python symbols in diff files:
+checked=34 duplicate_top_level=[]
+== conflict markers in changed files:
+conflict_markers_found=0
+== node --check:
+web/app.js OK
