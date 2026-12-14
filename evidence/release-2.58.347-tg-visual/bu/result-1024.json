@@ -1,0 +1,66 @@
+{
+  "card": "result",
+  "width": 1024,
+  "device_scale_factor": 2,
+  "checks": {
+    "viewport": true,
+    "candidate_version_match": true,
+    "no_document_overflow": true,
+    "no_body_overflow": true,
+    "no_overflow_nodes": true,
+    "bubbles_visible": true,
+    "bubbles_no_internal_overflow": true,
+    "buttons_are_real": true,
+    "buttons_not_clipped": true,
+    "buttons_match_expected": true,
+    "button_actions_match": true,
+    "no_internal_tokens": true,
+    "no_service_hex_ids": true,
+    "expected_text_present": true,
+    "text_contrast>=4.5": true,
+    "button_contrast>=4.5": true,
+    "font_size>=14": true,
+    "clicks_delivered": true,
+    "click_labels_match": true
+  },
+  "screenshot": "evidence/release-2.58.347-tg-visual/bu/result-1024.png",
+  "dom": {
+    "vw": 1024,
+    "docScrollWidth": 1024,
+    "clientWidth": 1024,
+    "bodyScrollWidth": 1024,
+    "overflowNodes": [],
+    "bubbles": [
+      {
+        "cls": "bubble",
+        "left": 184,
+        "right": 744,
+        "top": 16,
+        "bottom": 144.75,
+        "width": 560,
+        "height": 128.75,
+        "visible": true,
+        "overflow": false,
+        "fontSize": 15
+      }
+    ],
+    "buttons": [],
+    "contrast": 13.33,
+    "visibleText": "Голосование прошло: 3 за, 0 против. Действие выполнено. Инициатор: Ирина (#7001). Покупатель: Ирина (#7001). Цель: Сергей (#6003). Действие: Запрет медиа. Срок: 2 дн. Окончание: 2026-12-16 11:38 UTC (через 2 дн.). Голосование: 3 за, 0 против.",
+    "forbidden_hits": [],
+    "service_hex_ids": [],
+    "telegram_user_id_labels": [
+      "(#7001)",
+      "(#7001)",
+      "(#6003)"
+    ],
+    "missing_expected_text": [],
+    "clicks": [],
+    "bodyData": {
+      "card": "result",
+      "candidate": "6bc4810a8fa164d9918e99126fc8a754851b3302",
+      "version": "2.58.347"
+    }
+  },
+  "failures": []
+}

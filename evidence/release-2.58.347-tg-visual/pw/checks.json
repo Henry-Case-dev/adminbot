@@ -1,0 +1,74 @@
+{
+  "engine": "Playwright Chromium",
+  "candidate": "6bc4810a8fa164d9918e99126fc8a754851b3302",
+  "version": "2.58.347",
+  "base_url": "http://127.0.0.1:44779",
+  "widths": [
+    360,
+    1024
+  ],
+  "checks": [
+    {
+      "card": "preview",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "evidence/release-2.58.347-tg-visual/pw/preview-360.png"
+    },
+    {
+      "card": "preview",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "evidence/release-2.58.347-tg-visual/pw/preview-1024.png"
+    },
+    {
+      "card": "confirm",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "evidence/release-2.58.347-tg-visual/pw/confirm-360.png"
+    },
+    {
+      "card": "confirm",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "evidence/release-2.58.347-tg-visual/pw/confirm-1024.png"
+    },
+    {
+      "card": "result",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "evidence/release-2.58.347-tg-visual/pw/result-360.png"
+    },
+    {
+      "card": "result",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "evidence/release-2.58.347-tg-visual/pw/result-1024.png"
+    }
+  ],
+  "screenshots": [
+    "evidence/release-2.58.347-tg-visual/pw/preview-360.png",
+    "evidence/release-2.58.347-tg-visual/pw/preview-1024.png",
+    "evidence/release-2.58.347-tg-visual/pw/confirm-360.png",
+    "evidence/release-2.58.347-tg-visual/pw/confirm-1024.png",
+    "evidence/release-2.58.347-tg-visual/pw/result-360.png",
+    "evidence/release-2.58.347-tg-visual/pw/result-1024.png"
+  ],
+  "failures": [],
+  "chromium_version": "160.0.8195.19",
+  "chromium_executable": "/scratch/cache/xdg/ms-playwright/chromium-1259/chrome-linux64/chrome",
+  "counts": {
+    "cards": 3,
+    "widths": 2,
+    "checks": 6,
+    "passed": 6,
+    "failed": 0,
+    "screenshots": 6
+  },
+  "verdict": "PASS"
+}

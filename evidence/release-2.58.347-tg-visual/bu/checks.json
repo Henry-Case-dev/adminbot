@@ -1,0 +1,79 @@
+{
+  "engine": "Browser Use local Chrome (CDP)",
+  "browser": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+    "version": {
+      "protocolVersion": "1.3",
+      "product": "Chrome/156.0.8078.129",
+      "revision": "@1a2e4e6fe632976b81792a677a258fff32de7c05",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+      "jsVersion": "15.6.75.95"
+    }
+  },
+  "device_scale_factor": 2,
+  "candidate": "6bc4810a8fa164d9918e99126fc8a754851b3302",
+  "version": "2.58.347",
+  "base_url": "http://127.0.0.1:47831",
+  "checks": [
+    {
+      "card": "preview",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "evidence/release-2.58.347-tg-visual/bu/preview-360.png"
+    },
+    {
+      "card": "preview",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "evidence/release-2.58.347-tg-visual/bu/preview-1024.png"
+    },
+    {
+      "card": "confirm",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "evidence/release-2.58.347-tg-visual/bu/confirm-360.png"
+    },
+    {
+      "card": "confirm",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "evidence/release-2.58.347-tg-visual/bu/confirm-1024.png"
+    },
+    {
+      "card": "result",
+      "width": 360,
+      "pass": true,
+      "failures": [],
+      "screenshot": "evidence/release-2.58.347-tg-visual/bu/result-360.png"
+    },
+    {
+      "card": "result",
+      "width": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "evidence/release-2.58.347-tg-visual/bu/result-1024.png"
+    }
+  ],
+  "screenshots": [
+    "evidence/release-2.58.347-tg-visual/bu/preview-360.png",
+    "evidence/release-2.58.347-tg-visual/bu/preview-1024.png",
+    "evidence/release-2.58.347-tg-visual/bu/confirm-360.png",
+    "evidence/release-2.58.347-tg-visual/bu/confirm-1024.png",
+    "evidence/release-2.58.347-tg-visual/bu/result-360.png",
+    "evidence/release-2.58.347-tg-visual/bu/result-1024.png"
+  ],
+  "failures": [],
+  "counts": {
+    "cards": 3,
+    "widths": 2,
+    "checks": 6,
+    "passed": 6,
+    "failed": 0,
+    "screenshots": 6
+  },
+  "verdict": "PASS"
+}

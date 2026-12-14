@@ -1,0 +1,149 @@
+{
+  "card": "confirm",
+  "width": 360,
+  "failures": [],
+  "screenshot": "evidence/release-2.58.347-tg-visual/pw/confirm-360.png",
+  "checks": {
+    "viewport": true,
+    "candidate_version_match": true,
+    "no_document_overflow": true,
+    "no_body_overflow": true,
+    "no_overflow_nodes": true,
+    "bubbles_visible": true,
+    "bubbles_no_internal_overflow": true,
+    "buttons_are_real": true,
+    "buttons_not_clipped": true,
+    "buttons_match_expected": true,
+    "button_actions_match": true,
+    "no_internal_tokens": true,
+    "no_service_hex_ids": true,
+    "expected_text_present": true,
+    "text_contrast>=4.5": true,
+    "button_contrast>=4.5": true,
+    "font_size>=14": true,
+    "clicks_delivered": true,
+    "click_labels_match": true
+  },
+  "dom": {
+    "docScrollWidth": 360,
+    "clientWidth": 360,
+    "bodyScrollWidth": 360,
+    "overflowNodes": [],
+    "bubbles": [
+      {
+        "cls": "poll",
+        "left": 12,
+        "right": 348,
+        "top": 16,
+        "bottom": 197.84375,
+        "width": 336,
+        "height": 181.84375,
+        "visible": true,
+        "overflow": false,
+        "fontSize": 15
+      },
+      {
+        "cls": "bubble",
+        "left": 12,
+        "right": 348,
+        "top": 207.84375,
+        "bottom": 363.59375,
+        "width": 336,
+        "height": 155.75,
+        "visible": true,
+        "overflow": false,
+        "fontSize": 15
+      }
+    ],
+    "buttons": [
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "text": "За",
+        "action": "poll-0",
+        "callback": null,
+        "poll_option": "0",
+        "disabled": false,
+        "left": 24,
+        "right": 336,
+        "top": 78.5,
+        "bottom": 116.25,
+        "width": 312,
+        "height": 37.75,
+        "visible": true,
+        "clipped": false,
+        "fontSize": 15,
+        "contrast": 10.86
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "text": "Против",
+        "action": "poll-1",
+        "callback": null,
+        "poll_option": "1",
+        "disabled": false,
+        "left": 24,
+        "right": 336,
+        "top": 122.25,
+        "bottom": 160,
+        "width": 312,
+        "height": 37.75,
+        "visible": true,
+        "clipped": false,
+        "fontSize": 15,
+        "contrast": 10.86
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "text": "Отменить предложение",
+        "action": "cancel-vote",
+        "callback": "shopmod:cancel:6e3e6c2242d5453ea89b6978baab2434",
+        "poll_option": null,
+        "disabled": false,
+        "left": 24,
+        "right": 336,
+        "top": 313.84375,
+        "bottom": 353.59375,
+        "width": 312,
+        "height": 39.75,
+        "visible": true,
+        "clipped": false,
+        "fontSize": 15,
+        "contrast": 10.86
+      }
+    ],
+    "contrast": 13.33,
+    "visibleText": "Запретить Сергей отправлять медиа на 2 дня?\nЗа\nПротив\nОткрытое голосование, 10 мин\nОплачено: 75 ★\n\nОдобрено, если «За» больше «Против». При отклонении — возврат.\nОтменить предложение",
+    "forbidden_hits": [],
+    "service_hex_ids": [],
+    "telegram_user_id_labels": [],
+    "missing_expected_text": [],
+    "clicks": [
+      {
+        "action": "poll-0",
+        "callback": null,
+        "label": "За",
+        "poll_option": "0"
+      },
+      {
+        "action": "poll-1",
+        "callback": null,
+        "label": "Против",
+        "poll_option": "1"
+      },
+      {
+        "action": "cancel-vote",
+        "callback": "shopmod:cancel:6e3e6c2242d5453ea89b6978baab2434",
+        "label": "Отменить предложение",
+        "poll_option": null
+      }
+    ],
+    "bodyData": {
+      "card": "confirm",
+      "candidate": "6bc4810a8fa164d9918e99126fc8a754851b3302",
+      "version": "2.58.347"
+    }
+  }
+}
