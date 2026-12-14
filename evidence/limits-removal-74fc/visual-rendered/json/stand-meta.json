@@ -1,0 +1,17 @@
+{
+  "generated_at": "2026-12-14T13:27:09.157536+00:00",
+  "stand_head": "ba853509161d58062ed514de8a74f4d8fd57111d",
+  "stand_tree": "6b55e2fcd0059330c59297119790468997abf7c2",
+  "stand_subject": "evidence(limits): track raw/visual logs and complete checksum coverage",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/OWNER-LIMITS-REMOVAL-01-cf0ba616e200-27e3e070",
+  "dirty_outside_evidence_rendered": "evidence/limits-removal-74fc/visual-rendered/ (untracked during run)",
+  "candidate_code_commit": "1cd61431c689cf4898e33f87d428f72f04c12b70",
+  "candidate_code_tree": "381b876cc98a8fac168af0784ab2f920273664f0",
+  "evidence_base_commit": "ba853509161d58062ed514de8a74f4d8fd57111d",
+  "owner_id": 5885953495,
+  "chat_id": -1005778012842,
+  "config_store": "in-memory ConfigCache subclass (stand)",
+  "telegram_directory": "labelled stand shim",
+  "product_files_modified": false,
+  "note": "initData, tokens and stand credentials are intentionally not included"
+}

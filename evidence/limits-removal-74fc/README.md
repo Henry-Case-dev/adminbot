@@ -101,7 +101,9 @@
 ### Тесты
 
 - `raw/tests-affected.log` — 393 passed, 2 deselected (два теста, падающие уже
-  на base; см. ниже), 53.32 s.
+  на base; см. ниже), 53.32 s. Отсеянные ID:
+  `tests/test_p0_l1_model_switch.py::TestL1RouteContract::test_dedicated_key_never_crosses_endpoint`,
+  `tests/test_p0_l1_model_switch.py::TestL1Turn::test_dedicated_without_key_skips_leg_never_leaks_key`.
 - `raw/tests-broad.log` — 858 passed, 8 failed; все 8 падают и на base
   `74fcbadc` (подтверждение: `raw/base-preexisting-failures.log`), к этому
   изменению не относятся:
@@ -119,12 +121,22 @@
 
 - Затронуты только текстовые значения: описание настройки L1 и три подписи
   карточки L1 в админке. Разметка/лейаут/действия не менялись.
-- Проверка: `node tests/js/asap7_f2_direct_ui_test.js` → `ASAP7-F2-DIRECT-UI-OK`
+- Изолированный рендер реальной админки (реальный `create_app` и
+  `GET /api/config`, реальный каталог; только внешнее хранилище настроек и
+  Telegram-справочник чатов — стенд) на exact candidate:
+  **Playwright 375 проверок / 0 fail** и независимый **Browser Use
+  93 проверки / 0 fail**, ширины 320×568, 390×844, 1280×800. Пустые и
+  заполненные (20 с / 32000 / 128000) значения, отсутствие старых «15 с»,
+  «512», «1600», перенос полного описания `limits.direct_l1_max_output_tokens`
+  без горизонтального скролла, сохранение, reload и повторное открытие
+  модуля. Артефакты — `visual-rendered/` (`README.md`, JSON-метрики,
+  60 PNG: 42 Playwright + 18 Browser Use).
+- Non-blocking copy: «Максимум выбранной модели» при неизвестном
+  `max_output` означает «ключ не отправляется, действует default
+  провайдера» — уточнение формулировки возможно без изменения кода.
+- `node tests/js/asap7_f2_direct_ui_test.js` → `ASAP7-F2-DIRECT-UI-OK`
   (`visual/asap7-f2-direct-ui.log`), значения и описание зафиксированы в
   `visual/copy-values.txt`.
-- Реальный браузерный рендер админки в этой среде не выполнялся: локальный
-  webapp требует PG/.env и Telegram initData (в изолированном worktree их нет).
-  Это copy-only изменение; независимая rendered-проверка остаётся за Reviewer.
 
 ## Файлы
 
@@ -133,13 +145,16 @@
 - `probe_limits.py` — воспроизводимый RED/GREEN probe.
 - `raw/` — probe и pytest-логи.
 - `visual/` — JS render-проверка и снимок копий.
-- `SHA256SUMS` — контрольные суммы evidence-файлов.
+- `visual-rendered/` — rendered Playwright + независимый Browser Use
+  (метрики, 60 PNG, sanitized stand metadata, скрипты стенда).
+- `secret-scan.txt` — path-only скан evidence/логов (без значений).
+- `SHA256SUMS` — контрольные суммы всех tracked evidence-файлов.
 
 ## Дисковая гигиена
 
 - Временных процессов не осталось.
-- Evidence компактно (~336 KB, текстовые логи) и сохраняется как доказательство
-  задачи.
+- Evidence компактно (~8.4 MB с PNG-скриншотами) и сохраняется как
+  доказательство задачи; все временные run-roots удалены.
 - Временный base-worktree `/tmp/opencode/base-limits-check` (detached
   `74fcbadc`, чистый) оставлен: удаление worktree ограничено действующим
   recovery-контрактом; используется только для повторного base-сравнения.

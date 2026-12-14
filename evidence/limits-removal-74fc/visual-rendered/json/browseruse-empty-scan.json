@@ -1,0 +1,611 @@
+{
+  "state": "empty",
+  "widths": {
+    "320x568": {
+      "models": {
+        "found": true,
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке.",
+        "sw": 302,
+        "cw": 302,
+        "rect": {
+          "left": 8,
+          "right": 312,
+          "width": 304,
+          "height": 393.5
+        },
+        "row": {
+          "text": "Бюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели",
+          "sw": 244,
+          "cw": 244,
+          "rect": {
+            "left": 38,
+            "right": 282,
+            "width": 244,
+            "height": 52.375
+          }
+        },
+        "value": {
+          "text": "Максимум выбранной модели · По окну выбранной модели",
+          "rect": {
+            "left": 38,
+            "right": 282,
+            "width": 244,
+            "height": 31.1875
+          }
+        },
+        "iw": 320,
+        "dsw": 320,
+        "bsw": 320
+      },
+      "limits": {
+        "found": true,
+        "title": "Direct: планировщик (L1): лимиты",
+        "groupText": "Direct: планировщик (L1): лимиты\nТемпература, таймаут, бюджет ответа планировщика и потолок его контекста. Отдельные лимиты шага планирования, на основной ответ не влияют.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: бюджет ответа (токены)\nlimits.direct_l1_max_output_tokens\nкопировать\nЯвный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.\nтокенов\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: температура\nlimits.direct_l1_temperature\nкопировать\nНасколько свободно планировщик выбирает решение. Пусто (Авто) — как у основного ответа.\nРасширенные системные\n(2)\n\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: потолок контекста (токены)\nlimits.direct_l1_context_tokens\nкопировать\nСколько контекста видит планировщик: последнее сообщение, реплика-ответ, короткое окно переписки и подсказки памяти. Основной ответ получает полный контекст независимо от этого значения.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: таймаут, секунд\nlimits.direct_l1_timeout_seconds\nкопировать\nЯвный предел ожидания плана от модели планировщика. Пусто — наследуется действующий транспортный таймаут выбранной модели (без собственного 15-секундного микролимита). Заданное значение — ручной override владельца.",
+        "group": {
+          "sw": 302,
+          "cw": 302,
+          "sh": 1628,
+          "ch": 1628,
+          "left": 8,
+          "right": 312,
+          "top": 690.578125,
+          "bottom": 2320.140625
+        },
+        "card": {
+          "sw": 268,
+          "cw": 268,
+          "sh": 338,
+          "ch": 338,
+          "left": 25,
+          "right": 295,
+          "top": 823.578125,
+          "bottom": 1163.171875
+        },
+        "desc": {
+          "text": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.",
+          "sw": 236,
+          "cw": 236,
+          "sh": 80,
+          "ch": 80,
+          "left": 42,
+          "right": 278,
+          "top": 1014.171875,
+          "bottom": 1094.171875
+        },
+        "inputs": {
+          "limits.direct_l1_max_output_tokens": {
+            "value": "",
+            "visible": true
+          },
+          "limits.direct_l1_temperature": {
+            "value": "",
+            "visible": true
+          },
+          "limits.direct_l1_context_tokens": {
+            "value": "",
+            "visible": true
+          },
+          "limits.direct_l1_timeout_seconds": {
+            "value": "",
+            "visible": true
+          }
+        },
+        "iw": 320,
+        "dsw": 320,
+        "bsw": 320
+      }
+    },
+    "390x844": {
+      "models": {
+        "found": true,
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке.",
+        "sw": 372,
+        "cw": 372,
+        "rect": {
+          "left": 8,
+          "right": 382,
+          "width": 374,
+          "height": 340.71875
+        },
+        "row": {
+          "text": "Бюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели",
+          "sw": 314,
+          "cw": 314,
+          "rect": {
+            "left": 38,
+            "right": 352,
+            "width": 314,
+            "height": 52.375
+          }
+        },
+        "value": {
+          "text": "Максимум выбранной модели · По окну выбранной модели",
+          "rect": {
+            "left": 38,
+            "right": 352,
+            "width": 314,
+            "height": 31.1875
+          }
+        },
+        "iw": 390,
+        "dsw": 390,
+        "bsw": 390
+      },
+      "limits": {
+        "found": true,
+        "title": "Direct: планировщик (L1): лимиты",
+        "groupText": "Direct: планировщик (L1): лимиты\nТемпература, таймаут, бюджет ответа планировщика и потолок его контекста. Отдельные лимиты шага планирования, на основной ответ не влияют.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: бюджет ответа (токены)\nlimits.direct_l1_max_output_tokens\nкопировать\nЯвный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.\nтокенов\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: температура\nlimits.direct_l1_temperature\nкопировать\nНасколько свободно планировщик выбирает решение. Пусто (Авто) — как у основного ответа.\nРасширенные системные\n(2)\n\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: потолок контекста (токены)\nlimits.direct_l1_context_tokens\nкопировать\nСколько контекста видит планировщик: последнее сообщение, реплика-ответ, короткое окно переписки и подсказки памяти. Основной ответ получает полный контекст независимо от этого значения.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: таймаут, секунд\nlimits.direct_l1_timeout_seconds\nкопировать\nЯвный предел ожидания плана от модели планировщика. Пусто — наследуется действующий транспортный таймаут выбранной модели (без собственного 15-секундного микролимита). Заданное значение — ручной override владельца.",
+        "group": {
+          "sw": 372,
+          "cw": 372,
+          "sh": 1416,
+          "ch": 1416,
+          "left": 8,
+          "right": 382,
+          "top": 663.296875,
+          "bottom": 2081.671875
+        },
+        "card": {
+          "sw": 338,
+          "cw": 338,
+          "sh": 271,
+          "ch": 271,
+          "left": 25,
+          "right": 365,
+          "top": 776.296875,
+          "bottom": 1048.890625
+        },
+        "desc": {
+          "text": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.",
+          "sw": 306,
+          "cw": 306,
+          "sh": 48,
+          "ch": 48,
+          "left": 42,
+          "right": 348,
+          "top": 931.890625,
+          "bottom": 979.890625
+        },
+        "inputs": {
+          "limits.direct_l1_max_output_tokens": {
+            "value": "",
+            "visible": true
+          },
+          "limits.direct_l1_temperature": {
+            "value": "",
+            "visible": true
+          },
+          "limits.direct_l1_context_tokens": {
+            "value": "",
+            "visible": true
+          },
+          "limits.direct_l1_timeout_seconds": {
+            "value": "",
+            "visible": true
+          }
+        },
+        "iw": 390,
+        "dsw": 390,
+        "bsw": 390
+      }
+    },
+    "1280x800": {
+      "models": {
+        "found": true,
+        "text": "L1 Planner — сводка\nПланирование ответа отдельным быстрым шагом до инструментов.\nВключён (тумблер)\nвключён\nEffective модель\nОсновная модель (inherit): deepseek-v4-flash\nFallback на основную модель\nразрешён\nТемпература / таймаут\nАвто (как у основного ответа) · Транспортный таймаут модели\nБюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели\nНастраиваемые поля — секции «Direct: планировщик (L1)» (флаги), «…лимиты» и слот модели на этой вкладке.",
+        "sw": 326,
+        "cw": 326,
+        "rect": {
+          "left": 920.65625,
+          "right": 1249,
+          "width": 328.34375,
+          "height": 356.3125
+        },
+        "row": {
+          "text": "Бюджет ответа / контекст\nМаксимум выбранной модели · По окну выбранной модели",
+          "sw": 268,
+          "cw": 268,
+          "rect": {
+            "left": 950.65625,
+            "right": 1219,
+            "width": 268.34375,
+            "height": 52.375
+          }
+        },
+        "value": {
+          "text": "Максимум выбранной модели · По окну выбранной модели",
+          "rect": {
+            "left": 950.65625,
+            "right": 1219,
+            "width": 268.34375,
+            "height": 31.1875
+          }
+        },
+        "iw": 1280,
+        "dsw": 1265,
+        "bsw": 1265
+      },
+      "limits": {
+        "found": true,
+        "title": "Direct: планировщик (L1): лимиты",
+        "groupText": "Direct: планировщик (L1): лимиты\nТемпература, таймаут, бюджет ответа планировщика и потолок его контекста. Отдельные лимиты шага планирования, на основной ответ не влияют.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: бюджет ответа (токены)\nlimits.direct_l1_max_output_tokens\nкопировать\nЯвный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.\nтокенов\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: температура\nlimits.direct_l1_temperature\nкопировать\nНасколько свободно планировщик выбирает решение. Пусто (Авто) — как у основного ответа.\nРасширенные системные\n(2)\n\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: потолок контекста (токены)\nlimits.direct_l1_context_tokens\nкопировать\nСколько контекста видит планировщик: последнее сообщение, реплика-ответ, короткое окно переписки и подсказки памяти. Основной ответ получает полный контекст независимо от этого значения.\n\nИсточник: заводское значение (в базе не задано)\nL1 Planner: таймаут, секунд\nlimits.direct_l1_timeout_seconds\nкопировать\nЯвный предел ожидания плана от модели планировщика. Пусто — наследуется действующий транспортный таймаут выбранной модели (без собственного 15-секундного микролимита). Заданное значение — ручной override владельца.",
+        "group": {
+          "sw": 1015,
+          "cw": 1015,
+          "sh": 662,
+          "ch": 662,
+          "left": 232,
+          "right": 1249,
+          "top": 434.46875,
+          "bottom": 1098.0625
+        },
+        "card": {
+          "sw": 484,
+          "cw": 484,
+          "sh": 238,
+          "ch": 238,
+          "left": 249,
+          "right": 734.5,
+          "top": 499.46875,
+          "bottom": 739.671875
+        },
+        "desc": {
+          "text": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел.",
+          "sw": 452,
+          "cw": 452,
+          "sh": 32,
+          "ch": 32,
+          "left": 266,
+          "right": 717.5,
+          "top": 643.0625,
+          "bottom": 675.0625
+        },
+        "inputs": {
+          "limits.direct_l1_max_output_tokens": {
+            "value": "",
+            "visible": true
+          },
+          "limits.direct_l1_temperature": {
+            "value": "",
+            "visible": true
+          },
+          "limits.direct_l1_context_tokens": {
+            "value": "",
+            "visible": true
+          },
+          "limits.direct_l1_timeout_seconds": {
+            "value": "",
+            "visible": true
+          }
+        },
+        "iw": 1280,
+        "dsw": 1265,
+        "bsw": 1265
+      }
+    }
+  },
+  "checks": {
+    "320x568.models.found": {
+      "ok": true,
+      "detail": true
+    },
+    "320x568.models.copy.Транспортный таймаут модели": {
+      "ok": true,
+      "detail": null
+    },
+    "320x568.models.copy.Максимум выбранной модели": {
+      "ok": true,
+      "detail": null
+    },
+    "320x568.models.copy.По окну выбранной модели": {
+      "ok": true,
+      "detail": null
+    },
+    "320x568.models.old_absent.15 с": {
+      "ok": true,
+      "detail": null
+    },
+    "320x568.models.old_absent.512": {
+      "ok": true,
+      "detail": null
+    },
+    "320x568.models.old_absent.1600": {
+      "ok": true,
+      "detail": null
+    },
+    "320x568.models.row": {
+      "ok": true,
+      "detail": null
+    },
+    "320x568.models.card_no_x": {
+      "ok": true,
+      "detail": [
+        302,
+        302
+      ]
+    },
+    "320x568.models.row_no_x": {
+      "ok": true,
+      "detail": [
+        244,
+        244
+      ]
+    },
+    "320x568.models.page_no_x": {
+      "ok": true,
+      "detail": [
+        320,
+        320
+      ]
+    },
+    "320x568.limits.found": {
+      "ok": true,
+      "detail": true
+    },
+    "320x568.limits.title": {
+      "ok": true,
+      "detail": "Direct: планировщик (L1): лимиты"
+    },
+    "320x568.limits.desc_exact": {
+      "ok": true,
+      "detail": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+    },
+    "320x568.limits.desc_no_x": {
+      "ok": true,
+      "detail": [
+        236,
+        236
+      ]
+    },
+    "320x568.limits.desc_no_yclip": {
+      "ok": true,
+      "detail": [
+        80,
+        80
+      ]
+    },
+    "320x568.limits.page_no_x": {
+      "ok": true,
+      "detail": [
+        320,
+        320
+      ]
+    },
+    "320x568.limits.inputs_empty": {
+      "ok": true,
+      "detail": {
+        "limits.direct_l1_max_output_tokens": {
+          "value": "",
+          "visible": true
+        },
+        "limits.direct_l1_temperature": {
+          "value": "",
+          "visible": true
+        },
+        "limits.direct_l1_context_tokens": {
+          "value": "",
+          "visible": true
+        },
+        "limits.direct_l1_timeout_seconds": {
+          "value": "",
+          "visible": true
+        }
+      }
+    },
+    "390x844.models.found": {
+      "ok": true,
+      "detail": true
+    },
+    "390x844.models.copy.Транспортный таймаут модели": {
+      "ok": true,
+      "detail": null
+    },
+    "390x844.models.copy.Максимум выбранной модели": {
+      "ok": true,
+      "detail": null
+    },
+    "390x844.models.copy.По окну выбранной модели": {
+      "ok": true,
+      "detail": null
+    },
+    "390x844.models.old_absent.15 с": {
+      "ok": true,
+      "detail": null
+    },
+    "390x844.models.old_absent.512": {
+      "ok": true,
+      "detail": null
+    },
+    "390x844.models.old_absent.1600": {
+      "ok": true,
+      "detail": null
+    },
+    "390x844.models.row": {
+      "ok": true,
+      "detail": null
+    },
+    "390x844.models.card_no_x": {
+      "ok": true,
+      "detail": [
+        372,
+        372
+      ]
+    },
+    "390x844.models.row_no_x": {
+      "ok": true,
+      "detail": [
+        314,
+        314
+      ]
+    },
+    "390x844.models.page_no_x": {
+      "ok": true,
+      "detail": [
+        390,
+        390
+      ]
+    },
+    "390x844.limits.found": {
+      "ok": true,
+      "detail": true
+    },
+    "390x844.limits.title": {
+      "ok": true,
+      "detail": "Direct: планировщик (L1): лимиты"
+    },
+    "390x844.limits.desc_exact": {
+      "ok": true,
+      "detail": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+    },
+    "390x844.limits.desc_no_x": {
+      "ok": true,
+      "detail": [
+        306,
+        306
+      ]
+    },
+    "390x844.limits.desc_no_yclip": {
+      "ok": true,
+      "detail": [
+        48,
+        48
+      ]
+    },
+    "390x844.limits.page_no_x": {
+      "ok": true,
+      "detail": [
+        390,
+        390
+      ]
+    },
+    "390x844.limits.inputs_empty": {
+      "ok": true,
+      "detail": {
+        "limits.direct_l1_max_output_tokens": {
+          "value": "",
+          "visible": true
+        },
+        "limits.direct_l1_temperature": {
+          "value": "",
+          "visible": true
+        },
+        "limits.direct_l1_context_tokens": {
+          "value": "",
+          "visible": true
+        },
+        "limits.direct_l1_timeout_seconds": {
+          "value": "",
+          "visible": true
+        }
+      }
+    },
+    "1280x800.models.found": {
+      "ok": true,
+      "detail": true
+    },
+    "1280x800.models.copy.Транспортный таймаут модели": {
+      "ok": true,
+      "detail": null
+    },
+    "1280x800.models.copy.Максимум выбранной модели": {
+      "ok": true,
+      "detail": null
+    },
+    "1280x800.models.copy.По окну выбранной модели": {
+      "ok": true,
+      "detail": null
+    },
+    "1280x800.models.old_absent.15 с": {
+      "ok": true,
+      "detail": null
+    },
+    "1280x800.models.old_absent.512": {
+      "ok": true,
+      "detail": null
+    },
+    "1280x800.models.old_absent.1600": {
+      "ok": true,
+      "detail": null
+    },
+    "1280x800.models.row": {
+      "ok": true,
+      "detail": null
+    },
+    "1280x800.models.card_no_x": {
+      "ok": true,
+      "detail": [
+        326,
+        326
+      ]
+    },
+    "1280x800.models.row_no_x": {
+      "ok": true,
+      "detail": [
+        268,
+        268
+      ]
+    },
+    "1280x800.models.page_no_x": {
+      "ok": true,
+      "detail": [
+        1265,
+        1280
+      ]
+    },
+    "1280x800.limits.found": {
+      "ok": true,
+      "detail": true
+    },
+    "1280x800.limits.title": {
+      "ok": true,
+      "detail": "Direct: планировщик (L1): лимиты"
+    },
+    "1280x800.limits.desc_exact": {
+      "ok": true,
+      "detail": "Явный потолок ответа планировщика. Пусто — действует реальный максимум выбранной модели. Заданное значение — ручной предел."
+    },
+    "1280x800.limits.desc_no_x": {
+      "ok": true,
+      "detail": [
+        452,
+        452
+      ]
+    },
+    "1280x800.limits.desc_no_yclip": {
+      "ok": true,
+      "detail": [
+        32,
+        32
+      ]
+    },
+    "1280x800.limits.page_no_x": {
+      "ok": true,
+      "detail": [
+        1265,
+        1280
+      ]
+    },
+    "1280x800.limits.inputs_empty": {
+      "ok": true,
+      "detail": {
+        "limits.direct_l1_max_output_tokens": {
+          "value": "",
+          "visible": true
+        },
+        "limits.direct_l1_temperature": {
+          "value": "",
+          "visible": true
+        },
+        "limits.direct_l1_context_tokens": {
+          "value": "",
+          "visible": true
+        },
+        "limits.direct_l1_timeout_seconds": {
+          "value": "",
+          "visible": true
+        }
+      }
+    }
+  },
+  "failures": []
+}
