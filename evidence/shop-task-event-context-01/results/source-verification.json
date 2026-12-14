@@ -1,0 +1,11 @@
+{
+  "candidate": "14d5d42299333ffb5f12090f35cfe76df85395e5",
+  "candidate_tree": "62241414f4eb93f022f8b32faa89d7b70baef597",
+  "harness_overlay_commit": "030696fc8eab0a359cfa241ba7996f1ef2b79648",
+  "runner_source_commit": "10af22eb150765484a587d72be3e9fca1a83a493",
+  "product_files_checked": 13973,
+  "mismatch": [],
+  "missing": [],
+  "extra": [],
+  "result": "PASS"
+}

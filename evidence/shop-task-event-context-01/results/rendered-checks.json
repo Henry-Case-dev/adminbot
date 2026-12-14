@@ -1,0 +1,117 @@
+{
+  "mode": "deterministic-controlled-fixture",
+  "not_a_semantic_model_run": true,
+  "source_binding": {
+    "candidate": "14d5d42299333ffb5f12090f35cfe76df85395e5",
+    "candidate_tree": "62241414f4eb93f022f8b32faa89d7b70baef597",
+    "product_files_checked": 13973,
+    "result": "PASS"
+  },
+  "viewports": {
+    "360": {
+      "screenshot": "telegram-event-reply-360.png",
+      "html": "telegram-event-reply-360.html",
+      "metrics": {
+        "viewportWidth": 360,
+        "viewportHeight": 720,
+        "innerWidth": 360,
+        "docScrollWidth": 360,
+        "bodyScrollWidth": 360,
+        "docScrollHeight": 720,
+        "horizontalOverflow": false,
+        "bubbles": [
+          {
+            "id": "event-text",
+            "text": "Иду надолго в парк, жарко, солнце, дождя не обещают.",
+            "left": 28.640625,
+            "right": 352,
+            "width": 323.359375,
+            "height": 64.78125,
+            "fontSize": 16,
+            "color": "rgb(27, 31, 36)",
+            "background": "rgb(217, 253, 211)",
+            "overflowX": false,
+            "verticallyClipped": false,
+            "withinViewport": true
+          },
+          {
+            "id": "reply-text",
+            "text": "Жарко и солнечно: возьми воду, панаму и лёгкую одежду.",
+            "left": 8,
+            "right": 331.359375,
+            "width": 323.359375,
+            "height": 64.78125,
+            "fontSize": 16,
+            "color": "rgb(27, 31, 36)",
+            "background": "rgb(255, 255, 255)",
+            "overflowX": false,
+            "verticallyClipped": false,
+            "withinViewport": true
+          }
+        ]
+      },
+      "checks": {
+        "no_horizontal_overflow": true,
+        "event_text_exact": true,
+        "reply_text_exact": true,
+        "bubbles_within_viewport": true,
+        "no_bubble_overflow": true,
+        "readable_font_size": true
+      },
+      "all_ok": true
+    },
+    "1024": {
+      "screenshot": "telegram-event-reply-1024.png",
+      "html": "telegram-event-reply-1024.html",
+      "metrics": {
+        "viewportWidth": 1024,
+        "viewportHeight": 720,
+        "innerWidth": 1024,
+        "docScrollWidth": 1024,
+        "bodyScrollWidth": 1024,
+        "docScrollHeight": 720,
+        "horizontalOverflow": false,
+        "bubbles": [
+          {
+            "id": "event-text",
+            "text": "Иду надолго в парк, жарко, солнце, дождя не обещают.",
+            "left": 422.625,
+            "right": 860,
+            "width": 437.375,
+            "height": 42.390625,
+            "fontSize": 16,
+            "color": "rgb(27, 31, 36)",
+            "background": "rgb(217, 253, 211)",
+            "overflowX": false,
+            "verticallyClipped": false,
+            "withinViewport": true
+          },
+          {
+            "id": "reply-text",
+            "text": "Жарко и солнечно: возьми воду, панаму и лёгкую одежду.",
+            "left": 164,
+            "right": 618.953125,
+            "width": 454.953125,
+            "height": 42.390625,
+            "fontSize": 16,
+            "color": "rgb(27, 31, 36)",
+            "background": "rgb(255, 255, 255)",
+            "overflowX": false,
+            "verticallyClipped": false,
+            "withinViewport": true
+          }
+        ]
+      },
+      "checks": {
+        "no_horizontal_overflow": true,
+        "event_text_exact": true,
+        "reply_text_exact": true,
+        "bubbles_within_viewport": true,
+        "no_bubble_overflow": true,
+        "readable_font_size": true
+      },
+      "all_ok": true
+    }
+  },
+  "all_ok": true
+}

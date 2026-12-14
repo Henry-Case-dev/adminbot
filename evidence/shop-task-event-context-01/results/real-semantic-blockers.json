@@ -1,0 +1,25 @@
+{
+  "candidate": "14d5d42299333ffb5f12090f35cfe76df85395e5",
+  "source_verification": "results/source-verification.json",
+  "runner_source_commit": "10af22eb150765484a587d72be3e9fca1a83a493",
+  "attempts": [
+    {
+      "provider": "apinet.cloud",
+      "model": "deepseek-v4-flash",
+      "command": "SHOP_JOURNEY_REPO=<candidate-src> UNIFIED_COMPOSER_ENABLED=1 MCA_DISABLE_BACKGROUND=1 XDG_RUNTIME_DIR=/tmp/opencode/xdg python evidence/shop-acceptance-current/run_current.py --scenario s3 --out <out> --work <work>",
+      "raw": "results/real-s3-apinet.json",
+      "result": "FAIL before any event stage",
+      "blocker": "LLM HTTP 403 insufficient_user_quota (configured provider quota exhausted); plan compilation returned null, no event execution reached"
+    },
+    {
+      "provider": "nano-gpt.com",
+      "model": "deepseek-v4-flash",
+      "command": "SHOP_JOURNEY_REPO=<candidate-src> ... python evidence/shop-acceptance-current/run_with_product_llm.py --scenario s3 --out <out> --work <work> --bootstrap-out <bootstrap.json>",
+      "raw": ["results/real-s3-product-provider.json", "results/real-s3-bootstrap.json"],
+      "result": "FAIL before any event stage",
+      "blocker": "LLM HTTP 401 invalid_api_key (production key rejected as Invalid session); bootstrap read succeeded with host nano-gpt.com, model deepseek-v4-flash, key_len 51; no key stored"
+    }
+  ],
+  "semantic_verdict": "UNVERIFIED: external provider quota/auth unavailable; real-model S3 delivery based on event content was not executed. Deterministic product-path tests and the labelled deterministic visual fixture are the only positive evidence.",
+  "not_a_product_failure": true
+}
