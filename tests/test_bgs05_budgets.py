@@ -1,28 +1,18 @@
-"""BGS-05-BUDGET — бюджеты отражают реальность (owner 2026-11-05 §6,
-контракт behavior-gates-simplification §4).
+"""OWNER-LIMITS-REMOVAL-01 — окно модели не ограничивает число действий.
 
-SMART-EXECUTION-RELIABILITY-01 (owner 2026-11-14 §B1/B3) обновил контракт:
-числа из окна модели остаются ДЕРИВАЦИЕЙ payload-срезов и наблюдаемой метой,
-но НЕ потолком числа шагов; заводских 4/6000/4 больше нет, как и общего
-дедлайна 360 с. Enforcement объёма — только явная операторская политика
-(`DIRECT_ORCHESTRATOR_MAX_*`, `MCA_TOOL_MAX_*`, fuse `>0`) при effective
-`flags.budgets_enabled=true`.
+Контракт после удаления искусственных потолков:
 
-Проверяем наблюдаемый контракт, а не текст исходников:
-
-* (a) динамическое окно модели реально течёт в деривацию границ
-  (Model Capacity Resolver — тот же вызов, что у Direct primary);
-  legacy-числа (4 шага / 6000 токенов / 800 символов запроса / 400 сниппет)
-  — только нижний fallback при недоступном резолвере;
-* (b) env ``DIRECT_ORCHESTRATOR_MAX_STEPS``/``_MAX_TOTAL_TOKENS`` — ЖЁСТКИЙ
-  потолок при budgets ON: связывает цепочку сверху; без env цепочка не
-  обрывается расчётным числом;
-* (c) срез не вводит новых редактируемых ключей каталога: env-ножи
-  остаются env-only (читаемы/живы), в каталоге их нет;
-* (d) денежные/технические границы: заводского metered-потолка 4 нет
-  (0 = политика не задана), анти-цикл и METERED_TOOLS не тронуты;
-* (e) мутация «в вернуть захардкоженный дефолт как основной источник»
-  роняет (a): пробы (a) ведут себя по-разному при разном окне.
+* окно модели задаёт только физический размер payload-срезов
+  (запрос/сниппет) — здесь нет полей «сколько шагов разрешено»;
+* adaptive-цепочка завершается по прогрессу: `finish`, повтор того же
+  tool+args (`cycle_detected`), отсутствие нового материала, invalid output,
+  типизированный отказ, отмена. Длинная последовательность РАЗНЫХ полезных
+  вызовов не останавливается счётчиком (прежние 4/8/16 удалены);
+* объёмная политика — только явное значение оператора (`DIRECT_ORCHESTRATOR_*`,
+  `MCA_TOOL_*`) при effective `flags.budgets_enabled=true`; с budgets OFF
+  эквивалентного ограничителя нет;
+* metered/usage остаются наблюдательными осями, METERED_TOOLS и явный
+  аварийный fuse не тронуты.
 """
 from __future__ import annotations
 
@@ -51,7 +41,7 @@ class _Router:
     async def dispatch(self, name, arguments, ctx):
         self.dispatched.append({"tool": name,
                                 "arguments": dict(arguments or {})})
-        return f"результат {name}"
+        return f"результат {name}: {arguments.get('query', '')}"
 
 
 class _OrchLLM:
@@ -80,46 +70,48 @@ def _tool_decisions(n: int) -> list[dict]:
             for i in range(n)]
 
 
-async def _run_chain(llm) -> dx.ChainResult:
+async def _run_chain(llm, *, router=None, chat_id: int = 1) -> dx.ChainResult:
     return await dx.run_adaptive_chain(
-        llm=llm, router=_Router(), ctx=None, plan=_plan(), query="q",
+        llm=llm, router=router or _Router(), ctx=None, plan=_plan(),
+        query="q",
         tool_schemas=[{"function": {"name": "execute_web_search",
                                     "description": "d"}}],
-        chat_id=1, correlation_id="corr-bgs05")
+        chat_id=chat_id, correlation_id="corr-limits")
 
 
-# ── (a) динамическое окно течёт в границы оркестратора ──────────────────────
+def _budgets(monkeypatch, enabled: bool) -> None:
+    async def _limits(chat_id):
+        return tool_loop.ChainLimits(budgets_enabled=enabled)
+    monkeypatch.setattr(dx, "resolve_chain_limits_for", _limits)
 
 
-class TestDynamicWindowResolution:
-    def test_unknown_window_falls_back_to_legacy_floors(self):
-        """Окно недоступно → legacy-константы (нижний fallback, контракт §4)."""
+# ── (a) окно модели — только размер payload ─────────────────────────────────
+
+
+class TestWindowIsPayloadOnly:
+    def test_unknown_window_keeps_payload_floors(self):
+        """Окно недоступно → базовые срезы; полей числа шагов/токенов нет."""
         budget = dx.orchestrator_budget_for_window(0)
         assert budget.window_tokens == 0
         assert budget.window_source == "fallback_default"
-        assert budget.max_steps == dx.ORCHESTRATOR_MAX_STEPS == 4
-        assert budget.max_total_tokens == dx.ORCHESTRATOR_MAX_TOTAL_TOKENS \
-            == 6000
         assert budget.query_chars == dx.ORCHESTRATOR_QUERY_CHARS == 800
         assert budget.snippet_chars == \
             dx.ORCHESTRATOR_EVIDENCE_SNIPPET_CHARS == 400
+        assert not hasattr(budget, "max_steps")
+        assert not hasattr(budget, "max_total_tokens")
 
-    def test_large_window_scales_limits_above_legacy(self):
-        """Окно 128k: границы растут с ёмкостью — legacy не потолок (05.2)."""
+    def test_large_window_scales_payload_slices_only(self):
+        """Окно 128k увеличивает срезы, но не вводит предел действий."""
         budget = dx.orchestrator_budget_for_window(131072)
-        assert budget.max_steps > 4
-        assert budget.max_steps <= dx.ORCHESTRATOR_STEPS_HARD_MAX
-        assert budget.max_total_tokens > 6000
         assert budget.query_chars > 800
         assert budget.snippet_chars > 400
-        # Воспроизводимость: детерминированная функция окна (05.1).
-        again = dx.orchestrator_budget_for_window(131072)
-        assert again == budget
+        assert not hasattr(budget, "max_steps")
+        assert not hasattr(budget, "max_total_tokens")
+        assert dx.orchestrator_budget_for_window(131072) == budget
 
     @pytest.mark.asyncio
-    async def test_resolver_window_flows_into_budget(self, monkeypatch):
-        """Probe: окно из resolve_stage_window (слот Direct primary) —
-        основной источник границ; резолвер из direct_chat_service."""
+    async def test_resolver_window_flows_into_payload(self, monkeypatch):
+        """Окно из resolve_stage_window того же слота течёт в срезы."""
         async def _fake_stage_window(base_url, model, *, slot=None):
             assert slot == "direct.primary"
             assert base_url == "http://llm.example" and model == "big-model"
@@ -131,18 +123,13 @@ class TestDynamicWindowResolution:
         limits = await dx.resolve_orchestrator_budget(llm=llm)
         assert limits.window_tokens == 131072
         assert limits.window_source == "runtime"
-        assert limits.max_total_tokens == 131072 // 16      # 8192 > 6000
-        assert limits.max_steps == 8                        # > legacy 4
         assert limits.query_chars == 131072
-        assert limits.snippet_chars == 131072 // 32         # 4096 > 400
+        assert limits.snippet_chars == 131072 // 32
+        assert not hasattr(limits, "max_steps")
 
     @pytest.mark.asyncio
     async def test_resolver_failure_falls_back_without_raise(self, monkeypatch):
-        """Runtime-резолвер упал → sync-путь (без сети) → честное окно,
-        границы не «молча» захардкожены, а выведены из окна.
-
-        SMART D1: sync-fallback неизвестной модели = планировочные 1M
-        (16384 как универсальный fallback удалён)."""
+        """Runtime-резолвер упал → sync-путь без сети → честное окно."""
         async def _boom(base_url, model, *, slot=None):
             raise RuntimeError("provider discovery down")
 
@@ -156,54 +143,11 @@ class TestDynamicWindowResolution:
         limits = await dx.resolve_orchestrator_budget(llm=llm)
         assert limits.window_tokens == 1_000_000
         assert limits.window_source == "unknown_fallback"
-        assert limits.max_steps == dx.ORCHESTRATOR_STEPS_HARD_MAX  # анти-цикл
         assert limits.query_chars == 1_000_000
-        assert limits.max_total_tokens >= 6000
-
-    @pytest.mark.asyncio
-    async def test_window_derived_steps_are_a_safety_limit(self, monkeypatch):
-        """UR-BAN-02 (заменяет прежнее «шаги не ограничены окном»): без явной
-        операторской политики действует физический анти-цикл шагов из окна
-        модели — при окне 128k это 8 шагов, 9-е решение не исполняется,
-        остановка честная (`max_steps`). Деривация остаётся наблюдаемой метой
-        (payload-срезы + `max_steps`), но теперь ещё и пределом."""
-        async def _fake_stage_window(base_url, model, *, slot=None):
-            return 131072, "runtime"
-
-        monkeypatch.setattr(mc, "resolve_stage_window", _fake_stage_window)
-        monkeypatch.setattr(dx, "orchestrator_max_metered_calls", lambda: 0)
-        llm = _OrchLLM(_tool_decisions(9), chat_model="big-model",
-                       base_url="http://llm.example")
-        result = await _run_chain(llm)
-        assert len(result.tool_trace) == 8                  # предел анти-цикла
-        assert result.chain_meta["reason"] == "max_steps"
-        assert result.chain_meta["window_tokens"] == 131072
-        assert result.chain_meta["window_source"] == "runtime"
-        assert result.chain_meta["max_steps"] == 8
-        assert result.chain_meta["limits"]["limits_enforced"] is True
-        assert result.chain_meta["limits"]["max_total_calls"] == 0
-
-    @pytest.mark.asyncio
-    async def test_chain_without_window_uses_legacy_floor_as_limit(
-            self, monkeypatch):
-        """Резолвер недоступен → честный source и нижний пол шагов (4):
-        цепочка завершается на нём с `max_steps`, а не крутится без предела."""
-        def _no_window(model=None):
-            return 0, "fallback_default"
-
-        monkeypatch.setattr(mc, "resolve_evidence_window_tokens", _no_window)
-        monkeypatch.setattr(dx, "orchestrator_max_metered_calls", lambda: 0)
-        llm = _OrchLLM(_tool_decisions(9))                  # без _base_url
-        result = await _run_chain(llm)
-        assert len(result.tool_trace) == dx.ORCHESTRATOR_MAX_STEPS
-        assert result.chain_meta["reason"] == "max_steps"
-        assert result.chain_meta["max_steps"] == dx.ORCHESTRATOR_MAX_STEPS
-        assert result.chain_meta["window_tokens"] == 0
-        assert result.chain_meta["window_source"] == "fallback_default"
+        assert not hasattr(limits, "max_steps")
 
     def test_big_window_keeps_long_query_intact(self):
-        """BGS-05.3: на большом окне запрос не режется локальным дефолтом;
-        структурная граница — бюджет L1-стадии, не [:800] оркестратора."""
+        """На большом окне запрос не режется локальным дефолтом 800."""
         marker_tail = "ХВОСТ-КОНТРДОВОД который раньше терялся на позиции 900"
         query = ("запрос " * 300) + " " + marker_tail
         caps = dx.orchestrator_budget_for_window(131072)
@@ -213,36 +157,19 @@ class TestDynamicWindowResolution:
         assert marker_tail in messages[-1]["content"]
 
 
-# ── (b) env — жёсткий потолок ────────────────────────────────────────────────
+# ── (b) только явная политика оператора при budgets ON ─────────────────────
 
 
-class TestEnvHardCeilings:
+class TestExplicitOperatorPolicy:
     def test_ceiling_functions_return_zero_when_unset(self, monkeypatch):
-        monkeypatch.delenv("DIRECT_ORCHESTRATOR_MAX_STEPS", raising=False)
-        monkeypatch.delenv("DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS",
-                           raising=False)
+        for name in ("DIRECT_ORCHESTRATOR_MAX_STEPS",
+                     "DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS",
+                     "DIRECT_ORCHESTRATOR_MAX_METERED_CALLS"):
+            monkeypatch.delenv(name, raising=False)
+            monkeypatch.delattr(Settings, name, raising=False)
         assert dx.orchestrator_max_steps() == 0
         assert dx.orchestrator_max_total_tokens() == 0
-
-    def test_steps_ceiling_binds_over_dynamic(self, monkeypatch):
-        monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_STEPS", "2")
-        assert dx.orchestrator_max_steps() == 2
-        budget = dx.orchestrator_budget_for_window(131072)
-        assert budget.max_steps == 8                        # динамика 8
-        assert dx._apply_ceiling(budget.max_steps, 2) == 2
-
-    def test_tokens_ceiling_binds_over_dynamic(self, monkeypatch):
-        monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS", "5000")
-        assert dx.orchestrator_max_total_tokens() == 5000
-        budget = dx.orchestrator_budget_for_window(131072)
-        assert dx._apply_ceiling(budget.max_total_tokens, 5000) == 5000
-
-    def test_no_env_dynamic_not_clamped_to_legacy(self, monkeypatch):
-        """Без env динамическое значение НЕ обрезается legacy-числом
-        (регрессия «мёртвого ножа» от прежнего _limit-поведения)."""
-        monkeypatch.delenv("DIRECT_ORCHESTRATOR_MAX_STEPS", raising=False)
-        budget = dx.orchestrator_budget_for_window(131072)
-        assert dx._apply_ceiling(budget.max_steps, 0) == 8
+        assert dx.orchestrator_max_metered_calls() == 0
 
     def test_settings_classvar_takes_priority_over_env(self, monkeypatch):
         monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_STEPS", "3")
@@ -251,28 +178,62 @@ class TestEnvHardCeilings:
         assert dx.orchestrator_max_steps() == 5
 
     @pytest.mark.asyncio
-    async def test_chain_env_ceiling_binds(self, monkeypatch):
-        """env-потолок связывает цепочку на большом окне: 2 шага, не 8."""
-        async def _fake_stage_window(base_url, model, *, slot=None):
-            return 131072, "runtime"
-
-        monkeypatch.setattr(mc, "resolve_stage_window", _fake_stage_window)
+    async def test_env_steps_binds_only_with_budgets_on(self, monkeypatch):
         monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_STEPS", "2")
-        monkeypatch.setattr(dx, "orchestrator_max_metered_calls", lambda: 999)
-        llm = _OrchLLM(_tool_decisions(9), chat_model="big-model",
-                       base_url="http://llm.example")
-        result = await _run_chain(llm)
-        assert len(result.tool_trace) == 2
+        _budgets(monkeypatch, True)
+        router = _Router()
+        result = await _run_chain(_OrchLLM(_tool_decisions(9)), router=router)
+        assert len(router.dispatched) == 2
+        assert result.chain_meta["reason"] == "max_steps"
         assert result.chain_meta["max_steps"] == 2
 
+    @pytest.mark.asyncio
+    async def test_budgets_off_ignores_env_policy(self, monkeypatch):
+        """OFF важнее env: эквивалентного ограничителя не остаётся."""
+        monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_STEPS", "1")
+        monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS", "1")
+        _budgets(monkeypatch, False)
+        router = _Router()
+        result = await _run_chain(_OrchLLM(_tool_decisions(5)), router=router)
+        assert len(router.dispatched) == 5
+        assert result.chain_meta["reason"] == "finish"
+        assert result.chain_meta["limits"]["limits_enforced"] is False
 
-# ── (c) каталог: новых ножей нет, env-ножи живы и вне каталога ──────────────
+    @pytest.mark.asyncio
+    async def test_env_tokens_binds_only_with_budgets_on(self, monkeypatch):
+        monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS", "1")
+        _budgets(monkeypatch, True)
+        router = _Router()
+        result = await _run_chain(_OrchLLM(_tool_decisions(3)), router=router)
+        assert result.chain_meta["reason"] == "token_budget_exceeded"
+        assert result.chain_meta["max_tokens"] == 1
+
+    @pytest.mark.asyncio
+    async def test_explicit_metered_policy_still_applies(self, monkeypatch):
+        """Явный денежный потолок оператора по-прежнему режет платные
+        (не read-only) вызовы; read-only факты — отдельная защита ER-08."""
+        monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_METERED_CALLS", "1")
+        _budgets(monkeypatch, True)
+        decisions = [{"action": "call_tool", "tool": "generate_image",
+                      "arguments": {"prompt": f"p{i}"}, "reason": f"r{i}"}
+                     for i in range(3)]
+        result = await dx.run_adaptive_chain(
+            llm=_OrchLLM(decisions), router=_Router(), ctx=None,
+            plan=_plan(), query="q",
+            tool_schemas=[{"function": {"name": "generate_image",
+                                        "description": "d"}}],
+            chat_id=1, correlation_id="corr-metered")
+        assert result.chain_meta["max_metered"] == 1
+        assert result.chain_meta["cost_calls"] == 1
+        assert len(result.evidence_sources) == 2  # вызов + denied-строка
+        assert result.chain_meta["reason"] == tool_loop.CHAIN_COST_LIMIT_REASON
+
+
+# ── (c) сам срез не вводит новых каталожных ключей ──────────────────────────
 
 
 class TestCatalogClassification:
     def test_orchestrator_knobs_are_not_catalog_entries(self):
-        """DIRECT_ORCHESTRATOR_* не имеют редактируемой карточки в каталоге
-        (env-only); срез не вводит новых ножей админки."""
         editable = {spec.pg_key for spec in pc.REGISTRY.values()
                     if spec.category is not None and not spec.hidden}
         for name in ("DIRECT_ORCHESTRATOR_MAX_STEPS",
@@ -281,50 +242,97 @@ class TestCatalogClassification:
             assert name not in pc.REGISTRY
             assert name not in editable
 
-    def test_metered_knob_stays_readable_value_semantics(self, monkeypatch):
-        """Денежный нож читаем и жив: не задан → 0 = политика не задана
-        (заводского потолка 4 больше нет, §B1/B3); задан → значение."""
-        monkeypatch.delenv("DIRECT_ORCHESTRATOR_MAX_METERED_CALLS",
-                           raising=False)
-        monkeypatch.delattr(Settings, "DIRECT_ORCHESTRATOR_MAX_METERED_CALLS",
-                            raising=False)
-        assert dx.orchestrator_max_metered_calls() == 0
-        monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_METERED_CALLS", "7")
-        assert dx.orchestrator_max_metered_calls() == 7
-
     def test_no_new_catalog_rows_for_budget_slice(self):
-        """BGS-05 не удаляет и не депрекирует ключей каталога: ни одна
-        запись REGISTRY не получила migration_class от этого среза."""
         for spec in pc.REGISTRY.values():
             if spec.migration_class:
                 assert "ORCHESTRATOR" not in spec.pg_key
 
 
-# ── (d) деньги/таймауты/анти-цикл не мигрируют ──────────────────────────────
+# ── (d) завершение по прогрессу, а не по числу шагов ────────────────────────
+
+
+class TestProgressCompletion:
+    @pytest.mark.asyncio
+    async def test_long_sequence_of_distinct_useful_steps_is_not_stopped(
+            self, monkeypatch):
+        """30 разных полезных вызовов с новым материалом — все исполнены.
+
+        Прежний анти-цикл 4/8/16 обрывал такую цепочку по числу; теперь
+        единственные причины остановки — finish/цикл/отсутствие прогресса.
+        """
+        for name in ("DIRECT_ORCHESTRATOR_MAX_STEPS",
+                     "DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS",
+                     "DIRECT_ORCHESTRATOR_MAX_METERED_CALLS"):
+            monkeypatch.delenv(name, raising=False)
+        _budgets(monkeypatch, False)
+        router = _Router()
+        result = await _run_chain(_OrchLLM(_tool_decisions(30)), router=router)
+        assert len(router.dispatched) == 30
+        assert result.chain_meta["steps"] == 30
+        assert result.chain_meta["reason"] == "finish"
+        assert result.degraded is False
+        assert result.chain_meta["max_steps"] == 0
+
+    @pytest.mark.asyncio
+    async def test_same_tool_and_args_is_still_a_cycle(self):
+        """Разные полезные действия — не цикл; тот же tool+args — цикл."""
+        router = _Router()
+        llm = _OrchLLM([
+            {"action": "call_tool", "tool": "execute_web_search",
+             "arguments": {"query": "same"}, "reason": "a"},
+            {"action": "call_tool", "tool": "execute_web_search",
+             "arguments": {"query": "same"}, "reason": "loop"}])
+        result = await _run_chain(llm, router=router)
+        assert result.chain_meta["reason"] == "cycle_detected"
+        assert len(router.dispatched) == 1
+
+    @pytest.mark.asyncio
+    async def test_finish_wins_before_any_policy(self, monkeypatch):
+        monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_STEPS", "10")
+        _budgets(monkeypatch, True)
+        llm = _OrchLLM([{"action": "finish", "reason": "done"}])
+        result = await _run_chain(llm)
+        assert result.chain_meta["reason"] == "finish"
+        assert result.chain_meta["steps"] == 0
+
+    @pytest.mark.asyncio
+    async def test_invalid_output_stops_without_blind_repair(self):
+        class _BadLLM(_OrchLLM):
+            async def generate(self, *a, **kw):
+                self.calls.append({"step": "orchestrator"})
+                return "не json"
+
+        router = _Router()
+        result = await _run_chain(_BadLLM([]), router=router)
+        assert result.chain_meta["reason"] == "orchestrator_invalid_output"
+        assert router.dispatched == []
+
+
+# ── (e) реальные защиты не ослаблены ────────────────────────────────────────
 
 
 class TestHardProtectionsUntouched:
     @pytest.mark.asyncio
     async def test_chain_keeps_metered_observational_by_default(
             self, monkeypatch):
-        """Окно 128k не вводит денежный потолок (§B1/B3): `max_metered`
-        по умолчанию 0 = политика не задана; счётчик metered — наблюдаемый.
-        Деривация окна остаётся в мете, enforcement — только явная политика."""
+        """Без явной политики денежного потолка нет; счётчик наблюдаемый."""
         async def _fake_stage_window(base_url, model, *, slot=None):
             return 131072, "runtime"
 
         monkeypatch.setattr(mc, "resolve_stage_window", _fake_stage_window)
-        monkeypatch.delenv("DIRECT_ORCHESTRATOR_MAX_METERED_CALLS",
-                           raising=False)
-        monkeypatch.delattr(Settings, "DIRECT_ORCHESTRATOR_MAX_METERED_CALLS",
-                            raising=False)
+        for name in ("DIRECT_ORCHESTRATOR_MAX_STEPS",
+                     "DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS",
+                     "DIRECT_ORCHESTRATOR_MAX_METERED_CALLS"):
+            monkeypatch.delenv(name, raising=False)
+            monkeypatch.delattr(Settings, name, raising=False)
+        _budgets(monkeypatch, True)
         llm = _OrchLLM([{"action": "finish", "reason": "done"}],
                        chat_model="big-model", base_url="http://llm.example")
         result = await _run_chain(llm)
         assert result.chain_meta["max_metered"] == 0
         assert result.chain_meta["metered"] == 0
         assert result.chain_meta["window_tokens"] == 131072
-        assert result.chain_meta["max_steps"] == 8
+        assert result.chain_meta["max_steps"] == 0
 
     def test_metered_tools_set_unchanged(self):
         for name in ("execute_web_search", "fetch_article", "fact_check",
@@ -332,7 +340,7 @@ class TestHardProtectionsUntouched:
             assert name in tool_loop.METERED_TOOLS
 
     def test_chain_deadline_resolution_unchanged(self, monkeypatch):
-        """ER-08 резолв дедлайна не тронут: override → MCA → tool_loop."""
+        """Явный аварийный fuse — по-прежнему авторитетен."""
         monkeypatch.delenv("DIRECT_ORCHESTRATOR_MAX_TIME_SECONDS",
                            raising=False)
         monkeypatch.setattr(Settings, "DIRECT_ORCHESTRATOR_MAX_TIME_SECONDS",
@@ -345,29 +353,7 @@ class TestHardProtectionsUntouched:
         assert dx.orchestrator_max_time_seconds() == 360.0
 
     @pytest.mark.asyncio
-    async def test_cycle_protection_unchanged(self, monkeypatch):
-        """Анти-цикл жив: повтор того же (tool, args) → bounded stop."""
-        def _no_window(model=None):
-            return 0, "fallback_default"
-
-        monkeypatch.setattr(mc, "resolve_evidence_window_tokens", _no_window)
-        router = _Router()
-        llm = _OrchLLM([
-            {"action": "call_tool", "tool": "execute_web_search",
-             "arguments": {"query": "same"}, "reason": "a"},
-            {"action": "call_tool", "tool": "execute_web_search",
-             "arguments": {"query": "same"}, "reason": "loop"}])
-        result = await dx.run_adaptive_chain(
-            llm=llm, router=router, ctx=None, plan=_plan(), query="q",
-            tool_schemas=[{"function": {"name": "execute_web_search"}}],
-            chat_id=1, correlation_id="corr-bgs05-cycle")
-        assert result.chain_meta["reason"] == "cycle_detected"
-        assert len(router.dispatched) == 1
-
-    @pytest.mark.asyncio
     async def test_shared_logic_for_direct_and_initiative(self, monkeypatch):
-        """BGS-05.6: границы резолвятся в общей цепочке — вне зависимости
-        от чата/режима один и тот же llm даёт один и тот же бюджет."""
         async def _fake_stage_window(base_url, model, *, slot=None):
             return 131072, "runtime"
 

@@ -870,81 +870,74 @@ async def _run_endless(llm=None, router=None):
     return llm, router, result
 
 
-class TestAdaptivePhysicalStepBound:
-    """UR-BAN-02: adaptive-chain не крутится без предела шагов.
+def _patch_budgets(monkeypatch, enabled: bool) -> None:
+    from services import tool_loop
 
-    Сценарий, который до правки не был ограничен ничем: модель каждый раунд
-    просит новый запрос, инструмент каждый раз отдаёт новый непустой материал.
-    Ни повтора аргументов, ни отсутствия прироста нет — сработать может только
-    физический анти-цикл `ORCHESTRATOR_STEPS_HARD_MAX`, а не продуктовая квота
-    на объём исследования.
+    async def _limits(chat_id):
+        return tool_loop.ChainLimits(budgets_enabled=enabled)
+    monkeypatch.setattr(_dx, "resolve_chain_limits_for", _limits)
+
+
+class _FinishAfterN(_EndlessOrchestratorLLM):
+    """N разных полезных вызовов, затем finish (проверка без счётчика)."""
+
+    def __init__(self, n: int):
+        super().__init__()
+        self.limit = int(n)
+
+    async def generate(self, messages, **kwargs):
+        self.calls += 1
+        if self.calls > self.limit:
+            return json.dumps({"action": "finish",
+                               "reason": "материала достаточно"})
+        return json.dumps({
+            "action": "call_tool", "tool": "execute_web_search",
+            "arguments": {"query": "запрос-%d" % self.calls},
+            "reason": "новый материал"})
+
+
+class TestAdaptiveProgressNotCount:
+    """OWNER-LIMITS-REMOVAL-01: число шагов окном/константой не ограничено.
+
+    Модель каждый раунд просит новый запрос, инструмент каждый раз отдаёт
+    новый непустой материал. Ни повтора аргументов, ни отсутствия прироста
+    нет — цепочка обязана дойти до `finish`, а не остановиться на 4/8/16.
     """
 
     @pytest.mark.asyncio
-    async def test_new_material_every_round_stops_at_physical_limit(self):
-        llm, router, result = await _run_endless()
-        # Предел — существующий анти-цикл из окна модели: не больше
-        # ORCHESTRATOR_STEPS_HARD_MAX и не меньше ORCHESTRATOR_MAX_STEPS.
-        assert _dx.ORCHESTRATOR_STEPS_HARD_MAX == 16
-        assert llm.calls == result.chain_meta["max_steps"], (
-            "фактических вызовов %d, наблюдаемый предел %d"
-            % (llm.calls, result.chain_meta["max_steps"]))
-        assert _dx.ORCHESTRATOR_MAX_STEPS <= llm.calls \
-            <= _dx.ORCHESTRATOR_STEPS_HARD_MAX
-        # Ровно предел вызовов: 17-го нет (проверка стоит ДО очередного шага).
-        assert len(router.dispatched) == llm.calls
-        assert result.chain_meta["reason"] == "max_steps"
-        assert result.chain_meta["steps"] == llm.calls
-        # Полученный материал не выброшен и не заменён ложным успехом.
-        assert len(result.evidence_sources) == llm.calls
+    async def test_new_material_every_round_runs_until_finish(self):
+        llm, router, result = await _run_endless(llm=_FinishAfterN(40))
+        assert llm.calls == 41               # 40 разных шагов + finish
+        assert len(router.dispatched) == 40
+        assert result.chain_meta["reason"] == "finish"
+        assert result.chain_meta["steps"] == 40
+        assert result.chain_meta["max_steps"] == 0   # политика не задана
+        assert len(result.evidence_sources) == 40
         assert all(s.content for s in result.evidence_sources)
-        assert result.degraded is True
+        assert result.degraded is False
 
     @pytest.mark.asyncio
-    async def test_hard_cycle_cap_is_the_enforced_bound(self, monkeypatch):
-        """Предел применяется как есть: при пределе 16 — ровно 16 шагов.
-
-        Окно модели здесь инъектируется (верхнеуровневый резолвер каталога
-        моделей), решение «без явной политики ограничить шаги этим пределом»
-        выполняется настоящим кодом.
-        """
-
-        async def _budget(*, llm):      # noqa: A002 - контракт резолвера
-            return _dx.OrchestratorBudget(
-                window_tokens=262144, window_source="test_injected",
-                max_steps=16, max_total_tokens=16384,
-                query_chars=800, snippet_chars=400)
-
-        monkeypatch.setattr(_dx, "resolve_orchestrator_budget", _budget)
-        llm, router, result = await _run_endless()
-        assert llm.calls == 16
-        assert len(router.dispatched) == 16
-        assert result.chain_meta["reason"] == "max_steps"
-        assert result.chain_meta["max_steps"] == 16
-        # Никакого 17-го вызова оркестратора.
-        assert llm.calls < _EndlessOrchestratorLLM.SAFETY
+    async def test_material_is_kept(self):
+        llm, router, result = await _run_endless(llm=_FinishAfterN(20))
+        assert result.tool_context.count("Новый факт") == 20
+        assert len(result.tool_trace) == len(router.dispatched) == 20
 
     @pytest.mark.asyncio
-    async def test_material_is_kept_after_the_limit(self):
-        llm, router, result = await _run_endless()
-        assert result.tool_context.count("Новый факт") == llm.calls
-        assert len(result.tool_trace) == len(router.dispatched)
-
-    @pytest.mark.asyncio
-    async def test_explicit_operator_policy_larger_than_window_cap_is_applied(
+    async def test_explicit_operator_policy_larger_is_applied(
             self, monkeypatch):
-        """Явная политика оператора авторитетна и может быть больше предела
-        окна модели: она не зажимается анти-циклом."""
+        """Явная политика оператора авторитетна: 25 шагов, не 16."""
+        _patch_budgets(monkeypatch, True)
         monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_STEPS", "25")
-        llm, router, result = await _run_endless()
+        llm, router, result = await _run_endless(llm=_FinishAfterN(40))
         assert llm.calls == 25
         assert len(router.dispatched) == 25
         assert result.chain_meta["reason"] == "max_steps"
 
     @pytest.mark.asyncio
     async def test_explicit_operator_policy_smaller_is_applied(self, monkeypatch):
+        _patch_budgets(monkeypatch, True)
         monkeypatch.setenv("DIRECT_ORCHESTRATOR_MAX_STEPS", "3")
-        llm, router, result = await _run_endless()
+        llm, router, result = await _run_endless(llm=_FinishAfterN(40))
         assert llm.calls == 3
         assert len(router.dispatched) == 3
         assert result.chain_meta["reason"] == "max_steps"

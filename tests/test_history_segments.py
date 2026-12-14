@@ -570,36 +570,64 @@ class TestSegmentFailure:
                 ctx, raw, slot_chars=4000, chat_id=CHAT_ID)
 
     @pytest.mark.asyncio
-    async def test_unset_chain_fuse_bounded_by_llm_budget(self, monkeypatch):
-        """LIVE 2.58.340 (msg1315/1318): operator fuse unset (0) must not
-        leave the segment loop unbounded. It falls back to the existing LLM
-        total budget, so a slow provider with many segments stops with honest
-        incomplete coverage (reason=timeout) instead of blocking the Writer
-        for 40+ minutes — the direct answer is delivered, not silent."""
+    async def test_unset_chain_fuse_does_not_use_request_budget_as_deadline(
+            self, monkeypatch):
+        """OWNER-LIMITS-REMOVAL-01: LLM_TOTAL_BUDGET — предел ОДНОГО запроса,
+        а не дедлайн всего анализа истории. При выключенном операторском fuse
+        длинная выборка обрабатывается целиком, даже если транспортный бюджет
+        мал: каждый вызов ограничен собственным transport-таймаутом."""
         monkeypatch.setattr(type(settings), "MCA_TOOL_CHAIN_TIMEOUT_SECONDS",
                             0.0)
-        # ``settings`` is a frozen dataclass: patch the field value directly
-        # and restore it (a class-level setattr would not shadow the instance).
         old_budget = settings.LLM_TOTAL_BUDGET
-        object.__setattr__(settings, "LLM_TOTAL_BUDGET", 0.4)
+        object.__setattr__(settings, "LLM_TOTAL_BUDGET", 0.1)
         try:
-            db = await _make_db(200)
-            llm = SegmentLLM(delay=0.3)
+            db = await _make_db(120)
+            llm = SegmentLLM()
             service = _service(db, llm)
-            ctx, raw = await _make_turn(db, 200)
-            started = time.monotonic()
+            ctx, raw = await _make_turn(db, 120)
             block = await service.collect_history_segments(
                 ctx, raw, slot_chars=4000, chat_id=CHAT_ID)
-            elapsed = time.monotonic() - started
         finally:
             object.__setattr__(settings, "LLM_TOTAL_BUDGET", old_budget)
-        # 160 remaining rows * 0.3s would be ~48s if the loop were unbounded.
-        assert elapsed < 5.0
         assert block is not None
-        fields, _, _ = _coverage(block)
-        assert fields["complete"] == "0", (fields, len(llm.calls), round(elapsed, 3))
-        assert fields["reason"] == "timeout"
-        assert len(llm.calls) < 200        # did not summarise the whole sample
+        fields, seg_lines, _ = _coverage(block)
+        assert fields["complete"] == "1"
+        assert fields["processed"] == "120"
+        assert fields["failed"] == "0"
+        assert len(seg_lines) == len(llm.calls)
+        assert len(llm.calls) < 120       # по одному вызову на сегмент
+
+    @pytest.mark.asyncio
+    async def test_single_transport_timeout_marks_segment_failed_and_continues(
+            self, monkeypatch):
+        """Таймаут одного вызова — честная failed-строка, а не остановка
+        всего анализа; следующие сегменты продолжают собираться."""
+        monkeypatch.setattr(type(settings), "MCA_TOOL_CHAIN_TIMEOUT_SECONDS",
+                            0.0)
+        db = await _make_db(120)
+
+        class _TimeoutOnce:
+            def __init__(self):
+                self.calls = 0
+
+            async def generate(self, messages, **kw):
+                self.calls += 1
+                if self.calls == 1:
+                    raise asyncio.TimeoutError()
+                return '{"events":[],"status":"ok"}'
+
+        llm = _TimeoutOnce()
+        service = _service(db, llm)
+        ctx, raw = await _make_turn(db, 120)
+        block = await service.collect_history_segments(
+            ctx, raw, slot_chars=4000, chat_id=CHAT_ID)
+        assert block is not None
+        fields, seg_lines, _ = _coverage(block)
+        assert fields["complete"] == "0"
+        assert fields["failed"] == "1"
+        assert "status=failed" in "".join(seg_lines)
+        assert len(seg_lines) > 1
+        assert llm.calls > 1
 
 
 # ── однократность чтений (H20) ──────────────────────────────────────────────

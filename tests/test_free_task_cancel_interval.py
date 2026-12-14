@@ -117,11 +117,13 @@ def _cancel_plan(obligation_id=None):
 
 
 def _interval_plan(every=120, repeat=2, text="пить воду"):
+    free_task = {"needed": True, "kind": "reminder", "text": text,
+                 "every_seconds": every}
+    if repeat is not None:
+        free_task["repeat"] = repeat
     plan = l1.normalize_l1_plan({
         "action": "reply", "request_kind": "ordinary", "source": "llm",
-        "free_task": {
-            "needed": True, "kind": "reminder", "text": text,
-            "every_seconds": every, "repeat": repeat}})
+        "free_task": free_task})
     assert plan is not None and plan.free_task is not None
     return plan
 
@@ -388,14 +390,58 @@ async def test_cancel_during_in_flight_series_blocks_remaining_sends(db):
         free_tasks.reset()
 
 
-def test_interval_without_user_count_is_not_silently_one_off():
+def test_interval_without_user_count_is_indefinite_not_one_off():
+    """OWNER-LIMITS-REMOVAL-01: отсутствие общего числа доставок — это
+    бессрочное interval-поручение, а не отказ и не one-off."""
     plan = l1.normalize_l1_plan({
         "action": "reply", "request_kind": "ordinary", "source": "llm",
         "free_task": {"needed": True, "kind": "reminder", "text": "x",
                       "every_seconds": 120}})
-    # No user count -> no recurring task and no silent one-off substitution.
-    assert plan is not None
-    assert plan.free_task is None
+    assert plan is not None and plan.free_task is not None
+    assert plan.free_task.is_recurring is True
+    assert plan.free_task.repeat is None
+    assert plan.free_task.is_deferred is True
+
+
+@pytest.mark.asyncio
+async def test_indefinite_interval_is_durable_and_survives_restart(db):
+    """Бессрочное interval-поручение: durable-строка без max_runs/expires,
+    доставки идут после перезапуска процесса (новый runner) до отмены."""
+    sender = Sender()
+    scheduler = _setup(db, sender)
+    try:
+        result = await free_tasks.submit_plan(
+            _interval_plan(every=120, repeat=None, text="каждые 2 минуты"),
+            Message("каждые 2 минуты"), chat_id=CHAT,
+            snapshot=_snapshot(), now=NOW)
+        assert result[free_tasks.HANDLED]
+        assert result[free_tasks.DEFERRED]
+        directive_id = result[free_tasks.DIRECTIVE_ID]
+        stored = await md.get_directive(db, directive_id)
+        assert stored is not None
+        assert stored.trigger.get("kind") == md.TRIGGER_INTERVAL
+        assert int(stored.trigger.get("every")) == 120
+        assert "max_runs" not in stored.limits
+        assert stored.indefinite is True
+        assert stored.expires_at is None
+        assert sender.sent == []
+
+        await scheduler.run_due(now=NOW + 120)
+        assert len(sender.sent) == 1
+        # Перезапуск: независимый runner на той же durable-строке продолжает
+        # расписание, не теряя и не повторяя доставки.
+        executor = md.build_tool_executor(None, bot=None, sender=sender, db=db)
+        restarted = md.DirectiveRunner(
+            db, executor=executor, worker_id="free-scheduler-restart",
+            clock=lambda: NOW)
+        await restarted.run_due(now=NOW + 240)
+        assert len(sender.sent) == 2
+        await restarted.run_due(now=NOW + 360)
+        assert len(sender.sent) == 3
+        final = await md.get_directive(db, directive_id)
+        assert final is not None and final.state == md.STATE_ACTIVE
+    finally:
+        free_tasks.reset()
 
 
 def test_free_task_instruction_section_survives_context_budget_cap():

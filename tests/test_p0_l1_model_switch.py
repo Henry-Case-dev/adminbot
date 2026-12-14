@@ -701,10 +701,13 @@ class TestL1RouteContract:
         assert route.deadline_seconds == 360.0
         assert route.timeout_source == _l1.TIMEOUT_SOURCE_TRANSPORT
         assert route.output_field == OUTPUT_FIELD_MAX_TOKENS
-        assert route.output_source == _l1.OUTPUT_SOURCE_CAPABILITY
-        assert route.max_output_tokens is not None
-        assert 2048 <= route.max_output_tokens <= _l1.L1_OUTPUT_CEILING_TOKENS
-        assert route.output_reserve == _l1.L1_REASONING_RESERVE_TOKENS
+        # OWNER-LIMITS-REMOVAL-01: либо реальный max_output модели, либо
+        # ключ не отправляется — локального расчётного потолка нет.
+        if route.output_source == _l1.OUTPUT_SOURCE_CAPABILITY:
+            assert route.max_output_tokens > 0
+        else:
+            assert route.output_source == _l1.OUTPUT_SOURCE_MODEL_DEFAULT
+            assert route.max_output_tokens is None
         assert route.key_slot == "main" and route.usable is True
 
     @pytest.mark.asyncio
@@ -724,28 +727,41 @@ class TestL1RouteContract:
         assert route.max_output_tokens == 512
         assert route.output_source == _l1.OUTPUT_SOURCE_OWNER
 
-    def test_output_budget_reasoning_and_ceiling(self):
-        """LVS-L1-14/35: reasoning-резерв учитывается; известный max_output
-        модели — потолок; повтор не слепой и не гигантский."""
-        class _NoReasoning:
-            supports_reasoning = False
+    def test_output_budget_uses_real_capability_only(self):
+        """OWNER-LIMITS-REMOVAL-01: известный max_output модели уходит как
+        есть; неизвестный — ключ не отправляется; локальных потолков и
+        reasoning-резервов нет."""
+        class _Unknown:
+            supports_reasoning = True
             max_output = None
 
-        class _Reasoning:
+        class _Known:
             supports_reasoning = True
             max_output = 4096
 
-        plain, reserve_plain, source_plain = _l1.l1_plan_output_budget(
-            _NoReasoning())
-        reasoning, reserve_reasoning, _ = _l1.l1_plan_output_budget(
-            _Reasoning())
-        assert reserve_plain == 0 and source_plain == _l1.OUTPUT_SOURCE_CONTRACT
-        assert reserve_reasoning == _l1.L1_REASONING_RESERVE_TOKENS
-        assert reasoning > plain
-        assert reasoning <= 4096                    # capability ceiling
-        retry, _, _ = _l1.l1_plan_output_budget(_Reasoning(), attempt=2)
-        assert retry <= 4096 and retry >= reasoning
-        assert _l1.l1_plan_output_budget(None)[0] > 512
+        unknown, reserve_unknown, source_unknown = \
+            _l1.l1_plan_output_budget(_Unknown())
+        known, reserve_known, source_known = _l1.l1_plan_output_budget(_Known())
+        assert unknown is None and reserve_unknown == 0
+        assert source_unknown == _l1.OUTPUT_SOURCE_MODEL_DEFAULT
+        assert known == 4096 and reserve_known == 0
+        assert source_known == _l1.OUTPUT_SOURCE_CAPABILITY
+        owner, _, source_owner = _l1.l1_plan_output_budget(
+            _Known(), owner_limit=777)
+        assert owner == 777 and source_owner == _l1.OUTPUT_SOURCE_OWNER
+        assert _l1.l1_plan_output_budget(None)[0] is None
+
+    def test_large_model_max_output_is_not_cut_by_a_local_ceiling(self):
+        """Модель с max_output 32000 получает именно его: прежний локальный
+        ceiling 8192 больше не обрезает корректный длинный план."""
+        class _Large:
+            supports_reasoning = True
+            max_output = 32000
+
+        budget, reserve, source = _l1.l1_plan_output_budget(_Large())
+        assert budget == 32000
+        assert reserve == 0
+        assert source == _l1.OUTPUT_SOURCE_CAPABILITY
 
     @pytest.mark.asyncio
     async def test_snapshot_is_immutable_across_model_switch(
@@ -846,21 +862,19 @@ class TestL1RouteContract:
 class TestRetryMatrix:
 
     def test_length_and_reasoning_get_correction_not_blind_repeat(self):
-        """LVS-L1-26/34: length/reasoning-only → увеличенный бюджет (НЕ тот
-        же payload), второй такой же коррекции нет."""
+        """OWNER-LIMITS-REMOVAL-01: local output cap отсутствует, поэтому
+        обрезка/reasoning-only исправляются ДРУГИМ prompt (repair), а не
+        повышением несуществующего потолка; повтор той же коррекции — нет."""
         truncated = _bad_response("truncated_reasoning", "length")
         correction = _l1.next_l1_correction(
             truncated, failure="bad_response",
             response_kind="truncated_reasoning", finish_reason="length")
-        assert correction["kind"] == _l1.CORRECTION_BUDGET
+        assert correction["kind"] == _l1.CORRECTION_JSON_REPAIR
+        assert correction["reason"] == _l1.REPAIR_REASON_REASONING_ONLY
         assert _l1.next_l1_correction(
             truncated, failure="bad_response",
             response_kind="truncated_reasoning", finish_reason="length",
-            corrected_budget=True)["kind"] == _l1.CORRECTION_JSON_REPAIR
-        assert _l1.next_l1_correction(
-            truncated, failure="bad_response",
-            response_kind="truncated_reasoning", finish_reason="length",
-            corrected_budget=True, repaired=True) is None
+            repaired=True) is None
 
         empty = _bad_response("empty", "stop")
         assert _l1.next_l1_correction(
@@ -887,7 +901,7 @@ class TestRetryMatrix:
             _l1.CORRECTION_DROP_TEMPERATURE
         assert _l1.next_l1_correction(
             temp, failure="incompatible_request", has_temperature=True,
-            corrected_fields=True) is None
+            corrected_temperature=True) is None
         field = lc.LLMError("LLM HTTP 422: x")
         field.status = 422
         field.body = '{"error": {"message": "unknown parameter max_tokens"}}'
@@ -895,6 +909,15 @@ class TestRetryMatrix:
             field, failure="incompatible_request", has_temperature=False)
         assert correction["kind"] == _l1.CORRECTION_OUTPUT_FIELD
         assert correction["field"] == OUTPUT_FIELD_MAX_COMPLETION_TOKENS
+        assert _l1.next_l1_correction(
+            field, failure="incompatible_request", has_temperature=False,
+            corrected_output_field=True) is None
+        # temperature и поле — независимые содержательные коррекции: одна не
+        # блокирует другую (раньше общий corrected_fields обрывал вторую).
+        assert _l1.next_l1_correction(
+            field, failure="incompatible_request", has_temperature=False,
+            corrected_temperature=True)["kind"] == \
+            _l1.CORRECTION_OUTPUT_FIELD
 
     def test_failure_mode_one_category(self):
         """LVS-L1-28: ровно одна категория; deterministic ≠ success."""
@@ -907,7 +930,7 @@ class TestRetryMatrix:
             plan_present=True, corrected_fields=True) == \
             "compatibility_repaired"
         assert _l1.resolve_failure_mode(
-            plan_present=True, corrected_budget=True) == "retry_success"
+            plan_present=True, repaired=True) == "retry_success"
         assert _l1.resolve_failure_mode(
             plan_present=False, aborted=True) == "failed"
         assert len(set(_l1.FAILURE_MODES)) == len(_l1.FAILURE_MODES)
@@ -935,26 +958,28 @@ class TestRetryMatrix:
 class TestL1Turn:
 
     @pytest.mark.asyncio
-    async def test_length_truncated_empty_content_retried_with_budget(
+    async def test_length_truncated_empty_content_recovers_with_repair(
             self, monkeypatch):
         """ИНЦИДЕНТ (09:27:43Z): finish_reason=length + пустой content при
-        out=512 → deterministic fallback. Теперь: повтор с корректным
-        бюджетом → валидный план, без подмены модели."""
+        out=512 → deterministic fallback. Теперь: содержательный repair-prompt
+        (другой payload) → валидный план; локального потолка нет, поэтому
+        бюджет запроса не «повышается» искусственно."""
         llm = _ScriptLLM([_bad_response("truncated_reasoning", "length"),
                           _plan_json(extent="micro")])
         svc, react, bot, msg, user = _drive(monkeypatch, "а этот?", llm=llm)
         await svc.handle(bot, msg, user)
 
         calls = llm.calls_of("l1_planner")
-        assert len(calls) == 2, "ровно один корректный повтор"
-        first_budget = calls[0]["kwargs"]["max_output_tokens"]
-        second_budget = calls[1]["kwargs"]["max_output_tokens"]
-        assert second_budget > first_budget > 512
-        # N8 (review): проверяем ИМЕННО payload-контракт, а не «сообщения
-        # непустые»: повтор несёт бюджет следующей попытки (не тот же) и то
-        # же поле output-лимита, что и первичная попытка.
-        assert second_budget == min(_l1.L1_OUTPUT_CEILING_TOKENS,
-                                    first_budget * 2)
+        assert len(calls) == 2, "ровно один содержательный повтор"
+        first_budget = calls[0]["kwargs"].get("max_output_tokens")
+        second_budget = calls[1]["kwargs"].get("max_output_tokens")
+        # Потолок не выдумывается и не удваивается: параметр тот же (или
+        # отсутствует, если максимум модели неизвестен).
+        assert second_budget == first_budget
+        assert calls[0]["messages"] != calls[1]["messages"], \
+            "повтор обязан нести другой repair-prompt, а не тот же запрос"
+        assert (_l1.REPAIR_ANNOTATION_NO_TEXT
+                in str(calls[1]["messages"][-1].get("content")))
         assert (calls[0]["kwargs"].get("output_field")
                 == calls[1]["kwargs"].get("output_field"))
         plan_text = "".join(str(m.get("content"))
@@ -964,7 +989,6 @@ class TestL1Turn:
         assert diag["l1_failure_mode"] == "retry_success"
         assert diag["l1_attempts"] == 2
         assert diag["l1_finish_reason"] == "length"
-        assert diag["l1_output_limit"] == second_budget
         svc._send_direct_answer.assert_awaited_once()
 
     @pytest.mark.asyncio
@@ -978,7 +1002,10 @@ class TestL1Turn:
         diag = _diag()
         assert diag["l1_failure_mode"] == "success"
         assert diag["l1_attempts"] == 1
-        assert diag["l1_output_limit"] >= 2048   # не 512
+        # Локального потолка 512 больше нет: либо реальный max_output модели,
+        # либо параметр не отправляется вовсе.
+        limit = diag.get("l1_output_limit")
+        assert limit is None or limit > 512
 
     @pytest.mark.asyncio
     async def test_dedicated_without_key_skips_leg_never_leaks_key(
@@ -1125,15 +1152,56 @@ class TestL1Turn:
         svc._send_direct_answer.assert_awaited_once()
 
     @pytest.mark.asyncio
-    async def test_attempt_ceiling_per_leg(self, monkeypatch):
-        """LVS-L1-26: число платных вызовов ограничено (нет удвоения)."""
-        assert _l1.L1_MAX_CALLS_PER_LEG == 3
+    async def test_identical_failures_are_not_retried_blindly(self, monkeypatch):
+        """OWNER-LIMITS-REMOVAL-01: фиксированного числа попыток нет, но
+        одинаковый неуспех не повторяется: после единственного repair-prompt
+        (другой payload) ход уходит в deterministic fallback."""
         llm = _ScriptLLM([_bad_response("empty", "stop")] * 6)
         svc, react, bot, msg, user = _drive(monkeypatch, "а этот?", llm=llm)
         await svc.handle(bot, msg, user)
-        calls = len(llm.calls_of("l1_planner"))
-        assert calls <= _l1.L1_MAX_CALLS_PER_LEG
+        calls = llm.calls_of("l1_planner")
+        assert len(calls) == 2, "primary + один содержательный repair"
+        assert calls[0]["messages"] != calls[1]["messages"]
         assert _diag()["l1_failure_mode"] == "deterministic_fallback"
+
+    @pytest.mark.asyncio
+    async def test_distinct_corrections_are_not_cut_by_a_count(
+            self, monkeypatch):
+        """OWNER-LIMITS-REMOVAL-01: три разные содержательные коррекции
+        (температура, поле output, repair prompt) выполняются все — прежний
+        потолок 3 вызова обрывал корректное восстановление."""
+        temperature = lc.LLMError("LLM HTTP 400: x")
+        temperature.status = 400
+        temperature.body = (
+            '{"error": {"message": "unsupported parameter temperature"}}')
+        field = lc.LLMError("LLM HTTP 422: x")
+        field.status = 422
+        field.body = '{"error": {"message": "unknown parameter max_tokens"}}'
+        # Явная температура хода нужна, чтобы первая коррекция была применима.
+        monkeypatch.setattr(_l1, "l1_temperature",
+                            lambda default=None: 0.7)
+        llm = _ScriptLLM([
+            temperature,
+            field,
+            _bad_response("empty", "stop"),
+            _plan_json(extent="micro"),
+        ])
+        svc, react, bot, msg, user = _drive(monkeypatch, "а этот?", llm=llm)
+        await svc.handle(bot, msg, user)
+        calls = llm.calls_of("l1_planner")
+        assert len(calls) == 4
+        # Первая коррекция убрала температуру, вторая сменила поле output,
+        # третья дала repair-prompt; финальный план принят.
+        assert calls[0]["temperature"] is not None
+        assert calls[1]["temperature"] is None
+        assert calls[2]["kwargs"].get("output_field") == \
+            OUTPUT_FIELD_MAX_COMPLETION_TOKENS
+        assert calls[3]["messages"] != calls[2]["messages"]
+        assert (_l1.REPAIR_ANNOTATION
+                in str(calls[3]["messages"][-1].get("content")))
+        assert _diag()["l1_failure_mode"] == "compatibility_repaired"
+        assert _diag()["l1_attempts"] == 4
+        svc._send_direct_answer.assert_awaited_once()
 
     def test_turn_source_has_no_local_15_second_wait(self):
         """LVS-L1-12: в коде хода нет локального `wait_for(15)`.
@@ -1226,17 +1294,17 @@ class TestL1Event:
 class TestEffectiveConfiguration:
 
     @pytest.mark.asyncio
-    async def test_reasoning_model_gets_budget_above_512(self):
-        """LVS-L1-35: сложный план с reasoning получает бюджет, достаточный
-        для финального JSON (и не гигантский)."""
+    async def test_unknown_output_cap_sends_no_local_ceiling(self):
+        """OWNER-LIMITS-REMOVAL-01: при неизвестном max_output модели код не
+        выдумывает потолок и не резервирует reasoning — ключ не отправляется,
+        действует default провайдера."""
         class _Cap:
             supports_reasoning = True
             max_output = None
 
         budget, reserve, source = _l1.l1_plan_output_budget(_Cap())
-        assert budget >= 2048 + reserve
-        assert budget <= _l1.L1_OUTPUT_CEILING_TOKENS
-        assert source == _l1.OUTPUT_SOURCE_CAPABILITY
+        assert budget is None and reserve == 0
+        assert source == _l1.OUTPUT_SOURCE_MODEL_DEFAULT
 
     @pytest.mark.asyncio
     async def test_route_budget_matches_capability_max_output(self,
@@ -1253,6 +1321,6 @@ class TestEffectiveConfiguration:
         slot = _l1.L1ModelSlot(base_url="https://nano-gpt.com/api/v1",
                                model="z-ai/glm-5.3-uncensored", api_key="k")
         route = await _l1.resolve_l1_route(slot, llm)
-        assert route.max_output_tokens <= 3000
-        assert route.output_source.endswith("+max_output")
+        assert route.max_output_tokens == 3000
+        assert route.output_source == _l1.OUTPUT_SOURCE_CAPABILITY
         assert route.supports_reasoning is True

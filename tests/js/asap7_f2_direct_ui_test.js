@@ -126,12 +126,12 @@ assert.strictEqual(card.maxOutput, '700');
 assert.strictEqual(card.context, '2400');
 assert.strictEqual(card.autonomous, false);
 
-// Дефолты (пустые поля) — честные подписи «по умолчанию»/«Авто».
+// Дефолты (пустые поля) — честные подписи без выдуманных чисел.
 const cardDef = methods.directL1PlannerCard.call(itemsCtx(EMPTY));
 assert.strictEqual(cardDef.temperature, 'Авто (как у основного ответа)');
-assert.strictEqual(cardDef.timeout, '15 с (по умолчанию)');
-assert.strictEqual(cardDef.maxOutput, '512 (по умолчанию)');
-assert.strictEqual(cardDef.context, '1600 (по умолчанию)');
+assert.strictEqual(cardDef.timeout, 'Транспортный таймаут модели');
+assert.strictEqual(cardDef.maxOutput, 'Максимум выбранной модели');
+assert.strictEqual(cardDef.context, 'По окну выбранной модели');
 assert.strictEqual(cardDef.inheritsMain, true);
 
 // (4) REV-2 (б): autonomous OFF + L1 ON → честное «может промолчать».

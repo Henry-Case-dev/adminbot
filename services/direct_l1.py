@@ -143,11 +143,11 @@ FREE_TASK_GOAL_MAX = 200
 #: поэтому сервер принимает только реальные часы/минуты; день — смещение
 #: относительно даты из Chat_Time_Context (модель не угадывает UTC).
 FREE_TASK_DAY_RANGE = 3660
-#: Повторяющееся поручение задаётся явной пользовательской границей:
-#: период в секундах и ОБЩЕЕ число повторов ("каждые 2 минуты, всего 2 раза").
-#: Это не скрытый продуктовый лимит: unbounded-серия не создаётся, а число
-#: повторов приходит из запроса. Отсутствие ``repeat`` при ``every_seconds``
-#: не превращается в one-off: поле не принимается (Writer отвечает честно).
+#: Повторяющееся поручение задаётся периодом в секундах. ``repeat`` —
+#: необязательное ОБЩЕЕ число доставок, если человек его назвал ("каждые 2
+#: минуты, всего 2 раза"); без него поручение действует бессрочно, пока его
+#: не отменят (durable interval-триггер, не непрерывный цикл). Отсутствие
+#: ``repeat`` не превращается в one-off и не требует выдуманного числа.
 FREE_TASK_INTERVAL_MIN_SECONDS = 1
 # ── SHOP-CANCEL-INTENT-01 (05.12.2026) ──────────────────────────────────────
 # Действие над уже существующей управляемой услугой — отдельное РЕШЕНИЕ модели
@@ -652,10 +652,11 @@ class FreeTask:
     * ``due_*`` — локальные компоненты времени чата из Chat_Time_Context;
       отсутствие — исполнить сразу. Абсолютный UTC и таймзона сюда не
       приходят: их считает сервер (`chat_clock.local_wall_to_utc`).
-    * ``every_seconds`` + ``repeat`` — повторяющееся поручение с явной
-      пользовательской границей («каждые 2 минуты, всего 2 раза»). Это тот же
-      durable-триггер ``interval`` существующего планировщика; ``repeat`` —
-      общее число доставок, а не скрытая квота.
+    * ``every_seconds`` (+ необязательный ``repeat``) — повторяющееся
+      поручение. Это тот же durable-триггер ``interval`` существующего
+      планировщика; ``repeat`` — общее число доставок, если человек его
+      назвал. Без ``repeat`` поручение бессрочно до отмены, а не «навсегда
+      без остановки»: между доставками действует расписание.
 
     В объекте нет цены, гранта, chat/user id и прав: адресат и чат берутся
     из уже проверенного контекста хода, полномочия — только у сервера.
@@ -671,7 +672,7 @@ class FreeTask:
     due_minute: int | None = None
     capabilities: tuple[str, ...] = ()
     #: Повторяющееся поручение (существующий durable trigger ``interval``):
-    #: период в секундах и ОБЩЕЕ число доставок, заданное пользователем.
+    #: период в секундах и, если человек назвал, ОБЩЕЕ число доставок.
     every_seconds: int | None = None
     repeat: int | None = None
 
@@ -683,8 +684,7 @@ class FreeTask:
     @property
     def is_recurring(self) -> bool:
         return (self.every_seconds is not None
-                and int(self.every_seconds) >= FREE_TASK_INTERVAL_MIN_SECONDS
-                and self.repeat is not None and int(self.repeat) >= 1)
+                and int(self.every_seconds) >= FREE_TASK_INTERVAL_MIN_SECONDS)
 
     @property
     def is_deferred(self) -> bool:
@@ -1345,14 +1345,16 @@ def normalize_free_task(raw) -> "FreeTask | None":
             return None
         return number if number >= 1 else None
 
-    # Recurring free task: period + the user's own total-run bound. Both must
-    # come from the model's structured decision; a missing count is never
-    # silently converted into a one-off or into an endless series.
+    # Recurring free task: period from the model's decision; repeat is the
+    # user's own total count when explicitly named. A missing repeat is an
+    # indefinite durable interval (until cancelled), never a silent one-off
+    # and never an invented count. An explicitly invalid repeat is refused.
     every_seconds = _positive_int(raw.get("every_seconds"))
     repeat = _positive_int(raw.get("repeat"))
+    if raw.get("repeat") is not None and repeat is None:
+        return None
     if raw.get("every_seconds") is not None:
-        if every_seconds is None or every_seconds < FREE_TASK_INTERVAL_MIN_SECONDS \
-                or repeat is None:
+        if every_seconds is None or every_seconds < FREE_TASK_INTERVAL_MIN_SECONDS:
             return None
     elif raw.get("repeat") is not None:
         return None
@@ -1909,12 +1911,11 @@ def l1_timeout_seconds() -> int | None:
 def l1_max_output_tokens() -> int | None:
     """Явный owner-override бюджета ответа L1 (PG
     ``limits.direct_l1_max_output_tokens`` или env
-    ``DIRECT_L1_MAX_OUTPUT_TOKENS``); ``None`` = вывести бюджет из контракта
-    JSON-плана и capability модели (с резервом на reasoning).
+    ``DIRECT_L1_MAX_OUTPUT_TOKENS``); ``None`` = реальный максимум модели
+    (если известен), иначе ключ output-лимита не отправляется.
 
-    P0 L1 (2026-11-17): 512 как универсальный аварийный потолок удалён —
-    при reasoning-модели он обрезал план до пустого content. Замены другим
-    скрытым микролимитом нет: бюджет считается по схеме плана."""
+    Скрытых локальных потолков и reasoning-резервов нет
+    (OWNER-LIMITS-REMOVAL-01)."""
     return explicit_int_setting("limits.direct_l1_max_output_tokens",
                                 "DIRECT_L1_MAX_OUTPUT_TOKENS")
 
@@ -1932,61 +1933,35 @@ def l1_temperature(default=None):
         return default
 
 
-# ── P0 L1 (2026-11-17): контракт output-бюджета и transport-снимок хода ─────
-# JSON-план L1 — короткий служебный объект (закрытые enum'ы + несколько
-# списков), а НЕ свободный текст: бюджет ответа выводится из контракта схемы,
-# а не из окна контекста (1M контекста ≠ 1M max_tokens) и не из код-константы
-# 512. Значения — измеренная граница эмиссии плана + документированный запас
-# на заполненные поля; проверяются тестом-инвариантом (не 512 / не 1M).
-L1_PLAN_OUTPUT_TOKENS = 2048
-#: Резерв на reasoning, если он входит в completion-бюджет модели. Добавляется
-#: только когда поддержка reasoning подтверждена каталогом ИЛИ неизвестна
-#: (`None` — нельзя утверждать, что reasoning не тратит completion-токены).
-L1_REASONING_RESERVE_TOKENS = 2048
-#: Запас протокола/JSON на измеренное поле плана (относительный, от плана).
-L1_OUTPUT_MARGIN_RATIO = 0.25
-#: Абсолютный верх бюджета ответа L1 при неизвестном `max_output` модели:
-#: выше — гигантский `max_completion_tokens`, который шлюз резервирует под
-#: деньги/отклоняет. Это НЕ микролимит: он выше контракта плана на порядок.
-L1_OUTPUT_CEILING_TOKENS = 8192
-#: Сколько всего платных вызовов допускается на одну ногу ladder'а
-#: (первичная попытка + не больше двух разных коррекций). Гарантия «нет
-#: удвоения попыток/двойной оплаты» измерима и проверяется тестом.
-L1_MAX_CALLS_PER_LEG = 3
-
+# ── P0 L1: output-бюджет из реальных возможностей, transport-снимок хода ────
+# OWNER-LIMITS-REMOVAL-01 (2026-12-14): локальные потолки ответа (2048 +
+# reasoning-резерв 2048 + margin, ceiling 8192) удалены. Запрос несёт либо
+# явный owner-override, либо реальный максимум модели из каталога; если
+# максимум неизвестен — ключ output-лимита не отправляется и действует
+# default провайдера. Окно контекста и код-константа сюда не подмешиваются.
 OUTPUT_SOURCE_OWNER = "owner_override"
-OUTPUT_SOURCE_CONTRACT = "plan_contract"
 OUTPUT_SOURCE_CAPABILITY = "model_capability"
+#: Ключ output-лимита не отправляется: провайдер применяет свой default.
+OUTPUT_SOURCE_MODEL_DEFAULT = "model_default"
 TIMEOUT_SOURCE_OWNER = "owner_override"
 TIMEOUT_SOURCE_TRANSPORT = "transport_policy"
 
 
-def l1_plan_output_budget(capability=None, *, owner_limit: int | None = None,
-                          attempt: int = 1) -> tuple[int, int, str]:
-    """``(max_output_tokens, reasoning_reserve, source)`` для попытки L1.
+def l1_plan_output_budget(capability=None, *, owner_limit: int | None = None
+                          ) -> tuple[int | None, int, str]:
+    """``(max_output_tokens, 0, source)`` для попытки L1.
 
     * явный owner-override — высший приоритет (не перезаписывается);
-    * иначе бюджет = контракт плана + запас + (резерв reasoning, если
-      поддержка подтверждена или неизвестна);
-    * известный ``max_output`` модели (каталог/рантайм) — жёсткий потолок;
-    * ``attempt > 1`` (повтор после обрезки/пустого ответа) — бюджет
-      удваивается от базового, но не выше ``L1_OUTPUT_CEILING_TOKENS`` и не
-      выше ``max_output`` модели. Слепой идентичный повтор не делается."""
+    * иначе — реальный ``max_output`` модели из каталога/рантайма;
+    * неизвестен — ``None``: ключ не отправляется, локального потолка нет.
+    Второй элемент оставлен для совместимости формы (резерва больше нет)."""
     if owner_limit is not None and int(owner_limit) > 0:
         return int(owner_limit), 0, OUTPUT_SOURCE_OWNER
-    reasoning = getattr(capability, "supports_reasoning", None)
-    reserve = (0 if reasoning is False else int(L1_REASONING_RESERVE_TOKENS))
-    margin = max(256, int(L1_PLAN_OUTPUT_TOKENS * L1_OUTPUT_MARGIN_RATIO))
-    base = int(L1_PLAN_OUTPUT_TOKENS) + int(reserve) + margin
-    source = (OUTPUT_SOURCE_CONTRACT if not reserve
-              else OUTPUT_SOURCE_CAPABILITY)
-    if int(attempt or 1) > 1:
-        base = min(int(L1_OUTPUT_CEILING_TOKENS), base * int(attempt))
     max_output = getattr(capability, "max_output", None)
-    if isinstance(max_output, int) and max_output > 0:
-        base = min(base, int(max_output))
-        source = f"{source}+max_output"
-    return max(1, int(base)), int(reserve), source
+    if isinstance(max_output, int) and not isinstance(max_output, bool) \
+            and max_output > 0:
+        return int(max_output), 0, OUTPUT_SOURCE_CAPABILITY
+    return None, 0, OUTPUT_SOURCE_MODEL_DEFAULT
 
 
 @dataclass(frozen=True)
@@ -2012,14 +1987,12 @@ class L1RouteSnapshot:
     timeout_source: str
     output_field: str
     max_output_tokens: int | None
-    output_reserve: int
     output_source: str
     context_window: int
     context_source: str
     window_confidence: str
     window_estimated: bool
     supports_reasoning: bool | None = None
-    max_output_ceiling: int | None = None
     usable: bool = True
 
     @property
@@ -2039,7 +2012,6 @@ class L1RouteSnapshot:
             "timeout_source": self.timeout_source,
             "output_field": self.output_field,
             "max_output_tokens": self.max_output_tokens,
-            "output_reserve": int(self.output_reserve),
             "output_source": self.output_source,
             "context_window": int(self.context_window),
             "capacity_source": str(self.context_source or ""),
@@ -2047,21 +2019,6 @@ class L1RouteSnapshot:
             "window_estimated": bool(self.window_estimated),
             "supports_reasoning": self.supports_reasoning,
         }
-
-    def with_attempt(self, attempt: int, capability=None,
-                     owner_limit: int | None = None) -> "L1RouteSnapshot":
-        """Снимок следующей попытки (исправленный бюджет) — НОВЫЙ объект.
-
-        Immutable-контракт сохраняется: уже отправленная попытка продолжает
-        ссылаться на свой снимок, новая — на исправленный."""
-        budget, reserve, source = l1_plan_output_budget(
-            capability, owner_limit=owner_limit, attempt=attempt)
-        if self.max_output_ceiling and budget > int(self.max_output_ceiling):
-            # Доказанный потолок модели сильнее «повышающего» повтора.
-            budget = int(self.max_output_ceiling)
-        return dataclass_replace(
-            self, max_output_tokens=budget, output_reserve=reserve,
-            output_source=source)
 
     def with_output_field(self, field: str,
                           source: str = "compatibility_repaired"
@@ -2113,8 +2070,7 @@ def _transport_deadlines(llm) -> tuple[float | None, float | None, str]:
 async def resolve_l1_route(slot: "L1ModelSlot", llm=None, *,
                            context_meta: dict | None = None,
                            owner_timeout: int | None = None,
-                           owner_output: int | None = None,
-                           attempt: int = 1) -> L1RouteSnapshot:
+                           owner_output: int | None = None) -> L1RouteSnapshot:
     """Единственный резолв маршрута попытки L1 (модель/endpoint/ключ/
     deadline/output) — общий для main и dedicated.
 
@@ -2137,8 +2093,8 @@ async def resolve_l1_route(slot: "L1ModelSlot", llm=None, *,
         timeout = float(int(owner_timeout))
         deadline = max(float(deadline or 0.0), timeout)
         timeout_source = TIMEOUT_SOURCE_OWNER
-    budget, reserve, output_source = l1_plan_output_budget(
-        capability, owner_limit=owner_output, attempt=attempt)
+    budget, _reserve, output_source = l1_plan_output_budget(
+        capability, owner_limit=owner_output)
     field = str(getattr(capability, "output_token_field", "")
                 or _capacity.OUTPUT_FIELD_MAX_TOKENS)
     if field not in _capacity.OUTPUT_TOKEN_FIELDS:
@@ -2156,7 +2112,6 @@ async def resolve_l1_route(slot: "L1ModelSlot", llm=None, *,
         timeout_source=timeout_source,
         output_field=field,
         max_output_tokens=budget,
-        output_reserve=reserve,
         output_source=output_source,
         context_window=int(ctx_meta.get("context_window")
                            or getattr(capability, "context_window", 0) or 0),
@@ -2168,7 +2123,6 @@ async def resolve_l1_route(slot: "L1ModelSlot", llm=None, *,
                                            getattr(capability, "estimated",
                                                    False))),
         supports_reasoning=getattr(capability, "supports_reasoning", None),
-        max_output_ceiling=getattr(capability, "max_output", None),
         usable=(not dedicated or bool(key)),
     )
 
@@ -4392,7 +4346,6 @@ FAILURE_MODES = (
 
 def resolve_failure_mode(*, plan_present: bool, fallback_leg: bool = False,
                          corrected_fields: bool = False,
-                         corrected_budget: bool = False,
                          repaired: bool = False,
                          aborted: bool = False) -> str:
     """Единственная категория исхода L1 (порядок приоритетов документирован).
@@ -4401,8 +4354,8 @@ def resolve_failure_mode(*, plan_present: bool, fallback_leg: bool = False,
     2. нет плана → ``deterministic_fallback`` (детерминированный путь ответа);
     3. план получен не с первой ноги ladder'а → ``provider_fallback``;
     4. план потребовал исправления request-параметров (температура/поле
-       output/JSON-режим) → ``compatibility_repaired``;
-    5. план получен повтором с исправленным бюджетом/ремонтом по причине →
+       output) → ``compatibility_repaired``;
+    5. план получен повтором с содержательным ремонтом prompt →
        ``retry_success``;
     6. иначе ``success`` (никакой подмены «на всякий случай» нет)."""
     if aborted:
@@ -4413,7 +4366,7 @@ def resolve_failure_mode(*, plan_present: bool, fallback_leg: bool = False,
         return FAILURE_MODE_PROVIDER_FALLBACK
     if corrected_fields:
         return FAILURE_MODE_COMPATIBILITY_REPAIRED
-    if corrected_budget or repaired:
+    if repaired:
         return FAILURE_MODE_RETRY_SUCCESS
     return FAILURE_MODE_SUCCESS
 
@@ -4421,7 +4374,6 @@ def resolve_failure_mode(*, plan_present: bool, fallback_leg: bool = False,
 # ── P0 L1: корректирующие действия матрицы исхода (одно место) ──────────────
 CORRECTION_DROP_TEMPERATURE = "drop_temperature"
 CORRECTION_OUTPUT_FIELD = "output_field"
-CORRECTION_BUDGET = "budget"
 CORRECTION_JSON_REPAIR = "json_repair"
 
 
@@ -4436,8 +4388,8 @@ def classify_l1_failure(exc: BaseException) -> str:
 
 def next_l1_correction(exc: BaseException, *, failure: str = "",
                        response_kind: str = "", finish_reason: str = "",
-                       corrected_fields: bool = False,
-                       corrected_budget: bool = False,
+                       corrected_temperature: bool = False,
+                       corrected_output_field: bool = False,
                        repaired: bool = False,
                        has_temperature: bool = False,
                        output_field: str = "") -> dict | None:
@@ -4446,9 +4398,11 @@ def next_l1_correction(exc: BaseException, *, failure: str = "",
     Владелец повтора остаётся прежним (``_post`` → transport, LLMClient →
     провайдеры, L1 → матрица хода), поэтому здесь нет ретраев: только выбор
     ОДНОГО осмысленного изменения payload/prompt по фактической причине.
-    Слепой идентичный повтор запрещён: ``None``, если причина не исправляется
-    параметром запроса (429/5xx/timeout/auth/context/provider-error внутри
-    200 — ими владеют другие слои)."""
+    Каждый вид коррекции применяется не более одного раза (флаги выше);
+    слепой идентичный повтор запрещён. Числа попыток нет: пока есть новое
+    содержательное изменение, восстановление не обрывается счётчиком
+    (OWNER-LIMITS-REMOVAL-01); причины 429/5xx/timeout/auth/context/
+    provider-error внутри 200 принадлежат другим слоям."""
     failure = str(failure or "")
     kind = str(response_kind or "")
     finish = str(finish_reason or "").strip().lower()
@@ -4476,12 +4430,13 @@ def next_l1_correction(exc: BaseException, *, failure: str = "",
     if failure == FAILURE_INCOMPATIBLE_REQUEST:
         parameter = incompatible_parameter(exc) or ""
         if parameter == "temperature" and has_temperature \
-                and not corrected_fields:
+                and not corrected_temperature:
             return {"kind": CORRECTION_DROP_TEMPERATURE}
-        if parameter == "max_completion_tokens" and not corrected_fields:
+        if parameter == "max_completion_tokens" \
+                and not corrected_output_field:
             return {"kind": CORRECTION_OUTPUT_FIELD,
                     "field": "max_tokens"}
-        if parameter == "max_tokens" and not corrected_fields:
+        if parameter == "max_tokens" and not corrected_output_field:
             return {"kind": CORRECTION_OUTPUT_FIELD,
                     "field": "max_completion_tokens"}
         return None
@@ -4489,7 +4444,8 @@ def next_l1_correction(exc: BaseException, *, failure: str = "",
         # D03-прецедент: провайдер мог не дать структурированного тела, но
         # текст прямо называет температуру — единственное осмысленное
         # исправление то же (без угадывания других параметров).
-        if "temperature" in text and has_temperature and not corrected_fields:
+        if "temperature" in text and has_temperature \
+                and not corrected_temperature:
             return {"kind": CORRECTION_DROP_TEMPERATURE}
         return None
     handled_elsewhere = {
@@ -4504,19 +4460,19 @@ def next_l1_correction(exc: BaseException, *, failure: str = "",
     if failure != FAILURE_BAD_RESPONSE:
         # Неизвестный класс/LLMError без структурного статуса (D03-прецедент):
         # единственный безопасный сигнал — явный текст о температуре.
-        if "temperature" in text and has_temperature and not corrected_fields:
+        if "temperature" in text and has_temperature \
+                and not corrected_temperature:
             return {"kind": CORRECTION_DROP_TEMPERATURE}
         return None
     if kind in (RESPONSE_KIND_REASONING_ONLY, RESPONSE_KIND_TRUNCATED_REASONING):
-        if not corrected_budget:
-            return {"kind": CORRECTION_BUDGET, "reason": "reasoning_only"}
         if not repaired:
             return {"kind": CORRECTION_JSON_REPAIR,
                     "reason": REPAIR_REASON_REASONING_ONLY}
         return None
     if finish in ("length", "max_tokens"):
-        if not corrected_budget:
-            return {"kind": CORRECTION_BUDGET, "reason": REPAIR_REASON_TRUNCATED}
+        # Локального output-потолка нет: «повышать» нечего. Единственное
+        # осмысленное изменение — repair-prompt с требованием завершённого
+        # JSON (другой payload, не слепой повтор).
         if not repaired:
             return {"kind": CORRECTION_JSON_REPAIR,
                     "reason": REPAIR_REASON_TRUNCATED}
@@ -4750,9 +4706,7 @@ __all__ = [
     "REPAIR_REASON_INVALID_JSON", "REPAIR_REASON_REASONING_ONLY",
     "REPAIR_REASON_TRUNCATED", "L1RouteSnapshot", "resolve_l1_route",
     "l1_plan_output_budget",
-    "L1_PLAN_OUTPUT_TOKENS", "L1_REASONING_RESERVE_TOKENS",
-    "L1_OUTPUT_CEILING_TOKENS", "L1_MAX_CALLS_PER_LEG",
-    "OUTPUT_SOURCE_OWNER", "OUTPUT_SOURCE_CONTRACT",
+    "OUTPUT_SOURCE_OWNER", "OUTPUT_SOURCE_MODEL_DEFAULT",
     "OUTPUT_SOURCE_CAPABILITY", "TIMEOUT_SOURCE_OWNER",
     "TIMEOUT_SOURCE_TRANSPORT", "explicit_int_setting",
     "resolve_failure_mode", "FAILURE_MODE_SUCCESS",

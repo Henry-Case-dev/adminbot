@@ -32985,9 +32985,9 @@
           effectiveSource: effectiveSource,
           inheritsMain: !dedicated,
           temperature: temp === '' ? 'Авто (как у основного ответа)' : temp,
-          timeout: timeout === '' ? '15 с (по умолчанию)' : (timeout + ' с'),
-          maxOutput: maxOut === '' ? '512 (по умолчанию)' : maxOut,
-          context: ctx === '' ? '1600 (по умолчанию)' : ctx,
+          timeout: timeout === '' ? 'Транспортный таймаут модели' : (timeout + ' с'),
+          maxOutput: maxOut === '' ? 'Максимум выбранной модели' : maxOut,
+          context: ctx === '' ? 'По окну выбранной модели' : ctx,
           autonomous: autonomous,
         };
       },

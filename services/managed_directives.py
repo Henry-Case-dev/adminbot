@@ -1992,7 +1992,7 @@ async def create_directive(
 async def create_free_directive(
         db, *, owner_user_id, chat_id, steps, trigger, source_text: str = "",
         source_kind: str = SOURCE_FREE, intent_id=None, limits=None,
-        targets=None, starts_at=None, expires_at=None,
+        targets=None, starts_at=None, expires_at=None, indefinite: bool = False,
         idempotency_key=None, actor_source: str = "server",
         claim_worker_id: str | None = None,
         claim_lease_seconds: int = _DEFAULT_LEASE_SECONDS,
@@ -2007,7 +2007,9 @@ async def create_free_directive(
 
     Deferred survival, per-step leases, event dedup and the multi-part delivery
     cursor are exactly the existing directive mechanism; no second scheduler
-    or parallel queue is created.
+    or parallel queue is created. An interval without an explicit user count
+    is ``indefinite``: a durable scheduled obligation until cancelled, not a
+    busy loop (OWNER-LIMITS-REMOVAL-01).
     """
     owner = _int_or_none(owner_user_id)
     if owner is None:
@@ -2024,8 +2026,14 @@ async def create_free_directive(
         return DirectiveResult(False, reason_code=trigger_reason)
     trigger_kind = clean_trigger.get("kind")
     if trigger_kind not in (TRIGGER_AT, TRIGGER_INTERVAL):
-        # Free tasks are one-off or a bounded user-requested interval; an
-        # event/calendar schedule is not part of the free contract.
+        # Free tasks are one-off or a user-requested interval (finite or
+        # indefinite); an event/calendar schedule is not part of the free
+        # contract.
+        return DirectiveResult(False,
+                               reason_code=REASON_DIRECTIVE_INVALID)
+    if indefinite and trigger_kind != TRIGGER_INTERVAL:
+        # A one-off occurrence is already finite; an indefinite flag on it
+        # would be a contradictory term.
         return DirectiveResult(False,
                                reason_code=REASON_DIRECTIVE_INVALID)
     clean_steps, step_reason = _validate_free_steps(
@@ -2056,34 +2064,41 @@ async def create_free_directive(
             expires = default_expiry
         next_due = int(due)
     else:
-        # An interval free task reuses the EXISTING durable interval trigger
-        # and is allowed only with an explicit user bound (repeat/max_runs or
-        # until). No hidden default run count and no eternal free schedule.
-        if not _bounded(clean_trigger, clean_limits, expires):
+        # An interval free task reuses the EXISTING durable interval trigger.
+        # A finite user count/until is honoured; without one the schedule is
+        # indefinite (OWNER-LIMITS-REMOVAL-01): a durable obligation until
+        # cancelled, not an invented run count and not a busy loop.
+        if bool(indefinite) and (expires_at is not None
+                                 or clean_trigger.get("until") is not None):
+            # An indefinite obligation has no end; a finite term contradicts it.
+            return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+        if not _bounded(clean_trigger, clean_limits, expires,
+                        indefinite=bool(indefinite)):
             return DirectiveResult(False,
                                    reason_code=REASON_DIRECTIVE_UNBOUNDED)
         next_due = _initial_next_due(
             clean_trigger, starts_at=starts, now=ts, created_at=ts)
         if next_due is None:
             return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
-        if expires is None:
-            until = _int_or_none(clean_trigger.get("until"))
-            if until is not None:
-                expires = until
-            elif clean_limits.get("max_runs"):
-                expires = ts + int(clean_trigger["every"]) * int(
-                    clean_limits["max_runs"])
-        term_floor = _scheduled_term_floor(
-            clean_trigger, clean_limits, first_due=next_due)
-        if term_floor is not None and (expires is None
-                                       or int(expires) < int(term_floor)):
-            expires = int(term_floor)
-        if expires is None:
-            return DirectiveResult(False,
-                                   reason_code=REASON_DIRECTIVE_UNBOUNDED)
-    if expires <= ts:
+        if not indefinite:
+            if expires is None:
+                until = _int_or_none(clean_trigger.get("until"))
+                if until is not None:
+                    expires = until
+                elif clean_limits.get("max_runs"):
+                    expires = ts + int(clean_trigger["every"]) * int(
+                        clean_limits["max_runs"])
+            term_floor = _scheduled_term_floor(
+                clean_trigger, clean_limits, first_due=next_due)
+            if term_floor is not None and (expires is None
+                                           or int(expires) < int(term_floor)):
+                expires = int(term_floor)
+            if expires is None:
+                return DirectiveResult(False,
+                                       reason_code=REASON_DIRECTIVE_UNBOUNDED)
+    if expires is not None and expires <= ts:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
-    if starts is not None and starts >= expires:
+    if starts is not None and expires is not None and starts >= expires:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     scope_key = _normalize_scope_key(chat)
     try:
@@ -2127,23 +2142,24 @@ async def create_free_directive(
             "steps_json, limits_json, targets_json, grant_id, "
             "grant_generation, run_count, completed_steps, event_counter, "
             "event_pending, last_event_key, next_due_at, starts_at, "
-            "expires_at, lease_owner, lease_until, last_error, created_at, "
-            "updated_at, idempotency_key) "
+            "expires_at, indefinite, lease_owner, lease_until, last_error, "
+            "created_at, updated_at, idempotency_key) "
             "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,"
-            "?,?,'',?,?,?)" % ACTION_DIRECTIVES_TABLE,
+            "?,?,?,'',?,?,?)" % ACTION_DIRECTIVES_TABLE,
             (directive_id, owner, chat, scope_key,
              str(source_text or "").strip(), SOURCE_FREE, None, None,
              _clean(intent_id) or None, 1, 1, STATE_ACTIVE, "",
              trigger_json, steps_json, limits_json, targets_json, "", 0, 0,
-             0, 0, 0, "", int(next_due), starts, expires, claim_owner,
-             claim_until, ts, ts, idem))
+             0, 0, 0, "", int(next_due), starts, expires,
+             1 if indefinite else 0, claim_owner, claim_until, ts, ts, idem))
         if int(cursor.rowcount or 0) > 0:
             await _audit(
                 conn, directive_id=directive_id, revision=1,
                 action="create", state=STATE_ACTIVE, actor_user_id=owner,
                 actor_source=actor_source,
                 detail={"steps": len(clean_steps), "trigger": trigger_kind,
-                        "authority": "free", "bounded": True}, ts=ts)
+                        "authority": "free",
+                        "bounded": not bool(indefinite)}, ts=ts)
         return int(cursor.rowcount or 0) > 0
 
     try:

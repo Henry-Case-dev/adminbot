@@ -15,7 +15,8 @@ Owner-approved topology (v6 §C D04; v5 §18C.7 — approved, без human gate)
   * Orchestrator никогда не пишет финальную прозу (только JSON-решения
     шага); L2 — единственный Writer;
   * каждый шаг adaptive — машинная причина + цель по evidence;
-  * границы: max steps/time/tokens/metered-cost; cycle/duplicate-защита;
+  * завершение adaptive — по прогрессу/циклу/отказу/явной политике оператора;
+    числа шагов и токенов из окна модели потолком не являются;
   * только allowlisted tools (resolved-подсет active_tools);
   * tool output НЕДОВЕРЕННЫЙ (prompt-injection из результатов не меняет
     план/систему) — данные в огороженных блоках, оркестратору с явной
@@ -112,36 +113,19 @@ REASON_EVIDENCE_REQUIRED = "evidence_required_overrides_plan"
 DETERMINISTIC_EVIDENCE_CAPS = frozenset({"source_code", "current_state"})
 
 # ── Границы adaptive-цепочки (§18C.7) ───────────────────────────────────────
-# SMART-EXECUTION-RELIABILITY-01 (owner 2026-11-14 §B1/B3): 4 шага / 6000
-# токенов / 4 платных вызова больше НЕ заводские пределы исследования.
-# Числа ниже — нижние fallback'и ДЕРИВАЦИИ payload-срезов (окно модели →
-# сколько символов запроса/сниппета реально влезает) и наблюдаемая мета.
-# Enforcement объёма — явная операторская политика (`DIRECT_ORCHESTRATOR_MAX_*`,
-# `MCA_TOOL_MAX_*`) ТОЛЬКО при effective `flags.budgets_enabled=true`.
-# UR-BAN-02 (2026-11-27): без явной политики объёмных квот по-прежнему нет, НО
-# действует физический анти-цикл шагов `ORCHESTRATOR_STEPS_HARD_MAX` (предел
-# adaptive-цепочки, пол — `ORCHESTRATOR_MAX_STEPS`); дедлайна исследования нет,
-# fuse не вводится.
-ORCHESTRATOR_MAX_STEPS = 4
-ORCHESTRATOR_MAX_TOTAL_TOKENS = 6000
-
-#: Legacy-число «денежного» потолка. Дефолтом политики НЕ является:
-#: незаданный `DIRECT_ORCHESTRATOR_MAX_METERED_CALLS` = ограничения нет
-#: (owner 2026-11-14 §B1/B3). Оставлено как историческая ссылка/метаданные.
-ORCHESTRATOR_MAX_METERED_CALLS = 4
+# OWNER-LIMITS-REMOVAL-01 (2026-12-14): окно модели больше не превращается в
+# число шагов/токенов исследования. Оно задаёт только физический размер
+# payload-срезов (запрос/сниппет), а не количество полезных действий.
+# Завершение цепочки — по прогрессу: finish, повтор того же tool+args,
+# отсутствие нового материала, типизированная причина отказа, отмена.
+# Объёмная политика — только явное значение оператора при budgets ON;
+# дедлайна исследования и fuse по умолчанию нет.
 ORCHESTRATOR_QUERY_CHARS = 800
 ORCHESTRATOR_TOOL_DESC_CHARS = 140
 ORCHESTRATOR_EVIDENCE_SNIPPET_CHARS = 400
 
-# BGS-05: доли окна модели в производных границах оркестратора. Это
-# КОЭФФИЦИЕНТЫ формулы (воспроизводимый расчёт), а не квоты: при окне 16k
-# действуют legacy-фолбэки, при 128k+ границы растут пропорционально ёмкости.
-#: +1 шаг оркестратора на каждые ~16k токенов окна (пол/потолок — ниже).
-ORCHESTRATOR_STEPS_WINDOW_DIVISOR = 16384
-#: Анти-цикл: физический потолок шагов независимо от размера окна.
-ORCHESTRATOR_STEPS_HARD_MAX = 16
-#: Кумулятивный бюджет решений оркестратора ≈ 1/16 окна.
-ORCHESTRATOR_TOKENS_WINDOW_DIVISOR = 16
+# BGS-05: доли окна модели в производных РАЗМЕРАХ PAYLOAD (символы) — это
+# физическая ёмкость запроса/сниппета, не квота числа шагов.
 #: Срез запроса в payload оркестратора, символов ≈ window_tokens (~¼ окна
 #: при 4 char/token); структурная граница запроса — бюджет L1-стадии.
 ORCHESTRATOR_QUERY_WINDOW_DIVISOR = 1
@@ -171,12 +155,10 @@ def adaptive_orchestrator_enabled() -> bool:
 
 
 def _explicit_ceiling(name: str, minimum: int = 1) -> int:
-    """BGS-05: env/settings ``DIRECT_ORCHESTRATOR_*`` как ЖЁСТКИЙ потолок.
+    """Явное значение оператора (env/settings) или ``0`` = не задано.
 
-    Возвращает явное значение оператора или ``0`` («потолок не задан»).
-    НИКОГДА не подставляет legacy-дефолт — иначе динамическое значение из
-    окна модели было бы мёртвым ножом, а заводское число — скрытым потолком.
-    settings-ClassVar приоритетен (см. комментарий у констант)."""
+    Никогда не подставляет заводское число: скрытый дефолт обрывал бы
+    полезную работу по счётчику. settings-ClassVar приоритетен."""
     try:
         declared = getattr(settings, name, None)
         raw = declared if declared is not None else os.getenv(name)
@@ -188,21 +170,12 @@ def _explicit_ceiling(name: str, minimum: int = 1) -> int:
     return value if value >= minimum else 0
 
 
-def _apply_ceiling(value: int, ceiling: int) -> int:
-    """``min(value, ceiling)`` при заданном потолке (``>0``), иначе ``value``."""
-    value = max(1, int(value or 0))
-    ceiling = int(ceiling or 0)
-    return min(value, ceiling) if ceiling > 0 else value
-
-
 def orchestrator_max_steps() -> int:
-    """ЖЁСТКИЙ потолок шагов adaptive-цепочки (BGS-05).
+    """Явный потолок шагов оператора (``0`` = политика не задана).
 
-    Env/settings ``DIRECT_ORCHESTRATOR_MAX_STEPS``; не задан → ``0`` — явной
-    операторской политики объёма нет (UR-BAN-02: тогда действует физический
-    анти-цикл шагов из окна модели, ``resolve_orchestrator_budget`` →
-    ``ORCHESTRATOR_STEPS_HARD_MAX``). Динамические шаги всегда
-    ≥ :data:`ORCHESTRATOR_MAX_STEPS`."""
+    Env/settings ``DIRECT_ORCHESTRATOR_MAX_STEPS``. Заводского потолка нет:
+    без явного значения цепочка завершается по прогрессу, а не по числу
+    шагов (OWNER-LIMITS-REMOVAL-01). Действует только при budgets ON."""
     return _explicit_ceiling("DIRECT_ORCHESTRATOR_MAX_STEPS")
 
 
@@ -237,34 +210,33 @@ def orchestrator_max_time_seconds() -> float:
 
 
 def orchestrator_max_total_tokens() -> int:
-    """ЖЁСТКИЙ потолок кумулятивных токенов оркестратора (BGS-05).
+    """Явный потолок кумулятивных токенов оператора (``0`` = не задан).
 
-    Env/settings ``DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS``; не задан → ``0`` —
-    потолка нет, действует динамическое значение из окна модели."""
+    Env/settings ``DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS``. Заводского
+    значения нет: без явной политики объём исследования не режется
+    (OWNER-LIMITS-REMOVAL-01). Действует только при budgets ON."""
     return _explicit_ceiling("DIRECT_ORCHESTRATOR_MAX_TOTAL_TOKENS")
 
 
-# ── BGS-05: динамические границы оркестратора из реального окна модели ──────
-# Новый бюджетный движок НЕ пишется (запрет контракта §4): источник окна —
-# существующий Model Capacity Resolver (`model_capacity.resolve_stage_window`,
-# тот же вызов/слот, что у Direct primary в direct_chat_service; без
-# base_url/model — sync-путь `resolve_evidence_window_tokens`, без сети).
-# Legacy-числа становятся нижними fallback'ами; env — жёсткие потолки.
+# ── BGS-05: физическая ёмкость payload из реального окна модели ─────────────
+# Источник окна — существующий Model Capacity Resolver
+# (`model_capacity.resolve_stage_window`, тот же вызов/слот, что у Direct
+# primary в direct_chat_service; без base_url/model — sync-путь
+# `resolve_evidence_window_tokens`, без сети). Окно определяет только размер
+# срезов запроса/сниппета — не число шагов и не бюджет исследования.
 
 
 @dataclass(frozen=True)
 class OrchestratorBudget:
-    """Границы adaptive-цепочки, выведенные из окна модели (BGS-05.1).
+    """Физическая ёмкость payload оркестратора под окно модели.
 
-    Воспроизводимый расчёт: все поля — детерминированная функция
-    ``window_tokens`` (:func:`orchestrator_budget_for_window`) плюс жёсткие
-    env-потолки (:func:`resolve_orchestrator_budget`). Числа попадают в
-    chain_meta (наблюдаемая причина границ, §9)."""
+    ``window_tokens`` → ``query_chars``/``snippet_chars`` — детерминированная
+    функция (:func:`orchestrator_budget_for_window`). Полей «сколько шагов
+    разрешено» здесь нет: число полезных действий окно не определяет.
+    Числа попадают в chain_meta (наблюдаемая причина срезов)."""
 
-    window_tokens: int          # 0 = резолвер недоступен (legacy-фолбэк)
+    window_tokens: int          # 0 = резолвер недоступен (базовый срез)
     window_source: str          # capacity source / "fallback_default"
-    max_steps: int
-    max_total_tokens: int
     query_chars: int
     snippet_chars: int
 
@@ -273,21 +245,15 @@ class OrchestratorBudget:
         return {
             "window_tokens": self.window_tokens,
             "window_source": self.window_source,
-            "max_steps": self.max_steps,
-            "max_tokens": self.max_total_tokens,
         }
 
 
 def orchestrator_budget_for_window(window_tokens: int) -> OrchestratorBudget:
-    """Чистая деривация границ из окна модели. Никогда не бросает.
+    """Чистая деривация размера payload-срезов из окна модели.
 
-    Окно ≤ 0 (резолвер недоступен) → legacy-константы (нижний fallback,
-    контракт §4). Иначе — доли окна из коэффициентов выше: шаги и токены
-    растут с ёмкостью (пол — legacy-числа, потолок шагов — анти-цикл
-    :data:`ORCHESTRATOR_STEPS_HARD_MAX`), срезы payload перестают резать
-    середину запроса/сниппета локальным дефолтом (BGS-05.3: структурная
-    граница запроса — бюджет L1-стадии, сниппет — превью при структурном
-    ``EvidenceSource`` с delivered/total/ref)."""
+    Окно ≤ 0 (резолвер недоступен) → базовые срезы. Иначе — доли окна из
+    коэффициентов выше; это физическая ёмкость запроса/сниппета, а не
+    продуктовый потолок исследования. Никогда не бросает."""
     try:
         window = max(0, int(window_tokens or 0))
     except (TypeError, ValueError):
@@ -295,23 +261,14 @@ def orchestrator_budget_for_window(window_tokens: int) -> OrchestratorBudget:
     if window <= 0:
         return OrchestratorBudget(
             window_tokens=0, window_source="fallback_default",
-            max_steps=ORCHESTRATOR_MAX_STEPS,
-            max_total_tokens=ORCHESTRATOR_MAX_TOTAL_TOKENS,
             query_chars=ORCHESTRATOR_QUERY_CHARS,
             snippet_chars=ORCHESTRATOR_EVIDENCE_SNIPPET_CHARS)
-    steps = max(
-        ORCHESTRATOR_MAX_STEPS,
-        min(ORCHESTRATOR_STEPS_HARD_MAX,
-            window // ORCHESTRATOR_STEPS_WINDOW_DIVISOR))
-    total_tokens = max(ORCHESTRATOR_MAX_TOTAL_TOKENS,
-                       window // ORCHESTRATOR_TOKENS_WINDOW_DIVISOR)
     query_chars = max(ORCHESTRATOR_QUERY_CHARS,
                       window // ORCHESTRATOR_QUERY_WINDOW_DIVISOR)
     snippet_chars = max(ORCHESTRATOR_EVIDENCE_SNIPPET_CHARS,
                         window // ORCHESTRATOR_SNIPPET_WINDOW_DIVISOR)
     return OrchestratorBudget(
         window_tokens=window, window_source="",
-        max_steps=steps, max_total_tokens=total_tokens,
         query_chars=query_chars, snippet_chars=snippet_chars)
 
 
@@ -324,7 +281,7 @@ async def _orchestrator_window(llm) -> tuple[int, str]:
        (direct_chat_service); внутри того же хода это cache-hit без сети;
     2. sync-путь ``resolve_evidence_window_tokens`` (registry/env/fallback,
        сети нет);
-    3. ``(0, "fallback_default")`` → legacy-константы. Никогда не бросает."""
+    3. ``(0, "fallback_default")`` → базовые срезы. Никогда не бросает."""
     model = str(getattr(llm, "_chat_model", "") or "")
     base_url = str(getattr(llm, "_base_url", "") or "")
     if model and base_url:
@@ -349,34 +306,25 @@ async def _orchestrator_window(llm) -> tuple[int, str]:
 
 
 async def resolve_orchestrator_budget(*, llm) -> OrchestratorBudget:
-    """Деривация bounds из окна модели для payload-срезов и наблюдаемости.
+    """Физический размер payload-срезов под окно модели. Никогда не бросает.
 
-    SMART-EXECUTION-RELIABILITY-01 §B1: ``max_total_tokens`` здесь —
-    ПЛАНИРОВОЧНОЕ/наблюдаемое число (окно → доли), а не enforcement:
-    объём исследования по токенам ограничивает только явная операторская
-    политика при budgets ON. ``max_steps`` — иное: это физический анти-цикл
-    (UR-BAN-02), он применяется как предел шагов, когда оператор не задал
-    явную политику (см. ``run_adaptive_chain``). Реальные
-    ``query_chars``/``snippet_chars`` — физический размер payload под окно.
-    Никогда не бросает."""
+    Число шагов/токенов исследования здесь не выводится: явная операторская
+    политика читается в ``run_adaptive_chain`` только при budgets ON.
+    ``query_chars``/``snippet_chars`` — физическая ёмкость запроса/сниппета.
+    """
     window, source = await _orchestrator_window(llm)
     limits = orchestrator_budget_for_window(window)
     if source:
         limits = replace(limits, window_source=source)
-    limits = replace(
-        limits,
-        max_steps=_apply_ceiling(limits.max_steps, orchestrator_max_steps()),
-        max_total_tokens=_apply_ceiling(
-            limits.max_total_tokens, orchestrator_max_total_tokens()))
     return limits
 
 
 def orchestrator_max_metered_calls() -> int:
     """Явный «денежный» потолок оператора (0 = политика не задана).
 
-    Заводского значения 4 больше нет (owner §B1/B3): обычное read-only
-    исследование не режется счётчиком; metered/usage остаются
-    наблюдательными осями."""
+    Заводского значения нет: обычное read-only исследование не режется
+    счётчиком; metered/usage остаются наблюдательными осями. Действует
+    только при budgets ON."""
     return _explicit_ceiling("DIRECT_ORCHESTRATOR_MAX_METERED_CALLS")
 
 
@@ -1502,18 +1450,17 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
     """adaptive_tool_chain (§18C.7): orchestrator ↔ allowlisted tools →
     evidence sources (существующий путь, не второй tool-loop).
 
-    SMART-EXECUTION-RELIABILITY-01 (§A/B): завершение — по прогрессу, а не по
-    числу шагов. Явная операторская политика (`DIRECT_ORCHESTRATOR_MAX_STEPS`
-    / `_MAX_TOTAL_TOKENS` / `_MAX_METERED_CALLS`, `MCA_TOOL_*`) применяется
-    ТОЛЬКО при effective `flags.budgets_enabled=true` и авторитетна как задана.
-    Без явной политики объёмных квот нет, но действует физический анти-цикл
-    шагов из окна модели (`ORCHESTRATOR_STEPS_HARD_MAX`) — UR-BAN-02: safety,
-    а не продуктовая квота на объём исследования (универсального дедлайна
-    исследования нет). Cycle-защита
-    (повтор того же tool+args), invalid output, отказ LLM, `finish`,
-    отсутствие прогресса (`step_skipped`) и аварийный fuse (`>0`) — остаются.
-    tool output untrusted; orchestrator никогда не пишет прозу (L2 — Writer).
-    CancelledError — проброс.
+    Завершение — по прогрессу, а не по числу шагов. Явная операторская
+    политика (`DIRECT_ORCHESTRATOR_MAX_STEPS` / `_MAX_TOTAL_TOKENS` /
+    `_MAX_METERED_CALLS`, `MCA_TOOL_*`) применяется ТОЛЬКО при effective
+    `flags.budgets_enabled=true` и авторитетна как задана. Без явной политики
+    ни числа шагов, ни бюджета токенов нет: длинная последовательность разных
+    полезных вызовов не останавливается счётчиком (OWNER-LIMITS-REMOVAL-01).
+    Cycle-защита (повтор того же tool+args), invalid output, отказ LLM,
+    `finish`, отсутствие нового материала (`step_skipped`) и явный
+    аварийный fuse (`>0`) — остаются; разные полезные действия циклом не
+    считаются. tool output untrusted; orchestrator никогда не пишет прозу
+    (L2 — Writer). CancelledError — проброс.
 
     UR-C-CLOCK: ``time_context`` — блок ChatClock (phase="plan") во всех
     orchestrator-payload'ах цепочки (reuse снапшота L1, UR-26.2)."""
@@ -1534,19 +1481,12 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
     budget = ChainBudget(budgets_enabled=chain_limits.budgets_enabled,
                          timeout_seconds=orchestrator_max_time_seconds(),
                          max_metered=orchestrator_max_metered_calls())
-    # Явная объёмная политика оператора — только при budgets ON (как раньше).
-    explicit_steps = (orchestrator_max_steps() or None) \
+    # Явная объёмная политика оператора — только при budgets ON. Без неё
+    # предела числа шагов/токенов нет (окно модели сюда не переводится).
+    max_steps = (orchestrator_max_steps() or None) \
         if budget.limits_on else None
     max_tokens = (orchestrator_max_total_tokens() or None) \
         if budget.limits_on else None
-    # UR-BAN-02 (safety, не продуктовая квота объёма): физический анти-цикл
-    # шагов из окна модели (`ORCHESTRATOR_STEPS_HARD_MAX`, пол —
-    # `ORCHESTRATOR_MAX_STEPS`). Считается ЧИСТОЙ деривацией окна
-    # (`orchestrator_budget_for_window`): env-политика оператора в safety-предел
-    # не протекает, поэтому при budgets OFF она, как и раньше, не применяется
-    # (контракт `limits_enforced`); универсального дедлайна исследования нет.
-    safety_steps = orchestrator_budget_for_window(limits.window_tokens).max_steps
-    max_steps = explicit_steps or safety_steps
     logger.info(
         "[direct-exec] adaptive chain budget | chat=%s | window=%d | "
         "source=%s | budgets_on=%s | max_steps=%s | max_tokens=%s | "
@@ -1721,9 +1661,9 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
             "tokens_spent": spent_tokens}
     # Наблюдаемость: окно модели (payload-срезы) + явная политика цепочки.
     meta.update(limits.as_meta())
-    # UR-BAN-02: наблюдаемый ФАКТИЧЕСКИЙ предел шагов (анти-цикл окна модели
-    # либо явная политика оператора), а не только деривация окна.
-    meta["max_steps"] = int(max_steps)
+    # 0 = число шагов оператором не ограничено (завершение по прогрессу).
+    meta["max_steps"] = int(max_steps or 0)
+    meta["max_tokens"] = int(max_tokens or 0)
     meta["limits"] = budget.as_meta()
     meta["max_metered"] = int(budget.max_metered)
     return ChainResult("", rounds_used=len(steps_done), degraded=degraded,

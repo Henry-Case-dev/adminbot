@@ -23,11 +23,11 @@ Recovery contract (the reason this module grew beyond one call):
 
 * a structured answer is validated by the same directive grammar, and the
   *deterministic* validation error (schema/type/enum) is fed back to the
-  planner as an existing bounded repair (``direct_l1.build_repair_messages``,
-  D14: one correction; a blind identical repeat is not attempted) — the same
-  repair annotation the semantic L1 planner uses, not a parallel one;
-* the planner owns only the deterministic repair bound
-  (``SHOP_PLAN_MAX_REPAIRS``); it does not import an L1 ladder budget;
+  planner as an existing repair (``direct_l1.build_repair_messages``) — the
+  same repair annotation the semantic L1 planner uses, not a parallel one;
+  a blind identical repeat is not attempted, but there is no fixed count of
+  DISTINCT corrections: each error names what to fix (OWNER-LIMITS-REMOVAL-01);
+* the planner imports no L1 ladder budget;
 * transient provider failures are owned by the transport policy
   (``LLMClient._post`` timeout/total-budget/backoff/retry plus its configured
   provider fallback). This layer makes exactly one semantic call per attempt
@@ -65,12 +65,11 @@ logger = logging.getLogger(__name__)
 #: Reason returned when the model/tool catalogue cannot produce a valid plan.
 COMPILER_UNAVAILABLE = "task_compiler_unavailable"
 
-#: Deterministic repairs after the primary planner call. Each repair quotes the
-#: exact server validation error and changes the prompt; an identical failure
-#: stops earlier (no blind repeat). This is loop protection for a bounded
-#: schema-repair contour, not a product quota and not an inherited L1 ladder
-#: budget: the transport independently owns HTTP timeout/budget/retry/fallback.
-SHOP_PLAN_MAX_REPAIRS = 2
+#: No fixed count of repairs: each repair quotes the exact server validation
+#: error and changes the prompt. The loop stops only on an equivalent failure
+#: (same reason/detail, no progress) or when no repair prompt exists. This is
+#: loop protection by progress, not a product quota (OWNER-LIMITS-REMOVAL-01);
+#: the transport independently owns HTTP timeout/budget/retry/fallback.
 
 #: Deterministic validation reasons. They are protocol codes (not user text):
 #: the repair annotation and the caller's honest failure reason use them.
@@ -1332,12 +1331,12 @@ async def compile_plan_outcome(*, llm, order, text: str,
                                roster: Any = None,
                                roster_provider: RosterProvider | None = None
                                ) -> PlanOutcome:
-    """Bounded model calls → validated plan, clarification, or honest failure.
+    """Model calls → validated plan, clarification, or honest failure.
 
     The loop never invents a transport budget: it makes one semantic call per
-    attempt, stops on an identical (no-progress) validation failure, and lets
-    the transport own its own retry/backoff/fallback. Only deterministic
-    repairs are bounded here (``SHOP_PLAN_MAX_REPAIRS``).
+    attempt, stops when a validation failure repeats without new information
+    (no progress), and lets the transport own its retry/backoff/fallback.
+    Distinct deterministic repairs are not cut by a fixed count.
     """
     if llm is None:
         return PlanOutcome(reason=COMPILER_UNAVAILABLE)
@@ -1356,12 +1355,10 @@ async def compile_plan_outcome(*, llm, order, text: str,
     messages = _messages(catalog=catalog, order=order, text=text, now=int(now),
                          timezone=timezone, roster=roster)
     default_expires = _plan_expiry(order, None, int(now))
-    max_calls = 1 + SHOP_PLAN_MAX_REPAIRS
     attempts = 0
     repaired = False
-    last_signature: tuple[str, str] | None = None
-    last_validation = PlanValidation()
-    while attempts < max_calls:
+    seen_signatures: set[tuple[str, str]] = set()
+    while True:
         attempts += 1
         try:
             raw = await llm.generate(
@@ -1399,18 +1396,15 @@ async def compile_plan_outcome(*, llm, order, text: str,
                                detail=validation.detail, attempts=attempts,
                                repaired=repaired)
         signature = (validation.reason, validation.detail)
-        if signature == last_signature:
-            logger.info("[shop-task-plan] no progress: identical validation "
+        if signature in seen_signatures:
+            logger.info("[shop-task-plan] no progress: equivalent validation "
                         "failure | order=%s | reason=%s",
                         getattr(order, "order_id", "-"),
                         validation.reason)
             return PlanOutcome(reason=validation.reason,
                                detail=validation.detail, attempts=attempts,
                                repaired=repaired, no_progress=True)
-        last_signature = signature
-        last_validation = validation
-        if attempts >= max_calls:
-            break
+        seen_signatures.add(signature)
         repair = _repair_messages(messages, raw, validation.detail)
         if repair is None:
             return PlanOutcome(reason=validation.reason,
@@ -1420,9 +1414,6 @@ async def compile_plan_outcome(*, llm, order, text: str,
                     getattr(order, "order_id", "-"), validation.reason)
         messages = repair
         repaired = True
-    return PlanOutcome(reason=last_validation.reason,
-                       detail=last_validation.detail, attempts=attempts,
-                       repaired=repaired)
 
 
 async def compile_plan(*, llm, order, text: str, tools: Iterable[Mapping] | None,
