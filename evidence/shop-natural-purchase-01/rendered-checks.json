@@ -1,0 +1,106 @@
+{
+  "not_official_telegram": true,
+  "mode": "deterministic-fixture",
+  "states": {
+    "prompt-waiting": {
+      "html": "prompt-waiting.html",
+      "viewports": {
+        "360": {
+          "screenshot": "prompt-waiting-360.png",
+          "checks": {
+            "no_horizontal_overflow": true,
+            "bubbles_within_viewport": true,
+            "no_bubble_overflow": true,
+            "buttons_within_viewport": true,
+            "buttons_exact": true,
+            "readable_font_size": true,
+            "no_internal_tokens": true,
+            "messages_exact": true
+          },
+          "all_ok": true
+        },
+        "1024": {
+          "screenshot": "prompt-waiting-1024.png",
+          "checks": {
+            "no_horizontal_overflow": true,
+            "bubbles_within_viewport": true,
+            "no_bubble_overflow": true,
+            "buttons_within_viewport": true,
+            "buttons_exact": true,
+            "readable_font_size": true,
+            "no_internal_tokens": true,
+            "messages_exact": true
+          },
+          "all_ok": true
+        }
+      }
+    },
+    "content-confirm": {
+      "html": "content-confirm.html",
+      "viewports": {
+        "360": {
+          "screenshot": "content-confirm-360.png",
+          "checks": {
+            "no_horizontal_overflow": true,
+            "bubbles_within_viewport": true,
+            "no_bubble_overflow": true,
+            "buttons_within_viewport": true,
+            "buttons_exact": true,
+            "readable_font_size": true,
+            "no_internal_tokens": true,
+            "messages_exact": true
+          },
+          "all_ok": true
+        },
+        "1024": {
+          "screenshot": "content-confirm-1024.png",
+          "checks": {
+            "no_horizontal_overflow": true,
+            "bubbles_within_viewport": true,
+            "no_bubble_overflow": true,
+            "buttons_within_viewport": true,
+            "buttons_exact": true,
+            "readable_font_size": true,
+            "no_internal_tokens": true,
+            "messages_exact": true
+          },
+          "all_ok": true
+        }
+      }
+    },
+    "unrelated-reply": {
+      "html": "unrelated-reply.html",
+      "viewports": {
+        "360": {
+          "screenshot": "unrelated-reply-360.png",
+          "checks": {
+            "no_horizontal_overflow": true,
+            "bubbles_within_viewport": true,
+            "no_bubble_overflow": true,
+            "buttons_within_viewport": true,
+            "buttons_exact": true,
+            "readable_font_size": true,
+            "no_internal_tokens": true,
+            "messages_exact": true
+          },
+          "all_ok": true
+        },
+        "1024": {
+          "screenshot": "unrelated-reply-1024.png",
+          "checks": {
+            "no_horizontal_overflow": true,
+            "bubbles_within_viewport": true,
+            "no_bubble_overflow": true,
+            "buttons_within_viewport": true,
+            "buttons_exact": true,
+            "readable_font_size": true,
+            "no_internal_tokens": true,
+            "messages_exact": true
+          },
+          "all_ok": true
+        }
+      }
+    }
+  },
+  "all_ok": true
+}
