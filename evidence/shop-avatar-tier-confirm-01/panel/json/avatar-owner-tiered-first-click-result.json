@@ -1,0 +1,130 @@
+{
+  "id": "avatar-owner-tiered-first-click-result",
+  "scenario": "avatar-owner-tiered-first-click",
+  "stage": "result-card",
+  "product": "avatar",
+  "role": "owner",
+  "surface": "Telegram panel (local reconstruction, not official client)",
+  "not_official_client": true,
+  "virtual_transport": "tests/test_shop_panel.py FakeBot/FakeCallback/FakeMessage; real handlers, service, SQLite store",
+  "note": null,
+  "message": {
+    "text": "👤 <b>Аватар</b>\nЗапущено",
+    "plain_text": "👤 Аватар\nЗапущено",
+    "rows": [
+      [
+        {
+          "text": "Обновить",
+          "callback_data": "sp:o:63ec00ba6cf8cd0bc62c39c7e131e832",
+          "url": null
+        }
+      ],
+      [
+        {
+          "text": "Мои покупки",
+          "callback_data": "sp:mine",
+          "url": null
+        },
+        {
+          "text": "Закрыть",
+          "callback_data": "sp:close",
+          "url": null
+        }
+      ]
+    ],
+    "labels": [
+      "Обновить",
+      "Мои покупки",
+      "Закрыть"
+    ]
+  },
+  "expected_contains": [
+    "Аватар",
+    "Запущено"
+  ],
+  "expected_buttons": [
+    "Обновить",
+    "Мои покупки",
+    "Закрыть"
+  ],
+  "facts": {
+    "preview_state": {
+      "orders": [],
+      "invoices": [],
+      "queue": [],
+      "session_stage": "preview",
+      "session_duration_seconds": 86400,
+      "session_tier_id_present": true
+    },
+    "action": "first_real_confirm_click",
+    "confirm_callback_shape": [
+      "sp",
+      "c",
+      "token",
+      "price",
+      "fingerprint"
+    ],
+    "confirm_callback_has_price_and_fingerprint": true,
+    "callback_answer": {
+      "text": null,
+      "show_alert": false
+    },
+    "result_message": {
+      "text": "👤 <b>Аватар</b>\nЗапущено",
+      "plain_text": "👤 Аватар\nЗапущено",
+      "rows": [
+        [
+          {
+            "text": "Обновить",
+            "callback_data": "sp:o:63ec00ba6cf8cd0bc62c39c7e131e832",
+            "url": null
+          }
+        ],
+        [
+          {
+            "text": "Мои покупки",
+            "callback_data": "sp:mine",
+            "url": null
+          },
+          {
+            "text": "Закрыть",
+            "callback_data": "sp:close",
+            "url": null
+          }
+        ]
+      ],
+      "labels": [
+        "Обновить",
+        "Мои покупки",
+        "Закрыть"
+      ]
+    },
+    "orders": [
+      {
+        "order_id": "63ec00ba6cf8cd0bc62c39c7e131e832",
+        "product_key": "avatar",
+        "status": "authorized_unpaid",
+        "financial_state": "admin_bypass",
+        "actual_price_xtr": 0,
+        "tier_id": "tcbe9ebd3f938",
+        "payment_present": false,
+        "status_text": "Запущено"
+      }
+    ],
+    "invoices": [],
+    "queue": [
+      [
+        "63ec00ba6cf8cd0bc62c39c7e131e832",
+        "grant:63ec00ba6cf8cd0bc62c39c7e131e832",
+        "job:63ec00ba6cf8cd0bc62c39c7e131e832"
+      ]
+    ],
+    "deleted": [
+      [
+        -1005778012842,
+        500
+      ]
+    ],
+    "session_after": false
+  }
+}

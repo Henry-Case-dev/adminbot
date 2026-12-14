@@ -1,0 +1,453 @@
+{
+  "schema": "shop-avatar-tier-confirm-01/checks/v1",
+  "candidate": "19aa819fbb8a5c4c1ce1c1407b312105b28f368a",
+  "candidate_tree": "18945c974b83b28d890554a65fe2ab736158d6dc",
+  "panel_assertions": [
+    {
+      "name": "member preview: zero orders/invoices before click",
+      "ok": true,
+      "detail": {
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "session_stage": "preview",
+        "session_duration_seconds": 86400,
+        "session_tier_id_present": true
+      }
+    },
+    {
+      "name": "member confirm callback has real 5-part shape",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "member first click has no stale/warning alert",
+      "ok": true,
+      "detail": {
+        "text": null,
+        "show_alert": false
+      }
+    },
+    {
+      "name": "member first click creates one 15 XTR invoice",
+      "ok": true,
+      "detail": [
+        {
+          "chat_id": -1005778012842,
+          "title": "Сменить аватар",
+          "description": "Сменить аватар: 24 ч.",
+          "amount": 15,
+          "currency": "XTR"
+        }
+      ]
+    },
+    {
+      "name": "member first click creates awaiting_payment order",
+      "ok": true,
+      "detail": [
+        {
+          "order_id": "9d8790b6eff54528b207650ddf7cec9b",
+          "product_key": "avatar",
+          "status": "awaiting_payment",
+          "financial_state": "awaiting_payment",
+          "actual_price_xtr": 15,
+          "tier_id": "tcbe9ebd3f938",
+          "payment_present": false,
+          "status_text": "Ожидаю оплату"
+        }
+      ]
+    },
+    {
+      "name": "member order keeps resolved tier id from preview",
+      "ok": true,
+      "detail": {
+        "preview": {
+          "orders": [],
+          "invoices": [],
+          "queue": [],
+          "session_stage": "preview",
+          "session_duration_seconds": 86400,
+          "session_tier_id_present": true
+        },
+        "order": {
+          "order_id": "9d8790b6eff54528b207650ddf7cec9b",
+          "product_key": "avatar",
+          "status": "awaiting_payment",
+          "financial_state": "awaiting_payment",
+          "actual_price_xtr": 15,
+          "tier_id": "tcbe9ebd3f938",
+          "payment_present": false,
+          "status_text": "Ожидаю оплату"
+        }
+      }
+    },
+    {
+      "name": "member result copy states waiting for payment",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "owner first click has no stale/warning alert",
+      "ok": true,
+      "detail": {
+        "text": null,
+        "show_alert": false
+      }
+    },
+    {
+      "name": "owner first click sends no invoice",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "owner first click creates authorized_unpaid/admin_bypass order",
+      "ok": true,
+      "detail": [
+        {
+          "order_id": "63ec00ba6cf8cd0bc62c39c7e131e832",
+          "product_key": "avatar",
+          "status": "authorized_unpaid",
+          "financial_state": "admin_bypass",
+          "actual_price_xtr": 0,
+          "tier_id": "tcbe9ebd3f938",
+          "payment_present": false,
+          "status_text": "Запущено"
+        }
+      ]
+    },
+    {
+      "name": "owner first click queues execution",
+      "ok": true,
+      "detail": [
+        [
+          "63ec00ba6cf8cd0bc62c39c7e131e832",
+          "grant:63ec00ba6cf8cd0bc62c39c7e131e832",
+          "job:63ec00ba6cf8cd0bc62c39c7e131e832"
+        ]
+      ]
+    },
+    {
+      "name": "owner result says launched",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "stale click shows honest changed-conditions alert",
+      "ok": true,
+      "detail": {
+        "text": "Условия изменились. Проверьте новую карточку и подтвердите ещё раз. Звёзды не списаны.",
+        "show_alert": true
+      }
+    },
+    {
+      "name": "stale click creates zero orders/invoices",
+      "ok": true,
+      "detail": {
+        "orders": [],
+        "invoices": []
+      }
+    },
+    {
+      "name": "stale click refreshes card with new price and callback",
+      "ok": true,
+      "detail": {
+        "changed": true,
+        "price_field": "16"
+      }
+    }
+  ],
+  "scenarios": {
+    "avatar-member-tiered-first-click": {
+      "preview_state": {
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "session_stage": "preview",
+        "session_duration_seconds": 86400,
+        "session_tier_id_present": true
+      },
+      "action": "first_real_confirm_click",
+      "confirm_callback_shape": [
+        "sp",
+        "c",
+        "token",
+        "price",
+        "fingerprint"
+      ],
+      "confirm_callback_has_price_and_fingerprint": true,
+      "callback_answer": {
+        "text": null,
+        "show_alert": false
+      },
+      "result_message": {
+        "text": "👤 <b>Аватар</b>\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+        "plain_text": "👤 Аватар\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+        "rows": [
+          [
+            {
+              "text": "Обновить",
+              "callback_data": "sp:o:9d8790b6eff54528b207650ddf7cec9b",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Мои покупки",
+              "callback_data": "sp:mine",
+              "url": null
+            },
+            {
+              "text": "Закрыть",
+              "callback_data": "sp:close",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Обновить",
+          "Мои покупки",
+          "Закрыть"
+        ]
+      },
+      "orders": [
+        {
+          "order_id": "9d8790b6eff54528b207650ddf7cec9b",
+          "product_key": "avatar",
+          "status": "awaiting_payment",
+          "financial_state": "awaiting_payment",
+          "actual_price_xtr": 15,
+          "tier_id": "tcbe9ebd3f938",
+          "payment_present": false,
+          "status_text": "Ожидаю оплату"
+        }
+      ],
+      "invoices": [
+        {
+          "chat_id": -1005778012842,
+          "title": "Сменить аватар",
+          "description": "Сменить аватар: 24 ч.",
+          "amount": 15,
+          "currency": "XTR"
+        }
+      ],
+      "queue": [],
+      "deleted": [
+        [
+          -1005778012842,
+          500
+        ]
+      ],
+      "session_after": false
+    },
+    "avatar-owner-tiered-first-click": {
+      "preview_state": {
+        "orders": [],
+        "invoices": [],
+        "queue": [],
+        "session_stage": "preview",
+        "session_duration_seconds": 86400,
+        "session_tier_id_present": true
+      },
+      "action": "first_real_confirm_click",
+      "confirm_callback_shape": [
+        "sp",
+        "c",
+        "token",
+        "price",
+        "fingerprint"
+      ],
+      "confirm_callback_has_price_and_fingerprint": true,
+      "callback_answer": {
+        "text": null,
+        "show_alert": false
+      },
+      "result_message": {
+        "text": "👤 <b>Аватар</b>\nЗапущено",
+        "plain_text": "👤 Аватар\nЗапущено",
+        "rows": [
+          [
+            {
+              "text": "Обновить",
+              "callback_data": "sp:o:63ec00ba6cf8cd0bc62c39c7e131e832",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Мои покупки",
+              "callback_data": "sp:mine",
+              "url": null
+            },
+            {
+              "text": "Закрыть",
+              "callback_data": "sp:close",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Обновить",
+          "Мои покупки",
+          "Закрыть"
+        ]
+      },
+      "orders": [
+        {
+          "order_id": "63ec00ba6cf8cd0bc62c39c7e131e832",
+          "product_key": "avatar",
+          "status": "authorized_unpaid",
+          "financial_state": "admin_bypass",
+          "actual_price_xtr": 0,
+          "tier_id": "tcbe9ebd3f938",
+          "payment_present": false,
+          "status_text": "Запущено"
+        }
+      ],
+      "invoices": [],
+      "queue": [
+        [
+          "63ec00ba6cf8cd0bc62c39c7e131e832",
+          "grant:63ec00ba6cf8cd0bc62c39c7e131e832",
+          "job:63ec00ba6cf8cd0bc62c39c7e131e832"
+        ]
+      ],
+      "deleted": [
+        [
+          -1005778012842,
+          500
+        ]
+      ],
+      "session_after": false
+    },
+    "avatar-member-tiered-stale-negative": {
+      "preview_message": {
+        "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 15 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+        "plain_text": "👤 Аватар\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 15 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+        "rows": [
+          [
+            {
+              "text": "Подтвердить и оплатить",
+              "callback_data": "sp:c:6f7764cd:15:00838f29677b",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "← Назад",
+              "callback_data": "sp:bk:6f7764cd",
+              "url": null
+            },
+            {
+              "text": "Изменить",
+              "callback_data": "sp:e:6f7764cd",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Отмена",
+              "callback_data": "sp:x:6f7764cd",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Подтвердить и оплатить",
+          "← Назад",
+          "Изменить",
+          "Отмена"
+        ]
+      },
+      "action": "stale_confirm_after_price_change",
+      "callback_answer": {
+        "text": "Условия изменились. Проверьте новую карточку и подтвердите ещё раз. Звёзды не списаны.",
+        "show_alert": true
+      },
+      "refreshed_message": {
+        "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 16 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+        "plain_text": "👤 Аватар\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 24 часа · 1 день\nСтоимость: 16 ⭐\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+        "rows": [
+          [
+            {
+              "text": "Подтвердить и оплатить",
+              "callback_data": "sp:c:6f7764cd:16:0ac4b5d58025",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "← Назад",
+              "callback_data": "sp:bk:6f7764cd",
+              "url": null
+            },
+            {
+              "text": "Изменить",
+              "callback_data": "sp:e:6f7764cd",
+              "url": null
+            }
+          ],
+          [
+            {
+              "text": "Отмена",
+              "callback_data": "sp:x:6f7764cd",
+              "url": null
+            }
+          ]
+        ],
+        "labels": [
+          "Подтвердить и оплатить",
+          "← Назад",
+          "Изменить",
+          "Отмена"
+        ]
+      },
+      "callback_changed": true,
+      "new_callback_price_field": "16",
+      "orders": [],
+      "invoices": [],
+      "queue": []
+    }
+  },
+  "tests": {
+    "post_fix_targeted": {
+      "command": "ADMINBOT_SKIP_DOTENV=1 python -m pytest -q tests/test_shop_avatar_tier_confirm_01.py tests/test_shop_panel.py tests/test_shop_panel_lifecycle_58.py tests/test_shop_editable_preview_2026_12_04.py tests/test_shop_owner_free_privilege_01.py tests/test_commercial_confirm_law13_01.py tests/test_shop_avatar_effect.py tests/test_moderation_duration_handoff_01.py tests/test_shop_prepay_clarify_2026_12_04.py tests/test_shop_natural_purchase.py tests/test_shop_moderation_intent.py tests/test_shop_moderation_intake.py tests/test_shop_ui_backend.py tests/test_shop_web.py tests/test_shop_visual_now.py tests/test_shop_dynamic_panel.py tests/test_shop_interface_lifecycle_rev20.py",
+      "result": "542 passed, 0 failed",
+      "raw": "raw/pytest-targeted.txt"
+    },
+    "post_fix_all_shop": {
+      "command": "ADMINBOT_SKIP_DOTENV=1 python -m pytest -q tests/test_shop*.py",
+      "result": "2049 passed, 0 failed",
+      "raw": "raw/pytest-all-shop.txt"
+    },
+    "base_targeted": {
+      "candidate": "817b4d8bf0932ca35bd087b48c96e3e7f83b4564",
+      "result": "532 passed, 0 failed (existing targeted suite before fix)",
+      "raw": "raw/pytest-base-targeted.txt"
+    },
+    "base_new_tests_red": {
+      "candidate": "817b4d8bf0932ca35bd087b48c96e3e7f83b4564",
+      "result": "5 failed, 5 passed (new regression file against base product)",
+      "failed_tests": [
+        "test_tiered_avatar_member_first_real_confirm_proceeds_to_invoice",
+        "test_tiered_avatar_owner_first_real_confirm_is_free_bypass",
+        "test_tiered_avatar_owner_half_click_does_not_show_stale_warning",
+        "test_tiered_personality_first_real_confirm_invoices_price",
+        "test_confirmation_fingerprint_tracks_resolved_offer_tier"
+      ],
+      "raw": "raw/pytest-base-new-tests-red.txt"
+    },
+    "render": {
+      "verdict": "PASS",
+      "counts": {
+        "cards": 5,
+        "widths": 1,
+        "scenarios": 5,
+        "passed": 5,
+        "failed": 0,
+        "screenshots": 5
+      },
+      "summary": "panel/render-summary.json",
+      "raw": "raw/render-cards.log"
+    }
+  }
+}

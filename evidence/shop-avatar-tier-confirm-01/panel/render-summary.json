@@ -1,0 +1,65 @@
+{
+  "engine": "Playwright Chromium",
+  "candidate": "19aa819fbb8a5c4c1ce1c1407b312105b28f368a",
+  "base_url": "http://127.0.0.1:45525",
+  "checks": [
+    {
+      "card": "avatar-member-tiered-first-click-preview",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-member-tiered-first-click-preview-360.png"
+    },
+    {
+      "card": "avatar-member-tiered-first-click-result",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-member-tiered-first-click-result-360.png"
+    },
+    {
+      "card": "avatar-owner-tiered-first-click-preview",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-owner-tiered-first-click-preview-360.png"
+    },
+    {
+      "card": "avatar-owner-tiered-first-click-result",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-owner-tiered-first-click-result-360.png"
+    },
+    {
+      "card": "avatar-member-tiered-stale-negative-refreshed",
+      "width": 360,
+      "height": 1024,
+      "pass": true,
+      "failures": [],
+      "screenshot": "panel/png/avatar-member-tiered-stale-negative-refreshed-360.png"
+    }
+  ],
+  "screenshots": [
+    "panel/png/avatar-member-tiered-first-click-preview-360.png",
+    "panel/png/avatar-member-tiered-first-click-result-360.png",
+    "panel/png/avatar-owner-tiered-first-click-preview-360.png",
+    "panel/png/avatar-owner-tiered-first-click-result-360.png",
+    "panel/png/avatar-member-tiered-stale-negative-refreshed-360.png"
+  ],
+  "failures": [],
+  "chromium_version": "156.0.8078.129",
+  "counts": {
+    "cards": 5,
+    "widths": 1,
+    "scenarios": 5,
+    "passed": 5,
+    "failed": 0,
+    "screenshots": 5
+  },
+  "verdict": "PASS"
+}
