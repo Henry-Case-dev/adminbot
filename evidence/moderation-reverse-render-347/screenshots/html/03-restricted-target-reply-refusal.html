@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бывший дефект закрыт: reply в awaiting_edit_action</title><style>
+:root {
+  color-scheme: light;
+  --ink: #1f2933;
+  --muted: #52606d;
+  --line: #d9e2ec;
+  --surface: #ffffff;
+  --chat: #f0f4f8;
+  --bubble: #ffffff;
+  --bot: #e8f1fb;
+  --button: #f7f9fc;
+  --button-line: #c9d6e3;
+  --ok: #166534;
+  --bad: #991b1b;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  background: #e6ebf1;
+  color: var(--ink);
+  line-height: 1.45;
+  font-size: 15px;
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding: 20px 14px 36px; }
+header { margin-bottom: 14px; }
+.kicker { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+h1 { font-size: 22px; line-height: 1.2; margin: 0 0 6px; font-weight: 650; }
+.meta { margin: 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.meta code { font-size: 11px; }
+main { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, .9fr);
+  gap: 16px; align-items: start; }
+.chat, .evidence {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  overflow: hidden; min-width: 0;
+}
+.chat-title {
+  padding: 10px 12px; border-bottom: 1px solid var(--line);
+  font-weight: 600; font-size: 13px; background: #f8fafc;
+}
+.chat-title span { color: var(--muted); font-weight: 400; margin-left: 6px; }
+.messages { padding: 12px; background: var(--chat); }
+.message { margin-bottom: 14px; min-width: 0; }
+.message:last-child { margin-bottom: 0; }
+.message-head {
+  display: flex; gap: 8px; align-items: baseline; margin-bottom: 4px;
+  font-size: 11px; color: var(--muted); flex-wrap: wrap;
+}
+.message-head strong { font-size: 12px; color: var(--ink); font-weight: 600; }
+.bubble {
+  background: var(--bubble); border: 1px solid var(--line); border-radius: 10px;
+  padding: 9px 11px; max-width: 100%; overflow-wrap: anywhere;
+}
+.message.bot .bubble { background: var(--bot); }
+.message.user .bubble { background: #ffffff; }
+.bubble .text { white-space: normal; overflow-wrap: anywhere; }
+.bubble .text b, .bubble .text strong { font-weight: 650; }
+.keyboard { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.kb-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.kb-button {
+  background: var(--button); border: 1px solid var(--button-line);
+  border-radius: 8px; padding: 7px 9px; font-size: 12px; line-height: 1.2;
+  color: var(--ink); flex: 1 1 auto; min-width: 82px; text-align: center;
+  overflow-wrap: anywhere;
+}
+.kb-button.back { color: var(--muted); }
+.annotation { font-size: 11px; color: var(--muted); margin: 5px 0 0; }
+.note {
+  font-size: 12px; color: var(--muted); background: #fff;
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+  margin-top: 8px; overflow-wrap: anywhere;
+}
+.evidence { padding: 12px; }
+.evidence h2 {
+  font-size: 12px; margin: 14px 0 6px; color: var(--ink);
+}
+.evidence h2:first-child { margin-top: 0; }
+.evidence p { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.checklist { list-style: none; padding: 0; margin: 0; }
+.checklist li {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px;
+  font-size: 11px; padding: 4px 0; border-bottom: 1px solid #eef2f7;
+}
+.checklist li:last-child { border-bottom: 0; }
+.checklist .ok { color: var(--ok); font-weight: 650; }
+.checklist .bad { color: var(--bad); font-weight: 650; }
+.checklist .name { overflow-wrap: anywhere; }
+pre {
+  margin: 0; padding: 8px 9px; background: #f7f9fc; border: 1px solid var(--line);
+  border-radius: 8px; font-size: 10px; line-height: 1.4; white-space: pre-wrap;
+  overflow-wrap: anywhere; color: #243b53;
+}
+.kv { font-size: 11px; margin: 0 0 8px; }
+.kv div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px;
+  padding: 3px 0; border-bottom: 1px solid #eef2f7; }
+.kv div:last-child { border-bottom: 0; }
+.kv dt { color: var(--muted); margin: 0; }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.alert-overlay {
+  position: fixed; inset: 0; background: rgba(15, 23, 42, .28);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  z-index: 5;
+}
+.alert-card {
+  width: min(440px, 100%); background: #fff; border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: 0 18px 50px rgba(15, 23, 42, .22);
+  padding: 16px;
+}
+.alert-card .label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.alert-card .body { font-size: 14px; margin-bottom: 14px; overflow-wrap: anywhere; }
+.alert-card button {
+  border: 1px solid var(--button-line); background: var(--button);
+  border-radius: 8px; padding: 7px 16px; font: inherit; color: var(--ink);
+}
+footer { margin-top: 16px; color: var(--muted); font-size: 10px; }
+@media (max-width: 760px) {
+  .wrap { padding: 12px 8px 24px; }
+  main { grid-template-columns: minmax(0, 1fr); }
+  h1 { font-size: 19px; }
+  .messages { padding: 9px; }
+  .kb-button { min-width: 68px; font-size: 11px; }
+  .kv div { grid-template-columns: 100px minmax(0, 1fr); }
+}
+</style></head>
+<body><div class="wrap">
+<header>
+  <div class="kicker">HTML-реконструкция захваченных payload · это не официальный Telegram</div>
+  <h1>Бывший дефект закрыт: reply в awaiting_edit_action</h1>
+  <p class="meta">Обратная capability не записывается в открытый заказ; pre-L1 и callback согласованы.<br>
+  Кандидат <code>aa245e0ca7ddef1baa8052e3a2f343a8fb66e32a</code> · tree <code>3c1c32238f2a9aa9236cb82422c66f37996cbc26</code> ·
+  прогон <code>vtsim-20261214T154707Z-moderation-reverse-render-347-action_editor_repl-a13a1a</code> · сценарий
+  <code>action_editor_reply_refusal</code> · вердикт <strong>PASS</strong></p>
+</header>
+<main>
+<section class="chat">
+  <div class="chat-title">Виртуальная «Тестовая» <span>симулятор, не Telegram</span></div>
+  <div class="messages"><div class="message user"><div class="message-head"><strong>Ирина</strong><span class="tag">первый заказ: media_restrict</span></div><div class="bubble"><div class="text">Бот, запрети @u6003 присылать фото и видео на двое суток</div></div></div><div class="message bot"><div class="message-head"><strong>Бот</strong><span class="tag">новый preview после применённого ограничения</span></div><div class="bubble"><div class="text">Запретить @u6003 отправлять медиа на 2 дня?<br><br>Бесплатно. Решает голосование.</div><div class="keyboard"><div class="kb-row"><div class="kb-button" title="sp:ic:fe57ff5f:82cc923d4196">Начать голосование</div></div><div class="kb-row"><div class="kb-button" title="sp:ie:fe57ff5f">Изменить</div></div><div class="kb-row"><div class="kb-button" title="sp:ix:fe57ff5f">Отмена</div></div></div></div><p class="annotation">Цель реально restricted: can_send_photos=false, can_send_videos=false.</p></div><div class="message bot"><div class="message-head"><strong>Бот</strong><span class="tag">live action editor · awaiting_edit_action</span></div><div class="bubble"><div class="text">Запретить @u6003 отправлять медиа на 2 дня?<br><br>Бесплатно. Решает голосование.<br><br>Выберите новое действие:</div><div class="keyboard"><div class="kb-row"><div class="kb-button" title="sp:ifa:fe57ff5f:mute">Мут</div><div class="kb-button" title="sp:ifa:fe57ff5f:kick">Кик</div></div><div class="kb-row"><div class="kb-button" title="sp:ifa:fe57ff5f:ban">Бан</div><div class="kb-button" title="sp:ifa:fe57ff5f:delete_message">Удалить одно сообщение</div></div><div class="kb-row"><div class="kb-button" title="sp:ifa:fe57ff5f:delete_new_messages">Удалять новые сообщения</div><div class="kb-button" title="sp:ifa:fe57ff5f:media_restrict">Запрет медиа</div></div><div class="kb-row"><div class="kb-button" title="sp:ifa:fe57ff5f:unban">Разбанить</div></div><div class="kb-row"><div class="kb-button back" title="sp:ie:fe57ff5f">← Назад</div><div class="kb-button" title="sp:ix:fe57ff5f">Отмена</div></div></div></div><p class="annotation">Подготовлен durable editor stage awaiting_edit_action; карточка та же.</p></div><div class="message user"><div class="message-head"><strong>Ирина</strong><span class="tag">reply на live-карточку до L1</span></div><div class="bubble"><div class="text">Бот, снова разреши @u6003 отправлять медиа</div></div></div><div class="message bot"><div class="message-head"><strong>Бот</strong><span class="tag">точный отказ pre-L1 handler</span></div><div class="bubble"><div class="text">Противоположное действие оформляется отдельным заказом. Это оформление не изменено. Опишите новое действие сообщением.</div></div><p class="annotation">capability, fingerprint, revision и updated_at строки не изменены; SQL trace: 0 statements/0 writes; карточка не переписана.</p></div></div>
+</section>
+<aside class="evidence">
+  <h2>Проверки</h2><ul class="checklist"><li><span class="ok">OK</span><span class="name">pre_media_order_ok<br><span style="color:#52606d">True</span></span></li><li><span class="ok">OK</span><span class="name">pre_media_effect<br><span style="color:#52606d">media_restrict</span></span></li><li><span class="ok">OK</span><span class="name">pre_media_state<br><span style="color:#52606d">restricted</span></span></li><li><span class="ok">OK</span><span class="name">restricted_open_preview_stage<br><span style="color:#52606d">intake_preview</span></span></li><li><span class="ok">OK</span><span class="name">restricted_open_capability<br><span style="color:#52606d">media_restrict</span></span></li><li><span class="ok">OK</span><span class="name">restricted_target_at_editor<br><span style="color:#52606d">restricted</span></span></li><li><span class="ok">OK</span><span class="name">action_editor_stage_before_prepare<br><span style="color:#52606d">True</span></span></li><li><span class="ok">OK</span><span class="name">prepared_editor_saved<br><span style="color:#52606d">True</span></span></li><li><span class="ok">OK</span><span class="name">prepared_stage_awaiting_edit_action<br><span style="color:#52606d">awaiting_edit_action</span></span></li><li><span class="ok">OK</span><span class="name">durable_before_capability<br><span style="color:#52606d">media_restrict</span></span></li><li><span class="ok">OK</span><span class="name">orders_before_is_precondition_order<br><span style="color:#52606d">1</span></span></li><li><span class="ok">OK</span><span class="name">pre_l1_reply_exact_refusal_reply<br><span style="color:#52606d">[&#x27;Противоположное действие оформляется отдельным заказом. Это оформление не изменено. Опишите новое действие сообщением.&#x27;]</span></span></li><li><span class="ok">OK</span><span class="name">no_extra_fallthrough_reply<br><span style="color:#52606d">1</span></span></li><li><span class="ok">OK</span><span class="name">pre_l1_reply_no_card_edit<br><span style="color:#52606d">3</span></span></li><li><span class="ok">OK</span><span class="name">pre_l1_reply_card_unchanged<br><span style="color:#52606d">{&#x27;message_id&#x27;: 1005, &#x27;text&#x27;: &#x27;Запретить @u6003 отправлять медиа на 2 дня?\n\nБесплатно. Решает голосование.\n\nВыберите новое действие:&#x27;, &#x27;buttons&#x27;: [{&#x27;text&#x27;: &#x27;Мут&#x27;, &#x27;data&#x27;: &#x27;sp:i…</span></span></li><li><span class="ok">OK</span><span class="name">pre_l1_reply_durable_row_unchanged<br><span style="color:#52606d">{&#x27;session_id&#x27;: &#x27;9d6ea3992cbc40cd901d36e5cb275482&#x27;, &#x27;user_id&#x27;: 7001, &#x27;chat_id&#x27;: -1005778012842, &#x27;product_key&#x27;: &#x27;moderation&#x27;, &#x27;state&#x27;: &#x27;preview&#x27;, &#x27;proposal_text&#x27;: &#x27;запретить присыла…</span></span></li><li><span class="ok">OK</span><span class="name">pre_l1_reply_capability_unchanged<br><span style="color:#52606d">media_restrict</span></span></li><li><span class="ok">OK</span><span class="name">pre_l1_reply_fingerprint_unchanged<br><span style="color:#52606d">82cc923d4196</span></span></li><li><span class="ok">OK</span><span class="name">pre_l1_reply_revision_unchanged<br><span style="color:#52606d">1</span></span></li><li><span class="ok">OK</span><span class="name">pre_l1_reply_updated_at_unchanged<br><span style="color:#52606d">1797263244</span></span></li><li><span class="ok">OK</span><span class="name">pre_l1_reply_no_checkout_sql_writes<br><span style="color:#52606d"></span></span></li><li><span class="ok">OK</span><span class="name">pre_l1_reply_no_write_sql<br><span style="color:#52606d"></span></span></li><li><span class="ok">OK</span><span class="name">pre_l1_reply_panel_stage_kept<br><span style="color:#52606d">awaiting_edit_action</span></span></li><li><span class="ok">OK</span><span class="name">pre_l1_reply_panel_unchanged<br><span style="color:#52606d">{&#x27;exists&#x27;: True, &#x27;stage&#x27;: &#x27;awaiting_edit_action&#x27;, &#x27;token&#x27;: &#x27;fe57ff5f&#x27;, &#x27;intake_session_id&#x27;: &#x27;9d6ea3992cbc40cd901d36e5cb275482&#x27;, &#x27;session_message_id&#x27;: 1005, &#x27;panel_message_id&#x27;: 500…</span></span></li><li><span class="ok">OK</span><span class="name">pre_l1_reply_no_new_order<br><span style="color:#52606d">1</span></span></li><li><span class="ok">OK</span><span class="name">pre_l1_reply_no_invoice<br><span style="color:#52606d"></span></span></li><li><span class="ok">OK</span><span class="name">pre_l1_reply_no_precheckout<br><span style="color:#52606d"></span></span></li><li><span class="ok">OK</span><span class="name">reverse_callback_alert_exact<br><span style="color:#52606d">Противоположное действие оформляется отдельным заказом. Это оформление не изменено. Опишите новое действие сообщением.</span></span></li><li><span class="ok">OK</span><span class="name">reverse_callback_durable_row_unchanged<br><span style="color:#52606d">{&#x27;session_id&#x27;: &#x27;9d6ea3992cbc40cd901d36e5cb275482&#x27;, &#x27;user_id&#x27;: 7001, &#x27;chat_id&#x27;: -1005778012842, &#x27;product_key&#x27;: &#x27;moderation&#x27;, &#x27;state&#x27;: &#x27;preview&#x27;, &#x27;proposal_text&#x27;: &#x27;запретить присыла…</span></span></li><li><span class="ok">OK</span><span class="name">reverse_callback_card_unchanged<br><span style="color:#52606d">{&#x27;message_id&#x27;: 1005, &#x27;text&#x27;: &#x27;Запретить @u6003 отправлять медиа на 2 дня?\n\nБесплатно. Решает голосование.\n\nВыберите новое действие:&#x27;, &#x27;buttons&#x27;: [{&#x27;text&#x27;: &#x27;Мут&#x27;, &#x27;data&#x27;: &#x27;sp:i…</span></span></li><li><span class="ok">…</span><span class="name">remaining 15 checks in the raw report JSON</span></li></ul><h2>Цель</h2><dl class="kv"><div><dt>status</dt><dd>restricted</dd></div><div><dt>can_send_photos</dt><dd>False</dd></div><div><dt>can_send_videos</dt><dd>False</dd></div></dl><h2>Durable row: до / после reply</h2><dl class="kv"><div><dt>capability before</dt><dd>media_restrict</dd></div><div><dt>capability after</dt><dd>media_restrict</dd></div><div><dt>fingerprint before</dt><dd>82cc923d4196</dd></div><div><dt>fingerprint after</dt><dd>82cc923d4196</dd></div><div><dt>revision before</dt><dd>1</dd></div><div><dt>revision after</dt><dd>1</dd></div><div><dt>updated_at before</dt><dd>1797263244</dd></div><div><dt>updated_at after</dt><dd>1797263244</dd></div><div><dt>SQL trace count/writes</dt><dd>0 / 0</dd></div></dl><h2>Callback consistency</h2><pre>[&#x27;Противоположное действие оформляется отдельным заказом. Это оформление не изменено. Опишите новое действие сообщением.&#x27;]</pre>
+</aside>
+</main>
+<footer>Источник: JSON и run-каталог соответствующего прогона. Текст и inline-клавиатуры
+взяты из захваченного состояния; вёрстка страницы не является продуктовой вёрсткой.
+Callback data показаны в title кнопок и в панели evidence.</footer>
+</div><div class="alert-overlay"><div class="alert-card" role="alert"><div class="label">Точный текст callback alert (HTML-реконструкция, не официальный Telegram)</div><div class="body">Противоположное действие оформляется отдельным заказом. Это оформление не изменено. Опишите новое действие сообщением.</div><button type="button">OK</button></div></div></body></html>

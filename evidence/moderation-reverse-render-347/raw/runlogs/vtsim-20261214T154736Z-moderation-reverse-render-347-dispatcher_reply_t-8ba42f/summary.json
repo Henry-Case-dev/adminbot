@@ -1,0 +1,10 @@
+{
+  "checks": 12,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-14T15:48:06.183+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261214T154736Z-moderation-reverse-render-347-dispatcher_reply_t-8ba42f",
+  "scenario": "moderation-reverse-render-347-dispatcher_reply_to_card_safe",
+  "verdict": "PASS"
+}

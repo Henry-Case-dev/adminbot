@@ -1,0 +1,1586 @@
+[
+  {
+    "scenario": "dispatcher_reply_to_card_safe",
+    "commit": "aa245e0ca7ddef1baa8052e3a2f343a8fb66e32a",
+    "tree": "3c1c32238f2a9aa9236cb82422c66f37996cbc26",
+    "dirty": false,
+    "product_root": "/tmp/opencode/reverse-render-347",
+    "checks": [
+      {
+        "name": "dispatcher_pre_media_order_ok",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "name": "dispatcher_pre_media_state",
+        "expected": "restricted",
+        "actual": "restricted",
+        "ok": true
+      },
+      {
+        "name": "dispatcher_editor_saved",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "name": "dispatcher_old_row_unchanged",
+        "expected": {
+          "session_id": "61f55c14450d4c9fbf66abc98c74196f",
+          "user_id": 7001,
+          "chat_id": -1005778012842,
+          "product_key": "moderation",
+          "state": "preview",
+          "proposal_text": "запретить присылать фото и видео",
+          "intent": {
+            "addressee": {
+              "is_bot": false,
+              "message_id": null,
+              "name": "Сергей",
+              "ref": "",
+              "source": "",
+              "user_id": 6003,
+              "username": "u6003"
+            },
+            "capability": "media_restrict",
+            "duration_seconds": 172800,
+            "params": {
+              "capability": "media_restrict",
+              "chat_id": -1005778012842,
+              "duration_seconds": 172800,
+              "proposal_ref": "61f55c14450d4c9fbf66abc98c74196f",
+              "proposal_revision": "sha256:c38927d8a5b8de611753d31bb29391e1",
+              "target_label": "Сергей",
+              "target_user_id": 6003,
+              "target_username": "u6003"
+            },
+            "proposal_revision": "sha256:c38927d8a5b8de611753d31bb29391e1",
+            "proposal_text": "запретить присылать фото и видео",
+            "target_label": "Сергей",
+            "target_user_id": 6003,
+            "target_username": "u6003",
+            "vote_policy": {
+              "approval": {
+                "comparison": "strictly_greater",
+                "denominator": 2,
+                "numerator": 1
+              },
+              "decision_mode": "poll",
+              "effect": {
+                "cadence": 1,
+                "capability": "media_restrict",
+                "duration_seconds": 172800,
+                "starts_at": "on_apply",
+                "target_scope": "member"
+              },
+              "initiator_user_id": 7001,
+              "participation": {
+                "bots_included": false,
+                "initiator_can_vote": true,
+                "target_can_vote": true
+              },
+              "planner": {
+                "attempts": 0,
+                "fallback_used": false,
+                "issues": [],
+                "mode": "server_deterministic",
+                "repaired": false
+              },
+              "policy_id": "sha256:1f94e982a3b3d46ee1e3a4c530d13d3ec85451fbd84ecba1856d7c7ccd996cb3",
+              "poll": {
+                "duration_seconds": 3600,
+                "early_completion": false,
+                "minimum_open_seconds": 0
+              },
+              "proposal_id": "",
+              "quorum": 0,
+              "rationale": "",
+              "required_quorum": 0,
+              "revision": 1,
+              "schema": "vote_policy/v1",
+              "small_chat": {
+                "applied": false,
+                "reason": ""
+              },
+              "target": {
+                "label": "Сергей",
+                "message_id": null,
+                "scope": "member",
+                "user_id": 6003,
+                "username": "u6003"
+              },
+              "validity_seconds": 0
+            }
+          },
+          "missing": [],
+          "preview": {
+            "action": "запретить медиа",
+            "action_options": [
+              {
+                "id": "mute",
+                "label": "Мут"
+              },
+              {
+                "id": "kick",
+                "label": "Кик"
+              },
+              {
+                "id": "ban",
+                "label": "Бан"
+              },
+              {
+                "id": "delete_message",
+                "label": "Удалить одно сообщение"
+              },
+              {
+                "id": "delete_new_messages",
+                "label": "Удалять новые сообщения"
+              },
+              {
+                "id": "media_restrict",
+                "label": "Запрет медиа"
+              },
+              {
+                "id": "media_allow",
+                "label": "Снять запрет медиа"
+              },
+              {
+                "id": "unmute",
+                "label": "Снять мут"
+              },
+              {
+                "id": "unban",
+                "label": "Разбанить"
+              }
+            ],
+            "approval": {
+              "comparison": "strictly_greater",
+              "denominator": 2,
+              "numerator": 1
+            },
+            "authorization": [
+              "zero_price"
+            ],
+            "base_price_xtr": 0,
+            "buttons": [
+              {
+                "id": "confirm",
+                "label": "Начать голосование"
+              },
+              {
+                "id": "edit",
+                "label": "Изменить"
+              },
+              {
+                "id": "cancel",
+                "label": "Отмена"
+              }
+            ],
+            "conditions": "Запретить @u6003 отправлять медиа на 2 дня?\n\nБесплатно. Решает голосование.",
+            "conflict": null,
+            "decision_mode": "poll",
+            "duration_options": [
+              {
+                "label": "2 сут",
+                "price_text": "Бесплатно",
+                "seconds": 172800,
+                "tier_id": ""
+              }
+            ],
+            "duration_seconds": 172800,
+            "effective_price_xtr": 0,
+            "fields": [
+              {
+                "id": "target",
+                "label": "Изменить адресата"
+              },
+              {
+                "id": "duration",
+                "label": "Изменить срок"
+              },
+              {
+                "id": "action",
+                "label": "Изменить действие"
+              }
+            ],
+            "fingerprint": "5794bf2fb317",
+            "free": true,
+            "free_reason": "action_free",
+            "indefinite": false,
+            "initiator_is_owner": false,
+            "intent": {
+              "capability": "media_restrict",
+              "duration_seconds": 172800,
+              "proposal_revision": "sha256:c38927d8a5b8de611753d31bb29391e1",
+              "proposal_text": "запретить присылать фото и видео",
+              "target_label": "Сергей",
+              "target_user_id": 6003,
+              "target_username": "u6003"
+            },
+            "material": {
+              "authorization": [
+                "zero_price"
+              ],
+              "conflict": {
+                "agreement": null,
+                "bid": 0,
+                "holder": "",
+                "revision": 0,
+                "state": ""
+              },
+              "duration_seconds": 172800,
+              "free_reason": "action_free",
+              "offer_duration": 172800,
+              "offer_indefinite": false,
+              "offer_tier_id": "",
+              "params": {
+                "capability": "media_restrict",
+                "duration_seconds": 172800,
+                "target_user_id": 6003
+              },
+              "policy_id": "sha256:6a31266de480c8fc1941071ccdd2e6b8d1c5c1cc358ff9f9ab1bca7c895891b0",
+              "price_xtr": 0,
+              "product": "moderation",
+              "proposal": "запретить присылать фото и видео",
+              "restriction_revision": null,
+              "restriction_state": "unknown"
+            },
+            "owner_privilege": false,
+            "owner_user_id": 9001,
+            "policy_id": "sha256:1f94e982a3b3d46ee1e3a4c530d13d3ec85451fbd84ecba1856d7c7ccd996cb3",
+            "policy_material_id": "sha256:6a31266de480c8fc1941071ccdd2e6b8d1c5c1cc358ff9f9ab1bca7c895891b0",
+            "policy_mode": "deterministic",
+            "poll_seconds": 3600,
+            "price_text": "Бесплатно",
+            "price_xtr": 0,
+            "restriction_revision": null,
+            "restriction_state": "unknown",
+            "target": "Сергей",
+            "tier_id": "",
+            "vote_rules": {
+              "decision_mode": "poll",
+              "threshold": {
+                "comparison": "strictly_greater",
+                "denominator": 2,
+                "numerator": 1
+              },
+              "timer": {
+                "indefinite_rule": false,
+                "kind": "long",
+                "vote_seconds": 3600
+              }
+            }
+          },
+          "question": "",
+          "order_id": "",
+          "prompt_message_id": null,
+          "expires_at": 1797264180,
+          "created_at": 1797263280,
+          "updated_at": 1797263280,
+          "revision": 1,
+          "thread_id": null,
+          "exists": true
+        },
+        "actual": {
+          "session_id": "61f55c14450d4c9fbf66abc98c74196f",
+          "user_id": 7001,
+          "chat_id": -1005778012842,
+          "product_key": "moderation",
+          "state": "preview",
+          "proposal_text": "запретить присылать фото и видео",
+          "intent": {
+            "addressee": {
+              "is_bot": false,
+              "message_id": null,
+              "name": "Сергей",
+              "ref": "",
+              "source": "",
+              "user_id": 6003,
+              "username": "u6003"
+            },
+            "capability": "media_restrict",
+            "duration_seconds": 172800,
+            "params": {
+              "capability": "media_restrict",
+              "chat_id": -1005778012842,
+              "duration_seconds": 172800,
+              "proposal_ref": "61f55c14450d4c9fbf66abc98c74196f",
+              "proposal_revision": "sha256:c38927d8a5b8de611753d31bb29391e1",
+              "target_label": "Сергей",
+              "target_user_id": 6003,
+              "target_username": "u6003"
+            },
+            "proposal_revision": "sha256:c38927d8a5b8de611753d31bb29391e1",
+            "proposal_text": "запретить присылать фото и видео",
+            "target_label": "Сергей",
+            "target_user_id": 6003,
+            "target_username": "u6003",
+            "vote_policy": {
+              "approval": {
+                "comparison": "strictly_greater",
+                "denominator": 2,
+                "numerator": 1
+              },
+              "decision_mode": "poll",
+              "effect": {
+                "cadence": 1,
+                "capability": "media_restrict",
+                "duration_seconds": 172800,
+                "starts_at": "on_apply",
+                "target_scope": "member"
+              },
+              "initiator_user_id": 7001,
+              "participation": {
+                "bots_included": false,
+                "initiator_can_vote": true,
+                "target_can_vote": true
+              },
+              "planner": {
+                "attempts": 0,
+                "fallback_used": false,
+                "issues": [],
+                "mode": "server_deterministic",
+                "repaired": false
+              },
+              "policy_id": "sha256:1f94e982a3b3d46ee1e3a4c530d13d3ec85451fbd84ecba1856d7c7ccd996cb3",
+              "poll": {
+                "duration_seconds": 3600,
+                "early_completion": false,
+                "minimum_open_seconds": 0
+              },
+              "proposal_id": "",
+              "quorum": 0,
+              "rationale": "",
+              "required_quorum": 0,
+              "revision": 1,
+              "schema": "vote_policy/v1",
+              "small_chat": {
+                "applied": false,
+                "reason": ""
+              },
+              "target": {
+                "label": "Сергей",
+                "message_id": null,
+                "scope": "member",
+                "user_id": 6003,
+                "username": "u6003"
+              },
+              "validity_seconds": 0
+            }
+          },
+          "missing": [],
+          "preview": {
+            "action": "запретить медиа",
+            "action_options": [
+              {
+                "id": "mute",
+                "label": "Мут"
+              },
+              {
+                "id": "kick",
+                "label": "Кик"
+              },
+              {
+                "id": "ban",
+                "label": "Бан"
+              },
+              {
+                "id": "delete_message",
+                "label": "Удалить одно сообщение"
+              },
+              {
+                "id": "delete_new_messages",
+                "label": "Удалять новые сообщения"
+              },
+              {
+                "id": "media_restrict",
+                "label": "Запрет медиа"
+              },
+              {
+                "id": "media_allow",
+                "label": "Снять запрет медиа"
+              },
+              {
+                "id": "unmute",
+                "label": "Снять мут"
+              },
+              {
+                "id": "unban",
+                "label": "Разбанить"
+              }
+            ],
+            "approval": {
+              "comparison": "strictly_greater",
+              "denominator": 2,
+              "numerator": 1
+            },
+            "authorization": [
+              "zero_price"
+            ],
+            "base_price_xtr": 0,
+            "buttons": [
+              {
+                "id": "confirm",
+                "label": "Начать голосование"
+              },
+              {
+                "id": "edit",
+                "label": "Изменить"
+              },
+              {
+                "id": "cancel",
+                "label": "Отмена"
+              }
+            ],
+            "conditions": "Запретить @u6003 отправлять медиа на 2 дня?\n\nБесплатно. Решает голосование.",
+            "conflict": null,
+            "decision_mode": "poll",
+            "duration_options": [
+              {
+                "label": "2 сут",
+                "price_text": "Бесплатно",
+                "seconds": 172800,
+                "tier_id": ""
+              }
+            ],
+            "duration_seconds": 172800,
+            "effective_price_xtr": 0,
+            "fields": [
+              {
+                "id": "target",
+                "label": "Изменить адресата"
+              },
+              {
+                "id": "duration",
+                "label": "Изменить срок"
+              },
+              {
+                "id": "action",
+                "label": "Изменить действие"
+              }
+            ],
+            "fingerprint": "5794bf2fb317",
+            "free": true,
+            "free_reason": "action_free",
+            "indefinite": false,
+            "initiator_is_owner": false,
+            "intent": {
+              "capability": "media_restrict",
+              "duration_seconds": 172800,
+              "proposal_revision": "sha256:c38927d8a5b8de611753d31bb29391e1",
+              "proposal_text": "запретить присылать фото и видео",
+              "target_label": "Сергей",
+              "target_user_id": 6003,
+              "target_username": "u6003"
+            },
+            "material": {
+              "authorization": [
+                "zero_price"
+              ],
+              "conflict": {
+                "agreement": null,
+                "bid": 0,
+                "holder": "",
+                "revision": 0,
+                "state": ""
+              },
+              "duration_seconds": 172800,
+              "free_reason": "action_free",
+              "offer_duration": 172800,
+              "offer_indefinite": false,
+              "offer_tier_id": "",
+              "params": {
+                "capability": "media_restrict",
+                "duration_seconds": 172800,
+                "target_user_id": 6003
+              },
+              "policy_id": "sha256:6a31266de480c8fc1941071ccdd2e6b8d1c5c1cc358ff9f9ab1bca7c895891b0",
+              "price_xtr": 0,
+              "product": "moderation",
+              "proposal": "запретить присылать фото и видео",
+              "restriction_revision": null,
+              "restriction_state": "unknown"
+            },
+            "owner_privilege": false,
+            "owner_user_id": 9001,
+            "policy_id": "sha256:1f94e982a3b3d46ee1e3a4c530d13d3ec85451fbd84ecba1856d7c7ccd996cb3",
+            "policy_material_id": "sha256:6a31266de480c8fc1941071ccdd2e6b8d1c5c1cc358ff9f9ab1bca7c895891b0",
+            "policy_mode": "deterministic",
+            "poll_seconds": 3600,
+            "price_text": "Бесплатно",
+            "price_xtr": 0,
+            "restriction_revision": null,
+            "restriction_state": "unknown",
+            "target": "Сергей",
+            "tier_id": "",
+            "vote_rules": {
+              "decision_mode": "poll",
+              "threshold": {
+                "comparison": "strictly_greater",
+                "denominator": 2,
+                "numerator": 1
+              },
+              "timer": {
+                "indefinite_rule": false,
+                "kind": "long",
+                "vote_seconds": 3600
+              }
+            }
+          },
+          "question": "",
+          "order_id": "",
+          "prompt_message_id": null,
+          "expires_at": 1797264180,
+          "created_at": 1797263280,
+          "updated_at": 1797263280,
+          "revision": 1,
+          "thread_id": null,
+          "exists": true
+        },
+        "ok": true
+      },
+      {
+        "name": "dispatcher_no_extra_order",
+        "expected": 1,
+        "actual": 1,
+        "ok": true
+      },
+      {
+        "name": "dispatcher_no_invoice",
+        "expected": 0,
+        "actual": 0,
+        "ok": true
+      },
+      {
+        "name": "dispatcher_no_precheckout",
+        "expected": 0,
+        "actual": 0,
+        "ok": true
+      },
+      {
+        "name": "dispatcher_visible_outcome",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "name": "dispatcher_safe_outcome_kind",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "name": "dispatcher_new_session_media_allow",
+        "expected": "media_allow",
+        "actual": "media_allow",
+        "ok": true
+      },
+      {
+        "name": "dispatcher_new_session_old_deleted",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "name": "dispatcher_new_session_separate",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      }
+    ],
+    "verdict": "PASS",
+    "run_id": "vtsim-20261214T154736Z-moderation-reverse-render-347-dispatcher_reply_t-8ba42f",
+    "run_dir": "/tmp/opencode/rr347-final2-runlogs/vtsim-20261214T154736Z-moderation-reverse-render-347-dispatcher_reply_t-8ba42f",
+    "model": {
+      "provider": "nano-gpt.com",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+    },
+    "cache": true,
+    "cards": {
+      "preview": {
+        "message_id": 1005,
+        "text": "Запретить @u6003 отправлять медиа на 2 дня?\n\nБесплатно. Решает голосование.",
+        "buttons": [
+          {
+            "text": "Начать голосование",
+            "data": "sp:ic:82f10188:5794bf2fb317"
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:ie:82f10188"
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:82f10188"
+          }
+        ],
+        "keyboard": [
+          [
+            {
+              "text": "Начать голосование",
+              "data": "sp:ic:82f10188:5794bf2fb317"
+            }
+          ],
+          [
+            {
+              "text": "Изменить",
+              "data": "sp:ie:82f10188"
+            }
+          ],
+          [
+            {
+              "text": "Отмена",
+              "data": "sp:ix:82f10188"
+            }
+          ]
+        ]
+      },
+      "action_editor": {
+        "message_id": 1005,
+        "text": "Запретить @u6003 отправлять медиа на 2 дня?\n\nБесплатно. Решает голосование.\n\nВыберите новое действие:",
+        "buttons": [
+          {
+            "text": "Мут",
+            "data": "sp:ifa:82f10188:mute"
+          },
+          {
+            "text": "Кик",
+            "data": "sp:ifa:82f10188:kick"
+          },
+          {
+            "text": "Бан",
+            "data": "sp:ifa:82f10188:ban"
+          },
+          {
+            "text": "Удалить одно сообщение",
+            "data": "sp:ifa:82f10188:delete_message"
+          },
+          {
+            "text": "Удалять новые сообщения",
+            "data": "sp:ifa:82f10188:delete_new_messages"
+          },
+          {
+            "text": "Запрет медиа",
+            "data": "sp:ifa:82f10188:media_restrict"
+          },
+          {
+            "text": "Разбанить",
+            "data": "sp:ifa:82f10188:unban"
+          },
+          {
+            "text": "← Назад",
+            "data": "sp:ie:82f10188"
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:82f10188"
+          }
+        ],
+        "keyboard": [
+          [
+            {
+              "text": "Мут",
+              "data": "sp:ifa:82f10188:mute"
+            },
+            {
+              "text": "Кик",
+              "data": "sp:ifa:82f10188:kick"
+            }
+          ],
+          [
+            {
+              "text": "Бан",
+              "data": "sp:ifa:82f10188:ban"
+            },
+            {
+              "text": "Удалить одно сообщение",
+              "data": "sp:ifa:82f10188:delete_message"
+            }
+          ],
+          [
+            {
+              "text": "Удалять новые сообщения",
+              "data": "sp:ifa:82f10188:delete_new_messages"
+            },
+            {
+              "text": "Запрет медиа",
+              "data": "sp:ifa:82f10188:media_restrict"
+            }
+          ],
+          [
+            {
+              "text": "Разбанить",
+              "data": "sp:ifa:82f10188:unban"
+            }
+          ],
+          [
+            {
+              "text": "← Назад",
+              "data": "sp:ie:82f10188"
+            },
+            {
+              "text": "Отмена",
+              "data": "sp:ix:82f10188"
+            }
+          ]
+        ]
+      }
+    },
+    "reverse_reply_text": "Бот, снова разреши @u6003 отправлять медиа",
+    "new_message_texts": [],
+    "outcome_kind": "new_session",
+    "old_row_before": {
+      "session_id": "61f55c14450d4c9fbf66abc98c74196f",
+      "user_id": 7001,
+      "chat_id": -1005778012842,
+      "product_key": "moderation",
+      "state": "preview",
+      "proposal_text": "запретить присылать фото и видео",
+      "intent": {
+        "addressee": {
+          "is_bot": false,
+          "message_id": null,
+          "name": "Сергей",
+          "ref": "",
+          "source": "",
+          "user_id": 6003,
+          "username": "u6003"
+        },
+        "capability": "media_restrict",
+        "duration_seconds": 172800,
+        "params": {
+          "capability": "media_restrict",
+          "chat_id": -1005778012842,
+          "duration_seconds": 172800,
+          "proposal_ref": "61f55c14450d4c9fbf66abc98c74196f",
+          "proposal_revision": "sha256:c38927d8a5b8de611753d31bb29391e1",
+          "target_label": "Сергей",
+          "target_user_id": 6003,
+          "target_username": "u6003"
+        },
+        "proposal_revision": "sha256:c38927d8a5b8de611753d31bb29391e1",
+        "proposal_text": "запретить присылать фото и видео",
+        "target_label": "Сергей",
+        "target_user_id": 6003,
+        "target_username": "u6003",
+        "vote_policy": {
+          "approval": {
+            "comparison": "strictly_greater",
+            "denominator": 2,
+            "numerator": 1
+          },
+          "decision_mode": "poll",
+          "effect": {
+            "cadence": 1,
+            "capability": "media_restrict",
+            "duration_seconds": 172800,
+            "starts_at": "on_apply",
+            "target_scope": "member"
+          },
+          "initiator_user_id": 7001,
+          "participation": {
+            "bots_included": false,
+            "initiator_can_vote": true,
+            "target_can_vote": true
+          },
+          "planner": {
+            "attempts": 0,
+            "fallback_used": false,
+            "issues": [],
+            "mode": "server_deterministic",
+            "repaired": false
+          },
+          "policy_id": "sha256:1f94e982a3b3d46ee1e3a4c530d13d3ec85451fbd84ecba1856d7c7ccd996cb3",
+          "poll": {
+            "duration_seconds": 3600,
+            "early_completion": false,
+            "minimum_open_seconds": 0
+          },
+          "proposal_id": "",
+          "quorum": 0,
+          "rationale": "",
+          "required_quorum": 0,
+          "revision": 1,
+          "schema": "vote_policy/v1",
+          "small_chat": {
+            "applied": false,
+            "reason": ""
+          },
+          "target": {
+            "label": "Сергей",
+            "message_id": null,
+            "scope": "member",
+            "user_id": 6003,
+            "username": "u6003"
+          },
+          "validity_seconds": 0
+        }
+      },
+      "missing": [],
+      "preview": {
+        "action": "запретить медиа",
+        "action_options": [
+          {
+            "id": "mute",
+            "label": "Мут"
+          },
+          {
+            "id": "kick",
+            "label": "Кик"
+          },
+          {
+            "id": "ban",
+            "label": "Бан"
+          },
+          {
+            "id": "delete_message",
+            "label": "Удалить одно сообщение"
+          },
+          {
+            "id": "delete_new_messages",
+            "label": "Удалять новые сообщения"
+          },
+          {
+            "id": "media_restrict",
+            "label": "Запрет медиа"
+          },
+          {
+            "id": "media_allow",
+            "label": "Снять запрет медиа"
+          },
+          {
+            "id": "unmute",
+            "label": "Снять мут"
+          },
+          {
+            "id": "unban",
+            "label": "Разбанить"
+          }
+        ],
+        "approval": {
+          "comparison": "strictly_greater",
+          "denominator": 2,
+          "numerator": 1
+        },
+        "authorization": [
+          "zero_price"
+        ],
+        "base_price_xtr": 0,
+        "buttons": [
+          {
+            "id": "confirm",
+            "label": "Начать голосование"
+          },
+          {
+            "id": "edit",
+            "label": "Изменить"
+          },
+          {
+            "id": "cancel",
+            "label": "Отмена"
+          }
+        ],
+        "conditions": "Запретить @u6003 отправлять медиа на 2 дня?\n\nБесплатно. Решает голосование.",
+        "conflict": null,
+        "decision_mode": "poll",
+        "duration_options": [
+          {
+            "label": "2 сут",
+            "price_text": "Бесплатно",
+            "seconds": 172800,
+            "tier_id": ""
+          }
+        ],
+        "duration_seconds": 172800,
+        "effective_price_xtr": 0,
+        "fields": [
+          {
+            "id": "target",
+            "label": "Изменить адресата"
+          },
+          {
+            "id": "duration",
+            "label": "Изменить срок"
+          },
+          {
+            "id": "action",
+            "label": "Изменить действие"
+          }
+        ],
+        "fingerprint": "5794bf2fb317",
+        "free": true,
+        "free_reason": "action_free",
+        "indefinite": false,
+        "initiator_is_owner": false,
+        "intent": {
+          "capability": "media_restrict",
+          "duration_seconds": 172800,
+          "proposal_revision": "sha256:c38927d8a5b8de611753d31bb29391e1",
+          "proposal_text": "запретить присылать фото и видео",
+          "target_label": "Сергей",
+          "target_user_id": 6003,
+          "target_username": "u6003"
+        },
+        "material": {
+          "authorization": [
+            "zero_price"
+          ],
+          "conflict": {
+            "agreement": null,
+            "bid": 0,
+            "holder": "",
+            "revision": 0,
+            "state": ""
+          },
+          "duration_seconds": 172800,
+          "free_reason": "action_free",
+          "offer_duration": 172800,
+          "offer_indefinite": false,
+          "offer_tier_id": "",
+          "params": {
+            "capability": "media_restrict",
+            "duration_seconds": 172800,
+            "target_user_id": 6003
+          },
+          "policy_id": "sha256:6a31266de480c8fc1941071ccdd2e6b8d1c5c1cc358ff9f9ab1bca7c895891b0",
+          "price_xtr": 0,
+          "product": "moderation",
+          "proposal": "запретить присылать фото и видео",
+          "restriction_revision": null,
+          "restriction_state": "unknown"
+        },
+        "owner_privilege": false,
+        "owner_user_id": 9001,
+        "policy_id": "sha256:1f94e982a3b3d46ee1e3a4c530d13d3ec85451fbd84ecba1856d7c7ccd996cb3",
+        "policy_material_id": "sha256:6a31266de480c8fc1941071ccdd2e6b8d1c5c1cc358ff9f9ab1bca7c895891b0",
+        "policy_mode": "deterministic",
+        "poll_seconds": 3600,
+        "price_text": "Бесплатно",
+        "price_xtr": 0,
+        "restriction_revision": null,
+        "restriction_state": "unknown",
+        "target": "Сергей",
+        "tier_id": "",
+        "vote_rules": {
+          "decision_mode": "poll",
+          "threshold": {
+            "comparison": "strictly_greater",
+            "denominator": 2,
+            "numerator": 1
+          },
+          "timer": {
+            "indefinite_rule": false,
+            "kind": "long",
+            "vote_seconds": 3600
+          }
+        }
+      },
+      "question": "",
+      "order_id": "",
+      "prompt_message_id": null,
+      "expires_at": 1797264180,
+      "created_at": 1797263280,
+      "updated_at": 1797263280,
+      "revision": 1,
+      "thread_id": null,
+      "exists": true
+    },
+    "old_row_after": {
+      "session_id": "61f55c14450d4c9fbf66abc98c74196f",
+      "user_id": 7001,
+      "chat_id": -1005778012842,
+      "product_key": "moderation",
+      "state": "preview",
+      "proposal_text": "запретить присылать фото и видео",
+      "intent": {
+        "addressee": {
+          "is_bot": false,
+          "message_id": null,
+          "name": "Сергей",
+          "ref": "",
+          "source": "",
+          "user_id": 6003,
+          "username": "u6003"
+        },
+        "capability": "media_restrict",
+        "duration_seconds": 172800,
+        "params": {
+          "capability": "media_restrict",
+          "chat_id": -1005778012842,
+          "duration_seconds": 172800,
+          "proposal_ref": "61f55c14450d4c9fbf66abc98c74196f",
+          "proposal_revision": "sha256:c38927d8a5b8de611753d31bb29391e1",
+          "target_label": "Сергей",
+          "target_user_id": 6003,
+          "target_username": "u6003"
+        },
+        "proposal_revision": "sha256:c38927d8a5b8de611753d31bb29391e1",
+        "proposal_text": "запретить присылать фото и видео",
+        "target_label": "Сергей",
+        "target_user_id": 6003,
+        "target_username": "u6003",
+        "vote_policy": {
+          "approval": {
+            "comparison": "strictly_greater",
+            "denominator": 2,
+            "numerator": 1
+          },
+          "decision_mode": "poll",
+          "effect": {
+            "cadence": 1,
+            "capability": "media_restrict",
+            "duration_seconds": 172800,
+            "starts_at": "on_apply",
+            "target_scope": "member"
+          },
+          "initiator_user_id": 7001,
+          "participation": {
+            "bots_included": false,
+            "initiator_can_vote": true,
+            "target_can_vote": true
+          },
+          "planner": {
+            "attempts": 0,
+            "fallback_used": false,
+            "issues": [],
+            "mode": "server_deterministic",
+            "repaired": false
+          },
+          "policy_id": "sha256:1f94e982a3b3d46ee1e3a4c530d13d3ec85451fbd84ecba1856d7c7ccd996cb3",
+          "poll": {
+            "duration_seconds": 3600,
+            "early_completion": false,
+            "minimum_open_seconds": 0
+          },
+          "proposal_id": "",
+          "quorum": 0,
+          "rationale": "",
+          "required_quorum": 0,
+          "revision": 1,
+          "schema": "vote_policy/v1",
+          "small_chat": {
+            "applied": false,
+            "reason": ""
+          },
+          "target": {
+            "label": "Сергей",
+            "message_id": null,
+            "scope": "member",
+            "user_id": 6003,
+            "username": "u6003"
+          },
+          "validity_seconds": 0
+        }
+      },
+      "missing": [],
+      "preview": {
+        "action": "запретить медиа",
+        "action_options": [
+          {
+            "id": "mute",
+            "label": "Мут"
+          },
+          {
+            "id": "kick",
+            "label": "Кик"
+          },
+          {
+            "id": "ban",
+            "label": "Бан"
+          },
+          {
+            "id": "delete_message",
+            "label": "Удалить одно сообщение"
+          },
+          {
+            "id": "delete_new_messages",
+            "label": "Удалять новые сообщения"
+          },
+          {
+            "id": "media_restrict",
+            "label": "Запрет медиа"
+          },
+          {
+            "id": "media_allow",
+            "label": "Снять запрет медиа"
+          },
+          {
+            "id": "unmute",
+            "label": "Снять мут"
+          },
+          {
+            "id": "unban",
+            "label": "Разбанить"
+          }
+        ],
+        "approval": {
+          "comparison": "strictly_greater",
+          "denominator": 2,
+          "numerator": 1
+        },
+        "authorization": [
+          "zero_price"
+        ],
+        "base_price_xtr": 0,
+        "buttons": [
+          {
+            "id": "confirm",
+            "label": "Начать голосование"
+          },
+          {
+            "id": "edit",
+            "label": "Изменить"
+          },
+          {
+            "id": "cancel",
+            "label": "Отмена"
+          }
+        ],
+        "conditions": "Запретить @u6003 отправлять медиа на 2 дня?\n\nБесплатно. Решает голосование.",
+        "conflict": null,
+        "decision_mode": "poll",
+        "duration_options": [
+          {
+            "label": "2 сут",
+            "price_text": "Бесплатно",
+            "seconds": 172800,
+            "tier_id": ""
+          }
+        ],
+        "duration_seconds": 172800,
+        "effective_price_xtr": 0,
+        "fields": [
+          {
+            "id": "target",
+            "label": "Изменить адресата"
+          },
+          {
+            "id": "duration",
+            "label": "Изменить срок"
+          },
+          {
+            "id": "action",
+            "label": "Изменить действие"
+          }
+        ],
+        "fingerprint": "5794bf2fb317",
+        "free": true,
+        "free_reason": "action_free",
+        "indefinite": false,
+        "initiator_is_owner": false,
+        "intent": {
+          "capability": "media_restrict",
+          "duration_seconds": 172800,
+          "proposal_revision": "sha256:c38927d8a5b8de611753d31bb29391e1",
+          "proposal_text": "запретить присылать фото и видео",
+          "target_label": "Сергей",
+          "target_user_id": 6003,
+          "target_username": "u6003"
+        },
+        "material": {
+          "authorization": [
+            "zero_price"
+          ],
+          "conflict": {
+            "agreement": null,
+            "bid": 0,
+            "holder": "",
+            "revision": 0,
+            "state": ""
+          },
+          "duration_seconds": 172800,
+          "free_reason": "action_free",
+          "offer_duration": 172800,
+          "offer_indefinite": false,
+          "offer_tier_id": "",
+          "params": {
+            "capability": "media_restrict",
+            "duration_seconds": 172800,
+            "target_user_id": 6003
+          },
+          "policy_id": "sha256:6a31266de480c8fc1941071ccdd2e6b8d1c5c1cc358ff9f9ab1bca7c895891b0",
+          "price_xtr": 0,
+          "product": "moderation",
+          "proposal": "запретить присылать фото и видео",
+          "restriction_revision": null,
+          "restriction_state": "unknown"
+        },
+        "owner_privilege": false,
+        "owner_user_id": 9001,
+        "policy_id": "sha256:1f94e982a3b3d46ee1e3a4c530d13d3ec85451fbd84ecba1856d7c7ccd996cb3",
+        "policy_material_id": "sha256:6a31266de480c8fc1941071ccdd2e6b8d1c5c1cc358ff9f9ab1bca7c895891b0",
+        "policy_mode": "deterministic",
+        "poll_seconds": 3600,
+        "price_text": "Бесплатно",
+        "price_xtr": 0,
+        "restriction_revision": null,
+        "restriction_state": "unknown",
+        "target": "Сергей",
+        "tier_id": "",
+        "vote_rules": {
+          "decision_mode": "poll",
+          "threshold": {
+            "comparison": "strictly_greater",
+            "denominator": 2,
+            "numerator": 1
+          },
+          "timer": {
+            "indefinite_rule": false,
+            "kind": "long",
+            "vote_seconds": 3600
+          }
+        }
+      },
+      "question": "",
+      "order_id": "",
+      "prompt_message_id": null,
+      "expires_at": 1797264180,
+      "created_at": 1797263280,
+      "updated_at": 1797263280,
+      "revision": 1,
+      "thread_id": null,
+      "exists": true
+    },
+    "panel_before": {
+      "exists": true,
+      "stage": "awaiting_edit_action",
+      "token": "82f10188",
+      "intake_session_id": "61f55c14450d4c9fbf66abc98c74196f",
+      "session_message_id": 1005,
+      "panel_message_id": 5002,
+      "panel_message_from_bot": false,
+      "reply_target": {
+        "user_id": 6003,
+        "username": "u6003",
+        "name": "Сергей",
+        "message_id": 4003,
+        "is_bot": false
+      },
+      "preview_message_id": 1005,
+      "card": {
+        "message_id": 1005,
+        "text": "Запретить @u6003 отправлять медиа на 2 дня?\n\nБесплатно. Решает голосование.\n\nВыберите новое действие:",
+        "buttons": [
+          {
+            "text": "Мут",
+            "data": "sp:ifa:82f10188:mute"
+          },
+          {
+            "text": "Кик",
+            "data": "sp:ifa:82f10188:kick"
+          },
+          {
+            "text": "Бан",
+            "data": "sp:ifa:82f10188:ban"
+          },
+          {
+            "text": "Удалить одно сообщение",
+            "data": "sp:ifa:82f10188:delete_message"
+          },
+          {
+            "text": "Удалять новые сообщения",
+            "data": "sp:ifa:82f10188:delete_new_messages"
+          },
+          {
+            "text": "Запрет медиа",
+            "data": "sp:ifa:82f10188:media_restrict"
+          },
+          {
+            "text": "Разбанить",
+            "data": "sp:ifa:82f10188:unban"
+          },
+          {
+            "text": "← Назад",
+            "data": "sp:ie:82f10188"
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:82f10188"
+          }
+        ],
+        "keyboard": [
+          [
+            {
+              "text": "Мут",
+              "data": "sp:ifa:82f10188:mute"
+            },
+            {
+              "text": "Кик",
+              "data": "sp:ifa:82f10188:kick"
+            }
+          ],
+          [
+            {
+              "text": "Бан",
+              "data": "sp:ifa:82f10188:ban"
+            },
+            {
+              "text": "Удалить одно сообщение",
+              "data": "sp:ifa:82f10188:delete_message"
+            }
+          ],
+          [
+            {
+              "text": "Удалять новые сообщения",
+              "data": "sp:ifa:82f10188:delete_new_messages"
+            },
+            {
+              "text": "Запрет медиа",
+              "data": "sp:ifa:82f10188:media_restrict"
+            }
+          ],
+          [
+            {
+              "text": "Разбанить",
+              "data": "sp:ifa:82f10188:unban"
+            }
+          ],
+          [
+            {
+              "text": "← Назад",
+              "data": "sp:ie:82f10188"
+            },
+            {
+              "text": "Отмена",
+              "data": "sp:ix:82f10188"
+            }
+          ]
+        ]
+      }
+    },
+    "panel_after": {
+      "exists": true,
+      "stage": "intake_preview",
+      "token": "00bbbd74",
+      "intake_session_id": "88af3749a2a54594ae1186255ab21c5b",
+      "session_message_id": 1006,
+      "panel_message_id": 5003,
+      "panel_message_from_bot": false,
+      "reply_target": null,
+      "preview_message_id": 1006,
+      "card": {
+        "message_id": 1006,
+        "text": "Снять запрет медиа с @u6003?\n\nБесплатно. Решает голосование.",
+        "buttons": [
+          {
+            "text": "Начать голосование",
+            "data": "sp:ic:00bbbd74:5e0a43006707"
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:ie:00bbbd74"
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:00bbbd74"
+          }
+        ],
+        "keyboard": [
+          [
+            {
+              "text": "Начать голосование",
+              "data": "sp:ic:00bbbd74:5e0a43006707"
+            }
+          ],
+          [
+            {
+              "text": "Изменить",
+              "data": "sp:ie:00bbbd74"
+            }
+          ],
+          [
+            {
+              "text": "Отмена",
+              "data": "sp:ix:00bbbd74"
+            }
+          ]
+        ]
+      }
+    },
+    "panel_after_snapshot": {
+      "stage": "intake_preview",
+      "token": "00bbbd74",
+      "intake_session_id": "88af3749a2a54594ae1186255ab21c5b",
+      "message_id": 1006,
+      "text": "Снять запрет медиа с @u6003?\n\nБесплатно. Решает голосование.",
+      "buttons": [
+        {
+          "text": "Начать голосование",
+          "data": "sp:ic:00bbbd74:5e0a43006707"
+        },
+        {
+          "text": "Изменить",
+          "data": "sp:ie:00bbbd74"
+        },
+        {
+          "text": "Отмена",
+          "data": "sp:ix:00bbbd74"
+        }
+      ],
+      "keyboard": [
+        [
+          {
+            "text": "Начать голосование",
+            "data": "sp:ic:00bbbd74:5e0a43006707"
+          }
+        ],
+        [
+          {
+            "text": "Изменить",
+            "data": "sp:ie:00bbbd74"
+          }
+        ],
+        [
+          {
+            "text": "Отмена",
+            "data": "sp:ix:00bbbd74"
+          }
+        ]
+      ],
+      "intake": {
+        "session_id": "88af3749a2a54594ae1186255ab21c5b",
+        "state": "preview",
+        "target_user_id": 6003,
+        "target_label": "Сергей",
+        "duration_seconds": null,
+        "price_xtr": 0,
+        "free": true,
+        "missing": [],
+        "question": "",
+        "capability": "media_allow",
+        "revision": 1,
+        "fingerprint": "5e0a43006707",
+        "intent": {
+          "addressee": {
+            "is_bot": false,
+            "message_id": null,
+            "name": "Сергей",
+            "ref": "",
+            "source": "",
+            "user_id": 6003,
+            "username": "u6003"
+          },
+          "capability": "media_allow",
+          "params": {
+            "capability": "media_allow",
+            "chat_id": -1005778012842,
+            "proposal_ref": "88af3749a2a54594ae1186255ab21c5b",
+            "proposal_revision": "sha256:3c1533b10e5d65b1f2d2edb5fdde77d1",
+            "target_label": "Сергей",
+            "target_user_id": 6003,
+            "target_username": "u6003"
+          },
+          "proposal_revision": "sha256:3c1533b10e5d65b1f2d2edb5fdde77d1",
+          "proposal_text": "снять запрет отправки медиа с Сергея",
+          "target_label": "Сергей",
+          "target_user_id": 6003,
+          "target_username": "u6003",
+          "vote_policy": {
+            "approval": {
+              "comparison": "strictly_greater",
+              "denominator": 2,
+              "numerator": 1
+            },
+            "decision_mode": "poll",
+            "effect": {
+              "cadence": 1,
+              "capability": "media_allow",
+              "duration_seconds": null,
+              "starts_at": "on_apply",
+              "target_scope": "member"
+            },
+            "initiator_user_id": 7001,
+            "participation": {
+              "bots_included": false,
+              "initiator_can_vote": true,
+              "target_can_vote": true
+            },
+            "planner": {
+              "attempts": 0,
+              "fallback_used": false,
+              "issues": [],
+              "mode": "server_deterministic",
+              "repaired": false
+            },
+            "policy_id": "sha256:fea101e0adb0291e3267022b8094408586283e3e0f286fbb8259559c9946e2b5",
+            "poll": {
+              "duration_seconds": 600,
+              "early_completion": false,
+              "minimum_open_seconds": 0
+            },
+            "proposal_id": "",
+            "quorum": 0,
+            "rationale": "",
+            "required_quorum": 0,
+            "revision": 1,
+            "schema": "vote_policy/v1",
+            "small_chat": {
+              "applied": false,
+              "reason": ""
+            },
+            "target": {
+              "label": "Сергей",
+              "message_id": null,
+              "scope": "member",
+              "user_id": 6003,
+              "username": "u6003"
+            },
+            "validity_seconds": 0
+          }
+        }
+      }
+    },
+    "same_session": false,
+    "new_session": true,
+    "deleted_messages": [
+      1003,
+      1005
+    ],
+    "orders_before": 1,
+    "orders_after": 1,
+    "l1": {
+      "relation": "new",
+      "action": "unmute",
+      "target_username": "u6003",
+      "target_ref": null,
+      "raw": "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"reply\",\"target_message_id\":1005,\"target_user_id\":42,\"response_act\":\"answer\",\"extent\":\"compact\",\"tone\":\"inherit\",\"emotional_mirroring\":\"none\",\"structure\":\"answer\",\"delivery_hint\":\"plain\",\"tool_policy\":\"none\",\"capabilities_needed\":[],\"needs_clarification\":false,\"clarification_target\":null,\"confidence\":0.85,\"future_intent\":null,\"external_claims\":[],\"recheck\":false,\"knowledge_origin\":\"conversation_only\",\"search_intent\":\"not_applicable\",\"preserve_source_facts\":false,\"memory_scope\":\"operative\",\"final_goal\":\"оформить снятие ограничения медиа с Сергея\",\"delivery_shape\":\"single\",\"reply_to_part\":\"first\",\"request_kind\":\"admin_action\",\"service_id\":null,\"service_params\":{\"description\":\"снять запрет отправки медиа с Сергея\",\"duration_seconds\":null,\"action\":\"unmute\",\"target_username\":\"u6003\",\"target_label\":\"Сергей\",\"target_ref\":null,\"relation\":\"new\",\"indefinite\":false,\"schedule\":null,\"match_media\":\"\",\"effect_duration_seconds\":null},\"topic_ranking\":false,\"own_claim_relevant\":true}"
+    },
+    "calls": [
+      {
+        "method": "_post",
+        "path": "/chat/completions",
+        "raw": "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"reply\",\"target_message_id\":4003,\"target_user_id\":6003,\"response_act\":\"answer\",\"extent\":\"compact\",\"tone\":\"neutral\",\"emotional_mirroring\":\"none\",\"structure\":\"answer\",\"delivery_hint\":\"plain\",\"tool_policy\":\"none\",\"capabilities_needed\":[],\"needs_clarification\":false,\"clarification_target\":null,\"confidence\":0.88,\"future_intent\":null,\"external_claims\":[],\"recheck\":false,\"knowledge_origin\":\"conversation_only\",\"search_intent\":\"not_applicable\",\"preserve_source_facts\":false,\"memory_scope\":\"auto\",\"final_goal\":\"запретить участнику @u6003 присылать фото и видео на 2 дня\",\"delivery_shape\":\"single\",\"reply_to_part\":\"first\",\"request_kind\":\"admin_action\",\"service_id\":null,\"service_params\":{\"description\":\"запретить @u6003 присылать фото и видео на 2 дня\",\"duration_seconds\":172800,\"action\":\"mute\",\"target_username\":\"u6003\",\"target_label\":\"Сергей\",\"target_ref\":\"msg:4003\",\"relation\":\"new\",\"indefinite\":false,\"schedule\":null,\"match_media\":\"photo,video\",\"effect_duration_seconds\":null},\"topic_ranking\":false}"
+      },
+      {
+        "method": "generate_background",
+        "purpose": "shop_moderation_intent",
+        "raw": "{\"capability\":\"media_restrict\",\"duration_seconds\":172800,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"reply\",\"target_username\":\"u6003\",\"target_mention\":\"@u6003\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}"
+      },
+      {
+        "method": "generate_with_metadata",
+        "raw": "**Сергей** (#6003) уходит в **запрет медиа** на **2 дн.** - инициатива Ирины, она же и оплатила, голосование **3:0 за**, эффект уже применён. Отсидка до **16.12, 16:47 UTC**. Так что два дня без картинок и видосов, Серёжа, привыкай жить на одном тексте"
+      },
+      {
+        "method": "_post",
+        "path": "/chat/completions",
+        "raw": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"reply\", \"target_message_id\": 4003, \"target_user_id\": 6003, \"response_act\": \"answer\", \"extent\": \"compact\", \"tone\": \"inherit\", \"emotional_mirroring\": \"light\", \"structure\": \"answer\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.85, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"search_intent\": \"not_applicable\", \"preserve_source_facts\": false, \"memory_scope\": \"auto\", \"final_goal\": \"запретить Сергею отправлять медиа на 2 дня\", \"delivery_shape\": \"single\", \"reply_to_part\": \"first\", \"request_kind\": \"admin_action\", \"service_id\": null, \"service_params\": {\"description\": \"запретить присылать фото и видео\", \"duration_seconds\": 172800, \"action\": \"mute\", \"target_username\": \"u6003\", \"target_label\": \"Сергей\", \"target_ref\": \"reply:4003\", \"relation\": \"continue\", \"indefinite\": false, \"schedule\": null, \"match_media\": \"photo_video\", \"effect_duration_seconds\": null}, \"topic_ranking\": false}"
+      },
+      {
+        "method": "generate_background",
+        "purpose": "shop_moderation_intent",
+        "raw": "{\"capability\":\"media_restrict\",\"duration_seconds\":null,\"indefinite\":true,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"reply\",\"target_username\":\"u6003\",\"target_mention\":\"Сергей\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null}"
+      },
+      {
+        "method": "_post",
+        "path": "/chat/completions",
+        "raw": "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"reply\",\"target_message_id\":1005,\"target_user_id\":42,\"response_act\":\"answer\",\"extent\":\"compact\",\"tone\":\"inherit\",\"emotional_mirroring\":\"none\",\"structure\":\"answer\",\"delivery_hint\":\"plain\",\"tool_policy\":\"none\",\"capabilities_needed\":[],\"needs_clarification\":false,\"clarification_target\":null,\"confidence\":0.85,\"future_intent\":null,\"external_claims\":[],\"recheck\":false,\"knowledge_origin\":\"conversation_only\",\"search_intent\":\"not_applicable\",\"preserve_source_facts\":false,\"memory_scope\":\"operative\",\"final_goal\":\"оформить снятие ограничения медиа с Сергея\",\"delivery_shape\":\"single\",\"reply_to_part\":\"first\",\"request_kind\":\"admin_action\",\"service_id\":null,\"service_params\":{\"description\":\"снять запрет отправки медиа с Сергея\",\"duration_seconds\":null,\"action\":\"unmute\",\"target_username\":\"u6003\",\"target_label\":\"Сергей\",\"target_ref\":null,\"relation\":\"new\",\"indefinite\":false,\"schedule\":null,\"match_media\":\"\",\"effect_duration_seconds\":null},\"topic_ranking\":false,\"own_claim_relevant\":true}"
+      },
+      {
+        "method": "generate_background",
+        "purpose": "shop_moderation_intent",
+        "raw": "{\"capability\":\"media_allow\",\"duration_seconds\":null,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p22\",\"target_username\":null,\"target_mention\":\"Сергей\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null}"
+      }
+    ]
+  }
+]

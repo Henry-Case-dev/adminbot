@@ -1,0 +1,1314 @@
+{
+  "candidate": "aa245e0ca7ddef1baa8052e3a2f343a8fb66e32a",
+  "tree": "3c1c32238f2a9aa9236cb82422c66f37996cbc26",
+  "verdict": "PASS",
+  "totals": {
+    "scenarios": 10,
+    "checks_total": 198,
+    "checks_passed": 198,
+    "checks_failed": 0,
+    "verdict": "PASS",
+    "real_llm_calls": 46
+  },
+  "note": "Full expected/actual values are in raw/reports/*.json; this file lists every check name/status plus compact expected/actual.",
+  "scenarios": [
+    {
+      "scenario": "action_editor_reply_refusal",
+      "verdict": "PASS",
+      "checks_total": 45,
+      "checks_passed": 45,
+      "run_id": "vtsim-20261214T154707Z-moderation-reverse-render-347-action_editor_repl-a13a1a",
+      "raw_report": "raw/reports/action_editor_reply_refusal.json",
+      "report_sha256": "d144593ef7e980e06a91fe04867fb422363a36b3e51985f7f6387c691f19958b",
+      "key_checks": [
+        {
+          "name": "pre_media_order_ok",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "pre_media_effect",
+          "ok": true,
+          "expected": "media_restrict",
+          "actual": "media_restrict"
+        },
+        {
+          "name": "pre_media_state",
+          "ok": true,
+          "expected": "restricted",
+          "actual": "restricted"
+        },
+        {
+          "name": "restricted_open_preview_stage",
+          "ok": true,
+          "expected": "intake_preview",
+          "actual": "intake_preview"
+        },
+        {
+          "name": "restricted_open_capability",
+          "ok": true,
+          "expected": "media_restrict",
+          "actual": "media_restrict"
+        },
+        {
+          "name": "restricted_target_at_editor",
+          "ok": true,
+          "expected": "restricted",
+          "actual": "restricted"
+        },
+        {
+          "name": "action_editor_stage_before_prepare",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "prepared_editor_saved",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "prepared_stage_awaiting_edit_action",
+          "ok": true,
+          "expected": "awaiting_edit_action",
+          "actual": "awaiting_edit_action"
+        },
+        {
+          "name": "durable_before_capability",
+          "ok": true,
+          "expected": "media_restrict",
+          "actual": "media_restrict"
+        },
+        {
+          "name": "orders_before_is_precondition_order",
+          "ok": true,
+          "expected": "1",
+          "actual": "1"
+        },
+        {
+          "name": "pre_l1_reply_exact_refusal_reply",
+          "ok": true,
+          "expected": "['Противоположное действие оформляется отдельным заказом. Это оформление не изменено. Опишите новое действие сообщением.']",
+          "actual": "['Противоположное действие оформляется отдельным заказом. Это оформление не изменено. Опишите новое действие сообщением.']"
+        },
+        {
+          "name": "no_extra_fallthrough_reply",
+          "ok": true,
+          "expected": "1",
+          "actual": "1"
+        },
+        {
+          "name": "pre_l1_reply_no_card_edit",
+          "ok": true,
+          "expected": "3",
+          "actual": "3"
+        },
+        {
+          "name": "pre_l1_reply_card_unchanged",
+          "ok": true,
+          "expected": "{'message_id': 1005, 'text': 'Запретить @u6003 отправлять медиа на 2 дня?\\n\\nБесплатно. Решает голосование.\\n\\nВыберите новое действие:', 'buttons': [{'text': 'Мут', 'data': 'sp:if",
+          "actual": "{'message_id': 1005, 'text': 'Запретить @u6003 отправлять медиа на 2 дня?\\n\\nБесплатно. Решает голосование.\\n\\nВыберите новое действие:', 'buttons': [{'text': 'Мут', 'data': 'sp:ifa:fe57ff5f:mute'}, {'text': 'Кик', 'data': 'sp:ifa:fe57ff5f:"
+        },
+        {
+          "name": "pre_l1_reply_durable_row_unchanged",
+          "ok": true,
+          "expected": "{'session_id': '9d6ea3992cbc40cd901d36e5cb275482', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить присылат",
+          "actual": "{'session_id': '9d6ea3992cbc40cd901d36e5cb275482', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить присылать фото и видео на 2 дня', 'intent': {'addressee': {'is_bot':"
+        },
+        {
+          "name": "pre_l1_reply_capability_unchanged",
+          "ok": true,
+          "expected": "media_restrict",
+          "actual": "media_restrict"
+        },
+        {
+          "name": "pre_l1_reply_fingerprint_unchanged",
+          "ok": true,
+          "expected": "82cc923d4196",
+          "actual": "82cc923d4196"
+        },
+        {
+          "name": "pre_l1_reply_revision_unchanged",
+          "ok": true,
+          "expected": "1",
+          "actual": "1"
+        },
+        {
+          "name": "pre_l1_reply_updated_at_unchanged",
+          "ok": true,
+          "expected": "1797263244",
+          "actual": "1797263244"
+        },
+        {
+          "name": "pre_l1_reply_no_checkout_sql_writes",
+          "ok": true,
+          "expected": "[]",
+          "actual": "[]"
+        },
+        {
+          "name": "pre_l1_reply_no_write_sql",
+          "ok": true,
+          "expected": "[]",
+          "actual": "[]"
+        },
+        {
+          "name": "pre_l1_reply_panel_stage_kept",
+          "ok": true,
+          "expected": "awaiting_edit_action",
+          "actual": "awaiting_edit_action"
+        },
+        {
+          "name": "pre_l1_reply_panel_unchanged",
+          "ok": true,
+          "expected": "{'exists': True, 'stage': 'awaiting_edit_action', 'token': 'fe57ff5f', 'intake_session_id': '9d6ea3992cbc40cd901d36e5cb275482', 'session_message_id': 1005, 'panel_message_id': 5002",
+          "actual": "{'exists': True, 'stage': 'awaiting_edit_action', 'token': 'fe57ff5f', 'intake_session_id': '9d6ea3992cbc40cd901d36e5cb275482', 'session_message_id': 1005, 'panel_message_id': 5002, 'panel_message_from_bot': False, 'reply_target': {'user_id"
+        },
+        {
+          "name": "pre_l1_reply_no_new_order",
+          "ok": true,
+          "expected": "1",
+          "actual": "1"
+        },
+        {
+          "name": "pre_l1_reply_no_invoice",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "pre_l1_reply_no_precheckout",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "reverse_callback_alert_exact",
+          "ok": true,
+          "expected": "Противоположное действие оформляется отдельным заказом. Это оформление не изменено. Опишите новое действие сообщением.",
+          "actual": "Противоположное действие оформляется отдельным заказом. Это оформление не изменено. Опишите новое действие сообщением."
+        },
+        {
+          "name": "reverse_callback_durable_row_unchanged",
+          "ok": true,
+          "expected": "{'session_id': '9d6ea3992cbc40cd901d36e5cb275482', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить присылат",
+          "actual": "{'session_id': '9d6ea3992cbc40cd901d36e5cb275482', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить присылать фото и видео на 2 дня', 'intent': {'addressee': {'is_bot':"
+        },
+        {
+          "name": "reverse_callback_card_unchanged",
+          "ok": true,
+          "expected": "{'message_id': 1005, 'text': 'Запретить @u6003 отправлять медиа на 2 дня?\\n\\nБесплатно. Решает голосование.\\n\\nВыберите новое действие:', 'buttons': [{'text': 'Мут', 'data': 'sp:if",
+          "actual": "{'message_id': 1005, 'text': 'Запретить @u6003 отправлять медиа на 2 дня?\\n\\nБесплатно. Решает голосование.\\n\\nВыберите новое действие:', 'buttons': [{'text': 'Мут', 'data': 'sp:ifa:fe57ff5f:mute'}, {'text': 'Кик', 'data': 'sp:ifa:fe57ff5f:"
+        },
+        {
+          "name": "reverse_callback_panel_unchanged",
+          "ok": true,
+          "expected": "{'exists': True, 'stage': 'awaiting_edit_action', 'token': 'fe57ff5f', 'intake_session_id': '9d6ea3992cbc40cd901d36e5cb275482', 'session_message_id': 1005, 'panel_message_id': 5002",
+          "actual": "{'exists': True, 'stage': 'awaiting_edit_action', 'token': 'fe57ff5f', 'intake_session_id': '9d6ea3992cbc40cd901d36e5cb275482', 'session_message_id': 1005, 'panel_message_id': 5002, 'panel_message_from_bot': False, 'reply_target': {'user_id"
+        },
+        {
+          "name": "reverse_callback_no_new_order",
+          "ok": true,
+          "expected": "1",
+          "actual": "1"
+        },
+        {
+          "name": "reverse_callback_no_invoice",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "reverse_callback_no_precheckout",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "sibling_edit_no_refusal_reply",
+          "ok": true,
+          "expected": "False",
+          "actual": "False"
+        },
+        {
+          "name": "sibling_edit_same_session",
+          "ok": true,
+          "expected": "9d6ea3992cbc40cd901d36e5cb275482",
+          "actual": "9d6ea3992cbc40cd901d36e5cb275482"
+        },
+        {
+          "name": "sibling_edit_capability_mute",
+          "ok": true,
+          "expected": "mute",
+          "actual": "mute"
+        },
+        {
+          "name": "sibling_edit_state_preview",
+          "ok": true,
+          "expected": "preview",
+          "actual": "preview"
+        },
+        {
+          "name": "sibling_edit_revision_increased",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "sibling_edit_fingerprint_changed",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "sibling_edit_panel_preview",
+          "ok": true,
+          "expected": "intake_preview",
+          "actual": "intake_preview"
+        },
+        {
+          "name": "sibling_edit_card_updated",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "sibling_edit_no_new_order",
+          "ok": true,
+          "expected": "1",
+          "actual": "1"
+        },
+        {
+          "name": "sibling_edit_no_invoice",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "sibling_edit_no_precheckout",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        }
+      ]
+    },
+    {
+      "scenario": "dispatcher_reply_to_card_safe",
+      "verdict": "PASS",
+      "checks_total": 12,
+      "checks_passed": 12,
+      "run_id": "vtsim-20261214T154736Z-moderation-reverse-render-347-dispatcher_reply_t-8ba42f",
+      "raw_report": "raw/reports/dispatcher_reply_to_card_safe.json",
+      "report_sha256": "eb741f97e41b2a5b74422a08168d0d938ffaa6b9c823208b3d915eea557a4de9",
+      "key_checks": [
+        {
+          "name": "dispatcher_pre_media_order_ok",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "dispatcher_pre_media_state",
+          "ok": true,
+          "expected": "restricted",
+          "actual": "restricted"
+        },
+        {
+          "name": "dispatcher_editor_saved",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "dispatcher_old_row_unchanged",
+          "ok": true,
+          "expected": "{'session_id': '61f55c14450d4c9fbf66abc98c74196f', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить присылат",
+          "actual": "{'session_id': '61f55c14450d4c9fbf66abc98c74196f', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить присылать фото и видео', 'intent': {'addressee': {'is_bot': False, '"
+        },
+        {
+          "name": "dispatcher_no_extra_order",
+          "ok": true,
+          "expected": "1",
+          "actual": "1"
+        },
+        {
+          "name": "dispatcher_no_invoice",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "dispatcher_no_precheckout",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "dispatcher_visible_outcome",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "dispatcher_safe_outcome_kind",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "dispatcher_new_session_media_allow",
+          "ok": true,
+          "expected": "media_allow",
+          "actual": "media_allow"
+        },
+        {
+          "name": "dispatcher_new_session_old_deleted",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "dispatcher_new_session_separate",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        }
+      ]
+    },
+    {
+      "scenario": "foreign_callback",
+      "verdict": "PASS",
+      "checks_total": 5,
+      "checks_passed": 5,
+      "run_id": "vtsim-20261214T155056Z-moderation-reverse-render-347-foreign_callback-ce858d",
+      "raw_report": "raw/reports/foreign_callback.json",
+      "report_sha256": "af7684b19808a0e0ec24a53b090d594c2cf166126e8d462d45f2cde4a03aaa47",
+      "key_checks": [
+        {
+          "name": "foreign_answer_not_reverse_text",
+          "ok": true,
+          "expected": "False",
+          "actual": "False"
+        },
+        {
+          "name": "foreign_old_unchanged",
+          "ok": true,
+          "expected": "{'session_id': '2b3cda2a00e047be9daa1426ad0a1b83', 'state': 'preview', 'target_user_id': 6003, 'target_label': 'Сергей', 'duration_seconds': 172800, 'price_xtr': 0, 'free': True, '",
+          "actual": "{'session_id': '2b3cda2a00e047be9daa1426ad0a1b83', 'state': 'preview', 'target_user_id': 6003, 'target_label': 'Сергей', 'duration_seconds': 172800, 'price_xtr': 0, 'free': True, 'missing': [], 'question': '', 'capability': 'media_restrict'"
+        },
+        {
+          "name": "foreign_no_order",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "foreign_no_foreign_order",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "buyer_panel_intact",
+          "ok": true,
+          "expected": "intake_fields",
+          "actual": "intake_fields"
+        }
+      ]
+    },
+    {
+      "scenario": "natural_action_editor",
+      "verdict": "PASS",
+      "checks_total": 18,
+      "checks_passed": 18,
+      "run_id": "vtsim-20261214T154939Z-moderation-reverse-render-347-natural_action_edi-426ba7",
+      "raw_report": "raw/reports/natural_action_editor.json",
+      "report_sha256": "ddb4299537593ee3aed71aa55577c8549312a597bb35e4641973293153a24e3a",
+      "key_checks": [
+        {
+          "name": "pre_mute_order_ok",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "pre_mute_effect",
+          "ok": true,
+          "expected": "mute",
+          "actual": "mute"
+        },
+        {
+          "name": "pre_mute_state",
+          "ok": true,
+          "expected": "restricted",
+          "actual": "restricted"
+        },
+        {
+          "name": "action_editor_new_session",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "action_editor_new_capability",
+          "ok": true,
+          "expected": "unmute",
+          "actual": "unmute"
+        },
+        {
+          "name": "action_editor_new_target",
+          "ok": true,
+          "expected": "6004",
+          "actual": "6004"
+        },
+        {
+          "name": "action_editor_old_durable_unchanged",
+          "ok": true,
+          "expected": "{'session_id': '2f8e65e573ca4a55a47ff6ab8376a4aa', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'замутить @u6004 на",
+          "actual": "{'session_id': '2f8e65e573ca4a55a47ff6ab8376a4aa', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'замутить @u6004 на 2 часа', 'intent': {'addressee': {'is_bot': False, 'message"
+        },
+        {
+          "name": "action_editor_old_capability",
+          "ok": true,
+          "expected": "mute",
+          "actual": "mute"
+        },
+        {
+          "name": "action_editor_old_fingerprint",
+          "ok": true,
+          "expected": "22705b6d354d",
+          "actual": "22705b6d354d"
+        },
+        {
+          "name": "action_editor_old_revision",
+          "ok": true,
+          "expected": "1",
+          "actual": "1"
+        },
+        {
+          "name": "action_editor_old_window_retired",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "action_editor_old_window_not_active",
+          "ok": true,
+          "expected": "False",
+          "actual": "False"
+        },
+        {
+          "name": "action_editor_no_choice",
+          "ok": true,
+          "expected": "False",
+          "actual": "False"
+        },
+        {
+          "name": "action_editor_stale_old_callback_answered",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "action_editor_stale_old_row_unchanged",
+          "ok": true,
+          "expected": "{'session_id': '2f8e65e573ca4a55a47ff6ab8376a4aa', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'замутить @u6004 на",
+          "actual": "{'session_id': '2f8e65e573ca4a55a47ff6ab8376a4aa', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'замутить @u6004 на 2 часа', 'intent': {'addressee': {'is_bot': False, 'message"
+        },
+        {
+          "name": "action_editor_new_order_ok",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "action_editor_new_effect",
+          "ok": true,
+          "expected": "unmute",
+          "actual": "unmute"
+        },
+        {
+          "name": "action_editor_target_member",
+          "ok": true,
+          "expected": "member",
+          "actual": "member"
+        }
+      ]
+    },
+    {
+      "scenario": "natural_target_editor",
+      "verdict": "PASS",
+      "checks_total": 29,
+      "checks_passed": 29,
+      "run_id": "vtsim-20261214T154843Z-moderation-reverse-render-347-natural_target_edi-315639",
+      "raw_report": "raw/reports/natural_target_editor.json",
+      "report_sha256": "1ba16ee67337c41c1197303260a7c46014bcbad34316e83e3db511ebcb329a16",
+      "key_checks": [
+        {
+          "name": "pre_media_order_ok",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "pre_media_effect",
+          "ok": true,
+          "expected": "media_restrict",
+          "actual": "media_restrict"
+        },
+        {
+          "name": "pre_media_state",
+          "ok": true,
+          "expected": "restricted",
+          "actual": "restricted"
+        },
+        {
+          "name": "restricted_before_open_preview",
+          "ok": true,
+          "expected": "restricted",
+          "actual": "restricted"
+        },
+        {
+          "name": "restricted_open_preview",
+          "ok": true,
+          "expected": "intake_preview",
+          "actual": "intake_preview"
+        },
+        {
+          "name": "target_editor_stage",
+          "ok": true,
+          "expected": "awaiting_edit_target",
+          "actual": "awaiting_edit_target"
+        },
+        {
+          "name": "new_session_differs",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "new_capability_media_allow",
+          "ok": true,
+          "expected": "media_allow",
+          "actual": "media_allow"
+        },
+        {
+          "name": "new_target",
+          "ok": true,
+          "expected": "6003",
+          "actual": "6003"
+        },
+        {
+          "name": "new_price",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "new_duration_recorded",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "old_durable_row_untouched",
+          "ok": true,
+          "expected": "{'session_id': '95ed220108a6451c8d2caf11dbb949f8', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить присылат",
+          "actual": "{'session_id': '95ed220108a6451c8d2caf11dbb949f8', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить присылать фото и видео на 2 дня', 'intent': {'addressee': {'is_bot':"
+        },
+        {
+          "name": "old_capability_untouched",
+          "ok": true,
+          "expected": "media_restrict",
+          "actual": "media_restrict"
+        },
+        {
+          "name": "old_fingerprint_untouched",
+          "ok": true,
+          "expected": "82cc923d4196",
+          "actual": "82cc923d4196"
+        },
+        {
+          "name": "old_revision_untouched",
+          "ok": true,
+          "expected": "1",
+          "actual": "1"
+        },
+        {
+          "name": "old_window_retired_deleted",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "old_window_retired_not_active",
+          "ok": true,
+          "expected": "False",
+          "actual": "False"
+        },
+        {
+          "name": "new_window_differs",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "no_choice_buttons",
+          "ok": true,
+          "expected": "False",
+          "actual": "False"
+        },
+        {
+          "name": "stale_old_callback_after_new_answered",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "stale_old_callback_old_row_unchanged",
+          "ok": true,
+          "expected": "{'session_id': '95ed220108a6451c8d2caf11dbb949f8', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить присылат",
+          "actual": "{'session_id': '95ed220108a6451c8d2caf11dbb949f8', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить присылать фото и видео на 2 дня', 'intent': {'addressee': {'is_bot':"
+        },
+        {
+          "name": "stale_old_callback_new_active",
+          "ok": true,
+          "expected": "e4aec5adf77f42fea8b85678cd4eab3c",
+          "actual": "e4aec5adf77f42fea8b85678cd4eab3c"
+        },
+        {
+          "name": "stale_old_callback_no_extra_order",
+          "ok": true,
+          "expected": "1",
+          "actual": "1"
+        },
+        {
+          "name": "new_order_ok",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "new_order_effect",
+          "ok": true,
+          "expected": "media_allow",
+          "actual": "media_allow"
+        },
+        {
+          "name": "new_order_effect_ref_target",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "target_member_after",
+          "ok": true,
+          "expected": "member",
+          "actual": "member"
+        },
+        {
+          "name": "new_order_differs_from_old_order",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "old_session_terms_untouched_after_execute",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        }
+      ]
+    },
+    {
+      "scenario": "render_action_editor",
+      "verdict": "PASS",
+      "checks_total": 25,
+      "checks_passed": 25,
+      "run_id": "vtsim-20261214T154624Z-moderation-reverse-render-347-render_action_edit-7ffbf9",
+      "raw_report": "raw/reports/render_action_editor.json",
+      "report_sha256": "fc9b8b62e21115b194620f61b1bd71b37c1e288f36ca1ff05fcd4978e1a501d7",
+      "key_checks": [
+        {
+          "name": "open_media_preview",
+          "ok": true,
+          "expected": "intake_preview",
+          "actual": "intake_preview"
+        },
+        {
+          "name": "open_media_capability",
+          "ok": true,
+          "expected": "media_restrict",
+          "actual": "media_restrict"
+        },
+        {
+          "name": "edit_button_present",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "target_editor_present",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "duration_editor_present",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "duration_options_rendered",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "action_callbacks_have_exact_token_prefix",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "action_callbacks_unique",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "action_callbacks_back_exact",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "action_callbacks_cancel_exact",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "action_editor_excludes_unmute",
+          "ok": true,
+          "expected": "False",
+          "actual": "False"
+        },
+        {
+          "name": "action_editor_excludes_media_allow",
+          "ok": true,
+          "expected": "False",
+          "actual": "False"
+        },
+        {
+          "name": "action_editor_excludes_media_unrestrict",
+          "ok": true,
+          "expected": "False",
+          "actual": "False"
+        },
+        {
+          "name": "action_editor_keeps_sibling_mute",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "action_editor_keeps_sibling_kick",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "action_editor_keeps_sibling_ban",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "action_editor_keeps_sibling_delete_message",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "action_editor_keeps_sibling_delete_new_messages",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "action_editor_keeps_sibling_media_restrict",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "action_editor_keeps_sibling_unban",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "action_editor_text",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "action_editor_button_labels",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "no_order_created",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "no_invoice",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "no_precheckout",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        }
+      ]
+    },
+    {
+      "scenario": "restart",
+      "verdict": "PASS",
+      "checks_total": 8,
+      "checks_passed": 8,
+      "run_id": "vtsim-20261214T155112Z-moderation-reverse-render-347-restart-e556ea",
+      "raw_report": "raw/reports/restart.json",
+      "report_sha256": "dd0bd3e7e418f2fc43fe3c9dda4bca005aef7552b76dea9facef840a4441102e",
+      "key_checks": [
+        {
+          "name": "restart_durable_preview",
+          "ok": true,
+          "expected": "preview",
+          "actual": "preview"
+        },
+        {
+          "name": "restart_durable_row_unchanged",
+          "ok": true,
+          "expected": "{'session_id': '64a147e0c918480d861b5b7456079ba6', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить @u6003 п",
+          "actual": "{'session_id': '64a147e0c918480d861b5b7456079ba6', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить @u6003 присылать фото и видео на 2 дня', 'intent': {'addressee': {'i"
+        },
+        {
+          "name": "restart_old_callback_no_effect",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "restart_no_order",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "restart_no_invoice",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "restart_no_precheckout",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "restart_callback_answer",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "restart_durable_row_after_callback_unchanged",
+          "ok": true,
+          "expected": "{'session_id': '64a147e0c918480d861b5b7456079ba6', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить @u6003 п",
+          "actual": "{'session_id': '64a147e0c918480d861b5b7456079ba6', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить @u6003 присылать фото и видео на 2 дня', 'intent': {'addressee': {'i"
+        }
+      ]
+    },
+    {
+      "scenario": "siblings",
+      "verdict": "PASS",
+      "checks_total": 15,
+      "checks_passed": 15,
+      "run_id": "vtsim-20261214T154812Z-moderation-reverse-render-347-siblings-339a03",
+      "raw_report": "raw/reports/siblings.json",
+      "report_sha256": "79a785e050b8a8242401f7e2053b6319ecbcac4f66d7560c0880e8dc79c6c77c",
+      "key_checks": [
+        {
+          "name": "target_edit_same_session",
+          "ok": true,
+          "expected": "37950c5792db4f419e26f2ab8cd643a5",
+          "actual": "37950c5792db4f419e26f2ab8cd643a5"
+        },
+        {
+          "name": "target_edit_capability_unchanged",
+          "ok": true,
+          "expected": "media_restrict",
+          "actual": "media_restrict"
+        },
+        {
+          "name": "target_edit_new_target",
+          "ok": true,
+          "expected": "7002",
+          "actual": "7002"
+        },
+        {
+          "name": "duration_editor_options_rendered",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "duration_prepared_saved",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "duration_edit_same_session",
+          "ok": true,
+          "expected": "37950c5792db4f419e26f2ab8cd643a5",
+          "actual": "37950c5792db4f419e26f2ab8cd643a5"
+        },
+        {
+          "name": "duration_edit_seconds",
+          "ok": true,
+          "expected": "3600",
+          "actual": "3600"
+        },
+        {
+          "name": "duration_edit_capability_unchanged",
+          "ok": true,
+          "expected": "media_restrict",
+          "actual": "media_restrict"
+        },
+        {
+          "name": "duration_edit_revision_increased",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "duration_edit_fingerprint_changed",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "duration_edit_panel_preview",
+          "ok": true,
+          "expected": "intake_preview",
+          "actual": "intake_preview"
+        },
+        {
+          "name": "sibling_mute_no_refusal",
+          "ok": true,
+          "expected": "False",
+          "actual": "False"
+        },
+        {
+          "name": "sibling_mute_same_session",
+          "ok": true,
+          "expected": "37950c5792db4f419e26f2ab8cd643a5",
+          "actual": "37950c5792db4f419e26f2ab8cd643a5"
+        },
+        {
+          "name": "sibling_mute_capability",
+          "ok": true,
+          "expected": "mute",
+          "actual": "mute"
+        },
+        {
+          "name": "siblings_no_order",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        }
+      ]
+    },
+    {
+      "scenario": "stale_callback",
+      "verdict": "PASS",
+      "checks_total": 35,
+      "checks_passed": 35,
+      "run_id": "vtsim-20261214T154649Z-moderation-reverse-render-347-stale_callback-0e0ffb",
+      "raw_report": "raw/reports/stale_callback.json",
+      "report_sha256": "9866b2637c673a2d539c48ccdc2fea8d61cb4cde6970b0a85a92b253b9023542",
+      "key_checks": [
+        {
+          "name": "alias_canonical_media_unrestrict",
+          "ok": true,
+          "expected": "media_allow",
+          "actual": "media_allow"
+        },
+        {
+          "name": "alias_canonical_temp_ban",
+          "ok": true,
+          "expected": "ban",
+          "actual": "ban"
+        },
+        {
+          "name": "alias_reverse_media_unrestrict",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "alias_not_reverse_of_media_allow",
+          "ok": true,
+          "expected": "False",
+          "actual": "False"
+        },
+        {
+          "name": "alias_in_reverse_set",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "stale_unmute_alert_exact",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "stale_unmute_alert_recorded",
+          "ok": true,
+          "expected": "Противоположное действие оформляется отдельным заказом. Это оформление не изменено. Опишите новое действие сообщением.",
+          "actual": "Противоположное действие оформляется отдельным заказом. Это оформление не изменено. Опишите новое действие сообщением."
+        },
+        {
+          "name": "stale_unmute_durable_row_unchanged",
+          "ok": true,
+          "expected": "{'session_id': 'b208df7c8e364e45adcc48851a087921', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить присылат",
+          "actual": "{'session_id': 'b208df7c8e364e45adcc48851a087921', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить присылать фото и видео на 2 дня', 'intent': {'addressee': {'is_bot':"
+        },
+        {
+          "name": "stale_unmute_capability_unchanged",
+          "ok": true,
+          "expected": "media_restrict",
+          "actual": "media_restrict"
+        },
+        {
+          "name": "stale_unmute_fingerprint_unchanged",
+          "ok": true,
+          "expected": "82cc923d4196",
+          "actual": "82cc923d4196"
+        },
+        {
+          "name": "stale_unmute_revision_unchanged",
+          "ok": true,
+          "expected": "1",
+          "actual": "1"
+        },
+        {
+          "name": "stale_unmute_panel_intake_unchanged",
+          "ok": true,
+          "expected": "b208df7c8e364e45adcc48851a087921",
+          "actual": "b208df7c8e364e45adcc48851a087921"
+        },
+        {
+          "name": "stale_unmute_panel_draft_unchanged",
+          "ok": true,
+          "expected": "{'exists': True, 'stage': 'intake_fields', 'token': '4433e17c', 'intake_session_id': 'b208df7c8e364e45adcc48851a087921', 'session_message_id': 1001, 'panel_message_id': 5001, 'pane",
+          "actual": "{'exists': True, 'stage': 'intake_fields', 'token': '4433e17c', 'intake_session_id': 'b208df7c8e364e45adcc48851a087921', 'session_message_id': 1001, 'panel_message_id': 5001, 'panel_message_from_bot': False, 'reply_target': {'user_id': 6003"
+        },
+        {
+          "name": "stale_unmute_card_not_repurposed",
+          "ok": true,
+          "expected": "{'message_id': 1001, 'text': 'Запретить @u6003 отправлять медиа на 2 дня?\\n\\nБесплатно. Решает голосование.\\n\\nВыберите новое действие:', 'buttons': [{'text': 'Мут', 'data': 'sp:if",
+          "actual": "{'message_id': 1001, 'text': 'Запретить @u6003 отправлять медиа на 2 дня?\\n\\nБесплатно. Решает голосование.\\n\\nВыберите новое действие:', 'buttons': [{'text': 'Мут', 'data': 'sp:ifa:4433e17c:mute'}, {'text': 'Кик', 'data': 'sp:ifa:4433e17c:"
+        },
+        {
+          "name": "stale_media_allow_alert_exact",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "stale_media_allow_alert_recorded",
+          "ok": true,
+          "expected": "Противоположное действие оформляется отдельным заказом. Это оформление не изменено. Опишите новое действие сообщением.",
+          "actual": "Противоположное действие оформляется отдельным заказом. Это оформление не изменено. Опишите новое действие сообщением."
+        },
+        {
+          "name": "stale_media_allow_durable_row_unchanged",
+          "ok": true,
+          "expected": "{'session_id': 'b208df7c8e364e45adcc48851a087921', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить присылат",
+          "actual": "{'session_id': 'b208df7c8e364e45adcc48851a087921', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить присылать фото и видео на 2 дня', 'intent': {'addressee': {'is_bot':"
+        },
+        {
+          "name": "stale_media_allow_capability_unchanged",
+          "ok": true,
+          "expected": "media_restrict",
+          "actual": "media_restrict"
+        },
+        {
+          "name": "stale_media_allow_fingerprint_unchanged",
+          "ok": true,
+          "expected": "82cc923d4196",
+          "actual": "82cc923d4196"
+        },
+        {
+          "name": "stale_media_allow_revision_unchanged",
+          "ok": true,
+          "expected": "1",
+          "actual": "1"
+        },
+        {
+          "name": "stale_media_allow_panel_intake_unchanged",
+          "ok": true,
+          "expected": "b208df7c8e364e45adcc48851a087921",
+          "actual": "b208df7c8e364e45adcc48851a087921"
+        },
+        {
+          "name": "stale_media_allow_panel_draft_unchanged",
+          "ok": true,
+          "expected": "{'exists': True, 'stage': 'intake_fields', 'token': '4433e17c', 'intake_session_id': 'b208df7c8e364e45adcc48851a087921', 'session_message_id': 1001, 'panel_message_id': 5001, 'pane",
+          "actual": "{'exists': True, 'stage': 'intake_fields', 'token': '4433e17c', 'intake_session_id': 'b208df7c8e364e45adcc48851a087921', 'session_message_id': 1001, 'panel_message_id': 5001, 'panel_message_from_bot': False, 'reply_target': {'user_id': 6003"
+        },
+        {
+          "name": "stale_media_allow_card_not_repurposed",
+          "ok": true,
+          "expected": "{'message_id': 1001, 'text': 'Запретить @u6003 отправлять медиа на 2 дня?\\n\\nБесплатно. Решает голосование.\\n\\nВыберите новое действие:', 'buttons': [{'text': 'Мут', 'data': 'sp:if",
+          "actual": "{'message_id': 1001, 'text': 'Запретить @u6003 отправлять медиа на 2 дня?\\n\\nБесплатно. Решает голосование.\\n\\nВыберите новое действие:', 'buttons': [{'text': 'Мут', 'data': 'sp:ifa:4433e17c:mute'}, {'text': 'Кик', 'data': 'sp:ifa:4433e17c:"
+        },
+        {
+          "name": "stale_media_unrestrict_alert_exact",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "stale_media_unrestrict_alert_recorded",
+          "ok": true,
+          "expected": "Противоположное действие оформляется отдельным заказом. Это оформление не изменено. Опишите новое действие сообщением.",
+          "actual": "Противоположное действие оформляется отдельным заказом. Это оформление не изменено. Опишите новое действие сообщением."
+        },
+        {
+          "name": "stale_media_unrestrict_durable_row_unchanged",
+          "ok": true,
+          "expected": "{'session_id': 'b208df7c8e364e45adcc48851a087921', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить присылат",
+          "actual": "{'session_id': 'b208df7c8e364e45adcc48851a087921', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить присылать фото и видео на 2 дня', 'intent': {'addressee': {'is_bot':"
+        },
+        {
+          "name": "stale_media_unrestrict_capability_unchanged",
+          "ok": true,
+          "expected": "media_restrict",
+          "actual": "media_restrict"
+        },
+        {
+          "name": "stale_media_unrestrict_fingerprint_unchanged",
+          "ok": true,
+          "expected": "82cc923d4196",
+          "actual": "82cc923d4196"
+        },
+        {
+          "name": "stale_media_unrestrict_revision_unchanged",
+          "ok": true,
+          "expected": "1",
+          "actual": "1"
+        },
+        {
+          "name": "stale_media_unrestrict_panel_intake_unchanged",
+          "ok": true,
+          "expected": "b208df7c8e364e45adcc48851a087921",
+          "actual": "b208df7c8e364e45adcc48851a087921"
+        },
+        {
+          "name": "stale_media_unrestrict_panel_draft_unchanged",
+          "ok": true,
+          "expected": "{'exists': True, 'stage': 'intake_fields', 'token': '4433e17c', 'intake_session_id': 'b208df7c8e364e45adcc48851a087921', 'session_message_id': 1001, 'panel_message_id': 5001, 'pane",
+          "actual": "{'exists': True, 'stage': 'intake_fields', 'token': '4433e17c', 'intake_session_id': 'b208df7c8e364e45adcc48851a087921', 'session_message_id': 1001, 'panel_message_id': 5001, 'panel_message_from_bot': False, 'reply_target': {'user_id': 6003"
+        },
+        {
+          "name": "stale_media_unrestrict_card_not_repurposed",
+          "ok": true,
+          "expected": "{'message_id': 1001, 'text': 'Запретить @u6003 отправлять медиа на 2 дня?\\n\\nБесплатно. Решает голосование.\\n\\nВыберите новое действие:', 'buttons': [{'text': 'Мут', 'data': 'sp:if",
+          "actual": "{'message_id': 1001, 'text': 'Запретить @u6003 отправлять медиа на 2 дня?\\n\\nБесплатно. Решает голосование.\\n\\nВыберите новое действие:', 'buttons': [{'text': 'Мут', 'data': 'sp:ifa:4433e17c:mute'}, {'text': 'Кик', 'data': 'sp:ifa:4433e17c:"
+        },
+        {
+          "name": "stale_no_order",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "stale_no_invoice",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "stale_no_precheckout",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        }
+      ]
+    },
+    {
+      "scenario": "wrong_target",
+      "verdict": "PASS",
+      "checks_total": 6,
+      "checks_passed": 6,
+      "run_id": "vtsim-20261214T155025Z-moderation-reverse-render-347-wrong_target-b9053a",
+      "raw_report": "raw/reports/wrong_target.json",
+      "report_sha256": "3af46f3ea8cb33ebe4cab04e81ef6762ea9307155612ebe012f68ccbc9b1a72c",
+      "key_checks": [
+        {
+          "name": "wrong_target_separate",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "wrong_target_capability_media_allow",
+          "ok": true,
+          "expected": "media_allow",
+          "actual": "media_allow"
+        },
+        {
+          "name": "wrong_target_old_unchanged",
+          "ok": true,
+          "expected": "{'session_id': '1548f68fabf841ce8e40d4c08a9ddc27', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить @u6003 п",
+          "actual": "{'session_id': '1548f68fabf841ce8e40d4c08a9ddc27', 'user_id': 7001, 'chat_id': -1005778012842, 'product_key': 'moderation', 'state': 'preview', 'proposal_text': 'запретить @u6003 присылать фото и видео на 2 дня', 'intent': {'addressee': {'i"
+        },
+        {
+          "name": "wrong_target_no_order",
+          "ok": true,
+          "expected": "0",
+          "actual": "0"
+        },
+        {
+          "name": "wrong_target_refusal_or_preview",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        },
+        {
+          "name": "wrong_target_truthful_clarification_or_refusal",
+          "ok": true,
+          "expected": "True",
+          "actual": "True"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1873 @@
+[
+  {
+    "scenario": "natural_action_editor",
+    "commit": "aa245e0ca7ddef1baa8052e3a2f343a8fb66e32a",
+    "tree": "3c1c32238f2a9aa9236cb82422c66f37996cbc26",
+    "dirty": false,
+    "product_root": "/tmp/opencode/reverse-render-347",
+    "checks": [
+      {
+        "name": "pre_mute_order_ok",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "name": "pre_mute_effect",
+        "expected": "mute",
+        "actual": "mute",
+        "ok": true
+      },
+      {
+        "name": "pre_mute_state",
+        "expected": "restricted",
+        "actual": "restricted",
+        "ok": true
+      },
+      {
+        "name": "action_editor_new_session",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "name": "action_editor_new_capability",
+        "expected": "unmute",
+        "actual": "unmute",
+        "ok": true
+      },
+      {
+        "name": "action_editor_new_target",
+        "expected": 6004,
+        "actual": 6004,
+        "ok": true
+      },
+      {
+        "name": "action_editor_old_durable_unchanged",
+        "expected": {
+          "session_id": "2f8e65e573ca4a55a47ff6ab8376a4aa",
+          "user_id": 7001,
+          "chat_id": -1005778012842,
+          "product_key": "moderation",
+          "state": "preview",
+          "proposal_text": "замутить @u6004 на 2 часа",
+          "intent": {
+            "addressee": {
+              "is_bot": false,
+              "message_id": null,
+              "name": "Пётр",
+              "ref": "",
+              "source": "",
+              "user_id": 6004,
+              "username": "u6004"
+            },
+            "capability": "mute",
+            "duration_seconds": 7200,
+            "params": {
+              "capability": "mute",
+              "chat_id": -1005778012842,
+              "duration_seconds": 7200,
+              "proposal_ref": "2f8e65e573ca4a55a47ff6ab8376a4aa",
+              "proposal_revision": "sha256:23b3ac394c9a18b844d988d669b098df",
+              "target_label": "Пётр",
+              "target_user_id": 6004,
+              "target_username": "u6004"
+            },
+            "proposal_revision": "sha256:23b3ac394c9a18b844d988d669b098df",
+            "proposal_text": "замутить @u6004 на 2 часа",
+            "target_label": "Пётр",
+            "target_user_id": 6004,
+            "target_username": "u6004",
+            "vote_policy": {
+              "approval": {
+                "comparison": "strictly_greater",
+                "denominator": 2,
+                "numerator": 1
+              },
+              "decision_mode": "poll",
+              "effect": {
+                "cadence": 1,
+                "capability": "mute",
+                "duration_seconds": 7200,
+                "starts_at": "on_apply",
+                "target_scope": "member"
+              },
+              "initiator_user_id": 7001,
+              "participation": {
+                "bots_included": false,
+                "initiator_can_vote": true,
+                "target_can_vote": true
+              },
+              "planner": {
+                "attempts": 0,
+                "fallback_used": false,
+                "issues": [],
+                "mode": "server_deterministic",
+                "repaired": false
+              },
+              "policy_id": "sha256:6ba1ccf8ee858781fd042d527889f427f6a9c476232edc070c509705352624dc",
+              "poll": {
+                "duration_seconds": 1200,
+                "early_completion": false,
+                "minimum_open_seconds": 0
+              },
+              "proposal_id": "",
+              "quorum": 0,
+              "rationale": "",
+              "required_quorum": 0,
+              "revision": 1,
+              "schema": "vote_policy/v1",
+              "small_chat": {
+                "applied": false,
+                "reason": ""
+              },
+              "target": {
+                "label": "Пётр",
+                "message_id": null,
+                "scope": "member",
+                "user_id": 6004,
+                "username": "u6004"
+              },
+              "validity_seconds": 0
+            }
+          },
+          "missing": [],
+          "preview": {
+            "action": "замутить",
+            "action_options": [
+              {
+                "id": "mute",
+                "label": "Мут"
+              },
+              {
+                "id": "kick",
+                "label": "Кик"
+              },
+              {
+                "id": "ban",
+                "label": "Бан"
+              },
+              {
+                "id": "delete_message",
+                "label": "Удалить одно сообщение"
+              },
+              {
+                "id": "delete_new_messages",
+                "label": "Удалять новые сообщения"
+              },
+              {
+                "id": "media_restrict",
+                "label": "Запрет медиа"
+              },
+              {
+                "id": "media_allow",
+                "label": "Снять запрет медиа"
+              },
+              {
+                "id": "unmute",
+                "label": "Снять мут"
+              },
+              {
+                "id": "unban",
+                "label": "Разбанить"
+              }
+            ],
+            "approval": {
+              "comparison": "strictly_greater",
+              "denominator": 2,
+              "numerator": 1
+            },
+            "authorization": [
+              "zero_price"
+            ],
+            "base_price_xtr": 0,
+            "buttons": [
+              {
+                "id": "confirm",
+                "label": "Начать голосование"
+              },
+              {
+                "id": "edit",
+                "label": "Изменить"
+              },
+              {
+                "id": "cancel",
+                "label": "Отмена"
+              }
+            ],
+            "conditions": "Замутить @u6004 на 2 часа?\n\nБесплатно. Решает голосование.",
+            "conflict": null,
+            "decision_mode": "poll",
+            "duration_options": [
+              {
+                "label": "2 ч",
+                "price_text": "Бесплатно",
+                "seconds": 7200,
+                "tier_id": ""
+              }
+            ],
+            "duration_seconds": 7200,
+            "effective_price_xtr": 0,
+            "fields": [
+              {
+                "id": "target",
+                "label": "Изменить адресата"
+              },
+              {
+                "id": "duration",
+                "label": "Изменить срок"
+              },
+              {
+                "id": "action",
+                "label": "Изменить действие"
+              }
+            ],
+            "fingerprint": "22705b6d354d",
+            "free": true,
+            "free_reason": "action_free",
+            "indefinite": false,
+            "initiator_is_owner": false,
+            "intent": {
+              "capability": "mute",
+              "duration_seconds": 7200,
+              "proposal_revision": "sha256:23b3ac394c9a18b844d988d669b098df",
+              "proposal_text": "замутить @u6004 на 2 часа",
+              "target_label": "Пётр",
+              "target_user_id": 6004,
+              "target_username": "u6004"
+            },
+            "material": {
+              "authorization": [
+                "zero_price"
+              ],
+              "conflict": {
+                "agreement": null,
+                "bid": 0,
+                "holder": "",
+                "revision": 0,
+                "state": ""
+              },
+              "duration_seconds": 7200,
+              "free_reason": "action_free",
+              "offer_duration": 7200,
+              "offer_indefinite": false,
+              "offer_tier_id": "",
+              "params": {
+                "capability": "mute",
+                "duration_seconds": 7200,
+                "target_user_id": 6004
+              },
+              "policy_id": "sha256:1f4ff7b175ea657fa4af23764114aac3d3d2b5322a85258fd0e08c773f2f4130",
+              "price_xtr": 0,
+              "product": "moderation",
+              "proposal": "замутить @u6004 на 2 часа",
+              "restriction_revision": null,
+              "restriction_state": "unknown"
+            },
+            "owner_privilege": false,
+            "owner_user_id": 9001,
+            "policy_id": "sha256:6ba1ccf8ee858781fd042d527889f427f6a9c476232edc070c509705352624dc",
+            "policy_material_id": "sha256:1f4ff7b175ea657fa4af23764114aac3d3d2b5322a85258fd0e08c773f2f4130",
+            "policy_mode": "deterministic",
+            "poll_seconds": 1200,
+            "price_text": "Бесплатно",
+            "price_xtr": 0,
+            "restriction_revision": null,
+            "restriction_state": "unknown",
+            "target": "Пётр",
+            "tier_id": "",
+            "vote_rules": {
+              "decision_mode": "poll",
+              "threshold": {
+                "comparison": "strictly_greater",
+                "denominator": 2,
+                "numerator": 1
+              },
+              "timer": {
+                "indefinite_rule": false,
+                "kind": "long",
+                "vote_seconds": 1200
+              }
+            }
+          },
+          "question": "",
+          "order_id": "",
+          "prompt_message_id": null,
+          "expires_at": 1797264298,
+          "created_at": 1797263398,
+          "updated_at": 1797263398,
+          "revision": 1,
+          "thread_id": null,
+          "exists": true
+        },
+        "actual": {
+          "session_id": "2f8e65e573ca4a55a47ff6ab8376a4aa",
+          "user_id": 7001,
+          "chat_id": -1005778012842,
+          "product_key": "moderation",
+          "state": "preview",
+          "proposal_text": "замутить @u6004 на 2 часа",
+          "intent": {
+            "addressee": {
+              "is_bot": false,
+              "message_id": null,
+              "name": "Пётр",
+              "ref": "",
+              "source": "",
+              "user_id": 6004,
+              "username": "u6004"
+            },
+            "capability": "mute",
+            "duration_seconds": 7200,
+            "params": {
+              "capability": "mute",
+              "chat_id": -1005778012842,
+              "duration_seconds": 7200,
+              "proposal_ref": "2f8e65e573ca4a55a47ff6ab8376a4aa",
+              "proposal_revision": "sha256:23b3ac394c9a18b844d988d669b098df",
+              "target_label": "Пётр",
+              "target_user_id": 6004,
+              "target_username": "u6004"
+            },
+            "proposal_revision": "sha256:23b3ac394c9a18b844d988d669b098df",
+            "proposal_text": "замутить @u6004 на 2 часа",
+            "target_label": "Пётр",
+            "target_user_id": 6004,
+            "target_username": "u6004",
+            "vote_policy": {
+              "approval": {
+                "comparison": "strictly_greater",
+                "denominator": 2,
+                "numerator": 1
+              },
+              "decision_mode": "poll",
+              "effect": {
+                "cadence": 1,
+                "capability": "mute",
+                "duration_seconds": 7200,
+                "starts_at": "on_apply",
+                "target_scope": "member"
+              },
+              "initiator_user_id": 7001,
+              "participation": {
+                "bots_included": false,
+                "initiator_can_vote": true,
+                "target_can_vote": true
+              },
+              "planner": {
+                "attempts": 0,
+                "fallback_used": false,
+                "issues": [],
+                "mode": "server_deterministic",
+                "repaired": false
+              },
+              "policy_id": "sha256:6ba1ccf8ee858781fd042d527889f427f6a9c476232edc070c509705352624dc",
+              "poll": {
+                "duration_seconds": 1200,
+                "early_completion": false,
+                "minimum_open_seconds": 0
+              },
+              "proposal_id": "",
+              "quorum": 0,
+              "rationale": "",
+              "required_quorum": 0,
+              "revision": 1,
+              "schema": "vote_policy/v1",
+              "small_chat": {
+                "applied": false,
+                "reason": ""
+              },
+              "target": {
+                "label": "Пётр",
+                "message_id": null,
+                "scope": "member",
+                "user_id": 6004,
+                "username": "u6004"
+              },
+              "validity_seconds": 0
+            }
+          },
+          "missing": [],
+          "preview": {
+            "action": "замутить",
+            "action_options": [
+              {
+                "id": "mute",
+                "label": "Мут"
+              },
+              {
+                "id": "kick",
+                "label": "Кик"
+              },
+              {
+                "id": "ban",
+                "label": "Бан"
+              },
+              {
+                "id": "delete_message",
+                "label": "Удалить одно сообщение"
+              },
+              {
+                "id": "delete_new_messages",
+                "label": "Удалять новые сообщения"
+              },
+              {
+                "id": "media_restrict",
+                "label": "Запрет медиа"
+              },
+              {
+                "id": "media_allow",
+                "label": "Снять запрет медиа"
+              },
+              {
+                "id": "unmute",
+                "label": "Снять мут"
+              },
+              {
+                "id": "unban",
+                "label": "Разбанить"
+              }
+            ],
+            "approval": {
+              "comparison": "strictly_greater",
+              "denominator": 2,
+              "numerator": 1
+            },
+            "authorization": [
+              "zero_price"
+            ],
+            "base_price_xtr": 0,
+            "buttons": [
+              {
+                "id": "confirm",
+                "label": "Начать голосование"
+              },
+              {
+                "id": "edit",
+                "label": "Изменить"
+              },
+              {
+                "id": "cancel",
+                "label": "Отмена"
+              }
+            ],
+            "conditions": "Замутить @u6004 на 2 часа?\n\nБесплатно. Решает голосование.",
+            "conflict": null,
+            "decision_mode": "poll",
+            "duration_options": [
+              {
+                "label": "2 ч",
+                "price_text": "Бесплатно",
+                "seconds": 7200,
+                "tier_id": ""
+              }
+            ],
+            "duration_seconds": 7200,
+            "effective_price_xtr": 0,
+            "fields": [
+              {
+                "id": "target",
+                "label": "Изменить адресата"
+              },
+              {
+                "id": "duration",
+                "label": "Изменить срок"
+              },
+              {
+                "id": "action",
+                "label": "Изменить действие"
+              }
+            ],
+            "fingerprint": "22705b6d354d",
+            "free": true,
+            "free_reason": "action_free",
+            "indefinite": false,
+            "initiator_is_owner": false,
+            "intent": {
+              "capability": "mute",
+              "duration_seconds": 7200,
+              "proposal_revision": "sha256:23b3ac394c9a18b844d988d669b098df",
+              "proposal_text": "замутить @u6004 на 2 часа",
+              "target_label": "Пётр",
+              "target_user_id": 6004,
+              "target_username": "u6004"
+            },
+            "material": {
+              "authorization": [
+                "zero_price"
+              ],
+              "conflict": {
+                "agreement": null,
+                "bid": 0,
+                "holder": "",
+                "revision": 0,
+                "state": ""
+              },
+              "duration_seconds": 7200,
+              "free_reason": "action_free",
+              "offer_duration": 7200,
+              "offer_indefinite": false,
+              "offer_tier_id": "",
+              "params": {
+                "capability": "mute",
+                "duration_seconds": 7200,
+                "target_user_id": 6004
+              },
+              "policy_id": "sha256:1f4ff7b175ea657fa4af23764114aac3d3d2b5322a85258fd0e08c773f2f4130",
+              "price_xtr": 0,
+              "product": "moderation",
+              "proposal": "замутить @u6004 на 2 часа",
+              "restriction_revision": null,
+              "restriction_state": "unknown"
+            },
+            "owner_privilege": false,
+            "owner_user_id": 9001,
+            "policy_id": "sha256:6ba1ccf8ee858781fd042d527889f427f6a9c476232edc070c509705352624dc",
+            "policy_material_id": "sha256:1f4ff7b175ea657fa4af23764114aac3d3d2b5322a85258fd0e08c773f2f4130",
+            "policy_mode": "deterministic",
+            "poll_seconds": 1200,
+            "price_text": "Бесплатно",
+            "price_xtr": 0,
+            "restriction_revision": null,
+            "restriction_state": "unknown",
+            "target": "Пётр",
+            "tier_id": "",
+            "vote_rules": {
+              "decision_mode": "poll",
+              "threshold": {
+                "comparison": "strictly_greater",
+                "denominator": 2,
+                "numerator": 1
+              },
+              "timer": {
+                "indefinite_rule": false,
+                "kind": "long",
+                "vote_seconds": 1200
+              }
+            }
+          },
+          "question": "",
+          "order_id": "",
+          "prompt_message_id": null,
+          "expires_at": 1797264298,
+          "created_at": 1797263398,
+          "updated_at": 1797263398,
+          "revision": 1,
+          "thread_id": null,
+          "exists": true
+        },
+        "ok": true
+      },
+      {
+        "name": "action_editor_old_capability",
+        "expected": "mute",
+        "actual": "mute",
+        "ok": true
+      },
+      {
+        "name": "action_editor_old_fingerprint",
+        "expected": "22705b6d354d",
+        "actual": "22705b6d354d",
+        "ok": true
+      },
+      {
+        "name": "action_editor_old_revision",
+        "expected": 1,
+        "actual": 1,
+        "ok": true
+      },
+      {
+        "name": "action_editor_old_window_retired",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "name": "action_editor_old_window_not_active",
+        "expected": false,
+        "actual": false,
+        "ok": true
+      },
+      {
+        "name": "action_editor_no_choice",
+        "expected": false,
+        "actual": false,
+        "ok": true
+      },
+      {
+        "name": "action_editor_stale_old_callback_answered",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "name": "action_editor_stale_old_row_unchanged",
+        "expected": {
+          "session_id": "2f8e65e573ca4a55a47ff6ab8376a4aa",
+          "user_id": 7001,
+          "chat_id": -1005778012842,
+          "product_key": "moderation",
+          "state": "preview",
+          "proposal_text": "замутить @u6004 на 2 часа",
+          "intent": {
+            "addressee": {
+              "is_bot": false,
+              "message_id": null,
+              "name": "Пётр",
+              "ref": "",
+              "source": "",
+              "user_id": 6004,
+              "username": "u6004"
+            },
+            "capability": "mute",
+            "duration_seconds": 7200,
+            "params": {
+              "capability": "mute",
+              "chat_id": -1005778012842,
+              "duration_seconds": 7200,
+              "proposal_ref": "2f8e65e573ca4a55a47ff6ab8376a4aa",
+              "proposal_revision": "sha256:23b3ac394c9a18b844d988d669b098df",
+              "target_label": "Пётр",
+              "target_user_id": 6004,
+              "target_username": "u6004"
+            },
+            "proposal_revision": "sha256:23b3ac394c9a18b844d988d669b098df",
+            "proposal_text": "замутить @u6004 на 2 часа",
+            "target_label": "Пётр",
+            "target_user_id": 6004,
+            "target_username": "u6004",
+            "vote_policy": {
+              "approval": {
+                "comparison": "strictly_greater",
+                "denominator": 2,
+                "numerator": 1
+              },
+              "decision_mode": "poll",
+              "effect": {
+                "cadence": 1,
+                "capability": "mute",
+                "duration_seconds": 7200,
+                "starts_at": "on_apply",
+                "target_scope": "member"
+              },
+              "initiator_user_id": 7001,
+              "participation": {
+                "bots_included": false,
+                "initiator_can_vote": true,
+                "target_can_vote": true
+              },
+              "planner": {
+                "attempts": 0,
+                "fallback_used": false,
+                "issues": [],
+                "mode": "server_deterministic",
+                "repaired": false
+              },
+              "policy_id": "sha256:6ba1ccf8ee858781fd042d527889f427f6a9c476232edc070c509705352624dc",
+              "poll": {
+                "duration_seconds": 1200,
+                "early_completion": false,
+                "minimum_open_seconds": 0
+              },
+              "proposal_id": "",
+              "quorum": 0,
+              "rationale": "",
+              "required_quorum": 0,
+              "revision": 1,
+              "schema": "vote_policy/v1",
+              "small_chat": {
+                "applied": false,
+                "reason": ""
+              },
+              "target": {
+                "label": "Пётр",
+                "message_id": null,
+                "scope": "member",
+                "user_id": 6004,
+                "username": "u6004"
+              },
+              "validity_seconds": 0
+            }
+          },
+          "missing": [],
+          "preview": {
+            "action": "замутить",
+            "action_options": [
+              {
+                "id": "mute",
+                "label": "Мут"
+              },
+              {
+                "id": "kick",
+                "label": "Кик"
+              },
+              {
+                "id": "ban",
+                "label": "Бан"
+              },
+              {
+                "id": "delete_message",
+                "label": "Удалить одно сообщение"
+              },
+              {
+                "id": "delete_new_messages",
+                "label": "Удалять новые сообщения"
+              },
+              {
+                "id": "media_restrict",
+                "label": "Запрет медиа"
+              },
+              {
+                "id": "media_allow",
+                "label": "Снять запрет медиа"
+              },
+              {
+                "id": "unmute",
+                "label": "Снять мут"
+              },
+              {
+                "id": "unban",
+                "label": "Разбанить"
+              }
+            ],
+            "approval": {
+              "comparison": "strictly_greater",
+              "denominator": 2,
+              "numerator": 1
+            },
+            "authorization": [
+              "zero_price"
+            ],
+            "base_price_xtr": 0,
+            "buttons": [
+              {
+                "id": "confirm",
+                "label": "Начать голосование"
+              },
+              {
+                "id": "edit",
+                "label": "Изменить"
+              },
+              {
+                "id": "cancel",
+                "label": "Отмена"
+              }
+            ],
+            "conditions": "Замутить @u6004 на 2 часа?\n\nБесплатно. Решает голосование.",
+            "conflict": null,
+            "decision_mode": "poll",
+            "duration_options": [
+              {
+                "label": "2 ч",
+                "price_text": "Бесплатно",
+                "seconds": 7200,
+                "tier_id": ""
+              }
+            ],
+            "duration_seconds": 7200,
+            "effective_price_xtr": 0,
+            "fields": [
+              {
+                "id": "target",
+                "label": "Изменить адресата"
+              },
+              {
+                "id": "duration",
+                "label": "Изменить срок"
+              },
+              {
+                "id": "action",
+                "label": "Изменить действие"
+              }
+            ],
+            "fingerprint": "22705b6d354d",
+            "free": true,
+            "free_reason": "action_free",
+            "indefinite": false,
+            "initiator_is_owner": false,
+            "intent": {
+              "capability": "mute",
+              "duration_seconds": 7200,
+              "proposal_revision": "sha256:23b3ac394c9a18b844d988d669b098df",
+              "proposal_text": "замутить @u6004 на 2 часа",
+              "target_label": "Пётр",
+              "target_user_id": 6004,
+              "target_username": "u6004"
+            },
+            "material": {
+              "authorization": [
+                "zero_price"
+              ],
+              "conflict": {
+                "agreement": null,
+                "bid": 0,
+                "holder": "",
+                "revision": 0,
+                "state": ""
+              },
+              "duration_seconds": 7200,
+              "free_reason": "action_free",
+              "offer_duration": 7200,
+              "offer_indefinite": false,
+              "offer_tier_id": "",
+              "params": {
+                "capability": "mute",
+                "duration_seconds": 7200,
+                "target_user_id": 6004
+              },
+              "policy_id": "sha256:1f4ff7b175ea657fa4af23764114aac3d3d2b5322a85258fd0e08c773f2f4130",
+              "price_xtr": 0,
+              "product": "moderation",
+              "proposal": "замутить @u6004 на 2 часа",
+              "restriction_revision": null,
+              "restriction_state": "unknown"
+            },
+            "owner_privilege": false,
+            "owner_user_id": 9001,
+            "policy_id": "sha256:6ba1ccf8ee858781fd042d527889f427f6a9c476232edc070c509705352624dc",
+            "policy_material_id": "sha256:1f4ff7b175ea657fa4af23764114aac3d3d2b5322a85258fd0e08c773f2f4130",
+            "policy_mode": "deterministic",
+            "poll_seconds": 1200,
+            "price_text": "Бесплатно",
+            "price_xtr": 0,
+            "restriction_revision": null,
+            "restriction_state": "unknown",
+            "target": "Пётр",
+            "tier_id": "",
+            "vote_rules": {
+              "decision_mode": "poll",
+              "threshold": {
+                "comparison": "strictly_greater",
+                "denominator": 2,
+                "numerator": 1
+              },
+              "timer": {
+                "indefinite_rule": false,
+                "kind": "long",
+                "vote_seconds": 1200
+              }
+            }
+          },
+          "question": "",
+          "order_id": "",
+          "prompt_message_id": null,
+          "expires_at": 1797264298,
+          "created_at": 1797263398,
+          "updated_at": 1797263398,
+          "revision": 1,
+          "thread_id": null,
+          "exists": true
+        },
+        "actual": {
+          "session_id": "2f8e65e573ca4a55a47ff6ab8376a4aa",
+          "user_id": 7001,
+          "chat_id": -1005778012842,
+          "product_key": "moderation",
+          "state": "preview",
+          "proposal_text": "замутить @u6004 на 2 часа",
+          "intent": {
+            "addressee": {
+              "is_bot": false,
+              "message_id": null,
+              "name": "Пётр",
+              "ref": "",
+              "source": "",
+              "user_id": 6004,
+              "username": "u6004"
+            },
+            "capability": "mute",
+            "duration_seconds": 7200,
+            "params": {
+              "capability": "mute",
+              "chat_id": -1005778012842,
+              "duration_seconds": 7200,
+              "proposal_ref": "2f8e65e573ca4a55a47ff6ab8376a4aa",
+              "proposal_revision": "sha256:23b3ac394c9a18b844d988d669b098df",
+              "target_label": "Пётр",
+              "target_user_id": 6004,
+              "target_username": "u6004"
+            },
+            "proposal_revision": "sha256:23b3ac394c9a18b844d988d669b098df",
+            "proposal_text": "замутить @u6004 на 2 часа",
+            "target_label": "Пётр",
+            "target_user_id": 6004,
+            "target_username": "u6004",
+            "vote_policy": {
+              "approval": {
+                "comparison": "strictly_greater",
+                "denominator": 2,
+                "numerator": 1
+              },
+              "decision_mode": "poll",
+              "effect": {
+                "cadence": 1,
+                "capability": "mute",
+                "duration_seconds": 7200,
+                "starts_at": "on_apply",
+                "target_scope": "member"
+              },
+              "initiator_user_id": 7001,
+              "participation": {
+                "bots_included": false,
+                "initiator_can_vote": true,
+                "target_can_vote": true
+              },
+              "planner": {
+                "attempts": 0,
+                "fallback_used": false,
+                "issues": [],
+                "mode": "server_deterministic",
+                "repaired": false
+              },
+              "policy_id": "sha256:6ba1ccf8ee858781fd042d527889f427f6a9c476232edc070c509705352624dc",
+              "poll": {
+                "duration_seconds": 1200,
+                "early_completion": false,
+                "minimum_open_seconds": 0
+              },
+              "proposal_id": "",
+              "quorum": 0,
+              "rationale": "",
+              "required_quorum": 0,
+              "revision": 1,
+              "schema": "vote_policy/v1",
+              "small_chat": {
+                "applied": false,
+                "reason": ""
+              },
+              "target": {
+                "label": "Пётр",
+                "message_id": null,
+                "scope": "member",
+                "user_id": 6004,
+                "username": "u6004"
+              },
+              "validity_seconds": 0
+            }
+          },
+          "missing": [],
+          "preview": {
+            "action": "замутить",
+            "action_options": [
+              {
+                "id": "mute",
+                "label": "Мут"
+              },
+              {
+                "id": "kick",
+                "label": "Кик"
+              },
+              {
+                "id": "ban",
+                "label": "Бан"
+              },
+              {
+                "id": "delete_message",
+                "label": "Удалить одно сообщение"
+              },
+              {
+                "id": "delete_new_messages",
+                "label": "Удалять новые сообщения"
+              },
+              {
+                "id": "media_restrict",
+                "label": "Запрет медиа"
+              },
+              {
+                "id": "media_allow",
+                "label": "Снять запрет медиа"
+              },
+              {
+                "id": "unmute",
+                "label": "Снять мут"
+              },
+              {
+                "id": "unban",
+                "label": "Разбанить"
+              }
+            ],
+            "approval": {
+              "comparison": "strictly_greater",
+              "denominator": 2,
+              "numerator": 1
+            },
+            "authorization": [
+              "zero_price"
+            ],
+            "base_price_xtr": 0,
+            "buttons": [
+              {
+                "id": "confirm",
+                "label": "Начать голосование"
+              },
+              {
+                "id": "edit",
+                "label": "Изменить"
+              },
+              {
+                "id": "cancel",
+                "label": "Отмена"
+              }
+            ],
+            "conditions": "Замутить @u6004 на 2 часа?\n\nБесплатно. Решает голосование.",
+            "conflict": null,
+            "decision_mode": "poll",
+            "duration_options": [
+              {
+                "label": "2 ч",
+                "price_text": "Бесплатно",
+                "seconds": 7200,
+                "tier_id": ""
+              }
+            ],
+            "duration_seconds": 7200,
+            "effective_price_xtr": 0,
+            "fields": [
+              {
+                "id": "target",
+                "label": "Изменить адресата"
+              },
+              {
+                "id": "duration",
+                "label": "Изменить срок"
+              },
+              {
+                "id": "action",
+                "label": "Изменить действие"
+              }
+            ],
+            "fingerprint": "22705b6d354d",
+            "free": true,
+            "free_reason": "action_free",
+            "indefinite": false,
+            "initiator_is_owner": false,
+            "intent": {
+              "capability": "mute",
+              "duration_seconds": 7200,
+              "proposal_revision": "sha256:23b3ac394c9a18b844d988d669b098df",
+              "proposal_text": "замутить @u6004 на 2 часа",
+              "target_label": "Пётр",
+              "target_user_id": 6004,
+              "target_username": "u6004"
+            },
+            "material": {
+              "authorization": [
+                "zero_price"
+              ],
+              "conflict": {
+                "agreement": null,
+                "bid": 0,
+                "holder": "",
+                "revision": 0,
+                "state": ""
+              },
+              "duration_seconds": 7200,
+              "free_reason": "action_free",
+              "offer_duration": 7200,
+              "offer_indefinite": false,
+              "offer_tier_id": "",
+              "params": {
+                "capability": "mute",
+                "duration_seconds": 7200,
+                "target_user_id": 6004
+              },
+              "policy_id": "sha256:1f4ff7b175ea657fa4af23764114aac3d3d2b5322a85258fd0e08c773f2f4130",
+              "price_xtr": 0,
+              "product": "moderation",
+              "proposal": "замутить @u6004 на 2 часа",
+              "restriction_revision": null,
+              "restriction_state": "unknown"
+            },
+            "owner_privilege": false,
+            "owner_user_id": 9001,
+            "policy_id": "sha256:6ba1ccf8ee858781fd042d527889f427f6a9c476232edc070c509705352624dc",
+            "policy_material_id": "sha256:1f4ff7b175ea657fa4af23764114aac3d3d2b5322a85258fd0e08c773f2f4130",
+            "policy_mode": "deterministic",
+            "poll_seconds": 1200,
+            "price_text": "Бесплатно",
+            "price_xtr": 0,
+            "restriction_revision": null,
+            "restriction_state": "unknown",
+            "target": "Пётр",
+            "tier_id": "",
+            "vote_rules": {
+              "decision_mode": "poll",
+              "threshold": {
+                "comparison": "strictly_greater",
+                "denominator": 2,
+                "numerator": 1
+              },
+              "timer": {
+                "indefinite_rule": false,
+                "kind": "long",
+                "vote_seconds": 1200
+              }
+            }
+          },
+          "question": "",
+          "order_id": "",
+          "prompt_message_id": null,
+          "expires_at": 1797264298,
+          "created_at": 1797263398,
+          "updated_at": 1797263398,
+          "revision": 1,
+          "thread_id": null,
+          "exists": true
+        },
+        "ok": true
+      },
+      {
+        "name": "action_editor_new_order_ok",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "name": "action_editor_new_effect",
+        "expected": "unmute",
+        "actual": "unmute",
+        "ok": true
+      },
+      {
+        "name": "action_editor_target_member",
+        "expected": "member",
+        "actual": "member",
+        "ok": true
+      }
+    ],
+    "verdict": "PASS",
+    "run_id": "vtsim-20261214T154939Z-moderation-reverse-render-347-natural_action_edi-426ba7",
+    "run_dir": "/tmp/opencode/rr347-final2-runlogs/vtsim-20261214T154939Z-moderation-reverse-render-347-natural_action_edi-426ba7",
+    "model": {
+      "provider": "nano-gpt.com",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+    },
+    "cache": true,
+    "cards": {
+      "action_editor": {
+        "message_id": 1005,
+        "text": "Замутить @u6004 на 2 часа?\n\nБесплатно. Решает голосование.\n\nВыберите новое действие:",
+        "buttons": [
+          {
+            "text": "Мут",
+            "data": "sp:ifa:b1d39741:mute"
+          },
+          {
+            "text": "Кик",
+            "data": "sp:ifa:b1d39741:kick"
+          },
+          {
+            "text": "Бан",
+            "data": "sp:ifa:b1d39741:ban"
+          },
+          {
+            "text": "Удалить одно сообщение",
+            "data": "sp:ifa:b1d39741:delete_message"
+          },
+          {
+            "text": "Удалять новые сообщения",
+            "data": "sp:ifa:b1d39741:delete_new_messages"
+          },
+          {
+            "text": "Запрет медиа",
+            "data": "sp:ifa:b1d39741:media_restrict"
+          },
+          {
+            "text": "Снять запрет медиа",
+            "data": "sp:ifa:b1d39741:media_allow"
+          },
+          {
+            "text": "Разбанить",
+            "data": "sp:ifa:b1d39741:unban"
+          },
+          {
+            "text": "← Назад",
+            "data": "sp:ie:b1d39741"
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:b1d39741"
+          }
+        ],
+        "keyboard": [
+          [
+            {
+              "text": "Мут",
+              "data": "sp:ifa:b1d39741:mute"
+            },
+            {
+              "text": "Кик",
+              "data": "sp:ifa:b1d39741:kick"
+            }
+          ],
+          [
+            {
+              "text": "Бан",
+              "data": "sp:ifa:b1d39741:ban"
+            },
+            {
+              "text": "Удалить одно сообщение",
+              "data": "sp:ifa:b1d39741:delete_message"
+            }
+          ],
+          [
+            {
+              "text": "Удалять новые сообщения",
+              "data": "sp:ifa:b1d39741:delete_new_messages"
+            },
+            {
+              "text": "Запрет медиа",
+              "data": "sp:ifa:b1d39741:media_restrict"
+            }
+          ],
+          [
+            {
+              "text": "Снять запрет медиа",
+              "data": "sp:ifa:b1d39741:media_allow"
+            },
+            {
+              "text": "Разбанить",
+              "data": "sp:ifa:b1d39741:unban"
+            }
+          ],
+          [
+            {
+              "text": "← Назад",
+              "data": "sp:ie:b1d39741"
+            },
+            {
+              "text": "Отмена",
+              "data": "sp:ix:b1d39741"
+            }
+          ]
+        ]
+      },
+      "new_order": {
+        "message_id": 1006,
+        "text": "Размутить @u6004?\n\nБесплатно. Решает голосование.",
+        "buttons": [
+          {
+            "text": "Начать голосование",
+            "data": "sp:ic:36b1dbd5:29d693d24804"
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:ie:36b1dbd5"
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:36b1dbd5"
+          }
+        ],
+        "keyboard": [
+          [
+            {
+              "text": "Начать голосование",
+              "data": "sp:ic:36b1dbd5:29d693d24804"
+            }
+          ],
+          [
+            {
+              "text": "Изменить",
+              "data": "sp:ie:36b1dbd5"
+            }
+          ],
+          [
+            {
+              "text": "Отмена",
+              "data": "sp:ix:36b1dbd5"
+            }
+          ]
+        ]
+      }
+    },
+    "old": {
+      "session_id": "2f8e65e573ca4a55a47ff6ab8376a4aa",
+      "user_id": 7001,
+      "chat_id": -1005778012842,
+      "product_key": "moderation",
+      "state": "preview",
+      "proposal_text": "замутить @u6004 на 2 часа",
+      "intent": {
+        "addressee": {
+          "is_bot": false,
+          "message_id": null,
+          "name": "Пётр",
+          "ref": "",
+          "source": "",
+          "user_id": 6004,
+          "username": "u6004"
+        },
+        "capability": "mute",
+        "duration_seconds": 7200,
+        "params": {
+          "capability": "mute",
+          "chat_id": -1005778012842,
+          "duration_seconds": 7200,
+          "proposal_ref": "2f8e65e573ca4a55a47ff6ab8376a4aa",
+          "proposal_revision": "sha256:23b3ac394c9a18b844d988d669b098df",
+          "target_label": "Пётр",
+          "target_user_id": 6004,
+          "target_username": "u6004"
+        },
+        "proposal_revision": "sha256:23b3ac394c9a18b844d988d669b098df",
+        "proposal_text": "замутить @u6004 на 2 часа",
+        "target_label": "Пётр",
+        "target_user_id": 6004,
+        "target_username": "u6004",
+        "vote_policy": {
+          "approval": {
+            "comparison": "strictly_greater",
+            "denominator": 2,
+            "numerator": 1
+          },
+          "decision_mode": "poll",
+          "effect": {
+            "cadence": 1,
+            "capability": "mute",
+            "duration_seconds": 7200,
+            "starts_at": "on_apply",
+            "target_scope": "member"
+          },
+          "initiator_user_id": 7001,
+          "participation": {
+            "bots_included": false,
+            "initiator_can_vote": true,
+            "target_can_vote": true
+          },
+          "planner": {
+            "attempts": 0,
+            "fallback_used": false,
+            "issues": [],
+            "mode": "server_deterministic",
+            "repaired": false
+          },
+          "policy_id": "sha256:6ba1ccf8ee858781fd042d527889f427f6a9c476232edc070c509705352624dc",
+          "poll": {
+            "duration_seconds": 1200,
+            "early_completion": false,
+            "minimum_open_seconds": 0
+          },
+          "proposal_id": "",
+          "quorum": 0,
+          "rationale": "",
+          "required_quorum": 0,
+          "revision": 1,
+          "schema": "vote_policy/v1",
+          "small_chat": {
+            "applied": false,
+            "reason": ""
+          },
+          "target": {
+            "label": "Пётр",
+            "message_id": null,
+            "scope": "member",
+            "user_id": 6004,
+            "username": "u6004"
+          },
+          "validity_seconds": 0
+        }
+      },
+      "missing": [],
+      "preview": {
+        "action": "замутить",
+        "action_options": [
+          {
+            "id": "mute",
+            "label": "Мут"
+          },
+          {
+            "id": "kick",
+            "label": "Кик"
+          },
+          {
+            "id": "ban",
+            "label": "Бан"
+          },
+          {
+            "id": "delete_message",
+            "label": "Удалить одно сообщение"
+          },
+          {
+            "id": "delete_new_messages",
+            "label": "Удалять новые сообщения"
+          },
+          {
+            "id": "media_restrict",
+            "label": "Запрет медиа"
+          },
+          {
+            "id": "media_allow",
+            "label": "Снять запрет медиа"
+          },
+          {
+            "id": "unmute",
+            "label": "Снять мут"
+          },
+          {
+            "id": "unban",
+            "label": "Разбанить"
+          }
+        ],
+        "approval": {
+          "comparison": "strictly_greater",
+          "denominator": 2,
+          "numerator": 1
+        },
+        "authorization": [
+          "zero_price"
+        ],
+        "base_price_xtr": 0,
+        "buttons": [
+          {
+            "id": "confirm",
+            "label": "Начать голосование"
+          },
+          {
+            "id": "edit",
+            "label": "Изменить"
+          },
+          {
+            "id": "cancel",
+            "label": "Отмена"
+          }
+        ],
+        "conditions": "Замутить @u6004 на 2 часа?\n\nБесплатно. Решает голосование.",
+        "conflict": null,
+        "decision_mode": "poll",
+        "duration_options": [
+          {
+            "label": "2 ч",
+            "price_text": "Бесплатно",
+            "seconds": 7200,
+            "tier_id": ""
+          }
+        ],
+        "duration_seconds": 7200,
+        "effective_price_xtr": 0,
+        "fields": [
+          {
+            "id": "target",
+            "label": "Изменить адресата"
+          },
+          {
+            "id": "duration",
+            "label": "Изменить срок"
+          },
+          {
+            "id": "action",
+            "label": "Изменить действие"
+          }
+        ],
+        "fingerprint": "22705b6d354d",
+        "free": true,
+        "free_reason": "action_free",
+        "indefinite": false,
+        "initiator_is_owner": false,
+        "intent": {
+          "capability": "mute",
+          "duration_seconds": 7200,
+          "proposal_revision": "sha256:23b3ac394c9a18b844d988d669b098df",
+          "proposal_text": "замутить @u6004 на 2 часа",
+          "target_label": "Пётр",
+          "target_user_id": 6004,
+          "target_username": "u6004"
+        },
+        "material": {
+          "authorization": [
+            "zero_price"
+          ],
+          "conflict": {
+            "agreement": null,
+            "bid": 0,
+            "holder": "",
+            "revision": 0,
+            "state": ""
+          },
+          "duration_seconds": 7200,
+          "free_reason": "action_free",
+          "offer_duration": 7200,
+          "offer_indefinite": false,
+          "offer_tier_id": "",
+          "params": {
+            "capability": "mute",
+            "duration_seconds": 7200,
+            "target_user_id": 6004
+          },
+          "policy_id": "sha256:1f4ff7b175ea657fa4af23764114aac3d3d2b5322a85258fd0e08c773f2f4130",
+          "price_xtr": 0,
+          "product": "moderation",
+          "proposal": "замутить @u6004 на 2 часа",
+          "restriction_revision": null,
+          "restriction_state": "unknown"
+        },
+        "owner_privilege": false,
+        "owner_user_id": 9001,
+        "policy_id": "sha256:6ba1ccf8ee858781fd042d527889f427f6a9c476232edc070c509705352624dc",
+        "policy_material_id": "sha256:1f4ff7b175ea657fa4af23764114aac3d3d2b5322a85258fd0e08c773f2f4130",
+        "policy_mode": "deterministic",
+        "poll_seconds": 1200,
+        "price_text": "Бесплатно",
+        "price_xtr": 0,
+        "restriction_revision": null,
+        "restriction_state": "unknown",
+        "target": "Пётр",
+        "tier_id": "",
+        "vote_rules": {
+          "decision_mode": "poll",
+          "threshold": {
+            "comparison": "strictly_greater",
+            "denominator": 2,
+            "numerator": 1
+          },
+          "timer": {
+            "indefinite_rule": false,
+            "kind": "long",
+            "vote_seconds": 1200
+          }
+        }
+      },
+      "question": "",
+      "order_id": "",
+      "prompt_message_id": null,
+      "expires_at": 1797264298,
+      "created_at": 1797263398,
+      "updated_at": 1797263398,
+      "revision": 1,
+      "thread_id": null,
+      "exists": true
+    },
+    "old_view": {
+      "session_id": "2f8e65e573ca4a55a47ff6ab8376a4aa",
+      "state": "preview",
+      "target_user_id": 6004,
+      "target_label": "Пётр",
+      "duration_seconds": 7200,
+      "price_xtr": 0,
+      "free": true,
+      "missing": [],
+      "question": "",
+      "capability": "mute",
+      "revision": 1,
+      "fingerprint": "22705b6d354d",
+      "intent": {
+        "addressee": {
+          "is_bot": false,
+          "message_id": null,
+          "name": "Пётр",
+          "ref": "",
+          "source": "",
+          "user_id": 6004,
+          "username": "u6004"
+        },
+        "capability": "mute",
+        "duration_seconds": 7200,
+        "params": {
+          "capability": "mute",
+          "chat_id": -1005778012842,
+          "duration_seconds": 7200,
+          "proposal_ref": "2f8e65e573ca4a55a47ff6ab8376a4aa",
+          "proposal_revision": "sha256:23b3ac394c9a18b844d988d669b098df",
+          "target_label": "Пётр",
+          "target_user_id": 6004,
+          "target_username": "u6004"
+        },
+        "proposal_revision": "sha256:23b3ac394c9a18b844d988d669b098df",
+        "proposal_text": "замутить @u6004 на 2 часа",
+        "target_label": "Пётр",
+        "target_user_id": 6004,
+        "target_username": "u6004",
+        "vote_policy": {
+          "approval": {
+            "comparison": "strictly_greater",
+            "denominator": 2,
+            "numerator": 1
+          },
+          "decision_mode": "poll",
+          "effect": {
+            "cadence": 1,
+            "capability": "mute",
+            "duration_seconds": 7200,
+            "starts_at": "on_apply",
+            "target_scope": "member"
+          },
+          "initiator_user_id": 7001,
+          "participation": {
+            "bots_included": false,
+            "initiator_can_vote": true,
+            "target_can_vote": true
+          },
+          "planner": {
+            "attempts": 0,
+            "fallback_used": false,
+            "issues": [],
+            "mode": "server_deterministic",
+            "repaired": false
+          },
+          "policy_id": "sha256:6ba1ccf8ee858781fd042d527889f427f6a9c476232edc070c509705352624dc",
+          "poll": {
+            "duration_seconds": 1200,
+            "early_completion": false,
+            "minimum_open_seconds": 0
+          },
+          "proposal_id": "",
+          "quorum": 0,
+          "rationale": "",
+          "required_quorum": 0,
+          "revision": 1,
+          "schema": "vote_policy/v1",
+          "small_chat": {
+            "applied": false,
+            "reason": ""
+          },
+          "target": {
+            "label": "Пётр",
+            "message_id": null,
+            "scope": "member",
+            "user_id": 6004,
+            "username": "u6004"
+          },
+          "validity_seconds": 0
+        }
+      }
+    },
+    "old_message_id": 1005,
+    "deleted_messages": [
+      1003,
+      1005,
+      1008
+    ],
+    "stale_answers": [
+      "Оформление сохранено. Нажмите «Продолжить»."
+    ],
+    "clarifications": [],
+    "new": {
+      "stage": "intake_preview",
+      "token": "36b1dbd5",
+      "intake_session_id": "db9871188f2d4c3ebfb3152a086d07d9",
+      "message_id": 1006,
+      "text": "Размутить @u6004?\n\nБесплатно. Решает голосование.",
+      "buttons": [
+        {
+          "text": "Начать голосование",
+          "data": "sp:ic:36b1dbd5:29d693d24804"
+        },
+        {
+          "text": "Изменить",
+          "data": "sp:ie:36b1dbd5"
+        },
+        {
+          "text": "Отмена",
+          "data": "sp:ix:36b1dbd5"
+        }
+      ],
+      "keyboard": [
+        [
+          {
+            "text": "Начать голосование",
+            "data": "sp:ic:36b1dbd5:29d693d24804"
+          }
+        ],
+        [
+          {
+            "text": "Изменить",
+            "data": "sp:ie:36b1dbd5"
+          }
+        ],
+        [
+          {
+            "text": "Отмена",
+            "data": "sp:ix:36b1dbd5"
+          }
+        ]
+      ],
+      "intake": {
+        "session_id": "db9871188f2d4c3ebfb3152a086d07d9",
+        "state": "preview",
+        "target_user_id": 6004,
+        "target_label": "Пётр",
+        "duration_seconds": null,
+        "price_xtr": 0,
+        "free": true,
+        "missing": [],
+        "question": "",
+        "capability": "unmute",
+        "revision": 1,
+        "fingerprint": "29d693d24804",
+        "intent": {
+          "addressee": {
+            "is_bot": false,
+            "message_id": null,
+            "name": "Пётр",
+            "ref": "",
+            "source": "",
+            "user_id": 6004,
+            "username": "u6004"
+          },
+          "capability": "unmute",
+          "params": {
+            "capability": "unmute",
+            "chat_id": -1005778012842,
+            "proposal_ref": "db9871188f2d4c3ebfb3152a086d07d9",
+            "proposal_revision": "sha256:bc8263494bb09d355b6cbe9256d4bac6",
+            "target_label": "Пётр",
+            "target_user_id": 6004,
+            "target_username": "u6004"
+          },
+          "proposal_revision": "sha256:bc8263494bb09d355b6cbe9256d4bac6",
+          "proposal_text": "размутить участника 6004",
+          "target_label": "Пётр",
+          "target_user_id": 6004,
+          "target_username": "u6004",
+          "vote_policy": {
+            "approval": {
+              "comparison": "strictly_greater",
+              "denominator": 2,
+              "numerator": 1
+            },
+            "decision_mode": "poll",
+            "effect": {
+              "cadence": 1,
+              "capability": "unmute",
+              "duration_seconds": null,
+              "starts_at": "on_apply",
+              "target_scope": "member"
+            },
+            "initiator_user_id": 7001,
+            "participation": {
+              "bots_included": false,
+              "initiator_can_vote": true,
+              "target_can_vote": true
+            },
+            "planner": {
+              "attempts": 0,
+              "fallback_used": false,
+              "issues": [],
+              "mode": "server_deterministic",
+              "repaired": false
+            },
+            "policy_id": "sha256:f9a04095551ebdfe7e69d417b60717d6c8c13b07eefde34c0044e4268802625f",
+            "poll": {
+              "duration_seconds": 900,
+              "early_completion": false,
+              "minimum_open_seconds": 0
+            },
+            "proposal_id": "",
+            "quorum": 0,
+            "rationale": "",
+            "required_quorum": 0,
+            "revision": 1,
+            "schema": "vote_policy/v1",
+            "small_chat": {
+              "applied": false,
+              "reason": ""
+            },
+            "target": {
+              "label": "Пётр",
+              "message_id": null,
+              "scope": "member",
+              "user_id": 6004,
+              "username": "u6004"
+            },
+            "validity_seconds": 0
+          }
+        }
+      }
+    },
+    "result": {
+      "order": {
+        "ok": true,
+        "order_id": "b46e5da268ac1eb9abe5c0b28faa7212",
+        "vote_id": "922580fe0c12476a9ab181d26132fd6b",
+        "vote_state": "executed",
+        "target": null,
+        "effect": "unmute",
+        "result": {
+          "approval": {
+            "comparison": "strictly_greater",
+            "denominator": 2,
+            "numerator": 1
+          },
+          "approved": true,
+          "closed_source": "stop_poll",
+          "effect_applied_at": 1797265481,
+          "effect_capability": "unmute",
+          "effect_indefinite": false,
+          "effect_periodic": false,
+          "effect_ref": "unmute:6004",
+          "effect_state": "applied",
+          "effect_term_seconds": null,
+          "effect_until": null,
+          "eligible": 3,
+          "native_total": 3,
+          "no": 0,
+          "period_recorded": 3,
+          "public_result": {
+            "attempts": 1,
+            "claimed_at": 1797265481,
+            "message_id": 1009,
+            "sent_at": 1797265481,
+            "state": "sent",
+            "token": "957c788e4f7947feb0ee8a4314f36e19"
+          },
+          "reason": "",
+          "recorded": 3,
+          "stopped": true,
+          "valid": 3,
+          "yes": 3
+        },
+        "order_status": "delivered",
+        "answers": [
+          "Запускаю голосование."
+        ]
+      }
+    },
+    "l1": {
+      "relation": "new",
+      "action": "unmute",
+      "target_username": "6004",
+      "target_ref": "",
+      "raw": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"other\", \"extent\": \"compact\", \"tone\": \"neutral\", \"emotional_mirroring\": \"none\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.85, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"search_intent\": \"not_applicable\", \"preserve_source_facts\": false, \"memory_scope\": \"operative\", \"final_goal\": \"снять мут с участника 6004\", \"delivery_shape\": \"single\", \"reply_to_part\": \"first\", \"request_kind\": \"managed_service\", \"service_id\": \"moderation\", \"service_params\": {\"description\": \"размутить участника 6004\", \"duration_seconds\": null, \"action\": \"unmute\", \"target_username\": \"6004\", \"target_label\": \"6004\", \"target_ref\": \"\", \"relation\": \"new\", \"indefinite\": false, \"schedule\": null, \"match_media\": \"\", \"effect_duration_seconds\": null}, \"topic_ranking\": false}"
+    },
+    "calls": [
+      {
+        "method": "_post",
+        "path": "/chat/completions",
+        "raw": "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"reply\",\"target_message_id\":4004,\"target_user_id\":6004,\"response_act\":\"answer\",\"extent\":\"micro\",\"tone\":\"inherit\",\"emotional_mirroring\":\"none\",\"structure\":\"chat\",\"delivery_hint\":\"plain\",\"tool_policy\":\"none\",\"capabilities_needed\":[],\"needs_clarification\":false,\"clarification_target\":null,\"confidence\":0.9,\"future_intent\":null,\"external_claims\":[],\"recheck\":false,\"knowledge_origin\":\"conversation_only\",\"search_intent\":\"not_applicable\",\"preserve_source_facts\":false,\"memory_scope\":\"auto\",\"final_goal\":\"замутить Петра на 2 часа\",\"delivery_shape\":\"single\",\"reply_to_part\":\"first\",\"request_kind\":\"admin_action\",\"service_id\":null,\"service_params\":{\"description\":\"замутить @u6004 на 2 часа\",\"duration_seconds\":7200,\"action\":\"mute\",\"target_username\":\"\",\"target_label\":\"Пётр\",\"target_ref\":\"@u6004\",\"relation\":\"new\",\"indefinite\":false,\"schedule\":null,\"match_media\":\"\",\"effect_duration_seconds\":null},\"topic_ranking\":false}"
+      },
+      {
+        "method": "generate_background",
+        "purpose": "shop_moderation_intent",
+        "raw": "{\"capability\":\"mute\",\"duration_seconds\":7200,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"reply\",\"target_username\":\"u6004\",\"target_mention\":null,\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}"
+      },
+      {
+        "method": "generate_with_metadata",
+        "raw": "**Пётр** отправлен в **мут на 2 часа**, окончание **14.12.2026 18:09 UTC** (это уже 23:09 по местному). Голосование: **за 3**, против 0, **принято**. Эффект применён, оплату внёс инициатор - **Ирина**. Причину не оцениваю, просто фиксирую результат"
+      },
+      {
+        "method": "_post",
+        "path": "/chat/completions",
+        "raw": "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"reply\",\"target_message_id\":4004,\"target_user_id\":6004,\"response_act\":\"answer\",\"extent\":\"compact\",\"tone\":\"neutral\",\"emotional_mirroring\":\"none\",\"structure\":\"chat\",\"delivery_hint\":\"plain\",\"tool_policy\":\"auto\",\"capabilities_needed\":[],\"needs_clarification\":false,\"clarification_target\":null,\"confidence\":0.85,\"future_intent\":null,\"external_claims\":[],\"recheck\":false,\"knowledge_origin\":\"conversation_only\",\"search_intent\":\"not_applicable\",\"preserve_source_facts\":false,\"memory_scope\":\"operative\",\"final_goal\":\"замутить Петра на 2 часа\",\"delivery_shape\":\"single\",\"reply_to_part\":\"first\",\"request_kind\":\"admin_action\",\"service_id\":null,\"service_params\":{\"description\":\"замутить @u6004 на 2 часа\",\"duration_seconds\":7200,\"action\":\"mute\",\"target_username\":\"u6004\",\"target_label\":\"Пётр\",\"target_ref\":null,\"relation\":\"new\",\"indefinite\":false,\"schedule\":null,\"match_media\":\"\",\"effect_duration_seconds\":null},\"topic_ranking\":false}"
+      },
+      {
+        "method": "generate_background",
+        "purpose": "shop_moderation_intent",
+        "raw": "{\"capability\":\"mute\",\"duration_seconds\":7200,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"reply\",\"target_username\":\"u6004\",\"target_mention\":null,\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}"
+      },
+      {
+        "method": "_post",
+        "path": "/chat/completions",
+        "raw": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"other\", \"extent\": \"compact\", \"tone\": \"neutral\", \"emotional_mirroring\": \"none\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.85, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"search_intent\": \"not_applicable\", \"preserve_source_facts\": false, \"memory_scope\": \"operative\", \"final_goal\": \"снять мут с участника 6004\", \"delivery_shape\": \"single\", \"reply_to_part\": \"first\", \"request_kind\": \"managed_service\", \"service_id\": \"moderation\", \"service_params\": {\"description\": \"размутить участника 6004\", \"duration_seconds\": null, \"action\": \"unmute\", \"target_username\": \"6004\", \"target_label\": \"6004\", \"target_ref\": \"\", \"relation\": \"new\", \"indefinite\": false, \"schedule\": null, \"match_media\": \"\", \"effect_duration_seconds\": null}, \"topic_ranking\": false}"
+      },
+      {
+        "method": "generate_background",
+        "purpose": "shop_moderation_intent",
+        "raw": "{\"capability\":\"unmute\",\"duration_seconds\":null,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p10\",\"target_username\":\"6004\",\"target_mention\":\"участника 6004\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}"
+      },
+      {
+        "method": "generate_with_metadata",
+        "raw": "**Снятие мута** для **Петра** (#6004) прошло: **за 3**, **против 0**, итог **принято**, эффект **применён**. Срок - **не применяется**, то есть муть снят бессрочно. Инициатор и покупатель - **Ирина** (#7001), голосование собрало **3 голоса** из 3 возможных. Петя, ты снова в эфире, не подведи"
+      }
+    ]
+  }
+]

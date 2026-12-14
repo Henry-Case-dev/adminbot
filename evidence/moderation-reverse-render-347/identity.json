@@ -1,0 +1,205 @@
+{
+  "task": "MODERATION-REVERSE-RENDER-EXEC-01",
+  "producer": "authorized non-authoring executor",
+  "date": "2026-12-14",
+  "candidate": {
+    "commit": "aa245e0ca7ddef1baa8052e3a2f343a8fb66e32a",
+    "tree": "3c1c32238f2a9aa9236cb82422c66f37996cbc26",
+    "app_version": "2.58.347",
+    "shop_schema_version": 55,
+    "branch": "evidence/moderation-reverse-render-347",
+    "vps_product_root": "/tmp/opencode/reverse-render-347",
+    "materialization": "git clone --shared --no-checkout /var/www/admin_bot /tmp/opencode/reverse-render-347; git checkout --detach aa245e0ca7ddef1baa8052e3a2f343a8fb66e32a; git rev-parse HEAD=aa245e0ca7ddef1baa8052e3a2f343a8fb66e32a; git rev-parse HEAD^{tree}=3c1c32238f2a9aa9236cb82422c66f37996cbc26; git status --porcelain --untracked-files=no = empty",
+    "production_check": {
+      "host": "vps159032-gqg",
+      "head": "aa245e0ca7ddef1baa8052e3a2f343a8fb66e32a",
+      "tree": "3c1c32238f2a9aa9236cb82422c66f37996cbc26",
+      "dirty_tracked": 0,
+      "service_active": true,
+      "production_code_matches_candidate": true,
+      "deployed_by_this_executor": false,
+      "production_writes": false,
+      "service_restarts": 0
+    }
+  },
+  "product_file_hashes": {
+    "services/shop_moderation_intake.py": "8e2dbf2c50abd0d117c7a8b24c36e2a0aeb6c1003572335f3d353f44c15a8f9c",
+    "handlers/shop_panel.py": "5baf699284dc1956b2128ccd89913367b2560f584fb359dd1260f3788c78b559",
+    "services/shop_moderation_intent.py": "646d788ac26a34de8a0f27d58a768d6af9fcafc9cb2f8a9179e00e10f597cbe6",
+    "tests/test_moderation_reverse_independent_01.py": "a0778664f71d20a5ce2fbe90290e6beebc03c1ed459e502c7a2254f9966c0417",
+    "tests/test_moderation_reverse_edit_bypass_01.py": "1641045a192f55759e205e4ad1cdb537216b667b6a07fb3ed51ec63028677cd1",
+    "tests/support/virtual_semantic.py": "b4e6d1ceaf5efa47dace3c705a9b4682740dce8b656a1cb84cbd68ac26d89a78",
+    "tests/support/virtual_telegram_sim.py": "595e4c18bf69ce5e62c049a6cf142d7bbbce47ff1aafe446d67745382e1e199e"
+  },
+  "runner": {
+    "path": "runner/run_reverse_347.py",
+    "sha256": "8f64a4035d53fdcc8bbdc352eb0ae7a136792dbc4bbb1030d04aabc5315e241f",
+    "vps_path": "/tmp/opencode/run_reverse_347.py"
+  },
+  "renderer": {
+    "path": "render_evidence.py",
+    "sha256": "283ac3a984eb4efceb2436c2b5c4189f632ec0c1386890f7866b5eacb2ab0ce0",
+    "viewports": {
+      "mobile": {
+        "width": 360,
+        "height": 800
+      },
+      "desktop": {
+        "width": 1024,
+        "height": 900
+      }
+    },
+    "note": "local HTML/Chromium reconstruction of captured payloads; not an official Telegram client"
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "real_product_calls": true,
+    "config_cache_read_only": true,
+    "env_loading": "ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env loaded only inside runner process; values never printed or stored"
+  },
+  "telegram": {
+    "mode": "populated virtual Telegram simulator; real product Dispatcher/handlers/intake/orders/votes/effects; virtual Telegram transport/state and participants",
+    "real_telegram_messages": 0,
+    "real_stars_used": false,
+    "price_xtr": 0
+  },
+  "reports": {
+    "action_editor_reply_refusal": {
+      "verdict": "PASS",
+      "checks_total": 45,
+      "checks_passed": 45,
+      "run_id": "vtsim-20261214T154707Z-moderation-reverse-render-347-action_editor_repl-a13a1a",
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "report_sha256": "d144593ef7e980e06a91fe04867fb422363a36b3e51985f7f6387c691f19958b",
+      "calls": 7
+    },
+    "dispatcher_reply_to_card_safe": {
+      "verdict": "PASS",
+      "checks_total": 12,
+      "checks_passed": 12,
+      "run_id": "vtsim-20261214T154736Z-moderation-reverse-render-347-dispatcher_reply_t-8ba42f",
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "report_sha256": "eb741f97e41b2a5b74422a08168d0d938ffaa6b9c823208b3d915eea557a4de9",
+      "calls": 7
+    },
+    "foreign_callback": {
+      "verdict": "PASS",
+      "checks_total": 5,
+      "checks_passed": 5,
+      "run_id": "vtsim-20261214T155056Z-moderation-reverse-render-347-foreign_callback-ce858d",
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "report_sha256": "af7684b19808a0e0ec24a53b090d594c2cf166126e8d462d45f2cde4a03aaa47",
+      "calls": 2
+    },
+    "natural_action_editor": {
+      "verdict": "PASS",
+      "checks_total": 18,
+      "checks_passed": 18,
+      "run_id": "vtsim-20261214T154939Z-moderation-reverse-render-347-natural_action_edi-426ba7",
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "report_sha256": "ddb4299537593ee3aed71aa55577c8549312a597bb35e4641973293153a24e3a",
+      "calls": 8
+    },
+    "natural_target_editor": {
+      "verdict": "PASS",
+      "checks_total": 29,
+      "checks_passed": 29,
+      "run_id": "vtsim-20261214T154843Z-moderation-reverse-render-347-natural_target_edi-315639",
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "report_sha256": "1ba16ee67337c41c1197303260a7c46014bcbad34316e83e3db511ebcb329a16",
+      "calls": 8
+    },
+    "render_action_editor": {
+      "verdict": "PASS",
+      "checks_total": 25,
+      "checks_passed": 25,
+      "run_id": "vtsim-20261214T154624Z-moderation-reverse-render-347-render_action_edit-7ffbf9",
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "report_sha256": "fc9b8b62e21115b194620f61b1bd71b37c1e288f36ca1ff05fcd4978e1a501d7",
+      "calls": 2
+    },
+    "restart": {
+      "verdict": "PASS",
+      "checks_total": 8,
+      "checks_passed": 8,
+      "run_id": "vtsim-20261214T155112Z-moderation-reverse-render-347-restart-e556ea",
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "report_sha256": "dd0bd3e7e418f2fc43fe3c9dda4bca005aef7552b76dea9facef840a4441102e",
+      "calls": 2
+    },
+    "siblings": {
+      "verdict": "PASS",
+      "checks_total": 15,
+      "checks_passed": 15,
+      "run_id": "vtsim-20261214T154812Z-moderation-reverse-render-347-siblings-339a03",
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "report_sha256": "79a785e050b8a8242401f7e2053b6319ecbcac4f66d7560c0880e8dc79c6c77c",
+      "calls": 4
+    },
+    "stale_callback": {
+      "verdict": "PASS",
+      "checks_total": 35,
+      "checks_passed": 35,
+      "run_id": "vtsim-20261214T154649Z-moderation-reverse-render-347-stale_callback-0e0ffb",
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "report_sha256": "9866b2637c673a2d539c48ccdc2fea8d61cb4cde6970b0a85a92b253b9023542",
+      "calls": 2
+    },
+    "wrong_target": {
+      "verdict": "PASS",
+      "checks_total": 6,
+      "checks_passed": 6,
+      "run_id": "vtsim-20261214T155025Z-moderation-reverse-render-347-wrong_target-b9053a",
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "report_sha256": "3af46f3ea8cb33ebe4cab04e81ef6762ea9307155612ebe012f68ccbc9b1a72c",
+      "calls": 4
+    }
+  },
+  "totals": {
+    "scenarios": 10,
+    "checks_total": 198,
+    "checks_passed": 198,
+    "checks_failed": 0,
+    "verdict": "PASS",
+    "real_llm_calls": 46
+  },
+  "retained_attempts": [
+    "action_editor_reply_refusal_attempt1.json",
+    "dispatcher_reply_to_card_safe_attempt1.json",
+    "natural_action_editor_attempt1.json",
+    "natural_target_editor_attempt1.json",
+    "siblings_attempt1.json",
+    "wrong_target_attempt1.json"
+  ]
+}

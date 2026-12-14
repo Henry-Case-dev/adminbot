@@ -1,0 +1,10 @@
+{
+  "checks": 5,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-14T15:51:06.569+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261214T155056Z-moderation-reverse-render-347-foreign_callback-ce858d",
+  "scenario": "moderation-reverse-render-347-foreign_callback",
+  "verdict": "PASS"
+}

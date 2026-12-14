@@ -1,0 +1,10 @@
+{
+  "checks": 8,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-14T15:51:26.981+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261214T155112Z-moderation-reverse-render-347-restart-e556ea",
+  "scenario": "moderation-reverse-render-347-restart",
+  "verdict": "PASS"
+}

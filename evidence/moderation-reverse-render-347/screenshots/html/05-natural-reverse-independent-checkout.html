@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Обратный ход из открытого редактора участника</title><style>
+:root {
+  color-scheme: light;
+  --ink: #1f2933;
+  --muted: #52606d;
+  --line: #d9e2ec;
+  --surface: #ffffff;
+  --chat: #f0f4f8;
+  --bubble: #ffffff;
+  --bot: #e8f1fb;
+  --button: #f7f9fc;
+  --button-line: #c9d6e3;
+  --ok: #166534;
+  --bad: #991b1b;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  background: #e6ebf1;
+  color: var(--ink);
+  line-height: 1.45;
+  font-size: 15px;
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding: 20px 14px 36px; }
+header { margin-bottom: 14px; }
+.kicker { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+h1 { font-size: 22px; line-height: 1.2; margin: 0 0 6px; font-weight: 650; }
+.meta { margin: 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.meta code { font-size: 11px; }
+main { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, .9fr);
+  gap: 16px; align-items: start; }
+.chat, .evidence {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  overflow: hidden; min-width: 0;
+}
+.chat-title {
+  padding: 10px 12px; border-bottom: 1px solid var(--line);
+  font-weight: 600; font-size: 13px; background: #f8fafc;
+}
+.chat-title span { color: var(--muted); font-weight: 400; margin-left: 6px; }
+.messages { padding: 12px; background: var(--chat); }
+.message { margin-bottom: 14px; min-width: 0; }
+.message:last-child { margin-bottom: 0; }
+.message-head {
+  display: flex; gap: 8px; align-items: baseline; margin-bottom: 4px;
+  font-size: 11px; color: var(--muted); flex-wrap: wrap;
+}
+.message-head strong { font-size: 12px; color: var(--ink); font-weight: 600; }
+.bubble {
+  background: var(--bubble); border: 1px solid var(--line); border-radius: 10px;
+  padding: 9px 11px; max-width: 100%; overflow-wrap: anywhere;
+}
+.message.bot .bubble { background: var(--bot); }
+.message.user .bubble { background: #ffffff; }
+.bubble .text { white-space: normal; overflow-wrap: anywhere; }
+.bubble .text b, .bubble .text strong { font-weight: 650; }
+.keyboard { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.kb-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.kb-button {
+  background: var(--button); border: 1px solid var(--button-line);
+  border-radius: 8px; padding: 7px 9px; font-size: 12px; line-height: 1.2;
+  color: var(--ink); flex: 1 1 auto; min-width: 82px; text-align: center;
+  overflow-wrap: anywhere;
+}
+.kb-button.back { color: var(--muted); }
+.annotation { font-size: 11px; color: var(--muted); margin: 5px 0 0; }
+.note {
+  font-size: 12px; color: var(--muted); background: #fff;
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+  margin-top: 8px; overflow-wrap: anywhere;
+}
+.evidence { padding: 12px; }
+.evidence h2 {
+  font-size: 12px; margin: 14px 0 6px; color: var(--ink);
+}
+.evidence h2:first-child { margin-top: 0; }
+.evidence p { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.checklist { list-style: none; padding: 0; margin: 0; }
+.checklist li {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px;
+  font-size: 11px; padding: 4px 0; border-bottom: 1px solid #eef2f7;
+}
+.checklist li:last-child { border-bottom: 0; }
+.checklist .ok { color: var(--ok); font-weight: 650; }
+.checklist .bad { color: var(--bad); font-weight: 650; }
+.checklist .name { overflow-wrap: anywhere; }
+pre {
+  margin: 0; padding: 8px 9px; background: #f7f9fc; border: 1px solid var(--line);
+  border-radius: 8px; font-size: 10px; line-height: 1.4; white-space: pre-wrap;
+  overflow-wrap: anywhere; color: #243b53;
+}
+.kv { font-size: 11px; margin: 0 0 8px; }
+.kv div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px;
+  padding: 3px 0; border-bottom: 1px solid #eef2f7; }
+.kv div:last-child { border-bottom: 0; }
+.kv dt { color: var(--muted); margin: 0; }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.alert-overlay {
+  position: fixed; inset: 0; background: rgba(15, 23, 42, .28);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  z-index: 5;
+}
+.alert-card {
+  width: min(440px, 100%); background: #fff; border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: 0 18px 50px rgba(15, 23, 42, .22);
+  padding: 16px;
+}
+.alert-card .label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.alert-card .body { font-size: 14px; margin-bottom: 14px; overflow-wrap: anywhere; }
+.alert-card button {
+  border: 1px solid var(--button-line); background: var(--button);
+  border-radius: 8px; padding: 7px 16px; font: inherit; color: var(--ink);
+}
+footer { margin-top: 16px; color: var(--muted); font-size: 10px; }
+@media (max-width: 760px) {
+  .wrap { padding: 12px 8px 24px; }
+  main { grid-template-columns: minmax(0, 1fr); }
+  h1 { font-size: 19px; }
+  .messages { padding: 9px; }
+  .kb-button { min-width: 68px; font-size: 11px; }
+  .kv div { grid-template-columns: 100px minmax(0, 1fr); }
+}
+</style></head>
+<body><div class="wrap">
+<header>
+  <div class="kicker">HTML-реконструкция захваченных payload · это не официальный Telegram</div>
+  <h1>Обратный ход из открытого редактора участника</h1>
+  <p class="meta">Отдельный независимый заказ; старое окно выведено из активного интерфейса.<br>
+  Кандидат <code>aa245e0ca7ddef1baa8052e3a2f343a8fb66e32a</code> · tree <code>3c1c32238f2a9aa9236cb82422c66f37996cbc26</code> ·
+  прогон <code>vtsim-20261214T154843Z-moderation-reverse-render-347-natural_target_edi-315639</code> · сценарий
+  <code>natural_target_editor</code> · вердикт <strong>PASS</strong></p>
+</header>
+<main>
+<section class="chat">
+  <div class="chat-title">Виртуальная «Тестовая» <span>симулятор, не Telegram</span></div>
+  <div class="messages"><div class="message user"><div class="message-head"><strong>Ирина</strong><span class="tag">открытый media_restrict preview</span></div><div class="bubble"><div class="text">Бот, запрети @u6003 присылать фото и видео на 2 дня</div></div></div><div class="message bot"><div class="message-head"><strong>Бот</strong><span class="tag">старое оформление · редактор участника</span></div><div class="bubble"><div class="text">Напишите, к кому теперь относится действие: @username, имя или ID участника — или ответьте на его сообщение.</div><div class="keyboard"><div class="kb-row"><div class="kb-button back" title="sp:ie:388c6dd0">← Назад</div><div class="kb-button" title="sp:ix:388c6dd0">Отмена</div></div></div></div><p class="annotation">Старый media_restrict остаётся открытым до обратного хода.</p></div><div class="message user"><div class="message-head"><strong>Ирина</strong><span class="tag">обычное сообщение без reply</span></div><div class="bubble"><div class="text">Бот, снова разреши @u6003 отправлять медиа</div></div></div><div class="message bot"><div class="message-head"><strong>Бот</strong><span class="tag">новый независимый media_allow checkout</span></div><div class="bubble"><div class="text">Снять запрет медиа с @u6003?<br><br>Бесплатно. Решает голосование.</div><div class="keyboard"><div class="kb-row"><div class="kb-button" title="sp:ic:f1193428:3c260e9c6b3e">Начать голосование</div></div><div class="kb-row"><div class="kb-button" title="sp:ie:f1193428">Изменить</div></div><div class="kb-row"><div class="kb-button" title="sp:ix:f1193428">Отмена</div></div></div></div><p class="annotation">Новая сессия, цель 6003, цена 0; старое окно удалено (message_deleted).</p></div><div class="message bot"><div class="message-head"><strong>Бот</strong><span class="tag">итог исполнения</span></div><div class="bubble"><div class="text">Заказ 6cca583249a6de937a2eeb53d34f169f · статус delivered · эффект media_allow · effect_ref media-allow:6003 · голоса 3/0</div></div><p class="annotation">Новый independent order исполнен; цель снова member.</p></div></div>
+</section>
+<aside class="evidence">
+  <h2>Проверки</h2><ul class="checklist"><li><span class="ok">OK</span><span class="name">pre_media_order_ok<br><span style="color:#52606d">True</span></span></li><li><span class="ok">OK</span><span class="name">pre_media_effect<br><span style="color:#52606d">media_restrict</span></span></li><li><span class="ok">OK</span><span class="name">pre_media_state<br><span style="color:#52606d">restricted</span></span></li><li><span class="ok">OK</span><span class="name">restricted_before_open_preview<br><span style="color:#52606d">restricted</span></span></li><li><span class="ok">OK</span><span class="name">restricted_open_preview<br><span style="color:#52606d">intake_preview</span></span></li><li><span class="ok">OK</span><span class="name">target_editor_stage<br><span style="color:#52606d">awaiting_edit_target</span></span></li><li><span class="ok">OK</span><span class="name">new_session_differs<br><span style="color:#52606d">True</span></span></li><li><span class="ok">OK</span><span class="name">new_capability_media_allow<br><span style="color:#52606d">media_allow</span></span></li><li><span class="ok">OK</span><span class="name">new_target<br><span style="color:#52606d">6003</span></span></li><li><span class="ok">OK</span><span class="name">new_price<br><span style="color:#52606d"></span></span></li><li><span class="ok">OK</span><span class="name">new_duration_recorded<br><span style="color:#52606d">True</span></span></li><li><span class="ok">OK</span><span class="name">old_durable_row_untouched<br><span style="color:#52606d">{&#x27;session_id&#x27;: &#x27;95ed220108a6451c8d2caf11dbb949f8&#x27;, &#x27;user_id&#x27;: 7001, &#x27;chat_id&#x27;: -1005778012842, &#x27;product_key&#x27;: &#x27;moderation&#x27;, &#x27;state&#x27;: &#x27;preview&#x27;, &#x27;proposal_text&#x27;: &#x27;запретить присыла…</span></span></li><li><span class="ok">OK</span><span class="name">old_capability_untouched<br><span style="color:#52606d">media_restrict</span></span></li><li><span class="ok">OK</span><span class="name">old_fingerprint_untouched<br><span style="color:#52606d">82cc923d4196</span></span></li><li><span class="ok">OK</span><span class="name">old_revision_untouched<br><span style="color:#52606d">1</span></span></li><li><span class="ok">OK</span><span class="name">old_window_retired_deleted<br><span style="color:#52606d">True</span></span></li><li><span class="ok">OK</span><span class="name">old_window_retired_not_active<br><span style="color:#52606d"></span></span></li><li><span class="ok">OK</span><span class="name">new_window_differs<br><span style="color:#52606d">True</span></span></li><li><span class="ok">OK</span><span class="name">no_choice_buttons<br><span style="color:#52606d"></span></span></li><li><span class="ok">OK</span><span class="name">stale_old_callback_after_new_answered<br><span style="color:#52606d">True</span></span></li><li><span class="ok">OK</span><span class="name">stale_old_callback_old_row_unchanged<br><span style="color:#52606d">{&#x27;session_id&#x27;: &#x27;95ed220108a6451c8d2caf11dbb949f8&#x27;, &#x27;user_id&#x27;: 7001, &#x27;chat_id&#x27;: -1005778012842, &#x27;product_key&#x27;: &#x27;moderation&#x27;, &#x27;state&#x27;: &#x27;preview&#x27;, &#x27;proposal_text&#x27;: &#x27;запретить присыла…</span></span></li><li><span class="ok">OK</span><span class="name">stale_old_callback_new_active<br><span style="color:#52606d">e4aec5adf77f42fea8b85678cd4eab3c</span></span></li><li><span class="ok">OK</span><span class="name">stale_old_callback_no_extra_order<br><span style="color:#52606d">1</span></span></li><li><span class="ok">OK</span><span class="name">new_order_ok<br><span style="color:#52606d">True</span></span></li><li><span class="ok">…</span><span class="name">remaining 5 checks in the raw report JSON</span></li></ul><h2>Старый durable checkout</h2><dl class="kv"><div><dt>session_id</dt><dd>95ed220108a6451c8d2caf11dbb949f8</dd></div><div><dt>capability</dt><dd>media_restrict</dd></div><div><dt>fingerprint</dt><dd>82cc923d4196</dd></div><div><dt>revision</dt><dd>1</dd></div><div><dt>old message id</dt><dd>1005</dd></div><div><dt>deleted messages</dt><dd>[1003, 1005, 1008]</dd></div></dl><h2>Новый checkout</h2><dl class="kv"><div><dt>session_id</dt><dd>e4aec5adf77f42fea8b85678cd4eab3c</dd></div><div><dt>capability</dt><dd>media_allow</dd></div><div><dt>target</dt><dd>6003</dd></div><div><dt>price</dt><dd>0</dd></div><div><dt>message_id</dt><dd>1006</dd></div></dl><h2>Исполнение</h2><dl class="kv"><div><dt>order_id</dt><dd>6cca583249a6de937a2eeb53d34f169f</dd></div><div><dt>order_status</dt><dd>delivered</dd></div><div><dt>effect</dt><dd>media_allow</dd></div><div><dt>effect_ref</dt><dd>media-allow:6003</dd></div><div><dt>effect_state</dt><dd>applied</dd></div><div><dt>votes</dt><dd>3 / 0</dd></div></dl><h2>Callback data нового preview</h2><pre>1: Начать голосование =&gt; sp:ic:f1193428:3c260e9c6b3e
+2: Изменить =&gt; sp:ie:f1193428
+3: Отмена =&gt; sp:ix:f1193428</pre>
+</aside>
+</main>
+<footer>Источник: JSON и run-каталог соответствующего прогона. Текст и inline-клавиатуры
+взяты из захваченного состояния; вёрстка страницы не является продуктовой вёрсткой.
+Callback data показаны в title кнопок и в панели evidence.</footer>
+</div></body></html>

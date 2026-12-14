@@ -1,0 +1,161 @@
+{
+  "config": {
+    "candidate": {
+      "commit": "aa245e0ca7ddef1baa8052e3a2f343a8fb66e32a",
+      "dirty": false,
+      "tree": "3c1c32238f2a9aa9236cb82422c66f37996cbc26"
+    },
+    "chat_id": -1005778012842,
+    "mode": "semantic",
+    "model": {
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+      "provider": "nano-gpt.com"
+    },
+    "participants": [
+      {
+        "first_name": "Владелец",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "owner",
+        "until_date": 0,
+        "user_id": 9001,
+        "username": "owner"
+      },
+      {
+        "first_name": "Админ",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "administrator",
+        "until_date": 0,
+        "user_id": 9002,
+        "username": "admin_chat"
+      },
+      {
+        "first_name": "Ирина",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7001,
+        "username": "u7001"
+      },
+      {
+        "first_name": "Олег",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7002,
+        "username": "u7002"
+      },
+      {
+        "first_name": "Сергей",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 6003,
+        "username": "u6003"
+      },
+      {
+        "first_name": "Пётр",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 6004,
+        "username": "u6004"
+      },
+      {
+        "first_name": "Марина",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 6005,
+        "username": "u6005"
+      },
+      {
+        "first_name": "Голос1",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 8001,
+        "username": "voter1"
+      },
+      {
+        "first_name": "Голос2",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 8002,
+        "username": "voter2"
+      },
+      {
+        "first_name": "Голос3",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 8003,
+        "username": "voter3"
+      },
+      {
+        "first_name": "Голос4",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 8004,
+        "username": "voter4"
+      },
+      {
+        "first_name": "Бот",
+        "is_bot": true,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "bot",
+        "until_date": 0,
+        "user_id": 30000,
+        "username": "adminbot"
+      }
+    ],
+    "price_xtr": 0
+  },
+  "expected": "candidate-bound rendered reverse acceptance MODERATION-REVERSE-RENDER-EXEC-01 siblings",
+  "run_id": "vtsim-20261214T154812Z-moderation-reverse-render-347-siblings-339a03",
+  "scenario": "moderation-reverse-render-347-siblings",
+  "seed": 11,
+  "started_at": "2026-12-14T15:48:12.280+00:00",
+  "version": {
+    "commit": "aa245e0ca7ddef1baa8052e3a2f343a8fb66e32a",
+    "dirty": false,
+    "product_root": "/tmp/opencode/reverse-render-347",
+    "tree": "3c1c32238f2a9aa9236cb82422c66f37996cbc26"
+  }
+}

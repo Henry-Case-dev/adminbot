@@ -1,0 +1,325 @@
+[
+  {
+    "scenario": "siblings",
+    "commit": "aa245e0ca7ddef1baa8052e3a2f343a8fb66e32a",
+    "tree": "3c1c32238f2a9aa9236cb82422c66f37996cbc26",
+    "dirty": false,
+    "product_root": "/tmp/opencode/reverse-render-347",
+    "checks": [
+      {
+        "name": "target_edit_same_session",
+        "expected": "37950c5792db4f419e26f2ab8cd643a5",
+        "actual": "37950c5792db4f419e26f2ab8cd643a5",
+        "ok": true
+      },
+      {
+        "name": "target_edit_capability_unchanged",
+        "expected": "media_restrict",
+        "actual": "media_restrict",
+        "ok": true
+      },
+      {
+        "name": "target_edit_new_target",
+        "expected": 7002,
+        "actual": 7002,
+        "ok": true
+      },
+      {
+        "name": "duration_editor_options_rendered",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "name": "duration_prepared_saved",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "name": "duration_edit_same_session",
+        "expected": "37950c5792db4f419e26f2ab8cd643a5",
+        "actual": "37950c5792db4f419e26f2ab8cd643a5",
+        "ok": true
+      },
+      {
+        "name": "duration_edit_seconds",
+        "expected": 3600,
+        "actual": 3600,
+        "ok": true
+      },
+      {
+        "name": "duration_edit_capability_unchanged",
+        "expected": "media_restrict",
+        "actual": "media_restrict",
+        "ok": true
+      },
+      {
+        "name": "duration_edit_revision_increased",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "name": "duration_edit_fingerprint_changed",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "name": "duration_edit_panel_preview",
+        "expected": "intake_preview",
+        "actual": "intake_preview",
+        "ok": true
+      },
+      {
+        "name": "sibling_mute_no_refusal",
+        "expected": false,
+        "actual": false,
+        "ok": true
+      },
+      {
+        "name": "sibling_mute_same_session",
+        "expected": "37950c5792db4f419e26f2ab8cd643a5",
+        "actual": "37950c5792db4f419e26f2ab8cd643a5",
+        "ok": true
+      },
+      {
+        "name": "sibling_mute_capability",
+        "expected": "mute",
+        "actual": "mute",
+        "ok": true
+      },
+      {
+        "name": "siblings_no_order",
+        "expected": 0,
+        "actual": 0,
+        "ok": true
+      }
+    ],
+    "verdict": "PASS",
+    "run_id": "vtsim-20261214T154812Z-moderation-reverse-render-347-siblings-339a03",
+    "run_dir": "/tmp/opencode/rr347-final2-runlogs/vtsim-20261214T154812Z-moderation-reverse-render-347-siblings-339a03",
+    "model": {
+      "provider": "nano-gpt.com",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+    },
+    "cache": true,
+    "cards": {
+      "target_editor": {
+        "message_id": 1001,
+        "text": "Напишите, к кому теперь относится действие: @username, имя или ID участника — или ответьте на его сообщение.",
+        "buttons": [
+          {
+            "text": "← Назад",
+            "data": "sp:ie:752885d1"
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:752885d1"
+          }
+        ],
+        "keyboard": [
+          [
+            {
+              "text": "← Назад",
+              "data": "sp:ie:752885d1"
+            },
+            {
+              "text": "Отмена",
+              "data": "sp:ix:752885d1"
+            }
+          ]
+        ]
+      },
+      "duration_editor": {
+        "message_id": 1001,
+        "text": "Запретить @u7002 отправлять медиа на 2 дня?\n\nБесплатно. Решает голосование.\n\nВыберите новый срок:",
+        "buttons": [
+          {
+            "text": "2 дня - Бесплатно",
+            "data": "sp:ifd:752885d1:172800"
+          },
+          {
+            "text": "← Назад",
+            "data": "sp:ie:752885d1"
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:752885d1"
+          }
+        ],
+        "keyboard": [
+          [
+            {
+              "text": "2 дня - Бесплатно",
+              "data": "sp:ifd:752885d1:172800"
+            }
+          ],
+          [
+            {
+              "text": "← Назад",
+              "data": "sp:ie:752885d1"
+            },
+            {
+              "text": "Отмена",
+              "data": "sp:ix:752885d1"
+            }
+          ]
+        ]
+      },
+      "duration_after_edit": {
+        "message_id": 1001,
+        "text": "Запретить @u7002 отправлять медиа на 1 час?\n\nБесплатно. Решает голосование.",
+        "buttons": [
+          {
+            "text": "Начать голосование",
+            "data": "sp:ic:752885d1:682498c1d8b2"
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:ie:752885d1"
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:752885d1"
+          }
+        ],
+        "keyboard": [
+          [
+            {
+              "text": "Начать голосование",
+              "data": "sp:ic:752885d1:682498c1d8b2"
+            }
+          ],
+          [
+            {
+              "text": "Изменить",
+              "data": "sp:ie:752885d1"
+            }
+          ],
+          [
+            {
+              "text": "Отмена",
+              "data": "sp:ix:752885d1"
+            }
+          ]
+        ]
+      },
+      "action_editor": {
+        "message_id": 1001,
+        "text": "Запретить @u7002 отправлять медиа на 1 час?\n\nБесплатно. Решает голосование.\n\nВыберите новое действие:",
+        "buttons": [
+          {
+            "text": "Мут",
+            "data": "sp:ifa:752885d1:mute"
+          },
+          {
+            "text": "Кик",
+            "data": "sp:ifa:752885d1:kick"
+          },
+          {
+            "text": "Бан",
+            "data": "sp:ifa:752885d1:ban"
+          },
+          {
+            "text": "Удалить одно сообщение",
+            "data": "sp:ifa:752885d1:delete_message"
+          },
+          {
+            "text": "Удалять новые сообщения",
+            "data": "sp:ifa:752885d1:delete_new_messages"
+          },
+          {
+            "text": "Запрет медиа",
+            "data": "sp:ifa:752885d1:media_restrict"
+          },
+          {
+            "text": "Разбанить",
+            "data": "sp:ifa:752885d1:unban"
+          },
+          {
+            "text": "← Назад",
+            "data": "sp:ie:752885d1"
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:752885d1"
+          }
+        ],
+        "keyboard": [
+          [
+            {
+              "text": "Мут",
+              "data": "sp:ifa:752885d1:mute"
+            },
+            {
+              "text": "Кик",
+              "data": "sp:ifa:752885d1:kick"
+            }
+          ],
+          [
+            {
+              "text": "Бан",
+              "data": "sp:ifa:752885d1:ban"
+            },
+            {
+              "text": "Удалить одно сообщение",
+              "data": "sp:ifa:752885d1:delete_message"
+            }
+          ],
+          [
+            {
+              "text": "Удалять новые сообщения",
+              "data": "sp:ifa:752885d1:delete_new_messages"
+            },
+            {
+              "text": "Запрет медиа",
+              "data": "sp:ifa:752885d1:media_restrict"
+            }
+          ],
+          [
+            {
+              "text": "Разбанить",
+              "data": "sp:ifa:752885d1:unban"
+            }
+          ],
+          [
+            {
+              "text": "← Назад",
+              "data": "sp:ie:752885d1"
+            },
+            {
+              "text": "Отмена",
+              "data": "sp:ix:752885d1"
+            }
+          ]
+        ]
+      }
+    },
+    "duration_reply_text": "Бот, измени срок на один час",
+    "duration_reply_status": "handled",
+    "calls": [
+      {
+        "method": "_post",
+        "path": "/chat/completions",
+        "raw": "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"reply\",\"target_message_id\":4003,\"target_user_id\":6003,\"response_act\":\"answer\",\"extent\":\"micro\",\"tone\":\"neutral\",\"emotional_mirroring\":\"none\",\"structure\":\"chat\",\"delivery_hint\":\"plain\",\"tool_policy\":\"auto\",\"capabilities_needed\":[],\"needs_clarification\":false,\"clarification_target\":null,\"confidence\":0.9,\"future_intent\":null,\"external_claims\":[],\"recheck\":false,\"knowledge_origin\":\"conversation_only\",\"search_intent\":\"not_applicable\",\"preserve_source_facts\":false,\"memory_scope\":\"auto\",\"final_goal\":\"ограничить @u6003 отправку фото и видео на 2 дня\",\"delivery_shape\":\"single\",\"reply_to_part\":\"first\",\"request_kind\":\"admin_action\",\"service_id\":null,\"service_params\":{\"description\":\"запретить присылать фото и видео\",\"duration_seconds\":172800,\"action\":\"mute\",\"target_username\":\"u6003\",\"target_label\":null,\"target_ref\":null,\"relation\":\"new\",\"indefinite\":false,\"schedule\":null,\"match_media\":\"photo, video\",\"effect_duration_seconds\":null},\"topic_ranking\":false,\"own_claim_relevant\":false}"
+      },
+      {
+        "method": "generate_background",
+        "purpose": "shop_moderation_intent",
+        "raw": "{\"capability\":\"media_restrict\",\"duration_seconds\":null,\"indefinite\":true,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"reply\",\"target_username\":\"u6003\",\"target_mention\":\"Сергей\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null}"
+      },
+      {
+        "method": "generate_background",
+        "purpose": "shop_moderation_intent",
+        "raw": "{\"capability\":\"media_restrict\",\"duration_seconds\":172800,\"cadence\":1,\"match_media\":null,\"target_mention\":\"Олег\",\"reason\":null,\"needs_clarification\":false,\"question\":null}"
+      },
+      {
+        "method": "generate_background",
+        "purpose": "shop_moderation_intent",
+        "raw": "{\"capability\":\"media_restrict\",\"duration_seconds\":3600,\"cadence\":null,\"match_media\":null,\"target_mention\":\"Олег\",\"reason\":null,\"needs_clarification\":false,\"question\":null}"
+      }
+    ]
+  }
+]

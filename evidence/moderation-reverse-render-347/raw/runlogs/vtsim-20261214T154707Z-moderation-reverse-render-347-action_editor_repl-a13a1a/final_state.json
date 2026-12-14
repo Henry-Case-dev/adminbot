@@ -1,0 +1,268 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "logs": {
+    "banned": [],
+    "deleted": [
+      [
+        -1005778012842,
+        1003
+      ]
+    ],
+    "restricted": [
+      {
+        "chat_id": -1005778012842,
+        "permissions": "can_send_messages=True can_send_audios=False can_send_documents=False can_send_photos=False can_send_videos=False can_send_video_notes=False can_send_voice_notes=False can_send_polls=True can_send_other_messages=False can_add_web_page_previews=True can_react_to_messages=None can_edit_tag=None can_change_info=None can_invite_users=None can_pin_messages=None can_manage_topics=None",
+        "until_date": 1797439628,
+        "user_id": 6003,
+        "virtual_permissions": {
+          "can_add_web_page_previews": true,
+          "can_send_audios": false,
+          "can_send_documents": false,
+          "can_send_messages": true,
+          "can_send_other_messages": false,
+          "can_send_photos": false,
+          "can_send_polls": true,
+          "can_send_video_notes": false,
+          "can_send_videos": false,
+          "can_send_voice_notes": false
+        }
+      }
+    ],
+    "unbanned": [],
+    "unpins": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1002
+      }
+    ]
+  },
+  "member_count": 12,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1001,
+      "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='Проверить статус', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:st:ad51b0b20148c81c771d7cb1e00fa54e', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Мои покупки', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:mine', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None), InlineKeyboardButton(text='Закрыть', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:close', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)]] force_reply=None",
+      "reply_to_message_id": 5001,
+      "text": "Запускаю голосование."
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1004,
+      "reply_markup": null,
+      "reply_to_message_id": 1002,
+      "text": "<b>Сергей</b> (#6003) уходит в <b>запрет медиа на 2 дня</b> - голосование закрыто <b>3:0</b>, эффект уже применён. Действует до <b>16.12.2026, 16:47 UTC</b>. Инициатива и оплата - <b>Ирина</b> (#7001), к ней вопросы, если что"
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1005,
+      "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='Начать голосование', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:ic:fe57ff5f:3f79503252f5', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Изменить', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:ie:fe57ff5f', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Отмена', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:ix:fe57ff5f', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)]] force_reply=None",
+      "reply_to_message_id": 5002,
+      "text": "Замутить @u6003 на 2 дня?\n\nБесплатно. Решает голосование."
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1006,
+      "reply_markup": null,
+      "reply_to_message_id": null,
+      "text": "Противоположное действие оформляется отдельным заказом. Это оформление не изменено. Опишите новое действие сообщением."
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [
+    {
+      "ballots": {
+        "8001": [
+          0
+        ],
+        "8002": [
+          0
+        ],
+        "8003": [
+          0
+        ]
+      },
+      "chat_id": -1005778012842,
+      "closed_at": 1797266828,
+      "closes_at": 1797266827,
+      "deleted": false,
+      "is_closed": true,
+      "message_id": 1002,
+      "poll_id": "poll-1",
+      "question": "Запретить Сергей отправлять медиа на 2 дня?",
+      "total_voter_count": 3
+    }
+  ],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "Сергей",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {
+        "can_add_web_page_previews": true,
+        "can_send_audios": false,
+        "can_send_documents": false,
+        "can_send_messages": true,
+        "can_send_other_messages": false,
+        "can_send_photos": false,
+        "can_send_polls": true,
+        "can_send_video_notes": false,
+        "can_send_videos": false,
+        "can_send_voice_notes": false
+      },
+      "role": "member",
+      "status": "restricted",
+      "until_date": 1797439628,
+      "user_id": 6003,
+      "username": "u6003"
+    },
+    {
+      "first_name": "Пётр",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 6004,
+      "username": "u6004"
+    },
+    {
+      "first_name": "Марина",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 6005,
+      "username": "u6005"
+    },
+    {
+      "first_name": "Ирина",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "u7001"
+    },
+    {
+      "first_name": "Олег",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7002,
+      "username": "u7002"
+    },
+    {
+      "first_name": "Голос1",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 8001,
+      "username": "voter1"
+    },
+    {
+      "first_name": "Голос2",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 8002,
+      "username": "voter2"
+    },
+    {
+      "first_name": "Голос3",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 8003,
+      "username": "voter3"
+    },
+    {
+      "first_name": "Голос4",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 8004,
+      "username": "voter4"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner"
+    },
+    {
+      "first_name": "Админ",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "administrator",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 9002,
+      "username": "admin_chat"
+    },
+    {
+      "first_name": "Бот",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 30000,
+      "username": "adminbot"
+    }
+  ],
+  "virtual_time": 1797266828
+}

@@ -1,0 +1,231 @@
+{
+  "candidate": "aa245e0ca7ddef1baa8052e3a2f343a8fb66e32a",
+  "tree": "3c1c32238f2a9aa9236cb82422c66f37996cbc26",
+  "note": "HTML reconstruction of captured virtual Telegram payloads; not an official client.",
+  "screenshots": [
+    {
+      "page": "01-action-editor-media-restrict.html",
+      "png": "01-action-editor-media-restrict-desktop-full.png",
+      "mode": "desktop",
+      "capture": "full",
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "overflow_x": false,
+      "scroll_width": 1024,
+      "inner_width": 1024,
+      "sha256": "2cb28bb26b7efbfd24cad32420235f4ff99a08f26b0975512b52f26a7df01c8a"
+    },
+    {
+      "page": "01-action-editor-media-restrict.html",
+      "png": "01-action-editor-media-restrict-mobile-full.png",
+      "mode": "mobile",
+      "capture": "full",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "overflow_x": false,
+      "scroll_width": 360,
+      "inner_width": 360,
+      "sha256": "9ed03caeb6874a91350f6fc95b2ae95f157931082fca21b8c2088de777d9c54b"
+    },
+    {
+      "page": "02-stale-reverse-callback-alert.html",
+      "png": "02-stale-reverse-callback-alert-desktop.png",
+      "mode": "desktop",
+      "capture": "viewport",
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "overflow_x": false,
+      "scroll_width": 1024,
+      "inner_width": 1024,
+      "sha256": "e2ccc2a44c5b76250fe9b72fd0cf0d8e00a23340ae6fdcecbb61f175d6155474"
+    },
+    {
+      "page": "02-stale-reverse-callback-alert.html",
+      "png": "02-stale-reverse-callback-alert-desktop-full.png",
+      "mode": "desktop",
+      "capture": "full",
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "overflow_x": false,
+      "scroll_width": 1024,
+      "inner_width": 1024,
+      "sha256": "cfb6811c0f2af90936b7a9b7285ee4cee3bb82521912fe22fed1ba70f8184264"
+    },
+    {
+      "page": "02-stale-reverse-callback-alert.html",
+      "png": "02-stale-reverse-callback-alert-mobile.png",
+      "mode": "mobile",
+      "capture": "viewport",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "overflow_x": false,
+      "scroll_width": 360,
+      "inner_width": 360,
+      "sha256": "d004923191f4a486e7389a34f12ec65b47a152f8a7555c996dae758d45202e2a"
+    },
+    {
+      "page": "02-stale-reverse-callback-alert.html",
+      "png": "02-stale-reverse-callback-alert-mobile-full.png",
+      "mode": "mobile",
+      "capture": "full",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "overflow_x": false,
+      "scroll_width": 360,
+      "inner_width": 360,
+      "sha256": "d549563b71c9291c90bc3051703ccda88c09f991ed28f2f815e1fad70ca2a3c7"
+    },
+    {
+      "page": "03-restricted-target-reply-refusal.html",
+      "png": "03-restricted-target-reply-refusal-desktop.png",
+      "mode": "desktop",
+      "capture": "viewport",
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "overflow_x": false,
+      "scroll_width": 1024,
+      "inner_width": 1024,
+      "sha256": "f36d18638752f2c88bf8d7a97bd4a9a44b1661f45667d3e7c740a8a30420ecfd"
+    },
+    {
+      "page": "03-restricted-target-reply-refusal.html",
+      "png": "03-restricted-target-reply-refusal-desktop-full.png",
+      "mode": "desktop",
+      "capture": "full",
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "overflow_x": false,
+      "scroll_width": 1024,
+      "inner_width": 1024,
+      "sha256": "806dd5c67ade3a84f8737390b898b95d38a0a6141ef0c5672ef5466b3421f698"
+    },
+    {
+      "page": "03-restricted-target-reply-refusal.html",
+      "png": "03-restricted-target-reply-refusal-mobile.png",
+      "mode": "mobile",
+      "capture": "viewport",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "overflow_x": false,
+      "scroll_width": 360,
+      "inner_width": 360,
+      "sha256": "ed1a8eff845aa14b7da8b5bddc3f21fe01f87fd53890ed2098fa3669d7c62b45"
+    },
+    {
+      "page": "03-restricted-target-reply-refusal.html",
+      "png": "03-restricted-target-reply-refusal-mobile-full.png",
+      "mode": "mobile",
+      "capture": "full",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "overflow_x": false,
+      "scroll_width": 360,
+      "inner_width": 360,
+      "sha256": "bedcf0c872af2107495d3d351bfd46bbc8a681013b34d9411dc82b97319b833b"
+    },
+    {
+      "page": "04-sibling-forward-edit.html",
+      "png": "04-sibling-forward-edit-desktop-full.png",
+      "mode": "desktop",
+      "capture": "full",
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "overflow_x": false,
+      "scroll_width": 1024,
+      "inner_width": 1024,
+      "sha256": "956d94b36463b1fabc8d5892e59f83086162ca7ae889d230044ae97c949348ee"
+    },
+    {
+      "page": "04-sibling-forward-edit.html",
+      "png": "04-sibling-forward-edit-mobile-full.png",
+      "mode": "mobile",
+      "capture": "full",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "overflow_x": false,
+      "scroll_width": 360,
+      "inner_width": 360,
+      "sha256": "9c8760146e5b19b7a6725636ef401acc6400fdb5e5ecc33350e8748cad7b2c71"
+    },
+    {
+      "page": "05-natural-reverse-independent-checkout.html",
+      "png": "05-natural-reverse-independent-checkout-desktop-full.png",
+      "mode": "desktop",
+      "capture": "full",
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "overflow_x": false,
+      "scroll_width": 1024,
+      "inner_width": 1024,
+      "sha256": "1df4619da2eefeabaf1394ad605a3a74737b6c00e9758d81a6e3ddbdd67918fc"
+    },
+    {
+      "page": "05-natural-reverse-independent-checkout.html",
+      "png": "05-natural-reverse-independent-checkout-mobile-full.png",
+      "mode": "mobile",
+      "capture": "full",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "overflow_x": false,
+      "scroll_width": 360,
+      "inner_width": 360,
+      "sha256": "60aa45b6f906fe075e57e24226e02820466fa9ef4b76d3c245df33a8b4dd9caa"
+    },
+    {
+      "page": "06-controls-wrong-foreign-restart.html",
+      "png": "06-controls-wrong-foreign-restart-desktop-full.png",
+      "mode": "desktop",
+      "capture": "full",
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "overflow_x": false,
+      "scroll_width": 1024,
+      "inner_width": 1024,
+      "sha256": "48c74637a1a0023048c08dee728189ca4e448f181de386792b7c205cae82cbfd"
+    },
+    {
+      "page": "06-controls-wrong-foreign-restart.html",
+      "png": "06-controls-wrong-foreign-restart-mobile-full.png",
+      "mode": "mobile",
+      "capture": "full",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "overflow_x": false,
+      "scroll_width": 360,
+      "inner_width": 360,
+      "sha256": "65b82bd12f96ae46b71989a9ee93b02c723d0527d83f6e41185b765521276528"
+    }
+  ]
+}
