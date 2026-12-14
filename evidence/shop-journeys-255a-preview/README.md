@@ -150,6 +150,7 @@ export PYTHONPATH=$SJ_CANDIDATE
 README.md                  этот отчёт
 identity.txt/.json         identity gate, tar commit id, 26 хешей, 25/25 same as 60235
 raw/identity.err           stderr identity gate (без секретов)
+raw/tar-identity.txt      tar commit id/payload/tar.gz hashes + note об удалении архива
 raw/shop_panel_delta_60235_255a.diff  фактический delta shop_panel (один hunk preview copy)
 raw/j1_preview/            финальный живой J1: report.json, model_calls.json (raw L1/plan),
                            visual_entries_j1.json, runs/… (события), stdout/stderr
@@ -163,4 +164,4 @@ runners/                   точные runner-скрипты и identity_expect
 (без системных промптов, ключей и session-данных).
 
 
-Package count: 36 files total; `SHA256SUMS` has 35 entries (the manifest itself is excluded).
+Package count: 37 files total (36 payload files + `SHA256SUMS`); `SHA256SUMS` has 36 entries (the manifest itself is excluded).
