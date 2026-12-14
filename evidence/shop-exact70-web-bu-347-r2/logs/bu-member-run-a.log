@@ -1,0 +1,96 @@
+SHOT bu-member-390-main-a-storefront.png
+STOREFRONT 390 main {"cards": [{"key": "personality", "title": "Переписать личность", "desc": "Временный характер бота — свой срок и тариф.", "price": "от 10 ★", "tiers": [{"id": "tb037266c358e", "name": "1 час", "dur": "1 ч.", "price": "10 ★"}, {"id": "t85a5fb4a838e", "name": "6 часов", "dur": "6 ч.", "price": "25 ★"}, {"id": "t68940dbea501", "name": "24 часа", "dur": "1 дн.", "price": "50 ★"}], "availability": "", "unavailable": false}, {"key": "task", "title": "Дать поручение", "desc": "Поручи боту разовое, отложенное или продолжительное действие словами.", "price": "Бесплатно", "tiers": [], "availability": "", "unavailable": false}, {"key": "moderation", "title": "Модерация", "desc": "Предложи действие в отношении участника. Решает голосование конфы.", "price": "от 25 ★", "tiers": [{"id": "te6823e0c498e", "name": "1 час", "dur": "1 ч.", "price": "25 ★"}, {"id": "t20bc8a3281b3", "name": "24 часа", "dur": "1 дн.", "price": "100 ★"}], "availability": "", "unavailable": false}, {"key": "personality_vote", "title": "Личность через голосование", "desc": "Предложи новую личность бота, конфа проголосует.", "price": "25 ★", "tiers": [], "availability": "", "unavailable": false}, {"key": "avatar", "title": "Сменить аватар", "desc": "Смени фотографию профиля бота на выбранное время.", "price": "от 5 ★", "tiers": [{"id": "t7155ff4a3c88", "name": "1 час", "dur": "1 ч.", "price": "5 ★"}, {"id": "tcbe9ebd3f938", "name": "24 часа", "dur": "1 дн.", "price": "15 ★"}], "availability": "", "unavailable": false}
+CLICK member-avatar-card-main sel=[data-shop-product="avatar"] text=None at=(195.0,628.6)
+SHOT bu-member-390-main-a-avatar.png
+CLICK avatar-confirm-disabled-main sel=[data-shop-checkout] [data-shop-confirm] text=None at=(256.4,809.0)
+SHOT bu-member-390-main-a-esc-before.png
+KEY Escape via CDP
+SHOT bu-member-390-main-a-esc-after.png
+CLICK member-avatar-card-main-x sel=[data-shop-product="avatar"] text=None at=(195.0,628.6)
+CLICK avatar-x-close-main sel=[data-shop-checkout] .shop-modal__close text=None at=(351.0,367.2)
+CLICK member-avatar-card-main-ov sel=[data-shop-product="avatar"] text=None at=(195.0,628.6)
+CLICK member-avatar-card-main-c sel=[data-shop-product="avatar"] text=None at=(195.0,628.6)
+CLICK avatar-cancel-main sel=[data-shop-checkout] .shop-modal__foot button text=Отмена at=(84.4,809.0)
+KEY Escape via CDP
+CLICK member-task-card-main sel=[data-shop-product="task"] text=None at=(195.0,487.9)
+SHOT bu-member-390-main-a-task.png
+CLICK task-cancel-main sel=[data-shop-checkout] .shop-modal__foot button text=Отмена at=(88.1,809.0)
+CLICK member-personality-card-main sel=[data-shop-product="personality"] text=None at=(195.0,487.8)
+SHOT bu-member-390-main-a-personality.png
+CLICK personality-cancel-main sel=[data-shop-checkout] .shop-modal__foot button text=Отмена at=(147.6,809.0)
+CLICK member-vote-card-main sel=[data-shop-product="personality_vote"] text=None at=(195.0,488.4)
+CLICK vote-confirm-main sel=[data-shop-checkout] [data-shop-confirm] text=None at=(288.0,809.0)
+KEY Escape via CDP
+KEY Escape via CDP
+KEY Escape via CDP
+SHOT bu-member-main-vote-esc-after.png
+SHOT bu-member-390-main-a-final.png
+SHOT bu-member-390-compact-a-storefront.png
+STOREFRONT 390 compact {"cards": [{"key": "personality", "title": "Переписать личность", "desc": "Временный характер бота — свой срок и тариф.", "price": "от 10 ★", "tiers": [{"id": "tb037266c358e", "name": "1 час", "dur": "1 ч.", "price": "10 ★"}, {"id": "t85a5fb4a838e", "name": "6 часов", "dur": "6 ч.", "price": "25 ★"}, {"id": "t68940dbea501", "name": "24 часа", "dur": "1 дн.", "price": "50 ★"}], "availability": "", "unavailable": false}, {"key": "task", "title": "Дать поручение", "desc": "Поручи боту разовое, отложенное или продолжительное действие словами.", "price": "Бесплатно", "tiers": [], "availability": "", "unavailable": false}, {"key": "moderation", "title": "Модерация", "desc": "Предложи действие в отношении участника. Решает голосование конфы.", "price": "от 25 ★", "tiers": [{"id": "te6823e0c498e", "name": "1 час", "dur": "1 ч.", "price": "25 ★"}, {"id": "t20bc8a3281b3", "name": "24 часа", "dur": "1 дн.", "price": "100 ★"}], "availability": "", "unavailable": false}, {"key": "personality_vote", "title": "Личность через голосование", "desc": "Предложи новую личность бота, конфа проголосует.", "price": "25 ★", "tiers": [], "availability": "", "unavailable": false}, {"key": "avatar", "title": "Сменить аватар", "desc": "Смени фотографию профиля бота на выбранное время.", "price": "от 5 ★", "tiers": [{"id": "t7155ff4a3c88", "name": "1 час", "dur": "1 ч.", "price": "5 ★"}, {"id": "tcbe9ebd3f938", "name": "24 часа", "dur": "1 дн.", "price": "15 ★"}], "availability": "", "unavailable": false}
+CLICK member-avatar-card-compact sel=[data-shop-product="avatar"] text=None at=(195.0,587.3)
+SHOT bu-member-390-compact-a-avatar.png
+CLICK avatar-confirm-disabled-compact sel=[data-shop-checkout] [data-shop-confirm] text=None at=(256.4,809.0)
+SHOT bu-member-390-compact-a-esc-before.png
+KEY Escape via CDP
+SHOT bu-member-390-compact-a-esc-after.png
+CLICK member-avatar-card-compact-x sel=[data-shop-product="avatar"] text=None at=(195.0,587.3)
+CLICK avatar-x-close-compact sel=[data-shop-checkout] .shop-modal__close text=None at=(351.0,367.2)
+CLICK member-avatar-card-compact-ov sel=[data-shop-product="avatar"] text=None at=(195.0,587.3)
+CLICK member-avatar-card-compact-c sel=[data-shop-product="avatar"] text=None at=(195.0,587.3)
+CLICK avatar-cancel-compact sel=[data-shop-checkout] .shop-modal__foot button text=Отмена at=(84.4,809.0)
+KEY Escape via CDP
+CLICK member-task-card-compact sel=[data-shop-product="task"] text=None at=(195.0,430.3)
+SHOT bu-member-390-compact-a-task.png
+CLICK task-cancel-compact sel=[data-shop-checkout] .shop-modal__foot button text=Отмена at=(88.1,809.0)
+CLICK member-personality-card-compact sel=[data-shop-product="personality"] text=None at=(195.0,417.3)
+SHOT bu-member-390-compact-a-personality.png
+CLICK personality-cancel-compact sel=[data-shop-checkout] .shop-modal__foot button text=Отмена at=(147.6,809.0)
+CLICK member-vote-card-compact sel=[data-shop-product="personality_vote"] text=None at=(195.0,464.3)
+CLICK vote-confirm-compact sel=[data-shop-checkout] [data-shop-confirm] text=None at=(288.0,809.0)
+KEY Escape via CDP
+KEY Escape via CDP
+KEY Escape via CDP
+SHOT bu-member-compact-vote-esc-after.png
+SHOT bu-member-390-compact-a-final.png
+SHOT bu-member-360-main-a-storefront.png
+STOREFRONT 360 main {"cards": [{"key": "personality", "title": "Переписать личность", "desc": "Временный характер бота — свой срок и тариф.", "price": "от 10 ★", "tiers": [{"id": "tb037266c358e", "name": "1 час", "dur": "1 ч.", "price": "10 ★"}, {"id": "t85a5fb4a838e", "name": "6 часов", "dur": "6 ч.", "price": "25 ★"}, {"id": "t68940dbea501", "name": "24 часа", "dur": "1 дн.", "price": "50 ★"}], "availability": "", "unavailable": false}, {"key": "task", "title": "Дать поручение", "desc": "Поручи боту разовое, отложенное или продолжительное действие словами.", "price": "Бесплатно", "tiers": [], "availability": "", "unavailable": false}, {"key": "moderation", "title": "Модерация", "desc": "Предложи действие в отношении участника. Решает голосование конфы.", "price": "от 25 ★", "tiers": [{"id": "te6823e0c498e", "name": "1 час", "dur": "1 ч.", "price": "25 ★"}, {"id": "t20bc8a3281b3", "name": "24 часа", "dur": "1 дн.", "price": "100 ★"}], "availability": "", "unavailable": false}, {"key": "personality_vote", "title": "Личность через голосование", "desc": "Предложи новую личность бота, конфа проголосует.", "price": "25 ★", "tiers": [], "availability": "", "unavailable": false}, {"key": "avatar", "title": "Сменить аватар", "desc": "Смени фотографию профиля бота на выбранное время.", "price": "от 5 ★", "tiers": [{"id": "t7155ff4a3c88", "name": "1 час", "dur": "1 ч.", "price": "5 ★"}, {"id": "tcbe9ebd3f938", "name": "24 часа", "dur": "1 дн.", "price": "15 ★"}], "availability": "", "unavailable": false}
+CLICK member-avatar-card-main sel=[data-shop-product="avatar"] text=None at=(180.0,584.6)
+SHOT bu-member-360-main-a-avatar.png
+CLICK avatar-confirm-disabled-main sel=[data-shop-checkout] [data-shop-confirm] text=None at=(226.4,765.0)
+SHOT bu-member-360-main-a-esc-before.png
+KEY Escape via CDP
+SHOT bu-member-360-main-a-esc-after.png
+CLICK member-avatar-card-main-x sel=[data-shop-product="avatar"] text=None at=(180.0,584.6)
+CLICK avatar-x-close-main sel=[data-shop-checkout] .shop-modal__close text=None at=(321.0,271.2)
+CLICK member-avatar-card-main-ov sel=[data-shop-product="avatar"] text=None at=(180.0,584.6)
+CLICK member-avatar-card-main-c sel=[data-shop-product="avatar"] text=None at=(180.0,584.6)
+CLICK avatar-cancel-main sel=[data-shop-checkout] .shop-modal__foot button text=Отмена at=(295.6,713.0)
+KEY Escape via CDP
+CLICK member-task-card-main sel=[data-shop-product="task"] text=None at=(180.0,493.9)
+SHOT bu-member-360-main-a-task.png
+CLICK task-cancel-main sel=[data-shop-checkout] .shop-modal__foot button text=Отмена at=(295.6,713.0)
+CLICK member-personality-card-main sel=[data-shop-product="personality"] text=None at=(180.0,493.8)
+SHOT bu-member-360-main-a-personality.png
+CLICK personality-cancel-main sel=[data-shop-checkout] .shop-modal__foot button text=Отмена at=(117.6,765.0)
+SHOT bu-member-360-main-a-final.png
+SHOT bu-member-360-compact-a-storefront.png
+STOREFRONT 360 compact {"cards": [{"key": "personality", "title": "Переписать личность", "desc": "Временный характер бота — свой срок и тариф.", "price": "от 10 ★", "tiers": [{"id": "tb037266c358e", "name": "1 час", "dur": "1 ч.", "price": "10 ★"}, {"id": "t85a5fb4a838e", "name": "6 часов", "dur": "6 ч.", "price": "25 ★"}, {"id": "t68940dbea501", "name": "24 часа", "dur": "1 дн.", "price": "50 ★"}], "availability": "", "unavailable": false}, {"key": "task", "title": "Дать поручение", "desc": "Поручи боту разовое, отложенное или продолжительное действие словами.", "price": "Бесплатно", "tiers": [], "availability": "", "unavailable": false}, {"key": "moderation", "title": "Модерация", "desc": "Предложи действие в отношении участника. Решает голосование конфы.", "price": "от 25 ★", "tiers": [{"id": "te6823e0c498e", "name": "1 час", "dur": "1 ч.", "price": "25 ★"}, {"id": "t20bc8a3281b3", "name": "24 часа", "dur": "1 дн.", "price": "100 ★"}], "availability": "", "unavailable": false}, {"key": "personality_vote", "title": "Личность через голосование", "desc": "Предложи новую личность бота, конфа проголосует.", "price": "25 ★", "tiers": [], "availability": "", "unavailable": false}, {"key": "avatar", "title": "Сменить аватар", "desc": "Смени фотографию профиля бота на выбранное время.", "price": "от 5 ★", "tiers": [{"id": "t7155ff4a3c88", "name": "1 час", "dur": "1 ч.", "price": "5 ★"}, {"id": "tcbe9ebd3f938", "name": "24 часа", "dur": "1 дн.", "price": "15 ★"}], "availability": "", "unavailable": false}
+CLICK member-avatar-card-compact sel=[data-shop-product="avatar"] text=None at=(180.0,543.3)
+SHOT bu-member-360-compact-a-avatar.png
+CLICK avatar-confirm-disabled-compact sel=[data-shop-checkout] [data-shop-confirm] text=None at=(226.4,765.0)
+SHOT bu-member-360-compact-a-esc-before.png
+KEY Escape via CDP
+SHOT bu-member-360-compact-a-esc-after.png
+CLICK member-avatar-card-compact-x sel=[data-shop-product="avatar"] text=None at=(180.0,543.3)
+CLICK avatar-x-close-compact sel=[data-shop-checkout] .shop-modal__close text=None at=(321.0,271.2)
+CLICK member-avatar-card-compact-ov sel=[data-shop-product="avatar"] text=None at=(180.0,543.3)
+CLICK member-avatar-card-compact-c sel=[data-shop-product="avatar"] text=None at=(180.0,543.3)
+CLICK avatar-cancel-compact sel=[data-shop-checkout] .shop-modal__foot button text=Отмена at=(295.6,713.0)
+KEY Escape via CDP
+CLICK member-task-card-compact sel=[data-shop-product="task"] text=None at=(180.0,408.3)
+SHOT bu-member-360-compact-a-task.png
+CLICK task-cancel-compact sel=[data-shop-checkout] .shop-modal__foot button text=Отмена at=(295.6,713.0)
+CLICK member-personality-card-compact sel=[data-shop-product="personality"] text=None at=(180.0,408.3)
+SHOT bu-member-360-compact-a-personality.png
+CLICK personality-cancel-compact sel=[data-shop-checkout] .shop-modal__foot button text=Отмена at=(117.6,765.0)
+SHOT bu-member-360-compact-a-final.png

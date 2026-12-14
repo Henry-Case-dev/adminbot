@@ -1,0 +1,17 @@
+member catalog status 200
+personality от 10 ★ 10–50 ★ · 3 тарифа None tiers available
+task Бесплатно 0 ★ — бесплатно 0 free available
+moderation от 25 ★ 25–100 ★ · 2 тарифа None tiers available
+personality_vote 25 ★ 25 ★ 25 fixed available
+avatar от 5 ★ 5–15 ★ · 2 тарифа None tiers available
+image_generation 100 ★ 100 ★ 100 fixed available
+owner overview status 200
+admin personality 10–50 ★ · 3 тарифа tiers True
+admin task 0 ★ — бесплатно free True
+admin moderation 25–100 ★ · 2 тарифа tiers True
+admin personality_vote 25 ★ fixed True
+admin avatar 5–15 ★ · 2 тарифа tiers True
+admin image_generation 100 ★ fixed True
+admin orders status 200 {'ok': True, 'orders': [], 'count': 0, 'total': 0, 'status_counts': {}, 'filters': {'status': None, 'product': None, 'q': None, 'scope': None, 'period': None, 'limit': 200}, 'note': 'Журнал приложения. Суммы и действия видны только администратору.'}
+config keys status 200
+executor orders 0

@@ -1,0 +1,2318 @@
+{
+  "ok": true,
+  "checks_total": 462,
+  "checks_passed": 462,
+  "failures": [],
+  "checks": [
+    {
+      "name": "identity candidate",
+      "ok": true,
+      "detail": "got='5c4d86729ddad27c97e064be6534ef2963542c40' want='5c4d86729ddad27c97e064be6534ef2963542c40'"
+    },
+    {
+      "name": "identity candidate_tree",
+      "ok": true,
+      "detail": "got='82988a57d60faf7227315c468a7a7b78a4876949' want='82988a57d60faf7227315c468a7a7b78a4876949'"
+    },
+    {
+      "name": "identity code_commit",
+      "ok": true,
+      "detail": "got='ec74be9dba162c6e4adab0d2d8b2d309e8238bbd' want='ec74be9dba162c6e4adab0d2d8b2d309e8238bbd'"
+    },
+    {
+      "name": "identity code_tree",
+      "ok": true,
+      "detail": "got='86ddb3415e822ae554284edfe5700df062193b7d' want='86ddb3415e822ae554284edfe5700df062193b7d'"
+    },
+    {
+      "name": "identity: served verification commit",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "identity: served files all match",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "identity: product version",
+      "ok": true,
+      "detail": "2.58.347"
+    },
+    {
+      "name": "identity: served app.js byte-equal candidate",
+      "ok": true,
+      "detail": "{\"path\": \"web/app.js\", \"served_url\": \"http://127.0.0.1:47952/web/app.js\", \"served_sha256\": \"e096da769386f686f4c65099dd52e7e44b9caf844c652f359e86612fd5bf16cc\", \"committed_sha256\": \"e096da769386f686f4c65099dd52e7e44b9caf844c652f359e86612fd5bf16cc\", \"match\": true}"
+    },
+    {
+      "name": "pw: run count == 8",
+      "ok": true,
+      "detail": "runs=8"
+    },
+    {
+      "name": "pw-main-320: 6 cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: product keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: prices",
+      "ok": true,
+      "detail": "{\"personality\": \"от 10 ★\", \"task\": \"Бесплатно\", \"moderation\": \"от 25 ★\", \"personality_vote\": \"25 ★\", \"avatar\": \"от 5 ★\", \"image_generation\": \"100 ★\"}"
+    },
+    {
+      "name": "pw-main-320: no shop error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: modal opened before Esc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: Escape closes checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: X opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: backdrop opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: Отмена opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: Escape without modal keeps storefront",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: avatar confirm disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: avatar no file input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: task modal free",
+      "ok": true,
+      "detail": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "pw-main-320: personality paid 1h/10",
+      "ok": true,
+      "detail": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "pw-main-320: no boot toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: no new toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: no shop non-200",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "pw-main-320: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: modal closed at end",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: intake preview visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: durable session bound",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: two rapid Escapes close checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-320: exactly one cancel request",
+      "ok": true,
+      "detail": "cancels=1"
+    },
+    {
+      "name": "pw-main-320: no duplicate cancel after idle Esc",
+      "ok": true,
+      "detail": "cancels=1"
+    },
+    {
+      "name": "pw-main-320: storefront intact after cancel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: 6 cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: product keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: prices",
+      "ok": true,
+      "detail": "{\"personality\": \"от 10 ★\", \"task\": \"Бесплатно\", \"moderation\": \"от 25 ★\", \"personality_vote\": \"25 ★\", \"avatar\": \"от 5 ★\", \"image_generation\": \"100 ★\"}"
+    },
+    {
+      "name": "pw-compact-320: no shop error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: modal opened before Esc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: Escape closes checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: X opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: backdrop opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: Отмена opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: Escape without modal keeps storefront",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: avatar confirm disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: avatar no file input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: task modal free",
+      "ok": true,
+      "detail": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "pw-compact-320: personality paid 1h/10",
+      "ok": true,
+      "detail": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "pw-compact-320: no boot toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: no new toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: no shop non-200",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "pw-compact-320: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: modal closed at end",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: intake preview visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: durable session bound",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: two rapid Escapes close checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-320: exactly one cancel request",
+      "ok": true,
+      "detail": "cancels=1"
+    },
+    {
+      "name": "pw-compact-320: no duplicate cancel after idle Esc",
+      "ok": true,
+      "detail": "cancels=1"
+    },
+    {
+      "name": "pw-compact-320: storefront intact after cancel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-360: 6 cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-360: product keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-360: prices",
+      "ok": true,
+      "detail": "{\"personality\": \"от 10 ★\", \"task\": \"Бесплатно\", \"moderation\": \"от 25 ★\", \"personality_vote\": \"25 ★\", \"avatar\": \"от 5 ★\", \"image_generation\": \"100 ★\"}"
+    },
+    {
+      "name": "pw-main-360: no shop error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-360: modal opened before Esc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-360: Escape closes checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-360: X opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-360: backdrop opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-360: Отмена opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-360: Escape without modal keeps storefront",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-360: avatar confirm disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-360: avatar no file input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-360: task modal free",
+      "ok": true,
+      "detail": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "pw-main-360: personality paid 1h/10",
+      "ok": true,
+      "detail": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "pw-main-360: no boot toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-360: no new toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-360: no shop non-200",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "pw-main-360: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-360: modal closed at end",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-360: 6 cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-360: product keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-360: prices",
+      "ok": true,
+      "detail": "{\"personality\": \"от 10 ★\", \"task\": \"Бесплатно\", \"moderation\": \"от 25 ★\", \"personality_vote\": \"25 ★\", \"avatar\": \"от 5 ★\", \"image_generation\": \"100 ★\"}"
+    },
+    {
+      "name": "pw-compact-360: no shop error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-360: modal opened before Esc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-360: Escape closes checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-360: X opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-360: backdrop opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-360: Отмена opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-360: Escape without modal keeps storefront",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-360: avatar confirm disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-360: avatar no file input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-360: task modal free",
+      "ok": true,
+      "detail": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "pw-compact-360: personality paid 1h/10",
+      "ok": true,
+      "detail": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "pw-compact-360: no boot toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-360: no new toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-360: no shop non-200",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "pw-compact-360: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-360: modal closed at end",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: 6 cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: product keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: prices",
+      "ok": true,
+      "detail": "{\"personality\": \"от 10 ★\", \"task\": \"Бесплатно\", \"moderation\": \"от 25 ★\", \"personality_vote\": \"25 ★\", \"avatar\": \"от 5 ★\", \"image_generation\": \"100 ★\"}"
+    },
+    {
+      "name": "pw-main-390: no shop error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: modal opened before Esc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: Escape closes checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: X opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: backdrop opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: Отмена opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: Escape without modal keeps storefront",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: avatar confirm disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: avatar no file input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: task modal free",
+      "ok": true,
+      "detail": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "pw-main-390: personality paid 1h/10",
+      "ok": true,
+      "detail": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "pw-main-390: no boot toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: no new toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: no shop non-200",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "pw-main-390: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: modal closed at end",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: intake preview visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: durable session bound",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: two rapid Escapes close checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-390: exactly one cancel request",
+      "ok": true,
+      "detail": "cancels=1"
+    },
+    {
+      "name": "pw-main-390: no duplicate cancel after idle Esc",
+      "ok": true,
+      "detail": "cancels=1"
+    },
+    {
+      "name": "pw-main-390: storefront intact after cancel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: 6 cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: product keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: prices",
+      "ok": true,
+      "detail": "{\"personality\": \"от 10 ★\", \"task\": \"Бесплатно\", \"moderation\": \"от 25 ★\", \"personality_vote\": \"25 ★\", \"avatar\": \"от 5 ★\", \"image_generation\": \"100 ★\"}"
+    },
+    {
+      "name": "pw-compact-390: no shop error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: modal opened before Esc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: Escape closes checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: X opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: backdrop opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: Отмена opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: Escape without modal keeps storefront",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: avatar confirm disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: avatar no file input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: task modal free",
+      "ok": true,
+      "detail": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "pw-compact-390: personality paid 1h/10",
+      "ok": true,
+      "detail": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "pw-compact-390: no boot toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: no new toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: no shop non-200",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "pw-compact-390: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: modal closed at end",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: intake preview visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: durable session bound",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: two rapid Escapes close checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-390: exactly one cancel request",
+      "ok": true,
+      "detail": "cancels=1"
+    },
+    {
+      "name": "pw-compact-390: no duplicate cancel after idle Esc",
+      "ok": true,
+      "detail": "cancels=1"
+    },
+    {
+      "name": "pw-compact-390: storefront intact after cancel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-1280: 6 cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-1280: product keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-1280: prices",
+      "ok": true,
+      "detail": "{\"personality\": \"от 10 ★\", \"task\": \"Бесплатно\", \"moderation\": \"от 25 ★\", \"personality_vote\": \"25 ★\", \"avatar\": \"от 5 ★\", \"image_generation\": \"100 ★\"}"
+    },
+    {
+      "name": "pw-main-1280: no shop error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-1280: modal opened before Esc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-1280: Escape closes checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-1280: X opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-1280: backdrop opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-1280: Отмена opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-1280: Escape without modal keeps storefront",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-1280: avatar confirm disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-1280: avatar no file input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-1280: task modal free",
+      "ok": true,
+      "detail": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "pw-main-1280: personality paid 1h/10",
+      "ok": true,
+      "detail": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "pw-main-1280: no boot toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-1280: no new toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-1280: no shop non-200",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "pw-main-1280: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-main-1280: modal closed at end",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-1280: 6 cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-1280: product keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-1280: prices",
+      "ok": true,
+      "detail": "{\"personality\": \"от 10 ★\", \"task\": \"Бесплатно\", \"moderation\": \"от 25 ★\", \"personality_vote\": \"25 ★\", \"avatar\": \"от 5 ★\", \"image_generation\": \"100 ★\"}"
+    },
+    {
+      "name": "pw-compact-1280: no shop error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-1280: modal opened before Esc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-1280: Escape closes checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-1280: X opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-1280: backdrop opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-1280: Отмена opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-1280: Escape without modal keeps storefront",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-1280: avatar confirm disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-1280: avatar no file input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-1280: task modal free",
+      "ok": true,
+      "detail": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "pw-compact-1280: personality paid 1h/10",
+      "ok": true,
+      "detail": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "pw-compact-1280: no boot toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-1280: no new toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-1280: no shop non-200",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "pw-compact-1280: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pw-compact-1280: modal closed at end",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: admin opened",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: 6 storefront cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: boot toasts empty",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: new toasts empty",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: seven admin tabs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab products: content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab products: one active tab",
+      "ok": true,
+      "detail": "['products']"
+    },
+    {
+      "name": "owner tab products: no overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab votes: content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab votes: one active tab",
+      "ok": true,
+      "detail": "['votes']"
+    },
+    {
+      "name": "owner tab votes: no overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab history: content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab history: one active tab",
+      "ok": true,
+      "detail": "['history']"
+    },
+    {
+      "name": "owner tab history: no overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab orders: content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab orders: one active tab",
+      "ok": true,
+      "detail": "['orders']"
+    },
+    {
+      "name": "owner tab orders: no overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab actions: content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab actions: one active tab",
+      "ok": true,
+      "detail": "['actions']"
+    },
+    {
+      "name": "owner tab actions: no overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab finance: content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab finance: one active tab",
+      "ok": true,
+      "detail": "['finance']"
+    },
+    {
+      "name": "owner tab finance: no overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab settings: content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab settings: one active tab",
+      "ok": true,
+      "detail": "['settings']"
+    },
+    {
+      "name": "owner tab settings: no overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner products: all six",
+      "ok": true,
+      "detail": "{'personality', 'image_generation', 'moderation', 'personality_vote', 'avatar', 'task'}"
+    },
+    {
+      "name": "owner product prices",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: orders honest empty",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: votes honest unavailable",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: timers editor real",
+      "ok": true,
+      "detail": "{\"editorPresent\": true, \"editorAction\": \"mute\", \"readonly\": false, \"rows\": 5, \"text\": \"Оплата Stars\\nДоступна\\nСекрет платежей\\nНастроен\\nПроверка доступности\\nПодключена\\nОбласть настроек\\nЧат -1005778012842\\nНативная панель\\nПодключена в Telegram\\nТаймеры голосований\\nНаследуют глобальную таблицу\\nПоведение меню\\nЕсли в чате нет точного тарифа, бот назовёт ближайший реальный срок и подождёт выбор. Пустое окно магазина исчезнет само; оформление сохранится.\\nЧат: Тестовая (isolated executor)\\nВРЕМЯ ОЖИДАНИЯ ВЫБОРА ТАРИФА, СЕКУНД\\n30 секунд по умолчанию. Если пользователь не выберет тариф, бот продолжит с ближайшим доступным вариантом.\\nЗАКРЫВАТЬ МЕНЮ ПОСЛЕ БЕЗДЕЙСТВИЯ, СЕКУНД\\n120 секунд (2 минуты) по умолчанию. Неиспользуемое окно исчезнет из чата. Незавершённое оформление сохранится.\\nСохранить\\nИспользовать общие настройки\\nАукцион перебития\\nДосрочная замена занятой услуги. Цену считает сервер по коэффициенту и текущей ставке.\\nРазрешить досрочное перебитие занятой услуги\\nКОЭФФИЦИЕНТ ПЕРЕБИТИЯ\\nТекущая ставка умножается на 2. Цена никогда не ниже обычной стоимости выбранного тарифа.\\nДЛЯ КАКИХ УСЛУГ\\nСменить аватар\\nПереписать личность\\nДать поручение\\nПоручение участвует, только если у него есть взаимоисключающий эффект. Без выбранных услуг действуют стандартные: «Личность» и «Аватар».\\nСохранить\\nЗамещений пока не было.\\nТаймеры голосований\\nПродолжительность наказания и таймер голосования различаются. Таймер действия берётся из этой таблицы.\\nЧат: Тестовая (isolated executor)\\nнаследует глобальную таблицу\\nПостоянные правила\\nРешение принимается простым большинством.\\nПри равенстве голосов предложение не принимается.\\nОпрос завершается по таймеру.\\nКаждый опрос закрепляется с уведомлением.\\nЗавершённые опросы остаются в чате и истории.\\nОбласть меняется в шапке приложения: «Весь бот» или конкретный чат. Здесь редактируются только таймеры выбранной области.\\nМут\\nБан\\nУдаление новых сообщений\\nЗапрет медиа\\nМут\\nУкажите верхнюю границу срока эффекта и таймер голосования для этой строки.\\nПРОДОЛЖИТЕЛЬНОСТЬ ЭФФЕКТА\\nТАЙМЕР ГОЛОСОВАНИЯ\\nСТРОКА\\nсек\\nмин\\nч\\nд\\nсек\\nмин\\nч\\nд\\n↑\\n↓\\nУдалить\\nсек\\nмин\\nч\\nд\\nсек\\nмин\\nч\\nд\\n↑\\n↓\\nУдалить\\nсек\\nмин\\nч\\nд\\nсек\\nмин\\nч\\nд\\n↑\\n↓\\nУдалить\\nсек\\nмин\\nч\\nд\\nсек\\nмин\\nч\\nд\\n↑\\n↓\\nУдалить\\nСвыше 7 д\\nсек\\nмин\\nч\\nд\\nБессрочно\\nНаибольший таймер этого действия; не меньше любого конечного таймера.\\nсек\\nмин\\nч\\nд\\n+ Добавить диапазон\\nРазовые и обратные действия\\nБез фиктивного срока наказания: только время голосования.\\nДЕЙСТВИЕ\\nТАЙМЕР ГОЛОСОВАНИЯ\\nКик\\nсек\\nмин\\nч\\nд\\nУдаление сообщения\\nсек\\nмин\\nч\\nд\\nСнятие мута\\nсек\\nмин\\nч\\nд\\nРазбан\\nсек\\nмин\\nч\\nд\\nПрекращение автоудаления\\nсек\\nмин\\nч\\nд\\nСнятие запрета медиа\\nсек\\nмин\\nч\\nд\\nОтмена периодического ограничения\\nсек\\nмин\\nч\\nд\\nИзменений нет\\nСохранить таймеры\\nДействующий таймер\\nПроверка использует те же настройки, что и реальное оформление.\\nМут\\nБан\\nУдаление новых сообщений\\nЗапрет медиа\\nКик\\nУдаление сообщения\\nСнятие мута\\nРазбан\\nПрекращение автоудаления\\nСнятие запрета медиа\\nОтмена периодического ограничения\\nБессрочный эффект\\nсек\\nмин\\nч\\nд\\nПроверить\\nИсполнители товаров\\nКоммерческие значения разрешаются по выбранной области: чат → глобальные defaults. «Весь бот» не перезаписывает локальные значения; inherit означает отсутствие собственного режима.\"}"
+    },
+    {
+      "name": "owner: editor opens enabled",
+      "ok": true,
+      "detail": "{\"open\": true, \"title\": \"Дать поручение\", \"scope\": \"Т\\nТестовая (isolated executor)\", \"enabled\": true, \"priceSource\": \"Общая настройка (наследуется). Действует: бесплатно. Изменения общих настроек применяются и к этому чату.\"}"
+    },
+    {
+      "name": "owner: toggle disables",
+      "ok": true,
+      "detail": "False"
+    },
+    {
+      "name": "owner: save becomes enabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: save closes editor",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: save notice",
+      "ok": true,
+      "detail": "Настройки сохранены."
+    },
+    {
+      "name": "owner: saved row disabled",
+      "ok": true,
+      "detail": "Выключен\nБесплатно\nИсполнитель готов\nПокупка недоступна"
+    },
+    {
+      "name": "owner: reopen persists disabled",
+      "ok": true,
+      "detail": "{\"open\": true, \"enabled\": false, \"title\": \"Дать поручение\"}"
+    },
+    {
+      "name": "owner: restore notice",
+      "ok": true,
+      "detail": "Настройки сохранены."
+    },
+    {
+      "name": "owner: restored row enabled",
+      "ok": true,
+      "detail": "Включён\nБесплатно\nИсполнитель готов\nМожно купить"
+    },
+    {
+      "name": "owner: no real shop 4xx/5xx",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "bu identity candidate",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu identity candidate",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu: run count == 8",
+      "ok": true,
+      "detail": "runs=8"
+    },
+    {
+      "name": "bu-main-390: 6 cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: product keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: prices",
+      "ok": true,
+      "detail": "{\"personality\": \"от 10 ★\", \"task\": \"Бесплатно\", \"moderation\": \"от 25 ★\", \"personality_vote\": \"25 ★\", \"avatar\": \"от 5 ★\", \"image_generation\": \"100 ★\"}"
+    },
+    {
+      "name": "bu-main-390: no shop error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: modal opened before Esc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: Escape closes checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: X opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: backdrop opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: Отмена opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: Escape without modal keeps storefront",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: avatar confirm disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: avatar no file input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: task modal free",
+      "ok": true,
+      "detail": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "bu-main-390: personality paid 1h/10",
+      "ok": true,
+      "detail": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "bu-main-390: no boot toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: no new toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: no shop non-200",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "bu-main-390: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: modal closed at end",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: intake preview visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: durable session bound",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: two rapid Escapes close checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-390: exactly one cancel request",
+      "ok": true,
+      "detail": "cancels=1"
+    },
+    {
+      "name": "bu-main-390: no duplicate cancel after idle Esc",
+      "ok": true,
+      "detail": "cancels=1"
+    },
+    {
+      "name": "bu-main-390: storefront intact after cancel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: 6 cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: product keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: prices",
+      "ok": true,
+      "detail": "{\"personality\": \"от 10 ★\", \"task\": \"Бесплатно\", \"moderation\": \"от 25 ★\", \"personality_vote\": \"25 ★\", \"avatar\": \"от 5 ★\", \"image_generation\": \"100 ★\"}"
+    },
+    {
+      "name": "bu-compact-390: no shop error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: modal opened before Esc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: Escape closes checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: X opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: backdrop opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: Отмена opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: Escape without modal keeps storefront",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: avatar confirm disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: avatar no file input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: task modal free",
+      "ok": true,
+      "detail": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "bu-compact-390: personality paid 1h/10",
+      "ok": true,
+      "detail": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "bu-compact-390: no boot toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: no new toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: no shop non-200",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "bu-compact-390: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: modal closed at end",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: intake preview visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: durable session bound",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: two rapid Escapes close checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-390: exactly one cancel request",
+      "ok": true,
+      "detail": "cancels=1"
+    },
+    {
+      "name": "bu-compact-390: no duplicate cancel after idle Esc",
+      "ok": true,
+      "detail": "cancels=1"
+    },
+    {
+      "name": "bu-compact-390: storefront intact after cancel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-360: 6 cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-360: product keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-360: prices",
+      "ok": true,
+      "detail": "{\"personality\": \"от 10 ★\", \"task\": \"Бесплатно\", \"moderation\": \"от 25 ★\", \"personality_vote\": \"25 ★\", \"avatar\": \"от 5 ★\", \"image_generation\": \"100 ★\"}"
+    },
+    {
+      "name": "bu-main-360: no shop error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-360: modal opened before Esc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-360: Escape closes checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-360: X opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-360: backdrop opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-360: Отмена opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-360: Escape without modal keeps storefront",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-360: avatar confirm disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-360: avatar no file input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-360: task modal free",
+      "ok": true,
+      "detail": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "bu-main-360: personality paid 1h/10",
+      "ok": true,
+      "detail": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "bu-main-360: no boot toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-360: no new toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-360: no shop non-200",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "bu-main-360: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-360: modal closed at end",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-360: 6 cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-360: product keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-360: prices",
+      "ok": true,
+      "detail": "{\"personality\": \"от 10 ★\", \"task\": \"Бесплатно\", \"moderation\": \"от 25 ★\", \"personality_vote\": \"25 ★\", \"avatar\": \"от 5 ★\", \"image_generation\": \"100 ★\"}"
+    },
+    {
+      "name": "bu-compact-360: no shop error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-360: modal opened before Esc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-360: Escape closes checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-360: X opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-360: backdrop opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-360: Отмена opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-360: Escape without modal keeps storefront",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-360: avatar confirm disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-360: avatar no file input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-360: task modal free",
+      "ok": true,
+      "detail": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "bu-compact-360: personality paid 1h/10",
+      "ok": true,
+      "detail": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "bu-compact-360: no boot toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-360: no new toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-360: no shop non-200",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "bu-compact-360: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-360: modal closed at end",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: 6 cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: product keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: prices",
+      "ok": true,
+      "detail": "{\"personality\": \"от 10 ★\", \"task\": \"Бесплатно\", \"moderation\": \"от 25 ★\", \"personality_vote\": \"25 ★\", \"avatar\": \"от 5 ★\", \"image_generation\": \"100 ★\"}"
+    },
+    {
+      "name": "bu-main-320: no shop error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: modal opened before Esc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: Escape closes checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: X opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: backdrop opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: Отмена opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: Escape without modal keeps storefront",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: avatar confirm disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: avatar no file input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: task modal free",
+      "ok": true,
+      "detail": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "bu-main-320: personality paid 1h/10",
+      "ok": true,
+      "detail": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "bu-main-320: no boot toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: no new toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: no shop non-200",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "bu-main-320: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: modal closed at end",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: intake preview visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: durable session bound",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: two rapid Escapes close checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-320: exactly one cancel request",
+      "ok": true,
+      "detail": "cancels=1"
+    },
+    {
+      "name": "bu-main-320: no duplicate cancel after idle Esc",
+      "ok": true,
+      "detail": "cancels=1"
+    },
+    {
+      "name": "bu-main-320: storefront intact after cancel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: 6 cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: product keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: prices",
+      "ok": true,
+      "detail": "{\"personality\": \"от 10 ★\", \"task\": \"Бесплатно\", \"moderation\": \"от 25 ★\", \"personality_vote\": \"25 ★\", \"avatar\": \"от 5 ★\", \"image_generation\": \"100 ★\"}"
+    },
+    {
+      "name": "bu-compact-320: no shop error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: modal opened before Esc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: Escape closes checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: X opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: backdrop opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: Отмена opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: Escape without modal keeps storefront",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: avatar confirm disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: avatar no file input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: task modal free",
+      "ok": true,
+      "detail": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "bu-compact-320: personality paid 1h/10",
+      "ok": true,
+      "detail": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "bu-compact-320: no boot toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: no new toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: no shop non-200",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "bu-compact-320: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: modal closed at end",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: intake preview visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: durable session bound",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: two rapid Escapes close checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-320: exactly one cancel request",
+      "ok": true,
+      "detail": "cancels=1"
+    },
+    {
+      "name": "bu-compact-320: no duplicate cancel after idle Esc",
+      "ok": true,
+      "detail": "cancels=1"
+    },
+    {
+      "name": "bu-compact-320: storefront intact after cancel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-1280: 6 cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-1280: product keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-1280: prices",
+      "ok": true,
+      "detail": "{\"personality\": \"от 10 ★\", \"task\": \"Бесплатно\", \"moderation\": \"от 25 ★\", \"personality_vote\": \"25 ★\", \"avatar\": \"от 5 ★\", \"image_generation\": \"100 ★\"}"
+    },
+    {
+      "name": "bu-main-1280: no shop error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-1280: modal opened before Esc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-1280: Escape closes checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-1280: X opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-1280: backdrop opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-1280: Отмена opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-1280: Escape without modal keeps storefront",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-1280: avatar confirm disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-1280: avatar no file input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-1280: task modal free",
+      "ok": true,
+      "detail": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "bu-main-1280: personality paid 1h/10",
+      "ok": true,
+      "detail": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "bu-main-1280: no boot toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-1280: no new toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-1280: no shop non-200",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "bu-main-1280: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-main-1280: modal closed at end",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-1280: 6 cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-1280: product keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-1280: prices",
+      "ok": true,
+      "detail": "{\"personality\": \"от 10 ★\", \"task\": \"Бесплатно\", \"moderation\": \"от 25 ★\", \"personality_vote\": \"25 ★\", \"avatar\": \"от 5 ★\", \"image_generation\": \"100 ★\"}"
+    },
+    {
+      "name": "bu-compact-1280: no shop error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-1280: modal opened before Esc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-1280: Escape closes checkout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-1280: X opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-1280: backdrop opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-1280: Отмена opens then closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-1280: Escape without modal keeps storefront",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-1280: avatar confirm disabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-1280: avatar no file input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-1280: task modal free",
+      "ok": true,
+      "detail": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "bu-compact-1280: personality paid 1h/10",
+      "ok": true,
+      "detail": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате"
+    },
+    {
+      "name": "bu-compact-1280: no boot toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-1280: no new toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-1280: no shop non-200",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "bu-compact-1280: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu-compact-1280: modal closed at end",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bu owner identity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: admin opened",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: 6 storefront cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: boot toasts empty",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: new toasts empty",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: seven admin tabs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab products: content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab products: one active tab",
+      "ok": true,
+      "detail": "['products']"
+    },
+    {
+      "name": "owner tab products: no overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab votes: content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab votes: one active tab",
+      "ok": true,
+      "detail": "['votes']"
+    },
+    {
+      "name": "owner tab votes: no overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab history: content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab history: one active tab",
+      "ok": true,
+      "detail": "['history']"
+    },
+    {
+      "name": "owner tab history: no overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab orders: content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab orders: one active tab",
+      "ok": true,
+      "detail": "['orders']"
+    },
+    {
+      "name": "owner tab orders: no overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab actions: content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab actions: one active tab",
+      "ok": true,
+      "detail": "['actions']"
+    },
+    {
+      "name": "owner tab actions: no overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab finance: content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab finance: one active tab",
+      "ok": true,
+      "detail": "['finance']"
+    },
+    {
+      "name": "owner tab finance: no overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab settings: content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner tab settings: one active tab",
+      "ok": true,
+      "detail": "['settings']"
+    },
+    {
+      "name": "owner tab settings: no overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner products: all six",
+      "ok": true,
+      "detail": "{'personality', 'image_generation', 'moderation', 'personality_vote', 'avatar', 'task'}"
+    },
+    {
+      "name": "owner product prices",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: orders honest empty",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: votes honest unavailable",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: timers editor real",
+      "ok": true,
+      "detail": "{\"editorPresent\": true, \"editorAction\": \"mute\", \"readonly\": false, \"rows\": 5}"
+    },
+    {
+      "name": "owner: editor opens enabled",
+      "ok": true,
+      "detail": "{\"open\": true, \"title\": \"Дать поручение\", \"scope\": \"Т\\nТестовая (isolated executor)\", \"enabled\": true, \"priceSource\": \"Общая настройка (наследуется). Действует: бесплатно. Изменения общих настроек применяются и к этому чату.\"}"
+    },
+    {
+      "name": "owner: toggle disables",
+      "ok": true,
+      "detail": "False"
+    },
+    {
+      "name": "owner: save becomes enabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: save closes editor",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner: save notice",
+      "ok": true,
+      "detail": "Настройки сохранены."
+    },
+    {
+      "name": "owner: saved row disabled",
+      "ok": true,
+      "detail": "Выключен\nБесплатно\nИсполнитель готов\nПокупка недоступна"
+    },
+    {
+      "name": "owner: reopen persists disabled",
+      "ok": true,
+      "detail": "{\"open\": true, \"enabled\": false, \"title\": \"Дать поручение\"}"
+    },
+    {
+      "name": "owner: restore notice",
+      "ok": true,
+      "detail": "Настройки сохранены."
+    },
+    {
+      "name": "owner: restored row enabled",
+      "ok": true,
+      "detail": "Включён\nБесплатно\nИсполнитель готов\nМожно купить"
+    },
+    {
+      "name": "owner: no real shop 4xx/5xx",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "owner320: admin opened",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner320: seven tabs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner320 tab products: content/one active/no overflow",
+      "ok": true,
+      "detail": "{\"contentPresent\": true, \"activeTabs\": [\"products\"], \"docScrollWidth\": 320, \"innerWidth\": 320, \"bodyScrollWidth\": 320, \"adminError\": \"\", \"adminNotice\": \"\", \"ordersError\": \"\", \"votesError\": \"\", \"timersError\": \"\"}"
+    },
+    {
+      "name": "owner320 tab votes: content/one active/no overflow",
+      "ok": true,
+      "detail": "{\"contentPresent\": true, \"activeTabs\": [\"votes\"], \"docScrollWidth\": 320, \"innerWidth\": 320, \"bodyScrollWidth\": 320, \"adminError\": \"\", \"adminNotice\": \"\", \"ordersError\": \"\", \"votesError\": \"Активные голосования недоступны: модуль не подключён.\", \"timersError\": \"\"}"
+    },
+    {
+      "name": "owner320 tab history: content/one active/no overflow",
+      "ok": true,
+      "detail": "{\"contentPresent\": true, \"activeTabs\": [\"history\"], \"docScrollWidth\": 320, \"innerWidth\": 320, \"bodyScrollWidth\": 320, \"adminError\": \"\", \"adminNotice\": \"\", \"ordersError\": \"\", \"votesError\": \"\", \"timersError\": \"\"}"
+    },
+    {
+      "name": "owner320 tab orders: content/one active/no overflow",
+      "ok": true,
+      "detail": "{\"contentPresent\": true, \"activeTabs\": [\"orders\"], \"docScrollWidth\": 320, \"innerWidth\": 320, \"bodyScrollWidth\": 320, \"adminError\": \"\", \"adminNotice\": \"\", \"ordersError\": \"\", \"votesError\": \"\", \"timersError\": \"\"}"
+    },
+    {
+      "name": "owner320 tab actions: content/one active/no overflow",
+      "ok": true,
+      "detail": "{\"contentPresent\": true, \"activeTabs\": [\"actions\"], \"docScrollWidth\": 320, \"innerWidth\": 320, \"bodyScrollWidth\": 320, \"adminError\": \"\", \"adminNotice\": \"\", \"ordersError\": \"\", \"votesError\": \"\", \"timersError\": \"\"}"
+    },
+    {
+      "name": "owner320 tab finance: content/one active/no overflow",
+      "ok": true,
+      "detail": "{\"contentPresent\": true, \"activeTabs\": [\"finance\"], \"docScrollWidth\": 320, \"innerWidth\": 320, \"bodyScrollWidth\": 320, \"adminError\": \"\", \"adminNotice\": \"\", \"ordersError\": \"\", \"votesError\": \"\", \"timersError\": \"\"}"
+    },
+    {
+      "name": "owner320 tab settings: content/one active/no overflow",
+      "ok": true,
+      "detail": "{\"contentPresent\": true, \"activeTabs\": [\"settings\"], \"docScrollWidth\": 320, \"innerWidth\": 320, \"bodyScrollWidth\": 320, \"adminError\": \"\", \"adminNotice\": \"\", \"ordersError\": \"\", \"votesError\": \"\", \"timersError\": \"\"}"
+    },
+    {
+      "name": "owner320: no toasts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "owner320: settings status row not clipped",
+      "ok": true,
+      "detail": "{\"scrollWidth\": 304, \"clientWidth\": 304, \"rows\": [{\"text\": \"Оплата Stars\\nДоступна\", \"w\": 302, \"cw\": 302}, {\"text\": \"Секрет платежей\\nНастроен\", \"w\": 302, \"cw\": 302}, {\"text\": \"Проверка доступности\\nПодключена\", \"w\": 302, \"cw\": 302}, {\"text\": \"Область настроек\\nЧат -1005778012842\", \"w\": 302, \"cw\": 302}]}"
+    },
+    {
+      "name": "all runs: zero boot toasts",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "all runs: no shop 403/503/4xx/5xx",
+      "ok": true,
+      "detail": "[]"
+    }
+  ]
+}
