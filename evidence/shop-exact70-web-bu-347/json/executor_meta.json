@@ -1,0 +1,57 @@
+{
+  "candidate": "6bc4810a8fa164d9918e99126fc8a754851b3302",
+  "candidate_tree": "56cd7ecb35c98f3dc3435561d2e9572242d0a715",
+  "code_commit": "7a0694942b888d6afa876ab0eab13f7244017632",
+  "code_tree": "4534099541956190bd58813ab6a6f5c97fc91a04",
+  "subject": "evidence(epic-lp-release-347): candidate identity, merge history, base-identical test logs",
+  "dirty": "",
+  "app_version": "2.58.347",
+  "chat_id": -1005778012842,
+  "owner_id": 5885953495,
+  "member_id": 7001,
+  "member_identity": 7002,
+  "member2_identity": 5005,
+  "init_data_owner": "auth_date=1797250977&query_id=AAHexecutor&user=%7B%22id%22%3A5885953495%2C%22first_name%22%3A%22U5885953495%22%2C%22username%22%3A%22u5885953495%22%7D&hash=5ab9d5cd3dde1e39d47fb1231731e162aeba35ab186a1b7761bce33bfd9a90e6",
+  "init_data_member": "auth_date=1797250977&query_id=AAHexecutor&user=%7B%22id%22%3A7002%2C%22first_name%22%3A%22U7002%22%2C%22username%22%3A%22u7002%22%7D&hash=1a2c0732baab1fa040bc857e5d83544d5d006b1c44fa63377ffeefa3b7630d11",
+  "init_data_member2": "auth_date=1797250977&query_id=AAHexecutor&user=%7B%22id%22%3A5005%2C%22first_name%22%3A%22U5005%22%2C%22username%22%3A%22u5005%22%7D&hash=c274634a24ecb52e762fa5dabf32544ba417940575dce31bd51976e918be4dde",
+  "init_data_member_fixture_7001": "auth_date=1797250977&query_id=AAHexecutor&user=%7B%22id%22%3A7001%2C%22first_name%22%3A%22U7001%22%2C%22username%22%3A%22u7001%22%7D&hash=065de40328f6132c790f72e1924daa3300e3e189f9f5e3bdf241c87b9f66cab0",
+  "membership": {
+    "5885953495": [
+      -1005778012842,
+      5885953495,
+      "member",
+      1
+    ],
+    "7001": [
+      -1005778012842,
+      7001,
+      "member",
+      1
+    ],
+    "5005": [
+      -1005778012842,
+      5005,
+      "member",
+      1
+    ],
+    "7002": [
+      -1005778012842,
+      7002,
+      "member",
+      1
+    ]
+  },
+  "avatar_asset_dir": "/scratch/shop-exact70-web-bu-347/run/image_artifacts/avatars",
+  "image_artifact_dir_env": "/scratch/shop-exact70-web-bu-347/run/image_artifacts",
+  "avatar_wiring": "real preflight + pre-draft target validator + checkout abort",
+  "catalog": {
+    "personality": "tiers 10/25/50 XTR",
+    "avatar": "tiers 5/15 XTR",
+    "task": "free",
+    "moderation": "tiers 25/100 XTR",
+    "personality_vote": "fixed 25 XTR",
+    "image_generation": "pack 5 / 100 XTR"
+  },
+  "port": 47951,
+  "started_at": "2026-12-14T12:22:57.172063+00:00"
+}

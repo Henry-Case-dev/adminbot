@@ -1,0 +1,1978 @@
+{
+  "candidate": "6bc4810a8fa164d9918e99126fc8a754851b3302",
+  "candidate_tree": "56cd7ecb35c98f3dc3435561d2e9572242d0a715",
+  "code_commit": "7a0694942b888d6afa876ab0eab13f7244017632",
+  "code_tree": "4534099541956190bd58813ab6a6f5c97fc91a04",
+  "base": "http://127.0.0.1:47951",
+  "member_runs": [
+    {
+      "width": 390,
+      "height": 844,
+      "role": "member",
+      "user_id": 7002,
+      "path": "/web/#/shop",
+      "storefront": {
+        "cards": [
+          {
+            "key": "personality",
+            "title": "Переписать личность",
+            "desc": "Временный характер бота — свой срок и тариф.",
+            "price": "от 10 ★",
+            "tiers": [
+              {
+                "id": "tb037266c358e",
+                "name": "1 час",
+                "dur": "1 ч.",
+                "price": "10 ★"
+              },
+              {
+                "id": "t85a5fb4a838e",
+                "name": "6 часов",
+                "dur": "6 ч.",
+                "price": "25 ★"
+              },
+              {
+                "id": "t68940dbea501",
+                "name": "24 часа",
+                "dur": "1 дн.",
+                "price": "50 ★"
+              }
+            ],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "task",
+            "title": "Дать поручение",
+            "desc": "Поручи боту разовое, отложенное или продолжительное действие словами.",
+            "price": "Бесплатно",
+            "tiers": [],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "moderation",
+            "title": "Модерация",
+            "desc": "Предложи действие в отношении участника. Решает голосование конфы.",
+            "price": "от 25 ★",
+            "tiers": [
+              {
+                "id": "te6823e0c498e",
+                "name": "1 час",
+                "dur": "1 ч.",
+                "price": "25 ★"
+              },
+              {
+                "id": "t20bc8a3281b3",
+                "name": "24 часа",
+                "dur": "1 дн.",
+                "price": "100 ★"
+              }
+            ],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "personality_vote",
+            "title": "Личность через голосование",
+            "desc": "Предложи новую личность бота, конфа проголосует.",
+            "price": "25 ★",
+            "tiers": [],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "avatar",
+            "title": "Сменить аватар",
+            "desc": "Смени фотографию профиля бота на выбранное время.",
+            "price": "от 5 ★",
+            "tiers": [
+              {
+                "id": "t7155ff4a3c88",
+                "name": "1 час",
+                "dur": "1 ч.",
+                "price": "5 ★"
+              },
+              {
+                "id": "tcbe9ebd3f938",
+                "name": "24 часа",
+                "dur": "1 дн.",
+                "price": "15 ★"
+              }
+            ],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "image_generation",
+            "title": "Сгенерировать изображение",
+            "desc": "Генерации изображений по запросу с бесплатной ежедневной квотой.",
+            "price": "100 ★",
+            "tiers": [],
+            "availability": "",
+            "unavailable": false
+          }
+        ],
+        "count": 6,
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "shopError": "",
+        "shopNotice": "",
+        "adminOpenBtn": false,
+        "compact": true
+      },
+      "bootApi": [
+        {
+          "ms": 1797250987418,
+          "url": "/api/me",
+          "status": 200
+        },
+        {
+          "ms": 1797250987431,
+          "url": "/api/access/me",
+          "status": 200
+        },
+        {
+          "ms": 1797250987431,
+          "url": "/api/chat_lore/chats",
+          "status": 503
+        },
+        {
+          "ms": 1797250987449,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797250987449,
+          "url": "/api/access/chats",
+          "status": 200
+        },
+        {
+          "ms": 1797250987462,
+          "url": "/api/shop/balance",
+          "status": 200
+        },
+        {
+          "ms": 1797250987462,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797250987464,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797250987496,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797250987496,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "bootToasts": [],
+      "bootShopNon200": [],
+      "avatar_modal": {
+        "open": true,
+        "aria": "Оформление: Сменить аватар",
+        "title": "Сменить аватар",
+        "sub": "Смени фотографию профиля бота на выбранное время.",
+        "blocked": null,
+        "availability": null,
+        "notice": null,
+        "confirmDisabled": true,
+        "confirmLabel": "Пришлите фото в чат",
+        "fileInput": false,
+        "inputCount": 0,
+        "auditNote": "Аватар меняется во всех чатах.",
+        "summary": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n5 ★",
+        "footer": "Отмена\nПришлите фото в чат",
+        "panelScrollWidth": 388,
+        "modalScrollWidth": 390,
+        "innerWidth": 390
+      },
+      "after_disabled_confirm": {
+        "modal": {
+          "open": true,
+          "aria": "Оформление: Сменить аватар",
+          "title": "Сменить аватар",
+          "sub": "Смени фотографию профиля бота на выбранное время.",
+          "blocked": null,
+          "availability": null,
+          "notice": null,
+          "confirmDisabled": true,
+          "confirmLabel": "Пришлите фото в чат",
+          "fileInput": false,
+          "inputCount": 0,
+          "auditNote": "Аватар меняется во всех чатах.",
+          "summary": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n5 ★",
+          "footer": "Отмена\nПришлите фото в чат",
+          "panelScrollWidth": 388,
+          "modalScrollWidth": 390,
+          "innerWidth": 390
+        },
+        "shopWrites": []
+      },
+      "after_esc_open": true,
+      "after_x_open": false,
+      "after_overlay_open": false,
+      "after_cancel_open": false,
+      "task_modal": {
+        "open": true,
+        "aria": "Оформление: Дать поручение",
+        "title": "Дать поручение",
+        "sub": "Поручи боту разовое, отложенное или продолжительное действие словами.",
+        "blocked": null,
+        "availability": null,
+        "notice": null,
+        "confirmDisabled": true,
+        "confirmLabel": "Запустить поручение",
+        "fileInput": false,
+        "inputCount": 0,
+        "auditNote": null,
+        "summary": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате",
+        "footer": "Отмена\nЗапустить поручение",
+        "panelScrollWidth": 388,
+        "modalScrollWidth": 390,
+        "innerWidth": 390
+      },
+      "personality_modal": {
+        "open": true,
+        "aria": "Оформление: Переписать личность",
+        "title": "Переписать личность",
+        "sub": "Временный характер бота — свой срок и тариф.",
+        "blocked": null,
+        "availability": null,
+        "notice": null,
+        "confirmDisabled": true,
+        "confirmLabel": "Оплатить 10 ★",
+        "fileInput": false,
+        "inputCount": 0,
+        "auditNote": null,
+        "summary": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате",
+        "footer": "Отмена\nОплатить 10 ★",
+        "panelScrollWidth": 388,
+        "modalScrollWidth": 390,
+        "innerWidth": 390
+      },
+      "finalApi": [
+        {
+          "ms": 1797250987418,
+          "url": "/api/me",
+          "status": 200
+        },
+        {
+          "ms": 1797250987431,
+          "url": "/api/access/me",
+          "status": 200
+        },
+        {
+          "ms": 1797250987431,
+          "url": "/api/chat_lore/chats",
+          "status": 503
+        },
+        {
+          "ms": 1797250987449,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797250987449,
+          "url": "/api/access/chats",
+          "status": 200
+        },
+        {
+          "ms": 1797250987462,
+          "url": "/api/shop/balance",
+          "status": 200
+        },
+        {
+          "ms": 1797250987462,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797250987464,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797250987496,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797250987496,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "finalToasts": [],
+      "newToasts": [],
+      "shopCalls": [
+        {
+          "ms": 1797250987449,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797250987462,
+          "url": "/api/shop/balance",
+          "status": 200
+        },
+        {
+          "ms": 1797250987462,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797250987464,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797250987496,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797250987496,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "shopNon200": [],
+      "nonShopNon200": [
+        {
+          "ms": 1797250987431,
+          "url": "/api/chat_lore/chats",
+          "status": 503
+        }
+      ],
+      "modalOpenFinal": false,
+      "docScrollWidth": 390,
+      "innerWidth": 390
+    },
+    {
+      "width": 320,
+      "height": 720,
+      "role": "member",
+      "user_id": 7002,
+      "path": "/web/#/shop",
+      "storefront": {
+        "cards": [
+          {
+            "key": "personality",
+            "title": "Переписать личность",
+            "desc": "Временный характер бота — свой срок и тариф.",
+            "price": "от 10 ★",
+            "tiers": [
+              {
+                "id": "tb037266c358e",
+                "name": "1 час",
+                "dur": "1 ч.",
+                "price": "10 ★"
+              },
+              {
+                "id": "t85a5fb4a838e",
+                "name": "6 часов",
+                "dur": "6 ч.",
+                "price": "25 ★"
+              },
+              {
+                "id": "t68940dbea501",
+                "name": "24 часа",
+                "dur": "1 дн.",
+                "price": "50 ★"
+              }
+            ],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "task",
+            "title": "Дать поручение",
+            "desc": "Поручи боту разовое, отложенное или продолжительное действие словами.",
+            "price": "Бесплатно",
+            "tiers": [],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "moderation",
+            "title": "Модерация",
+            "desc": "Предложи действие в отношении участника. Решает голосование конфы.",
+            "price": "от 25 ★",
+            "tiers": [
+              {
+                "id": "te6823e0c498e",
+                "name": "1 час",
+                "dur": "1 ч.",
+                "price": "25 ★"
+              },
+              {
+                "id": "t20bc8a3281b3",
+                "name": "24 часа",
+                "dur": "1 дн.",
+                "price": "100 ★"
+              }
+            ],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "personality_vote",
+            "title": "Личность через голосование",
+            "desc": "Предложи новую личность бота, конфа проголосует.",
+            "price": "25 ★",
+            "tiers": [],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "avatar",
+            "title": "Сменить аватар",
+            "desc": "Смени фотографию профиля бота на выбранное время.",
+            "price": "от 5 ★",
+            "tiers": [
+              {
+                "id": "t7155ff4a3c88",
+                "name": "1 час",
+                "dur": "1 ч.",
+                "price": "5 ★"
+              },
+              {
+                "id": "tcbe9ebd3f938",
+                "name": "24 часа",
+                "dur": "1 дн.",
+                "price": "15 ★"
+              }
+            ],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "image_generation",
+            "title": "Сгенерировать изображение",
+            "desc": "Генерации изображений по запросу с бесплатной ежедневной квотой.",
+            "price": "100 ★",
+            "tiers": [],
+            "availability": "",
+            "unavailable": false
+          }
+        ],
+        "count": 6,
+        "innerWidth": 320,
+        "docScrollWidth": 320,
+        "bodyScrollWidth": 320,
+        "shopError": "",
+        "shopNotice": "",
+        "adminOpenBtn": false,
+        "compact": true
+      },
+      "bootApi": [
+        {
+          "ms": 1797251005313,
+          "url": "/api/me",
+          "status": 200
+        },
+        {
+          "ms": 1797251005331,
+          "url": "/api/access/me",
+          "status": 200
+        },
+        {
+          "ms": 1797251005331,
+          "url": "/api/chat_lore/chats",
+          "status": 503
+        },
+        {
+          "ms": 1797251005332,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797251005343,
+          "url": "/api/access/chats",
+          "status": 200
+        },
+        {
+          "ms": 1797251005344,
+          "url": "/api/shop/balance",
+          "status": 200
+        },
+        {
+          "ms": 1797251005344,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797251005363,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797251005369,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797251005369,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "bootToasts": [],
+      "bootShopNon200": [],
+      "avatar_modal": {
+        "open": true,
+        "aria": "Оформление: Сменить аватар",
+        "title": "Сменить аватар",
+        "sub": "Смени фотографию профиля бота на выбранное время.",
+        "blocked": null,
+        "availability": null,
+        "notice": null,
+        "confirmDisabled": true,
+        "confirmLabel": "Пришлите фото в чат",
+        "fileInput": false,
+        "inputCount": 0,
+        "auditNote": "Аватар меняется во всех чатах.",
+        "summary": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n5 ★",
+        "footer": "Отмена\nПришлите фото в чат",
+        "panelScrollWidth": 318,
+        "modalScrollWidth": 320,
+        "innerWidth": 320
+      },
+      "after_disabled_confirm": {
+        "modal": {
+          "open": true,
+          "aria": "Оформление: Сменить аватар",
+          "title": "Сменить аватар",
+          "sub": "Смени фотографию профиля бота на выбранное время.",
+          "blocked": null,
+          "availability": null,
+          "notice": null,
+          "confirmDisabled": true,
+          "confirmLabel": "Пришлите фото в чат",
+          "fileInput": false,
+          "inputCount": 0,
+          "auditNote": "Аватар меняется во всех чатах.",
+          "summary": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n5 ★",
+          "footer": "Отмена\nПришлите фото в чат",
+          "panelScrollWidth": 318,
+          "modalScrollWidth": 320,
+          "innerWidth": 320
+        },
+        "shopWrites": []
+      },
+      "after_esc_open": true,
+      "after_x_open": false,
+      "after_overlay_open": false,
+      "after_cancel_open": false,
+      "task_modal": {
+        "open": true,
+        "aria": "Оформление: Дать поручение",
+        "title": "Дать поручение",
+        "sub": "Поручи боту разовое, отложенное или продолжительное действие словами.",
+        "blocked": null,
+        "availability": null,
+        "notice": null,
+        "confirmDisabled": true,
+        "confirmLabel": "Запустить поручение",
+        "fileInput": false,
+        "inputCount": 0,
+        "auditNote": null,
+        "summary": "Стоимость\nБесплатно\nОбласть\nВ выбранном чате",
+        "footer": "Отмена\nЗапустить поручение",
+        "panelScrollWidth": 318,
+        "modalScrollWidth": 320,
+        "innerWidth": 320
+      },
+      "personality_modal": {
+        "open": true,
+        "aria": "Оформление: Переписать личность",
+        "title": "Переписать личность",
+        "sub": "Временный характер бота — свой срок и тариф.",
+        "blocked": null,
+        "availability": null,
+        "notice": null,
+        "confirmDisabled": true,
+        "confirmLabel": "Оплатить 10 ★",
+        "fileInput": false,
+        "inputCount": 0,
+        "auditNote": null,
+        "summary": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате",
+        "footer": "Отмена\nОплатить 10 ★",
+        "panelScrollWidth": 318,
+        "modalScrollWidth": 320,
+        "innerWidth": 320
+      },
+      "finalApi": [
+        {
+          "ms": 1797251005313,
+          "url": "/api/me",
+          "status": 200
+        },
+        {
+          "ms": 1797251005331,
+          "url": "/api/access/me",
+          "status": 200
+        },
+        {
+          "ms": 1797251005331,
+          "url": "/api/chat_lore/chats",
+          "status": 503
+        },
+        {
+          "ms": 1797251005332,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797251005343,
+          "url": "/api/access/chats",
+          "status": 200
+        },
+        {
+          "ms": 1797251005344,
+          "url": "/api/shop/balance",
+          "status": 200
+        },
+        {
+          "ms": 1797251005344,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797251005363,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797251005369,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797251005369,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "finalToasts": [],
+      "newToasts": [],
+      "shopCalls": [
+        {
+          "ms": 1797251005332,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797251005344,
+          "url": "/api/shop/balance",
+          "status": 200
+        },
+        {
+          "ms": 1797251005344,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797251005363,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797251005369,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797251005369,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "shopNon200": [],
+      "nonShopNon200": [
+        {
+          "ms": 1797251005331,
+          "url": "/api/chat_lore/chats",
+          "status": 503
+        }
+      ],
+      "modalOpenFinal": false,
+      "docScrollWidth": 320,
+      "innerWidth": 320
+    }
+  ],
+  "compact_runs": [
+    {
+      "width": 390,
+      "height": 844,
+      "role": "member-compact",
+      "user_id": 7002,
+      "path": "/web/shop",
+      "storefront": {
+        "cards": [
+          {
+            "key": "personality",
+            "title": "Переписать личность",
+            "desc": "Временный характер бота — свой срок и тариф.",
+            "price": "от 10 ★",
+            "tiers": [
+              {
+                "id": "tb037266c358e",
+                "name": "1 час",
+                "dur": "1 ч.",
+                "price": "10 ★"
+              },
+              {
+                "id": "t85a5fb4a838e",
+                "name": "6 часов",
+                "dur": "6 ч.",
+                "price": "25 ★"
+              },
+              {
+                "id": "t68940dbea501",
+                "name": "24 часа",
+                "dur": "1 дн.",
+                "price": "50 ★"
+              }
+            ],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "task",
+            "title": "Дать поручение",
+            "desc": "Поручи боту разовое, отложенное или продолжительное действие словами.",
+            "price": "Бесплатно",
+            "tiers": [],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "moderation",
+            "title": "Модерация",
+            "desc": "Предложи действие в отношении участника. Решает голосование конфы.",
+            "price": "от 25 ★",
+            "tiers": [
+              {
+                "id": "te6823e0c498e",
+                "name": "1 час",
+                "dur": "1 ч.",
+                "price": "25 ★"
+              },
+              {
+                "id": "t20bc8a3281b3",
+                "name": "24 часа",
+                "dur": "1 дн.",
+                "price": "100 ★"
+              }
+            ],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "personality_vote",
+            "title": "Личность через голосование",
+            "desc": "Предложи новую личность бота, конфа проголосует.",
+            "price": "25 ★",
+            "tiers": [],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "avatar",
+            "title": "Сменить аватар",
+            "desc": "Смени фотографию профиля бота на выбранное время.",
+            "price": "от 5 ★",
+            "tiers": [
+              {
+                "id": "t7155ff4a3c88",
+                "name": "1 час",
+                "dur": "1 ч.",
+                "price": "5 ★"
+              },
+              {
+                "id": "tcbe9ebd3f938",
+                "name": "24 часа",
+                "dur": "1 дн.",
+                "price": "15 ★"
+              }
+            ],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "image_generation",
+            "title": "Сгенерировать изображение",
+            "desc": "Генерации изображений по запросу с бесплатной ежедневной квотой.",
+            "price": "100 ★",
+            "tiers": [],
+            "availability": "",
+            "unavailable": false
+          }
+        ],
+        "count": 6,
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "shopError": "",
+        "shopNotice": "",
+        "adminOpenBtn": false,
+        "compact": true
+      },
+      "bootApi": [
+        {
+          "ms": 1797250998134,
+          "url": "/api/me",
+          "status": 200
+        },
+        {
+          "ms": 1797250998138,
+          "url": "/api/access/chats",
+          "status": 200
+        },
+        {
+          "ms": 1797250998148,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797250998166,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797250998166,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "bootToasts": [],
+      "compact": true,
+      "hasAdminShell": false,
+      "avatar_modal": {
+        "open": true,
+        "aria": "Оформление: Сменить аватар",
+        "title": "Сменить аватар",
+        "sub": "Смени фотографию профиля бота на выбранное время.",
+        "blocked": null,
+        "availability": null,
+        "notice": null,
+        "confirmDisabled": true,
+        "confirmLabel": "Пришлите фото в чат",
+        "fileInput": false,
+        "inputCount": 0,
+        "auditNote": "Аватар меняется во всех чатах.",
+        "summary": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n5 ★",
+        "footer": "Отмена\nПришлите фото в чат",
+        "panelScrollWidth": 388,
+        "modalScrollWidth": 390,
+        "innerWidth": 390
+      },
+      "after_esc_open": true,
+      "after_x_open": false,
+      "finalToasts": [],
+      "finalApi": [
+        {
+          "ms": 1797250998134,
+          "url": "/api/me",
+          "status": 200
+        },
+        {
+          "ms": 1797250998138,
+          "url": "/api/access/chats",
+          "status": 200
+        },
+        {
+          "ms": 1797250998148,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797250998166,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797250998166,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "shopNon200": [],
+      "docScrollWidth": 390,
+      "innerWidth": 390
+    },
+    {
+      "width": 320,
+      "height": 720,
+      "role": "member-compact",
+      "user_id": 7002,
+      "path": "/web/shop",
+      "storefront": {
+        "cards": [
+          {
+            "key": "personality",
+            "title": "Переписать личность",
+            "desc": "Временный характер бота — свой срок и тариф.",
+            "price": "от 10 ★",
+            "tiers": [
+              {
+                "id": "tb037266c358e",
+                "name": "1 час",
+                "dur": "1 ч.",
+                "price": "10 ★"
+              },
+              {
+                "id": "t85a5fb4a838e",
+                "name": "6 часов",
+                "dur": "6 ч.",
+                "price": "25 ★"
+              },
+              {
+                "id": "t68940dbea501",
+                "name": "24 часа",
+                "dur": "1 дн.",
+                "price": "50 ★"
+              }
+            ],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "task",
+            "title": "Дать поручение",
+            "desc": "Поручи боту разовое, отложенное или продолжительное действие словами.",
+            "price": "Бесплатно",
+            "tiers": [],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "moderation",
+            "title": "Модерация",
+            "desc": "Предложи действие в отношении участника. Решает голосование конфы.",
+            "price": "от 25 ★",
+            "tiers": [
+              {
+                "id": "te6823e0c498e",
+                "name": "1 час",
+                "dur": "1 ч.",
+                "price": "25 ★"
+              },
+              {
+                "id": "t20bc8a3281b3",
+                "name": "24 часа",
+                "dur": "1 дн.",
+                "price": "100 ★"
+              }
+            ],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "personality_vote",
+            "title": "Личность через голосование",
+            "desc": "Предложи новую личность бота, конфа проголосует.",
+            "price": "25 ★",
+            "tiers": [],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "avatar",
+            "title": "Сменить аватар",
+            "desc": "Смени фотографию профиля бота на выбранное время.",
+            "price": "от 5 ★",
+            "tiers": [
+              {
+                "id": "t7155ff4a3c88",
+                "name": "1 час",
+                "dur": "1 ч.",
+                "price": "5 ★"
+              },
+              {
+                "id": "tcbe9ebd3f938",
+                "name": "24 часа",
+                "dur": "1 дн.",
+                "price": "15 ★"
+              }
+            ],
+            "availability": "",
+            "unavailable": false
+          },
+          {
+            "key": "image_generation",
+            "title": "Сгенерировать изображение",
+            "desc": "Генерации изображений по запросу с бесплатной ежедневной квотой.",
+            "price": "100 ★",
+            "tiers": [],
+            "availability": "",
+            "unavailable": false
+          }
+        ],
+        "count": 6,
+        "innerWidth": 320,
+        "docScrollWidth": 320,
+        "bodyScrollWidth": 320,
+        "shopError": "",
+        "shopNotice": "",
+        "adminOpenBtn": false,
+        "compact": true
+      },
+      "bootApi": [
+        {
+          "ms": 1797251015914,
+          "url": "/api/me",
+          "status": 200
+        },
+        {
+          "ms": 1797251015918,
+          "url": "/api/access/chats",
+          "status": 200
+        },
+        {
+          "ms": 1797251015927,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797251015943,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797251015943,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "bootToasts": [],
+      "compact": true,
+      "hasAdminShell": false,
+      "avatar_modal": {
+        "open": true,
+        "aria": "Оформление: Сменить аватар",
+        "title": "Сменить аватар",
+        "sub": "Смени фотографию профиля бота на выбранное время.",
+        "blocked": null,
+        "availability": null,
+        "notice": null,
+        "confirmDisabled": true,
+        "confirmLabel": "Пришлите фото в чат",
+        "fileInput": false,
+        "inputCount": 0,
+        "auditNote": "Аватар меняется во всех чатах.",
+        "summary": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n5 ★",
+        "footer": "Отмена\nПришлите фото в чат",
+        "panelScrollWidth": 318,
+        "modalScrollWidth": 320,
+        "innerWidth": 320
+      },
+      "after_esc_open": true,
+      "after_x_open": false,
+      "finalToasts": [],
+      "finalApi": [
+        {
+          "ms": 1797251015914,
+          "url": "/api/me",
+          "status": 200
+        },
+        {
+          "ms": 1797251015918,
+          "url": "/api/access/chats",
+          "status": 200
+        },
+        {
+          "ms": 1797251015927,
+          "url": "/api/shop/catalog",
+          "status": 200
+        },
+        {
+          "ms": 1797251015943,
+          "url": "/api/shop/orders",
+          "status": 200
+        },
+        {
+          "ms": 1797251015943,
+          "url": "/api/shop/balance",
+          "status": 200
+        }
+      ],
+      "shopNon200": [],
+      "docScrollWidth": 320,
+      "innerWidth": 320
+    }
+  ],
+  "owner": {
+    "width": 1280,
+    "height": 900,
+    "role": "owner",
+    "user_id": 5885953495,
+    "path": "/web/#/shop",
+    "storefront": {
+      "cards": [
+        {
+          "key": "personality",
+          "title": "Переписать личность",
+          "desc": "Временный характер бота — свой срок и тариф.",
+          "price": "Бесплатно",
+          "tiers": [
+            {
+              "id": "tb037266c358e",
+              "name": "1 час",
+              "dur": "1 ч.",
+              "price": "Бесплатно"
+            },
+            {
+              "id": "t85a5fb4a838e",
+              "name": "6 часов",
+              "dur": "6 ч.",
+              "price": "Бесплатно"
+            },
+            {
+              "id": "t68940dbea501",
+              "name": "24 часа",
+              "dur": "1 дн.",
+              "price": "Бесплатно"
+            }
+          ],
+          "availability": "",
+          "unavailable": false
+        },
+        {
+          "key": "task",
+          "title": "Дать поручение",
+          "desc": "Поручи боту разовое, отложенное или продолжительное действие словами.",
+          "price": "Бесплатно",
+          "tiers": [],
+          "availability": "",
+          "unavailable": false
+        },
+        {
+          "key": "moderation",
+          "title": "Модерация",
+          "desc": "Предложи действие в отношении участника. Решает голосование конфы.",
+          "price": "Бесплатно",
+          "tiers": [
+            {
+              "id": "te6823e0c498e",
+              "name": "1 час",
+              "dur": "1 ч.",
+              "price": "Бесплатно"
+            },
+            {
+              "id": "t20bc8a3281b3",
+              "name": "24 часа",
+              "dur": "1 дн.",
+              "price": "Бесплатно"
+            }
+          ],
+          "availability": "",
+          "unavailable": false
+        },
+        {
+          "key": "personality_vote",
+          "title": "Личность через голосование",
+          "desc": "Предложи новую личность бота, конфа проголосует.",
+          "price": "Бесплатно",
+          "tiers": [],
+          "availability": "",
+          "unavailable": false
+        },
+        {
+          "key": "avatar",
+          "title": "Сменить аватар",
+          "desc": "Смени фотографию профиля бота на выбранное время.",
+          "price": "Бесплатно",
+          "tiers": [
+            {
+              "id": "t7155ff4a3c88",
+              "name": "1 час",
+              "dur": "1 ч.",
+              "price": "Бесплатно"
+            },
+            {
+              "id": "tcbe9ebd3f938",
+              "name": "24 часа",
+              "dur": "1 дн.",
+              "price": "Бесплатно"
+            }
+          ],
+          "availability": "",
+          "unavailable": false
+        },
+        {
+          "key": "image_generation",
+          "title": "Сгенерировать изображение",
+          "desc": "Генерации изображений по запросу с бесплатной ежедневной квотой.",
+          "price": "Бесплатно",
+          "tiers": [],
+          "availability": "",
+          "unavailable": false
+        }
+      ],
+      "count": 6,
+      "innerWidth": 1280,
+      "docScrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "shopError": "",
+      "shopNotice": "",
+      "adminOpenBtn": true,
+      "compact": true
+    },
+    "bootApi": [
+      {
+        "ms": 1797251024108,
+        "url": "/api/me",
+        "status": 200
+      },
+      {
+        "ms": 1797251024234,
+        "url": "/api/shop/admin/overview",
+        "status": 200
+      },
+      {
+        "ms": 1797251024234,
+        "url": "/api/access/me",
+        "status": 200
+      },
+      {
+        "ms": 1797251024310,
+        "url": "/api/oversight/summary",
+        "status": 200
+      },
+      {
+        "ms": 1797251024311,
+        "url": "/api/chat_lore/chats",
+        "status": 503
+      },
+      {
+        "ms": 1797251024311,
+        "url": "/api/shop/catalog",
+        "status": 200
+      },
+      {
+        "ms": 1797251024311,
+        "url": "/api/access/chats",
+        "status": 200
+      },
+      {
+        "ms": 1797251024464,
+        "url": "/api/persona/health",
+        "status": 200
+      },
+      {
+        "ms": 1797251024464,
+        "url": "/api/workers/budget",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/analytics/usage/latest",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/analytics/usage/summary?period=day",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/analytics/execution/latest",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/analytics/pipeline/inspector?mode=latest",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/memory/embeddings",
+        "status": 503
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/shop/balance",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/shop/orders",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/shop/catalog",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/config",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/shop/admin/overview",
+        "status": 200
+      },
+      {
+        "ms": 1797251024466,
+        "url": "/api/config/keys/status",
+        "status": 200
+      },
+      {
+        "ms": 1797251024605,
+        "url": "/api/analytics/pipeline/runs/latest?include_prompt=true",
+        "status": 200
+      },
+      {
+        "ms": 1797251024605,
+        "url": "/api/shop/orders",
+        "status": 200
+      },
+      {
+        "ms": 1797251024605,
+        "url": "/api/memory/embedding-change",
+        "status": 503
+      },
+      {
+        "ms": 1797251024605,
+        "url": "/api/direct/context-diagnostics?chat_id=-1005778012842",
+        "status": 200
+      },
+      {
+        "ms": 1797251024606,
+        "url": "/api/shop/balance",
+        "status": 200
+      },
+      {
+        "ms": 1797251024726,
+        "url": "/api/shop/admin/overview",
+        "status": 200
+      },
+      {
+        "ms": 1797251026279,
+        "url": "/api/analytics/context-budgets",
+        "status": 200
+      },
+      {
+        "ms": 1797251026279,
+        "url": "/api/analytics/context-budgets",
+        "status": 200
+      }
+    ],
+    "bootToasts": [],
+    "adminOpened": true,
+    "adminScope": "Чат: Тестовая (isolated executor)",
+    "kpis": "ВЫРУЧКА\n0 ★\nЖурнал приложения\nПОКУПКИ\n0\nАКТИВНЫЕ\n0\nДействия и заказы\nВОЗВРАТЫ\n0 ★\nПодтверждено",
+    "tabs": {
+      "products": {
+        "contentPresent": true,
+        "text": "ТОВАР\nЦЕНА\nИСТОЧНИК\nСОСТОЯНИЕ\nДЕЙСТВИЯ\nЛичность\n\nИзменение сразу\nВременный характер бота — свой срок и тариф.\n10–50 ★ · 3 тарифа\nглобальные настройки товара\nВключён\n3 тарифа\nИсполнитель готов\nМожно купить\nНастроить\nТестировать\n\nИзменение через голосование\nПредложи новую личность бота, конфа проголосует.\n25 ★\nглобальные настройки товара\nВключён\nФиксированная цена\nИсполнитель готов\nМожно купить\nНастроить\nТестировать\n\nДать поручение\nПоручи боту разовое, отложенное или продолжительное действие словами.\n0 ★ — бесплатно\nглобальные настройки товара\nВключён\nБесплатно\nИсполнитель готов\nМожно купить\nНастроить\nТестировать\n\nМодерация\nПредложи действие в отношении участника. Решает голосование конфы.\n25–100 ★ · 2 тарифа\nглобальные настройки товара\nВключён\n2 тарифа\nИсполнитель готов\nМожно купить\nНастроить\nТестировать\n\nСменить аватар\nСмени фотографию профиля бота на выбранное время.\n5–15 ★ · 2 тарифа\nглобальные настройки товара\nВключён\n2 тарифа\nИсполнитель готов\nМожно купить\nНастроить\nТестировать\n\nСгенерировать изображение\nГенерации изображений по запросу с бесплатной ежедневной квотой.\n100 ★\nглобальные настройки товара\nВключён\nФиксированная цена\nИсполнитель готов\nМожно купить\nНастроить\nТестировать",
+        "activeTabs": [
+          "products"
+        ],
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "adminError": "",
+        "adminNotice": "",
+        "ordersError": "",
+        "votesError": "",
+        "timersError": "",
+        "rows": [
+          {
+            "key": "personality",
+            "title": "Изменение сразу",
+            "sub": "Временный характер бота — свой срок и тариф.",
+            "price": "10–50 ★ · 3 тарифа",
+            "source": "глобальные настройки товара",
+            "states": "Включён\n3 тарифа\nИсполнитель готов\nМожно купить",
+            "hasConfigure": true
+          },
+          {
+            "key": "personality_vote",
+            "title": "Изменение через голосование",
+            "sub": "Предложи новую личность бота, конфа проголосует.",
+            "price": "25 ★",
+            "source": "глобальные настройки товара",
+            "states": "Включён\nФиксированная цена\nИсполнитель готов\nМожно купить",
+            "hasConfigure": true
+          },
+          {
+            "key": "task",
+            "title": "Дать поручение",
+            "sub": "Поручи боту разовое, отложенное или продолжительное действие словами.",
+            "price": "0 ★ — бесплатно",
+            "source": "глобальные настройки товара",
+            "states": "Включён\nБесплатно\nИсполнитель готов\nМожно купить",
+            "hasConfigure": true
+          },
+          {
+            "key": "moderation",
+            "title": "Модерация",
+            "sub": "Предложи действие в отношении участника. Решает голосование конфы.",
+            "price": "25–100 ★ · 2 тарифа",
+            "source": "глобальные настройки товара",
+            "states": "Включён\n2 тарифа\nИсполнитель готов\nМожно купить",
+            "hasConfigure": true
+          },
+          {
+            "key": "avatar",
+            "title": "Сменить аватар",
+            "sub": "Смени фотографию профиля бота на выбранное время.",
+            "price": "5–15 ★ · 2 тарифа",
+            "source": "глобальные настройки товара",
+            "states": "Включён\n2 тарифа\nИсполнитель готов\nМожно купить",
+            "hasConfigure": true
+          },
+          {
+            "key": "image_generation",
+            "title": "Сгенерировать изображение",
+            "sub": "Генерации изображений по запросу с бесплатной ежедневной квотой.",
+            "price": "100 ★",
+            "source": "глобальные настройки товара",
+            "states": "Включён\nФиксированная цена\nИсполнитель готов\nМожно купить",
+            "hasConfigure": true
+          }
+        ]
+      },
+      "votes": {
+        "contentPresent": true,
+        "text": "Активные голосования\nОбновить\nЧат: Тестовая (isolated executor). Счётчики показывают фактически поданные голоса; итог определяется после завершения таймера.\nАктивные голосования недоступны: модуль не подключён.",
+        "activeTabs": [
+          "votes"
+        ],
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "adminError": "",
+        "adminNotice": "",
+        "ordersError": "",
+        "votesError": "Активные голосования недоступны: модуль не подключён.",
+        "timersError": "",
+        "empty": false
+      },
+      "history": {
+        "contentPresent": true,
+        "text": "История решений\nОбновить\nВсе действия\nМут\nБан\nКик\nУдаление сообщения\nУдаление новых сообщений\nЗапрет медиа\nСнятие мута\nРазбан\nПрекращение автоудаления\nСнятие запрета медиа\nОтмена периодического ограничения\nСмена личности\nВсе состояния\nПубликуется\nИдёт голосование\nПодсчёт голосов\nОдобрено, ожидает исполнения\nИсполняется\nИсполнено\nОтклонено\nОтменено\nНе исполнено\nИстекло\nЗа всё время\n7 дней\n30 дней\n90 дней\nИстория решений недоступна: модуль не подключён.",
+        "activeTabs": [
+          "history"
+        ],
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "adminError": "",
+        "adminNotice": "",
+        "ordersError": "",
+        "votesError": "",
+        "timersError": ""
+      },
+      "orders": {
+        "contentPresent": true,
+        "text": "Все статусы\nОплачено\nБез оплаты\nВыполняется\nВыполнено\nВозврат ожидает\nВозврат подтверждён\nТребует внимания\nОтменено\nВсе товары\nПереписать личность\nДать поручение\nМодерация\nЛичность через голосование\nСменить аватар\nСгенерировать изображение\nВсе области\nВесь бот\nЧатовые\nВсё время\nСутки\n7 дней\n30 дней\nОбновить\nПоказано 0 заказов.\nПодходящих заказов нет.",
+        "activeTabs": [
+          "orders"
+        ],
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "adminError": "",
+        "adminNotice": "",
+        "ordersError": "",
+        "votesError": "",
+        "timersError": "",
+        "rows": [],
+        "empty": true
+      },
+      "actions": {
+        "contentPresent": true,
+        "text": "Аварийная остановка\nОбласть: Чат: Тестовая (isolated executor) · состояние недоступно\nСостояние аварийной остановки недоступно: хранилище управления не подключено.\nОстановить\nСнять остановку\nАктивные действия недоступны: хранилище управления не подключено.\nАктивных управляемых действий нет.",
+        "activeTabs": [
+          "actions"
+        ],
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "adminError": "",
+        "adminNotice": "",
+        "ordersError": "",
+        "votesError": "",
+        "timersError": ""
+      },
+      "finance": {
+        "contentPresent": true,
+        "text": "Валовая выручка\n0 ★\nВозвраты\n0 ★\nЧистый результат\n0 ★\nОплаченных заказов\n0\nБесплатных покупок (0 ★)\n0\nАдминистративных запусков\n0\nОжидают возврата\n0 · 0 ★\nПодтверждённых возвратов\n0\nПо данным финансового журнала приложения. Баланс Telegram может отличаться и здесь не показывается. Бесплатные покупки за 0 Stars и административные запуски не входят в выручку.\nВозврат оформляется в деталях оплаченного заказа. Повторный возврат исключён.",
+        "activeTabs": [
+          "finance"
+        ],
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "adminError": "",
+        "adminNotice": "",
+        "ordersError": "",
+        "votesError": "",
+        "timersError": ""
+      },
+      "settings": {
+        "contentPresent": true,
+        "text": "Оплата Stars\nДоступна\nСекрет платежей\nНастроен\nПроверка доступности\nПодключена\nОбласть настроек\nЧат -1005778012842\nНативная панель\nПодключена в Telegram\nТаймеры голосований\nНаследуют глобальную таблицу\nПоведение меню\nЕсли в чате нет точного тарифа, бот назовёт ближайший реальный срок и подождёт выбор. Пустое окно магазина исчезнет само; оформление сохранится.\nЧат: Тестовая (isolated executor)\nВРЕМЯ ОЖИДАНИЯ ВЫБОРА ТАРИФА, СЕКУНД\n30 секунд по умолчанию. Если пользователь не выберет тариф, бот продолжит с ближайшим доступным вариантом.\nЗАКРЫВАТЬ МЕНЮ ПОСЛЕ БЕЗДЕЙСТВИЯ, СЕКУНД\n120 секунд (2 минуты) по умолчанию. Неиспользуемое окно исчезнет из чата. Незавершённое оформление сохранится.\nСохранить\nИспользовать общие настройки\nАукцион перебития\nДосрочная замена занятой услуги. Цену считает сервер по коэффициенту и текущей ставке.\nРазрешить досрочное перебитие занятой услуги\nКОЭФФИЦИЕНТ ПЕРЕБИТИЯ\nТекущая ставка умножается на 2. Цена никогда не ниже обычной стоимости выбранного тарифа.\nДЛЯ КАКИХ УСЛУГ\nСменить аватар\nПереписать личность\nДать поручение\nПоручение участвует, только если у него есть взаимоисключающий эффект. Без выбранных услуг действуют стандартные: «Личность» и «Аватар».\nСохранить\nЗамещений пока не было.\nТаймеры голосований\nПродолжительность наказания и таймер голосования различаются. Таймер действия берётся из этой таблицы.\nЧат: Тестовая (isolated executor)\nнаследует глобальную таблицу\nПостоянные правила\nРешение принимается простым большинством.\nПри равенстве голосов предложение не принимается.\nОпрос завершается по таймеру.\nКаждый опрос закрепляется с уведомлением.\nЗавершённые опросы остаются в чате и истории.\nОбласть меняется в шапке приложения: «Весь бот» или конкретный чат. Здесь редактируются только таймеры выбранной области.\nМут\nБан\nУдаление новых сообщений\nЗапрет медиа\nМут\nУкажите верхнюю границу срока эффекта и таймер голосования для этой строки.\nПРОДОЛЖИТЕЛЬНОСТЬ ЭФФЕКТА\nТАЙМЕР ГОЛОСОВАНИЯ\nСТРОКА\nсек\nмин\nч\nд\nсек\nмин\nч\nд\n↑\n↓\nУдалить\nсек\nмин\nч\nд\nсек\nмин\nч\nд\n↑\n↓\nУдалить\nсек\nмин\nч\nд\nсек\nмин\nч\nд\n↑\n↓\nУдалить\nсек\nмин\nч\nд\nсек\nмин\nч\nд\n↑\n↓\nУдалить\nСвыше 7 д\nсек\nмин\nч\nд\nБессрочно\nНаибольший таймер этого действия; не меньше любого конечного таймера.\nсек\nмин\nч\nд\n+ Добавить диапазон\nРазовые и обратные действия\nБез фиктивного срока наказания: только время голосования.\nДЕЙСТВИЕ\nТАЙМЕР ГОЛОСОВАНИЯ\nКик\nсек\nмин\nч\nд\nУдаление сообщения\nсек\nмин\nч\nд\nСнятие мута\nсек\nмин\nч\nд\nРазбан\nсек\nмин\nч\nд\nПрекращение автоудаления\nсек\nмин\nч\nд\nСнятие запрета медиа\nсек\nмин\nч\nд\nОтмена периодического ограничения\nсек\nмин\nч\nд\nИзменений нет\nСохранить таймеры\nДействующий таймер\nПроверка использует те же настройки, что и реальное оформление.\nМут\nБан\nУдаление новых сообщений\nЗапрет медиа\nКик\nУдаление сообщения\nСнятие мута\nРазбан\nПрекращение автоудаления\nСнятие запрета медиа\nОтмена периодического ограничения\nБессрочный эффект\nсек\nмин\nч\nд\nПроверить\nИсполнители товаров\nКоммерческие значения разрешаются по выбранной области: чат → глобальные defaults. «Весь бот» не перезаписывает локальные значения; inherit означает отсутствие собственного режима.",
+        "activeTabs": [
+          "settings"
+        ],
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "adminError": "",
+        "adminNotice": "",
+        "ordersError": "",
+        "votesError": "",
+        "timersError": "",
+        "timers": {
+          "editorPresent": true,
+          "editorAction": "mute",
+          "readonly": false,
+          "rows": 5,
+          "text": "Оплата Stars\nДоступна\nСекрет платежей\nНастроен\nПроверка доступности\nПодключена\nОбласть настроек\nЧат -1005778012842\nНативная панель\nПодключена в Telegram\nТаймеры голосований\nНаследуют глобальную таблицу\nПоведение меню\nЕсли в чате нет точного тарифа, бот назовёт ближайший реальный срок и подождёт выбор. Пустое окно магазина исчезнет само; оформление сохранится.\nЧат: Тестовая (isolated executor)\nВРЕМЯ ОЖИДАНИЯ ВЫБОРА ТАРИФА, СЕКУНД\n30 секунд по умолчанию. Если пользователь не выберет тариф, бот продолжит с ближайшим доступным вариантом.\nЗАКРЫВАТЬ МЕНЮ ПОСЛЕ БЕЗДЕЙСТВИЯ, СЕКУНД\n120 секунд (2 минуты) по умолчанию. Неиспользуемое окно исчезнет из чата. Незавершённое оформление сохранится.\nСохранить\nИспользовать общие настройки\nАукцион перебития\nДосрочная замена занятой услуги. Цену считает сервер по коэффициенту и текущей ставке.\nРазрешить досрочное перебитие занятой услуги\nКОЭФФИЦИЕНТ ПЕРЕБИТИЯ\nТекущая ставка умножается на 2. Цена никогда не ниже обычной стоимости выбранного тарифа.\nДЛЯ КАКИХ УСЛУГ\nСменить аватар\nПереписать личность\nДать поручение\nПоручение участвует, только если у него есть взаимоисключающий эффект. Без выбранных услуг действуют стандартные: «Личность» и «Аватар».\nСохранить\nЗамещений пока не было.\nТаймеры голосований\nПродолжительность наказания и таймер голосования различаются. Таймер действия берётся из этой таблицы.\nЧат: Тестовая (isolated executor)\nнаследует глобальную таблицу\nПостоянные правила\nРешение принимается простым большинством.\nПри равенстве голосов предложение не принимается.\nОпрос завершается по таймеру.\nКаждый опрос закрепляется с уведомлением.\nЗавершённые опросы остаются в чате и истории.\nОбласть меняется в шапке приложения: «Весь бот» или конкретный чат. Здесь редактируются только таймеры выбранной области.\nМут\nБан\nУдаление новых сообщений\nЗапрет медиа\nМут\nУкажите верхнюю границу срока эффекта и таймер голосования для этой строки.\nПРОДОЛЖИТЕЛЬНОСТЬ ЭФФЕКТА\nТАЙМЕР ГОЛОСОВАНИЯ\nСТРОКА\nсек\nмин\nч\nд\nсек\nмин\nч\nд\n↑\n↓\nУдалить\nсек\nмин\nч\nд\nсек\nмин\nч\nд\n↑\n↓\nУдалить\nсек\nмин\nч\nд\nсек\nмин\nч\nд\n↑\n↓\nУдалить\nсек\nмин\nч\nд\nсек\nмин\nч\nд\n↑\n↓\nУдалить\nСвыше 7 д\nсек\nмин\nч\nд\nБессрочно\nНаибольший таймер этого действия; не меньше любого конечного таймера.\nсек\nмин\nч\nд\n+ Добавить диапазон\nРазовые и обратные действия\nБез фиктивного срока наказания: только время голосования.\nДЕЙСТВИЕ\nТАЙМЕР ГОЛОСОВАНИЯ\nКик\nсек\nмин\nч\nд\nУдаление сообщения\nсек\nмин\nч\nд\nСнятие мута\nсек\nмин\nч\nд\nРазбан\nсек\nмин\nч\nд\nПрекращение автоудаления\nсек\nмин\nч\nд\nСнятие запрета медиа\nсек\nмин\nч\nд\nОтмена периодического ограничения\nсек\nмин\nч\nд\nИзменений нет\nСохранить таймеры\nДействующий таймер\nПроверка использует те же настройки, что и реальное оформление.\nМут\nБан\nУдаление новых сообщений\nЗапрет медиа\nКик\nУдаление сообщения\nСнятие мута\nРазбан\nПрекращение автоудаления\nСнятие запрета медиа\nОтмена периодического ограничения\nБессрочный эффект\nсек\nмин\nч\nд\nПроверить\nИсполнители товаров\nКоммерческие значения разрешаются по выбранной области: чат → глобальные defaults. «Весь бот» не перезаписывает локальные значения; inherit означает отсутствие собственного режима."
+        }
+      }
+    },
+    "editor_before": {
+      "open": true,
+      "title": "Дать поручение",
+      "scope": "Т\nТестовая (isolated executor)",
+      "enabled": true,
+      "priceSource": "Общая настройка (наследуется). Действует: бесплатно. Изменения общих настроек применяются и к этому чату."
+    },
+    "editor_toggled_off": false,
+    "saveDisabled": false,
+    "after_save": {
+      "editorOpen": false,
+      "notice": "Настройки сохранены.",
+      "error": "",
+      "rowStates": "Выключен\nБесплатно\nИсполнитель готов\nПокупка недоступна"
+    },
+    "editor_reopened": {
+      "open": true,
+      "enabled": false,
+      "title": "Дать поручение"
+    },
+    "after_restore": {
+      "notice": "Настройки сохранены.",
+      "error": "",
+      "rowStates": "Включён\nБесплатно\nИсполнитель готов\nМожно купить"
+    },
+    "finalApi": [
+      {
+        "ms": 1797251024108,
+        "url": "/api/me",
+        "status": 200
+      },
+      {
+        "ms": 1797251024234,
+        "url": "/api/shop/admin/overview",
+        "status": 200
+      },
+      {
+        "ms": 1797251024234,
+        "url": "/api/access/me",
+        "status": 200
+      },
+      {
+        "ms": 1797251024310,
+        "url": "/api/oversight/summary",
+        "status": 200
+      },
+      {
+        "ms": 1797251024311,
+        "url": "/api/chat_lore/chats",
+        "status": 503
+      },
+      {
+        "ms": 1797251024311,
+        "url": "/api/shop/catalog",
+        "status": 200
+      },
+      {
+        "ms": 1797251024311,
+        "url": "/api/access/chats",
+        "status": 200
+      },
+      {
+        "ms": 1797251024464,
+        "url": "/api/persona/health",
+        "status": 200
+      },
+      {
+        "ms": 1797251024464,
+        "url": "/api/workers/budget",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/analytics/usage/latest",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/analytics/usage/summary?period=day",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/analytics/execution/latest",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/analytics/pipeline/inspector?mode=latest",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/memory/embeddings",
+        "status": 503
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/shop/balance",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/shop/orders",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/shop/catalog",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/config",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/shop/admin/overview",
+        "status": 200
+      },
+      {
+        "ms": 1797251024466,
+        "url": "/api/config/keys/status",
+        "status": 200
+      },
+      {
+        "ms": 1797251024605,
+        "url": "/api/analytics/pipeline/runs/latest?include_prompt=true",
+        "status": 200
+      },
+      {
+        "ms": 1797251024605,
+        "url": "/api/shop/orders",
+        "status": 200
+      },
+      {
+        "ms": 1797251024605,
+        "url": "/api/memory/embedding-change",
+        "status": 503
+      },
+      {
+        "ms": 1797251024605,
+        "url": "/api/direct/context-diagnostics?chat_id=-1005778012842",
+        "status": 200
+      },
+      {
+        "ms": 1797251024606,
+        "url": "/api/shop/balance",
+        "status": 200
+      },
+      {
+        "ms": 1797251024726,
+        "url": "/api/shop/admin/overview",
+        "status": 200
+      },
+      {
+        "ms": 1797251026279,
+        "url": "/api/analytics/context-budgets",
+        "status": 200
+      },
+      {
+        "ms": 1797251026279,
+        "url": "/api/analytics/context-budgets",
+        "status": 200
+      },
+      {
+        "ms": 1797251028308,
+        "url": "/api/shop/admin/overview",
+        "status": 200
+      },
+      {
+        "ms": 1797251033648,
+        "url": "/api/shop/admin/votes",
+        "status": 200
+      },
+      {
+        "ms": 1797251036729,
+        "url": "/api/shop/admin/votes/history?limit=25&offset=0",
+        "status": 200
+      },
+      {
+        "ms": 1797251039716,
+        "url": "/api/shop/admin/orders?limit=300",
+        "status": 200
+      },
+      {
+        "ms": 1797251046701,
+        "url": "/api/shop/admin/menu-behavior",
+        "status": 200
+      },
+      {
+        "ms": 1797251046702,
+        "url": "/api/shop/admin/vote-timers",
+        "status": 200
+      },
+      {
+        "ms": 1797251053138,
+        "url": "/api/shop/admin/catalog/task",
+        "status": 200
+      },
+      {
+        "ms": 1797251053145,
+        "url": "/api/shop/catalog",
+        "status": 200
+      },
+      {
+        "ms": 1797251053154,
+        "url": "/api/shop/orders",
+        "status": 200
+      },
+      {
+        "ms": 1797251053155,
+        "url": "/api/shop/admin/overview",
+        "status": "ERR",
+        "err": "AbortError"
+      },
+      {
+        "ms": 1797251053155,
+        "url": "/api/shop/balance",
+        "status": 200
+      },
+      {
+        "ms": 1797251053196,
+        "url": "/api/shop/admin/overview",
+        "status": 200
+      },
+      {
+        "ms": 1797251058450,
+        "url": "/api/shop/admin/catalog/task",
+        "status": 200
+      },
+      {
+        "ms": 1797251058457,
+        "url": "/api/shop/catalog",
+        "status": 200
+      },
+      {
+        "ms": 1797251058464,
+        "url": "/api/shop/orders",
+        "status": 200
+      },
+      {
+        "ms": 1797251058466,
+        "url": "/api/shop/admin/overview",
+        "status": "ERR",
+        "err": "AbortError"
+      },
+      {
+        "ms": 1797251058466,
+        "url": "/api/shop/balance",
+        "status": 200
+      },
+      {
+        "ms": 1797251058512,
+        "url": "/api/shop/admin/overview",
+        "status": 200
+      }
+    ],
+    "finalToasts": [],
+    "newToasts": [],
+    "shopCalls": [
+      {
+        "ms": 1797251024234,
+        "url": "/api/shop/admin/overview",
+        "status": 200
+      },
+      {
+        "ms": 1797251024311,
+        "url": "/api/shop/catalog",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/shop/balance",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/shop/orders",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/shop/catalog",
+        "status": 200
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/shop/admin/overview",
+        "status": 200
+      },
+      {
+        "ms": 1797251024605,
+        "url": "/api/shop/orders",
+        "status": 200
+      },
+      {
+        "ms": 1797251024606,
+        "url": "/api/shop/balance",
+        "status": 200
+      },
+      {
+        "ms": 1797251024726,
+        "url": "/api/shop/admin/overview",
+        "status": 200
+      },
+      {
+        "ms": 1797251028308,
+        "url": "/api/shop/admin/overview",
+        "status": 200
+      },
+      {
+        "ms": 1797251033648,
+        "url": "/api/shop/admin/votes",
+        "status": 200
+      },
+      {
+        "ms": 1797251036729,
+        "url": "/api/shop/admin/votes/history?limit=25&offset=0",
+        "status": 200
+      },
+      {
+        "ms": 1797251039716,
+        "url": "/api/shop/admin/orders?limit=300",
+        "status": 200
+      },
+      {
+        "ms": 1797251046701,
+        "url": "/api/shop/admin/menu-behavior",
+        "status": 200
+      },
+      {
+        "ms": 1797251046702,
+        "url": "/api/shop/admin/vote-timers",
+        "status": 200
+      },
+      {
+        "ms": 1797251053138,
+        "url": "/api/shop/admin/catalog/task",
+        "status": 200
+      },
+      {
+        "ms": 1797251053145,
+        "url": "/api/shop/catalog",
+        "status": 200
+      },
+      {
+        "ms": 1797251053154,
+        "url": "/api/shop/orders",
+        "status": 200
+      },
+      {
+        "ms": 1797251053155,
+        "url": "/api/shop/admin/overview",
+        "status": "ERR",
+        "err": "AbortError"
+      },
+      {
+        "ms": 1797251053155,
+        "url": "/api/shop/balance",
+        "status": 200
+      },
+      {
+        "ms": 1797251053196,
+        "url": "/api/shop/admin/overview",
+        "status": 200
+      },
+      {
+        "ms": 1797251058450,
+        "url": "/api/shop/admin/catalog/task",
+        "status": 200
+      },
+      {
+        "ms": 1797251058457,
+        "url": "/api/shop/catalog",
+        "status": 200
+      },
+      {
+        "ms": 1797251058464,
+        "url": "/api/shop/orders",
+        "status": 200
+      },
+      {
+        "ms": 1797251058466,
+        "url": "/api/shop/admin/overview",
+        "status": "ERR",
+        "err": "AbortError"
+      },
+      {
+        "ms": 1797251058466,
+        "url": "/api/shop/balance",
+        "status": 200
+      },
+      {
+        "ms": 1797251058512,
+        "url": "/api/shop/admin/overview",
+        "status": 200
+      }
+    ],
+    "shopNon200": [
+      {
+        "ms": 1797251053155,
+        "url": "/api/shop/admin/overview",
+        "status": "ERR",
+        "err": "AbortError"
+      },
+      {
+        "ms": 1797251058466,
+        "url": "/api/shop/admin/overview",
+        "status": "ERR",
+        "err": "AbortError"
+      }
+    ],
+    "nonShopNon200": [
+      {
+        "ms": 1797251024311,
+        "url": "/api/chat_lore/chats",
+        "status": 503
+      },
+      {
+        "ms": 1797251024465,
+        "url": "/api/memory/embeddings",
+        "status": 503
+      },
+      {
+        "ms": 1797251024605,
+        "url": "/api/memory/embedding-change",
+        "status": 503
+      }
+    ],
+    "docScrollWidth": 1280,
+    "innerWidth": 1280
+  }
+}

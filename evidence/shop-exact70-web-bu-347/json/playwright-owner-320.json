@@ -1,0 +1,134 @@
+{
+  "width": 320,
+  "height": 720,
+  "tabs": {
+    "products": {
+      "contentPresent": true,
+      "activeTabs": [
+        "products"
+      ],
+      "docScrollWidth": 320,
+      "innerWidth": 320,
+      "bodyScrollWidth": 320,
+      "adminError": "",
+      "adminNotice": "",
+      "ordersError": "",
+      "votesError": "",
+      "timersError": ""
+    },
+    "votes": {
+      "contentPresent": true,
+      "activeTabs": [
+        "votes"
+      ],
+      "docScrollWidth": 320,
+      "innerWidth": 320,
+      "bodyScrollWidth": 320,
+      "adminError": "",
+      "adminNotice": "",
+      "ordersError": "",
+      "votesError": "Активные голосования недоступны: модуль не подключён.",
+      "timersError": ""
+    },
+    "history": {
+      "contentPresent": true,
+      "activeTabs": [
+        "history"
+      ],
+      "docScrollWidth": 320,
+      "innerWidth": 320,
+      "bodyScrollWidth": 320,
+      "adminError": "",
+      "adminNotice": "",
+      "ordersError": "",
+      "votesError": "",
+      "timersError": ""
+    },
+    "orders": {
+      "contentPresent": true,
+      "activeTabs": [
+        "orders"
+      ],
+      "docScrollWidth": 320,
+      "innerWidth": 320,
+      "bodyScrollWidth": 320,
+      "adminError": "",
+      "adminNotice": "",
+      "ordersError": "",
+      "votesError": "",
+      "timersError": ""
+    },
+    "actions": {
+      "contentPresent": true,
+      "activeTabs": [
+        "actions"
+      ],
+      "docScrollWidth": 320,
+      "innerWidth": 320,
+      "bodyScrollWidth": 320,
+      "adminError": "",
+      "adminNotice": "",
+      "ordersError": "",
+      "votesError": "",
+      "timersError": ""
+    },
+    "finance": {
+      "contentPresent": true,
+      "activeTabs": [
+        "finance"
+      ],
+      "docScrollWidth": 320,
+      "innerWidth": 320,
+      "bodyScrollWidth": 320,
+      "adminError": "",
+      "adminNotice": "",
+      "ordersError": "",
+      "votesError": "",
+      "timersError": ""
+    },
+    "settings": {
+      "contentPresent": true,
+      "activeTabs": [
+        "settings"
+      ],
+      "docScrollWidth": 320,
+      "innerWidth": 320,
+      "bodyScrollWidth": 320,
+      "adminError": "",
+      "adminNotice": "",
+      "ordersError": "",
+      "votesError": "",
+      "timersError": ""
+    }
+  },
+  "bootToasts": [],
+  "adminOpened": true,
+  "adminScope": "Чат: Тестовая (isolated executor)",
+  "toasts": [],
+  "statusRow": {
+    "scrollWidth": 304,
+    "clientWidth": 304,
+    "rows": [
+      {
+        "text": "Оплата Stars\nДоступна",
+        "w": 302,
+        "cw": 302
+      },
+      {
+        "text": "Секрет платежей\nНастроен",
+        "w": 302,
+        "cw": 302
+      },
+      {
+        "text": "Проверка доступности\nПодключена",
+        "w": 302,
+        "cw": 302
+      },
+      {
+        "text": "Область настроек\nЧат -1005778012842",
+        "w": 302,
+        "cw": 302
+      }
+    ]
+  }
+}

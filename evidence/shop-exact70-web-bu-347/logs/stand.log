@@ -1,0 +1,34 @@
+EXECUTOR_READY http://127.0.0.1:47951
+[api-status] method=GET path=/api/chat_lore/chats status=503 user=7002 reason=-
+[api-status] method=GET path=/api/chat_lore/chats status=503 user=7002 reason=-
+[api-status] method=GET path=/api/chat_lore/chats status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embeddings status=503 user=5885953495 reason=-
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[api-status] method=GET path=/api/memory/embedding-change status=503 user=5885953495 reason=-
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek-v4-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[api-status] method=GET path=/api/chat_lore/chats status=503 user=7002 reason=-
+[api-status] method=GET path=/api/chat_lore/chats status=503 user=7002 reason=-
+[api-status] method=GET path=/api/chat_lore/chats status=503 user=5885953495 reason=-
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[api-status] method=GET path=/api/memory/embeddings status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embedding-change status=503 user=5885953495 reason=-
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+[api-status] method=GET path=/api/chat_lore/chats status=503 user=5885953495 reason=-
+[api-status] method=GET path=/api/memory/embeddings status=503 user=5885953495 reason=-
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+[catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+[api-status] method=GET path=/api/memory/embedding-change status=503 user=5885953495 reason=-

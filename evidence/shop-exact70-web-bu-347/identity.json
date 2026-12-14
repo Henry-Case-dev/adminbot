@@ -1,0 +1,77 @@
+{
+  "check": "SHOP-EXACT70-WEB-BU-01 r347",
+  "executor": "non-author visual executor (read-only on product)",
+  "date_utc": "2026-12-14",
+  "checked_candidate": {
+    "commit": "6bc4810a8fa164d9918e99126fc8a754851b3302",
+    "tree": "56cd7ecb35c98f3dc3435561d2e9572242d0a715",
+    "subject": "evidence(epic-lp-release-347): candidate identity, merge history, base-identical test logs",
+    "branch": "release/2.58.347-lp-fixes",
+    "remote_ref": "origin/release/2.58.347-lp-fixes",
+    "product_code_commit": "7a0694942b888d6afa876ab0eab13f7244017632",
+    "product_code_tree": "4534099541956190bd58813ab6a6f5c97fc91a04",
+    "note": "6bc is the evidence-only child of 7a06949; git diff 7a06949..6bc is empty for web/, services/ and config/."
+  },
+  "product_version": "2.58.347",
+  "worktree": {
+    "path": "/scratch/shop-exact70-web-bu-347/wt",
+    "method": "git worktree add --detach <candidate>",
+    "clean": true,
+    "removed_after_handoff": true
+  },
+  "stand": {
+    "base": "http://127.0.0.1:47951",
+    "root": "/scratch/shop-exact70-web-bu-347/run",
+    "state": "temporary SQLite DBs, avatar assets, in-memory external config store; removed after evidence capture",
+    "app": "real web.app.create_app + real shop routers + real ShopPaymentService/OrderService/SQLiteShopStore/ShopVoteStore/ShopModerationIntake",
+    "simulated_external_boundaries": [
+      "Telegram Bot API / Stars boundary (fake invoices, payments, members)",
+      "avatar Telegram profile boundary (static baseline; no setMyProfilePhoto)",
+      "moderation intent LLM and task planner LLM (fixtures)",
+      "chat_params / bot_settings external storage for the admin editor write (in-memory, isolated)",
+      "memory/chat_lore background reads (not wired in the stand)"
+    ],
+    "not_used": [
+      "production database",
+      "production secrets",
+      "real Telegram / Stars",
+      "release worktree",
+      "queue / .env / SSH / git push / deploy"
+    ]
+  },
+  "identities": {
+    "owner_user_id": 5885953495,
+    "owner_source": "stand server_stack.OWNER_ID = settings.ADMIN_USER_ID (trusted canon)",
+    "member_user_id": 7002,
+    "member2_user_id": 5005,
+    "fixture_member_user_id": 7001,
+    "chat_id": -1005778012842
+  },
+  "drivers": {
+    "playwright": {
+      "python": "/scratch/oc-abvenv312/bin/python",
+      "playwright": "1.66.0",
+      "chromium": "160.0.8195.19",
+      "runs": ["member main 390x844", "member compact 390x844",
+               "member main 320x720", "member compact 320x720",
+               "owner 1280x900", "owner 320x720 (supplementary admin status)"]
+    },
+    "browser_use": {
+      "available": true,
+      "attached": true,
+      "browser": "bub7560d33",
+      "kind": "local CDP",
+      "runs": ["member main 390x844", "member compact 390x844",
+               "member main 320x720", "member compact 320x720",
+               "owner 1280x900"],
+      "note": "Independent Browser Use driver, separate from Playwright. All created tabs closed; no foreign tab touched."
+    }
+  },
+  "served_verification": {
+    "web/index.html": "normalized __APP_VERSION__ -> 2.58.347; byte-equal to 6bc commit",
+    "web/app.js": "byte-equal to 6bc commit",
+    "web/static/app.css": "normalized __APP_VERSION__ -> 2.58.347; byte-equal to 6bc commit",
+    "web/shop.html": "served page is shop.html with store/checkout fragments spliced from index.html; checked as a renderer contract, not byte-equal",
+    "product_sources": "web/api/shop.py, services/shop_service.py, services/shop_catalog.py, services/shop_context.py, services/shop_config.py, web/app.py all byte-equal to 6bc"
+  }
+}
