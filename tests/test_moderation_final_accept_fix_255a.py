@@ -105,6 +105,18 @@ class ScriptedModel:
             return "Готово."
         text = _current_question(messages)
         self.l1_calls.append({"text": text})
+        if "замуть" in text:
+            # The ordinary L1 path must own the explicitly named action after
+            # the foreign-card handoff declines it.
+            return _l1(
+                service_params={
+                    "description": "замуть участника на час",
+                    "duration_seconds": 3600, "action": "mute",
+                    "target_username": "", "target_label": "",
+                    "target_ref": "", "relation": "new",
+                    "indefinite": False, "schedule": None,
+                    "match_media": "", "effect_duration_seconds": None,
+                })
         if "6003" in text and "фото" in text and "@u6003" not in text:
             # Bare numeric id arrived as a task plan in the live run.
             return _l1(
@@ -215,14 +227,28 @@ class ScriptedModel:
         if "adminbot" in text:
             return _intent(capability="mute", target_username="adminbot",
                            duration_seconds=3600)
+        if "замуть" in text:
+            # Explicit conflicting action on a foreign card: the user named
+            # the action, so it must not be rewritten into the card's action.
+            return _intent(capability="mute", duration_seconds=3600,
+                           target_username=None, needs_clarification=True,
+                           clarify_target=True, action_named=True,
+                           question="Кому выдать мут на час?")
         if "u9010" in text:
-            return _intent(duration_seconds=3600, target_username="u9010",
-                           target_mention="u9010")
+            # Real live shape of a target-bearing reply: the specialized
+            # parser keeps its default/action but says the user did not name
+            # the action.  The foreign card's action must still own the draft.
+            return _intent(capability="mute", duration_seconds=3600,
+                           target_username="u9010", target_mention="u9010",
+                           clarify_target=False, action_named=False)
         if "u9999" in text:
-            return _intent(duration_seconds=3600, target_username="u9999",
-                           target_mention="u9999")
+            return _intent(capability="mute", duration_seconds=3600,
+                           target_username="u9999", target_mention="u9999",
+                           clarify_target=False, action_named=False)
         if "Тони" in text:
-            return _intent(duration_seconds=3600, target_mention="Тони")
+            return _intent(capability="mute", duration_seconds=3600,
+                           target_mention="Тони", clarify_target=False,
+                           action_named=False)
 
         if "снова разреши" in text or "снять запрет" in text:
             return _intent(capability="media_allow", duration_seconds=None,
@@ -237,12 +263,13 @@ class ScriptedModel:
             # specialized read defaulted the action to mute (the card was
             # media_restrict). The card's established action must win.
             return _intent(capability="mute", duration_seconds=7200,
-                           target_username=None,
+                           target_username=None, action_named=False,
                            needs_clarification=True, clarify_target=True,
                            question="Кому выдать мут на два часа?")
         if "на час" in text:
             if text.strip() == "на час":
                 return _intent(duration_seconds=3600, target_username=None,
+                               action_named=False,
                                needs_clarification=True, clarify_target=True,
                                question="Кого ограничить на час?")
 
@@ -251,13 +278,14 @@ class ScriptedModel:
                 # term; the structured L1 duration must still reach the same
                 # checkout (S4).
                 return _intent(duration_seconds=None, target_username="u6003",
+                               action_named=False,
                                needs_clarification=True,
                                question="На какой срок запретить медиа: на "
                                         "час или бессрочно?")
             return _intent(duration_seconds=3600, target_username="u6003")
         if "фото и видео" in text:
             return _intent(duration_seconds=None, target_username="u6003",
-                           needs_clarification=True,
+                           action_named=False, needs_clarification=True,
                            question="На какой срок запретить медиа?")
         return _intent(target_username="u6003")
 
@@ -473,6 +501,58 @@ async def test_s2_reply_to_foreign_card_asks_target_without_inheriting(tmp_path)
 
 
 @pytest.mark.asyncio
+async def test_s2_foreign_card_explicit_other_action_uses_ordinary_path(tmp_path):
+    """An explicitly named other action must not become the card's action.
+
+    Live shape: ``capability=mute``, ``clarify_target=true`` and the explicit
+    ``action_named=true``.  The disposable foreign-card draft is cancelled and
+    the ordinary L1 path owns the named action; the owner's card is untouched.
+    """
+    sem = _bot_me(await build_semantic_stack(
+        tmp_path, participants=_people(), llm=ScriptedModel(),
+        price=PRICE, seed=255))
+    try:
+        await sem.send_text(
+            BUYER, "Бот, запрети @u6003 присылать фото и видео на час")
+        owner = _snapshot(sem, BUYER)
+        assert owner["state"] == "preview"
+        owner_message_id = int(sem.panel_session(BUYER).session_message_id)
+
+        await sem.stack.feed(message=_reply_to_card(
+            sem, OTHER, owner_message_id, "замуть на час"))
+
+        outsider = _snapshot(sem, OTHER)
+        # The ordinary L1 path produced a mute draft: the explicit action was
+        # honored instead of being rewritten into the card's media_restrict.
+        assert outsider["state"] == "collecting", outsider
+        assert outsider["capability"] == "mute", outsider
+        assert "target" in outsider["missing"], outsider
+        assert outsider["duration_seconds"] == 3600, outsider
+        assert not sem.stack.shop_store.list_by_user(OTHER)
+        # The disposable card-action draft is cancelled, not left durable.
+        rows = sem.intake._store._conn.execute(
+            "SELECT state, intent_json FROM shop_checkout_sessions "
+            "WHERE user_id=?", (OTHER,)).fetchall()
+        cancelled = [json.loads(row[1] or "{}") for row in rows
+                     if str(row[0]) == "cancelled"]
+        assert cancelled, [tuple(row) for row in rows]
+        cancelled_actions = []
+        for intent in cancelled:
+            params = intent.get("params") or {}
+            cancelled_actions.append(
+                intent.get("capability") or params.get("capability")
+                or params.get("action") or "")
+        # The disposable draft carried the explicitly named action and was
+        # cancelled; the card's media_restrict was never written into it.
+        assert "mute" in cancelled_actions, cancelled_actions
+        assert "media_restrict" not in cancelled_actions, cancelled_actions
+        # The owner's preview, target and action are untouched.
+        assert _snapshot(sem, BUYER) == owner
+    finally:
+        await sem.close()
+
+
+@pytest.mark.asyncio
 async def test_s2_foreign_card_ambiguous_target_keeps_target_question(tmp_path):
     people = _people() + (
         VirtualParticipant(6101, "member", first_name="Тони",
@@ -577,6 +657,15 @@ async def test_s2_foreign_card_failed_panel_delivery_falls_through(
             sem.stack.bot, reply, "на час")
         # A failed panel edit/send must not report the turn as consumed.
         assert handled is False
+        # ... and it must not leave a durable draft without its visible card:
+        # the next unrelated reply would otherwise answer an invisible
+        # question.  Both halves are cancelled in the store.
+        assert sem.panel_session(OTHER) is None
+        rows = sem.intake._store._conn.execute(
+            "SELECT state FROM shop_checkout_sessions WHERE user_id=?",
+            (OTHER,)).fetchall()
+        states = [str(row[0]) for row in rows]
+        assert states and set(states) == {"cancelled"}, states
     finally:
         await sem.close()
 

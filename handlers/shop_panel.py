@@ -2218,11 +2218,44 @@ async def _continue_foreign_moderation_card(message, card, body: str) -> bool:
     session.intake_session_id = outcome.session_id
     session.description = body
     if await _sessions.run_async("save", session) is None:
+        await _discard_foreign_card_draft(
+            intake, session, outcome, user_id=user_id, chat_id=chat_id)
         return False
     # A failed panel edit/send must not swallow the turn: return the actual
     # delivery result so the caller falls through to the ordinary L1/Writer
-    # path instead of pretending the reply was handled.
-    return bool(await _apply_intake_edit(message, session, outcome))
+    # path instead of pretending the reply was handled.  The draft created
+    # for this reply must not survive without its card either: otherwise the
+    # next unrelated reply would answer an invisible question.
+    delivered = bool(await _apply_intake_edit(message, session, outcome))
+    if not delivered:
+        await _discard_foreign_card_draft(
+            intake, session, outcome, user_id=user_id, chat_id=chat_id)
+    return delivered
+
+
+async def _discard_foreign_card_draft(intake, session, outcome, *,
+                                     user_id: int, chat_id: int) -> None:
+    """Cancel both halves of a foreign-card draft that has no visible card.
+
+    The panel row was created only for this reply and its card was never
+    delivered (or was superseded).  Leaving it durable would make a later
+    unrelated message look like the answer to a question the user cannot see.
+    Best effort: the current turn already falls through to the ordinary
+    L1/Writer path and a cleanup failure must not change that.
+    """
+    session_id = str(getattr(outcome, "session_id", "") or "")
+    if session_id:
+        try:
+            await intake.cancel(
+                user_id=user_id, chat_id=chat_id, session_id=session_id)
+        except Exception:      # noqa: BLE001 — disposable draft
+            logger.info("[shop-panel] foreign-card intake cancel failed",
+                        exc_info=True)
+    try:
+        await _sessions.run_async("cancel", session.token)
+    except Exception:      # noqa: BLE001 — disposable draft
+        logger.info("[shop-panel] foreign-card panel cancel failed",
+                    exc_info=True)
 
 
 async def try_pending_session(bot, message, text: str) -> bool:

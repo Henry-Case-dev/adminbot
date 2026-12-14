@@ -1964,16 +1964,22 @@ class ShopModerationIntake:
             identity_expected=self._identity_expected(existing))
         parsed = _apply_structured_term(
             parsed, established_params=established_params)
+        # Only a turn that did NOT name an action may inherit the card's
+        # action.  A parameter-only reply ("на час") has no action of its own;
+        # the parser still fills a default capability, so the explicit
+        # ``action_named`` fact decides instead of guessing from capability.
+        # A turn that names an action keeps it: the caller compares it with the
+        # card's and sends an explicit conflicting request down the ordinary
+        # L1/Writer path.  Older/other transports without the flag keep the
+        # previous conservative rule (target clarification only).
+        parameter_only = (parsed.action_named is False
+                          or (parsed.action_named is None
+                              and bool(parsed.clarify_target)))
+        named_opposite = moderation.is_reverse_action(
+            context_action, parsed.capability)
         if (context_action and parsed.capability != context_action
-                and bool(parsed.clarify_target)
-                and not moderation.is_reverse_action(
-                    context_action, parsed.capability)):
-            # The reply only supplies a parameter (the specialized read still
-            # needs the participant) and did not name the opposite direction.
-            # On a reply to another buyer's card the only established action
-            # is the card's: a parser default must not turn "на час" into a
-            # different purchasable capability.  A complete self-contained
-            # request is handled by the caller as an ordinary turn instead.
+                and parameter_only
+                and (parsed.action_named is False or not named_opposite)):
             parsed = replace(parsed, capability=context_action)
         if (existing is not None
                 and moderation.is_reverse_action(
