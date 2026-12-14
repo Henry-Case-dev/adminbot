@@ -1,0 +1,172 @@
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek/deepseek-v4.1-flash-1017-uncensored | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=generic | model=deepseek-v4.1-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/moderation-final-348/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/moderation-final-348/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/moderation-final-348/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/moderation-final-348/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/moderation-final-348/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/moderation-final-348/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/moderation-final-348/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/moderation-final-348/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/moderation-final-348/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/moderation-final-348/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/moderation-final-348/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/moderation-final-348/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/moderation-final-348/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/moderation-final-348/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/moderation-final-348/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/moderation-final-348/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/moderation-final-348/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/moderation-final-348/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/moderation-final-348/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/moderation-final-348/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/moderation-final-348/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/moderation-final-348/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/moderation-final-348/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/moderation-final-348/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+[chat_usage] PG down — счёт пропущен | chat=-1005778012842
+direct: active participants failed — window only | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/moderation-final-348/services/direct_chat_service.py", line 19312, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/moderation-final-348/services/database.py", line 12632, in get_active_participants
+    cursor = await self.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+direct: attribution read failed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/moderation-final-348/services/direct_chat_service.py", line 18448, in _apply_fact_attribution
+    cursor = await self.db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+{"verdict": "FAIL", "error": "", "checks_total": 119, "checks_passed": 117, "checks_failed": 2, "llm_calls": 10, "failed_checks": ["p3_l1_whole_media_filter", "p2_ledger_untouched_by_reverse"]}

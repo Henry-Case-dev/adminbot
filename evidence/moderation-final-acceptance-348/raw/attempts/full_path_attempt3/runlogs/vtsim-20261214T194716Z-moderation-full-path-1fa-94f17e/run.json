@@ -1,0 +1,185 @@
+{
+  "config": {
+    "buyer": 7001,
+    "buyer_is_settings_owner": false,
+    "catalog": {
+      "shop.moderation.actions.media_allow.enabled": true,
+      "shop.moderation.actions.media_allow.price_xtr": 75,
+      "shop.moderation.actions.media_restrict.enabled": true,
+      "shop.moderation.actions.mute.enabled": true,
+      "shop.products.moderation.enabled": true,
+      "shop.products.moderation.pricing_mode": "tiers",
+      "shop.products.moderation.tiers": [
+        {
+          "duration_seconds": 600,
+          "label": "10 минут",
+          "price_xtr": 75
+        },
+        {
+          "duration_seconds": 1800,
+          "label": "30 минут",
+          "price_xtr": 75
+        },
+        {
+          "duration_seconds": 3600,
+          "label": "1 час",
+          "price_xtr": 75
+        },
+        {
+          "duration_seconds": 7200,
+          "label": "2 часа",
+          "price_xtr": 75
+        },
+        {
+          "duration_seconds": 172800,
+          "label": "2 дня",
+          "price_xtr": 75
+        }
+      ]
+    },
+    "mode": "semantic",
+    "model": {
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+      "provider": "nano-gpt.com"
+    },
+    "participants": [
+      {
+        "first_name": "Владелец",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "owner",
+        "until_date": 0,
+        "user_id": 9001,
+        "username": "owner"
+      },
+      {
+        "first_name": "Ирина",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7001,
+        "username": "u7001"
+      },
+      {
+        "first_name": "Олег",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7002,
+        "username": "u7002"
+      },
+      {
+        "first_name": "Марина",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7003,
+        "username": "u7003"
+      },
+      {
+        "first_name": "Кирилл",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 7005,
+        "username": "u7005"
+      },
+      {
+        "first_name": "Сергей",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 6003,
+        "username": "u6003"
+      },
+      {
+        "first_name": "Дмитрий",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 6004,
+        "username": "u6004"
+      },
+      {
+        "first_name": "Тони",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 6101,
+        "username": "toni1"
+      },
+      {
+        "first_name": "Тони",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "member",
+        "until_date": 0,
+        "user_id": 6102,
+        "username": "toni2"
+      },
+      {
+        "first_name": "Ушедший",
+        "is_bot": false,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "left",
+        "until_date": 0,
+        "user_id": 7201,
+        "username": "u7201"
+      },
+      {
+        "first_name": "Бот",
+        "is_bot": true,
+        "last_name": "",
+        "nickname": "",
+        "permissions": {},
+        "role": "bot",
+        "until_date": 0,
+        "user_id": 30000,
+        "username": "adminbot"
+      }
+    ],
+    "phrase": "Бот, замуть Сергея на час",
+    "price_xtr": 75,
+    "target": 6003
+  },
+  "expected": "ordinary non-owner natural mute request -> real L1/intake/panel preview 75 XTR -> current sp:ic -> PreCheckoutQuery + successful_payment -> poll 3/0 -> real mute effect -> order/ledger/refund -> result/state answers -> restart -> stale/foreign/no-target negatives",
+  "run_id": "vtsim-20261214T194716Z-moderation-full-path-1fa-94f17e",
+  "scenario": "moderation-full-path-1fa",
+  "seed": 348,
+  "started_at": "2026-12-14T19:47:16.018+00:00",
+  "version": {
+    "app_version": "2.58.348",
+    "commit": "1fa059a40d4d141e78821edc6cba1ba034c58bac",
+    "dirty": false,
+    "product_code": "0e2edcdda0adadb97ca119e54da4aecea3046df9",
+    "product_tree": "6865f72d18183cf0b5cf73a5c9ef5f8f9349be77",
+    "repo": "/tmp/opencode/moderation-final-348"
+  }
+}

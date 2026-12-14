@@ -1,0 +1,135 @@
+........................................................................ [ 50%]
+.....................................................FFF...............  [100%]
+=================================== FAILURES ===================================
+_ test_participant_question_revokes_previous_selection_until_new_choice[True-None] _
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-19/test_participant_question_revo1')
+explicit = True, term_plan = None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('explicit,term_plan', [
+        (False, None), (True, None), (True, {'target_ref': 'p1'}),
+        (True, {'target_ref': 'p1', 'duration_seconds': 7200, 'target_username': 'u800001'}),
+    ])
+    async def test_participant_question_revokes_previous_selection_until_new_choice(tmp_path, explicit, term_plan):
+        rows = _rows()
+        rows[0].update(first_name='Марк', last_name='', username='u800001')
+        question = {'needs_clarification': True, 'question': 'Кому ограничить доступ?'}
+        if explicit:
+            question.update(clarify_target=True, target_ref='p1')
+        choice = {} if term_plan else {'target_username': 'u6003'}
+        turns = iter([{'duration_seconds': 3600}, question,
+                      {'duration_seconds': 7200}, choice])
+        stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=lambda messages:
+                       json.dumps(dict(capability='mute', **next(turns))))
+        try:
+            async def describe(text, session_id='', established=None):
+                return await stack.intake.describe(
+                    user_id=BUYER, chat_id=CHAT, product_key='moderation',
+                    text=text, session_id=session_id, established=established)
+    
+            first = await describe('Мут Марку на час', established={'target_ref': 'p1'})
+            assert first.preview['intent']['target_user_id'] == 800001
+            sid = first.session_id
+            echoed = {'target_ref': 'p1', 'duration_seconds': 3600} if explicit else None
+            for text, plan in [('Нет, не ему', echoed), ('На два часа', term_plan)]:
+                result = await describe(text, sid, plan)
+>               assert result.status == 'clarification' and 'target' in result.missing
+E               AssertionError: assert ('preview' == 'clarification'
+E                 
+E                 - clarification
+E                 + preview)
+
+tests/test_virtual_semantic_p3_target_fallback.py:530: AssertionError
+_ test_participant_question_revokes_previous_selection_until_new_choice[True-term_plan2] _
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-19/test_participant_question_revo2')
+explicit = True, term_plan = {'target_ref': 'p1'}
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('explicit,term_plan', [
+        (False, None), (True, None), (True, {'target_ref': 'p1'}),
+        (True, {'target_ref': 'p1', 'duration_seconds': 7200, 'target_username': 'u800001'}),
+    ])
+    async def test_participant_question_revokes_previous_selection_until_new_choice(tmp_path, explicit, term_plan):
+        rows = _rows()
+        rows[0].update(first_name='Марк', last_name='', username='u800001')
+        question = {'needs_clarification': True, 'question': 'Кому ограничить доступ?'}
+        if explicit:
+            question.update(clarify_target=True, target_ref='p1')
+        choice = {} if term_plan else {'target_username': 'u6003'}
+        turns = iter([{'duration_seconds': 3600}, question,
+                      {'duration_seconds': 7200}, choice])
+        stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=lambda messages:
+                       json.dumps(dict(capability='mute', **next(turns))))
+        try:
+            async def describe(text, session_id='', established=None):
+                return await stack.intake.describe(
+                    user_id=BUYER, chat_id=CHAT, product_key='moderation',
+                    text=text, session_id=session_id, established=established)
+    
+            first = await describe('Мут Марку на час', established={'target_ref': 'p1'})
+            assert first.preview['intent']['target_user_id'] == 800001
+            sid = first.session_id
+            echoed = {'target_ref': 'p1', 'duration_seconds': 3600} if explicit else None
+            for text, plan in [('Нет, не ему', echoed), ('На два часа', term_plan)]:
+                result = await describe(text, sid, plan)
+>               assert result.status == 'clarification' and 'target' in result.missing
+E               AssertionError: assert ('preview' == 'clarification'
+E                 
+E                 - clarification
+E                 + preview)
+
+tests/test_virtual_semantic_p3_target_fallback.py:530: AssertionError
+_ test_participant_question_revokes_previous_selection_until_new_choice[True-term_plan3] _
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-19/test_participant_question_revo3')
+explicit = True
+term_plan = {'target_ref': 'p1', 'duration_seconds': 7200, 'target_username': 'u800001'}
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('explicit,term_plan', [
+        (False, None), (True, None), (True, {'target_ref': 'p1'}),
+        (True, {'target_ref': 'p1', 'duration_seconds': 7200, 'target_username': 'u800001'}),
+    ])
+    async def test_participant_question_revokes_previous_selection_until_new_choice(tmp_path, explicit, term_plan):
+        rows = _rows()
+        rows[0].update(first_name='Марк', last_name='', username='u800001')
+        question = {'needs_clarification': True, 'question': 'Кому ограничить доступ?'}
+        if explicit:
+            question.update(clarify_target=True, target_ref='p1')
+        choice = {} if term_plan else {'target_username': 'u6003'}
+        turns = iter([{'duration_seconds': 3600}, question,
+                      {'duration_seconds': 7200}, choice])
+        stack = _stack(tmp_path, db=LightWorkerDb(rows), llm_payload=lambda messages:
+                       json.dumps(dict(capability='mute', **next(turns))))
+        try:
+            async def describe(text, session_id='', established=None):
+                return await stack.intake.describe(
+                    user_id=BUYER, chat_id=CHAT, product_key='moderation',
+                    text=text, session_id=session_id, established=established)
+    
+            first = await describe('Мут Марку на час', established={'target_ref': 'p1'})
+            assert first.preview['intent']['target_user_id'] == 800001
+            sid = first.session_id
+            echoed = {'target_ref': 'p1', 'duration_seconds': 3600} if explicit else None
+            for text, plan in [('Нет, не ему', echoed), ('На два часа', term_plan)]:
+                result = await describe(text, sid, plan)
+>               assert result.status == 'clarification' and 'target' in result.missing
+E               AssertionError: assert ('preview' == 'clarification'
+E                 
+E                 - clarification
+E                 + preview)
+
+tests/test_virtual_semantic_p3_target_fallback.py:530: AssertionError
+=============================== warnings summary ===============================
+../../../var/www/admin_bot/venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /var/www/admin_bot/venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_virtual_semantic_p3_target_fallback.py::test_participant_question_revokes_previous_selection_until_new_choice[True-None]
+FAILED tests/test_virtual_semantic_p3_target_fallback.py::test_participant_question_revokes_previous_selection_until_new_choice[True-term_plan2]
+FAILED tests/test_virtual_semantic_p3_target_fallback.py::test_participant_question_revokes_previous_selection_until_new_choice[True-term_plan3]
+3 failed, 140 passed, 1 warning in 10.52s

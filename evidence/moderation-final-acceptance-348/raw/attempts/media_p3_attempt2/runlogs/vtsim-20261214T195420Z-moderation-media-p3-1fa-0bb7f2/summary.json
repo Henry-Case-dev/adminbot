@@ -1,0 +1,13 @@
+{
+  "checks": 119,
+  "errors": [],
+  "failed_checks": [
+    "p3_l1_whole_media_filter",
+    "p3_state_answer_truthful"
+  ],
+  "finished_at": "2026-12-14T19:55:03.684+00:00",
+  "notes": "verdict=FAIL",
+  "run_id": "vtsim-20261214T195420Z-moderation-media-p3-1fa-0bb7f2",
+  "scenario": "moderation-media-p3-1fa",
+  "verdict": "FAIL"
+}

@@ -1,0 +1,214 @@
+{
+  "candidate": {
+    "app_version": "2.58.348",
+    "base_commit": "aa245e0ca7ddef1baa8052e3a2f343a8fb66e32a",
+    "base_version": "2.58.347",
+    "branch": "evidence/moderation-final-accept-348",
+    "commit": "1fa059a40d4d141e78821edc6cba1ba034c58bac",
+    "isolated_vps_checkout": "/tmp/opencode/moderation-final-348",
+    "isolated_vps_checkout_removed_after_evidence_copy": true,
+    "product_code_commit": "0e2edcdda0adadb97ca119e54da4aecea3046df9",
+    "product_files": {
+      "config/settings.py": "68f7d30458373ffd8e85ead120eba905cb4f945cd3e1d70040ba8c48e86e4c9d",
+      "handlers/shop.py": "0f541a47b666ce86775ebc0fc0f58e0edd3662fa416b7aadd2c0b24a733149c0",
+      "handlers/shop_panel.py": "77eb3f59be9b3ab69d44f38edbe193b01ba0daa404dd0115b19704f800a4b6fd",
+      "services/direct_chat_service.py": "0b985796a47acf89346ee1e2c2e89871b83974c8768fa6a21ad535fbd9a5ca0f",
+      "services/direct_l1.py": "1792d88a590525c228475a807325ad100362b38e85745c33fafb21bb643bcab2",
+      "services/shop_catalog.py": "15c68872216903dc47b1e624a75985bc45b0597492a9559366abce5e70351db7",
+      "services/shop_moderation_intake.py": "f8b87d96654ce0382f9629d3718f5e661da098f8178c575c7e3c7789aacf07fc",
+      "services/shop_moderation_intent.py": "646d788ac26a34de8a0f27d58a768d6af9fcafc9cb2f8a9179e00e10f597cbe6",
+      "services/shop_panel.py": "2ac2f83b8181f105c7a6e8bf67350caddfa08291a903e26707b061a3b88758ea",
+      "services/shop_service.py": "63751028ef53efac5b4eaf69688219d435af1e03533020aabbb4c4eb89cb4ca8",
+      "services/shop_store.py": "8e3ef2fc24b5f61320426cb52821269a36b25ac10a30c680a7356a30b9f3c94a",
+      "services/shop_vote_effects.py": "f41b79f6cb6a3257068bb2faffb5feabee5768814a8d6b3eb419ac2c67ea8565",
+      "services/shop_vote_lifecycle.py": "bce99f1f11f79160aaff1e49d365badd6629777548914e6025aaad21e56daeb5",
+      "services/shop_votes.py": "1f158ab6fec38a7b9e7854c5defb581a7ea85f0d2462e54ba6a320f4830f593d",
+      "tests/support/grant_clock.py": "8066b9ba0c124abab9776e0465a8401bd719a0d40c5b1490cb97fdd1a991fc3f",
+      "tests/support/virtual_semantic.py": "b4e6d1ceaf5efa47dace3c705a9b4682740dce8b656a1cb84cbd68ac26d89a78",
+      "tests/support/virtual_semantic_scenario.py": "616bb71ef0dab0f0a2d90dc18ede366484195b1eb84a32472efbaa538c5a1745",
+      "tests/support/virtual_telegram_log.py": "03562c8989731d56874181842c79b1689c274ce1cc67a695830a18226d89a1aa",
+      "tests/support/virtual_telegram_sim.py": "595e4c18bf69ce5e62c049a6cf142d7bbbce47ff1aafe446d67745382e1e199e",
+      "tests/support/vote_simulation.py": "e8978e07c212fa4663d2bece22ae45cb36a4b7eba714d47ad6741ec176d4244e"
+    },
+    "product_identity_gate": true,
+    "product_tree": "6865f72d18183cf0b5cf73a5c9ef5f8f9349be77",
+    "shop_schema_version": "55",
+    "tree": "d2c0688fcff0e81d217373e378ddde69105a63bb",
+    "worktree_local": "/scratch/worktrees/b09e23f3a1543f6e/MODERATION-FINAL-ACCEPT-348-EXEC"
+  },
+  "date": "2026-12-14",
+  "environment": {
+    "config_cache_loaded_read_only": true,
+    "env_loading": "ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env loaded inside process only; values never printed",
+    "host": "VPS 192.255.209.205",
+    "isolated_checkout_method": "git clone --shared --no-checkout /var/www/admin_bot; git checkout --detach exact 1fa",
+    "production_checkout_read_only": true,
+    "production_head_observed": "1fa059a40d4d141e78821edc6cba1ba034c58bac",
+    "production_tree_observed": "d2c0688fcff0e81d217373e378ddde69105a63bb",
+    "production_untracked_status_lines_unchanged": 5,
+    "production_version_observed": "2.58.348",
+    "production_writes_or_service_restart": false,
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]"
+  },
+  "executor_role": "independent non-authoring test executor",
+  "model": {
+    "final_run_llm_calls": {
+      "full_path": 17,
+      "media_p3": 10
+    },
+    "final_run_llm_errors": {
+      "full_path": [],
+      "media_p3": []
+    },
+    "marker_frozen_real_llm_calls": 0,
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "provider": "nano-gpt.com",
+    "real_product_llm": true
+  },
+  "runner_files_sha256": {
+    "harness_348.py": "2e1cb70c076482e2c69c23bdfe15ed10d5d84014153e8c86404970beacf9bfc2",
+    "probe_identity.py": "e80fca8d20ca3bd4b0a386acf3493baa7daa337d1f1568be5fb9327c1ecd0203",
+    "probe_media_contract.py": "fd9e1083ae3de3d967ab4c4600019a1b52c467e57f0daa57ba1dc406bb0c269d",
+    "render_cards.py": "cd05f8bd54d25f9b93cf356bf65448f07b674e0217794d0bc162fceecc407600",
+    "run_full_path.py": "bd7a85b471cc45fac5ba3a5e080c9422b200a741b135291e2d5b5bd397cab8d9",
+    "run_media_p3.py": "9a9303debe3634f91ca47bf92e940d3a6a050bb90826b43dcba8e54f4fbdd7b2",
+    "run_media_p3_marker_frozen.py": "1bfab2f87ca69c33e0f1684c8162fa65f6034d8d0d04992ae98e2af5cbed2eb9"
+  },
+  "runs": {
+    "attempts_preserved": [
+      "raw/attempts/full_path_attempt1",
+      "raw/attempts/full_path_attempt2",
+      "raw/attempts/full_path_attempt3",
+      "raw/attempts/media_p3_attempt1",
+      "raw/attempts/media_p3_attempt2"
+    ],
+    "full_path": {
+      "card_text_preview": "Замутить @u6003 на 1 час?\n\n75 ⭐. При отклонении голосования — возврат.",
+      "card_text_result": "<b>Диего</b> (#6003) уходит в <b>мут на 1 ч</b>, окончание - <b>2026-12-14 21:00 UTC</b>. Голосование: <b>за 3</b>, <b>против 0</b>, итог - <b>принято</b>. Эффект <b>применён</b>, оплата - <b>возврат не требуется</b>. Инициатор и покупатель - <b>Ирина</b> (#7001), цель - <b>Диего</b>.",
+      "checks_failed": 0,
+      "checks_passed": 122,
+      "checks_total": 122,
+      "order_id": "0fcfdc65498a204c6755b1e8f0f494a8",
+      "run_dir_on_vps": "/tmp/opencode/moderation-final-348-evidence/raw/runlogs/full_path/vtsim-20261214T195027Z-moderation-full-path-1fa-fe7516",
+      "run_id": "vtsim-20261214T195027Z-moderation-full-path-1fa-fe7516",
+      "verdict": "PASS",
+      "vote_id": "3dd440562d1d4dd6ac4ffee95d13bb03"
+    },
+    "media_contract_probe": {
+      "checks_failed": 0,
+      "checks_passed": 31,
+      "checks_total": 31,
+      "report": "checks/media_contract_probe.json",
+      "verdict": "PASS"
+    },
+    "media_p3": {
+      "card_text_preview": "Снять запрет медиа с @u6003?\n\n75 ⭐. При отклонении голосования — возврат.",
+      "card_text_result": "<b>Диего</b> (#6003) - <b>снятие запрета медиа</b>. Голосование: <b>за 3, против 0</b>, итог <b>принято</b>. Инициатор и покупатель - <b>Ирина</b> (#7001), оплата: <b>возврат не требуется</b>. Срок окончания <b>точное время не зафиксировано</b>, по сути <b>бессрочно</b>. Эффект <b>применён</b> - Диего снова может кидать медиа, так что готовь мемы, блядь",
+      "checks_failed": 0,
+      "checks_passed": 119,
+      "checks_total": 119,
+      "p2_order_id": "802488a0459f963c466ac6f541b1f132",
+      "p3_l1_filter_class": "empty_default_whole",
+      "p3_l1_match_media": "",
+      "p3_order_id": "323546758dcc52d14092f077cc325531",
+      "p3_vote_id": "9190e0ff3f1140e0abc7c1e3ed2735ac",
+      "phrases": {
+        "p2": "Бот, запрети @u6003 присылать фото и видео на час",
+        "p3": "Бот, снова разреши @u6003 присылать все медиа"
+      },
+      "run_dir_on_vps": "/tmp/opencode/moderation-final-348-evidence/raw/runlogs/media_p3/vtsim-20261214T195608Z-moderation-media-p3-1fa-2faac6",
+      "run_id": "vtsim-20261214T195608Z-moderation-media-p3-1fa-2faac6",
+      "verdict": "PASS"
+    },
+    "supplemental_marker_frozen": {
+      "checks_failed": 0,
+      "checks_passed": 38,
+      "checks_total": 38,
+      "model_transport": "frozen_candidate_plan_media_marker",
+      "report": "checks/media_p3_marker_frozen_report.json",
+      "semantic_pass_claimed": false,
+      "verdict": "PASS"
+    },
+    "visual": {
+      "checks_failed": 0,
+      "checks_passed": 35,
+      "checks_total": 35,
+      "official_client": false,
+      "report": "checks/visual_report.json",
+      "screenshots": 14,
+      "verdict": "PASS"
+    }
+  },
+  "secrets": "No secret, token, cookie, env value or private production content is stored in this evidence package.",
+  "session": {
+    "executor_session_id": "ses_d8a0a7902ffezS8opSjZAyiAN0",
+    "runner_overlay_dir": "/tmp/opencode/moderation-final-348-runner"
+  },
+  "task": [
+    "MODERATION-FINAL-ACCEPT-01",
+    "MODERATION-MEDIA-RELEASE-01"
+  ],
+  "telegram": {
+    "chat_id": -1005778012842,
+    "mode": "virtual populated Telegram stand",
+    "participants_meta": {
+      "ambiguous": [
+        6101,
+        6102
+      ],
+      "bot": 30000,
+      "buyer": 7001,
+      "buyer_is_settings_owner": false,
+      "buyer_is_stand_chat_owner": false,
+      "chat_owner": 9001,
+      "left": 7201,
+      "settings_owner_id_sha256": "316e52bad714abf933842e0085a243d3614874bd35d04fda59854eaed08862bd",
+      "target": 6003,
+      "target2": 6004,
+      "target2_name": "Мари",
+      "target_name": "Диего",
+      "voters": [
+        7002,
+        7003,
+        7005
+      ]
+    },
+    "real_stars_used": false,
+    "real_telegram_used": false,
+    "stand_catalog_values": {
+      "shop.moderation.actions.media_allow.enabled": true,
+      "shop.moderation.actions.media_allow.price_xtr": 75,
+      "shop.moderation.actions.media_restrict.enabled": true,
+      "shop.moderation.actions.mute.enabled": true,
+      "shop.products.moderation.enabled": true,
+      "shop.products.moderation.pricing_mode": "tiers",
+      "shop.products.moderation.tiers": [
+        {
+          "duration_seconds": 600,
+          "label": "10 минут",
+          "price_xtr": 75
+        },
+        {
+          "duration_seconds": 1800,
+          "label": "30 минут",
+          "price_xtr": 75
+        },
+        {
+          "duration_seconds": 3600,
+          "label": "1 час",
+          "price_xtr": 75
+        },
+        {
+          "duration_seconds": 7200,
+          "label": "2 часа",
+          "price_xtr": 75
+        },
+        {
+          "duration_seconds": 172800,
+          "label": "2 дня",
+          "price_xtr": 75
+        }
+      ]
+    }
+  }
+}

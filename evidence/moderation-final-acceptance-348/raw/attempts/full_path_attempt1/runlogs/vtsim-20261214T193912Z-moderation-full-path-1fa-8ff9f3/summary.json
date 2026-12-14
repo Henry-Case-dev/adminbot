@@ -1,0 +1,18 @@
+{
+  "checks": 109,
+  "errors": [],
+  "failed_checks": [
+    "full_path_confirmed_state",
+    "state_answer_what_truthful",
+    "state_answer_who_truthful",
+    "state_answer_after_restart_truthful",
+    "stale_change_preview",
+    "stale_change_target",
+    "stale_fingerprint_changed"
+  ],
+  "finished_at": "2026-12-14T19:40:34.296+00:00",
+  "notes": "verdict=FAIL",
+  "run_id": "vtsim-20261214T193912Z-moderation-full-path-1fa-8ff9f3",
+  "scenario": "moderation-full-path-1fa",
+  "verdict": "FAIL"
+}

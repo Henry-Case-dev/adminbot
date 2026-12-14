@@ -1,0 +1,128 @@
+{
+  "app_version": "2.58.348",
+  "config_cache_loaded": true,
+  "errors": [],
+  "has_product_llm": true,
+  "identity": {
+    "app_version": "2.58.348",
+    "expected_candidate": "1fa059a40d4d141e78821edc6cba1ba034c58bac",
+    "expected_candidate_tree": "d2c0688fcff0e81d217373e378ddde69105a63bb",
+    "expected_product_code": "0e2edcdda0adadb97ca119e54da4aecea3046df9",
+    "expected_product_tree": "6865f72d18183cf0b5cf73a5c9ef5f8f9349be77",
+    "expected_root": "/tmp/opencode/moderation-final-348",
+    "files": {
+      "config/settings.py": {
+        "actual": "68f7d30458373ffd8e85ead120eba905cb4f945cd3e1d70040ba8c48e86e4c9d",
+        "expected": "68f7d30458373ffd8e85ead120eba905cb4f945cd3e1d70040ba8c48e86e4c9d",
+        "ok": true
+      },
+      "handlers/shop.py": {
+        "actual": "0f541a47b666ce86775ebc0fc0f58e0edd3662fa416b7aadd2c0b24a733149c0",
+        "expected": "0f541a47b666ce86775ebc0fc0f58e0edd3662fa416b7aadd2c0b24a733149c0",
+        "ok": true
+      },
+      "handlers/shop_panel.py": {
+        "actual": "77eb3f59be9b3ab69d44f38edbe193b01ba0daa404dd0115b19704f800a4b6fd",
+        "expected": "77eb3f59be9b3ab69d44f38edbe193b01ba0daa404dd0115b19704f800a4b6fd",
+        "ok": true
+      },
+      "services/direct_chat_service.py": {
+        "actual": "0b985796a47acf89346ee1e2c2e89871b83974c8768fa6a21ad535fbd9a5ca0f",
+        "expected": "0b985796a47acf89346ee1e2c2e89871b83974c8768fa6a21ad535fbd9a5ca0f",
+        "ok": true
+      },
+      "services/direct_l1.py": {
+        "actual": "1792d88a590525c228475a807325ad100362b38e85745c33fafb21bb643bcab2",
+        "expected": "1792d88a590525c228475a807325ad100362b38e85745c33fafb21bb643bcab2",
+        "ok": true
+      },
+      "services/shop_catalog.py": {
+        "actual": "15c68872216903dc47b1e624a75985bc45b0597492a9559366abce5e70351db7",
+        "expected": "15c68872216903dc47b1e624a75985bc45b0597492a9559366abce5e70351db7",
+        "ok": true
+      },
+      "services/shop_moderation_intake.py": {
+        "actual": "f8b87d96654ce0382f9629d3718f5e661da098f8178c575c7e3c7789aacf07fc",
+        "expected": "f8b87d96654ce0382f9629d3718f5e661da098f8178c575c7e3c7789aacf07fc",
+        "ok": true
+      },
+      "services/shop_moderation_intent.py": {
+        "actual": "646d788ac26a34de8a0f27d58a768d6af9fcafc9cb2f8a9179e00e10f597cbe6",
+        "expected": "646d788ac26a34de8a0f27d58a768d6af9fcafc9cb2f8a9179e00e10f597cbe6",
+        "ok": true
+      },
+      "services/shop_panel.py": {
+        "actual": "2ac2f83b8181f105c7a6e8bf67350caddfa08291a903e26707b061a3b88758ea",
+        "expected": "2ac2f83b8181f105c7a6e8bf67350caddfa08291a903e26707b061a3b88758ea",
+        "ok": true
+      },
+      "services/shop_service.py": {
+        "actual": "63751028ef53efac5b4eaf69688219d435af1e03533020aabbb4c4eb89cb4ca8",
+        "expected": "63751028ef53efac5b4eaf69688219d435af1e03533020aabbb4c4eb89cb4ca8",
+        "ok": true
+      },
+      "services/shop_store.py": {
+        "actual": "8e3ef2fc24b5f61320426cb52821269a36b25ac10a30c680a7356a30b9f3c94a",
+        "expected": "8e3ef2fc24b5f61320426cb52821269a36b25ac10a30c680a7356a30b9f3c94a",
+        "ok": true
+      },
+      "services/shop_vote_effects.py": {
+        "actual": "f41b79f6cb6a3257068bb2faffb5feabee5768814a8d6b3eb419ac2c67ea8565",
+        "expected": "f41b79f6cb6a3257068bb2faffb5feabee5768814a8d6b3eb419ac2c67ea8565",
+        "ok": true
+      },
+      "services/shop_vote_lifecycle.py": {
+        "actual": "bce99f1f11f79160aaff1e49d365badd6629777548914e6025aaad21e56daeb5",
+        "expected": "bce99f1f11f79160aaff1e49d365badd6629777548914e6025aaad21e56daeb5",
+        "ok": true
+      },
+      "services/shop_votes.py": {
+        "actual": "1f158ab6fec38a7b9e7854c5defb581a7ea85f0d2462e54ba6a320f4830f593d",
+        "expected": "1f158ab6fec38a7b9e7854c5defb581a7ea85f0d2462e54ba6a320f4830f593d",
+        "ok": true
+      },
+      "tests/support/grant_clock.py": {
+        "actual": "8066b9ba0c124abab9776e0465a8401bd719a0d40c5b1490cb97fdd1a991fc3f",
+        "expected": "8066b9ba0c124abab9776e0465a8401bd719a0d40c5b1490cb97fdd1a991fc3f",
+        "ok": true
+      },
+      "tests/support/virtual_semantic.py": {
+        "actual": "b4e6d1ceaf5efa47dace3c705a9b4682740dce8b656a1cb84cbd68ac26d89a78",
+        "expected": "b4e6d1ceaf5efa47dace3c705a9b4682740dce8b656a1cb84cbd68ac26d89a78",
+        "ok": true
+      },
+      "tests/support/virtual_semantic_scenario.py": {
+        "actual": "616bb71ef0dab0f0a2d90dc18ede366484195b1eb84a32472efbaa538c5a1745",
+        "expected": "616bb71ef0dab0f0a2d90dc18ede366484195b1eb84a32472efbaa538c5a1745",
+        "ok": true
+      },
+      "tests/support/virtual_telegram_log.py": {
+        "actual": "03562c8989731d56874181842c79b1689c274ce1cc67a695830a18226d89a1aa",
+        "expected": "03562c8989731d56874181842c79b1689c274ce1cc67a695830a18226d89a1aa",
+        "ok": true
+      },
+      "tests/support/virtual_telegram_sim.py": {
+        "actual": "595e4c18bf69ce5e62c049a6cf142d7bbbce47ff1aafe446d67745382e1e199e",
+        "expected": "595e4c18bf69ce5e62c049a6cf142d7bbbce47ff1aafe446d67745382e1e199e",
+        "ok": true
+      },
+      "tests/support/vote_simulation.py": {
+        "actual": "e8978e07c212fa4663d2bece22ae45cb36a4b7eba714d47ad6741ec176d4244e",
+        "expected": "e8978e07c212fa4663d2bece22ae45cb36a4b7eba714d47ad6741ec176d4244e",
+        "ok": true
+      }
+    },
+    "head": "1fa059a40d4d141e78821edc6cba1ba034c58bac",
+    "ok": true,
+    "product_code_tree": "6865f72d18183cf0b5cf73a5c9ef5f8f9349be77",
+    "settings_root": "/tmp/opencode/moderation-final-348",
+    "status_porcelain": "",
+    "tree": "d2c0688fcff0e81d217373e378ddde69105a63bb"
+  },
+  "model": {
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "provider": "nano-gpt.com"
+  },
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "shop_schema_version": "55"
+}

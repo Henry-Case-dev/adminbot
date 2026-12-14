@@ -1,0 +1,81 @@
+{
+  "app_version": "2.58.348",
+  "attempts_note": "Exploratory attempts with their real failures are preserved under raw/attempts/; final runs above are the candidate-bound results.",
+  "candidate": "1fa059a40d4d141e78821edc6cba1ba034c58bac",
+  "identity_gate": true,
+  "primary_scenarios": {
+    "A_moderation_full_path": {
+      "checks_failed": 0,
+      "checks_passed": 122,
+      "checks_total": 122,
+      "llm_calls": 17,
+      "llm_errors": [],
+      "order_id": "0fcfdc65498a204c6755b1e8f0f494a8",
+      "run_id": "vtsim-20261214T195027Z-moderation-full-path-1fa-fe7516",
+      "verdict": "PASS",
+      "vote_id": "3dd440562d1d4dd6ac4ffee95d13bb03"
+    },
+    "B_media_p3_paid": {
+      "checks_failed": 0,
+      "checks_passed": 119,
+      "checks_total": 119,
+      "llm_calls": 10,
+      "llm_errors": [],
+      "p2_order_id": "802488a0459f963c466ac6f541b1f132",
+      "p3_l1_filter_class": "empty_default_whole",
+      "p3_l1_match_media": "",
+      "p3_order_id": "323546758dcc52d14092f077cc325531",
+      "run_id": "vtsim-20261214T195608Z-moderation-media-p3-1fa-2faac6",
+      "verdict": "PASS"
+    }
+  },
+  "product_code": "0e2edcdda0adadb97ca119e54da4aecea3046df9",
+  "product_tree": "6865f72d18183cf0b5cf73a5c9ef5f8f9349be77",
+  "production_readonly": true,
+  "production_writes": 0,
+  "real_product_llm": {
+    "available": true,
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "provider": "nano-gpt.com"
+  },
+  "real_stars_used": false,
+  "real_telegram_used": false,
+  "supplements": {
+    "media_allow_contract_probe": {
+      "checks_failed": 0,
+      "checks_passed": 31,
+      "checks_total": 31,
+      "verdict": "PASS"
+    },
+    "media_p3_marker_frozen_paid": {
+      "checks_failed": 0,
+      "checks_passed": 38,
+      "checks_total": 38,
+      "note": "frozen model transport; generic match_media=media marker branch",
+      "semantic_pass_claimed": false,
+      "verdict": "PASS"
+    },
+    "pytest_focused_three_files": {
+      "file": "checks/pytest-media-filter-focused.txt",
+      "result": "83 passed"
+    },
+    "pytest_media_allow_filter": {
+      "file": "checks/pytest-media-allow-filter.txt",
+      "result": "33 passed"
+    },
+    "pytest_p3_target_fallback_neighbor": {
+      "base_347_comparison": "checks/pytest-base-347-p3-target-fallback.txt",
+      "classification": "base-identical pre-existing failures (same 3 node ids on aa245e0ca)",
+      "file": "checks/pytest-focused-media-moderation.txt",
+      "result": "140 passed, 3 failed"
+    },
+    "visual_local_render": {
+      "checks_failed": 0,
+      "checks_passed": 35,
+      "checks_total": 35,
+      "official_client": false,
+      "screenshots": 14,
+      "verdict": "PASS"
+    }
+  }
+}

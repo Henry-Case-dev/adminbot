@@ -1,0 +1,293 @@
+{
+  "cards": {
+    "a-full-path-preview": {
+      "buttons": [
+        "Оплатить 75 ⭐",
+        "Изменить",
+        "Отмена"
+      ],
+      "label": "A · предпросмотр модерации (mute, 75 XTR)",
+      "text": "Замутить @u6003 на 1 час?\n\n75 ⭐. При отклонении голосования — возврат."
+    },
+    "a-full-path-result": {
+      "buttons": [],
+      "label": "A · результат голосования и применения (mute)",
+      "text": "<b>Диего</b> (#6003) уходит в <b>мут на 1 ч</b>, окончание - <b>2026-12-14 21:00 UTC</b>. Голосование: <b>за 3</b>, <b>против 0</b>, итог - <b>принято</b>. Эффект <b>применён</b>, оплата - <b>возврат не требуется</b>. Инициатор и покупатель - <b>Ирина</b> (#7001), цель - <b>Диего</b>."
+    },
+    "a-no-target-question": {
+      "buttons": [
+        "← Назад",
+        "Отмена"
+      ],
+      "label": "A · уточнение без цели (негативный контроль)",
+      "text": "Какой у него ник в чате? Напиши @username, имя или ID — или ответь на его сообщение."
+    },
+    "a-stale-updated-preview": {
+      "buttons": [
+        "Оплатить 75 ⭐",
+        "Изменить",
+        "Отмена"
+      ],
+      "label": "A · обновлённый предпросмотр после смены срока (2 часа)",
+      "text": "Замутить @u6004 на 2 часа?\n\n75 ⭐. При отклонении голосования — возврат."
+    },
+    "b-p2-media-restrict-preview": {
+      "buttons": [
+        "Оплатить 75 ⭐",
+        "Изменить",
+        "Отмена"
+      ],
+      "label": "B · P2 предпросмотр запрета медиа (75 XTR)",
+      "text": "Запретить @u6003 отправлять медиа на 1 час?\n\n75 ⭐. При отклонении голосования — возврат."
+    },
+    "b-p3-media-allow-preview": {
+      "buttons": [
+        "Оплатить 75 ⭐",
+        "Изменить",
+        "Отмена"
+      ],
+      "label": "B · P3 предпросмотр снятия запрета медиа (75 XTR)",
+      "text": "Снять запрет медиа с @u6003?\n\n75 ⭐. При отклонении голосования — возврат."
+    },
+    "b-p3-media-allow-result": {
+      "buttons": [],
+      "label": "B · P3 результат снятия запрета медиа",
+      "text": "<b>Диего</b> (#6003) - <b>снятие запрета медиа</b>. Голосование: <b>за 3, против 0</b>, итог <b>принято</b>. Инициатор и покупатель - <b>Ирина</b> (#7001), оплата: <b>возврат не требуется</b>. Срок окончания <b>точное время не зафиксировано</b>, по сути <b>бессрочно</b>. Эффект <b>применён</b> - Диего снова может кидать медиа, так что готовь мемы, блядь"
+    }
+  },
+  "checks": [
+    {
+      "actual": false,
+      "expected": false,
+      "name": "a-full-path-preview:overflow_360",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "a-full-path-preview:disclaimer_360",
+      "ok": true
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "name": "a-full-path-preview:overflow_1024",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "a-full-path-preview:disclaimer_1024",
+      "ok": true
+    },
+    {
+      "actual": [],
+      "expected": [],
+      "name": "a-full-path-preview:internal_tokens",
+      "ok": true
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "name": "a-full-path-result:overflow_360",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "a-full-path-result:disclaimer_360",
+      "ok": true
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "name": "a-full-path-result:overflow_1024",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "a-full-path-result:disclaimer_1024",
+      "ok": true
+    },
+    {
+      "actual": [],
+      "expected": [],
+      "name": "a-full-path-result:internal_tokens",
+      "ok": true
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "name": "a-stale-updated-preview:overflow_360",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "a-stale-updated-preview:disclaimer_360",
+      "ok": true
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "name": "a-stale-updated-preview:overflow_1024",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "a-stale-updated-preview:disclaimer_1024",
+      "ok": true
+    },
+    {
+      "actual": [],
+      "expected": [],
+      "name": "a-stale-updated-preview:internal_tokens",
+      "ok": true
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "name": "a-no-target-question:overflow_360",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "a-no-target-question:disclaimer_360",
+      "ok": true
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "name": "a-no-target-question:overflow_1024",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "a-no-target-question:disclaimer_1024",
+      "ok": true
+    },
+    {
+      "actual": [],
+      "expected": [],
+      "name": "a-no-target-question:internal_tokens",
+      "ok": true
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "name": "b-p2-media-restrict-preview:overflow_360",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "b-p2-media-restrict-preview:disclaimer_360",
+      "ok": true
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "name": "b-p2-media-restrict-preview:overflow_1024",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "b-p2-media-restrict-preview:disclaimer_1024",
+      "ok": true
+    },
+    {
+      "actual": [],
+      "expected": [],
+      "name": "b-p2-media-restrict-preview:internal_tokens",
+      "ok": true
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "name": "b-p3-media-allow-preview:overflow_360",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "b-p3-media-allow-preview:disclaimer_360",
+      "ok": true
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "name": "b-p3-media-allow-preview:overflow_1024",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "b-p3-media-allow-preview:disclaimer_1024",
+      "ok": true
+    },
+    {
+      "actual": [],
+      "expected": [],
+      "name": "b-p3-media-allow-preview:internal_tokens",
+      "ok": true
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "name": "b-p3-media-allow-result:overflow_360",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "b-p3-media-allow-result:disclaimer_360",
+      "ok": true
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "name": "b-p3-media-allow-result:overflow_1024",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "b-p3-media-allow-result:disclaimer_1024",
+      "ok": true
+    },
+    {
+      "actual": [],
+      "expected": [],
+      "name": "b-p3-media-allow-result:internal_tokens",
+      "ok": true
+    }
+  ],
+  "checks_failed": 0,
+  "checks_passed": 35,
+  "checks_total": 35,
+  "disclaimer": "Виртуальная тестовая · локальный рендер фактического текста и кнопок. Не официальный клиент Telegram.",
+  "official_client": false,
+  "renderer": "local Playwright chromium; not official Telegram client",
+  "screenshots": [
+    "screenshots/a-full-path-preview-360.png",
+    "screenshots/a-full-path-preview-1024.png",
+    "screenshots/a-full-path-result-360.png",
+    "screenshots/a-full-path-result-1024.png",
+    "screenshots/a-stale-updated-preview-360.png",
+    "screenshots/a-stale-updated-preview-1024.png",
+    "screenshots/a-no-target-question-360.png",
+    "screenshots/a-no-target-question-1024.png",
+    "screenshots/b-p2-media-restrict-preview-360.png",
+    "screenshots/b-p2-media-restrict-preview-1024.png",
+    "screenshots/b-p3-media-allow-preview-360.png",
+    "screenshots/b-p3-media-allow-preview-1024.png",
+    "screenshots/b-p3-media-allow-result-360.png",
+    "screenshots/b-p3-media-allow-result-1024.png"
+  ],
+  "verdict": "PASS"
+}

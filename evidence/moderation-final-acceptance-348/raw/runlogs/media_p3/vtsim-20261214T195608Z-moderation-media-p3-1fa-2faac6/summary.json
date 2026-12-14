@@ -1,0 +1,10 @@
+{
+  "checks": 119,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-14T19:56:48.539+00:00",
+  "notes": "verdict=PASS",
+  "run_id": "vtsim-20261214T195608Z-moderation-media-p3-1fa-2faac6",
+  "scenario": "moderation-media-p3-1fa",
+  "verdict": "PASS"
+}

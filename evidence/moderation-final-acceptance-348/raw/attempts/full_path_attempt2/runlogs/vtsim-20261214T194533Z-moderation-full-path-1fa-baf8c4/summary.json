@@ -1,0 +1,13 @@
+{
+  "checks": 105,
+  "errors": [],
+  "failed_checks": [
+    "stale_initial_preview",
+    "stale_initial_target"
+  ],
+  "finished_at": "2026-12-14T19:46:43.303+00:00",
+  "notes": "verdict=FAIL",
+  "run_id": "vtsim-20261214T194533Z-moderation-full-path-1fa-baf8c4",
+  "scenario": "moderation-full-path-1fa",
+  "verdict": "FAIL"
+}

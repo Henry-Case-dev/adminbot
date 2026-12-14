@@ -1,0 +1,317 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "logs": {
+    "banned": [],
+    "deleted": [
+      [
+        -1005778012842,
+        1006
+      ],
+      [
+        -1005778012842,
+        1013
+      ]
+    ],
+    "restricted": [
+      {
+        "chat_id": -1005778012842,
+        "permissions": "can_send_messages=True can_send_audios=False can_send_documents=False can_send_photos=False can_send_videos=False can_send_video_notes=False can_send_voice_notes=False can_send_polls=True can_send_other_messages=False can_add_web_page_previews=True can_react_to_messages=None can_edit_tag=None can_change_info=None can_invite_users=None can_pin_messages=None can_manage_topics=None",
+        "until_date": 1797282727,
+        "user_id": 6003,
+        "virtual_permissions": {
+          "can_add_web_page_previews": true,
+          "can_send_audios": false,
+          "can_send_documents": false,
+          "can_send_messages": true,
+          "can_send_other_messages": false,
+          "can_send_photos": false,
+          "can_send_polls": true,
+          "can_send_video_notes": false,
+          "can_send_videos": false,
+          "can_send_voice_notes": false
+        }
+      },
+      {
+        "chat_id": -1005778012842,
+        "permissions": "can_send_messages=True can_send_audios=True can_send_documents=True can_send_photos=True can_send_videos=True can_send_video_notes=True can_send_voice_notes=True can_send_polls=True can_send_other_messages=True can_add_web_page_previews=True can_react_to_messages=None can_edit_tag=None can_change_info=None can_invite_users=None can_pin_messages=None can_manage_topics=None",
+        "until_date": 0,
+        "user_id": 6003,
+        "virtual_permissions": {
+          "can_add_web_page_previews": true,
+          "can_send_audios": true,
+          "can_send_documents": true,
+          "can_send_messages": true,
+          "can_send_other_messages": true,
+          "can_send_photos": true,
+          "can_send_polls": true,
+          "can_send_video_notes": true,
+          "can_send_videos": true,
+          "can_send_voice_notes": true
+        }
+      }
+    ],
+    "unbanned": [],
+    "unpins": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1005
+      },
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1012
+      }
+    ]
+  },
+  "member_count": 11,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1001,
+      "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='Проверить статус', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:st:f9a8ebc026983a53d77d45a902c6c80b', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Мои покупки', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:mine', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None), InlineKeyboardButton(text='Закрыть', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:close', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)]] force_reply=None",
+      "reply_to_message_id": 5001,
+      "text": "Ожидаю оплату. Счёт отправлен в чат."
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1004,
+      "reply_markup": null,
+      "reply_to_message_id": null,
+      "text": "Оплата получена. Запускаю заказ."
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1007,
+      "reply_markup": null,
+      "reply_to_message_id": 1005,
+      "text": "ok"
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1008,
+      "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='Проверить статус', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:st:c4c94c1b30b9565639c6b5289ded230e', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Мои покупки', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:mine', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None), InlineKeyboardButton(text='Закрыть', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:close', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)]] force_reply=None",
+      "reply_to_message_id": 5002,
+      "text": "Ожидаю оплату. Счёт отправлен в чат."
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1011,
+      "reply_markup": null,
+      "reply_to_message_id": null,
+      "text": "Оплата получена. Запускаю заказ."
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1014,
+      "reply_markup": null,
+      "reply_to_message_id": 1012,
+      "text": "ok"
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [
+    {
+      "ballots": {
+        "7002": [
+          0
+        ],
+        "7003": [
+          0
+        ],
+        "7005": [
+          0
+        ]
+      },
+      "chat_id": -1005778012842,
+      "closed_at": 1797279127,
+      "closes_at": 1797279126,
+      "deleted": false,
+      "is_closed": true,
+      "message_id": 1005,
+      "poll_id": "poll-1",
+      "question": "Запретить Диего отправлять медиа на 1 час?",
+      "total_voter_count": 3
+    },
+    {
+      "ballots": {
+        "7002": [
+          0
+        ],
+        "7003": [
+          0
+        ],
+        "7005": [
+          0
+        ]
+      },
+      "chat_id": -1005778012842,
+      "closed_at": 1797279728,
+      "closes_at": 1797279727,
+      "deleted": false,
+      "is_closed": true,
+      "message_id": 1012,
+      "poll_id": "poll-2",
+      "question": "Снять запрет медиа с Диего?",
+      "total_voter_count": 3
+    }
+  ],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "Диего",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {
+        "can_add_web_page_previews": true,
+        "can_send_audios": true,
+        "can_send_documents": true,
+        "can_send_messages": true,
+        "can_send_other_messages": true,
+        "can_send_photos": true,
+        "can_send_polls": true,
+        "can_send_video_notes": true,
+        "can_send_videos": true,
+        "can_send_voice_notes": true
+      },
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 6003,
+      "username": "u6003"
+    },
+    {
+      "first_name": "Мари",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 6004,
+      "username": "u6004"
+    },
+    {
+      "first_name": "Тони",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 6101,
+      "username": "toni1"
+    },
+    {
+      "first_name": "Тони",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 6102,
+      "username": "toni2"
+    },
+    {
+      "first_name": "Ирина",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "u7001"
+    },
+    {
+      "first_name": "Олег",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7002,
+      "username": "u7002"
+    },
+    {
+      "first_name": "Марина",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7003,
+      "username": "u7003"
+    },
+    {
+      "first_name": "Кирилл",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7005,
+      "username": "u7005"
+    },
+    {
+      "first_name": "Ушедший",
+      "is_bot": false,
+      "is_member": false,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "left",
+      "status": "left",
+      "until_date": 0,
+      "user_id": 7201,
+      "username": "u7201"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner"
+    },
+    {
+      "first_name": "Бот",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 30000,
+      "username": "adminbot"
+    }
+  ],
+  "virtual_time": 1797279728
+}

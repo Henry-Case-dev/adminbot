@@ -1,0 +1,527 @@
+{
+  "cases": [
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": {
+        "capability": "media_allow",
+        "duration_seconds": null,
+        "match_media": ""
+      },
+      "match_media_input": "media",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": {
+        "capability": "media_allow",
+        "duration_seconds": null,
+        "match_media": ""
+      },
+      "match_media_input": "all",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": {
+        "capability": "media_allow",
+        "duration_seconds": null,
+        "match_media": ""
+      },
+      "match_media_input": "any",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": {
+        "capability": "media_allow",
+        "duration_seconds": null,
+        "match_media": ""
+      },
+      "match_media_input": "all_media",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": {
+        "capability": "media_allow",
+        "duration_seconds": null,
+        "match_media": ""
+      },
+      "match_media_input": "all media",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": {
+        "capability": "media_allow",
+        "duration_seconds": null,
+        "match_media": ""
+      },
+      "match_media_input": "all-media",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": {
+        "capability": "media_allow",
+        "duration_seconds": null,
+        "match_media": ""
+      },
+      "match_media_input": "media_all",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": {
+        "capability": "media_allow",
+        "duration_seconds": null,
+        "match_media": ""
+      },
+      "match_media_input": "медиа",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": {
+        "capability": "media_allow",
+        "duration_seconds": null,
+        "match_media": ""
+      },
+      "match_media_input": "все",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": {
+        "capability": "media_allow",
+        "duration_seconds": null,
+        "match_media": ""
+      },
+      "match_media_input": "всё",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": {
+        "capability": "media_allow",
+        "duration_seconds": null,
+        "match_media": ""
+      },
+      "match_media_input": "все медиа",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": {
+        "capability": "media_allow",
+        "duration_seconds": null,
+        "match_media": ""
+      },
+      "match_media_input": "все-медиа",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": null,
+      "match_media_input": "photo",
+      "missing": [],
+      "reason": "condition_not_applicable"
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": null,
+      "match_media_input": "video",
+      "missing": [],
+      "reason": "condition_not_applicable"
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": null,
+      "match_media_input": "photo,video",
+      "missing": [],
+      "reason": "condition_not_applicable"
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": null,
+      "match_media_input": "photo_video",
+      "missing": [],
+      "reason": "condition_not_applicable"
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": null,
+      "match_media_input": "video_note",
+      "missing": [],
+      "reason": "condition_not_applicable"
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": null,
+      "match_media_input": "photo,text",
+      "missing": [],
+      "reason": "condition_not_applicable"
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": null,
+      "match_media_input": "text",
+      "missing": [],
+      "reason": "condition_not_applicable"
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": null,
+      "match_media_input": "poll",
+      "missing": [],
+      "reason": "condition_not_applicable"
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": null,
+      "match_media_input": "media,photo",
+      "missing": [],
+      "reason": "condition_not_applicable"
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": null,
+      "match_media_input": "photos-with-cats",
+      "missing": [],
+      "reason": "condition_not_applicable"
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": null,
+      "match_media_input": "photo,video,document,animation,audio,voice,video_note,sticker,text",
+      "missing": [],
+      "reason": "condition_not_applicable"
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": {
+        "capability": "media_allow",
+        "duration_seconds": null,
+        "match_media": ""
+      },
+      "match_media_input": "photo,video,document,animation,audio,voice,video_note,sticker",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "media_allow",
+      "duration_seconds_input": null,
+      "intent": {
+        "capability": "media_allow",
+        "duration_seconds": null,
+        "match_media": ""
+      },
+      "match_media_input": "",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "media_restrict",
+      "duration_seconds_input": 172800,
+      "intent": {
+        "capability": "media_restrict",
+        "duration_seconds": 172800,
+        "match_media": ""
+      },
+      "match_media_input": "photo_video",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "media_restrict",
+      "duration_seconds_input": 172800,
+      "intent": {
+        "capability": "media_restrict",
+        "duration_seconds": 172800,
+        "match_media": ""
+      },
+      "match_media_input": "photo,video",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "media_restrict",
+      "duration_seconds_input": 172800,
+      "intent": {
+        "capability": "media_restrict",
+        "duration_seconds": 172800,
+        "match_media": ""
+      },
+      "match_media_input": "media",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "media_restrict",
+      "duration_seconds_input": 172800,
+      "intent": {
+        "capability": "media_restrict",
+        "duration_seconds": 172800,
+        "match_media": ""
+      },
+      "match_media_input": "медиа",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "mute",
+      "duration_seconds_input": 172800,
+      "intent": {
+        "capability": "media_restrict",
+        "duration_seconds": 172800,
+        "match_media": ""
+      },
+      "match_media_input": "media",
+      "missing": [],
+      "reason": ""
+    },
+    {
+      "capability": "delete_new_messages",
+      "duration_seconds_input": 3600,
+      "intent": {
+        "capability": "delete_new_messages",
+        "duration_seconds": 3600,
+        "match_media": "photo"
+      },
+      "match_media_input": "photo",
+      "missing": [],
+      "reason": ""
+    }
+  ],
+  "checks": [
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_accepts_marker:media",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_accepts_marker:all",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_accepts_marker:any",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_accepts_marker:all_media",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_accepts_marker:all media",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_accepts_marker:all-media",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_accepts_marker:media_all",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_accepts_marker:медиа",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_accepts_marker:все",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_accepts_marker:всё",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_accepts_marker:все медиа",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_accepts_marker:все-медиа",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_refuses:photo",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_refuses:video",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_refuses:photo,video",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_refuses:photo_video",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_refuses:video_note",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_refuses:photo,text",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_refuses:text",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_refuses:poll",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_refuses:media,photo",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_refuses:photos-with-cats",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_refuses:photo,video,document,animation,audio,voice,video_note,sticker,text",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_accepts_complete_blocked_set",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "allow_without_filter_unchanged",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "restrict_keeps_photo_video",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "restrict_keeps_photo,video",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "restrict_absorbs_media",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "restrict_absorbs_медиа",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "mute_whole_media_resolves_restrict",
+      "ok": true
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "name": "standing_delete_keeps_photo_filter",
+      "ok": true
+    }
+  ],
+  "checks_failed": 0,
+  "checks_passed": 31,
+  "checks_total": 31,
+  "failed_checks": [],
+  "probe": "media_allow_filter_subsets",
+  "source": "services/shop_moderation_intent.py",
+  "verdict": "PASS"
+}
