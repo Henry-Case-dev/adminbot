@@ -154,7 +154,7 @@ def register_real_effects(stack, tmp_path, overrides=None):
         PersonalityEffect(db=stack.db, overrides=overrides,
                           now_fn=lambda: stack.now))
     stack.effects.register(
-        ProductKey.TASK, TaskEffect(db=stack.db, now_fn=lambda: stack.now))
+        ProductKey.TASK, TaskEffect(db=stack.db, now_fn=lambda: stack.now).handler)
     stack.effects.register(
         ProductKey.IMAGE_GENERATION,
         build_image_generation_handler(bot=stack.bot, db=stack.db))

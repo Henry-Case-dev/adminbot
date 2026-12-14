@@ -247,7 +247,8 @@ def preview(order: Order, plan: Mapping | None = None) -> dict:
     else:
         estimate = schedule_calendar.estimate_runs(
             trigger, starts_at=starts, expires_at=term_end,
-            indefinite=indefinite, max_runs=max_runs)
+            indefinite=indefinite, max_runs=max_runs,
+            now=int(datetime.now(timezone.utc).timestamp()) if until else None)
     view = {
         "product": ProductKey.TASK.value,
         "what": str(plan_preview.get("what") or source),
@@ -558,7 +559,8 @@ class TaskEffect:
                     len(directive.steps))
         return pending_ref(directive.directive_id)
 
-    async def session_live(self, order: Order, *, now: datetime | None = None
+    async def session_live(self, order: Order, *, now: datetime | None = None,
+                           obligation_id: str = ""
                            ) -> bool:
         """Есть ли у доставленного поручения ещё живая directive.
 
@@ -568,13 +570,14 @@ class TaskEffect:
         """
         directive = await _directive_for_order(self._db, order)
         if directive is None \
+                or directive.order_id != order.order_id \
+                or directive.chat_id != order.chat_id \
+                or directive.owner_user_id != order.buyer_user_id \
+                or (obligation_id and directive.directive_id != obligation_id) \
                 or directive.state not in managed_directives.LIVE_STATES:
             return False
         moment = _now_ts(now or self._now())
-        if directive.expires_at is not None \
-                and moment >= int(directive.expires_at):
-            return False
-        return True
+        return not managed_directives._run_expired(directive, now=moment)
 
     async def cancel(self, order: Order, *, actor_user_id=None,
                      reason: str = "admin_cancel",

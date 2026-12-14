@@ -10674,19 +10674,26 @@ class DirectChatService:
         # model can choose `relation=continue|edit` by meaning.  The handler
         # still never consumes text by itself and no second model stage exists.
         _pending_checkout = ""
+        task_checkout = False
+        checkout_binding = None
         try:
-            _pending_reader = getattr(
-                getattr(self, "pending_session", None), "pending_context", None)
+            hook = getattr(self, "pending_session", None)
+            snapshot_reader = getattr(hook, "pending_snapshot", None)
+            _pending_reader = snapshot_reader or getattr(hook, "pending_context", None)
             if callable(_pending_reader):
                 _pending_value = _pending_reader(
                     chat_id, user_id,
+                    **({"snapshot": True} if snapshot_reader else {}),
                     thread_id=getattr(message, "message_thread_id", None))
+                if isinstance(_pending_value, tuple):
+                    checkout_binding, _pending_value, product = _pending_value
+                    task_checkout = product == 'task'
                 if isinstance(_pending_value, str):
                     _pending_checkout = _pending_value
         except Exception:
             _pending_checkout = ""
         _open_checkout = ""
-        if getattr(self, "service_request", None) is not None:
+        if not task_checkout and getattr(self, "service_request", None) is not None:
             _open_checkout = await _open_checkout_summary(
                 chat_id, user_id,
                 thread_id=getattr(message, "message_thread_id", None))
@@ -10797,6 +10804,22 @@ class DirectChatService:
             message_id=getattr(message, "message_id", None),
             meta=meta, started_monotonic=started,
             structural_grant=_structural_grant)
+        if plan is not None and plan.checkout_relation in ('continue', 'edit'):
+            plan.pending_checkout_binding = checkout_binding
+        if (task_checkout and plan is not None
+                and plan.checkout_relation in ('continue', 'edit')
+                and plan.request_kind_source == _l1.REQUEST_KIND_SOURCE_LLM
+                and plan.request_kind in (_l1.REQUEST_KIND_ORDINARY,
+                                          _l1.REQUEST_KIND_DEFERRED_SELF,
+                                          _l1.REQUEST_KIND_MANAGED_SERVICE,
+                                          _l1.REQUEST_KIND_ADMIN_ACTION)):
+            # The relation is the model's decision about the current question.
+            # A second classification of the same answer cannot start a free job.
+            plan.request_kind = _l1.REQUEST_KIND_MANAGED_SERVICE
+            plan.service_id = 'task'
+            if plan.service_params is None:
+                plan.service_params = _l1.ServiceParams(relation=plan.checkout_relation)
+            plan.free_task = None
         if _structural_grant is not None and plan is None:
             # Fallback-план строит вызывающий — grant едет к нему в мете
             # (приоритет у уже принятого решения модели).

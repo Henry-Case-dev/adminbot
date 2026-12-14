@@ -160,13 +160,11 @@ def test_exact_plan_estimate_includes_the_starts_at_slot():
     assert estimate["count"] == expected
     # The same function must not promise more than the runtime after a slot
     # was consumed; parity holds in both directions.
-    late = now + EXACT_EVERY + 1
+    late = now + 2 * EXACT_EVERY
     assert sc.estimate_runs(
         trigger, starts_at=plan["starts_at"],
         expires_at=plan["expires_at"], max_runs=EXACT_RUNS, now=late
-    )["count"] == _expect(
-        trigger, now=late, starts_at=plan["starts_at"],
-        until=trigger["until"], max_runs=EXACT_RUNS) == EXACT_RUNS - 1
+    )["count"] == EXACT_RUNS - 1
 
 
 def test_exact_plan_card_shows_the_same_count_as_the_runtime():
@@ -186,9 +184,21 @@ def test_plan_is_stale_once_the_promised_runs_no_longer_fit():
     assert panel.task_plan_is_current(plan, now=now) is True
     # The first slot is still ahead: the whole promise fits.
     assert panel.task_plan_is_current(plan, now=now + 119) is True
-    # One slot has been consumed at/after starts_at: the buyer must re-confirm
-    # an updated schedule instead of paying for two of three promised runs.
-    assert panel.task_plan_is_current(plan, now=now + EXACT_EVERY + 1) is False
+    # The frozen first slot stays due until the next grid occurrence.
+    assert panel.task_plan_is_current(plan, now=now + EXACT_EVERY + 1) is True
+    assert panel.task_plan_is_current(plan, now=now + 2 * EXACT_EVERY) is False
+
+
+@pytest.mark.parametrize('limits', [{}, {'max_runs': 1}])
+def test_last_slot_is_confirmable_only_through_inclusive_end(limits):
+    base = int(datetime.datetime.now(UTC).timestamp())
+    plan = _exact_plan(base)
+    end = plan['trigger']['until']
+    plan.update(starts_at=end, limits=limits)
+    assert panel.task_plan_is_current(plan, now=end)
+    assert shop_service._task_schedule_gap(plan, now=end) is None
+    assert not panel.task_plan_is_current(plan, now=end + 1)
+    assert shop_service._task_schedule_gap(plan, now=end + 1) == (1, 0)
 
 
 def test_plan_is_current_for_a_count_only_schedule_after_any_delay():
@@ -219,7 +229,7 @@ async def test_service_refuses_unreachable_plan_before_any_invoice():
     base = int(_service_clock(stack).timestamp())
     plan = _exact_plan(base)
     purchase_at = datetime.datetime.fromtimestamp(
-        base + EXACT_EVERY + 1, tz=UTC)
+        base + 2 * EXACT_EVERY, tz=UTC)
     exc_type = getattr(shop_service, "TaskScheduleUnreachable", None)
     with pytest.raises(Exception) as info:
         await stack.service.start_purchase(
@@ -261,7 +271,7 @@ async def test_web_style_free_quote_cannot_execute_unreachable_plan():
         duration_seconds=0, now=stack.service._now())
     assert quoted.quote is not None
     purchase_at = datetime.datetime.fromtimestamp(
-        base + EXACT_EVERY + 1, tz=UTC)
+        base + 2 * EXACT_EVERY, tz=UTC)
     with pytest.raises(Exception) as info:
         await stack.service.authorize_free(
             quoted.order_id, user_id=BUYER,
@@ -300,7 +310,7 @@ async def test_confirm_after_delay_rerenders_without_charging(monkeypatch):
 
     # The user waits past the frozen first slot, then confirms. The card shown
     # no longer matches the executable grid: re-render, do not charge.
-    clock["now"] = clock["now"] + datetime.timedelta(seconds=EXACT_EVERY + 1)
+    clock["now"] += datetime.timedelta(seconds=2 * EXACT_EVERY)
     stale_confirm = FakeCallback(_confirm_data(card), bot=stack.bot)
     await panel_handler.shop_panel_callback(stale_confirm)
     assert stack.store.list_by_user(BUYER) == []

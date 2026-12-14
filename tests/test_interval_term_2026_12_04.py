@@ -194,11 +194,19 @@ async def test_until_earlier_than_run_span_stops_at_until(tmp_path):
         steps = [{"action": "deliver", "text": "до"}]
         trigger = {"kind": "interval", "every": PERIOD,
                    "until": creation_ts + PERIOD}
-        plan = _task_plan(steps=steps, trigger=trigger,
-                          limits={"max_runs": 3})
+        # The order itself is a coherent one-slot purchase; the incoherent
+        # legacy directive (``max_runs=3`` inside a one-slot ``until``) is
+        # created directly below, exactly as an old row would look. The shop
+        # no longer authorizes that promise, but the runtime contract still
+        # has to honour its own hard ``until``.
         order, grant_id = await stack.order(
-            ProductKey.TASK, target={"text": "до", "plan": plan},
-            duration=3 * PERIOD)
+            ProductKey.TASK,
+            target={"text": "до", "plan": _task_plan(
+                steps=steps,
+                trigger={"kind": "interval", "every": PERIOD,
+                         "until": creation_ts + PERIOD},
+                limits={"max_runs": 1})},
+            duration=PERIOD)
         created = await md.create_directive(
             stack.db, owner_user_id=order.buyer_user_id,
             chat_id=order.chat_id,

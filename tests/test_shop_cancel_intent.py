@@ -209,6 +209,73 @@ def test_disallowed_category_drops_service_action():
 # owner cancellation of a live delivered personality
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
+@pytest.mark.parametrize('price,other_chat', [
+    (0, CHAT - 1), (15, CHAT - 1), (0, CHAT)])
+async def test_pending_task_cancel_in_buyer_chat_survives_restart(
+        tmp_path, price, other_chat):
+    from services import managed_directives as md
+    from services.shop_orders import FinancialState
+    from tests.test_shop_personality_task_effects import (
+        Stack, RecordingExecutor, _make_task, _task_plan, _worker_stack,
+        settings_values, NOW as start)
+
+    stack = await Stack(tmp_path, values=settings_values(task=price)).init()
+    panel_handler.setup_shop_panel(stack.service)
+    task_effect_module.set_default_effect(task_effect_module.TaskEffect(
+        db=stack.db, now_fn=lambda: start))
+    due = int(start.timestamp()) + 600
+    orders = []
+    try:
+        for chat, text in ((CHAT, 'Обед'), (other_chat, 'Прогулка')):
+            plan = _task_plan(steps=[{'action': 'deliver', 'text': text}],
+                              trigger={'kind': 'at', 'at': due})
+            order, _, ref = await _make_task(stack, plan, buyer=BUYER, chat=chat)
+            orders.append(stack.orders.attach_execution_ref(
+                order.order_id, expected_version=order.version,
+                execution_ref=ref, idempotency_key='pending'))
+        here, elsewhere = orders
+        message = FakeMessage('Отмени поручение', user_id=BUYER, chat_id=CHAT)
+        for target in ({'order_id': elsewhere.order_id}
+                       if other_chat != CHAT else {},
+                       {'order_id': here.order_id, 'obligation_id': elsewhere.execution_ref.split(':')[-1]},
+                       {'kind': 'free_task'}):
+            await cancel_handler.execute_service_request(
+                _cancel_plan('task', cancel_target=target), message)
+            for order in orders:
+                row, = await md.list_by_order(stack.db, order.order_id)
+                assert row.state == md.STATE_ACTIVE
+        target = None
+        if other_chat == CHAT:
+            target = {'obligation_id': here.execution_ref.split(':')[-1]}
+        await cancel_handler.execute_service_request(
+            _cancel_plan('task', cancel_target=target), message)
+        cancelled, = await md.list_by_order(stack.db, here.order_id)
+        assert cancelled.state == md.STATE_CANCELLED
+        assert message.answers[-1][0] == 'Поручение остановлено.'
+        assert stack.store.get(elsewhere.order_id) == elsewhere
+        _, _, worker = await _worker_stack(stack)
+        try:
+            await worker.settle_task_orders()
+            stored = stack.store.get(here.order_id)
+            assert stored.status is (OrderStatus.FAILED if price else OrderStatus.CANCELLED)
+            assert stored.financial_state is (
+                FinancialState.REFUND_PENDING if price
+                else FinancialState.ZERO_PRICE)
+            assert not await worker.settle_task_orders()
+            executor = RecordingExecutor()
+            runner = md.DirectiveRunner(
+                stack.db, executor=executor, settlement=worker.settle_directive)
+            await runner.run_due(now=due)
+            assert [(ctx.chat_id, step['text']) for step, ctx in executor.calls] == [
+                (other_chat, 'Прогулка')]
+            assert stack.store.get(elsewhere.order_id).status is OrderStatus.DELIVERED
+        finally:
+            worker.close()
+    finally:
+        await stack.aclose()
+
+
+@pytest.mark.asyncio
 async def test_active_personality_is_stopped_by_owned_cancel_plan():
     stack = _setup(make_stack(effects=_effects(),
                               values=_free_personality_values()))

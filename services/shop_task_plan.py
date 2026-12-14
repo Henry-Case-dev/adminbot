@@ -129,7 +129,9 @@ PLAN_SCOPE_GUIDANCE = (
     "limits.max_runs=N и НЕ ставь trigger.until (число запусков задаёт "
     "повтор). trigger.until — только при явном сроке от пользователя; "
     "тогда max_runs должен совпадать с числом запусков до этого срока "
-    "(или не указывай max_runs).\n"
+    "(или не указывай max_runs). Для срока от текущего момента считай "
+    "от переданного now в секундах. starts_at задаёт первый запуск. "
+    "Не заменяй срок пользователя сроком тарифа.\n"
     "- event.author: \"buyer\", если реагировать только на сообщения "
     "покупателя («когда я напишу», «на сообщения остальных это не "
     "распространяется»); \"all\" или не указывай — для всех участников. "
@@ -694,16 +696,16 @@ def _schedule_volume_problem(trigger: Mapping, limits: Mapping, *,
         return ""
     max_runs = _positive_int((limits or {}).get("max_runs"))
     until = _to_epoch(trigger.get("until"))
-    if max_runs is None or until is None:
+    if until is None:
         return ""
+    max_runs = max_runs or 1
     slots = count_scheduled_runs(trigger, starts_at=starts_at, now=int(now),
                                  until=until, max_runs=max_runs)
     if slots < int(max_runs):
         return (f"limits.max_runs={max_runs}, но trigger.until допускает "
-                f"только {slots} запуск(ов). Для {max_runs} запусков убери "
-                "или увеличь trigger.until (число запусков задаёт max_runs); "
-                f"если пользователь явно ограничил срок — поставь "
-                f"max_runs={slots}.")
+                f"только {slots} запуск(ов). Проверь расчёт по исходным условиям. "
+                "Не продлевай заданный срок и не меняй число запрошенных запусков. "
+                "Если условия несовместимы, запроси уточнение через needs.")
     return ""
 
 
@@ -737,8 +739,9 @@ def materialized_schedule_problem(trigger: Mapping, limits: Mapping,
     if kind not in (managed_directives.TRIGGER_INTERVAL,
                     managed_directives.TRIGGER_CALENDAR):
         return ""
-    if max_runs is None or until is None:
+    if until is None:
         return ""
+    max_runs = max_runs or 1
     reachable = count_scheduled_runs(
         trigger, starts_at=starts_at, now=int(now), until=until,
         max_runs=max_runs)
@@ -1158,13 +1161,25 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
             detail=(f"expires_at={expires_at} не позже текущего момента "
                     f"{int(now)}; срок должен быть в будущем."),
             repairable=True)
-    if starts_at is not None and expires_at is not None and starts_at >= expires_at:
+    inclusive_slot = (clean_trigger.get("kind") in ("interval", "calendar")
+                      and starts_at == expires_at == clean_trigger.get("until"))
+    if starts_at is not None and expires_at is not None and starts_at >= expires_at and not inclusive_slot:
         return PlanValidation(
             reason=REASON_STARTS_AFTER_EXPIRY,
             detail=(f"starts_at={starts_at} должен быть раньше "
                     f"expires_at={expires_at}."),
             repairable=True)
     if not indefinite:
+        # Freeze the grid already shown to the buyer when a deadline applies.
+        # Count-only plans retain their creation-relative anchor.
+        if (starts_at is None and clean_trigger.get("kind") == "interval"
+                and clean_trigger.get("until") is not None):
+            starts_at = schedule_calendar.initial_interval_slot(
+                clean_trigger, starts_at=None, now=int(now))
+            if starts_at is None:
+                return PlanValidation(reason=REASON_SCHEDULE_INCONSISTENT,
+                                      detail="До trigger.until нет запусков.",
+                                      repairable=True)
         volume_problem = _schedule_volume_problem(
             clean_trigger, clean_limits, starts_at=starts_at, now=int(now))
         if volume_problem:

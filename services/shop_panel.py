@@ -635,22 +635,18 @@ def _task_scale_text(offer: Offer, plan, *,
         return None
     moment = int((now or _now()).timestamp())
     starts = _plan_int(plan.get("starts_at"))
-    if starts is None:
-        starts = moment
-    expires = _plan_int(plan.get("expires_at")) \
-        or _plan_int(trigger.get("until"))
-    if expires is None:
-        duration = int(getattr(offer, "duration_seconds", 0) or 0)
-        if duration > 0:
-            expires = starts + duration
     limits = plan.get("limits") if isinstance(plan.get("limits"),
                                                Mapping) else {}
     max_runs = _plan_int(limits.get("max_runs"))
-    # A count-bounded plan is an exact promise from the confirmation instant
-    # on, so it is measured at that instant; a term-only plan keeps the
-    # full-term estimate (the label already says the exact number depends on
-    # the activation moment).
-    clock = moment if max_runs is not None else int(starts)
+    expires = _plan_int(trigger.get("until"))
+    clock = moment
+    if expires is None and max_runs is None:
+        # Estimate the full tariff period only for term-only plans.
+        clock = starts or moment
+        expires = _plan_int(plan.get("expires_at"))
+        duration = int(getattr(offer, "duration_seconds", 0) or 0)
+        if expires is None and duration > 0:
+            expires = clock + duration
     try:
         estimate = schedule_calendar.estimate_runs(
             trigger, starts_at=starts, expires_at=expires,
@@ -747,25 +743,26 @@ def task_plan_is_current(plan, *, now: int | None = None) -> bool:
         at = _plan_int(trigger.get("at"))
         return at is not None and at > moment
     until = _plan_int(trigger.get("until")) or _plan_int(plan.get("expires_at"))
-    if until is not None and until <= moment:
+    if until is not None and until < moment:
         return False
     limits = plan.get("limits") if isinstance(plan.get("limits"),
                                                Mapping) else {}
     max_runs = _plan_int(limits.get("max_runs"))
     hard_until = _plan_int(trigger.get("until"))
-    if max_runs is not None and hard_until is not None \
+    if hard_until is not None \
             and str(trigger.get("kind") or "") in ("interval", "calendar"):
+        # A deadline-only order must still have at least one occurrence.
+        required = max_runs or 1
         try:
             reachable = schedule_calendar.scheduled_runs(
                 trigger, starts_at=_plan_int(plan.get("starts_at")),
-                now=moment, until=hard_until, max_runs=max_runs)
+                now=moment, until=hard_until, max_runs=required)
         except Exception:      # noqa: BLE001 — unreadable = reconfirm
             logger.info("[shop-panel] schedule reachability unavailable",
                         exc_info=True)
             return False
-        if int(reachable) < int(max_runs):
-            return False
-    return True
+        return int(reachable) >= required
+    return until is None or until > moment
 
 
 def clear_session_task_plan(session: "PanelSession") -> None:
@@ -3251,6 +3248,30 @@ def cancelled_session_view() -> PanelView:
 
 def close_view() -> PanelView:
     return PanelView("Магазин закрыт.")
+
+
+def task_failure_notice_text(*, paid: bool, attention: bool,
+                             partial: bool = False) -> str:
+    """Buyer notice for a task order closed without full delivery.
+
+    The money sentence follows the real financial state instead of assuming
+    one: an unpaid/free task had nothing charged; an automatic refund is only
+    promised once its outbox row exists (``refund_pending``); a paid order
+    awaiting manual review (``attention``) is reported as under review with
+    the support entry point, never as a refund that was never queued.
+    ``partial`` marks a task that ran only part of the promised occurrences,
+    so it is not described as never executed.
+    """
+    if not paid:
+        tail = "; звёзды не списаны."
+    elif attention:
+        tail = ("; оплата проверяется — если нужен возврат, "
+                "напишите /paysupport.")
+    else:
+        tail = "; возврат звёзд оформляется."
+    head = ("Поручение выполнено не полностью."
+            if partial else "Поручение не выполнено.")
+    return f"{head} Заказ закрыт{tail}"
 
 
 def plain_text(value: str) -> str:

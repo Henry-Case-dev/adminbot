@@ -70,7 +70,8 @@ def test_card_estimate_counts_the_slot_the_runtime_will_execute():
 def test_frozen_plan_is_not_confirmable_after_its_first_slot_is_consumed():
     base = _now()
     plan = _exact_plan(base)
-    assert panel.task_plan_is_current(plan, now=base + EVERY + 1) is False
+    assert panel.task_plan_is_current(plan, now=base + EVERY + 1) is True
+    assert panel.task_plan_is_current(plan, now=base + 2 * EVERY) is False
 
 
 def test_term_states_the_actual_scheduled_end():
@@ -100,7 +101,7 @@ async def test_paid_web_invoice_refuses_a_schedule_it_cannot_deliver(tmp_path):
         # One slot is already gone; the paid web path must refuse before it
         # creates an invoice, not charge and fail afterwards.
         stale_at = datetime.datetime.fromtimestamp(
-            base + EVERY + 1, tz=UTC)
+            base + 2 * EVERY, tz=UTC)
         sent_invoices: list = []
 
         async def _record_invoice(**kwargs):

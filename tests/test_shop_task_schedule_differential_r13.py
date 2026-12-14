@@ -164,13 +164,14 @@ def test_interval_boundary_parity(case):
     assert sc.last_scheduled_run(
         trigger, starts_at=starts, now=now, until=arg_until,
         max_runs=case["max_runs"]) == last
-    assert _card_count(trigger, now=now, starts_at=starts, until=arg_until,
+    # Only trigger.until is a hard deadline for a count-bounded order.
+    confirm_trigger = dict(trigger)
+    if arg_until is not None:
+        confirm_trigger.setdefault("until", arg_until)
+    assert _card_count(confirm_trigger, now=now, starts_at=starts, until=arg_until,
                        max_runs=case["max_runs"]) == expected
     # Confirmation keeps a plan only while the promised count still fits.
     confirm_until = arg_until
-    confirm_trigger = dict(trigger)
-    if confirm_until is not None:
-        confirm_trigger["until"] = confirm_until
     assert panel.task_plan_is_current(
         {"trigger": confirm_trigger, "starts_at": starts,
          "limits": {"max_runs": case["max_runs"]},

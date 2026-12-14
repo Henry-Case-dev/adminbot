@@ -2138,7 +2138,7 @@ _PENDING_STAGE_PURPOSE = {
 }
 
 
-def pending_input_context(chat_id, user_id, thread_id=None) -> str:
+def pending_input_context(chat_id, user_id, thread_id=None, *, snapshot=False):
     """Current goal/question of the caller's open draft, as L1 context.
 
     The L1 planner only sees this amount of the shop state: which service is
@@ -2163,11 +2163,30 @@ def pending_input_context(chat_id, user_id, thread_id=None) -> str:
         duration = int(getattr(session, "duration_seconds", 0) or 0)
         if duration > 0:
             parts.append(f"срок: {duration} с")
-        return ("Открытое оформление магазина: " + "; ".join(parts) + ". "
+        if session.product_key is ProductKey.TASK and session.stage in (
+                "awaiting_description", "awaiting_clarification"):
+            question = (panel.session_task_plan_error(session) or {}).get("question")
+            if question:
+                parts.append(f"вопрос: {question}")
+            context = ("Покупатель уже выбрал поручение в магазине. "
+                       + "; ".join(parts) + ". Полное описание задачи тоже может "
+                       "быть ответом без reply и обращения. Для ответа или правки "
+                       "выбери action=reply, request_kind=managed_service, "
+                       "service_id=task, service_params.relation=continue или edit "
+                       "даже при бесплатном тарифе. Для отмены именно черновика "
+                       "выбери continue и service_action=cancel. Независимая просьба, "
+                       "отмена действующей задачи или посторонняя реплика: relation=new.")
+            if snapshot:
+                return (session.token, session.revision), context, product
+            return context
+        context = ("Открытое оформление магазина: " + "; ".join(parts) + ". "
                 "Если текущее сообщение человека отвечает на этот вопрос или "
                 "дополняет поручение, это продолжение того же оформления "
                 "(service_params.relation=\"continue\"); если это посторонняя "
                 "реплика или новое самостоятельное поручение, relation=\"new\".")
+        if snapshot:
+            return (session.token, session.revision), context, product
+        return context
     except Exception:      # noqa: BLE001 — context must never break the turn
         logger.info("[shop-panel] pending input context read failed",
                     exc_info=True)
@@ -2178,6 +2197,9 @@ def pending_input_context(chat_id, user_id, thread_id=None) -> str:
 #: isolated journeys already pass this function), so the Direct L1 can see the
 #: open draft's current goal without a second registry or model stage.
 try_pending_session.pending_context = pending_input_context
+
+
+try_pending_session.pending_snapshot = pending_input_context
 
 
 async def _report_execute_outcome(message, session: panel.PanelSession,
@@ -2233,6 +2255,21 @@ async def execute_service_request(plan, message) -> bool:
                    if params is not None else "")
     body = str(getattr(message, "text", None) or "").strip()
     previous = _active_session_for_message(message)
+    binding = getattr(plan, 'pending_checkout_binding', None)
+    if binding:
+        if (not relation_continues or previous is None
+                or (previous.token, previous.revision) != binding
+                or previous.stage not in _CONTINUABLE_STAGES):
+            return False
+        if getattr(plan, 'service_action', '') == 'cancel':
+            status, result = await _cancel_checkout_session(
+                previous, user_id=user_id, chat_id=chat_id)
+            if status != 'cancelled':
+                return False
+            await _discard_session_window(message.bot, result, panel.cancelled_session_view())
+            await _reply(message, 'Оформление поручения отменено.'
+                         if previous.product_key is ProductKey.TASK else 'Оформление отменено.')
+            return True
     if (relation_continues and previous is not None
             and previous.stage in _CONTINUABLE_STAGES):
         # `relation=continue|edit` names the checkout that is already open,
@@ -2324,7 +2361,7 @@ async def execute_service_request(plan, message) -> bool:
             return await _report_execute_outcome(message, continued, sent)
         if continued.stage in ("awaiting_description",
                                "awaiting_clarification"):
-            text = description.strip() or body
+            text = body if product is ProductKey.TASK else description.strip() or body
             if text:
                 return bool(await _consume_pending_session(
                     message, continued, text))

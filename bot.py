@@ -1210,6 +1210,7 @@ async def on_startup():
             TelegramModerationStatePort as _ShopModerationState,
         )
         from services.shop_execution import (
+            REASON_TASK_RUNS_INCOMPLETE as _reason_task_runs_incomplete,
             ShopOrderExecuteWorker as _ShopExecuteWorker,
             default_effect_registry as _shop_effect_registry,
         )
@@ -1515,15 +1516,25 @@ async def on_startup():
             P2 invariant: a task is never closed silently. The terminal order
             transition already happened; this only reports it. No retry, no
             second delivery path and no financial action happen here.
+
+            The text names the real money state: an unpaid/free task had
+            nothing charged, a paid order whose refund is queued says so, and
+            a paid order awaiting manual review (``attention``) is reported as
+            under review with the support entry point — never as an automatic
+            refund. A partial execution (``REASON_TASK_RUNS_INCOMPLETE``) is
+            not described as a task that never ran.
             """
             chat_id = getattr(order, "chat_id", None)
             if chat_id is None:
                 return
             try:
                 paid = getattr(order, "payment", None) is not None
-                text = ("Поручение не выполнено. Заказ закрыт" +
-                        ("; возврат звёзд оформляется." if paid
-                         else "; звёзды не списаны."))
+                partial = str(reason or "") == _reason_task_runs_incomplete
+                from services.shop_panel import (
+                    task_failure_notice_text as _task_failure_notice_text,
+                )
+                text = _task_failure_notice_text(
+                    paid=paid, attention=bool(attention), partial=partial)
                 await bot.send_message(int(chat_id), text)
             except Exception:      # noqa: BLE001 — notice is best-effort
                 logger.warning("[shop] task failure notice failed | chat=%s",

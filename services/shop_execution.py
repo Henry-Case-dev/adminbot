@@ -97,6 +97,11 @@ LEASE_PAYLOAD_KEY = "execution_lease"
 #: завершается ``refund_attention`` (ручная сверка), а не автоматическим
 #: возвратом за возможно оказанную услугу.
 _ATTENTION_REASON_CODES = frozenset({"delivery_unknown", "outcome_unknown"})
+#: Терминальный исход оплаченного поручения, где часть обещанных запусков не
+#: выполнилась. Это не автоматический возврат и не «не выполнено целиком»:
+#: исполненная часть не отменяется, деньги уходят на ручную сверку, а
+#: покупатель получает честный текст, различающий эти состояния.
+REASON_TASK_RUNS_INCOMPLETE = "task_runs_incomplete"
 #: Срок, после которого заказ, оставшийся `paid`/`authorized_unpaid`/
 #: `executing` без активного job, честно проваливается с возвратом.
 _ORPHANABLE_STATUSES = (
@@ -1529,19 +1534,22 @@ class ShopOrderExecuteWorker:
         live = state in (directives.STATE_ACTIVE, directives.STATE_PAUSED)
         if ran and not live:
             if directives.requested_run_shortfall(directive):
-                # The task promised a bounded number of interval runs but its
-                # directive ended before all of them (the term ended or a hard
-                # failure stopped it). A clean ``delivered`` would hide the
-                # shortfall. A performed action must never auto-refund, so this
-                # reuses the existing failure + refund-attention path: the
-                # buyer is told honestly and payment is reviewed manually.
-                reason = "task_runs_incomplete"
+                # The task promised a bounded grid of runs but its directive
+                # ended before all of them (a merged/skipped misfire, the term
+                # or a hard failure stopped it). Every delivered occurrence was
+                # real, so a clean ``delivered`` would hide the shortfall, and a
+                # performed action must never auto-refund: this reuses the
+                # existing failure + refund-attention path so the buyer is told
+                # honestly and the payment is reviewed manually.
+                reason = REASON_TASK_RUNS_INCOMPLETE
                 await self._fail_order(order_id, reason, refund_attention=True)
                 await self._notify_task_failure(
                     order, reason=reason, attention=True)
                 logger.info("[shop] task runs incomplete | order=%s | "
-                            "directive=%s | state=%s", order_id,
-                            directive.directive_id, state)
+                            "directive=%s | state=%s | promised=%s | ran=%s",
+                            order_id, directive.directive_id, state,
+                            directives.promised_run_count(directive),
+                            directives.completed_run_count(directive))
                 return "failed"
             ref = f"{self._DIRECTIVE_REF_PREFIX}{directive.directive_id}"
             if await self._confirm_delivery(order_id, execution_ref=ref):
@@ -2386,6 +2394,7 @@ __all__ = [
     "CHECKPOINT_EFFECT_PRODUCED_PREFIX",
     "CHECKPOINT_EFFECT_STARTED",
     "LEASE_PAYLOAD_KEY",
+    "REASON_TASK_RUNS_INCOMPLETE",
     "SHOP_EXECUTE_BATCH",
     "SHOP_EXECUTE_POLL_SECONDS",
     "SHOP_EXECUTE_RECOVERY_SECONDS",

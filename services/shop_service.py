@@ -364,14 +364,15 @@ def _task_schedule_gap(plan, *, now: int) -> tuple[int, int] | None:
         return None
     trigger = plan.get("trigger")
     limits = plan.get("limits")
-    if not isinstance(trigger, MappingABC) or not isinstance(
-            limits, MappingABC):
+    if not isinstance(trigger, MappingABC):
         return None
+    if not isinstance(limits, MappingABC):
+        limits = {}
     kind = str(trigger.get("kind") or "")
     if kind not in ("interval", "calendar"):
         return None
     try:
-        max_runs = int(limits.get("max_runs") or 0)
+        max_runs = int(limits.get("max_runs") or 1)
     except (TypeError, ValueError):
         return None
     until = trigger.get("until")

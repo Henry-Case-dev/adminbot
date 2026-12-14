@@ -1338,7 +1338,7 @@ def _bounded(trigger: dict, limits: dict, expires_at: int | None,
 
 
 def _initial_next_due(trigger: dict, *, starts_at: int | None,
-                      now: int, created_at: int | None = None
+                      now: int, created_at: int | None = None, frozen: bool = False
                       ) -> int | None:
     """First due slot for a freshly created/resumed directive.
 
@@ -1354,14 +1354,9 @@ def _initial_next_due(trigger: dict, *, starts_at: int | None,
             due = max(due, int(starts_at))
         return due
     if kind == TRIGGER_INTERVAL:
-        anchor = int(starts_at) if starts_at is not None else int(
-            created_at if created_at is not None else now)
-        if starts_at is not None and int(starts_at) > int(now):
-            not_before = int(starts_at)
-        else:
-            not_before = int(now) + 1
-        return _calendar.first_interval_slot(
-            trigger, not_before=not_before, anchor=anchor)
+        return _calendar.initial_interval_slot(
+            trigger, starts_at=starts_at, now=now, created_at=created_at,
+            frozen=frozen)
     if kind == TRIGGER_CALENDAR:
         not_before = int(now)
         if starts_at is not None:
@@ -1406,6 +1401,11 @@ def _runs_completed(directive: ManagedDirective) -> int:
     return max(0, int(value or 0))
 
 
+def completed_run_count(directive: ManagedDirective) -> int:
+    """Durable number of occurrences that actually executed (public fact)."""
+    return _runs_completed(directive)
+
+
 def _limits_with_runs(limits: Mapping, runs: int) -> dict:
     clean = dict(limits) if isinstance(limits, Mapping) else {}
     clean[_RUNS_COMPLETED_KEY] = max(0, int(runs))
@@ -1427,28 +1427,66 @@ def delivery_confirmed(directive: ManagedDirective) -> bool:
     return bool(_raw_limits(directive).get(_DELIVERY_CONFIRMED_KEY))
 
 
-def requested_run_shortfall(directive: ManagedDirective) -> bool:
-    """True when a bounded interval directive ended before its requested runs.
+def promised_run_count(directive: ManagedDirective) -> int | None:
+    """Occurrences the accepted plan promised, or ``None`` when unbounded.
 
-    ``max_runs`` is the user's requested count. A directive terminated by the
-    term (``expired``) or by a hard failure (``failed``) with fewer completed
-    occurrences did not perform every promised run, so its order must not be
-    reported as a clean delivery. A ``completed`` directive may legitimately
-    stop before ``max_runs`` because its own ``until`` bound ended the
-    schedule, and a user/admin ``stopped``/``cancelled`` directive is a
-    deliberate choice, so neither is a shortfall.
+    One formal count for the whole promise: the canonical runtime grid
+    (``schedule_calendar.scheduled_run_window``) of the frozen plan, anchored
+    exactly as the plan was accepted. An explicit ``starts_at`` is an exact
+    promise, so a slot missed after acceptance is a missed send. Without
+    ``starts_at`` the grid is anchored at the durable creation (payment)
+    instant — the same anchor the runner uses — which is the estimate the
+    pre-purchase card honestly labels as depending on the launch moment; a
+    delayed payment therefore reduces the promised count itself instead of
+    becoming a shortfall.
+
+    Only schedules with a finite horizon (``trigger.until`` and/or
+    ``limits.max_runs``) have a promised count. An open-ended interval task,
+    a one-off ``at`` run and an ``event`` rule have no count.
     """
     trigger = (directive.trigger
                if isinstance(directive.trigger, Mapping) else {})
-    if trigger.get("kind") != TRIGGER_INTERVAL:
-        return False
-    max_runs = _int_or_none(directive.limits.get("max_runs"))
-    if max_runs is None:
-        return False
+    kind = str(trigger.get("kind") or "")
+    if kind not in (TRIGGER_INTERVAL, TRIGGER_CALENDAR):
+        return None
+    limits = (directive.limits
+              if isinstance(directive.limits, Mapping) else {})
+    max_runs = _int_or_none(limits.get("max_runs"))
+    until = _int_or_none(trigger.get("until"))
+    if max_runs is None and until is None:
+        return None
+    starts_at = _int_or_none(directive.starts_at)
+    anchor = starts_at if starts_at is not None else int(directive.created_at)
+    try:
+        return int(_calendar.scheduled_runs(
+            trigger, starts_at=starts_at, now=int(anchor), until=until,
+            max_runs=max_runs))
+    except Exception:      # noqa: BLE001 — a count never breaks settlement
+        _emit("shortfall", directive,
+              reason="promised_count_unavailable")
+        return None
+
+
+def requested_run_shortfall(directive: ManagedDirective) -> bool:
+    """True when a directive ended before the runs its accepted plan promised.
+
+    Every occurrence may have delivered, yet a bounded paid task that ends
+    early (``completed``/``expired``/``failed``) sent fewer occurrences than
+    the buyer confirmed — a restart, a merged/skipped misfire or the term can
+    drop paid runs. ``run_count`` alone cannot tell (a skipped occurrence
+    advances it without executing), so the completed-run counter is compared
+    with :func:`promised_run_count`.
+
+    A user/admin ``stopped``/``cancelled`` directive is a deliberate end and
+    is never a shortfall; an open-ended schedule has no promised count.
+    """
     state = str(getattr(directive, "state", "") or "")
-    if state not in (STATE_EXPIRED, STATE_FAILED):
+    if state not in (STATE_COMPLETED, STATE_EXPIRED, STATE_FAILED):
         return False
-    return _runs_completed(directive) < int(max_runs)
+    promised = promised_run_count(directive)
+    if promised is None or int(promised) <= 0:
+        return False
+    return _runs_completed(directive) < int(promised)
 
 
 def outcome_unknown(directive: ManagedDirective) -> bool:
@@ -1463,6 +1501,20 @@ def outcome_unknown(directive: ManagedDirective) -> bool:
 def _schedule_anchor(directive: ManagedDirective) -> int:
     """Durable grid anchor: explicit start, else the row's creation time."""
     return int(directive.starts_at or directive.created_at)
+
+
+def _inclusive_calendar_end(source_kind, trigger, expires) -> bool:
+    return (source_kind == SOURCE_SHOP_ORDER
+            and trigger.get('kind') == TRIGGER_CALENDAR
+            and expires is not None and trigger.get('until') == expires)
+
+
+def _schedule_expiry_grace(directive: ManagedDirective) -> int:
+    if (_inclusive_calendar_end(
+            directive.source_kind, directive.trigger, directive.expires_at)
+            and directive.next_due_at == directive.expires_at):
+        return 1
+    return _interval_expiry_grace(directive)
 
 
 def _interval_expiry_grace(directive: ManagedDirective) -> int:
@@ -1543,6 +1595,14 @@ def _scheduled_authorization_floor(
     return int(last_slot) + int(grace)
 
 
+def _past_shop_deadline(directive: ManagedDirective, now: int) -> bool:
+    # The execution grace for a tariff must not extend a buyer's explicit end.
+    if directive.source_kind != SOURCE_SHOP_ORDER:
+        return False
+    until = _int_or_none(directive.trigger.get("until"))
+    return until is not None and int(now) > until
+
+
 def _run_expired(directive: ManagedDirective, *, now: int) -> bool:
     """True when this claimed occurrence may no longer run.
 
@@ -1551,13 +1611,15 @@ def _run_expired(directive: ManagedDirective, *, now: int) -> bool:
     while it is not missed: once the following grid slot has arrived the
     directive expires instead of running the old slot late/out of order.
     """
+    if _past_shop_deadline(directive, now):
+        return True
     expires = _int_or_none(directive.expires_at)
     if expires is None or int(now) < int(expires):
         return False
     trigger = directive.trigger if isinstance(directive.trigger, Mapping) else {}
-    grace = _interval_expiry_grace(directive)
+    grace = _schedule_expiry_grace(directive)
     slot = _int_or_none(directive.next_due_at)
-    if grace and trigger.get("kind") == TRIGGER_INTERVAL \
+    if grace and trigger.get("kind") in (TRIGGER_INTERVAL, TRIGGER_CALENDAR) \
             and slot is not None and int(now) < int(expires) + int(grace):
         if not _calendar.is_missed(trigger, now=int(now),
                                    next_due_at=int(slot),
@@ -1761,8 +1823,9 @@ async def create_directive(
     # slot; otherwise a bounded "every P, N times" plan expires before the
     # occurrence the user paid for (live N=2 defect). The grant derives its
     # window from the same floor below, so the two bounds cannot disagree.
-    next_due = _initial_next_due(clean_trigger, starts_at=starts, now=ts,
-                                 created_at=ts)
+    next_due = _initial_next_due(
+        clean_trigger, starts_at=starts, now=ts, created_at=ts,
+        frozen=source_kind == SOURCE_SHOP_ORDER)
     if clean_trigger.get("kind") in (TRIGGER_INTERVAL, TRIGGER_CALENDAR) \
             and next_due is None:
         # A permanent schedule with no computable occurrence (impossible
@@ -1774,9 +1837,16 @@ async def create_directive(
     if term_floor is not None and (expires is None
                                    or int(expires) < int(term_floor)):
         expires = int(term_floor)
-    if expires is not None and expires <= ts:
+    # A shop schedule may have one remaining slot exactly at its inclusive
+    # deadline. The runner checks the deadline again at every delivery.
+    inclusive_end = (source_kind == SOURCE_SHOP_ORDER
+                     and clean_trigger.get("kind") in (
+                         TRIGGER_INTERVAL, TRIGGER_CALENDAR)
+                     and expires is not None and next_due == expires
+                     and clean_trigger.get("until") == expires)
+    if expires is not None and (expires < ts or (expires == ts and not inclusive_end)):
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
-    if starts is not None and expires is not None and starts >= expires:
+    if starts is not None and expires is not None and starts >= expires and not inclusive_end:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     if not _bounded(clean_trigger, clean_limits, expires,
                     indefinite=bool(indefinite)):
@@ -1828,6 +1898,9 @@ async def create_directive(
     # schedule's last occurrence plus the runner's bounded grace.
     authorization_floor = _scheduled_authorization_floor(
         clean_trigger, clean_limits, first_due=next_due)
+    if _inclusive_calendar_end(source_kind, clean_trigger, expires):
+        # Grant expiry is exclusive, whereas the last calendar second is due.
+        authorization_floor = expires + 1
 
     async def op(conn):
         cursor = await conn.execute(
@@ -4090,8 +4163,9 @@ class _GatedLoopRouter:
                  directive_generation: int = 0, directive_revision: int = 0,
                  declared_tools=frozenset(), now_fn=None,
                  expires_grace_seconds: int = 0, free_task: bool = False,
-                 step_lease_guard=None):
+                 step_lease_guard=None, deadline_clock=None):
         self._inner = inner
+        self._deadline_clock = deadline_clock or time.time
         self._free_task = bool(free_task)
         self._step_lease_guard = step_lease_guard
         self._db = db
@@ -4128,7 +4202,8 @@ class _GatedLoopRouter:
                 or int(current.revision) != self._directive_revision:
             # Cancel/pause/edit/stop committed while the loop was running.
             raise _LoopBlocked("directive_changed")
-        if self._expired(current.expires_at):
+        if (self._expired(current.expires_at)
+                or _past_shop_deadline(current, self._deadline_clock())):
             raise _LoopBlocked("expired")
         try:
             if await _grants.is_stopped(self._db, self._scope_key):
@@ -4214,6 +4289,7 @@ def _step_live_gate(ctx, *, db, now_fn):
         directive_generation=ctx.directive_generation,
         directive_revision=ctx.directive_revision,
         declared_tools=frozenset(), now_fn=clock,
+        deadline_clock=now_fn,
         free_task=bool(getattr(ctx, "free_task", False)),
         step_lease_guard=getattr(ctx, "lease_guard", None))
 
@@ -5098,6 +5174,7 @@ async def _finish_loop_delivery(step, ctx, *, sender, db, now_fn, text,
             directive_generation=ctx.directive_generation,
             directive_revision=ctx.directive_revision,
             declared_tools=frozenset(), now_fn=clock,
+            deadline_clock=now_fn,
             free_task=bool(getattr(ctx, "free_task", False)),
             step_lease_guard=getattr(ctx, "lease_guard", None))
     # An explicit "each item in its own message" plan asks the loop to deliver
@@ -5205,6 +5282,7 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
         directive_generation=ctx.directive_generation,
         directive_revision=ctx.directive_revision,
         declared_tools=frozenset(declared), now_fn=clock,
+        deadline_clock=now_fn,
         free_task=bool(getattr(ctx, "free_task", False)),
         step_lease_guard=getattr(ctx, "lease_guard", None))
     try:
@@ -5746,7 +5824,7 @@ class DirectiveRunner:
                     obligation_id=str(directive.obligation_id or ""),
                     directive_chat_id=directive.chat_id,
                     expires_at=directive.expires_at,
-                    expires_grace_seconds=_interval_expiry_grace(directive),
+                    expires_grace_seconds=_schedule_expiry_grace(directive),
                     grant_generation=0,
                     directive_generation=directive.generation,
                     directive_revision=directive.revision,
@@ -5989,7 +6067,7 @@ class DirectiveRunner:
                 order_id=str(directive.order_id or ""),
                 directive_chat_id=directive.chat_id,
                 expires_at=directive.expires_at,
-                expires_grace_seconds=_interval_expiry_grace(directive),
+                expires_grace_seconds=_schedule_expiry_grace(directive),
                 grant_generation=directive.grant_generation,
                 directive_generation=directive.generation,
                 directive_revision=directive.revision,
@@ -6226,9 +6304,21 @@ def start_scheduler(db, *, executor=None, interval_seconds: float | None = None,
             logger.warning("[managed-directives] startup recovery failed",
                            exc_info=True)
         while not _scheduler_stop.is_set():
+            delay = interval
             try:
-                await runner.run_due(limit=20)
+                tick = _now()
+                await runner.run_due(now=tick, limit=20)
                 await prune_event_dedup(db)
+                # A final occurrence can have just its scheduled second to
+                # run. Include slots crossed during this tick, but don't spin
+                # on overdue or leased work already considered by run_due.
+                cursor = await _conn_of(db).execute(
+                    "SELECT MIN(next_due_at) FROM %s WHERE state=? "
+                    "AND next_due_at>?" % ACTION_DIRECTIVES_TABLE,
+                    (STATE_ACTIVE, tick))
+                due = (await cursor.fetchone())[0]
+                if due is not None:
+                    delay = min(interval, max(0.0, due - time.time()))
             except asyncio.CancelledError:
                 raise
             except Exception:
@@ -6237,7 +6327,7 @@ def start_scheduler(db, *, executor=None, interval_seconds: float | None = None,
                     exc_info=True)
             try:
                 await asyncio.wait_for(_scheduler_stop.wait(),
-                                       timeout=interval)
+                                       timeout=delay)
             except asyncio.TimeoutError:
                 pass
 
@@ -6328,7 +6418,8 @@ __all__ = [
     "EventNotifyResult", "DirectiveStepContext", "init_schema",
     "get_directive", "create_directive", "create_free_directive",
     "update_directive", "set_retry_marker",
-    "delivery_confirmed", "outcome_unknown", "requested_run_shortfall",
+    "delivery_confirmed", "outcome_unknown", "promised_run_count",
+    "completed_run_count", "requested_run_shortfall",
     "pause_directive", "resume_directive", "cancel_directive",
     "expire_directive", "list_directives", "list_for_chat", "list_by_order",
     "get_step",

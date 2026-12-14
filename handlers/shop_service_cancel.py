@@ -19,6 +19,7 @@ import logging
 from services import shop_catalog as catalog
 from services import shop_panel as panel
 from services.direct_l1 import (
+    CANCEL_TARGET_FREE,
     REQUEST_KIND_MANAGED_SERVICE,
     SERVICE_ACTION_CANCEL,
     SERVICE_ACTION_START,
@@ -72,36 +73,38 @@ def _effect_for(product: ProductKey):
         return None
 
 
-async def _effect_live(effect, order) -> bool:
-    checker = getattr(effect, "session_live", None)
-    if not callable(checker):
-        return False
-    try:
-        return bool(await checker(order))
-    except Exception:      # noqa: BLE001 — unknown is not live
-        logger.info("[shop-cancel] effect live check failed", exc_info=True)
-        return False
-
-
-def _owned_orders(service, user_id: int, product: ProductKey) -> list:
-    try:
-        orders = list(service.orders.list_by_user(int(user_id)) or ())
-    except Exception:      # noqa: BLE001 — no claim about the service
-        logger.warning("[shop-cancel] order lookup failed | user=%s",
-                       user_id, exc_info=True)
+def _owned_orders(service, user_id: int, product: ProductKey,
+                  chat_id: int, target) -> list:
+    if getattr(target, "kind", None) == CANCEL_TARGET_FREE:
         return []
+    order_id = getattr(target, "order_id", "")
+    orders = service.orders.list_by_user(int(user_id))
     return [order for order in orders
-            if getattr(order, "product_key", None) is product]
+            if order.product_key is product and order.buyer_user_id == user_id
+            and order.chat_id == chat_id
+            and (not order_id or order.order_id == order_id)]
 
 
-async def _pick_order(orders, effect):
-    """Prefer a live session; otherwise the most recent owned order."""
+async def _pick_order(orders, effect, obligation_id=""):
+    """Never guess between multiple active tasks in the same chat."""
     ordered = sorted(orders, key=lambda item: item.updated_at, reverse=True)
+    scope = {"obligation_id": obligation_id} if obligation_id else {}
+    selected = None
     for order in ordered:
-        if (order.status is OrderStatus.DELIVERED
-                and not active_session_cancelled(order)
-                and await _effect_live(effect, order)):
-            return order, True
+        pending = (order.product_key is ProductKey.TASK
+                   and order.status is OrderStatus.EXECUTING)
+        if ((order.status is OrderStatus.DELIVERED or pending)
+                and not active_session_cancelled(order)):
+            live = await effect.session_live(order, **scope)
+            if not isinstance(live, bool):
+                raise ValueError("unknown service activity")
+            if not live:
+                continue
+            if selected is not None:
+                return None, True
+            selected = order
+    if selected is not None or obligation_id:
+        return selected, selected is not None
     for order in ordered:
         if active_session_cancelled(order):
             return order, False
@@ -112,7 +115,7 @@ async def _pick_order(orders, effect):
 
 
 async def _record_stop(service, order) -> bool:
-    """Idempotent record of an early buyer stop on the same delivered order."""
+    """Paid pending directives are reconciled by the worker after cancellation."""
     latest = order
     try:
         getter = getattr(service.orders.store, "get", None)
@@ -125,6 +128,13 @@ async def _record_stop(service, order) -> bool:
     if active_session_cancelled(latest):
         return True
     try:
+        if latest.status is OrderStatus.EXECUTING:
+            if not latest.has_payment_fact:
+                service.orders.cancel(
+                    latest.order_id, expected_version=latest.version,
+                    idempotency_key=f"direct-stop:{latest.order_id}:{latest.version}",
+                    reason="buyer_cancelled_from_chat")
+            return True
         service.orders.cancel_active_session(
             latest.order_id, expected_version=latest.version,
             idempotency_key=(
@@ -180,27 +190,39 @@ async def cancel_active_service(plan, message) -> bool:
                               "является активной сессией.")
         return True
     user = getattr(message, "from_user", None)
-    if user is None:
+    chat = getattr(message, "chat", None)
+    if user is None or chat is None:
         return False
     user_id = int(user.id)
-    orders = _owned_orders(service, user_id, product)
-    if not orders:
-        await _reply(message, f"Активной {label} сейчас нет.")
+    target = getattr(plan, "cancel_target", None)
+    absent = ("Активного поручения сейчас нет." if product is ProductKey.TASK
+              else f"Активной {label} сейчас нет.")
+    unavailable = "Не удалось проверить активные услуги. Попробуйте позже."
+    try:
+        orders = _owned_orders(service, user_id, product, int(chat.id), target)
+        if not orders:
+            await _reply(message, absent)
+            return True
+        effect = _effect_for(product)
+        if effect is None:
+            await _reply(message, unavailable)
+            return True
+        order, live = await _pick_order(
+            orders, effect, getattr(target, "obligation_id", ""))
+    except Exception:      # noqa: BLE001 — partial results cannot identify a unique order
+        logger.warning("[shop-cancel] activity lookup failed | user=%s",
+                       user_id, exc_info=True)
+        await _reply(message, unavailable)
         return True
-    effect = _effect_for(product)
-    if effect is None:
-        await _reply(message, "Не удалось получить активное действие. "
-                              "Попробуйте позже.")
+    if order is None and live:
+        await _reply(message, "Уточните, какое действие остановить.")
         return True
-    order, live = await _pick_order(orders, effect)
-    if order is None:
-        await _reply(message, f"Активной {label} сейчас нет.")
-        return True
-    if not live and active_session_cancelled(order):
-        await _reply(message, f"{label.capitalize()} уже остановлена.")
+    stopped_word = "остановлено" if product is ProductKey.TASK else "остановлена"
+    if not live and order is not None and active_session_cancelled(order):
+        await _reply(message, f"{label.capitalize()} уже {stopped_word}.")
         return True
     if not live:
-        await _reply(message, f"Активной {label} сейчас нет.")
+        await _reply(message, absent)
         return True
     try:
         stopped = bool(await effect.cancel(
@@ -220,7 +242,7 @@ async def cancel_active_service(plan, message) -> bool:
         return True
     logger.info("[shop-cancel] stopped | user=%s | product=%s | order=%s",
                 user_id, product.value, getattr(order, "order_id", "?"))
-    await _reply(message, f"{label.capitalize()} остановлена.")
+    await _reply(message, f"{label.capitalize()} {stopped_word}.")
     return True
 
 
@@ -228,7 +250,8 @@ async def execute_service_request(plan, message) -> bool:
     """Post-L1 dispatch: cancel uses this seam, start keeps checkout."""
     if (str(getattr(plan, "request_kind", "") or "")
             == REQUEST_KIND_MANAGED_SERVICE
-            and _plan_action(plan) == SERVICE_ACTION_CANCEL):
+            and _plan_action(plan) == SERVICE_ACTION_CANCEL
+            and not getattr(plan, 'pending_checkout_binding', None)):
         return await cancel_active_service(plan, message)
     from handlers.shop_panel import execute_service_request as _start
     return await _start(plan, message)

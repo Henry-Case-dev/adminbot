@@ -160,7 +160,7 @@ def test_explicit_deadline_equal_to_derived_slot_is_never_extended():
         max_runs=3) == 3
     # ...but after the first slot is consumed only two remain.
     assert materialized_schedule_problem(
-        trigger, {"max_runs": 3}, starts, now=starts + 1) == SCHEDULE_STALE
+        trigger, {"max_runs": 3}, starts, now=starts + 120) == SCHEDULE_STALE
 
 
 def test_explicit_deadline_that_still_fits_is_kept_unchanged():
