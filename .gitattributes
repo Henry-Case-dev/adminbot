@@ -4,3 +4,32 @@
 # and tabs are still reported. No text normalization is forced here to avoid
 # mass renormalization of historical CRLF files; new/edited source is LF.
 * whitespace=cr-at-eol
+
+# Binary assets: never normalize line endings or render textual diffs.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.bmp binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.tar binary
+*.7z binary
+*.mp3 binary
+*.ogg binary
+*.opus binary
+*.wav binary
+*.mp4 binary
+*.webm binary
+*.mov binary
+*.sqlite binary
+*.sqlite3 binary
+*.db binary
