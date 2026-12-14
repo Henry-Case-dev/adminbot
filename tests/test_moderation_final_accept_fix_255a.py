@@ -221,8 +221,8 @@ class ScriptedModel:
         if "u9999" in text:
             return _intent(duration_seconds=3600, target_username="u9999",
                            target_mention="u9999")
-        if "Сергей" in text and "u6003" not in text:
-            return _intent(duration_seconds=3600, target_mention="Сергей")
+        if "Тони" in text:
+            return _intent(duration_seconds=3600, target_mention="Тони")
 
         if "снова разреши" in text or "снять запрет" in text:
             return _intent(capability="media_allow", duration_seconds=None,
@@ -475,9 +475,9 @@ async def test_s2_reply_to_foreign_card_asks_target_without_inheriting(tmp_path)
 @pytest.mark.asyncio
 async def test_s2_foreign_card_ambiguous_target_keeps_target_question(tmp_path):
     people = _people() + (
-        VirtualParticipant(6101, "member", first_name="Сергей",
+        VirtualParticipant(6101, "member", first_name="Тони",
                            username="u6101"),
-        VirtualParticipant(6102, "member", first_name="Сергей",
+        VirtualParticipant(6102, "member", first_name="Тони",
                            username="u6102"),
     )
     sem = _bot_me(await build_semantic_stack(
@@ -488,11 +488,12 @@ async def test_s2_foreign_card_ambiguous_target_keeps_target_question(tmp_path):
             BUYER, "Бот, запрети @u6003 присылать фото и видео на час")
         owner_message_id = int(sem.panel_session(BUYER).session_message_id)
         await sem.stack.feed(message=_reply_to_card(
-            sem, OTHER, owner_message_id, "на час Сергей"))
+            sem, OTHER, owner_message_id, "на час Тони"))
         outsider = _snapshot(sem, OTHER)
         assert outsider["state"] == "collecting", outsider
         assert "target_ambiguous" in outsider["missing"], outsider
         assert outsider["target_user_id"] is None
+        assert outsider["capability"] == "media_restrict", outsider
         assert not sem.stack.shop_store.list_by_user(OTHER)
         replies = " ".join(
             str(item.get("text") or "")
@@ -517,6 +518,7 @@ async def test_s2_foreign_card_unknown_target_keeps_target_question(tmp_path):
         assert outsider["state"] == "collecting", outsider
         assert "target_source_unavailable" in outsider["missing"], outsider
         assert outsider["target_user_id"] is None
+        assert outsider["capability"] == "media_restrict", outsider
         assert not sem.stack.shop_store.list_by_user(OTHER)
         replies = " ".join(
             str(item.get("text") or "")
@@ -544,6 +546,7 @@ async def test_s2_foreign_card_not_member_keeps_target_question(tmp_path):
         assert outsider["state"] == "collecting", outsider
         assert "target_not_member" in outsider["missing"], outsider
         assert outsider["target_user_id"] is None
+        assert outsider["capability"] == "media_restrict", outsider
         assert not sem.stack.shop_store.list_by_user(OTHER)
         replies = " ".join(
             str(item.get("text") or "")
