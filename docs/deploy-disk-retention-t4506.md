@@ -192,7 +192,7 @@ DevOps; скрипт их не покрывает сознательно):
 1. `python manage.py disk audit` — read-only снимок (категория
    `deploy_backup`, размеры, свободное место);
 2. `python manage.py disk cleanup --apply` — исполняет план и deploy-пул
-   keep=2. `deploy_v2.9.2.py` — **исторический** деплой-харнесс (старый хост
+   keep=2. `plans/archive/legacy-root-scripts/deploy_v2.9.2.py` — **исторический** деплой-харнесс (старый хост
    `198.46.175.136`/`nik`), это НЕ production-маршрут 2.58.205; полагаться на
    его автоочистку нельзя, шаг выполняется вручную;
 3. временные staging-копии `/tmp/predeploy-*.db`, `/tmp/pre_deploy_*.db`,

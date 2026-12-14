@@ -22,8 +22,8 @@
 цитаты вырезаются до сопоставления. Ответ без всех трёх категорий = чистый.
 
 Режимы:
-    py -3 probes_full/analyze_l2_meta.py --raw <raw.json> [...] [--json]
-    py -3 probes_full/analyze_l2_meta.py --self-check
+    py -3 tools/probes/analyze_l2_meta.py --raw <raw.json> [...] [--json]
+    py -3 tools/probes/analyze_l2_meta.py --self-check
 
 ``--self-check`` — контроли на УЖЕ закоммиченных raw: негативный (5 из 8
 преамбул прошлого прогона обязаны быть найдены ровно этими и никакими
@@ -220,7 +220,8 @@ def analyze_raw(path: str) -> dict:
 
 
 EVIDENCE_DIR = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    os.path.dirname(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__)))),
     "plans", "features", "asap-speech-arch", "evidence", "p0-hotfix",
     "probes_final2")
 

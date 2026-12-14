@@ -65,8 +65,8 @@
     "Native cleanup is experimental.location_idle_timeout (default 60 min); long window + many parallel agent workdirs keeps many fleets alive."
   ],
   "patch": {
-    "file": "staging/recovery-03/R3-03/mcp-policy.patch.json",
-    "apply_tool": "staging/recovery-03/R3-03/apply_mcp_policy.py",
+    "file": "plans/recovery-2026-12-10/recovery-03/R3-03/mcp-policy.patch.json",
+    "apply_tool": "plans/recovery-2026-12-10/recovery-03/R3-03/apply_mcp_policy.py",
     "applied": false,
     "stateful_policy": {"playwright": {"protocol":"legacy","pool":false}, "browseruse": {"protocol":"legacy","pool":false}},
     "stateless_policy": {"duckduckgo":"legacy+pool+cwd=/workspace","sequential-thinking":"legacy+pool+cwd=/workspace","filesystem":"legacy+pool+cwd=/workspace","memory":"legacy+pool+cwd=/workspace","context7":"pool=true"},

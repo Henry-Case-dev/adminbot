@@ -1229,7 +1229,7 @@ def _plan_dict(plan):
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=os.path.dirname(
-        os.path.dirname(os.path.abspath(__file__))))
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
     ap.add_argument("--self-check", action="store_true")
     ap.add_argument("--ast-check", default="",
                     help="проверить произвольный python-файл на чтение имени "
@@ -1798,7 +1798,7 @@ async def _run(args, result):
                                                         "label")},
                             "window": rep["window"]})
         result["l2_meta"] = {
-            "analyzer": "probes_full/analyze_l2_meta.py",
+            "analyzer": "tools/probes/analyze_l2_meta.py",
             "analyzer_sha256": sha256_file(os.path.join(
                 os.path.dirname(os.path.abspath(__file__)),
                 "analyze_l2_meta.py")),

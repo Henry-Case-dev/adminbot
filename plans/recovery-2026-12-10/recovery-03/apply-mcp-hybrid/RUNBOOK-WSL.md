@@ -24,8 +24,8 @@ OpenCode Lean.
   Docker socket и новых daemon-прослоек.
 
 Файлы:
-- `staging/recovery-03/apply-mcp-hybrid/apply_mcp_hybrid_wsl.py` — host-side patcher (backup + atomic write).
-- `staging/recovery-03/apply-mcp-hybrid/verify_mcp_hybrid.py` — read-only проверка.
+- `plans/recovery-2026-12-10/recovery-03/apply-mcp-hybrid/apply_mcp_hybrid_wsl.py` — host-side patcher (backup + atomic write).
+- `plans/recovery-2026-12-10/recovery-03/apply-mcp-hybrid/verify_mcp_hybrid.py` — read-only проверка.
 - wrapper: `/home/node/.local/share/opencode/mcp/bin/mcp_lifecycle_wrapper.py` (в контейнере).
 - пакеты: `/home/node/.local/share/opencode/mcp/node_modules/.bin/` (в контейнере).
 
@@ -35,11 +35,11 @@ OpenCode Lean.
 cd /home/main/workspace/adminbot
 
 # 1. Dry-run: только печать эффективных полей, без записи
-python3 staging/recovery-03/apply-mcp-hybrid/apply_mcp_hybrid_wsl.py \
+python3 plans/recovery-2026-12-10/recovery-03/apply-mcp-hybrid/apply_mcp_hybrid_wsl.py \
   --config /home/main/private-config/opencode.jsonc --check
 
 # 2. Применить (создаст backup рядом с файлом)
-python3 staging/recovery-03/apply-mcp-hybrid/apply_mcp_hybrid_wsl.py \
+python3 plans/recovery-2026-12-10/recovery-03/apply-mcp-hybrid/apply_mcp_hybrid_wsl.py \
   --config /home/main/private-config/opencode.jsonc --apply
 
 # 3. Проверить, что JSON валиден
@@ -52,7 +52,7 @@ docker restart opencode-lean
 
 # 5. После рестарта — read-only проверка из контейнера
 docker exec opencode-lean python3 \
-  /workspace/adminbot/staging/recovery-03/apply-mcp-hybrid/verify_mcp_hybrid.py
+  /workspace/adminbot/plans/recovery-2026-12-10/recovery-03/apply-mcp-hybrid/verify_mcp_hybrid.py
 docker exec opencode-lean opencode mcp list
 
 # 6. Функциональная проверка (в обычной сессии OpenCode):
@@ -97,7 +97,7 @@ SQLite, очередь, назначения и продукт не затраг
 - JSONC-комментарии при применении теряются (semantics сохраняются); backup обязателен.
 - Два runtime (`:4096` и `--service`) по-прежнему дают до двух pooled-наборов;
   это не новый слой. Если хотите один runtime — используйте существующий
-  `staging/recovery-03/R3-03/ops-single-runtime.md`, но это отдельное решение.
+  `plans/recovery-2026-12-10/recovery-03/R3-03/ops-single-runtime.md`, но это отдельное решение.
 - OpenViking не входит в это изменение; его оставшиеся пункты проверяются после
   перезапуска OpenCode (кэшированный `EAI_AGAIN`):
   ```bash

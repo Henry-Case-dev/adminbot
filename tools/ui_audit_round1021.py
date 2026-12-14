@@ -5,7 +5,7 @@
 DOM/CSSOM-зонды по всем разделам и модалкам.
 
 Инструмент №1 (Puppeteer MCP) в этом окружении недоступен (нет соответствующего
-MCP-сервера) — см. `UI_AUDIT_REPORT.md`. Этот скрипт — fallback (Playwright ≥1.40).
+MCP-сервера) — см. `plans/archive/ui-audit-puppeteer-round1021/UI_AUDIT_REPORT.md`. Этот скрипт — fallback (Playwright ≥1.40).
 
 R17/R18: только фейковые плейсхолдеры (`sk_FAKE…`) и маска `••••…`.
 Запуск:  .venv/Scripts/python.exe tools/ui_audit_round1021.py

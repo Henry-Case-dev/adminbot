@@ -63,7 +63,7 @@ This kit is complementary to the native kit at `../` (`install-mcp.sh`,
 ## Apply / rollback
 
 ```bash
-cd <repo>/staging/recovery-03/flash-1017
+cd <repo>/plans/recovery-2026-12-10/recovery-03/flash-1017
 /usr/bin/python3 apply_config.py --config /etc/opencode/opencode.jsonc --check
 # optional: --mcp-bin-prefix /home/node/.local/share/opencode/mcp
 /usr/bin/python3 apply_config.py --config /etc/opencode/opencode.jsonc --apply

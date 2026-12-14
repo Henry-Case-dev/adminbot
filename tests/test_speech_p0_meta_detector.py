@@ -16,7 +16,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "probes_full"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "probes"))
 
 import analyze_l2_meta as meta  # noqa: E402
 
