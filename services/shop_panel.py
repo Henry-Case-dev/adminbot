@@ -2465,6 +2465,119 @@ def tier_wait_view(session: PanelSession, offers: Sequence[Offer], *,
     return PanelView("\n".join(lines), tuple(rows))
 
 
+def preview_free_state(preview) -> tuple[bool, int | None]:
+    """Whether a preview is a free vote, and its actual price.
+
+    A missing/unknown price is never coerced to 0 = free.  ``owner_privilege``
+    is an explicit server authorization; otherwise a numeric price must be
+    present and <= 0.  A server ``free=false`` is never overridden.
+    """
+    preview = preview if isinstance(preview, Mapping) else {}
+    raw = preview.get("price_xtr")
+    price = None
+    if raw is not None and not isinstance(raw, bool):
+        try:
+            price = int(raw)
+        except (TypeError, ValueError):
+            price = None
+    owner_free = bool(preview.get("owner_privilege"))
+    if preview.get("free") is False:
+        return False, price
+    return bool(owner_free or (price is not None and price <= 0)), price
+
+
+def tier_wait_displayed_terms_match(wait, preview) -> bool:
+    """True only when the fresh preview is the warning the user actually saw.
+
+    The timeout continuation may auto-start a FREE vote only for unchanged,
+    displayed terms (owner 2026-12-08).  The warning records its displayed
+    material basis; a fresh preview is compared against it before its
+    fingerprint is used.  A paid warning that became free, a changed
+    tariff/term/target/action, a changed authorization/free basis (for
+    example public 0 vs admin bypass at the same amount), a missing/unknown
+    price, or a legacy warning without recorded provenance requires a new
+    explicit confirmation.
+    """
+    if not isinstance(wait, Mapping) or wait.get("warned") is not True:
+        return False
+    if wait.get("free") is not True:
+        return False
+    # Provenance must be present and typed; a missing field is not "false".
+    required = ("owner_free", "authorization", "free_reason")
+    if any(key not in wait for key in required):
+        return False
+    shown_owner = wait.get("owner_free")
+    shown_auth = wait.get("authorization")
+    if not isinstance(shown_owner, bool):
+        return False
+    if not isinstance(shown_auth, (list, tuple)):
+        return False
+    if not isinstance(wait.get("free_reason"), str):
+        return False
+    shown_price = wait.get("price_xtr")
+    owner_free = shown_owner
+    if shown_price is None:
+        if not owner_free:
+            return False
+    else:
+        if isinstance(shown_price, bool):
+            return False
+        try:
+            shown_price = int(shown_price)
+        except (TypeError, ValueError):
+            return False
+    fresh = preview if isinstance(preview, Mapping) else {}
+    fresh_free, fresh_price = preview_free_state(fresh)
+    if not fresh_free:
+        return False
+    if bool(fresh.get("owner_privilege")) != shown_owner:
+        return False
+    fresh_auth = fresh.get("authorization")
+    if not isinstance(fresh_auth, (list, tuple)):
+        return False
+    if [str(item) for item in shown_auth] != [str(item) for item in fresh_auth]:
+        return False
+    if str(wait.get("free_reason") or "") != str(
+            fresh.get("free_reason") or ""):
+        return False
+    if shown_price is not None:
+        if fresh_price is None or int(fresh_price) != int(shown_price):
+            return False
+    if str(wait.get("chosen_tier_id") or "") != str(
+            fresh.get("tier_id") or ""):
+        return False
+    try:
+        shown_duration = int(wait.get("chosen_duration_seconds") or 0)
+        fresh_duration = int(fresh.get("duration_seconds") or 0)
+    except (TypeError, ValueError):
+        return False
+    if shown_duration <= 0 or fresh_duration != shown_duration:
+        return False
+    intent = fresh.get("intent")
+    intent = intent if isinstance(intent, Mapping) else {}
+    shown_action = str(wait.get("capability") or "")
+    fresh_action = str(intent.get("capability") or "")
+    if not shown_action or not fresh_action or shown_action != fresh_action:
+        return False
+    shown_target = wait.get("target_user_id")
+    fresh_target = intent.get("target_user_id")
+    if (shown_target is None) != (fresh_target is None):
+        return False
+    if shown_target is not None:
+        try:
+            if int(shown_target) != int(fresh_target):
+                return False
+        except (TypeError, ValueError):
+            return False
+    return True
+
+
+async def tier_wait_is_free_vote(outcome) -> bool:
+    free, _price = preview_free_state(
+        getattr(outcome, "preview", None) or {})
+    return free
+
+
 def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
     """Отрисовать ответ общего semantic intake без второго парсера."""
     text = (outcome.text or outcome.question or "Опишите действие иначе.")
@@ -3636,6 +3749,8 @@ __all__ = [
     "intake_edit_prompt_view",
     "intake_fields_view",
     "intake_view",
+    "tier_wait_displayed_terms_match",
+    "tier_wait_is_free_vote",
     "tier_wait_view",
     "is_active",
     "is_bare_shop_command",
@@ -3650,6 +3765,7 @@ __all__ = [
     "parse_callback",
     "plain_text",
     "preview_for_session",
+    "preview_free_state",
     "preview_view",
     "price_label",
     "product_emoji",
