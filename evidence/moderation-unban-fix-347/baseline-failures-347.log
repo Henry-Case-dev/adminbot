@@ -1,0 +1,9 @@
+### Same 5 tests on branch base 0b9a2004d (pre-candidate code)
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+FAILED tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant
+FAILED tests/test_moderation_interaction_live_220.py::test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer
+FAILED tests/test_moderation_interaction_live_230.py::test_param_drift_with_same_panel_falls_to_direct
+FAILED tests/test_moderation_interaction_live_230.py::test_no_progress_restores_durable_params_for_next_preview
+5 failed, 1 warning in 3.65s
