@@ -884,7 +884,8 @@ async def test_source_unavailable_survives_reply_to_bot_question(tmp_path):
             text="замьютить @leha на час", reply=None)
         second = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
-            text="на час", reply=bot_reply, session_id=first.session_id)
+            text="на час", reply=bot_reply, reply_is_current_card=True,
+            session_id=first.session_id)
         assert second.status == STATUS_CLARIFICATION
         assert "не удалось проверить" in second.question
         assert "Не нашёл" not in second.question

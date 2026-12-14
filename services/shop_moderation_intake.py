@@ -401,6 +401,21 @@ def _params_from_intent(intent) -> dict[str, Any]:
             if _meaningful(value)}
 
 
+#: Every durable/parameter key that can carry a participant identity.  One
+#: list is used when the old addressee must be dropped: a rejected target must
+#: not leak back through a nested ``params`` mapping or a stale plan echo.
+_TARGET_IDENTITY_PARAM_KEYS = frozenset({
+    "target_user_id", "target_username", "target_mention", "target_label",
+    "target_message_id", "message_id", "target_ref", "target_resolution",
+})
+
+
+def _without_target_identity(params: Mapping | None) -> dict[str, Any]:
+    """Drop stored target identity from carried parameters."""
+    return {key: value for key, value in (params or {}).items()
+            if key not in _TARGET_IDENTITY_PARAM_KEYS}
+
+
 def _normalized_name(value) -> str:
     return " ".join(str(value or "").split()).casefold()
 
@@ -667,6 +682,26 @@ def _apply_structured_term(parsed, *, established_params: Mapping | None):
     return parsed
 
 
+def is_target_scoped_missing(values: Any) -> bool:
+    """True for the generic ``target`` code and every typed ``target*`` code."""
+    return any(
+        str(item) == "target" or str(item).startswith("target")
+        for item in (values or ()))
+
+
+def has_source_unavailable_target(session_or_intent: Any) -> bool:
+    """True when the checkout holds a typed source-unavailable pending target."""
+    intent = getattr(session_or_intent, "intent", session_or_intent)
+    if not isinstance(intent, Mapping):
+        return False
+    if str(intent.get("target_resolution") or "") == "source_unavailable":
+        return True
+    params = intent.get("params")
+    return (isinstance(params, Mapping)
+            and str(params.get("target_resolution") or "")
+            == "source_unavailable")
+
+
 def _missing_category(value: Any) -> str:
     """Coarse parameter category for no-progress comparison.
 
@@ -675,7 +710,7 @@ def _missing_category(value: Any) -> str:
     not progress.  ``duration``/``duration_too_long`` likewise.
     """
     token = str(value or "")
-    if token.startswith("target"):
+    if is_target_scoped_missing((token,)):
         return "target"
     if token.startswith("duration"):
         return "duration"
@@ -1562,6 +1597,7 @@ class ShopModerationIntake:
     async def describe(self, *, user_id: int, chat_id: int,
                        product_key: str, text: str,
                        reply: moderation.ReplyTarget | None = None,
+                       reply_is_current_card: bool = False,
                        session_id: str = "",
                        duration_seconds: int | None = None,
                        established: Mapping | None = None,
@@ -1639,6 +1675,7 @@ class ShopModerationIntake:
         return await self._describe_moderation(
             user_id=user_id, chat_id=chat_id, session_id=session_id,
             proposal_text=proposal_text, product=product, reply=reply,
+            reply_is_current_card=reply_is_current_card,
             existing=session, established_params=established,
             context_action=context_action,
             body=body, user_text=user_text,
@@ -1651,6 +1688,7 @@ class ShopModerationIntake:
                                    product: ProductKey,
                                    reply: moderation.ReplyTarget | None,
                                    existing,
+                                   reply_is_current_card: bool = False,
                                    established_params: Mapping | None = None,
                                    context_action: str = "",
                                    body: str = "",
@@ -1670,13 +1708,18 @@ class ShopModerationIntake:
         context_action = moderation.canonical_checkout_action(context_action)
         if context_action not in moderation.MODERATION_CAPABILITIES:
             context_action = ""
-        # ``missing`` containing ``target`` means no addressee is established,
-        # whatever identity an earlier preview kept for the retry editor.  A
-        # later continuation must not resolve it as the answer to a different
-        # (for example term-only) question.
+        # ``missing`` waiting for the participant (generic ``target`` or a typed
+        # ``target*`` status) means no addressee is established, whatever
+        # identity an earlier preview kept for the retry editor.  A later
+        # continuation must not resolve it as the answer to a different (for
+        # example term-only) question.  A typed source-unavailable pending
+        # answer is the exception: it is an honest pending identity retained
+        # until the canonical source recovers or the user supplies a new one.
         stored_target_absent = bool(
             existing is not None
-            and "target" in set(getattr(existing, "missing", ()) or ()))
+            and is_target_scoped_missing(
+                getattr(existing, "missing", ()) or ())
+            and not has_source_unavailable_target(existing))
         established = (None if stored_target_absent
                        else self._stored_addressee(existing))
         # The durable addressee is a fact of the *open draft*, not an L1 echo.
@@ -1685,9 +1728,19 @@ class ShopModerationIntake:
         stored_addressee = established
         carried: dict[str, Any] = self._stored_params(existing)
         if stored_target_absent:
-            for key in ("target_user_id", "target_username",
-                        "target_message_id", "target_label", "message_id"):
-                carried.pop(key, None)
+            carried = _without_target_identity(carried)
+        if (reply is not None and reply.is_bot
+                and not reply_is_current_card):
+            # A fresh reply to an ordinary (non-card) bot message is an
+            # actual target choice, not a re-confirmation of the stored
+            # person.  Only an exact current-card reply or no fresh reply may
+            # fall back to the established addressee.  Drop the old identity
+            # from every durable/carried shape so it cannot be resolved as
+            # the target of this turn; an explicit target in this turn's
+            # words or L1 plan is still applied below.
+            established = None
+            stored_addressee = None
+            carried = _without_target_identity(carried)
         # The roster sample is built from what the turn actually contains:
         # the accumulated proposal plus the raw user text, which may name the
         # identity the L1 paraphrase omitted.
@@ -2519,32 +2572,55 @@ class ShopModerationIntake:
             stored_intent.pop("vote_policy", None)
         if merged_params:
             stored_intent["params"] = merged_params
-        # A generic target clarification (``missing=("target",)``) means the
-        # buyer rejected/left the addressee without choosing a new one.  The
-        # earlier target is then not an established identity: drop it from the
-        # durable representations so a stale duration/action callback cannot
-        # rebuild a confirmable proposal for it.  A typed resolution status
-        # (target_source_unavailable/...) keeps its pending candidate
-        # for the retry and is not this case.
-        target_absent = (not address_supplied
-                         and "target" in set(missing or ()))
-        if target_absent:
-            # ``message_id`` is the canonical message target used by
-            # delete-message checkouts; it is not derivable from the user
-            # fields above and must be cleared with them.
-            for key in ("addressee", "target_user_id", "target_username",
-                        "target_message_id", "target_label", "message_id"):
+        # A target-scoped clarification means the buyer rejected/left the
+        # addressee without choosing a confirmed new one.  The earlier target
+        # is then not an established identity: drop it from the durable
+        # representations so a stale duration/action callback or a later
+        # relation=continue turn cannot rebuild a confirmable proposal for
+        # it.  A typed source-unavailable answer keeps only its honest pending
+        # identity (username/mention/status), never the previously confirmed
+        # addressee or user id.
+        target_missing = is_target_scoped_missing(missing)
+        if target_missing and not address_supplied:
+            pending_source: dict[str, Any] = {}
+            for source in (params, intent):
+                if not isinstance(source, Mapping):
+                    continue
+                candidates = [source]
+                nested_source = source.get("params")
+                if isinstance(nested_source, Mapping):
+                    candidates.append(nested_source)
+                for candidate in candidates:
+                    if str(candidate.get("target_resolution")
+                           or "") != "source_unavailable":
+                        continue
+                    pending_source["target_resolution"] = "source_unavailable"
+                    for key in ("target_username", "target_mention",
+                                "target_label"):
+                        value = candidate.get(key)
+                        if _meaningful(value):
+                            pending_source[key] = value
+            for key in _TARGET_IDENTITY_PARAM_KEYS:
                 stored_intent.pop(key, None)
-            for key in ("target_user_id", "target_username",
-                        "target_message_id", "target_label", "message_id"):
                 merged_params.pop(key, None)
-            if merged_params:
+            stored_intent.pop("addressee", None)
+            nested = stored_intent.get("params")
+            if isinstance(nested, Mapping):
+                stored_intent["params"] = _without_target_identity(nested)
+            if pending_source:
+                for key in ("target_username", "target_mention",
+                            "target_label"):
+                    if key in pending_source:
+                        stored_intent[key] = pending_source[key]
+                merged_params.update(pending_source)
+                stored_intent["params"] = merged_params
+            elif merged_params:
                 stored_intent["params"] = merged_params
             else:
                 stored_intent.pop("params", None)
         clear_preview = (
             current is not None and preview is None
-            and (address_supplied or target_absent
+            and (address_supplied or target_missing
                  or "vote_conditions" in missing))
         session = votes.CheckoutSession(
             session_id=session_id, user_id=int(user_id),
@@ -3672,10 +3748,14 @@ class ShopModerationIntake:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Это поле нельзя изменить.")
         # The durable checkout has no established participant after a target
-        # rejection.  Changing the term/action (or the proposal) must ask for
-        # the participant first; it must never rebuild a preview from the old
-        # identity kept only for the target editor's retry.
-        target_absent = ("target" in set(getattr(session, "missing", ()) or ())
+        # rejection or typed target clarification.  Changing the term/action
+        # (or the proposal) must ask for the participant first; it must never
+        # rebuild a preview from the old identity kept only for the target
+        # editor's retry.  A typed source-unavailable pending answer stays.
+        session_target_absent = (
+            is_target_scoped_missing(getattr(session, "missing", ()) or ())
+            and not has_source_unavailable_target(session))
+        target_absent = (session_target_absent
                          and field != EDIT_FIELD_TARGET)
         if target_absent:
             return await self._clarify(
@@ -3769,7 +3849,7 @@ class ShopModerationIntake:
         current_indefinite = bool(stored.get("indefinite")
                                   or params.get("indefinite"))
         current_reply = (
-            None if "target" in set(getattr(session, "missing", ()) or ())
+            None if session_target_absent
             else self._reply_from_intent(stored))
         spec = self._catalog.get_spec(product)
         new_cap = current_cap
@@ -4136,12 +4216,18 @@ class ShopModerationIntake:
             target_username=(explicit_target.username
                              if explicit_target is not None else ""),
             needs_clarification=False)
+        # A target edit asks for a new addressee; the previously stored person
+        # is not a confirmation of it.  Other field edits legitimately retain
+        # the established human.
+        established_target = (
+            None if field == EDIT_FIELD_TARGET
+            else self._stored_addressee(session))
         intent, reason, missing = moderation.build_intent(
             parsed_intent, reply=current_reply, buyer_user_id=int(user_id),
             fallback_seconds=None,
             max_seconds=int(spec.max_duration_seconds or 0),
             proposal_text=session.proposal_text, roster=roster,
-            established=self._stored_addressee(session))
+            established=established_target)
         if intent is not None and intent.schedule:
             resolved_schedule = await moderation.resolve_schedule(
                 int(chat_id), intent.schedule)
@@ -4969,6 +5055,7 @@ class ShopModerationIntake:
         return await self.describe(
             user_id=int(user_id), chat_id=int(chat_id),
             product_key=session.product_key, text=text, reply=reply,
+            reply_is_current_card=True,
             session_id=session.session_id)
 
     async def set_prompt_message(self, session_id: str,

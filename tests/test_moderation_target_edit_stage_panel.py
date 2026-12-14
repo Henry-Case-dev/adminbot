@@ -25,6 +25,7 @@ from services.shop_moderation_intake import ShopModerationIntake
 from services.shop_votes import ShopVoteStore
 from tests.test_shop_editable_preview_2026_12_04 import (
     _callbacks,
+    _duration_data,
     _field_data,
     _stack,
     _target_message,
@@ -528,4 +529,399 @@ async def test_reply_to_real_human_previews_that_human():
     assert session.stage == "intake_preview", session.stage
     intent = (stored.preview or {}).get("intent") or {}
     assert int(intent.get("target_user_id") or 0) == 5006
+    _assert_no_financial_effect(stack)
+
+
+# ── r6: current card vs established person vs actual reply ─────────────────
+# A genuine reply to an ordinary (non-card) bot message is an explicit target
+# source, never a re-confirmation of the stored human.  The intended
+# addressee survives only for an exact current-card reply or no fresh reply.
+
+async def _open_reply_preview(stack):
+    start = FakeCallback("sp:start:moderation:3600", bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    reply = FakeMessage("Заткнуть Лёху на час", bot=stack.bot,
+                        reply_to_message=_target_message())
+    await panel_handler.shop_panel_pending_input(reply)
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    assert session is not None and session.stage == "intake_preview", session
+    return session
+
+
+async def _l1_continue(stack, session, text, *, reply_to_message):
+    from tests.test_shop_natural_purchase import make_service_plan
+    message = FakeMessage(text, bot=stack.bot, message_id=9930,
+                          reply_to_message=reply_to_message)
+    plan = make_service_plan("moderation", description=text,
+                             duration_seconds=3600, relation="continue")
+    await panel_handler.execute_service_request(plan, message)
+    return message
+
+
+@pytest.mark.asyncio
+async def test_current_card_target_edit_with_saved_human_clarifies():
+    # OWN-BOT-02: answering the target editor card with "не его" while a
+    # human is stored must not re-preview that rejected person.  The old
+    # confirm must not create an order, and another buyer stays isolated.
+    db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                         _member_named(user_id=5006,
+                                                       first="Петя")])
+    stack = _stack()
+    _wire(stack, edit_mention="", db=db)
+    session = await _open_reply_preview(stack)
+    old_confirm = next(cb for cb in _callbacks(_last_card(stack))
+                       if cb.startswith("sp:ic:"))
+    await _choose_edit_field(stack, "target")
+    assert session.stage == "awaiting_edit_target", session.stage
+    assert session.reply_target and int(session.reply_target["user_id"]) == 5005
+
+    card = _bot_question_card(session.session_message_id)
+    await panel_handler.shop_panel_pending_input(
+        FakeMessage("не его", bot=stack.bot, message_id=740,
+                    reply_to_message=card))
+
+    stored = _stored_session(stack, session)
+    assert session.stage == "awaiting_edit_target", session.stage
+    assert stored.state != votes.SESSION_CANCELLED, stored.state
+    assert not (stored.preview or {}).get("intent"), stored.preview
+    assert not int(((stored.preview or {}).get("intent") or {}
+                    ).get("target_user_id") or 0), stored.preview
+    _assert_no_financial_effect(stack)
+
+    # The retained old confirm from the pre-clarification card is stale.
+    cb = FakeCallback(old_confirm, bot=stack.bot)
+    await panel_handler.shop_panel_callback(cb)
+    assert cb.answers, "stale confirm was not answered"
+    assert stack.orders.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+
+    # A parallel buyer's checkout is independent.
+    start = FakeCallback("sp:start:moderation:3600", user_id=OTHER,
+                         bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    other = panel_handler._sessions.get(CHAT, OTHER)
+    await panel_handler.shop_panel_pending_input(
+        FakeMessage("Заткнуть Другого на час", user_id=OTHER, bot=stack.bot,
+                    message_id=731,
+                    reply_to_message=_target_message(
+                        user_id=OTHER, username="another", name="Другой",
+                        message_id=302)))
+    other_after = panel_handler._sessions.get(CHAT, OTHER)
+    assert other_after is not None
+    assert other_after.stage == other.stage
+    _assert_no_financial_effect(stack)
+
+
+@pytest.mark.asyncio
+async def test_describe_continuation_ordinary_bot_with_saved_human_not_restored():
+    # OWN-BOT-01: a fresh reply to an ordinary own-bot message in a describe
+    # continuation must not be replaced by the stored human 5005.
+    db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                         _member_named(user_id=5006,
+                                                       first="Петя")])
+    stack = _stack()
+    _wire(stack, edit_mention="", db=db)
+    session = await _open_target_editor(stack)
+    assert session.reply_target and int(session.reply_target["user_id"]) == 5005
+
+    await _l1_continue(stack, session, "не его",
+                       reply_to_message=_ordinary_own_bot_message())
+
+    stored = _stored_session(stack, session)
+    intent = (stored.preview or {}).get("intent") or {}
+    assert int(intent.get("target_user_id") or 0) != 5005, stored.preview
+    _assert_no_financial_effect(stack)
+
+
+@pytest.mark.asyncio
+async def test_describe_continuation_current_card_keeps_actual_established_target():
+    # 03_CTRL: the exact card is the question, not an identity; the
+    # established human stays (assert the ACTUAL target, not just "not
+    # cancelled").
+    db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                         _member_named(user_id=5006,
+                                                       first="Петя")])
+    stack = _stack()
+    _wire(stack, edit_mention="", db=db)
+    session = await _open_target_editor(stack)
+    card = _bot_question_card(session.session_message_id)
+
+    await _l1_continue(stack, session, "на час", reply_to_message=card)
+
+    stored = _stored_session(stack, session)
+    intent = (stored.preview or {}).get("intent") or {}
+    assert int(intent.get("target_user_id") or 0) == 5005, stored.preview
+    _assert_no_financial_effect(stack)
+
+
+@pytest.mark.asyncio
+async def test_duration_edit_on_current_card_keeps_actual_established_target():
+    # A term edit is not a target choice: the established human survives.
+    db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                         _member_named(user_id=5006,
+                                                       first="Петя")])
+    stack = _stack()
+    _wire(stack, edit_mention="", db=db)
+    session = await _open_reply_preview(stack)
+
+    await _choose_edit_field(stack, "duration")
+    await panel_handler.shop_panel_callback(
+        FakeCallback(_duration_data(_last_card(stack), 7200), bot=stack.bot))
+
+    stored = _stored_session(stack, session)
+    intent = (stored.preview or {}).get("intent") or {}
+    assert int(intent.get("target_user_id") or 0) == 5005, stored.preview
+    assert int(intent.get("duration_seconds") or 0) == 7200, stored.preview
+    _assert_no_financial_effect(stack)
+
+
+@pytest.mark.asyncio
+async def test_new_request_ordinary_bot_without_human_clarifies_not_refuses():
+    # 04: a new request replying to an ordinary own-bot message without an
+    # explicit human is an honest clarification, not a forced refusal.
+    from tests.test_shop_natural_purchase import make_service_plan
+    db = LightWorkerDb(_filler_rows() + [_member_row()])
+    stack = _stack()
+    _wire(stack, edit_mention="", db=db)
+    message = FakeMessage("замуть его на час", bot=stack.bot, message_id=9921,
+                          reply_to_message=_ordinary_own_bot_message())
+    await panel_handler.execute_service_request(
+        make_service_plan("moderation", description="замуть его на час",
+                          duration_seconds=3600), message)
+
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    stored = _stored_session(stack, session)
+    intent = (stored.preview or {}).get("intent") or {}
+    assert not int(intent.get("target_user_id") or 0), stored.preview
+    assert stored.state != votes.SESSION_CANCELLED, stored.state
+    _assert_no_financial_effect(stack)
+
+
+@pytest.mark.asyncio
+async def test_relation_continue_ordinary_bot_does_not_revive_saved_human():
+    # Review r5 residual: an ordinary own-bot reply in a relation=continue
+    # turn must not be replaced by PanelSession.reply_target and preview the
+    # removed/previous participant again.
+    db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                         _member_named(user_id=5006,
+                                                       first="Петя")])
+    stack = _stack()
+    _wire(stack, edit_mention="", db=db)
+    session = await _open_target_editor(stack)
+    assert session.reply_target and int(session.reply_target["user_id"]) == 5005
+
+    await _l1_continue(stack, session, "на час",
+                       reply_to_message=_ordinary_own_bot_message())
+
+    stored = _stored_session(stack, session)
+    intent = (stored.preview or {}).get("intent") or {}
+    assert int(intent.get("target_user_id") or 0) != 5005, stored.preview
+    assert "@u5005" not in _last_card(stack)["text"]
+    _assert_no_financial_effect(stack)
+
+
+@pytest.mark.asyncio
+async def test_rejected_target_does_not_revive_on_later_continue():
+    # After the live card rejects the saved human, the panel pointer is not a
+    # hidden identity for a later term-only continuation.
+    db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                         _member_named(user_id=5006,
+                                                       first="Петя")])
+    stack = _stack()
+    _wire(stack, edit_mention="", db=db)
+    session = await _open_target_editor(stack)
+    card = _bot_question_card(session.session_message_id)
+    await panel_handler.shop_panel_pending_input(
+        FakeMessage("не его", bot=stack.bot, message_id=741,
+                    reply_to_message=card))
+    assert session.reply_target is None
+    assert session.stage == "awaiting_edit_target", session.stage
+
+    await _l1_continue(stack, session, "на час",
+                       reply_to_message=_bot_question_card(
+                           session.session_message_id))
+
+    stored = _stored_session(stack, session)
+    intent = (stored.preview or {}).get("intent") or {}
+    assert int(intent.get("target_user_id") or 0) != 5005, stored.preview
+    assert stored.state != votes.SESSION_CANCELLED, stored.state
+    _assert_no_financial_effect(stack)
+
+
+@pytest.mark.asyncio
+async def test_old_confirm_after_own_bot_refusal_is_stale_and_other_buyer_isolated():
+    # After a real own-bot refusal retires the card, its retained confirm
+    # cannot create an order; a parallel buyer is untouched.
+    db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                         _member_named(user_id=5006,
+                                                       first="Петя")])
+    stack = _stack()
+    _wire(stack, edit_mention="", db=db)
+    session = await _open_reply_preview(stack)
+    old_confirm = next(cb for cb in _callbacks(_last_card(stack))
+                       if cb.startswith("sp:ic:"))
+    await _choose_edit_field(stack, "target")
+    assert session.stage == "awaiting_edit_target", session.stage
+
+    await _l1_edit(stack, session, "не его",
+                   reply_to_message=_ordinary_own_bot_message())
+
+    stored = _stored_session(stack, session)
+    assert stored.state == votes.SESSION_CANCELLED, stored.state
+    assert session.stage == "cancelled"
+
+    cb = FakeCallback(old_confirm, bot=stack.bot)
+    await panel_handler.shop_panel_callback(cb)
+    assert cb.answers, "stale confirm was not answered"
+    assert stack.orders.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+
+    start = FakeCallback("sp:start:moderation:3600", user_id=OTHER,
+                         bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    assert panel_handler._sessions.get(CHAT, OTHER) is not None
+    _assert_no_financial_effect(stack)
+
+
+@pytest.mark.asyncio
+async def test_typed_target_clarification_clears_panel_pointer_and_does_not_revive():
+    # A typed unresolved target (not only the generic "target" code) leaves
+    # the durable checkout without an addressee.  The panel pointer must not
+    # keep the old human for a later term-only relation=continue turn.
+    db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                         _member_named(user_id=5006,
+                                                       first="Петя")])
+    stack = _stack()
+    _wire(stack, edit_mention="Несуществующий", db=db)
+    session = await _open_target_editor(stack)
+    assert session.reply_target and int(session.reply_target["user_id"]) == 5005
+    card = _bot_question_card(session.session_message_id)
+
+    await _l1_edit(stack, session, "нет, Несуществующий",
+                   reply_to_message=card)
+
+    stored = _stored_session(stack, session)
+    assert stored.state != votes.SESSION_CANCELLED, stored.state
+    assert session.stage == "awaiting_edit_target", session.stage
+    assert session.reply_target is None
+    assert stored.missing and any(
+        str(item).startswith("target") for item in stored.missing), stored.missing
+    intent = dict(stored.intent or {})
+    assert not int(intent.get("target_user_id") or 0), intent
+    params = dict(intent.get("params") or {})
+    assert not int(params.get("target_user_id") or 0), params
+
+    # A later plain term turn must ask for the participant, not preview 5005.
+    await _l1_continue(stack, session, "на час", reply_to_message=None)
+
+    stored = _stored_session(stack, session)
+    intent = (stored.preview or {}).get("intent") or {}
+    assert int(intent.get("target_user_id") or 0) != 5005, stored.preview
+    assert "@u5005" not in _last_card(stack)["text"]
+    _assert_no_financial_effect(stack)
+
+
+def _wire_typed_describe(stack, *, db, username="", mention=""):
+    """Real intake whose describe read names a typed target once."""
+    needle = username or mention
+
+    def payload(messages):
+        text = str(messages[-1].get("content") or "")
+        if needle and needle in text:
+            body = {"capability": "mute", "duration_seconds": 3600,
+                    "needs_clarification": False}
+            if username:
+                body["target_username"] = username
+            if mention:
+                body["target_mention"] = mention
+            return json.dumps(body)
+        return json.dumps({"capability": "mute", "duration_seconds": 3600,
+                           "target_ref": "reply",
+                           "needs_clarification": False})
+
+    store = ShopVoteStore(":memory:")
+    _INTAKE_STORES.append(store)
+    intake = ShopModerationIntake(
+        store=store, service=stack.service, llm=FakeLLM(payload),
+        now_fn=lambda: int(NOW.timestamp()), db=db)
+    intake._profile_service = _FakeProfileService()
+    shop_votes_handler.setup_shop_votes(intake=intake, lifecycle=None)
+    stack.intake = intake
+    return intake
+
+
+@pytest.mark.asyncio
+async def test_describe_typed_target_clarification_clears_panel_pointer():
+    # Reviewer r6 follow-up: a typed target clarification reached through the
+    # describe/relation=continue path must clear the stale panel pointer and
+    # must not let a later no-reply continuation revive the old human 5005.
+    db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                         _member_named(user_id=5006,
+                                                       first="Петя")])
+    stack = _stack()
+    _wire_typed_describe(stack, db=db, username="net_takogo")
+    session = await _open_target_editor(stack)
+    assert session.reply_target and int(session.reply_target["user_id"]) == 5005
+    assert session.stage == "awaiting_edit_target", session.stage
+
+    await _l1_continue(stack, session, "нет, @net_takogo на час",
+                       reply_to_message=None)
+
+    stored = _stored_session(stack, session)
+    assert stored.state != votes.SESSION_CANCELLED, stored.state
+    assert stored.missing and any(
+        str(item).startswith("target") for item in stored.missing), stored.missing
+    assert session.reply_target is None
+    intent = dict(stored.intent or {})
+    params = dict(intent.get("params") or {})
+    assert not int(intent.get("target_user_id") or 0), intent
+    assert not int(params.get("target_user_id") or 0), intent
+    # The honest typed source-unavailable pending identity is preserved.
+    assert params.get("target_resolution") == "source_unavailable", params
+    assert params.get("target_username") == "net_takogo", params
+
+    await _l1_continue(stack, session, "на час", reply_to_message=None)
+
+    stored = _stored_session(stack, session)
+    intent = (stored.preview or {}).get("intent") or {}
+    assert int(intent.get("target_user_id") or 0) != 5005, stored.preview
+    assert "@u5005" not in _last_card(stack)["text"]
+    # The pending source-unavailable identity is still the honest wait state.
+    assert "target_source_unavailable" in tuple(stored.missing or ()), (
+        stored.missing)
+    _assert_no_financial_effect(stack)
+
+
+@pytest.mark.asyncio
+async def test_describe_target_unresolved_clarification_clears_panel_pointer():
+    # The generic typed unresolved code (not only source_unavailable) reached
+    # through describe must also clear the panel pointer and never revive the
+    # old human on a no-reply continuation.
+    db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                         _member_named(user_id=5006,
+                                                       first="Петя")])
+    stack = _stack()
+    _wire_typed_describe(stack, db=db, mention="Несуществующий")
+    session = await _open_target_editor(stack)
+    assert session.reply_target and int(session.reply_target["user_id"]) == 5005
+
+    await _l1_continue(stack, session, "нет, Несуществующий на час",
+                       reply_to_message=None)
+
+    stored = _stored_session(stack, session)
+    assert stored.state != votes.SESSION_CANCELLED, stored.state
+    assert "target_unresolved" in tuple(stored.missing or ()), stored.missing
+    assert session.reply_target is None
+    intent = dict(stored.intent or {})
+    params = dict(intent.get("params") or {})
+    assert not int(intent.get("target_user_id") or 0), intent
+    assert not int(params.get("target_user_id") or 0), intent
+    assert not (intent.get("addressee") or {}), intent
+
+    await _l1_continue(stack, session, "на час", reply_to_message=None)
+
+    stored = _stored_session(stack, session)
+    intent = (stored.preview or {}).get("intent") or {}
+    assert int(intent.get("target_user_id") or 0) != 5005, stored.preview
+    assert "@u5005" not in _last_card(stack)["text"]
     _assert_no_financial_effect(stack)

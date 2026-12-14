@@ -97,6 +97,8 @@ from services.shop_moderation_intake import (
     STATUS_PREVIEW as INTAKE_PREVIEW,
     STATUS_PURCHASED as INTAKE_PURCHASED,
     STATUS_UNAVAILABLE as INTAKE_UNAVAILABLE,
+    has_source_unavailable_target,
+    is_target_scoped_missing,
 )
 
 logger = logging.getLogger(__name__)
@@ -3321,12 +3323,19 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
                         session.token)
             session.intake_session_id = ""
             before, snapshot = None, None
-        durable_target_absent = bool(
+        durable_target_scoped = bool(
             snapshot is not None
-            and "target" in set(getattr(snapshot, "missing", ()) or ()))
-        if durable_target_absent:
-            # The durable checkout itself has no established participant.
-            # A saved panel pointer is stale provenance, not an identity.
+            and is_target_scoped_missing(
+                getattr(snapshot, "missing", ()) or ()))
+        durable_target_absent = bool(
+            durable_target_scoped
+            and not has_source_unavailable_target(snapshot))
+        if durable_target_scoped:
+            # The durable checkout itself is waiting for a participant
+            # (generic ``target`` or a typed ``target*`` clarification).
+            # A saved panel pointer is stale provenance, not an identity; the
+            # typed source-unavailable pending answer lives in the durable
+            # intent and is re-read from there when the card is answered.
             session.reply_target = None
     previous_reply_target = (
         dict(session.reply_target)
@@ -3351,28 +3360,44 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
             expected_revision = marker_revision
         replace_proposal = True
     reply = _reply_target(message)
+    # Real transport provenance: only a reply to the exact live card is "the
+    # question being answered".  Any other Telegram reply (a human's message
+    # or an ordinary own-bot message) is an explicit source of this turn.
+    reply_is_current_card = bool(
+        reply is not None and _is_reply_to_session(message, session))
     if durable_target_absent and reply is not None \
             and getattr(reply, "is_bot", False):
         # No established participant: replying to a bot message (including
         # the live question card) is not a new identity.
         reply = None
+        reply_is_current_card = False
     if reply is not None and not getattr(reply, "is_bot", False):
         session.reply_target = {
             "user_id": reply.user_id, "username": reply.username,
             "name": reply.name, "message_id": reply.message_id,
             "is_bot": bool(reply.is_bot),
         }
-    elif isinstance(getattr(session, "reply_target", None), Mapping) and any(
-            session.reply_target.get(key)
-            for key in ("user_id", "username", "message_id")):
-        # Пользователь ответил на уточняющий вопрос бота, а не на цель:
-        # сохраняем исходный реальный reply target между уточнениями.
+    elif reply_is_current_card:
+        # The card asked the question; it is not an identity.  The established
+        # person (not a fake reply) stands in for this answer.
+        if isinstance(getattr(session, "reply_target", None), Mapping) \
+                and any(session.reply_target.get(key)
+                        for key in ("user_id", "username", "message_id")):
+            reply = _session_reply_target(session)
+    elif reply is None and isinstance(
+            getattr(session, "reply_target", None), Mapping) \
+            and any(session.reply_target.get(key)
+                    for key in ("user_id", "username", "message_id")):
+        # No fresh reply: an established addressee survives the clarification.
         reply = _session_reply_target(session)
+    # An ordinary non-card bot reply is passed through unchanged: it is an
+    # actual target choice and must not be overwritten by the stored human.
     try:
         outcome = await intake.describe(
             user_id=session.user_id, chat_id=session.chat_id,
             product_key=session.product_key.value, text=text,
-            reply=reply, session_id=session.intake_session_id or "",
+            reply=reply, reply_is_current_card=reply_is_current_card,
+            session_id=session.intake_session_id or "",
             duration_seconds=session.duration_seconds,
             established=established, thread_id=session.thread_id,
             replace_proposal=replace_proposal,
@@ -3436,8 +3461,12 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
             logger.info("[shop-panel] no-progress restore skipped "
                         "(concurrent) | token=%s", session.token)
         # The panel draft object is shared in memory; do not leave this turn's
-        # reply target/description visible without a durable save.
-        session.reply_target = previous_reply_target
+        # reply target/description visible without a durable save.  A
+        # target-scoped clarification still rejects the stale pointer.
+        if _intake_target_scope(outcome):
+            session.reply_target = None
+        else:
+            session.reply_target = previous_reply_target
         session.description = previous_description
         logger.info("[shop-panel] clarification made no progress | token=%s",
                     session.token)
@@ -3488,6 +3517,11 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
             session.stage = "awaiting_edit_duration"
         else:
             session.stage = "awaiting_description"
+        if _intake_target_scope(outcome):
+            # Target-scoped clarification parity with the field editor: the
+            # durable checkout rejected/left the addressee, so the panel
+            # pointer must not revive it on a later term-only continuation.
+            session.reply_target = None
     elif outcome.status == INTAKE_PURCHASED:
         session.stage = "done"
         session.order_id = outcome.order_id or None
@@ -4018,15 +4052,14 @@ def _intake_target_scope(outcome) -> bool:
 
     Every typed target code (``target``/``target_ambiguous``/
     ``target_unavailable``/``target_not_member``/``target_source_unavailable``
-    ...) means the next answer is the addressee.  One predicate is shared by
-    the field editor and the reply-to-another-card handoff so a typed code
-    cannot silently fall through to a different editor or to the Writer.
+    ...) means the next answer is the addressee.  The shared predicate is used
+    by the field editor, the describe path and the reply-to-another-card
+    handoff so a typed code cannot silently fall through to a different editor
+    or to the Writer.
     """
-    missing = set(getattr(outcome, "missing", ()) or ())
+    missing = tuple(getattr(outcome, "missing", ()) or ())
     reason = str(getattr(outcome, "reason", "") or "")
-    return ("target" in missing
-            or any(str(item).startswith("target") for item in missing)
-            or reason.startswith("target"))
+    return is_target_scoped_missing(missing) or reason.startswith("target")
 
 
 async def _apply_intake_edit(target, session: panel.PanelSession,
@@ -4051,12 +4084,13 @@ async def _apply_intake_edit(target, session: panel.PanelSession,
         # user's natural answer was parsed as an action change and the
         # clarification could only be escaped by cancelling the draft.
         target_scope = _intake_target_scope(outcome)
-        if "target" in missing:
-            # The durable checkout has no addressee after this clarification.
-            # The panel provenance is the same fact and must not survive as a
-            # hidden fallback for a later term-only continuation.  A typed
-            # resolution status (target_source_unavailable/ambiguous/...)
-            # keeps its pending candidate for the retry and is not this case.
+        if target_scope:
+            # The durable checkout just said the addressee is not established
+            # (rejected, ambiguous, unavailable or still pending a source
+            # retry).  The panel pointer is the same fact and must not survive
+            # as a hidden identity for a later term-only relation=continue
+            # turn; a typed pending candidate stays in the durable intent and
+            # is re-read from there when the buyer answers the target card.
             session.reply_target = None
         if target_scope or reason == "reply_required":
             session.stage = "awaiting_edit_target"

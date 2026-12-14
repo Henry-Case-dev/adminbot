@@ -1,0 +1,74 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+......................FF                                                 [100%]
+=================================== FAILURES ===================================
+________ test_describe_typed_target_clarification_clears_panel_pointer _________
+
+    @pytest.mark.asyncio
+    async def test_describe_typed_target_clarification_clears_panel_pointer():
+        # Reviewer r6 follow-up: a typed target clarification reached through the
+        # describe/relation=continue path must clear the stale panel pointer and
+        # must not let a later no-reply continuation revive the old human 5005.
+        db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                             _member_named(user_id=5006,
+                                                           first="Петя")])
+        stack = _stack()
+        _wire_typed_describe(stack, db=db, username="net_takogo")
+        session = await _open_target_editor(stack)
+        assert session.reply_target and int(session.reply_target["user_id"]) == 5005
+        assert session.stage == "awaiting_edit_target", session.stage
+    
+        await _l1_continue(stack, session, "нет, @net_takogo на час",
+                           reply_to_message=None)
+    
+        stored = _stored_session(stack, session)
+        assert stored.state != votes.SESSION_CANCELLED, stored.state
+        assert stored.missing and any(
+            str(item).startswith("target") for item in stored.missing), stored.missing
+>       assert session.reply_target is None
+E       AssertionError: assert {'user_id': 5005, 'username': 'u5005', 'name': 'Лёха', 'message_id': 77, ...} is None
+E        +  where {'user_id': 5005, 'username': 'u5005', 'name': 'Лёха', 'message_id': 77, ...} = PanelSession(token='0a86dafe', chat_id=-1005778012842, user_id=7001, product_key=<ProductKey.MODERATION: 'moderation'>...e, content_required=False, content_confirmed=False, tariff_deadline_epoch=None, target_chat_label=None, thread_id=None).reply_target
+
+tests/test_moderation_target_edit_stage_panel.py:874: AssertionError
+______ test_describe_target_unresolved_clarification_clears_panel_pointer ______
+
+    @pytest.mark.asyncio
+    async def test_describe_target_unresolved_clarification_clears_panel_pointer():
+        # The generic typed unresolved code (not only source_unavailable) reached
+        # through describe must also clear the panel pointer and never revive the
+        # old human on a no-reply continuation.
+        db = LightWorkerDb(_filler_rows() + [_member_row(),
+                                             _member_named(user_id=5006,
+                                                           first="Петя")])
+        stack = _stack()
+        _wire_typed_describe(stack, db=db, mention="Несуществующий")
+        session = await _open_target_editor(stack)
+        assert session.reply_target and int(session.reply_target["user_id"]) == 5005
+    
+        await _l1_continue(stack, session, "нет, Несуществующий на час",
+                           reply_to_message=None)
+    
+        stored = _stored_session(stack, session)
+        assert stored.state != votes.SESSION_CANCELLED, stored.state
+        assert "target_unresolved" in tuple(stored.missing or ()), stored.missing
+>       assert session.reply_target is None
+E       AssertionError: assert {'user_id': 5005, 'username': 'u5005', 'name': 'Лёха', 'message_id': 77, ...} is None
+E        +  where {'user_id': 5005, 'username': 'u5005', 'name': 'Лёха', 'message_id': 77, ...} = PanelSession(token='ed0355be', chat_id=-1005778012842, user_id=7001, product_key=<ProductKey.MODERATION: 'moderation'>...e, content_required=False, content_confirmed=False, tariff_deadline_epoch=None, target_chat_label=None, thread_id=None).reply_target
+
+tests/test_moderation_target_edit_stage_panel.py:914: AssertionError
+=============================== warnings summary ===============================
+../../../scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../scratch/oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_moderation_target_edit_stage_panel.py::test_describe_typed_target_clarification_clears_panel_pointer
+FAILED tests/test_moderation_target_edit_stage_panel.py::test_describe_target_unresolved_clarification_clears_panel_pointer
+2 failed, 22 passed, 2 warnings in 6.18s
