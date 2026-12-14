@@ -2221,11 +2221,24 @@ def preview_view(session: PanelSession, offer: Offer, *,
             "",
             "Остановить действие можно в «Мои активные услуги».",
         ]
-    else:
+    elif key is ProductKey.TASK:
+        # A paid task is charged when the order is confirmed, before any
+        # occurrence runs. A later partial or failed execution is not a
+        # payment failure: the money goes to manual review via /paysupport,
+        # so the card must not promise that stars are never taken.
         lines += [
             "",
-            "Оплата звёздами Telegram. При ошибке или отмене звёзды не "
-            "списываются.",
+            "Оплата звёздами Telegram. Звёзды спишутся при оплате счёта. "
+            "Если оплата не пройдёт или вы отмените оформление до неё, "
+            "списания не будет. Если поручение выполнится не полностью, "
+            "напишите /paysupport. Оплату проверим.",
+        ]
+    else:
+        # No current product reaches this fallback; it still must not promise
+        # a refund state the product may not implement after a real charge.
+        lines += [
+            "",
+            "Оплата звёздами Telegram. Звёзды спишутся после подтверждения.",
         ]
 
     # SHOP-AUCTION-01: explicit pre-payment replacement terms (owner §16).

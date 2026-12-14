@@ -286,10 +286,19 @@ async def test_deliberate_stop_is_not_a_shortfall(tmp_path):
 @pytest.mark.asyncio
 async def test_delayed_payment_reduces_the_promise_instead_of_shortfalling(
         tmp_path):
-    """Without ``starts_at`` the grid is anchored at payment (estimate case)."""
+    """Without ``starts_at`` the grid is anchored at payment (estimate case).
+
+    This is the until-only *deadline* plan (no ``limits.max_runs``): the card
+    shows the user's deadline, not an exact "3 раза" promise, and the count is
+    honestly derived from the payment instant.  An exact ``max_runs=3`` plan
+    is a different contract: it either carries ``starts_at``, is refused
+    before payment when the deadline cannot fit three slots, or fails closed
+    at materialization (tests in ``test_shop_task_preview_truth_60235``).
+    """
     stack = await _paid_stack(tmp_path)
     try:
         plan = _promise_plan(explicit_start=False, max_runs=False)
+        assert "max_runs" not in plan
         creation = BASE + PERIOD + PERIOD  # paid only by +4:00
         order, directive = await _materialize(
             stack, plan=plan, creation_ts=creation)
