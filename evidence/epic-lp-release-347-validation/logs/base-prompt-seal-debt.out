@@ -1,0 +1,496 @@
+$ /scratch/oc-abvenv312/bin/python -m pytest tests/test_direct_chat_prompts.py tests/test_prompt_versioning_enforcement.py tests/test_prompt_field_audit.py tests/test_evol018_prompt_audit.py tests/test_prompt_baseline.py -q -p no:randomly
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+....................................................................F... [ 59%]
+...........FF.F........F..FFFFF..F.F...F.F........                       [100%]
+=================================== FAILURES ===================================
+_______________ test_every_editable_prompt_has_reachable_surface _______________
+
+app_paths = {'/api/access/audit', '/api/access/chats', '/api/access/chats/{chat_id}/admins', '/api/access/chats/{chat_id}/admins/{...}', '/api/access/chats/{chat_id}/diagnostic_policy/{capability}', '/api/access/chats/{chat_id}/param_permissions', ...}
+
+    def test_every_editable_prompt_has_reachable_surface(app_paths):
+        """PG-блок без видимой поверхности редактирования — регрессия (§1)."""
+        uncovered: list[str] = []
+        for spec in _editable_blocks():
+            key = spec.pg_key
+            if _catalog_visible(key):
+                continue
+            if key in SPECIALIZED_ROUTES or key in NON_CATALOG_SURFACES \
+                    or key in VALUE_SLOT_ROUTES:
+                continue
+            uncovered.append(f"{spec.block_id} ({key}, ui={spec.ui})")
+>       assert uncovered == [], (
+            "промпты, которые нельзя отредактировать в админке: %s" % uncovered)
+E       AssertionError: промпты, которые нельзя отредактировать в админке: ['direct.base.synthesizer (prompts.direct_chat_synthesizer_system_prompt, ui=catalog)']
+E       assert ['direct.base... ui=catalog)'] == []
+E         
+E         Left contains one more item: 'direct.base.synthesizer (prompts.direct_chat_synthesizer_system_prompt, ui=catalog)'
+E         Use -v to get more diff
+
+tests/test_prompt_field_audit.py:160: AssertionError
+___________________ test_factory_seals_match_labels_and_text ___________________
+
+    def test_factory_seals_match_labels_and_text():
+        """Печать = (метка, sha12(текст)) для каждого блока с текстом."""
+        problems = pr.seal_integrity()
+>       assert problems == {}, (
+            "нарушены печати заводских ревизий (текст правили без бампа метки "
+            "или метку без печати): " + repr(problems))
+E       AssertionError: нарушены печати заводских ревизий (текст правили без бампа метки или метку без печати): {'shop.moderation.intent': 'seal_text_changed'}
+E       assert {'shop.modera...text_changed'} == {}
+E         
+E         Left contains 1 more item:
+E         {'shop.moderation.intent': 'seal_text_changed'}
+E         Use -v to get more diff
+
+tests/test_evol018_prompt_audit.py:40: AssertionError
+_______________________ test_every_text_block_is_sealed ________________________
+
+    def test_every_text_block_is_sealed():
+        for spec in pr.all_blocks():
+            text = pr.factory_text(spec.block_id)
+            if not text:
+                continue
+            seal = pr.FACTORY_REVISION_SEALS.get(spec.block_id)
+            assert seal is not None, f"{spec.block_id}: нет печати"
+            assert seal[0] == pr.FACTORY_REVISION_LABELS.get(spec.block_id, ""), (
+                f"{spec.block_id}: метка печати ≠ метке реестра")
+>           assert seal[1] == pr.sha12(text), f"{spec.block_id}: печать устарела"
+E           AssertionError: shop.moderation.intent: печать устарела
+E           assert '8d95a866e6b7' == '4b0b37d85c5a'
+E             
+E             - 4b0b37d85c5a
+E             + 8d95a866e6b7
+
+tests/test_evol018_prompt_audit.py:54: AssertionError
+______________ test_factory_fingerprint_matches_declared_constant ______________
+
+    def test_factory_fingerprint_matches_declared_constant():
+        assert pr.FACTORY_SET_SHA256_12 != "REPLACE_ME"
+>       assert pr.factory_set_fingerprint() == pr.FACTORY_SET_SHA256_12, (
+            "набор фабричных текстов изменился без бампа FACTORY_SET_SHA256_12")
+E       AssertionError: набор фабричных текстов изменился без бампа FACTORY_SET_SHA256_12
+E       assert '2df213e3f4e7' == 'cc3004e9b28f'
+E         
+E         - cc3004e9b28f
+E         + 2df213e3f4e7
+
+tests/test_evol018_prompt_audit.py:69: AssertionError
+_____________________ test_assign_baseline_is_pointer_only _____________________
+
+edition = <tests.test_evol016_prompt_activation.FactoryEdition object at 0x71be23fbcda0>
+store = <services.prompt_release_policy.MemoryPromptJournal object at 0x71be23fbcb30>
+
+    @pytest.mark.asyncio
+    async def test_assign_baseline_is_pointer_only(edition, store):
+        """§2.4 п.1: назначение меняет указатель, активный текст — нет."""
+        cache = FakeCache({PG_KEY: FACTORY_A})
+        await _cutover(cache, store)
+        manual = await _manual_global(cache, store)
+        before_applied = await store.read_applied(BLOCK, "global", None)
+        before_events = len(store.activations)
+>       factory = await _revision_of(store, FACTORY_A, scope="global",
+                                     origin="factory")
+
+tests/test_prompt_baseline.py:188: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+store = <services.prompt_release_policy.MemoryPromptJournal object at 0x71be23fbcb30>
+text = 'ЗАВОДСКАЯ A: рассказчик саммари (байт-эталон baseline-тестов).\n'
+scope = 'global', chat_id = None, origin = 'factory'
+
+    async def _revision_of(store, text, *, scope, chat_id=None, origin=None):
+        sha = pr.sha12(text)
+        for row in store.revisions.values():
+            if (row.block_id == BLOCK and row.scope == scope
+                    and row.content_sha12 == sha
+                    and (origin is None or row.origin == origin)
+                    and (row.chat_id or None) == (chat_id or None)):
+                return row
+>       raise AssertionError(f"ревизия текста не найдена: scope={scope} "
+                             f"origin={origin}")
+E       AssertionError: ревизия текста не найдена: scope=global origin=factory
+
+tests/test_prompt_baseline.py:110: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2226 [prompt_release] integrity_label_unchanged | block=shop.moderation.intent | code=seal_text_changed | factory_revision=fac:2396a363620a — запись в журнал запрещена
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2230 [prompt_release] пакет НЕ применён: сломаны печати (1) — бампните метку и печать одним коммитом
+____________ test_pinned_global_scope_survives_new_factory_release _____________
+
+edition = <tests.test_evol016_prompt_activation.FactoryEdition object at 0x71be33c58bf0>
+store = <services.prompt_release_policy.MemoryPromptJournal object at 0x71be2805caa0>
+
+    @pytest.mark.asyncio
+    async def test_pinned_global_scope_survives_new_factory_release(edition, store):
+        """§2.4 п.3 / §7.3 п.4: pin защищает текст, рестарт — истинный no-op."""
+        cache = FakeCache({PG_KEY: FACTORY_A})
+        await _cutover(cache, store)
+        manual = await _manual_global(cache, store)
+        await prp.assign_baseline(BLOCK, manual.revision_id, actor="owner",
+                                  cache=cache, store=store)
+    
+        edition.set_edition(BLOCK, "narrator-b", FACTORY_B)
+        release = await _cutover(cache, store, release_id="deploy-b")
+    
+>       row = _result_row(release)
+              ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_prompt_baseline.py:291: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'applied': False, 'reason': 'integrity_label_unchanged', 'release_id': 'deploy-b', 'integrity': {'shop.moderation.intent': 'seal_text_changed'}, ...}
+scope = 'global', chat_id = None
+
+    def _result_row(result, scope="global", chat_id=None):
+        for row in result["results"]:
+            if (row.block_id, row.scope, row.chat_id) == (BLOCK, scope, chat_id):
+                return row
+>       raise AssertionError("результат релиза для адресата не найден")
+E       AssertionError: результат релиза для адресата не найден
+
+tests/test_prompt_baseline.py:118: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2226 [prompt_release] integrity_label_unchanged | block=shop.moderation.intent | code=seal_text_changed | factory_revision=fac:2396a363620a — запись в журнал запрещена
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2230 [prompt_release] пакет НЕ применён: сломаны печати (1) — бампните метку и печать одним коммитом
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2226 [prompt_release] integrity_label_unchanged | block=shop.moderation.intent | code=seal_text_changed | factory_revision=fac:2396a363620a — запись в журнал запрещена
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2230 [prompt_release] пакет НЕ применён: сломаны печати (1) — бампните метку и печать одним коммитом
+_______________ test_unpinned_global_scope_preserves_author_edit _______________
+
+edition = <tests.test_evol016_prompt_activation.FactoryEdition object at 0x71be28230440>
+store = <services.prompt_release_policy.MemoryPromptJournal object at 0x71be28231e50>
+
+    @pytest.mark.asyncio
+    async def test_unpinned_global_scope_preserves_author_edit(edition, store):
+        """Незакреплённый global: авторская правка не перетирается новой меткой.
+    
+        DCS-F1: известный заводской канон апгрейдится, но активная manual/
+        restored-редакция без owner baseline остаётся активной; новая заводская
+        ревизия сохраняется в истории. Это провенанс-граница, а не отказ от
+        релизной поставки.
+        """
+        cache = FakeCache({PG_KEY: FACTORY_A})
+        await _cutover(cache, store)
+        await _manual_global(cache, store)
+        assert (await _baseline(store, cache))["baseline"] is None
+    
+        edition.set_edition(BLOCK, "narrator-b", FACTORY_B)
+        release = await _cutover(cache, store, release_id="deploy-b")
+    
+>       row = _result_row(release)
+              ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_prompt_baseline.py:338: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'applied': False, 'reason': 'integrity_label_unchanged', 'release_id': 'deploy-b', 'integrity': {'shop.moderation.intent': 'seal_text_changed'}, ...}
+scope = 'global', chat_id = None
+
+    def _result_row(result, scope="global", chat_id=None):
+        for row in result["results"]:
+            if (row.block_id, row.scope, row.chat_id) == (BLOCK, scope, chat_id):
+                return row
+>       raise AssertionError("результат релиза для адресата не найден")
+E       AssertionError: результат релиза для адресата не найден
+
+tests/test_prompt_baseline.py:118: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2226 [prompt_release] integrity_label_unchanged | block=shop.moderation.intent | code=seal_text_changed | factory_revision=fac:2396a363620a — запись в журнал запрещена
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2230 [prompt_release] пакет НЕ применён: сломаны печати (1) — бампните метку и печать одним коммитом
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2226 [prompt_release] integrity_label_unchanged | block=shop.moderation.intent | code=seal_text_changed | factory_revision=fac:2396a363620a — запись в журнал запрещена
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2230 [prompt_release] пакет НЕ применён: сломаны печати (1) — бампните метку и печать одним коммитом
+____________________ test_pinned_chat_scope_keeps_override _____________________
+
+edition = <tests.test_evol016_prompt_activation.FactoryEdition object at 0x71be23fd2b70>
+store = <services.prompt_release_policy.MemoryPromptJournal object at 0x71be23fd39e0>
+
+    @pytest.mark.asyncio
+    async def test_pinned_chat_scope_keeps_override(edition, store):
+        """§7.3 п.4 (R4): закреплённый чат не теряет свой override при релизе."""
+        cache = FakeCache({PG_KEY: FACTORY_A})
+        await _cutover(cache, store)
+        chat_rev = await _chat_text(store, cache, CHAT_A, CHAT_A_TEXT)
+        await prp.assign_baseline(BLOCK, chat_rev.revision_id, scope="chat",
+                                  chat_id=CHAT_A, actor="owner", cache=cache,
+                                  store=store)
+    
+        edition.set_edition(BLOCK, "narrator-b", FACTORY_B)
+        release = await _cutover(cache, store, release_id="deploy-b")
+    
+>       row = _result_row(release, scope="chat", chat_id=CHAT_A)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_prompt_baseline.py:366: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'applied': False, 'reason': 'integrity_label_unchanged', 'release_id': 'deploy-b', 'integrity': {'shop.moderation.intent': 'seal_text_changed'}, ...}
+scope = 'chat', chat_id = -1009001
+
+    def _result_row(result, scope="global", chat_id=None):
+        for row in result["results"]:
+            if (row.block_id, row.scope, row.chat_id) == (BLOCK, scope, chat_id):
+                return row
+>       raise AssertionError("результат релиза для адресата не найден")
+E       AssertionError: результат релиза для адресата не найден
+
+tests/test_prompt_baseline.py:118: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2226 [prompt_release] integrity_label_unchanged | block=shop.moderation.intent | code=seal_text_changed | factory_revision=fac:2396a363620a — запись в журнал запрещена
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2230 [prompt_release] пакет НЕ применён: сломаны печати (1) — бампните метку и печать одним коммитом
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2226 [prompt_release] integrity_label_unchanged | block=shop.moderation.intent | code=seal_text_changed | factory_revision=fac:2396a363620a — запись в журнал запрещена
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2230 [prompt_release] пакет НЕ применён: сломаны печати (1) — бампните метку и печать одним коммитом
+_____ test_unpinned_chat_scope_without_saved_edition_keeps_previous_policy _____
+
+edition = <tests.test_evol016_prompt_activation.FactoryEdition object at 0x71be23fc46b0>
+store = <services.prompt_release_policy.MemoryPromptJournal object at 0x71be23fc6a80>
+
+    @pytest.mark.asyncio
+    async def test_unpinned_chat_scope_without_saved_edition_keeps_previous_policy(
+            edition, store):
+        """Незакреплённый чат без сохранённой редакции: новая метка снимает override.
+    
+        Override без ручной ревизии — прежняя релизная политика (как EVOL-016).
+        Сохранённую ручную редакцию чата новая метка уже не снимает
+        (SMART-CORRECTIVE-01 §8.1/AC-19, guard в `_apply_scope_release`).
+        """
+        cache = FakeCache({PG_KEY: FACTORY_A})
+        await _cutover(cache, store)
+        store.chat_overrides[CHAT_A] = {PG_KEY: CHAT_A_TEXT}
+    
+        edition.set_edition(BLOCK, "narrator-b", FACTORY_B)
+        await _cutover(cache, store, release_id="deploy-b")
+    
+>       assert PG_KEY not in store.chat_overrides.get(CHAT_A, {})
+E       AssertionError: assert 'prompts.summary_narrator_system_prompt' not in {'prompts.summary_narrator_system_prompt': 'ЧАТ A: собственный текст этого чата (baseline этого чата).\n'}
+E        +  where {'prompts.summary_narrator_system_prompt': 'ЧАТ A: собственный текст этого чата (baseline этого чата).\n'} = <built-in method get of dict object at 0x71be23de6240>(-1009001, {})
+E        +    where <built-in method get of dict object at 0x71be23de6240> = {-1009001: {'prompts.summary_narrator_system_prompt': 'ЧАТ A: собственный текст этого чата (baseline этого чата).\n'}}.get
+E        +      where {-1009001: {'prompts.summary_narrator_system_prompt': 'ЧАТ A: собственный текст этого чата (baseline этого чата).\n'}} = <services.prompt_release_policy.MemoryPromptJournal object at 0x71be23fc6a80>.chat_overrides
+
+tests/test_prompt_baseline.py:394: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2226 [prompt_release] integrity_label_unchanged | block=shop.moderation.intent | code=seal_text_changed | factory_revision=fac:2396a363620a — запись в журнал запрещена
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2230 [prompt_release] пакет НЕ применён: сломаны печати (1) — бампните метку и печать одним коммитом
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2226 [prompt_release] integrity_label_unchanged | block=shop.moderation.intent | code=seal_text_changed | factory_revision=fac:2396a363620a — запись в журнал запрещена
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2230 [prompt_release] пакет НЕ применён: сломаны печати (1) — бампните метку и печать одним коммитом
+_______________ test_chat_baseline_is_isolated_between_two_chats _______________
+
+edition = <tests.test_evol016_prompt_activation.FactoryEdition object at 0x71be23fc6840>
+store = <services.prompt_release_policy.MemoryPromptJournal object at 0x71be23fc4680>
+
+    @pytest.mark.asyncio
+    async def test_chat_baseline_is_isolated_between_two_chats(edition, store):
+        """§2.4 п.5: чатовый baseline относится только к своему чату."""
+        cache = FakeCache({PG_KEY: FACTORY_A})
+        await _cutover(cache, store)
+        rev_a = await _chat_text(store, cache, CHAT_A, CHAT_A_TEXT)
+        # У чата B — override без сохранённой ручной ревизии (обычная политика).
+        store.chat_overrides[CHAT_B] = {PG_KEY: CHAT_B_TEXT}
+        await prp.assign_baseline(BLOCK, rev_a.revision_id, scope="chat",
+                                  chat_id=CHAT_A, actor="owner", cache=cache,
+                                  store=store)
+    
+        edition.set_edition(BLOCK, "narrator-b", FACTORY_B)
+        await _cutover(cache, store, release_id="deploy-b")
+    
+        # Чат A закреплён — свой текст цел; чат B — обычная политика (override снят).
+        assert store.chat_overrides.get(CHAT_A, {}).get(PG_KEY).encode() == \
+            CHAT_A_TEXT.encode()
+>       assert PG_KEY not in store.chat_overrides.get(CHAT_B, {})
+E       AssertionError: assert 'prompts.summary_narrator_system_prompt' not in {'prompts.summary_narrator_system_prompt': 'ЧАТ B: собственный текст другого чата.\n'}
+E        +  where {'prompts.summary_narrator_system_prompt': 'ЧАТ B: собственный текст другого чата.\n'} = <built-in method get of dict object at 0x71be23c04900>(-1009002, {})
+E        +    where <built-in method get of dict object at 0x71be23c04900> = {-1009001: {'prompts.summary_narrator_system_prompt': 'ЧАТ A: собственный текст этого чата (baseline этого чата).\n'}, -1009002: {'prompts.summary_narrator_system_prompt': 'ЧАТ B: собственный текст другого чата.\n'}}.get
+E        +      where {-1009001: {'prompts.summary_narrator_system_prompt': 'ЧАТ A: собственный текст этого чата (baseline этого чата).\n'}, -1009002: {'prompts.summary_narrator_system_prompt': 'ЧАТ B: собственный текст другого чата.\n'}} = <services.prompt_release_policy.MemoryPromptJournal object at 0x71be23fc4680>.chat_overrides
+
+tests/test_prompt_baseline.py:423: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2226 [prompt_release] integrity_label_unchanged | block=shop.moderation.intent | code=seal_text_changed | factory_revision=fac:2396a363620a — запись в журнал запрещена
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2230 [prompt_release] пакет НЕ применён: сломаны печати (1) — бампните метку и печать одним коммитом
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2226 [prompt_release] integrity_label_unchanged | block=shop.moderation.intent | code=seal_text_changed | factory_revision=fac:2396a363620a — запись в журнал запрещена
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2230 [prompt_release] пакет НЕ применён: сломаны печати (1) — бампните метку и печать одним коммитом
+______ test_retired_and_incompatible_revisions_are_read_but_not_baseline _______
+
+edition = <tests.test_evol016_prompt_activation.FactoryEdition object at 0x71be23fc6d50>
+store = <services.prompt_release_policy.MemoryPromptJournal object at 0x71be23fc4b00>
+
+    @pytest.mark.asyncio
+    async def test_retired_and_incompatible_revisions_are_read_but_not_baseline(
+            edition, store):
+        """§2.4 п.9: читать/сравнивать можно, назначать и включать — нельзя."""
+        cache = FakeCache({PG_KEY: FACTORY_A})
+        await _cutover(cache, store)
+        manual = await _manual_global(cache, store)
+        store.revisions[manual.revision_id].schema_compat = "schema-v2"
+    
+        res = await prp.assign_baseline(BLOCK, manual.revision_id, actor="owner",
+                                        cache=cache, store=store)
+        assert res["applied"] is False and res["reason"] == "schema_incompatible"
+        assert res["schema_compat"] == "schema-v2"
+        activate = await prp.activate_revision(BLOCK, manual.revision_id,
+                                               actor="owner", cache=cache,
+                                               store=store)
+        assert activate["applied"] is False
+        assert activate["reason"] == "schema_incompatible"
+    
+        store.revisions[manual.revision_id].schema_compat = ""
+        store.revisions[manual.revision_id].retired = True
+        res = await prp.assign_baseline(BLOCK, manual.revision_id, actor="owner",
+                                        cache=cache, store=store)
+        assert res["applied"] is False and res["reason"] == "revision_retired"
+    
+        # Чтение и сравнение несовместимой/retired ревизии остаются доступны.
+        src = await prp.get_revision_source(manual.revision_id, cache=cache,
+                                            store=store, actor="owner")
+        assert src["known"] is True and src["body"] == MANUAL_M
+        diff = await prp.diff_revisions(src["revision_id"],
+>                                       (await _revision_of(
+                                            store, FACTORY_A, scope="global",
+                                            origin="factory")).revision_id,
+                                        cache=cache, store=store, actor="owner")
+
+tests/test_prompt_baseline.py:543: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+store = <services.prompt_release_policy.MemoryPromptJournal object at 0x71be23fc4b00>
+text = 'ЗАВОДСКАЯ A: рассказчик саммари (байт-эталон baseline-тестов).\n'
+scope = 'global', chat_id = None, origin = 'factory'
+
+    async def _revision_of(store, text, *, scope, chat_id=None, origin=None):
+        sha = pr.sha12(text)
+        for row in store.revisions.values():
+            if (row.block_id == BLOCK and row.scope == scope
+                    and row.content_sha12 == sha
+                    and (origin is None or row.origin == origin)
+                    and (row.chat_id or None) == (chat_id or None)):
+                return row
+>       raise AssertionError(f"ревизия текста не найдена: scope={scope} "
+                             f"origin={origin}")
+E       AssertionError: ревизия текста не найдена: scope=global origin=factory
+
+tests/test_prompt_baseline.py:110: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2226 [prompt_release] integrity_label_unchanged | block=shop.moderation.intent | code=seal_text_changed | factory_revision=fac:2396a363620a — запись в журнал запрещена
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2230 [prompt_release] пакет НЕ применён: сломаны печати (1) — бампните метку и печать одним коммитом
+WARNING  services.prompt_release_policy:prompt_release_policy.py:3836 [prompt_release] schema_incompatible на попытке назначения базовой | block=summary.base.narrator | revision=rev:0142530edf91
+WARNING  services.prompt_release_policy:prompt_release_policy.py:3590 [prompt_release] schema_incompatible на попытке включения | block=summary.base.narrator | revision=rev:0142530edf91 | revision_scope=global/None | requested=global/None
+WARNING  services.prompt_release_policy:prompt_release_policy.py:3836 [prompt_release] revision_retired на попытке назначения базовой | block=summary.base.narrator | revision=rev:0142530edf91
+_________________ test_restore_baseline_is_explicit_activation _________________
+
+edition = <tests.test_evol016_prompt_activation.FactoryEdition object at 0x71be28053740>
+store = <services.prompt_release_policy.MemoryPromptJournal object at 0x71be28052000>
+
+    @pytest.mark.asyncio
+    async def test_restore_baseline_is_explicit_activation(edition, store):
+        """§2.4 п.6: «Восстановить базовую» = явная активация с своим видом."""
+        cache = FakeCache({PG_KEY: FACTORY_A})
+        await _cutover(cache, store)
+        manual = await _manual_global(cache, store)
+>       factory = await _revision_of(store, FACTORY_A, scope="global",
+                                     origin="factory")
+
+tests/test_prompt_baseline.py:585: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+store = <services.prompt_release_policy.MemoryPromptJournal object at 0x71be28052000>
+text = 'ЗАВОДСКАЯ A: рассказчик саммари (байт-эталон baseline-тестов).\n'
+scope = 'global', chat_id = None, origin = 'factory'
+
+    async def _revision_of(store, text, *, scope, chat_id=None, origin=None):
+        sha = pr.sha12(text)
+        for row in store.revisions.values():
+            if (row.block_id == BLOCK and row.scope == scope
+                    and row.content_sha12 == sha
+                    and (origin is None or row.origin == origin)
+                    and (row.chat_id or None) == (chat_id or None)):
+                return row
+>       raise AssertionError(f"ревизия текста не найдена: scope={scope} "
+                             f"origin={origin}")
+E       AssertionError: ревизия текста не найдена: scope=global origin=factory
+
+tests/test_prompt_baseline.py:110: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2226 [prompt_release] integrity_label_unchanged | block=shop.moderation.intent | code=seal_text_changed | factory_revision=fac:2396a363620a — запись в журнал запрещена
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2230 [prompt_release] пакет НЕ применён: сломаны печати (1) — бампните метку и печать одним коммитом
+______________________ test_copy_refuses_non_chat_source _______________________
+
+edition = <tests.test_evol016_prompt_activation.FactoryEdition object at 0x71be28053e30>
+store = <services.prompt_release_policy.MemoryPromptJournal object at 0x71be280531d0>
+
+    @pytest.mark.asyncio
+    async def test_copy_refuses_non_chat_source(edition, store):
+        cache = FakeCache({PG_KEY: FACTORY_A})
+        await _cutover(cache, store)
+>       factory = await _revision_of(store, FACTORY_A, scope="global")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_prompt_baseline.py:690: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+store = <services.prompt_release_policy.MemoryPromptJournal object at 0x71be280531d0>
+text = 'ЗАВОДСКАЯ A: рассказчик саммари (байт-эталон baseline-тестов).\n'
+scope = 'global', chat_id = None, origin = None
+
+    async def _revision_of(store, text, *, scope, chat_id=None, origin=None):
+        sha = pr.sha12(text)
+        for row in store.revisions.values():
+            if (row.block_id == BLOCK and row.scope == scope
+                    and row.content_sha12 == sha
+                    and (origin is None or row.origin == origin)
+                    and (row.chat_id or None) == (chat_id or None)):
+                return row
+>       raise AssertionError(f"ревизия текста не найдена: scope={scope} "
+                             f"origin={origin}")
+E       AssertionError: ревизия текста не найдена: scope=global origin=None
+
+tests/test_prompt_baseline.py:110: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2226 [prompt_release] integrity_label_unchanged | block=shop.moderation.intent | code=seal_text_changed | factory_revision=fac:2396a363620a — запись в журнал запрещена
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2230 [prompt_release] пакет НЕ применён: сломаны печати (1) — бампните метку и печать одним коммитом
+__________________ test_release_migration_assigns_no_baseline __________________
+
+edition = <tests.test_evol016_prompt_activation.FactoryEdition object at 0x71be23b58f20>
+store = <services.prompt_release_policy.MemoryPromptJournal object at 0x71be23b596a0>
+
+    @pytest.mark.asyncio
+    async def test_release_migration_assigns_no_baseline(edition, store):
+        """§2.1/§4: первый прогон политики не назначает baseline никому."""
+        cache = FakeCache({PG_KEY: FACTORY_A})
+        pr.set_release_policy_active(False)
+    
+        release = await prp.apply_release(cache, release_id="evol-016-cutover",
+                                          store=store)
+    
+>       assert release["applied"] is True
+E       assert False is True
+
+tests/test_prompt_baseline.py:726: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2226 [prompt_release] integrity_label_unchanged | block=shop.moderation.intent | code=seal_text_changed | factory_revision=fac:2396a363620a — запись в журнал запрещена
+ERROR    services.prompt_release_policy:prompt_release_policy.py:2230 [prompt_release] пакет НЕ применён: сломаны печати (1) — бампните метку и печать одним коммитом
+=============================== warnings summary ===============================
+../../../oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_direct_chat_prompts.py::TestChatSystemPromptCanon::test_byte_for_byte
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_prompt_field_audit.py::test_every_editable_prompt_has_reachable_surface
+FAILED tests/test_evol018_prompt_audit.py::test_factory_seals_match_labels_and_text
+FAILED tests/test_evol018_prompt_audit.py::test_every_text_block_is_sealed - ...
+FAILED tests/test_evol018_prompt_audit.py::test_factory_fingerprint_matches_declared_constant
+FAILED tests/test_prompt_baseline.py::test_assign_baseline_is_pointer_only - ...
+FAILED tests/test_prompt_baseline.py::test_pinned_global_scope_survives_new_factory_release
+FAILED tests/test_prompt_baseline.py::test_unpinned_global_scope_preserves_author_edit
+FAILED tests/test_prompt_baseline.py::test_pinned_chat_scope_keeps_override
+FAILED tests/test_prompt_baseline.py::test_unpinned_chat_scope_without_saved_edition_keeps_previous_policy
+FAILED tests/test_prompt_baseline.py::test_chat_baseline_is_isolated_between_two_chats
+FAILED tests/test_prompt_baseline.py::test_retired_and_incompatible_revisions_are_read_but_not_baseline
+FAILED tests/test_prompt_baseline.py::test_restore_baseline_is_explicit_activation
+FAILED tests/test_prompt_baseline.py::test_copy_refuses_non_chat_source - Ass...
+FAILED tests/test_prompt_baseline.py::test_release_migration_assigns_no_baseline
+14 failed, 108 passed, 2 warnings in 7.56s
+exit=1

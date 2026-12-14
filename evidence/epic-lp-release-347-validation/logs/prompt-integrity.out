@@ -1,0 +1,46 @@
+$ /scratch/oc-abvenv312/bin/python -m pytest tests/test_direct_chat_prompts.py tests/test_prompt_versioning_enforcement.py tests/test_prompt_field_audit.py tests/test_evol018_prompt_audit.py tests/test_prompt_baseline.py -q -p no:randomly
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+....................................................................F... [ 59%]
+..................................................                       [100%]
+=================================== FAILURES ===================================
+_______________ test_every_editable_prompt_has_reachable_surface _______________
+
+app_paths = {'/api/access/audit', '/api/access/chats', '/api/access/chats/{chat_id}/admins', '/api/access/chats/{chat_id}/admins/{...}', '/api/access/chats/{chat_id}/diagnostic_policy/{capability}', '/api/access/chats/{chat_id}/param_permissions', ...}
+
+    def test_every_editable_prompt_has_reachable_surface(app_paths):
+        """PG-блок без видимой поверхности редактирования — регрессия (§1)."""
+        uncovered: list[str] = []
+        for spec in _editable_blocks():
+            key = spec.pg_key
+            if _catalog_visible(key):
+                continue
+            if key in SPECIALIZED_ROUTES or key in NON_CATALOG_SURFACES \
+                    or key in VALUE_SLOT_ROUTES:
+                continue
+            uncovered.append(f"{spec.block_id} ({key}, ui={spec.ui})")
+>       assert uncovered == [], (
+            "промпты, которые нельзя отредактировать в админке: %s" % uncovered)
+E       AssertionError: промпты, которые нельзя отредактировать в админке: ['direct.base.synthesizer (prompts.direct_chat_synthesizer_system_prompt, ui=catalog)']
+E       assert ['direct.base... ui=catalog)'] == []
+E         
+E         Left contains one more item: 'direct.base.synthesizer (prompts.direct_chat_synthesizer_system_prompt, ui=catalog)'
+E         Use -v to get more diff
+
+tests/test_prompt_field_audit.py:160: AssertionError
+=============================== warnings summary ===============================
+../../../oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_direct_chat_prompts.py::TestChatSystemPromptCanon::test_byte_for_byte
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_prompt_field_audit.py::test_every_editable_prompt_has_reachable_surface
+1 failed, 121 passed, 2 warnings in 6.03s
+exit=1

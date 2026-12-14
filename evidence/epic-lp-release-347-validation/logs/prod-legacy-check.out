@@ -1,0 +1,66 @@
+{
+ "db": "/var/www/admin_bot/local_database.db",
+ "read_only": true,
+ "pragma_user_version": 63,
+ "directives_total": 63,
+ "states": {
+  "cancelled": 10,
+  "completed": 38,
+  "expired": 13,
+  "failed": 2
+ },
+ "live_directives": 0,
+ "live_detail": [],
+ "executing_steps": 0,
+ "executing_detail": [],
+ "confirmed_inflated_total": 2,
+ "confirmed_inflated": [
+  {
+   "directive_id": "md1_fe7e6f99b5c74e828399f2338faf0cfa",
+   "state": "failed",
+   "run_count": 2,
+   "runs_completed": 2,
+   "runs_attempted": null,
+   "failed_occurrences": [
+    2
+   ],
+   "delivery_confirmed": true,
+   "outcome_unknown": null,
+   "order_id": "1dd26ef194644f7abd70e0ce66e9839f",
+   "created_at": "2026-12-03T16:43:36+00:00",
+   "updated_at": "2026-12-03T16:46:40+00:00"
+  },
+  {
+   "directive_id": "md1_07167d0ee8e44bc1a6275ecb95bf34ec",
+   "state": "failed",
+   "run_count": 1,
+   "runs_completed": 1,
+   "runs_attempted": null,
+   "failed_occurrences": [
+    1
+   ],
+   "delivery_confirmed": true,
+   "outcome_unknown": null,
+   "order_id": "0dc9c84fa5b24da9a32c15bda4a51ccc",
+   "created_at": "2026-12-03T17:20:46+00:00",
+   "updated_at": "2026-12-03T17:22:46+00:00"
+  }
+ ],
+ "audit_failed_total": 2,
+ "audit_failed": [
+  {
+   "directive_id": "md1_fe7e6f99b5c74e828399f2338faf0cfa",
+   "action": "step",
+   "state": "failed",
+   "reason": "grant_expired",
+   "created_at": "2026-12-03T16:46:40+00:00"
+  },
+  {
+   "directive_id": "md1_07167d0ee8e44bc1a6275ecb95bf34ec",
+   "action": "step",
+   "state": "failed",
+   "reason": "grant_expired",
+   "created_at": "2026-12-03T17:22:46+00:00"
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+### node tests/js/shop_chat_config_web_test.js
+SHOP-CHAT-CONFIG-WEB-OK
+EXIT:0 tests/js/shop_chat_config_web_test.js
+### node tests/js/shop_checkout_offer_summary_test.js
+SHOP-CHECKOUT-OFFER-SUMMARY-OK
+EXIT:0 tests/js/shop_checkout_offer_summary_test.js
+### node tests/js/shop_duration_selection_test.js
+SHOP-DURATION-SELECTION-OK
+EXIT:0 tests/js/shop_duration_selection_test.js
+### node tests/js/shop_offer_presentation_ux_test.js
+SHOP-OFFER-PRESENTATION-UX-OK
+EXIT:0 tests/js/shop_offer_presentation_ux_test.js
+### node tests/js/shop_ui_test.js
+SHOP-UI-OK
+SHOP-UI-OK
+EXIT:0 tests/js/shop_ui_test.js

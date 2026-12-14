@@ -1,0 +1,6 @@
+compileall_exit=0
+node_check_app_exit=0
+node_check_shop_ui_test_exit=0
+tests/test_moderation_final_accept_fix_255a.py:912: new blank line at EOF.
+diff_check_exit=2
+2026-12-14T12:23:40Z

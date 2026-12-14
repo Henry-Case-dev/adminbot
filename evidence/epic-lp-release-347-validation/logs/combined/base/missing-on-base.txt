@@ -1,0 +1,6 @@
+base-only rerun: candidate-added test files are absent on base:
+tests/test_moderation_final_accept_fix_255a.py
+tests/test_shop_ui_css_320.py
+tests/test_shop_ui_rebuild_fix_255a.py
+base HEAD: 255a8d143cc13b577590b9c6b2e68048c35c23a0 tree: 9cbfeee4714e0618afab65b8c645c86826d53c1a
+2026-12-14T12:28:54Z

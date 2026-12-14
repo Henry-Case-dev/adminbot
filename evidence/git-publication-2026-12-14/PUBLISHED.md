@@ -11,9 +11,17 @@ read/fetch URL.
 
 | Ref | Published SHA | Local ref |
 |---|---|---|
-| `refs/heads/release/2.58.347-lp-fixes` | `6bc4810a8fa164d9918e99126fc8a754851b3302` | same |
-| `refs/heads/feat/living-personality-2026-12-11` | `7186e1f8904e8903dc850675dbe96b9eab037e06` | same (before this evidence commit) |
+| `refs/heads/release/2.58.347-lp-fixes` | `e190000bc0ab459788bec7780d1e787c75f63ad5` | same |
+| `refs/heads/feat/living-personality-2026-12-11` | `70c8d8aecc837bdbffa596c1b7a58b141ef9f56d` | same (before the validation-bundle commit) |
 | `refs/heads/release/2.58.346-living-personality` | `8d74ae81e9dc4fc3fc5f8b10e353ffe9f87926d8` | same |
+
+The release row now includes the independent evidence commit
+`e190000bc0ab459788bec7780d1e787c75f63ad5` on top of `6bc4810a`: identity/diff/
+ancestry, force-added raw logs, combined base/candidate runs, production
+lineage and the read-only legacy shortfall check. Product tree remains
+`4534099541956190bd58813ab6a6f5c97fc91a04` (code candidate `7a069494`).
+See `/workspace/adminbot/evidence/epic-lp-release-347-validation/` for the
+self-contained validation bundle (same files, `sha256sum -c` clean).
 
 `release/2.58.346-living-personality` is the evidence-only child of the
 actually deployed 2.58.346 commit `70a34a62db228831c9209329a904a34441e6eb29`;

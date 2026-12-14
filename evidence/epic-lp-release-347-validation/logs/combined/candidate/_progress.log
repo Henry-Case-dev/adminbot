@@ -1,0 +1,19 @@
+### START moderation 2026-12-14T12:16:18Z
+### EXIT moderation rc=1 2026-12-14T12:17:43Z
+### START shortfall 2026-12-14T12:17:43Z
+### EXIT shortfall rc=0 2026-12-14T12:19:07Z
+### START execution-calendar-agentic 2026-12-14T12:19:07Z
+### EXIT execution-calendar-agentic rc=1 2026-12-14T12:19:58Z
+### START shop-ui-pytest 2026-12-14T12:19:58Z
+### EXIT shop-ui-pytest rc=0 2026-12-14T12:20:40Z
+### START shop-ui-e2e 2026-12-14T12:20:40Z
+### EXIT shop-ui-e2e rc=0 2026-12-14T12:21:16Z
+### START prompt-integrity 2026-12-14T12:21:16Z
+### EXIT prompt-integrity rc=1 2026-12-14T12:21:31Z
+### START version-contract-callers 2026-12-14T12:21:31Z
+### EXIT version-contract-callers rc=1 2026-12-14T12:22:53Z
+### START registry-version-pins 2026-12-14T12:22:53Z
+### EXIT registry-version-pins rc=1 2026-12-14T12:23:03Z
+### START fix-regressions 2026-12-14T12:23:03Z
+### EXIT fix-regressions rc=0 2026-12-14T12:23:30Z
+DONE candidate 2026-12-14T12:23:40Z

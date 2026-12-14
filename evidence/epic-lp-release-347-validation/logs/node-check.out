@@ -1,0 +1,4 @@
+$ node --check web/app.js
+exit=0
+$ node --check tests/js/shop_ui_test.js
+exit=0
