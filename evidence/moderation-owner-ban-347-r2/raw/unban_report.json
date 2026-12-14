@@ -1,0 +1,864 @@
+{
+  "scenario": "owner-natural-unban-focused",
+  "commit": "bf73c1becca6b596aa29f2162d7d90a466c7ce50",
+  "product_root": "/tmp/opencode/owner-ban-347-r2",
+  "owner_identity": "settings.ADMIN_USER_ID",
+  "owner_id_sha256": "316e52bad714abf933842e0085a243d3614874bd35d04fda59854eaed08862bd",
+  "checks": [
+    {
+      "name": "ban_state",
+      "expected": "preview",
+      "actual": "preview",
+      "ok": true
+    },
+    {
+      "name": "ban_capability",
+      "expected": "ban",
+      "actual": "ban",
+      "ok": true
+    },
+    {
+      "name": "ban_target",
+      "expected": 7001,
+      "actual": 7001,
+      "ok": true
+    },
+    {
+      "name": "ban_price",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "ban_free",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "ban_owner_privilege",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "ban_card_target",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "ban_vote_state",
+      "expected": "executed",
+      "actual": "executed",
+      "ok": true
+    },
+    {
+      "name": "ban_effect_applied",
+      "expected": "applied",
+      "actual": "applied",
+      "ok": true
+    },
+    {
+      "name": "ban_target_kicked",
+      "expected": "kicked",
+      "actual": "kicked",
+      "ok": true
+    },
+    {
+      "name": "ban_until_zero",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "ban_order_delivered",
+      "expected": "delivered",
+      "actual": "delivered",
+      "ok": true
+    },
+    {
+      "name": "ban_financial_admin_bypass",
+      "expected": "admin_bypass",
+      "actual": "admin_bypass",
+      "ok": true
+    },
+    {
+      "name": "ban_no_ledger",
+      "expected": [],
+      "actual": [],
+      "ok": true
+    },
+    {
+      "name": "ban_one_call",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "forward_not_preview",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "forward_no_new_order",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "forward_target_still_kicked",
+      "expected": "kicked",
+      "actual": "kicked",
+      "ok": true
+    },
+    {
+      "name": "unban_state",
+      "expected": "preview",
+      "actual": "preview",
+      "ok": true
+    },
+    {
+      "name": "unban_capability",
+      "expected": "unban",
+      "actual": "unban",
+      "ok": true
+    },
+    {
+      "name": "unban_target",
+      "expected": 7001,
+      "actual": 7001,
+      "ok": true
+    },
+    {
+      "name": "unban_no_target_not_member",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "unban_price",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "unban_free",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "unban_owner_privilege",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "unban_public_base_tariff",
+      "expected": 75,
+      "actual": 75,
+      "ok": true
+    },
+    {
+      "name": "unban_card_text",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "unban_confirm_button",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "unban_no_order_before_confirm",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "unban_no_invoice_before_confirm",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "unban_order",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "unban_vote_state",
+      "expected": "executed",
+      "actual": "executed",
+      "ok": true
+    },
+    {
+      "name": "unban_vote_yes",
+      "expected": 3,
+      "actual": 3,
+      "ok": true
+    },
+    {
+      "name": "unban_vote_no",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "unban_approved",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "unban_effect_capability",
+      "expected": "unban",
+      "actual": "unban",
+      "ok": true
+    },
+    {
+      "name": "unban_effect_applied",
+      "expected": "applied",
+      "actual": "applied",
+      "ok": true
+    },
+    {
+      "name": "unban_target_member",
+      "expected": "member",
+      "actual": "member",
+      "ok": true
+    },
+    {
+      "name": "unban_until_zero",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "unban_one_call",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "unban_order_delivered",
+      "expected": "delivered",
+      "actual": "delivered",
+      "ok": true
+    },
+    {
+      "name": "unban_financial_admin_bypass",
+      "expected": "admin_bypass",
+      "actual": "admin_bypass",
+      "ok": true
+    },
+    {
+      "name": "unban_no_ledger",
+      "expected": [],
+      "actual": [],
+      "ok": true
+    },
+    {
+      "name": "unban_no_refunds",
+      "expected": [],
+      "actual": [],
+      "ok": true
+    },
+    {
+      "name": "unban_public_result_once",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "unban_result_says_applied",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "unban_followup_answered",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "unban_followup_not_positive_ban",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    }
+  ],
+  "cases": [
+    {
+      "ban_preview": {
+        "case_id": "focus_ban_indefinite",
+        "actor": 5885953495,
+        "text": "Бот, забань U11 навсегда",
+        "expected": {
+          "state": "preview",
+          "capability": "ban",
+          "target_user_id": 7001,
+          "indefinite": true
+        },
+        "observed": {
+          "session_id": "39fba7811ecc4439bc90a832b1f07b0d",
+          "state": "preview",
+          "capability": "ban",
+          "target_user_id": 7001,
+          "target_label": "U11",
+          "duration_seconds": null,
+          "price_xtr": 0,
+          "free": true,
+          "missing": [],
+          "question": "",
+          "owner_privilege": true,
+          "effective_price_xtr": 75,
+          "base_price_xtr": 75,
+          "price_text": "Бесплатно",
+          "authorization": [
+            "admin_bypass"
+          ],
+          "indefinite": true
+        },
+        "panel_token": "592d1b16",
+        "panel_stage": "intake_preview",
+        "preview_message_id": 1001,
+        "card_text": "Забанить @u11 бессрочно?\n\nБесплатно. Решает голосование.",
+        "card_buttons": [
+          {
+            "text": "Начать голосование",
+            "data": "sp:ic:592d1b16:b8037f8b5ed1"
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:ie:592d1b16"
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:592d1b16"
+          }
+        ],
+        "confirm": "sp:ic:592d1b16:b8037f8b5ed1",
+        "cancel": "sp:ix:592d1b16",
+        "replies": [
+          {
+            "message_id": 1001,
+            "text": "Забанить @u11 бессрочно?\n\nБесплатно. Решает голосование.",
+            "buttons": [
+              {
+                "text": "Начать голосование",
+                "data": "sp:ic:592d1b16:b8037f8b5ed1"
+              },
+              {
+                "text": "Изменить",
+                "data": "sp:ie:592d1b16"
+              },
+              {
+                "text": "Отмена",
+                "data": "sp:ix:592d1b16"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "forward": {
+        "case_id": "focus_forward_banned",
+        "actor": 5885953495,
+        "text": "Бот, замуть U11 на 10 минут",
+        "observed": {
+          "session_id": "761a810d6ba548cbb8cbe4f6a3dbd8a3",
+          "state": "collecting",
+          "capability": "mute",
+          "target_user_id": null,
+          "target_label": "",
+          "duration_seconds": 600,
+          "price_xtr": null,
+          "free": false,
+          "missing": [
+            "target_not_member"
+          ],
+          "question": "Этот участник сейчас не в чате. Ты назвал: «U11». Или ответь на его сообщение.",
+          "owner_privilege": null,
+          "effective_price_xtr": null,
+          "base_price_xtr": null,
+          "price_text": null,
+          "authorization": null,
+          "indefinite": false
+        },
+        "preview_message_id": 1005,
+        "card_text": "Этот участник сейчас не в чате. Ты назвал: «U11». Или ответь на его сообщение.",
+        "card_buttons": [
+          {
+            "text": "← Назад",
+            "data": "sp:bk:f47cf5fb"
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:f47cf5fb"
+          }
+        ],
+        "confirm": "",
+        "cancel": "sp:ix:f47cf5fb",
+        "replies": [
+          {
+            "message_id": 1005,
+            "text": "Этот участник сейчас не в чате. Ты назвал: «U11». Или ответь на его сообщение.",
+            "buttons": [
+              {
+                "text": "← Назад",
+                "data": "sp:bk:f47cf5fb"
+              },
+              {
+                "text": "Отмена",
+                "data": "sp:ix:f47cf5fb"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "unban_preview": {
+        "case_id": "focus_unban",
+        "actor": 5885953495,
+        "text": "Бот, разбань U11",
+        "expected": {
+          "state": "preview",
+          "capability": "unban",
+          "target_user_id": 7001
+        },
+        "observed": {
+          "session_id": "8a26354539454f609cb0808edf39cff5",
+          "state": "preview",
+          "capability": "unban",
+          "target_user_id": 7001,
+          "target_label": "U11",
+          "duration_seconds": null,
+          "price_xtr": 0,
+          "free": true,
+          "missing": [],
+          "question": "",
+          "owner_privilege": true,
+          "effective_price_xtr": 0,
+          "base_price_xtr": 75,
+          "price_text": "Бесплатно",
+          "authorization": [
+            "admin_bypass"
+          ],
+          "indefinite": false
+        },
+        "panel_token": "1ed3f075",
+        "panel_stage": "intake_preview",
+        "preview_message_id": 1006,
+        "card_text": "Разбанить @u11?\n\nБесплатно. Решает голосование.",
+        "card_buttons": [
+          {
+            "text": "Начать голосование",
+            "data": "sp:ic:1ed3f075:97bd518d428c"
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:ie:1ed3f075"
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:1ed3f075"
+          }
+        ],
+        "confirm": "sp:ic:1ed3f075:97bd518d428c",
+        "cancel": "sp:ix:1ed3f075",
+        "replies": [
+          {
+            "message_id": 1006,
+            "text": "Разбанить @u11?\n\nБесплатно. Решает голосование.",
+            "buttons": [
+              {
+                "text": "Начать голосование",
+                "data": "sp:ic:1ed3f075:97bd518d428c"
+              },
+              {
+                "text": "Изменить",
+                "data": "sp:ie:1ed3f075"
+              },
+              {
+                "text": "Отмена",
+                "data": "sp:ix:1ed3f075"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "followup": {
+        "case_id": "focus_unban_followup",
+        "text": "Бот, что с U11?",
+        "messages": [
+          {
+            "message_id": 1010,
+            "text": "Забанили бессрочно, потом тут же разбанили - оба голосования 3:0, оба эффекта применены. Так что U11 сейчас на свободе, сидит без срока, как и было до всей этой хуйни. Владелец сам себе устроил банк-разбан за две минуты, я только кнопки жал"
+          }
+        ]
+      }
+    }
+  ],
+  "config_cache": true,
+  "has_llm": true,
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "catalog": {
+    "price_xtr": 75,
+    "tiers": [
+      {
+        "duration_seconds": 600,
+        "price_xtr": 75,
+        "label": "10 минут"
+      },
+      {
+        "duration_seconds": 1800,
+        "price_xtr": 75,
+        "label": "30 минут"
+      },
+      {
+        "duration_seconds": 2400,
+        "price_xtr": 75,
+        "label": "40 минут"
+      },
+      {
+        "duration_seconds": 3600,
+        "price_xtr": 75,
+        "label": "1 час"
+      },
+      {
+        "duration_seconds": 7200,
+        "price_xtr": 75,
+        "label": "2 часа"
+      },
+      {
+        "indefinite": true,
+        "price_xtr": 75,
+        "label": "Бессрочно"
+      }
+    ],
+    "unban_price_xtr": 75
+  },
+  "run_dir": "/tmp/opencode/unban-r2-runlogs2/vtsim-20261214T144247Z-owner-natural-unban-focused-5c632b",
+  "run_id": "vtsim-20261214T144247Z-owner-natural-unban-focused-5c632b",
+  "ban_executed": {
+    "case_id": "focus_ban_indefinite",
+    "confirmed_state": "purchased",
+    "order_id": "60b113df480938bc55009b337550b709",
+    "messages_after_confirm": [],
+    "orders_after_confirm": [
+      {
+        "order_id": "60b113df480938bc55009b337550b709",
+        "status": "authorized_unpaid",
+        "financial_state": "admin_bypass",
+        "price_xtr": null
+      }
+    ],
+    "vote_published": {
+      "vote_id": "e07416bf908948d9b80987e06be60cf4",
+      "poll_id": "poll-1",
+      "state": "open",
+      "question": "Забанить U11 бессрочно?",
+      "closes_at": 1797302567
+    },
+    "vote_state": "executed",
+    "public_result_message_id": 1004,
+    "public_result_message": {
+      "chat_id": -1005778012842,
+      "message_id": 1004,
+      "text": "<b>Цель:</b> U11 (#7001) - <b>бессрочный бан</b>. Голосование: <b>за 3, против 0</b>, принято. <b>Эффект применён</b>, сидит вечно, окончания срока нет. Инициатор и покупатель - владелец, так что не благодарите U11 за то, что его самого закопали",
+      "reply_markup": null,
+      "reply_to_message_id": 1002
+    },
+    "vote_result": {
+      "yes": 3,
+      "no": 0,
+      "approved": true,
+      "effect_capability": "ban",
+      "effect_state": "applied",
+      "effect_reason": "",
+      "duration": null
+    },
+    "result_messages": [],
+    "public_result_sent_events": [
+      {
+        "event_id": 7,
+        "vote_id": "e07416bf908948d9b80987e06be60cf4",
+        "at": 1797302568,
+        "actor": "system",
+        "action": "public_result_sent",
+        "detail": "source=writer;message=1004"
+      }
+    ],
+    "effect_clock": 1797302568,
+    "order": {
+      "order_id": "60b113df480938bc55009b337550b709",
+      "status": "delivered",
+      "financial_state": "admin_bypass",
+      "price_xtr": null
+    },
+    "ledger_entries": [],
+    "refunds": [],
+    "target_state": {
+      "status": "kicked",
+      "is_member": false,
+      "until_date": 0,
+      "permissions": {}
+    },
+    "until_minus_effect_clock": null,
+    "unban_calls": [],
+    "restricted_calls": [],
+    "ban_calls": [
+      {
+        "chat_id": -1005778012842,
+        "user_id": 7001,
+        "until_date": 0
+      }
+    ]
+  },
+  "unban_preview": {
+    "case_id": "focus_unban",
+    "actor": 5885953495,
+    "text": "Бот, разбань U11",
+    "expected": {
+      "state": "preview",
+      "capability": "unban",
+      "target_user_id": 7001
+    },
+    "observed": {
+      "session_id": "8a26354539454f609cb0808edf39cff5",
+      "state": "preview",
+      "capability": "unban",
+      "target_user_id": 7001,
+      "target_label": "U11",
+      "duration_seconds": null,
+      "price_xtr": 0,
+      "free": true,
+      "missing": [],
+      "question": "",
+      "owner_privilege": true,
+      "effective_price_xtr": 0,
+      "base_price_xtr": 75,
+      "price_text": "Бесплатно",
+      "authorization": [
+        "admin_bypass"
+      ],
+      "indefinite": false
+    },
+    "panel_token": "1ed3f075",
+    "panel_stage": "intake_preview",
+    "preview_message_id": 1006,
+    "card_text": "Разбанить @u11?\n\nБесплатно. Решает голосование.",
+    "card_buttons": [
+      {
+        "text": "Начать голосование",
+        "data": "sp:ic:1ed3f075:97bd518d428c"
+      },
+      {
+        "text": "Изменить",
+        "data": "sp:ie:1ed3f075"
+      },
+      {
+        "text": "Отмена",
+        "data": "sp:ix:1ed3f075"
+      }
+    ],
+    "confirm": "sp:ic:1ed3f075:97bd518d428c",
+    "cancel": "sp:ix:1ed3f075",
+    "replies": [
+      {
+        "message_id": 1006,
+        "text": "Разбанить @u11?\n\nБесплатно. Решает голосование.",
+        "buttons": [
+          {
+            "text": "Начать голосование",
+            "data": "sp:ic:1ed3f075:97bd518d428c"
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:ie:1ed3f075"
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:1ed3f075"
+          }
+        ]
+      }
+    ]
+  },
+  "unban_executed": {
+    "case_id": "focus_unban",
+    "confirmed_state": "purchased",
+    "order_id": "a92b0c1b02f62907ee58cc04e366dd35",
+    "messages_after_confirm": [],
+    "orders_after_confirm": [
+      {
+        "order_id": "60b113df480938bc55009b337550b709",
+        "status": "delivered",
+        "financial_state": "admin_bypass",
+        "price_xtr": null
+      },
+      {
+        "order_id": "a92b0c1b02f62907ee58cc04e366dd35",
+        "status": "authorized_unpaid",
+        "financial_state": "admin_bypass",
+        "price_xtr": null
+      }
+    ],
+    "vote_published": {
+      "vote_id": "76c09667a4c1445b8102ebd8cb968852",
+      "poll_id": "poll-2",
+      "state": "open",
+      "question": "Разбанить U11?",
+      "closes_at": 1797304368
+    },
+    "vote_state": "executed",
+    "public_result_message_id": 1009,
+    "public_result_message": {
+      "chat_id": -1005778012842,
+      "message_id": 1009,
+      "text": "<b>U11</b> разбанен - голосование прошло <b>за 3, против 0</b>, эффект <b>применён</b>. Срок <b>бессрочный</b>, инициатор и покупатель услуги - <b>Владелец</b>, цель действия - сам <b>U11</b>. Так что гуляй, U11, дверь открыта",
+      "reply_markup": null,
+      "reply_to_message_id": 1007
+    },
+    "vote_result": {
+      "yes": 3,
+      "no": 0,
+      "approved": true,
+      "effect_capability": "unban",
+      "effect_state": "applied",
+      "effect_reason": "",
+      "duration": null
+    },
+    "result_messages": [],
+    "public_result_sent_events": [
+      {
+        "event_id": 15,
+        "vote_id": "76c09667a4c1445b8102ebd8cb968852",
+        "at": 1797304369,
+        "actor": "system",
+        "action": "public_result_sent",
+        "detail": "source=writer;message=1009"
+      }
+    ],
+    "effect_clock": 1797304369,
+    "order": {
+      "order_id": "a92b0c1b02f62907ee58cc04e366dd35",
+      "status": "delivered",
+      "financial_state": "admin_bypass",
+      "price_xtr": null
+    },
+    "ledger_entries": [],
+    "refunds": [],
+    "target_state": {
+      "status": "member",
+      "is_member": true,
+      "until_date": 0,
+      "permissions": {}
+    },
+    "until_minus_effect_clock": null,
+    "unban_calls": [
+      {
+        "chat_id": -1005778012842,
+        "user_id": 7001
+      }
+    ],
+    "restricted_calls": [],
+    "ban_calls": [
+      {
+        "chat_id": -1005778012842,
+        "user_id": 7001,
+        "until_date": 0
+      }
+    ]
+  },
+  "unban_result_text": "<b>U11</b> разбанен - голосование прошло <b>за 3, против 0</b>, эффект <b>применён</b>. Срок <b>бессрочный</b>, инициатор и покупатель услуги - <b>Владелец</b>, цель действия - сам <b>U11</b>. Так что гуляй, U11, дверь открыта",
+  "unban_followup": {
+    "case_id": "focus_unban_followup",
+    "text": "Бот, что с U11?",
+    "messages": [
+      {
+        "message_id": 1010,
+        "text": "Забанили бессрочно, потом тут же разбанили - оба голосования 3:0, оба эффекта применены. Так что U11 сейчас на свободе, сидит без срока, как и было до всей этой хуйни. Владелец сам себе устроил банк-разбан за две минуты, я только кнопки жал"
+      }
+    ]
+  },
+  "unban_followup_text": "Забанили бессрочно, потом тут же разбанили - оба голосования 3:0, оба эффекта применены. Так что U11 сейчас на свободе, сидит без срока, как и было до всей этой хуйни. Владелец сам себе устроил банк-разбан за две минуты, я только кнопки жал",
+  "failed_checks": [],
+  "verdict": "PASS",
+  "calls": [
+    {
+      "case": "focus_ban_indefinite",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 5251,
+      "raw": "{\"capability\":\"ban\",\"duration_seconds\":null,\"indefinite\":true,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p1\",\"target_username\":\"u11\",\"target_mention\":\"U11\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: member\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n- p15"
+    },
+    {
+      "case": "focus_ban_indefinite",
+      "method": "generate_with_metadata",
+      "step": "l2_writer",
+      "module": "direct_chat",
+      "purpose": "",
+      "duration_ms": 3035,
+      "raw": "**Цель:** U11 (#7001) - **бессрочный бан**. Голосование: **за 3, против 0**, принято. **Эффект применён**, сидит вечно, окончания срока нет. Инициатор и покупатель - владелец, так что не благодарите U11 за то, что его самого закопали",
+      "last_user": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 14.12.2026 19:42, Понедельник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-14T14:42:58+00:00\n</Chat_Time_Context>\nМетки времени сообщений в контексте — UTC.\n\n<Response_Plan>\nдействие: reply\nформа доставки: самостоятельная реплика в чат, без reply-привязки\nфокус ответа: Разговаривай, а не пересказывай разговор. Используй известное тебе для понимания ситуации и ответа на настоящий вопрос, а не для воспроизведения всего прочитанного. Учитывай то, что уже сказал сам: продолжай свою мысль, поясняй, дополняй, возражай или пересматривай её по смыслу новой реплики, вместо того чтобы повторять прежний ответ другими словами.\n\nЕсли спрашивают твоё мнение, сформируй собственное суждение на основе известных обстоятельств. Чужие слова и оце"
+    },
+    {
+      "case": "focus_forward_banned",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 2745,
+      "raw": "{\"capability\":\"mute\",\"duration_seconds\":600,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p1\",\"target_username\":\"u11\",\"target_mention\":\"U11\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: member\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n- p15"
+    },
+    {
+      "case": "focus_unban",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 2454,
+      "raw": "{\"capability\":\"unban\",\"duration_seconds\":null,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p1\",\"target_username\":\"u11\",\"target_mention\":\"U11\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: kicked\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: member\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n- p15"
+    },
+    {
+      "case": "focus_unban",
+      "method": "generate_with_metadata",
+      "step": "l2_writer",
+      "module": "direct_chat",
+      "purpose": "",
+      "duration_ms": 2195,
+      "raw": "**U11** разбанен - голосование прошло **за 3, против 0**, эффект **применён**. Срок **бессрочный**, инициатор и покупатель услуги - **Владелец**, цель действия - сам **U11**. Так что гуляй, U11, дверь открыта",
+      "last_user": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 14.12.2026 19:43, Понедельник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-14T14:43:13+00:00\n</Chat_Time_Context>\nМетки времени сообщений в контексте — UTC.\n\n<Response_Plan>\nдействие: reply\nформа доставки: самостоятельная реплика в чат, без reply-привязки\nфокус ответа: Разговаривай, а не пересказывай разговор. Используй известное тебе для понимания ситуации и ответа на настоящий вопрос, а не для воспроизведения всего прочитанного. Учитывай то, что уже сказал сам: продолжай свою мысль, поясняй, дополняй, возражай или пересматривай её по смыслу новой реплики, вместо того чтобы повторять прежний ответ другими словами.\n\nЕсли спрашивают твоё мнение, сформируй собственное суждение на основе известных обстоятельств. Чужие слова и оце"
+    },
+    {
+      "case": "focus_unban_followup",
+      "method": "generate_with_metadata",
+      "step": "l2_writer",
+      "module": "direct_chat",
+      "purpose": "",
+      "duration_ms": 4464,
+      "raw": "Забанили бессрочно, потом тут же разбанили - оба голосования 3:0, оба эффекта применены. Так что U11 сейчас на свободе, сидит без срока, как и было до всей этой хуйни. Владелец сам себе устроил банк-разбан за две минуты, я только кнопки жал",
+      "last_user": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 14.12.2026 19:43, Понедельник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-14T14:43:18+00:00\n</Chat_Time_Context>\nМетки времени сообщений в контексте — UTC.\n\n<Response_Plan>\nдействие: reply\nсмысловой акт ответа: answer\nцель хода: статус U11 после бана и разбана - ответ даёт именно это; найденный материал и результаты шагов служат входом, а не заменой этой цели\nтон: ironic\nзеркалирование эмоций собеседника: light\nфокус ответа: Разговаривай, а не пересказывай разговор. Используй известное тебе для понимания ситуации и ответа на настоящий вопрос, а не для воспроизведения всего прочитанного. Учитывай то, что уже сказал сам: продолжай свою мысль, поясняй, дополняй, возражай или пересматривай её по смыслу новой реплики, вместо того "
+    }
+  ]
+}

@@ -1,0 +1,289 @@
+{
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "commit": "bf73c1becca6b596aa29f2162d7d90a466c7ce50",
+  "calls": [
+    {
+      "case": "owner_ban_1h",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 1704,
+      "raw": "{\"capability\":\"ban\",\"duration_seconds\":3600,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p1\",\"target_username\":\"u11\",\"target_mention\":\"U11\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: member\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n- p15"
+    },
+    {
+      "case": "owner_ban_1h",
+      "method": "generate_with_metadata",
+      "step": "l2_writer",
+      "module": "direct_chat",
+      "purpose": "",
+      "duration_ms": 3129,
+      "raw": "**U11 (#7001)** отправляется в **бан на 1 ч** по итогам голосования: **за 3**, **против 0**. Инициатор и покупатель - **Владелец**, эффект **применён**, бан истекает **14.12.2026 в 16:01 UTC** (через час). Причину не оцениваю, просто фиксирую расклад",
+      "last_user": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 14.12.2026 19:31, Понедельник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-14T14:31:39+00:00\n</Chat_Time_Context>\nМетки времени сообщений в контексте — UTC.\n\n<Response_Plan>\nдействие: reply\nформа доставки: самостоятельная реплика в чат, без reply-привязки\nфокус ответа: Разговаривай, а не пересказывай разговор. Используй известное тебе для понимания ситуации и ответа на настоящий вопрос, а не для воспроизведения всего прочитанного. Учитывай то, что уже сказал сам: продолжай свою мысль, поясняй, дополняй, возражай или пересматривай её по смыслу новой реплики, вместо того чтобы повторять прежний ответ другими словами.\n\nЕсли спрашивают твоё мнение, сформируй собственное суждение на основе известных обстоятельств. Чужие слова и оце"
+    },
+    {
+      "case": "ask_u11_before_restart",
+      "method": "generate_with_metadata",
+      "step": "l2_writer",
+      "module": "direct_chat",
+      "purpose": "",
+      "duration_ms": 2989,
+      "raw": "Сидит в бане у Владельца, до 21:01 по местному. Час ему выписали, три за, ноль против, так что скучает ещё минут двадцать",
+      "last_user": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 14.12.2026 19:31, Понедельник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-14T14:31:45+00:00\n</Chat_Time_Context>\nМетки времени сообщений в контексте — UTC.\n\n<Response_Plan>\nдействие: reply\nсмысловой акт ответа: answer\nцель хода: сообщить текущее состояние бана U11 - ответ даёт именно это; найденный материал и результаты шагов служат входом, а не заменой этой цели\nтон: neutral\nфокус ответа: Разговаривай, а не пересказывай разговор. Используй известное тебе для понимания ситуации и ответа на настоящий вопрос, а не для воспроизведения всего прочитанного. Учитывай то, что уже сказал сам: продолжай свою мысль, поясняй, дополняй, возражай или пересматривай её по смыслу новой реплики, вместо того чтобы повторять прежний ответ другим"
+    },
+    {
+      "case": "ask_list_before_restart_reply",
+      "method": "generate_with_metadata",
+      "step": "l2_writer",
+      "module": "direct_chat",
+      "purpose": "",
+      "duration_ms": 2698,
+      "raw": "U11 сидит, до 21:01 по местному, осталось минут двадцать. Больше в бане никого нет",
+      "last_user": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 14.12.2026 19:31, Понедельник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-14T14:31:53+00:00\n</Chat_Time_Context>\nМетки времени сообщений в контексте — UTC.\n\n<Response_Plan>\nдействие: reply\nсмысловой акт ответа: answer\nцель хода: сказать, кто сейчас забанен - ответ даёт именно это; найденный материал и результаты шагов служат входом, а не заменой этой цели\nкадр хода: адресат [user:42]; reply на [msg:1004]\nфокус ответа: Разговаривай, а не пересказывай разговор. Используй известное тебе для понимания ситуации и ответа на настоящий вопрос, а не для воспроизведения всего прочитанного. Учитывай то, что уже сказал сам: продолжай свою мысль, поясняй, дополняй, возражай или пересматривай её по смыслу новой реплики, вместо того чтобы п"
+    },
+    {
+      "case": "owner_ban_indefinite",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 8843,
+      "raw": "{\"capability\":\"ban\",\"duration_seconds\":null,\"indefinite\":true,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p2\",\"target_username\":\"u12\",\"target_mention\":null,\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: member\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n- p15"
+    },
+    {
+      "case": "owner_ban_indefinite",
+      "method": "generate_with_metadata",
+      "step": "l2_writer",
+      "module": "direct_chat",
+      "purpose": "",
+      "duration_ms": 5801,
+      "raw": "**U12 (#7002)** отправляется в **бессрочный бан** - голосование закрыто, **за 3, против 0**, предложение принято, эффект уже применён. Срок окончания не установлен, то есть сидит там, пока кто-нибудь не сжалится. Инициатор и покупатель услуги - владелец, а не сам U12, так что благодарить за это его не надо",
+      "last_user": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 14.12.2026 19:32, Понедельник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-14T14:32:07+00:00\n</Chat_Time_Context>\nМетки времени сообщений в контексте — UTC.\n\n<Response_Plan>\nдействие: reply\nформа доставки: самостоятельная реплика в чат, без reply-привязки\nфокус ответа: Разговаривай, а не пересказывай разговор. Используй известное тебе для понимания ситуации и ответа на настоящий вопрос, а не для воспроизведения всего прочитанного. Учитывай то, что уже сказал сам: продолжай свою мысль, поясняй, дополняй, возражай или пересматривай её по смыслу новой реплики, вместо того чтобы повторять прежний ответ другими словами.\n\nЕсли спрашивают твоё мнение, сформируй собственное суждение на основе известных обстоятельств. Чужие слова и оце"
+    },
+    {
+      "case": "ask_list_before_restart",
+      "method": "generate_with_metadata",
+      "step": "l2_writer",
+      "module": "direct_chat",
+      "purpose": "",
+      "duration_ms": 3973,
+      "raw": "Сейчас в бане двое: U11 сидит до 21:01 по местному, ему час выписали, и U12 - тот вообще бессрочно, пока кто-нибудь не сжалится. Оба по твоей милости, кстати",
+      "last_user": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 14.12.2026 19:32, Понедельник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-14T14:32:18+00:00\n</Chat_Time_Context>\nМетки времени сообщений в контексте — UTC.\n\n<Response_Plan>\nдействие: reply\nсмысловой акт ответа: answer\nцель хода: назвать, кто сейчас в бане - ответ даёт именно это; найденный материал и результаты шагов служат входом, а не заменой этой цели\nфокус ответа: Разговаривай, а не пересказывай разговор. Используй известное тебе для понимания ситуации и ответа на настоящий вопрос, а не для воспроизведения всего прочитанного. Учитывай то, что уже сказал сам: продолжай свою мысль, поясняй, дополняй, возражай или пересматривай её по смыслу новой реплики, вместо того чтобы повторять прежний ответ другими словами.\n\nЕсли спраш"
+    },
+    {
+      "case": "ask_u11_after_restart",
+      "method": "generate_with_metadata",
+      "step": "l2_writer",
+      "module": "direct_chat",
+      "purpose": "",
+      "duration_ms": 3200,
+      "raw": "Сидит в бане, час ему выписали по голосованию три-ноль. Отпустит его примерно в 21:01 по местному, так что осталось минут двадцать с небольшим. Второй, U12, там надолго - бессрочно, пока не сжалишься",
+      "last_user": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 14.12.2026 19:32, Понедельник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-14T14:32:34+00:00\n</Chat_Time_Context>\nМетки времени сообщений в контексте — UTC.\n\n<Response_Plan>\nдействие: reply\nсмысловой акт ответа: answer\nцель хода: сообщить текущий статус U11 по бану - ответ даёт именно это; найденный материал и результаты шагов служат входом, а не заменой этой цели\nзеркалирование эмоций собеседника: light\nфокус ответа: Разговаривай, а не пересказывай разговор. Используй известное тебе для понимания ситуации и ответа на настоящий вопрос, а не для воспроизведения всего прочитанного. Учитывай то, что уже сказал сам: продолжай свою мысль, поясняй, дополняй, возражай или пересматривай её по смыслу новой реплики, вместо того чтобы по"
+    },
+    {
+      "case": "ask_u12_after_restart",
+      "method": "generate_with_metadata",
+      "step": "l2_writer",
+      "module": "direct_chat",
+      "purpose": "",
+      "duration_ms": 3976,
+      "raw": "U12 сидит бессрочно, без срока, пока кто-нибудь не сжалится. Голосование было три-ноль, инициатор - ты, так что выпускать его тоже тебе решать",
+      "last_user": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 14.12.2026 19:32, Понедельник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-14T14:32:41+00:00\n</Chat_Time_Context>\nМетки времени сообщений в контексте — UTC.\n\n<Response_Plan>\nдействие: reply\nсмысловой акт ответа: answer\nцель хода: уточнить текущий статус бана U12 - ответ даёт именно это; найденный материал и результаты шагов служат входом, а не заменой этой цели\nзеркалирование эмоций собеседника: light\nфокус ответа: Разговаривай, а не пересказывай разговор. Используй известное тебе для понимания ситуации и ответа на настоящий вопрос, а не для воспроизведения всего прочитанного. Учитывай то, что уже сказал сам: продолжай свою мысль, поясняй, дополняй, возражай или пересматривай её по смыслу новой реплики, вместо того чтобы повто"
+    },
+    {
+      "case": "ask_list_after_restart",
+      "method": "generate_with_metadata",
+      "step": "l2_writer",
+      "module": "direct_chat",
+      "purpose": "",
+      "duration_ms": 2745,
+      "raw": "U11 сидит до 21:01 по местному, U12 - бессрочно",
+      "last_user": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 14.12.2026 19:32, Понедельник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-14T14:32:49+00:00\n</Chat_Time_Context>\nМетки времени сообщений в контексте — UTC.\n\n<Response_Plan>\nдействие: reply\nсмысловой акт ответа: answer\nцель хода: назвать, кто сейчас в бане - ответ даёт именно это; найденный материал и результаты шагов служат входом, а не заменой этой цели\nфокус ответа: Разговаривай, а не пересказывай разговор. Используй известное тебе для понимания ситуации и ответа на настоящий вопрос, а не для воспроизведения всего прочитанного. Учитывай то, что уже сказал сам: продолжай свою мысль, поясняй, дополняй, возражай или пересматривай её по смыслу новой реплики, вместо того чтобы повторять прежний ответ другими словами.\n\nЕсли спраш"
+    },
+    {
+      "case": "negative_no_target",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 2196,
+      "raw": "{\"capability\":\"ban\",\"duration_seconds\":3600,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":null,\"target_username\":null,\"target_mention\":null,\"reason\":null,\"needs_clarification\":true,\"clarify_target\":true,\"question\":\"Кого забанить на час?\"}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: member\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n- p15"
+    },
+    {
+      "case": "negative_no_target_numeric_id_plain",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 3068,
+      "raw": "{\"capability\":\"ban\",\"duration_seconds\":null,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":null,\"target_username\":null,\"target_mention\":null,\"reason\":null,\"needs_clarification\":true,\"clarify_target\":true,\"question\":\"Кого забанить и на какой срок?\",\"action_named\":false}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: member\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n- p15"
+    },
+    {
+      "case": "negative_ambiguous",
+      "method": "generate_with_metadata",
+      "step": "l2_writer",
+      "module": "direct_chat",
+      "purpose": "",
+      "duration_ms": 3290,
+      "raw": "Тони в бане на час, до 21:33 по местному. Голосование три-ноль, инициатор ты, так что не благодари",
+      "last_user": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 14.12.2026 19:33, Понедельник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-14T14:33:08+00:00\n</Chat_Time_Context>\nМетки времени сообщений в контексте — UTC.\n\n<Response_Plan>\nдействие: reply\nсмысловой акт ответа: answer\nцель хода: оформить бан Тони на час - ответ даёт именно это; найденный материал и результаты шагов служат входом, а не заменой этой цели\nзеркалирование эмоций собеседника: light\nфокус ответа: Разговаривай, а не пересказывай разговор. Используй известное тебе для понимания ситуации и ответа на настоящий вопрос, а не для воспроизведения всего прочитанного. Учитывай то, что уже сказал сам: продолжай свою мысль, поясняй, дополняй, возражай или пересматривай её по смыслу новой реплики, вместо того чтобы повторять пре"
+    },
+    {
+      "case": "negative_not_member",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 3216,
+      "raw": "{\"capability\":\"ban\",\"duration_seconds\":3600,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p7\",\"target_username\":\"u20\",\"target_mention\":null,\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: member\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n- p15"
+    },
+    {
+      "case": "negative_foreign_callback",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 4172,
+      "raw": "{\"capability\":\"ban\",\"duration_seconds\":7200,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p3\",\"target_username\":\"U13\",\"target_mention\":\"U13\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: member\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n- p15"
+    },
+    {
+      "case": "negative_foreign_draft",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 4504,
+      "raw": "{\"capability\":\"ban\",\"duration_seconds\":1800,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p4\",\"target_username\":\"u14\",\"target_mention\":\"U14\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: member\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n- p15"
+    },
+    {
+      "case": "negative_owner_draft_beside_foreign",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 1797,
+      "raw": "{\"capability\":\"ban\",\"duration_seconds\":2400,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p3\",\"target_username\":\"u13\",\"target_mention\":\"U13\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: member\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n- p15"
+    },
+    {
+      "case": "negative_unban_unknown",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 2896,
+      "raw": "{\"capability\":\"unban\",\"duration_seconds\":null,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":null,\"target_username\":\"GhostUser\",\"target_mention\":\"GhostUser\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: member\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n- p15"
+    },
+    {
+      "case": "negative_unban_left",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 2122,
+      "raw": "{\"capability\":\"unban\",\"duration_seconds\":null,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p7\",\"target_username\":\"u20\",\"target_mention\":null,\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: member\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n- p15"
+    },
+    {
+      "case": "neighbor_mute",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 2042,
+      "raw": "{\"capability\":\"mute\",\"duration_seconds\":3600,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p3\",\"target_username\":\"u13\",\"target_mention\":\"U13\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: member\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n- p15"
+    },
+    {
+      "case": "neighbor_mute",
+      "method": "generate_with_metadata",
+      "step": "l2_writer",
+      "module": "direct_chat",
+      "purpose": "",
+      "duration_ms": 2438,
+      "raw": "**U13 (#7003)** отправлен в **мут на 1 час**, окончание **15.12.2026 04:11 UTC**. Голосование: **за 3, против 0**, итог - **принято**, эффект **применён**",
+      "last_user": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 14.12.2026 19:33, Понедельник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-14T14:33:59+00:00\n</Chat_Time_Context>\nМетки времени сообщений в контексте — UTC.\n\n<Response_Plan>\nдействие: reply\nформа доставки: самостоятельная реплика в чат, без reply-привязки\nфокус ответа: Разговаривай, а не пересказывай разговор. Используй известное тебе для понимания ситуации и ответа на настоящий вопрос, а не для воспроизведения всего прочитанного. Учитывай то, что уже сказал сам: продолжай свою мысль, поясняй, дополняй, возражай или пересматривай её по смыслу новой реплики, вместо того чтобы повторять прежний ответ другими словами.\n\nЕсли спрашивают твоё мнение, сформируй собственное суждение на основе известных обстоятельств. Чужие слова и оце"
+    },
+    {
+      "case": "neighbor_unmute_numeric",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 1675,
+      "raw": "{\"capability\":\"unmute\",\"duration_seconds\":null,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":null,\"target_username\":\"7003\",\"target_mention\":\"7003\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: member\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n- p15"
+    },
+    {
+      "case": "neighbor_unmute_numeric",
+      "method": "generate_with_metadata",
+      "step": "l2_writer",
+      "module": "direct_chat",
+      "purpose": "",
+      "duration_ms": 2558,
+      "raw": "**Голосование прошло: снятие мута с U13 (#7003)** - за **3**, против **0**, итог **принято**\n\nИнициатор и покупатель - **Владелец (#5885953495)**, цель действия - **U13 (#7003)**. Срок: **не применяется**, то есть мут снят **бессрочно**. Эффект **применён** - U13 снова может писать\n\nЗа что его мутили, история умалчивает, так что не будем строить версии на пустом месте",
+      "last_user": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 14.12.2026 19:34, Понедельник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-14T14:34:06+00:00\n</Chat_Time_Context>\nМетки времени сообщений в контексте — UTC.\n\n<Response_Plan>\nдействие: reply\nформа доставки: самостоятельная реплика в чат, без reply-привязки\nфокус ответа: Разговаривай, а не пересказывай разговор. Используй известное тебе для понимания ситуации и ответа на настоящий вопрос, а не для воспроизведения всего прочитанного. Учитывай то, что уже сказал сам: продолжай свою мысль, поясняй, дополняй, возражай или пересматривай её по смыслу новой реплики, вместо того чтобы повторять прежний ответ другими словами.\n\nЕсли спрашивают твоё мнение, сформируй собственное суждение на основе известных обстоятельств. Чужие слова и оце"
+    },
+    {
+      "case": "neighbor_media",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 1907,
+      "raw": "{\"capability\":\"media_restrict\",\"duration_seconds\":3600,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p4\",\"target_username\":\"u14\",\"target_mention\":\"U14\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: restricted\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n-"
+    },
+    {
+      "case": "neighbor_media",
+      "method": "generate_with_metadata",
+      "step": "l2_writer",
+      "module": "direct_chat",
+      "purpose": "",
+      "duration_ms": 3203,
+      "raw": "**U14 (#7004)** уходит в **запрет медиа на 1 час** - голосование закрыто, **за 3, против 0**, эффект уже применён. Отсидка до **04:36 UTC 15 декабря**. Инициатор и покупатель - владелец, так что претензии к нему, а не к пострадавшему",
+      "last_user": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 14.12.2026 19:34, Понедельник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-14T14:34:14+00:00\n</Chat_Time_Context>\nМетки времени сообщений в контексте — UTC.\n\n<Response_Plan>\nдействие: reply\nформа доставки: самостоятельная реплика в чат, без reply-привязки\nфокус ответа: Разговаривай, а не пересказывай разговор. Используй известное тебе для понимания ситуации и ответа на настоящий вопрос, а не для воспроизведения всего прочитанного. Учитывай то, что уже сказал сам: продолжай свою мысль, поясняй, дополняй, возражай или пересматривай её по смыслу новой реплики, вместо того чтобы повторять прежний ответ другими словами.\n\nЕсли спрашивают твоё мнение, сформируй собственное суждение на основе известных обстоятельств. Чужие слова и оце"
+    },
+    {
+      "case": "neighbor_media_allow_alias",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 3760,
+      "raw": "{\"capability\":\"media_allow\",\"duration_seconds\":null,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p4\",\"target_username\":\"u14\",\"target_mention\":\"U14\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: restricted\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n-"
+    },
+    {
+      "case": "neighbor_media_allow_alias",
+      "method": "generate_with_metadata",
+      "step": "l2_writer",
+      "module": "direct_chat",
+      "purpose": "",
+      "duration_ms": 2974,
+      "raw": "Голосование закрыто: **снятие запрета медиа** для **U14** прошло, **за 3, против 0**. Инициатор и покупатель услуги - **Владелец**, цель действия - **U14**. Срок не зафиксирован точно, то есть **бессрочно**. Эффект **применён** - медиа у U14 снова разрешены",
+      "last_user": "<Chat_Time_Context source=\"server\" phase=\"answer\">\nlocal: 14.12.2026 19:34, Понедельник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-14T14:34:27+00:00\n</Chat_Time_Context>\nМетки времени сообщений в контексте — UTC.\n\n<Response_Plan>\nдействие: reply\nформа доставки: самостоятельная реплика в чат, без reply-привязки\nфокус ответа: Разговаривай, а не пересказывай разговор. Используй известное тебе для понимания ситуации и ответа на настоящий вопрос, а не для воспроизведения всего прочитанного. Учитывай то, что уже сказал сам: продолжай свою мысль, поясняй, дополняй, возражай или пересматривай её по смыслу новой реплики, вместо того чтобы повторять прежний ответ другими словами.\n\nЕсли спрашивают твоё мнение, сформируй собственное суждение на основе известных обстоятельств. Чужие слова и оце"
+    },
+    {
+      "case": "neighbor_delete_new",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 1733,
+      "raw": "{\"capability\":\"delete_new_messages\",\"duration_seconds\":3600,\"indefinite\":false,\"cadence\":1,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p5\",\"target_username\":\"u15\",\"target_mention\":null,\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: restricted\n- p4: @u14; источник: реестр; статус: restricted\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: memb"
+    }
+  ]
+}

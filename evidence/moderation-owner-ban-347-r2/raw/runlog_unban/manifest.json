@@ -1,0 +1,32 @@
+{
+  "algorithm": "sha256",
+  "created_at": "2026-12-14T14:43:23.238+00:00",
+  "files": [
+    {
+      "path": "events.jsonl",
+      "sha256": "f73ddbe497e4534d93c19c8fe3f7fd1b27840f71dd36b63bd0bf71d0b567e092",
+      "size": 11153
+    },
+    {
+      "path": "final_state.json",
+      "sha256": "bda60ee9d7bbbdc054557dc956c09cb027edb920428aa39747dce56513fff552",
+      "size": 10681
+    },
+    {
+      "path": "run.json",
+      "sha256": "e844d5682b6fd2ac27b7426be4fab9a830267f74c0d180a1611e38f163dc8f8d",
+      "size": 4796
+    },
+    {
+      "path": "summary.json",
+      "sha256": "ee7f91319479577e6db249b0a5daabf3d27123d2261b5bc31f9c187f5f8e3a46",
+      "size": 261
+    },
+    {
+      "path": "timeline.md",
+      "sha256": "acbe59744ae293fb43e48793d6685010adb7f00602bbce9a11641f42c28ffeff",
+      "size": 5671
+    }
+  ],
+  "run_id": "vtsim-20261214T144247Z-owner-natural-unban-focused-5c632b"
+}

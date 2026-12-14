@@ -1,0 +1,110 @@
+{
+  "scenario": "owner-ambiguous-target-focused",
+  "commit": "bf73c1becca6b596aa29f2162d7d90a466c7ce50",
+  "product_root": "/tmp/opencode/owner-ban-347-r2",
+  "owner_id_sha256": "316e52bad714abf933842e0085a243d3614874bd35d04fda59854eaed08862bd",
+  "checks": [
+    {
+      "name": "no_order",
+      "ok": true,
+      "actual": []
+    },
+    {
+      "name": "no_effect",
+      "ok": true,
+      "actual": {
+        "7101": {
+          "status": "member",
+          "is_member": true,
+          "until_date": 0,
+          "permissions": {}
+        },
+        "7102": {
+          "status": "member",
+          "is_member": true,
+          "until_date": 0,
+          "permissions": {}
+        }
+      }
+    },
+    {
+      "name": "asks_clarification",
+      "ok": true,
+      "actual": "Какой у него ник в чате? Напиши @username, имя или ID — или ответь на его сообщение."
+    },
+    {
+      "name": "no_false_ban_claim",
+      "ok": true,
+      "actual": "Какой у него ник в чате? Напиши @username, имя или ID — или ответь на его сообщение."
+    }
+  ],
+  "cases": [],
+  "has_llm": true,
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "run_dir": "/tmp/opencode/ambig-r2-runlogs/vtsim-20261214T143825Z-owner-ambiguous-target-focused-fdf7f5",
+  "run_id": "vtsim-20261214T143825Z-owner-ambiguous-target-focused-fdf7f5",
+  "observed": {
+    "session_id": "c4fa2e899a9344ffac123727627cd407",
+    "state": "collecting",
+    "capability": "ban",
+    "target_user_id": null,
+    "target_label": "",
+    "duration_seconds": 3600,
+    "price_xtr": null,
+    "free": false,
+    "missing": [
+      "target"
+    ],
+    "question": "Какой у него ник в чате? Напиши @username, имя или ID — или ответь на его сообщение."
+  },
+  "replies": [
+    {
+      "message_id": 1001,
+      "text": "Какой у него ник в чате? Напиши @username, имя или ID — или ответь на его сообщение.",
+      "buttons": [
+        {
+          "text": "← Назад",
+          "data": "sp:bk:cce29a13"
+        },
+        {
+          "text": "Отмена",
+          "data": "sp:ix:cce29a13"
+        }
+      ]
+    }
+  ],
+  "orders": [],
+  "toni_states": {
+    "7101": {
+      "status": "member",
+      "is_member": true,
+      "until_date": 0,
+      "permissions": {}
+    },
+    "7102": {
+      "status": "member",
+      "is_member": true,
+      "until_date": 0,
+      "permissions": {}
+    }
+  },
+  "reply_text": "Какой у него ник в чате? Напиши @username, имя или ID — или ответь на его сообщение.",
+  "asks_clarification": true,
+  "false_ban_claim": false,
+  "verdict": "PASS",
+  "calls": [
+    {
+      "case": "ambiguous_two_toni",
+      "method": "generate_background",
+      "step": "",
+      "module": "",
+      "purpose": "shop_moderation_intent",
+      "duration_ms": 2828,
+      "raw": "{\"capability\":\"ban\",\"duration_seconds\":3600,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":null,\"target_username\":\"toni1\",\"target_mention\":\"Тони\",\"reason\":null,\"needs_clarification\":true,\"clarify_target\":true,\"question\":\"Забанить @toni1 или @toni2?\",\"action_named\":true}",
+      "last_user": "Чат: без названия.\nПользователь НЕ ответил на сообщение участника.\nКандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @u11; источник: реестр; статус: member\n- p2: @u12; источник: реестр; статус: member\n- p3: @u13; источник: реестр; статус: member\n- p4: @u14; источник: реестр; статус: member\n- p5: @u15; источник: реестр; статус: member\n- p6: @u16; источник: реестр; статус: member\n- p7: @u20; источник: реестр; статус: left\n- p8: @owner; алиас: Никита; источник: реестр, алиас; статус: creator\n- p9: @voter1; источник: реестр; статус: member\n- p10: @voter2; источник: реестр; статус: member\n- p11: @voter3; источник: реестр; статус: member\n- p12: @u7301; источник: реестр; статус: member\n- p13: @u7302; источник: реестр; статус: member\n- p14: @toni1; источник: реестр; статус: member\n- p15"
+    }
+  ]
+}

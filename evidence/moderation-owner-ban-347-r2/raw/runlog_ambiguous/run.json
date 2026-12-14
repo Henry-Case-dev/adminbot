@@ -1,0 +1,19 @@
+{
+  "config": {
+    "mode": "semantic",
+    "model": {
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+      "provider": "nano-gpt.com"
+    }
+  },
+  "expected": "ambiguous 'Тони' -> clarification, no false ban claim",
+  "mode": "semantic",
+  "run_id": "vtsim-20261214T143825Z-owner-ambiguous-target-focused-fdf7f5",
+  "scenario": "owner-ambiguous-target-focused",
+  "seed": 90,
+  "started_at": "2026-12-14T14:38:25.033+00:00",
+  "version": {
+    "commit": "bf73c1becca6b596aa29f2162d7d90a466c7ce50",
+    "product_root": "/tmp/opencode/owner-ban-347-r2"
+  }
+}
