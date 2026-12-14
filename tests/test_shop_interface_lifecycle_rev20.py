@@ -219,6 +219,8 @@ async def test_forum_topic_survives_session_resend_after_edit_failure(
         stack.bot.fail_edit_ids.add(700)
         callback_message = FakeMessage("", bot=stack.bot, message_id=700)
         callback_message.message_thread_id = 11
+        callback_message.is_topic_message = True
+        callback_message.chat.is_forum = True
         callback = FakeCallback(
             f"sp:e:{session.token}", bot=stack.bot, message=callback_message)
         await panel_handler.shop_panel_callback(callback)

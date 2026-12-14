@@ -78,13 +78,21 @@ def _isolate():
 
 
 def _message(text, user_id, message_id, *, chat_id=DEFAULT_CHAT,
-             chat_type="supergroup", reply_to=None, thread_id=None) -> Message:
+             chat_type="supergroup", reply_to=None, thread_id=None,
+             is_topic_message=None, is_forum=None) -> Message:
+    # Existing topic tests model a real forum topic; a Telegram non-forum
+    # reply chain can also carry message_thread_id without is_topic_message.
+    topic = (thread_id is not None if is_topic_message is None
+             else bool(is_topic_message))
+    forum = (topic if is_forum is None else bool(is_forum))
     return Message(
         message_id=int(message_id), date=NOW,
-        chat=Chat(id=int(chat_id), type=chat_type, title="Тестовая"),
+        chat=Chat(id=int(chat_id), type=chat_type, title="Тестовая",
+                  is_forum=forum),
         from_user=User(id=int(user_id), is_bot=False,
                        first_name=f"U{user_id}"),
         message_thread_id=thread_id,
+        is_topic_message=topic if topic else None,
         text=text, reply_to_message=reply_to)
 
 
@@ -92,9 +100,12 @@ def _bot_message(message_id, *, chat_id=DEFAULT_CHAT, thread_id=None,
                  bot_id=42) -> Message:
     return Message(
         message_id=int(message_id), date=NOW,
-        chat=Chat(id=int(chat_id), type="supergroup", title="Тестовая"),
+        chat=Chat(id=int(chat_id), type="supergroup", title="Тестовая",
+                  is_forum=thread_id is not None),
         from_user=User(id=int(bot_id), is_bot=True, first_name="Adminbot"),
-        message_thread_id=thread_id, text="вопрос магазина")
+        message_thread_id=thread_id,
+        is_topic_message=True if thread_id is not None else None,
+        text="вопрос магазина")
 
 
 async def _feed(stack, message, update_id):

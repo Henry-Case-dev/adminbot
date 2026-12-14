@@ -303,8 +303,12 @@ async def test_forum_topics_keep_independent_live_windows(tmp_path):
     try:
         first = FakeMessage("/shop", bot=stack.bot, message_id=501)
         first.message_thread_id = 11
+        first.is_topic_message = True
+        first.chat.is_forum = True
         second = FakeMessage("/shop", bot=stack.bot, message_id=502)
         second.message_thread_id = 22
+        second.is_topic_message = True
+        second.chat.is_forum = True
         await panel_handler.open_shop_panel(first)
         await panel_handler.open_shop_panel(second)
         assert durable.window(CHAT, BUYER, thread_id=11).message_id == 501
@@ -312,6 +316,8 @@ async def test_forum_topics_keep_independent_live_windows(tmp_path):
         # Re-opening topic 11 replaces only that topic's window.
         third = FakeMessage("/shop", bot=stack.bot, message_id=503)
         third.message_thread_id = 11
+        third.is_topic_message = True
+        third.chat.is_forum = True
         await panel_handler.open_shop_panel(third)
         # Re-opening topic 11 floats a new window there and retires the old
         # one; topic 22 is untouched.

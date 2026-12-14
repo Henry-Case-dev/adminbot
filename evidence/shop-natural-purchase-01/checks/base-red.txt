@@ -1,0 +1,129 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFF..FFFF.....                                                           [100%]
+=================================== FAILURES ===================================
+_ test_group_plain_description_continues_personality_checkout_once[\u0411\u0443\u0434\u044c \u0432\u0435\u0441\u0451\u043b\u043e\u0439 \u0443\u0447\u0438\u0442\u0435\u043b\u044c\u043d\u0438\u0446\u0435\u0439 \u043c\u043b\u0430\u0434\u0448\u0438\u0445 \u043a\u043b\u0430\u0441\u0441\u043e\u0432, \u043a\u043e\u0442\u043e\u0440\u0430\u044f \u043e\u0431\u043e\u0436\u0430\u0435\u0442 \u0437\u0430\u0433\u0430\u0434\u043a\u0438.] _
+/tmp/opencode/shop_natural_group_base_red.py:371: in test_group_plain_description_continues_personality_checkout_once
+    assert "Напиши обычным сообщением, каким я должен стать." in prompt
+E   AssertionError: assert 'Напиши обычным сообщением, каким я должен стать.' in 'СИСТЕМНАЯ РОЛЬ:\nТы - планировщик ответа (L1) в групповом чате. Ты НЕ пишешь ответ\nпользователю. Ты анализируешь соо... 15.12.2026 14:00, Вторник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-15T09:00:00+00:00\n</Chat_Time_Context>'
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+WARNING  services.model_capacity:model_capacity.py:2063 MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek-v4-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+ERROR    asyncio:base_events.py:1833 Task exception was never retrieved
+future: <Task finished name='Task-2' coro=<ChatActionSender._worker() done, defined at /scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py:74> exception=AssertionError("FakeTelegramSession does not implement Telegram method 'SendChatAction'")>
+Traceback (most recent call last):
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py", line 93, in _worker
+    await self.bot.send_chat_action(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 2439, in send_chat_action
+    return await self(call, request_timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 545, in __call__
+    return await self.session(self, method, timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/session/base.py", line 268, in __call__
+    return cast(TelegramType, await middleware(bot, method))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/RELEASE-2.58.349-INTEGRATION/tests/support/vote_simulation.py", line 403, in make_request
+    raise AssertionError(
+AssertionError: FakeTelegramSession does not implement Telegram method 'SendChatAction'
+_ test_group_plain_description_continues_personality_checkout_once[\u0421\u0442\u0430\u043d\u044c \u0441\u043e\u0441\u0440\u0435\u0434\u043e\u0442\u043e\u0447\u0435\u043d\u043d\u044b\u043c \u0448\u0430\u0445\u043c\u0430\u0442\u043d\u044b\u043c \u043a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0442\u043e\u0440\u043e\u043c \u0441 \u0441\u0443\u0445\u0438\u043c \u044e\u043c\u043e\u0440\u043e\u043c.] _
+/tmp/opencode/shop_natural_group_base_red.py:371: in test_group_plain_description_continues_personality_checkout_once
+    assert "Напиши обычным сообщением, каким я должен стать." in prompt
+E   AssertionError: assert 'Напиши обычным сообщением, каким я должен стать.' in 'СИСТЕМНАЯ РОЛЬ:\nТы - планировщик ответа (L1) в групповом чате. Ты НЕ пишешь ответ\nпользователю. Ты анализируешь соо... 15.12.2026 14:00, Вторник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-15T09:00:00+00:00\n</Chat_Time_Context>'
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+ERROR    asyncio:base_events.py:1833 Task exception was never retrieved
+future: <Task finished name='Task-7' coro=<ChatActionSender._worker() done, defined at /scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py:74> exception=AssertionError("FakeTelegramSession does not implement Telegram method 'SendChatAction'")>
+Traceback (most recent call last):
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py", line 93, in _worker
+    await self.bot.send_chat_action(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 2439, in send_chat_action
+    return await self(call, request_timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 545, in __call__
+    return await self.session(self, method, timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/session/base.py", line 268, in __call__
+    return cast(TelegramType, await middleware(bot, method))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/RELEASE-2.58.349-INTEGRATION/tests/support/vote_simulation.py", line 403, in make_request
+    raise AssertionError(
+AssertionError: FakeTelegramSession does not implement Telegram method 'SendChatAction'
+_____ test_group_reply_with_reply_chain_thread_root_continues_pre_l1_once ______
+/tmp/opencode/shop_natural_group_base_red.py:433: in test_group_reply_with_reply_chain_thread_root_continues_pre_l1_once
+    assert panel_handler._thread_id_of(reply) is None
+E   assert 1001 is None
+E    +  where 1001 = <function _thread_id_of at 0x7c087cf90720>(Message(message_id=201, date=datetime.datetime(2026, 12, 15, 9, 0, tzinfo=datetime.timezone.utc), chat=Chat(id=-100577...rward_from_chat=None, forward_from_message_id=None, forward_sender_name=None, forward_signature=None, user_shared=None))
+E    +    where <function _thread_id_of at 0x7c087cf90720> = panel_handler._thread_id_of
+_________ test_forum_topic_isolation_preserved_with_real_forum_fields __________
+/tmp/opencode/shop_natural_group_base_red.py:531: in test_forum_topic_isolation_preserved_with_real_forum_fields
+    session, _panel_id = await _open_product_on_main(
+/tmp/opencode/shop_natural_group_base_red.py:281: in _open_product_on_main
+    panel_id = await _open_shop_window(
+/tmp/opencode/shop_natural_group_base_red.py:275: in _open_shop_window
+    panel_entry = stack.session.messages[-1]
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: list index out of range
+------------------------------ Captured log call -------------------------------
+WARNING  handlers.shop_panel:shop_panel.py:6233 [shop-panel] panel send failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/RELEASE-2.58.349-INTEGRATION/handlers/shop_panel.py", line 6228, in _send_message_view
+    sent = await answer(view.text, **kwargs)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/types/message.py", line 2491, in answer
+    return SendMessage(
+           ^^^^^^^^^^^^
+TypeError: aiogram.methods.send_message.SendMessage() got multiple values for keyword argument 'message_thread_id'
+____ test_personality_vote_group_plain_description_reaches_content_confirm _____
+/tmp/opencode/shop_natural_group_base_red.py:593: in test_personality_vote_group_plain_description_reaches_content_confirm
+    assert "Опишите предлагаемую личность" in prompt
+E   AssertionError: assert 'Опишите предлагаемую личность' in 'СИСТЕМНАЯ РОЛЬ:\nТы - планировщик ответа (L1) в групповом чате. Ты НЕ пишешь ответ\nпользователю. Ты анализируешь соо... 15.12.2026 14:00, Вторник (Asia/Yekaterinburg, UTC+05:00)\nas_of_utc: 2026-12-15T09:00:00+00:00\n</Chat_Time_Context>'
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+ERROR    asyncio:base_events.py:1833 Task exception was never retrieved
+future: <Task finished name='Task-34' coro=<ChatActionSender._worker() done, defined at /scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py:74> exception=AssertionError("FakeTelegramSession does not implement Telegram method 'SendChatAction'")>
+Traceback (most recent call last):
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/utils/chat_action.py", line 93, in _worker
+    await self.bot.send_chat_action(
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 2439, in send_chat_action
+    return await self(call, request_timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/bot.py", line 545, in __call__
+    return await self.session(self, method, timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiogram/client/session/base.py", line 268, in __call__
+    return cast(TelegramType, await middleware(bot, method))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/RELEASE-2.58.349-INTEGRATION/tests/support/vote_simulation.py", line 403, in make_request
+    raise AssertionError(
+AssertionError: FakeTelegramSession does not implement Telegram method 'SendChatAction'
+__________ test_task_and_moderation_contexts_use_canonical_questions ___________
+/tmp/opencode/shop_natural_group_base_red.py:615: in test_task_and_moderation_contexts_use_canonical_questions
+    assert "Опишите поручение: что сделать, когда и до какого момента." \
+E   AssertionError: assert 'Опишите поручение: что сделать, когда и до какого момента.' in ''
+________ test_avatar_photo_with_reply_chain_root_is_consumed_without_l1 ________
+/tmp/opencode/shop_natural_group_base_red.py:677: in test_avatar_photo_with_reply_chain_root_is_consumed_without_l1
+    assert panel_handler._thread_id_of(photo_message) is None
+E   assert 801 is None
+E    +  where 801 = <function _thread_id_of at 0x7c087cf90720>(Message(message_id=802, date=datetime.datetime(2026, 12, 15, 9, 0, tzinfo=datetime.timezone.utc), chat=Chat(id=-100577...rward_from_chat=None, forward_from_message_id=None, forward_sender_name=None, forward_signature=None, user_shared=None))
+E    +    where <function _thread_id_of at 0x7c087cf90720> = panel_handler._thread_id_of
+=============================== warnings summary ===============================
+../../../oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ../../../../tmp/opencode/shop_natural_group_base_red.py::test_group_plain_description_continues_personality_checkout_once[\u0411\u0443\u0434\u044c \u0432\u0435\u0441\u0451\u043b\u043e\u0439 \u0443\u0447\u0438\u0442\u0435\u043b\u044c\u043d\u0438\u0446\u0435\u0439 \u043c\u043b\u0430\u0434\u0448\u0438\u0445 \u043a\u043b\u0430\u0441\u0441\u043e\u0432, \u043a\u043e\u0442\u043e\u0440\u0430\u044f \u043e\u0431\u043e\u0436\u0430\u0435\u0442 \u0437\u0430\u0433\u0430\u0434\u043a\u0438.]
+FAILED ../../../../tmp/opencode/shop_natural_group_base_red.py::test_group_plain_description_continues_personality_checkout_once[\u0421\u0442\u0430\u043d\u044c \u0441\u043e\u0441\u0440\u0435\u0434\u043e\u0442\u043e\u0447\u0435\u043d\u043d\u044b\u043c \u0448\u0430\u0445\u043c\u0430\u0442\u043d\u044b\u043c \u043a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0442\u043e\u0440\u043e\u043c \u0441 \u0441\u0443\u0445\u0438\u043c \u044e\u043c\u043e\u0440\u043e\u043c.]
+FAILED ../../../../tmp/opencode/shop_natural_group_base_red.py::test_group_reply_with_reply_chain_thread_root_continues_pre_l1_once
+FAILED ../../../../tmp/opencode/shop_natural_group_base_red.py::test_forum_topic_isolation_preserved_with_real_forum_fields
+FAILED ../../../../tmp/opencode/shop_natural_group_base_red.py::test_personality_vote_group_plain_description_reaches_content_confirm
+FAILED ../../../../tmp/opencode/shop_natural_group_base_red.py::test_task_and_moderation_contexts_use_canonical_questions
+FAILED ../../../../tmp/opencode/shop_natural_group_base_red.py::test_avatar_photo_with_reply_chain_root_is_consumed_without_l1
+7 failed, 7 passed, 1 warning in 9.10s
