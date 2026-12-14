@@ -1,0 +1,84 @@
+=== BASE ===
+commit 255a8d143cc13b577590b9c6b2e68048c35c23a0
+tree   9cbfeee4714e0618afab65b8c645c86826d53c1a
+parent d2665fcafbefd9e75cd072ab8e5f857dd31c38bf
+author Builder <builder@local> 2026-12-14T06:25:49+00:00
+subject: fix(shop): truthful paid-task preview and exact-count coverage
+
+=== FIX 1 (moderation) ===
+commit 74fcbadcfcdce7e44f12365b5391d519288b764e
+tree   43e547f67eee9dfbaaa246c6c73717255cc95e18
+parent d08e88532bbfd48874c0bdb31b526ba57c3ec343
+subject: fix(moderation): separate named action from parameter-only card reply
+
+=== FIX 2 (shortfall) ===
+commit 95f95842e5173b2e4ea58767e6c14b481a744361
+tree   c0e8678d994a421b69746246e18fce70c2b1608f
+parent 255a8d143cc13b577590b9c6b2e68048c35c23a0
+subject: fix(shop): failed/unknown run must not complete a paid task (R11-F1)
+
+=== FIX 3 (shop UI) ===
+commit 8b55a0d18367d730f13b9151cc6e78a6ce99c33f
+tree   262afbad12185b0bcbf3b54eaf403f504563a392
+parent 1f977c192fde97df707dbc525b44c7ca14a2c5ee
+subject: fix(shop): keep long admin status values inside 320 viewport
+
+=== MERGES + BUMP IN CANDIDATE ===
+commit bc7b458294d04be773f0ebbb3fc0ca9c938f5b85
+tree   43e547f67eee9dfbaaa246c6c73717255cc95e18
+parents 255a8d143cc13b577590b9c6b2e68048c35c23a0 74fcbadcfcdce7e44f12365b5391d519288b764e
+subject: merge(moderation): MODERATION-FINAL-ACCEPT-01 r3 (74fcbadc / 43e547f6)
+Approved independent-review candidate r3: separate named action from
+parameter-only card reply (action_named), typed target codes keep the card
+action, delivery failure discards both draft halves. Prompt seal
+shop.moderation.intent -> shop-moderation-intent-09 (984370f97238),
+factory pin e6ba78788034. Parent d08e8853 (r2 chain be0b0648/5eab319c/
+d08e8853); base 255a8d14.
+
+No conflict: merged file set is disjoint from the other two release fixes.
+Product code is byte-identical to the approved commit (verified in
+evidence/epic-lp-release-347).
+
+commit cc986e870da9a96061272719e8ba015f6b83a8e0
+tree   bb58e8b0d32a4e282ce09393939dc6b4ad93c3e8
+parents bc7b458294d04be773f0ebbb3fc0ca9c938f5b85 95f95842e5173b2e4ea58767e6c14b481a744361
+subject: merge(shop): failed/unknown run must not complete a paid task (95f95842 / c0e8678d)
+Approved R11-F1 fix: durable _runs_attempted counter spends max_runs;
+_runs_completed counts only fully delivered runs, so a failed/unknown last
+step after a successful delivery settles as failed + refund_attention with
+one credit and one attention row, never delivered/stars_paid. Settlement
+predicate unchanged in shop_execution; docstring states the contract.
+
+Parent/base 255a8d14. No conflict: merged file set is disjoint from the
+moderation and shop UI fixes. Product code is byte-identical to the
+approved commit (verified in evidence/epic-lp-release-347).
+
+commit 776e634e8ce96e1ea091941c769b78b66e72da46
+tree   d8e9aff454599d495ff16ac1707f6d7ed1e7a173
+parents cc986e870da9a96061272719e8ba015f6b83a8e0 8b55a0d18367d730f13b9151cc6e78a6ce99c33f
+subject: merge(web): shop UI M1-M4 plus 320 admin status clip fix (8b55a0d1 / 262afbad)
+Approved SHOP-UI-REBUILD-01 fixes: Mini App 320 bottom nav (no letter
+wrapping, counters visible), admin free intake run through the real
+server preview (admin_bypass), 320/390 settings scope chip wrapping,
+active tab allow-list (refund/expired excluded) and truthful end labels;
+plus .shop-kv__row wrap so the inherited-timers status value is not
+clipped at 320.
+
+Parent 1f977c19 (M1-M4), base 255a8d14. No conflict: merged file set is
+disjoint from the moderation and shortfall fixes. Product code is
+byte-identical to the approved commit (verified in
+evidence/epic-lp-release-347).
+
+=== BUMP ===
+commit 7a0694942b888d6afa876ab0eab13f7244017632
+tree   4534099541956190bd58813ab6a6f5c97fc91a04
+parent 776e634e8ce96e1ea091941c769b78b66e72da46
+subject: release(2.58.347): combined moderation r3 + shortfall R11 + shop UI; version bump
+- config/settings.py: APP_VERSION 2.58.347 + release note (moderation
+  target/duration/reverse/action_named, shortfall failed-step settlement,
+  shop UI mobile/admin/320 CSS, prior 2.58.346 base web/auction/avatar/
+  calendar/preview line)
+- plans/docs/param-registry-round1025.meta.md: version pin 2.58.347
+- no new DDL: global PRAGMA user_version 63, shop schema 55; code-only
+  rollback to 255a8d14 (2.58.346)
+

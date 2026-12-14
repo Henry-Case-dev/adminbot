@@ -1,0 +1,50 @@
+EPIC-LP-RELEASE-01 — version / schema read (2.58.347)
+====================================================
+
+Read at code candidate 7a0694942b888d6afa876ab0eab13f7244017632
+(tree 4534099541956190bd58813ab6a6f5c97fc91a04), Python 3.12.16.
+
+APP_VERSION runtime import
+  from config.settings import APP_VERSION
+  -> 2.58.347
+
+config/settings.py literal
+  APP_VERSION = "2.58.347"   # (14.12.2026): 2.58.347 - combined release: ...
+
+Catalog meta pin (plans/docs/param-registry-round1025.meta.md)
+  - **APP_VERSION:** `2.58.347`
+  (HEAD (short) line is a frozen provenance marker of that artifact and is
+  not part of the version contract; the generator --check does not compare
+  meta content.)
+
+Version contract (tests/version_contract.py::assert_version_contract)
+  -> OK (format MAJOR.MINOR.PATCH, literal == runtime, meta pin == runtime,
+     web/index.html keeps the __APP_VERSION__ runtime substitution)
+
+Global migration head
+  services/database.py::_SCHEMA_VERSION_OBLIGATION_EFFECTS = 63
+  -> PRAGMA user_version head 63 (unchanged)
+
+Shop schema revision
+  services/shop_store.py::SHOP_SCHEMA_VERSION = 55 (unchanged)
+
+DDL / migrations added by this release
+  none. The bump commit touches only:
+    config/settings.py
+    plans/docs/param-registry-round1025.meta.md
+  The additive shop_moderation_pricing_reservations table already shipped
+  with 2.58.346 and is not re-created by this release.
+
+Rollback
+  Code-only rollback target: 255a8d143cc13b577590b9c6b2e68048c35c23a0
+  (2.58.346). Schema/data unchanged: user_version 63, shop schema 55 are the
+  same on base and candidate, so no down-migration is required.
+  Rollback follows the existing release workflow (CLEAN STOP/quiesce of shop
+  writers, then deploy the previous ref); this evidence does not deploy.
+
+Version literals elsewhere
+  grep 2.58.346 (excluding evidence/): only the release-note history inside
+  config/settings.py and a historical executor comment in
+  tests/test_moderation_media_allow_filter_01.py ("deployed 2.58.346") — no
+  functional pin. No test pins a concrete version number; the contract is
+  consistency-based.
