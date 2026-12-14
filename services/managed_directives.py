@@ -1401,6 +1401,11 @@ def _runs_completed(directive: ManagedDirective) -> int:
     return max(0, int(value or 0))
 
 
+def completed_run_count(directive: ManagedDirective) -> int:
+    """Durable number of occurrences that actually executed (public fact)."""
+    return _runs_completed(directive)
+
+
 def _limits_with_runs(limits: Mapping, runs: int) -> dict:
     clean = dict(limits) if isinstance(limits, Mapping) else {}
     clean[_RUNS_COMPLETED_KEY] = max(0, int(runs))
@@ -1422,28 +1427,66 @@ def delivery_confirmed(directive: ManagedDirective) -> bool:
     return bool(_raw_limits(directive).get(_DELIVERY_CONFIRMED_KEY))
 
 
-def requested_run_shortfall(directive: ManagedDirective) -> bool:
-    """True when a bounded interval directive ended before its requested runs.
+def promised_run_count(directive: ManagedDirective) -> int | None:
+    """Occurrences the accepted plan promised, or ``None`` when unbounded.
 
-    ``max_runs`` is the user's requested count. A directive terminated by the
-    term (``expired``) or by a hard failure (``failed``) with fewer completed
-    occurrences did not perform every promised run, so its order must not be
-    reported as a clean delivery. A ``completed`` directive may legitimately
-    stop before ``max_runs`` because its own ``until`` bound ended the
-    schedule, and a user/admin ``stopped``/``cancelled`` directive is a
-    deliberate choice, so neither is a shortfall.
+    One formal count for the whole promise: the canonical runtime grid
+    (``schedule_calendar.scheduled_run_window``) of the frozen plan, anchored
+    exactly as the plan was accepted. An explicit ``starts_at`` is an exact
+    promise, so a slot missed after acceptance is a missed send. Without
+    ``starts_at`` the grid is anchored at the durable creation (payment)
+    instant — the same anchor the runner uses — which is the estimate the
+    pre-purchase card honestly labels as depending on the launch moment; a
+    delayed payment therefore reduces the promised count itself instead of
+    becoming a shortfall.
+
+    Only schedules with a finite horizon (``trigger.until`` and/or
+    ``limits.max_runs``) have a promised count. An open-ended interval task,
+    a one-off ``at`` run and an ``event`` rule have no count.
     """
     trigger = (directive.trigger
                if isinstance(directive.trigger, Mapping) else {})
-    if trigger.get("kind") != TRIGGER_INTERVAL:
-        return False
-    max_runs = _int_or_none(directive.limits.get("max_runs"))
-    if max_runs is None:
-        return False
+    kind = str(trigger.get("kind") or "")
+    if kind not in (TRIGGER_INTERVAL, TRIGGER_CALENDAR):
+        return None
+    limits = (directive.limits
+              if isinstance(directive.limits, Mapping) else {})
+    max_runs = _int_or_none(limits.get("max_runs"))
+    until = _int_or_none(trigger.get("until"))
+    if max_runs is None and until is None:
+        return None
+    starts_at = _int_or_none(directive.starts_at)
+    anchor = starts_at if starts_at is not None else int(directive.created_at)
+    try:
+        return int(_calendar.scheduled_runs(
+            trigger, starts_at=starts_at, now=int(anchor), until=until,
+            max_runs=max_runs))
+    except Exception:      # noqa: BLE001 — a count never breaks settlement
+        _emit("shortfall", directive,
+              reason="promised_count_unavailable")
+        return None
+
+
+def requested_run_shortfall(directive: ManagedDirective) -> bool:
+    """True when a directive ended before the runs its accepted plan promised.
+
+    Every occurrence may have delivered, yet a bounded paid task that ends
+    early (``completed``/``expired``/``failed``) sent fewer occurrences than
+    the buyer confirmed — a restart, a merged/skipped misfire or the term can
+    drop paid runs. ``run_count`` alone cannot tell (a skipped occurrence
+    advances it without executing), so the completed-run counter is compared
+    with :func:`promised_run_count`.
+
+    A user/admin ``stopped``/``cancelled`` directive is a deliberate end and
+    is never a shortfall; an open-ended schedule has no promised count.
+    """
     state = str(getattr(directive, "state", "") or "")
-    if state not in (STATE_EXPIRED, STATE_FAILED):
+    if state not in (STATE_COMPLETED, STATE_EXPIRED, STATE_FAILED):
         return False
-    return _runs_completed(directive) < int(max_runs)
+    promised = promised_run_count(directive)
+    if promised is None or int(promised) <= 0:
+        return False
+    return _runs_completed(directive) < int(promised)
 
 
 def outcome_unknown(directive: ManagedDirective) -> bool:
@@ -6375,7 +6418,8 @@ __all__ = [
     "EventNotifyResult", "DirectiveStepContext", "init_schema",
     "get_directive", "create_directive", "create_free_directive",
     "update_directive", "set_retry_marker",
-    "delivery_confirmed", "outcome_unknown", "requested_run_shortfall",
+    "delivery_confirmed", "outcome_unknown", "promised_run_count",
+    "completed_run_count", "requested_run_shortfall",
     "pause_directive", "resume_directive", "cancel_directive",
     "expire_directive", "list_directives", "list_for_chat", "list_by_order",
     "get_step",

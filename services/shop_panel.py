@@ -3210,6 +3210,30 @@ def close_view() -> PanelView:
     return PanelView("Магазин закрыт.")
 
 
+def task_failure_notice_text(*, paid: bool, attention: bool,
+                             partial: bool = False) -> str:
+    """Buyer notice for a task order closed without full delivery.
+
+    The money sentence follows the real financial state instead of assuming
+    one: an unpaid/free task had nothing charged; an automatic refund is only
+    promised once its outbox row exists (``refund_pending``); a paid order
+    awaiting manual review (``attention``) is reported as under review with
+    the support entry point, never as a refund that was never queued.
+    ``partial`` marks a task that ran only part of the promised occurrences,
+    so it is not described as never executed.
+    """
+    if not paid:
+        tail = "; звёзды не списаны."
+    elif attention:
+        tail = ("; оплата проверяется — если нужен возврат, "
+                "напишите /paysupport.")
+    else:
+        tail = "; возврат звёзд оформляется."
+    head = ("Поручение выполнено не полностью."
+            if partial else "Поручение не выполнено.")
+    return f"{head} Заказ закрыт{tail}"
+
+
 def plain_text(value: str) -> str:
     text = re.sub(r"<[^>]+>", "", value)
     return html.unescape(text)
