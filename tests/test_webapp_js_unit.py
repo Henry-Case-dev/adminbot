@@ -439,6 +439,15 @@ def test_js_unit_asap_ui02_delta():
             ok_marker="ASAP-UI02-DELTA-OK")
 
 
+def test_js_unit_shop_checkout_escape():
+    """SHOP-CHECKOUT-ESCAPE-FIX-01 (exact-70): checkout магазина входит в
+    единый back-stack, Esc закрывает его тем же shopCancelIntake(), что
+    X/backdrop/«Отмена», а compact /web/shop регистрирует глобальный Esc до
+    раннего return в mounted()."""
+    _run_js(os.path.join("tests", "js", "shop_checkout_escape_test.js"),
+            ok_marker="SHOP-CHECKOUT-ESCAPE-OK")
+
+
 def test_js_unit_prompt_version_card():
     """PVR-S4 (EPIC-PROMPT-VERSIONING-UX-01): единый компонент версий промпта.
 
