@@ -6746,9 +6746,7 @@ async def _render_session_preview_outcome(
             panel.unavailable_session_view(session, error or "товар недоступен"))
         return _delivery_outcome(session, ok)
     if offer is not None:
-        session.duration_seconds = int(offer.duration_seconds or 0)
-        tier = getattr(offer, "tier", None)
-        session.tier_id = str(getattr(tier, "tier_id", "") or "") or None
+        panel.apply_offer_selection(session, offer)
     session.preview_text = view.text
     session.window_lost = False
     if await _sessions.run_async("save", session) is None:
