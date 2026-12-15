@@ -1,0 +1,14 @@
+{
+  "main": {
+    "run_id": "vtsim-20261215T215314Z-p0d-outage-two-participants-recovery-1ea221",
+    "verdict": "PASS",
+    "checks": 34,
+    "failed": []
+  },
+  "technical": {
+    "run_id": "vtsim-20261215T215320Z-p0d-post-send-and-concurrent-dedup-6d4bc6",
+    "verdict": "PASS",
+    "checks": 10,
+    "failed": []
+  }
+}

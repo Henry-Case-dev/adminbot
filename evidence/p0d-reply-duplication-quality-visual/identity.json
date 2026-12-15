@@ -1,0 +1,44 @@
+{
+  "task": "P0D-REPLY-DUPLICATION-QUALITY-01 non-author visual+test verification executor",
+  "generated_at": "2026-12-15T21:56:40.692945+00:00",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/P0D-REPLY-DUPLICATION-QUALITY-VISUAL",
+  "branch": "evidence/p0d-reply-duplication-quality-visual",
+  "head_commit_at_run": "408da6c1a439b100b97cd347361ec304671195ad",
+  "head_tree_at_run": "221dfa16a91b74159a61e3f6c90ddf95bda9c69b",
+  "base": "4e3eee74f12f699126854d752602b107262f3a1d",
+  "base_tree": "a0a26268fee7f1c6450ec96552125c8f88f8b22f",
+  "code_candidate": "1e22471bcded10ef789fd0f56f1729c352c66732",
+  "code_candidate_tree": "4f17431347b8249960ee2c82d22e6f217527d978",
+  "candidate_vs_head_changed_paths": [
+    "evidence/p0d-reply-duplication-quality-01/REPORT.md",
+    "evidence/p0d-reply-duplication-quality-01/commands.txt",
+    "evidence/p0d-reply-duplication-quality-01/production-correlation.json"
+  ],
+  "product_test_workflow_diff_vs_code_candidate": [],
+  "product_files_sha256": {
+    "services/direct_chat_service.py": "ffc2e8d4e32270dd77975cc8accd632b2bd32da323e0dea87a3b57ba486d462b",
+    "services/response_freshness.py": "6b778627dcf52c68bca3fe423ba41ad164118a6126b52bf2fcbebe6a07be4454",
+    "services/smart_cache.py": "84a360983e17f91ca718193f5b01ea3c57030664ae97ae0a67cba764fd731ba7",
+    "services/smartmodule_phrases.py": "3ad407dd0288646ecf49be00b8f430bf6204a013deb823dca0dff75d87097119",
+    "tests/test_p0d_reply_duplication_quality.py": "f3fed163613301133663d7edd702d063aed59714d5574ef29efd4cbf2001ac5b",
+    "tests/test_direct_chat.py": "0c9441303a389277077f08e191f6e4d0a19f5012ef8671d655fa5bf108acbf60"
+  },
+  "status_short_at_identity_time": [
+    "?? evidence/p0d-reply-duplication-quality-visual/"
+  ],
+  "runs": {
+    "main": {
+      "run_id": "vtsim-20261215T215314Z-p0d-outage-two-participants-recovery-1ea221",
+      "verdict": "PASS",
+      "checks": 34,
+      "failed_checks": []
+    },
+    "technical": {
+      "run_id": "vtsim-20261215T215320Z-p0d-post-send-and-concurrent-dedup-6d4bc6",
+      "verdict": "PASS",
+      "checks": 10,
+      "failed_checks": []
+    }
+  },
+  "note": "Only new evidence/p0d-reply-duplication-quality-visual/** was created by this executor; product code/tests/workflow/production were not modified. Screenshots are rendered from the existing local virtual Telegram simulation viewer; this is not live Telegram."
+}

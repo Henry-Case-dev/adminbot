@@ -1,0 +1,24 @@
+Base: 4e3eee74f12f699126854d752602b107262f3a1d
+Code candidate: 1e22471bcded10ef789fd0f56f1729c352c66732
+
+# Production read-only checks (no writes/restarts)
+ssh root@192.255.209.205 'cd /var/www/admin_bot && git rev-parse HEAD && systemctl is-active admin_bot'
+ssh root@192.255.209.205 'cd /var/www/admin_bot && sha256sum services/direct_chat_service.py services/smartmodule_phrases.py services/smartmodule_utils.py services/direct_l1.py'
+ssh root@192.255.209.205 'journalctl -u admin_bot --since "2026-12-15 19:44:00 UTC" --until "2026-12-15 19:50:00 UTC" -o short-iso --no-pager | grep ...'
+curl -s https://admin-bot.duckdns.org/healthz
+
+# Candidate test runs
+ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 \
+  /scratch/oc-abvenv312/bin/python -m pytest -q -p no:cacheprovider -p no:randomly \
+  tests/test_direct_chat.py tests/test_rlr_no_second_author.py \
+  tests/test_smart_cache.py tests/test_evol031_smart_cache_retirement.py \
+  tests/test_p0d_reply_duplication_quality.py tests/test_p0_meme_image_only.py \
+  tests/test_rlr_observability.py tests/test_direct_chat_prompts.py \
+  tests/test_p0_trigger_force_l1.py tests/test_p0t_reply_target.py \
+  tests/test_virtual_semantic_stand.py
+# => 313 passed, 1 warning in 43.62s
+
+ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 \
+  /scratch/oc-abvenv312/bin/python -m pytest -q -p no:cacheprovider -p no:randomly \
+  tests/test_rlr_proof_restart.py
+# => 4 passed, 1 warning in 5.72s

@@ -1,0 +1,21 @@
+{
+  "generated_at": "2026-12-15T21:53:21.265369+00:00",
+  "code_candidate": "1e22471bcded10ef789fd0f56f1729c352c66732",
+  "code_candidate_tree": "4f17431347b8249960ee2c82d22e6f217527d978",
+  "base": "4e3eee74f12f699126854d752602b107262f3a1d",
+  "evidence_head": "408da6c1a439b100b97cd347361ec304671195ad",
+  "results": {
+    "main": {
+      "run_id": "vtsim-20261215T215314Z-p0d-outage-two-participants-recovery-1ea221",
+      "verdict": "PASS",
+      "checks": 34,
+      "failed": []
+    },
+    "technical": {
+      "run_id": "vtsim-20261215T215320Z-p0d-post-send-and-concurrent-dedup-6d4bc6",
+      "verdict": "PASS",
+      "checks": 10,
+      "failed": []
+    }
+  }
+}

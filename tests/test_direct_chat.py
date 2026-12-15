@@ -38,7 +38,6 @@ from services.persistent_throttling import PersistentThrottle, SilenceStreak
 from services.smart_cache import SmartCache, build_key
 from services.smartmodule_phrases import (
     CHAT_COOLDOWN_PHRASES,
-    CHAT_ERROR_PHRASES,
     CHAT_LLM_DOWN_PHRASES,
     CHAT_LOCK_BUSY_PHRASES,
 )
@@ -1220,7 +1219,7 @@ class TestHandleFlow:
         with caplog.at_level(logging.WARNING):
             await service.handle(bot, _message(), _user())
         assert any("[direct] LLM failed" in r.message for r in caplog.records)
-        assert bot.send_message.await_args.args[1] in CHAT_ERROR_PHRASES
+        assert bot.send_message.await_args.args[1] in CHAT_LLM_DOWN_PHRASES
 
     @pytest.mark.asyncio
     async def test_unexpected_error_uses_error_pool(self, fake_time):
@@ -1228,7 +1227,21 @@ class TestHandleFlow:
         service = _make_service(llm=llm)
         bot = _bot()
         await service.handle(bot, _message(), _user())
-        assert bot.send_message.await_args.args[1] in CHAT_ERROR_PHRASES
+        assert bot.send_message.await_args.args[1] in CHAT_LLM_DOWN_PHRASES
+
+    @pytest.mark.asyncio
+    async def test_post_delivery_exception_does_not_send_fallback(
+            self, fake_time):
+        """P0D: после фактической доставки текста сбой пост-фазы не должен
+        добавлять в чат второе аварийное сообщение."""
+        service = _make_service(llm=FakeLLM(text="готовый ответ"))
+        service._send_direct_answer = AsyncMock(return_value=777)
+        service.remember_bot_reply = AsyncMock(
+            side_effect=RuntimeError("post-send failure"))
+        bot = _bot()
+        await service.handle(bot, _message(message_id=201), _user())
+        service._send_direct_answer.assert_awaited_once()
+        bot.send_message.assert_not_called()
 
 
 def _cfg(**overrides):
@@ -1800,7 +1813,7 @@ class TestCircuitBreakerIntegration:
     @pytest.mark.asyncio
     async def test_three_transient_failures_open_fourth_skips_llm(
             self, fake_time, chat_limits):
-        """62.5 #12: 3× LLMServerError → CHAT_ERROR_PHRASES + OPEN; 4-й вызов —
+        """62.5 #12: 3× LLMServerError → CHAT_LLM_DOWN_PHRASES + OPEN; 4-й вызов —
         БЕЗ LLM, CHAT_LLM_DOWN_PHRASES."""
         chat_limits(burst=10, cooldown=300.0)   # CFG-01: лимит из конфиг-слоя
         breaker = LLMCircuitBreaker(failure_threshold=3, cooldown_seconds=300.0)
@@ -1813,7 +1826,7 @@ class TestCircuitBreakerIntegration:
         bot = _bot()
         for i in range(3):
             await service.handle(bot, _message(message_id=i), _user())
-            assert bot.send_message.await_args.args[1] in CHAT_ERROR_PHRASES
+            assert bot.send_message.await_args.args[1] in CHAT_LLM_DOWN_PHRASES
         assert breaker.state == STATE_OPEN
         assert llm.call_count == 3
         await service.handle(bot, _message(message_id=99), _user())
@@ -1822,25 +1835,25 @@ class TestCircuitBreakerIntegration:
 
     @pytest.mark.asyncio
     async def test_transient_failure_increments_counter(self, fake_time):
-        """LLMServerError → CHAT_ERROR_PHRASES (R50-8) + _failures==1."""
+        """LLMServerError → CHAT_LLM_DOWN_PHRASES (R50-8) + _failures==1."""
         breaker = LLMCircuitBreaker(failure_threshold=3)
         llm = FakeLLM(error=LLMServerError("LLM server error 500 after 3 attempts: u"))
         service = _make_service(llm=llm, breaker=breaker)
         bot = _bot()
         await service.handle(bot, _message(), _user())
-        assert bot.send_message.await_args.args[1] in CHAT_ERROR_PHRASES
+        assert bot.send_message.await_args.args[1] in CHAT_LLM_DOWN_PHRASES
         assert breaker._failures == 1
         assert breaker.state == STATE_CLOSED
 
     @pytest.mark.asyncio
     async def test_auth_error_does_not_increment(self, fake_time):
-        """62.5 #13: LLMAuthError → CHAT_ERROR_PHRASES, счётчик НЕ инкрементится."""
+        """62.5 #13: LLMAuthError → CHAT_LLM_DOWN_PHRASES, счётчик НЕ инкрементится."""
         breaker = LLMCircuitBreaker(failure_threshold=3)
         llm = FakeLLM(error=LLMAuthError("LLM auth failed (401): u"))
         service = _make_service(llm=llm, breaker=breaker)
         bot = _bot()
         await service.handle(bot, _message(), _user())
-        assert bot.send_message.await_args.args[1] in CHAT_ERROR_PHRASES
+        assert bot.send_message.await_args.args[1] in CHAT_LLM_DOWN_PHRASES
         assert breaker._failures == 0
 
     @pytest.mark.asyncio
@@ -1894,7 +1907,7 @@ class TestCircuitBreakerIntegration:
         breaker_time["now"] += 300.0                     # кулдаун истёк
         llm.error = RuntimeError("внезапно")             # проба: не-LLMError
         await service.handle(bot, _message(), _user())
-        assert bot.send_message.await_args.args[1] in CHAT_ERROR_PHRASES
+        assert bot.send_message.await_args.args[1] in CHAT_LLM_DOWN_PHRASES
         assert breaker.state == STATE_OPEN               # не залипли в HALF_OPEN
 
     @pytest.mark.asyncio
@@ -1906,7 +1919,7 @@ class TestCircuitBreakerIntegration:
         service = _make_service(llm=llm, breaker=breaker)
         bot = _bot()
         await service.handle(bot, _message(), _user())
-        assert bot.send_message.await_args.args[1] in CHAT_ERROR_PHRASES
+        assert bot.send_message.await_args.args[1] in CHAT_LLM_DOWN_PHRASES
         assert breaker._failures == 1
         assert breaker.state == STATE_CLOSED
 
@@ -1919,7 +1932,7 @@ class TestCircuitBreakerIntegration:
         service = _make_service(llm=llm, breaker=breaker)
         bot = _bot()
         await service.handle(bot, _message(), _user())
-        assert bot.send_message.await_args.args[1] in CHAT_ERROR_PHRASES
+        assert bot.send_message.await_args.args[1] in CHAT_LLM_DOWN_PHRASES
         assert breaker._failures == 1
         assert breaker.state == STATE_CLOSED
 
@@ -1968,7 +1981,7 @@ class TestCircuitBreakerIntegration:
         assert service._breaker is None
         bot = _bot()
         await service.handle(bot, _message(), _user())
-        assert bot.send_message.await_args.args[1] in CHAT_ERROR_PHRASES
+        assert bot.send_message.await_args.args[1] in CHAT_LLM_DOWN_PHRASES
 
     @pytest.mark.asyncio
     async def test_throttle_charge_spent_when_cb_open(self, fake_time, chat_limits):
@@ -3180,7 +3193,7 @@ class TestHandleDedup:
         service = _make_service(llm=llm, cache=cache)
         bot = _bot()
         await service.handle(bot, _message(text="бот, эй", message_id=1), _user())
-        assert bot.send_message.await_count == 1   # фраза CHAT_ERROR_PHRASES
+        assert bot.send_message.await_count == 1   # фраза CHAT_LLM_DOWN_PHRASES
         n_first = llm.call_count
         assert n_first >= 1
         await service.handle(bot, _message(text="бот, эй", message_id=2), _user())
@@ -3280,7 +3293,7 @@ class TestDirectChatToolCalling:
 
     @pytest.mark.asyncio
     async def test_tool_round_failure_sends_error_phrase(self, fake_time):
-        """Сбой LLM во время tools-раунда → существующая фраза CHAT_ERROR_PHRASES
+        """Сбой LLM во время tools-раунда → существующая фраза CHAT_LLM_DOWN_PHRASES
         (классы ошибок те же; юзер не видит деталей инструментов)."""
 
         class _FailingToolsLLM(_ToolsLLM):
@@ -3294,7 +3307,7 @@ class TestDirectChatToolCalling:
                                 tool_router=_FakeToolRouter())
         bot = _bot()
         await service.handle(bot, _message(message_id=1), _user())
-        assert bot.send_message.await_args.args[1] in CHAT_ERROR_PHRASES
+        assert bot.send_message.await_args.args[1] in CHAT_LLM_DOWN_PHRASES
 
 
 class TestDirectChatDigPreGateRemoved:

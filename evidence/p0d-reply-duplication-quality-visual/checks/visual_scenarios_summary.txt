@@ -1,0 +1,48 @@
+Independent visual/scenario checks (virtual populated Telegram chat, simulation)
+main run: vtsim-20261215T215314Z-p0d-outage-two-participants-recovery-1ea221 verdict=PASS checks=34 failed=0
+OK   Голосование открыто до сбоя | expected=True | actual=True
+OK   Оля: ровно один ответ на сообщение | expected=1 | actual=1
+OK   Оля: ответ адресован её текущему сообщению | expected=5101 | actual=5101
+OK   Оля: нейтральная фраза CHAT_LLM_DOWN_PHRASES | expected=True | actual=True
+OK   Оля: не агрессивная CHAT_ERROR_PHRASES | expected=True | actual=True
+OK   Оля: текст ответа | expected='нейтральная in-character фраза' | actual='я сейчас не в ресурсе, подожди немного и попробуй снова'
+OK   Оля: ответ без клавиатуры | expected=True | actual=True
+OK   Оля: правильный чат-получатель | expected=-1005778012842 | actual=-1005778012842
+OK   Лиля: ровно один ответ на сообщение | expected=1 | actual=1
+OK   Лиля: ответ адресован её текущему сообщению | expected=5102 | actual=5102
+OK   Лиля: нейтральная фраза CHAT_LLM_DOWN_PHRASES | expected=True | actual=True
+OK   Лиля: не агрессивная CHAT_ERROR_PHRASES | expected=True | actual=True
+OK   Лиля: текст ответа | expected='нейтральная in-character фраза' | actual='мозги временно ушли на профилактику, скоро вернутся'
+OK   Лиля: ответ без клавиатуры | expected=True | actual=True
+OK   Лиля: правильный чат-получатель | expected=-1005778012842 | actual=-1005778012842
+OK   Повторная доставка того же update не добавила ответ | expected=0 | actual=0
+OK   Повторная доставка не добавила fallback-событие | expected=2 | actual=2
+OK   Голосование не изменилось во время сбоя | expected=True | actual=True
+OK   Writer не отмечен успешным на аварийных ходах | expected=True | actual=True
+OK   Генеративная доставка не отмечена успешной | expected=True | actual=True
+OK   Аварийные фразы не записаны как ответ модели | expected=True | actual=True
+OK   direct_fallback_delivery: два события | expected=2 | actual=2
+OK   direct_fallback_delivery: оба success | expected=True | actual=True
+OK   direct_fallback_delivery: tg_message_id фактических сообщений | expected=[1003, 1004] | actual=[1003, 1004]
+OK   direct_fallback_delivery: digest/длина/reason/trace | expected=True | actual=True
+OK   direct_fallback_delivery: нет raw-текста | expected=True | actual=True
+OK   direct_fallback_delivery: trace не пустой и различается | expected=True | actual=True
+OK   Восстановление: ровно один обычный ответ | expected=1 | actual=1
+OK   Восстановление: ответ относится к текущему сообщению | expected=True | actual=True
+OK   Восстановление: обычный ответ Writer, не аварийная фраза | expected=True | actual=True
+OK   Восстановление: Writer вызван для нового хода | expected=3 | actual=3
+OK   Восстановление: Writer-запрос содержит текущий вопрос | expected=True | actual=True
+OK   Восстановление: ответ Writer в ledger | expected=True | actual=True
+OK   Голосование остаётся открытым после восстановления | expected=True | actual=True
+
+technical run: vtsim-20261215T215320Z-p0d-post-send-and-concurrent-dedup-6d4bc6 verdict=PASS checks=10 failed=0
+OK   Одновременный дубль update: ровно один ответ | expected=1 | actual=1
+OK   Одновременный дубль update: ровно один вызов Writer | expected=1 | actual=1
+OK   Одновременный дубль update: зафиксирован dedup hit | expected=True | actual=True
+OK   Post-send сбой (unexpected): ровно одно сообщение | expected=1 | actual=1
+OK   Post-send сбой (unexpected): нет второй аварийной фразы | expected=True | actual=True
+OK   Post-send сбой (unexpected): текст обычного ответа | expected='Всё в порядке, отвечаю как обычно.' | actual='Всё в порядке, отвечаю как обычно.'
+OK   Post-send сбой (LLMError): ровно одно сообщение | expected=1 | actual=1
+OK   Post-send сбой (LLMError): нет второй аварийной фразы | expected=True | actual=True
+OK   Post-send сбой (LLMError): текст обычного ответа | expected='Всё в порядке, отвечаю как обычно.' | actual='Всё в порядке, отвечаю как обычно.'
+OK   Post-send сбои: direct_fallback_delivery не отправлялся | expected=0 | actual=0

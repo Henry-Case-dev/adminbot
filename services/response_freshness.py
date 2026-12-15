@@ -115,6 +115,38 @@ async def check_update_seen(cache, chat_id: int, tg_message_id: int | None,
         return False
 
 
+async def claim_update_once(cache, chat_id: int, tg_message_id: int | None,
+                            revision: int = 1,
+                            user_id: int | None = None) -> bool:
+    """Атомарно занять update identity на обработку.
+
+    True — этот вызов первым увидел update и должен его обработать;
+    False — повторная доставка уже обработанного update (0 LLM/0 reply/0
+    memory). Использует атомарный `SmartCache.claim_update_marker`; для
+    совместимости со старыми тест-двойниками без этого метода — прежняя
+    пара check/mark. Fail-open при недоступном кэше/guard OFF → True."""
+    if not freshness_guard_enabled():
+        return True
+    if cache is None or tg_message_id is None:
+        return True
+    key = update_dedup_key(chat_id, tg_message_id, revision, user_id)
+    if key is None:
+        return True
+    marker = getattr(cache, "claim_update_marker", None)
+    if marker is not None:
+        try:
+            return bool(await marker(
+                f"{UPDATE_DEDUP_SLUG}\x00{key}", "1",
+                ttl_seconds=UPDATE_DEDUP_TTL_SECONDS))
+        except Exception:                                 # pragma: no cover
+            return True
+    if await check_update_seen(cache, chat_id, tg_message_id, revision,
+                               user_id):
+        return False
+    await mark_update_seen(cache, chat_id, tg_message_id, revision, user_id)
+    return True
+
+
 async def mark_update_seen(cache, chat_id: int, tg_message_id: int | None,
                            revision: int = 1,
                            user_id: int | None = None) -> None:

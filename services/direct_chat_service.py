@@ -181,7 +181,6 @@ from services import persistent_throttling as _limits
 from services.smartmodule_concurrency import get_smartmodule_concurrency_pool
 from services.smartmodule_phrases import (
     CHAT_COOLDOWN_PHRASES,
-    CHAT_ERROR_PHRASES,
     CHAT_LLM_DOWN_PHRASES,
     CHAT_LOCK_BUSY_PHRASES,
 )
@@ -193,6 +192,7 @@ from services.smartmodule_utils import (
     REACTION_OK,
     _is_reply_target_gone,
     _reply,
+    _send_once,
     react_moai,
     reaction_mechanics_enabled,
     send_chunked_reply,
@@ -6372,6 +6372,65 @@ class DirectChatService:
                          exc_info=True)
             return False
 
+    async def _deliver_error_fallback(self, bot, chat_id: int,
+                                      reply_to_message_id: int | None, *,
+                                      kind: str,
+                                      correlation_id: str | None = None
+                                      ) -> int | None:
+        """Доставить нейтральную фразу недоступности и записать её identity.
+
+        P0D-REPLY-DUPLICATION-QUALITY-01: раньше error-ветка звала best-effort
+        `_reply` с агрессивным пулом CHAT_ERROR_PHRASES и теряла фактический
+        `tg_message_id`: трасса хода honest-скипала доставку, хотя сообщение
+        уходило в чат, и сопоставить две одинаковые реплики с реальными
+        сообщениями/причиной было нельзя. Теперь:
+        * провайдерская/внутренняя недоступность отдаёт нейтральный in-character
+          пул CHAT_LLM_DOWN_PHRASES (не агрессивную универсальную реплику и не
+          технический текст ошибки — owner 2026-12-16 §5.2/§6);
+        * результат отправки и реальный message_id фиксируются отдельным
+          событием `direct_fallback_delivery` (без raw-текста: digest/длина/
+          id) — успешная генерация/доставка Writer этим НЕ подменяется;
+        * целевой reply остаётся текущим сообщением автора (не чужим/stale).
+        """
+        phrase = random.choice(CHAT_LLM_DOWN_PHRASES)
+        sent = None
+        try:
+            sent = await _send_once(bot, chat_id, phrase,
+                                    reply_to_message_id)
+        except Exception:
+            logger.warning(
+                "[direct] fallback phrase send failed | chat=%s | kind=%s",
+                chat_id, kind, exc_info=True)
+        sent_id = getattr(sent, "message_id", None) if sent is not None else None
+        if isinstance(sent_id, bool) or not isinstance(sent_id, int):
+            sent_id = None
+        digest = _ttrace.text_digest(phrase)
+        outcome = "success" if sent_id is not None else "failed"
+        logger.info(
+            "[direct] fallback phrase %s | chat=%s | kind=%s | "
+            "tg_message_id=%s | phrase_digest=%s",
+            outcome, chat_id, kind, sent_id if sent_id is not None else "-",
+            digest)
+        try:
+            from services import mca_events as _mca_events
+            _mca_events.emit_mca_event(
+                "direct_fallback_delivery",
+                outcome=outcome,
+                level=("INFO" if sent_id is not None
+                       else _mca_events.LEVEL_WARN),
+                component="direct_chat", stage="fallback",
+                chat_id=chat_id, trace_id=correlation_id,
+                usage_json={
+                    "fallback_kind": str(kind),
+                    "tg_message_id": sent_id,
+                    "phrase_digest": digest,
+                    "phrase_chars": len(phrase),
+                })
+        except Exception:                                 # pragma: no cover
+            logger.debug("[direct] fallback delivery event failed",
+                         exc_info=True)
+        return sent_id
+
     async def _recent_bot_replies(self, chat_id: int, *,
                                   window_seconds: int | None = None,
                                   anchor_tg_message_id: int | None = None,
@@ -6944,9 +7003,13 @@ class DirectChatService:
         # (0 LLM / 0 reply / 0 memory); different update, same text →
         # fresh processing. OFF-рубильник → паритет baseline (без маркера).
         _trigger_tg_id = getattr(message, "message_id", None)
-        if await _fresh.check_update_seen(self._cache, chat_id,
-                                          _trigger_tg_id, revision=1,
-                                          user_id=(user_id or None)):
+        # P0D-REPLY-DUPLICATION-QUALITY-01: атомарный claim вместо пары
+        # check+mark (при per-chat пуле >1 два параллельных обработчика
+        # одного update могли оба пройти старую проверку и ответить дважды).
+        _update_claimed = await _fresh.claim_update_once(
+            self._cache, chat_id, _trigger_tg_id, revision=1,
+            user_id=(user_id or None))
+        if not _update_claimed:
             _fresh.emit_freshness_event(
                 "DIRECT_UPDATE_DEDUP_HIT", outcome="skipped",
                 reason_code="direct_update_dedup_hit",
@@ -6962,8 +7025,6 @@ class DirectChatService:
             # 24-часовой маркер сделал его достижимым в тестах и проде).
             permit.release()
             return
-        await _fresh.mark_update_seen(self._cache, chat_id, _trigger_tg_id,
-                                      revision=1, user_id=(user_id or None))
         # LP-REQUEST-KIND-01 / contract P6a: pre-L1 only continues an already
         # open checkout session (state, not a second semantic classification).
         # The category itself now comes from the L1 plan below (P6b).
@@ -7020,6 +7081,7 @@ class DirectChatService:
         # вне `try`, а `tool_ctx` инициализируется пустым (реальный объект
         # присваивается ниже, в основном пути).
         _image_delivery: dict = {}
+        _text_delivered = False
         tool_ctx = None
         # ── UR-F шаг 1 (delivery snapshot): сборка даёт `prepared`-вариант,
         # успешный outbound — `receipt`; ровно один селектор в `finally`
@@ -9564,6 +9626,7 @@ class DirectChatService:
                            else None),
                 media=_delivery_media)
             if sent_id is not None:
+                _text_delivered = True
                 self._mark_turn_text_replied(chat_id)  # F6: ответ доставлен
                 # §3.5: отложенный запрос закрывается ТОЛЬКО после доставки
                 # (review F1d) — сбой хода не «съедает» возобновление.
@@ -9685,10 +9748,14 @@ class DirectChatService:
             # P0 MEME-IMAGE-ONLY (B2): картинка уже доставлена в этом ходу →
             # единственное сообщение хода — она. Аварийная фраза НЕ уходит
             # (ошибка остаётся в логе); ход при этом отвечен — иначе F6 создал
-            # бы follow_up на отвеченный запрос.
-            if not self._image_delivered_this_turn(_image_delivery, tool_ctx):
-                await _reply(bot, chat_id, random.choice(CHAT_ERROR_PHRASES),
-                             message.message_id)
+            # бы follow_up на отвеченный запрос. P0D: уже доставленный текст
+            # (сбой после send) тоже не провоцирует второй аварийный ответ.
+            if not (_text_delivered
+                    or self._image_delivered_this_turn(_image_delivery,
+                                                       tool_ctx)):
+                await self._deliver_error_fallback(
+                    bot, chat_id, message.message_id,
+                    kind="llm_error", correlation_id=correlation_id)
             self._mark_turn_text_replied(chat_id)     # F6: ход отвечен
             # Epic 53 (62.3.3): транзиентные классы → инкремент CB. Если CB в
             # HALF_OPEN — текущий вызов и есть пробная генерация: ЛЮБОЙ LLMError
@@ -9702,10 +9769,14 @@ class DirectChatService:
         except Exception:
             logger.exception("[direct] unexpected | chat=%s", chat_id)
             # P0 MEME-IMAGE-ONLY (B2): та же логика, что и для LLMError —
-            # после доставленной картинки второго сообщения нет.
-            if not self._image_delivered_this_turn(_image_delivery, tool_ctx):
-                await _reply(bot, chat_id, random.choice(CHAT_ERROR_PHRASES),
-                             message.message_id)
+            # после доставленной картинки/текста второго сообщения нет.
+            if not (_text_delivered
+                    or self._image_delivered_this_turn(_image_delivery,
+                                                       tool_ctx)):
+                await self._deliver_error_fallback(
+                    bot, chat_id, message.message_id,
+                    kind="unexpected_error",
+                    correlation_id=correlation_id)
             self._mark_turn_text_replied(chat_id)     # F6: ход отвечен
             # H1: пробная генерация в HALF_OPEN, упавшая НЕ-LLMError (БД в
             # _build_user_content, TelegramRetryAfter и пр.), снова открывает
