@@ -683,7 +683,9 @@ async def test_unusable_answers_reask_then_close_and_progress_resets_guard(
         assert not progressed.clarify_guard
 
         # A separate checkout closes gracefully after three consecutive
-        # unusable answers to the same question.
+        # unusable/no-usable-answer decisions to the same question.  The
+        # model may signal either service_action="unusable" or
+        # needs_clarification for an answer it cannot use.
         other_session = store.create(
             chat_id=CHAT, user_id=OTHER, product_key=ProductKey.PERSONALITY,
             duration_seconds=0, stage="awaiting_description",
@@ -692,10 +694,24 @@ async def test_unusable_answers_reask_then_close_and_progress_resets_guard(
         other_session.session_message_id = 112
         assert store.save(other_session) is not None
         other_token = other_session.token
-        for attempt in range(3):
+        clarify_binding = _snapshot(user_id=OTHER)
+        clarify_message = FakeMessage("непонятный набор", user_id=OTHER,
+                                      bot=stack.bot, message_id=850)
+        clarify_plan = _direct_plan(
+            description="непонятный набор", relation="continue",
+            binding=clarify_binding)
+        clarify_plan.needs_clarification = True
+        assert await panel_handler.execute_service_request(
+            clarify_plan, clarify_message) is True
+        clarified = store.by_token_any(other_token)
+        assert clarified.stage == "awaiting_description"
+        assert clarified.description == ""
+        assert clarified.clarify_guard["count"] == 1
+        assert clarify_message.answers
+        for attempt in range(2):
             binding = _snapshot(user_id=OTHER)
             message = FakeMessage("не знаю", user_id=OTHER, bot=stack.bot,
-                                  message_id=850 + attempt)
+                                  message_id=851 + attempt)
             plan = _direct_plan(description="", relation="continue",
                                 service_action="unusable", binding=binding)
             assert await panel_handler.execute_service_request(

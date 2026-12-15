@@ -3004,7 +3004,12 @@ async def execute_service_request(plan, message) -> bool:
             return True
     if (relation_continues and previous is not None
             and previous.stage in _CONTINUABLE_STAGES
-            and getattr(plan, 'service_action', '') == SERVICE_ACTION_UNUSABLE):
+            and (getattr(plan, 'service_action', '') == SERVICE_ACTION_UNUSABLE
+                 or bool(getattr(plan, 'needs_clarification', False)))):
+        # The model owns the semantic decision: either an explicit unusable
+        # answer or needs_clarification about the open question means the
+        # text cannot be stored as a parameter/description.  Re-ask briefly,
+        # then degrade gracefully through the same bounded guard.
         await _note_clarify_failure(message, previous)
         return True
     if (relation_continues and previous is not None
