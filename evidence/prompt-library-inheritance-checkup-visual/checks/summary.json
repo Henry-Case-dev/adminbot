@@ -1,0 +1,55 @@
+{
+  "playwright_visible": {
+    "checks": 685,
+    "failed": 4,
+    "views": {
+      "1440x900": {
+        "checks": 186,
+        "failed": 1
+      },
+      "1280x900": {
+        "checks": 145,
+        "failed": 1
+      },
+      "390x844": {
+        "checks": 199,
+        "failed": 1
+      },
+      "320x640": {
+        "checks": 155,
+        "failed": 1
+      }
+    }
+  },
+  "browser_use_desktop": {
+    "checks": 35,
+    "failed": 0
+  },
+  "browser_use_mobile": {
+    "checks": 33,
+    "failed": 0
+  },
+  "browser_use_checkup_viewer": {
+    "checks": 8,
+    "failed": 0
+  },
+  "checkup_contour": {
+    "checks": 24,
+    "failed": 0
+  },
+  "checkup_viewer_render": {
+    "checks": 18,
+    "failed": 0
+  },
+  "backend_all_keys": {
+    "keys": 27,
+    "checks": 270,
+    "failed": 0
+  },
+  "static_scope": {
+    "checks": 8,
+    "failed": 0
+  },
+  "total_checks": 1081,
+  "total_failed": 4
+}

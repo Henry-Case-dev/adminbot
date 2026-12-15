@@ -1,0 +1,341 @@
+{
+  "mode": "independent MCP Browser Use browser_exec, own Chromium (not Playwright), isolated real-app stand",
+  "candidate_source_commit": "539dca5aba913ccdf72159dd764bb9cc96d2ea99",
+  "evidence_branch_head": "6674162e5fc7bd1e5481b32d6362b02725d99240",
+  "viewport": "390x844",
+  "checks": [
+    {
+      "name": "stand reset via real control",
+      "ok": true,
+      "details": 200
+    },
+    {
+      "name": "seed local override A via real API",
+      "ok": true,
+      "details": 200
+    },
+    {
+      "name": "seed local override B via real API",
+      "ok": true,
+      "details": 200
+    },
+    {
+      "name": "seed A effective chat_override",
+      "ok": true,
+      "details": {
+        "origin": "chat_override",
+        "rev": "rev:aaebe13f0166"
+      }
+    },
+    {
+      "name": "mobile boot with signed initData and real config",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "name": "mobile navigate to checkup editor route",
+      "ok": true,
+      "details": {
+        "route": "#/ai/prompts/checkup/prompts.checkup_system_prompt",
+        "slug": "checkup"
+      }
+    },
+    {
+      "name": "mobile local: status copy",
+      "ok": true,
+      "details": "Действует собственная версия чата"
+    },
+    {
+      "name": "mobile local: inherit button label/enabled",
+      "ok": true,
+      "details": {
+        "text": "Наследовать глобальную версию",
+        "disabled": false,
+        "title": "Снять локальное переопределение чата; собственная версия сохранится в истории",
+        "rect": {
+          "x": 25,
+          "y": 743.3,
+          "left": 25,
+          "right": 268,
+          "top": 743.3,
+          "bottom": 787.3,
+          "w": 243,
+          "h": 44
+        }
+      }
+    },
+    {
+      "name": "mobile local: text exact/local-only",
+      "ok": true,
+      "details": {
+        "len": 159,
+        "sha12": "006ace1efb7a"
+      }
+    },
+    {
+      "name": "mobile local: title/scope labels",
+      "ok": true,
+      "details": {
+        "title": "Системный промпт чекапа",
+        "scope": "Этот чат · Тестовая (локальный стенд, чат A)"
+      }
+    },
+    {
+      "name": "mobile local: no horizontal overflow",
+      "ok": true,
+      "details": 0
+    },
+    {
+      "name": "mobile local: inherit touch target >=43px",
+      "ok": true,
+      "details": {
+        "rect": {
+          "left": 25,
+          "right": 268,
+          "top": 437.3,
+          "bottom": 481.3,
+          "w": 243,
+          "h": 44
+        },
+        "inside": true,
+        "occluded": false,
+        "clipped": false,
+        "text": "Наследовать глобальную версию"
+      }
+    },
+    {
+      "name": "mobile local: save touch target >=43px",
+      "ok": true,
+      "details": {
+        "rect": {
+          "left": 260.3,
+          "right": 365,
+          "top": 437.3,
+          "bottom": 481.3,
+          "w": 104.7,
+          "h": 44
+        },
+        "inside": true,
+        "occluded": false,
+        "clipped": false,
+        "text": "Сохранить"
+      }
+    },
+    {
+      "name": "mobile local: history touch target >=43px",
+      "ok": true,
+      "details": {
+        "rect": {
+          "left": 237.2,
+          "right": 365,
+          "top": 336.6,
+          "bottom": 380.6,
+          "w": 127.8,
+          "h": 44
+        },
+        "inside": true,
+        "occluded": false,
+        "clipped": false,
+        "text": " История1"
+      }
+    },
+    {
+      "name": "mobile local: inherit reachable/not obscured/not clipped",
+      "ok": true,
+      "details": {
+        "rect": {
+          "left": 25,
+          "right": 268,
+          "top": 437.3,
+          "bottom": 481.3,
+          "w": 243,
+          "h": 44
+        },
+        "inside": true,
+        "occluded": false,
+        "clipped": false,
+        "text": "Наследовать глобальную версию"
+      }
+    },
+    {
+      "name": "mobile local: save reachable/not obscured/not clipped",
+      "ok": true,
+      "details": {
+        "rect": {
+          "left": 260.3,
+          "right": 365,
+          "top": 437.3,
+          "bottom": 481.3,
+          "w": 104.7,
+          "h": 44
+        },
+        "inside": true,
+        "occluded": false,
+        "clipped": false,
+        "text": "Сохранить"
+      }
+    },
+    {
+      "name": "mobile local: discard reachable/not obscured/not clipped",
+      "ok": true,
+      "details": {
+        "rect": {
+          "left": 25,
+          "right": 219.1,
+          "top": 437.3,
+          "bottom": 481.3,
+          "w": 194.1,
+          "h": 44
+        },
+        "inside": true,
+        "occluded": false,
+        "clipped": false,
+        "text": "Отменить несохранённое"
+      }
+    },
+    {
+      "name": "mobile local: history reachable/not obscured/not clipped",
+      "ok": true,
+      "details": {
+        "rect": {
+          "left": 237.2,
+          "right": 365,
+          "top": 336.6,
+          "bottom": 380.6,
+          "w": 127.8,
+          "h": 44
+        },
+        "inside": true,
+        "occluded": false,
+        "clipped": false,
+        "text": " История1"
+      }
+    },
+    {
+      "name": "mobile local: textarea accessible label",
+      "ok": true,
+      "details": "Текст промпта"
+    },
+    {
+      "name": "mobile: inherit confirm contains dirty-draft warning",
+      "ok": true,
+      "details": [
+        "Наследовать глобальную версию? Собственная версия чата сохранится в истории, локальное переопределение чата будет снято. Глобальный промпт не изменится. Несохранённые изменения в поле будут заменены действующим глобальным текстом."
+      ]
+    },
+    {
+      "name": "mobile inherited: status copy",
+      "ok": true,
+      "details": "Наследуется глобальная версия"
+    },
+    {
+      "name": "mobile inherited: inherit button hidden",
+      "ok": true,
+      "details": null
+    },
+    {
+      "name": "mobile inherited: global prompt bytes exact",
+      "ok": true,
+      "details": {
+        "len": 3462,
+        "sha": "3140bb3640446797"
+      }
+    },
+    {
+      "name": "mobile inherited: no overflow",
+      "ok": true,
+      "details": 0
+    },
+    {
+      "name": "mobile inherited API: global matched + local history + inherit event",
+      "ok": true,
+      "details": {
+        "origin": "global"
+      }
+    },
+    {
+      "name": "mobile history panel fullscreen within viewport/no overflow/local listed",
+      "ok": true,
+      "details": {
+        "rect": {
+          "left": 0,
+          "right": 390,
+          "top": 0,
+          "bottom": 844,
+          "w": 390,
+          "h": 844
+        },
+        "hscroll": 0,
+        "rows": [
+          "rev:aaebe13f0166"
+        ],
+        "active": "глобальная версия"
+      }
+    },
+    {
+      "name": "mobile history detail exact local text + activate present",
+      "ok": true,
+      "details": {
+        "len": 159,
+        "act": true
+      }
+    },
+    {
+      "name": "mobile restored: local status/button/text exact",
+      "ok": true,
+      "details": {
+        "state": "Действует собственная версия чата",
+        "len": 159
+      }
+    },
+    {
+      "name": "mobile restore API: chat override + rollback event",
+      "ok": true,
+      "details": {
+        "origin": "chat_override"
+      }
+    },
+    {
+      "name": "mobile global: status/scope labels",
+      "ok": true,
+      "details": {
+        "state": "Действует глобальная версия",
+        "scope": "Глобально"
+      }
+    },
+    {
+      "name": "mobile global: no inherit/reset button and no overflow",
+      "ok": true,
+      "details": {
+        "n": 0,
+        "hscroll": 0
+      }
+    },
+    {
+      "name": "mobile global: global prompt bytes exact",
+      "ok": true,
+      "details": {
+        "len": 3462
+      }
+    },
+    {
+      "name": "mobile: no page errors/unhandled rejections",
+      "ok": true,
+      "details": []
+    }
+  ],
+  "total_checks": 33,
+  "failed_checks": 0,
+  "failures": [],
+  "screenshots": [
+    "bu_mobile_local.png",
+    "bu_mobile_inherited.png",
+    "bu_mobile_history.png",
+    "bu_mobile_restored.png",
+    "bu_mobile_global.png"
+  ],
+  "dialogs": [
+    "Наследовать глобальную версию? Собственная версия чата сохранится в истории, локальное переопределение чата будет снято. Глобальный промпт не изменится. Несохранённые изменения в поле будут заменены действующим глобальным текстом.",
+    "Применить эту версию как действующий текст промпта? История не удаляется, сохранённые версии не переписываются."
+  ]
+}

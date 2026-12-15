@@ -1,0 +1,80 @@
+{
+  "candidate_source_commit": "539dca5aba913ccdf72159dd764bb9cc96d2ea99",
+  "base_commit": "a763df868eec9debe2c34aefe7c921d3be7d0616",
+  "checks": [
+    {
+      "name": "candidate diff only expected product/test files",
+      "ok": true,
+      "details": [
+        "services/checkup_prompts.py",
+        "services/prompt_release_policy.py",
+        "tests/js/prompt_version_card_test.js",
+        "tests/js/pvr_ui_state_test.js",
+        "tests/test_prompt_library_inheritance_01.py",
+        "tests/test_smart_p0_checkup.py",
+        "tests/ui_prompt_inheritance_e2e.py",
+        "tests/ui_prompt_version_card_e2e.py",
+        "web/api/routes.py",
+        "web/app.js",
+        "web/index.html"
+      ]
+    },
+    {
+      "name": "owner/factory checkup prompt and previous editions unchanged byte-for-byte",
+      "ok": true,
+      "details": {
+        "CHECKUP_SYSTEM_PROMPT": true,
+        "PREV_CHECKUP_SYSTEM_PROMPT": true,
+        "PREV_CHECKUP_P0_SYSTEM_PROMPT": true,
+        "PREV_CHECKUP_P0_24_10_SYSTEM_PROMPT": true,
+        "PREV_CHECKUP_R1021_SYSTEM_PROMPT": true,
+        "PREV_CHECKUP_CFG07A_SYSTEM_PROMPT": true,
+        "PREV_R1022_CHECKUP_SYSTEM_PROMPT": true,
+        "CHECKUP_FALLBACK_NOTICE": true
+      }
+    },
+    {
+      "name": "addendum removes forced report format line",
+      "ok": true,
+      "details": {
+        "has_old_format": false,
+        "has_old_table_ban": false
+      }
+    },
+    {
+      "name": "addendum defers final form to active prompt and treats tool data as material",
+      "ok": true,
+      "details": "present"
+    },
+    {
+      "name": "candidate product diff adds no anglicism/jargon dictionary, postprocessor, hardcoded jokes",
+      "ok": true,
+      "details": {
+        "англицизм": 0,
+        "словарь запрещ": 0,
+        "hardcode": 0,
+        "postprocess": 0,
+        "post_process": 0,
+        "jargon_dict": 0,
+        "шутк": 0
+      }
+    },
+    {
+      "name": "exact owner UI copy strings in product UI",
+      "ok": true,
+      "details": "local/inherited/inherit copy present"
+    },
+    {
+      "name": "inherit button only in chat override computed gate",
+      "ok": true,
+      "details": "chatOverrideActive gate"
+    },
+    {
+      "name": "delete endpoint uses existing chat override removal route/journal",
+      "ok": true,
+      "details": "canonical DELETE path used"
+    }
+  ],
+  "total_checks": 8,
+  "failed_checks": 0
+}

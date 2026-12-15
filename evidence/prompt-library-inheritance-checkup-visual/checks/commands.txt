@@ -1,0 +1,44 @@
+# Re-verification commands (executed on candidate 539dca5a, evidence branch 6674162e)
+
+WORKTREE=/scratch/worktrees/b09e23f3a1543f6e/PROMPT-LIBRARY-INHERITANCE-CHECKUP-VISUAL
+PY=/scratch/oc-abvenv312/bin/python
+E=evidence/prompt-library-inheritance-checkup-visual
+
+# 1. Isolated local real-app stand (real candidate web.app.create_app + UI/API):
+(setsid nohup timeout 7200 "$PY" "$E/scripts/stand.py" \
+  --worktree "$WORKTREE" --root "$WORKTREE/$E/raw/stand-test" --port 47841 \
+  > "$WORKTREE/$E/raw/stand-test.log" 2>&1 &)
+
+# 2. Playwright Chromium rendered verification (four viewports + edge cases):
+timeout 300 "$PY" "$E/scripts/playwright_visual.py" \
+  --base http://127.0.0.1:47841 --shots "$E/shots" \
+  --json "$E/checks/playwright-visible.json" \
+  > "$E/checks/playwright-run.txt" 2>&1
+
+# 3. Real HTTP backend probe across all 27 visible per-chat prompt keys:
+timeout 120 "$PY" "$E/scripts/backend_keys_probe.py" \
+  --base http://127.0.0.1:47841 --json "$E/checks/backend-all-keys.json" \
+  > "$E/checks/backend-all-keys.txt" 2>&1
+
+# 4. Deterministic checkup contour on real product services (standalone process):
+timeout 120 "$PY" "$E/scripts/checkup_contour.py" \
+  --json "$E/checks/checkup-contour.json" \
+  > "$E/checks/checkup-contour.txt" 2>&1
+
+# 5. Deterministic final-text isolated viewer render (Playwright):
+"$PY" "$E/scripts/render_checkup_viewer.py" \
+  --shots "$E/shots" --json "$E/checks/checkup-viewer-render.json"
+
+# 6. Static scope/byte check (no product edits):
+# executed via inline Python in the executor; result:
+#   "$E/checks/static-scope-check.json"
+
+# 7. Independent MCP Browser Use (browser_exec, own Chromium, not Playwright):
+# desktop 1440x900 flow -> checks/browser-use-desktop.json
+# mobile 390x844 flow  -> checks/browser-use-mobile.json
+# isolated checkup viewer -> checks/browser-use-checkup-viewer.json
+# (exact invocations were run through the opencode browseruse.browser_exec tool
+#  against the same isolated local stand http://127.0.0.1:47841.)
+
+# 8. Stop the stand after checks:
+# kill <stand pid>

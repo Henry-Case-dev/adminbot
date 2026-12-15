@@ -1,0 +1,285 @@
+{
+  "mode": "independent MCP Browser Use browser_exec, own Chromium (not Playwright), isolated real-app stand",
+  "candidate_source_commit": "539dca5aba913ccdf72159dd764bb9cc96d2ea99",
+  "evidence_branch_head": "6674162e5fc7bd1e5481b32d6362b02725d99240",
+  "viewport": "1440x900",
+  "checks": [
+    {
+      "name": "stand reset via real control",
+      "ok": true,
+      "details": 200
+    },
+    {
+      "name": "seed local override A via real API",
+      "ok": true,
+      "details": 200
+    },
+    {
+      "name": "seed local override B via real API",
+      "ok": true,
+      "details": 200
+    },
+    {
+      "name": "seed A effective chat_override",
+      "ok": true,
+      "details": {
+        "origin": "chat_override",
+        "rev": "rev:aaebe13f0166"
+      }
+    },
+    {
+      "name": "app boot with signed initData and real config",
+      "ok": true,
+      "details": ""
+    },
+    {
+      "name": "navigate to checkup editor route",
+      "ok": true,
+      "details": {
+        "route": "#/ai/prompts/checkup/prompts.checkup_system_prompt",
+        "slug": "checkup"
+      }
+    },
+    {
+      "name": "desktop local: status copy",
+      "ok": true,
+      "details": "Действует собственная версия чата"
+    },
+    {
+      "name": "desktop local: inherit button label/enabled",
+      "ok": true,
+      "details": {
+        "text": "Наследовать глобальную версию",
+        "disabled": false,
+        "title": "Снять локальное переопределение чата; собственная версия сохранится в истории",
+        "rect": {
+          "x": 481,
+          "y": 608.7,
+          "left": 481,
+          "right": 724,
+          "top": 608.7,
+          "bottom": 644.7,
+          "w": 243,
+          "h": 36
+        }
+      }
+    },
+    {
+      "name": "desktop local: text exact/local-only",
+      "ok": true,
+      "details": {
+        "len": 159,
+        "sha12": "006ace1efb7a"
+      }
+    },
+    {
+      "name": "desktop local: human title/scope labels",
+      "ok": true,
+      "details": {
+        "title": "Системный промпт чекапа",
+        "scope": "Этот чат · Тестовая (локальный стенд, чат A)"
+      }
+    },
+    {
+      "name": "desktop local: no horizontal overflow",
+      "ok": true,
+      "details": -15
+    },
+    {
+      "name": "desktop local: inherit control reachable/not obscured/not clipped",
+      "ok": true,
+      "details": {
+        "rect": {
+          "left": 481,
+          "right": 724,
+          "top": 445.7,
+          "bottom": 481.7,
+          "w": 243,
+          "h": 36
+        },
+        "inside": true,
+        "occluded": false,
+        "clipped": false,
+        "taAria": "Текст промпта"
+      }
+    },
+    {
+      "name": "desktop local: textarea accessible label",
+      "ok": true,
+      "details": "Текст промпта"
+    },
+    {
+      "name": "desktop: dirty draft indicator visible",
+      "ok": true,
+      "details": "dirty"
+    },
+    {
+      "name": "desktop: inherit confirm contains dirty-draft warning",
+      "ok": true,
+      "details": [
+        "Наследовать глобальную версию? Собственная версия чата сохранится в истории, локальное переопределение чата будет снято. Глобальный промпт не изменится. Несохранённые изменения в поле будут заменены действующим глобальным текстом."
+      ]
+    },
+    {
+      "name": "desktop inherited: status copy",
+      "ok": true,
+      "details": "Наследуется глобальная версия"
+    },
+    {
+      "name": "desktop inherited: inherit button hidden",
+      "ok": true,
+      "details": null
+    },
+    {
+      "name": "desktop inherited: global prompt bytes exact (hash/len)",
+      "ok": true,
+      "details": {
+        "len": 3462,
+        "sha": "3140bb3640446797"
+      }
+    },
+    {
+      "name": "desktop inherited: draft replaced by global text",
+      "ok": true,
+      "details": 3462
+    },
+    {
+      "name": "desktop inherited API: origin global/matched",
+      "ok": true,
+      "details": {
+        "effective_origin": "global",
+        "effective_status": "matched",
+        "effective_revision_id": "rev:df06a21d0bc1"
+      }
+    },
+    {
+      "name": "desktop inherited API: local revision retained + inherit event",
+      "ok": true,
+      "details": {
+        "revs": [
+          "rev:aaebe13f0166"
+        ]
+      }
+    },
+    {
+      "name": "desktop inherited API: override removed, global unchanged",
+      "ok": true,
+      "details": {
+        "chat_source": ""
+      }
+    },
+    {
+      "name": "desktop history: local revision listed + active global label",
+      "ok": true,
+      "details": {
+        "active": "глобальная версия",
+        "rows": [
+          "rev:aaebe13f0166"
+        ],
+        "label": "История версий промпта Системный промпт чекапа",
+        "closeAria": "Закрыть историю версий"
+      }
+    },
+    {
+      "name": "desktop history: accessible dialog/close labels",
+      "ok": true,
+      "details": {
+        "active": "глобальная версия",
+        "rows": [
+          "rev:aaebe13f0166"
+        ],
+        "label": "История версий промпта Системный промпт чекапа",
+        "closeAria": "Закрыть историю версий"
+      }
+    },
+    {
+      "name": "desktop history: inherit + own-version events visible",
+      "ok": true,
+      "details": "История действий 15.12 23:35 переход к наследованию кто: 700000001 этот чат · Тестовая (локальный стенд, чат A) событие Посмотреть текст 15.12 23:35 ручная кто: 700000001 этот чат · Тестовая (локальный стенд, чат A) была применена Посмотреть текст"
+    },
+    {
+      "name": "desktop history detail: exact local text + activate available",
+      "ok": true,
+      "details": {
+        "len": 159,
+        "act": true
+      }
+    },
+    {
+      "name": "desktop restore: confirm shown and accepted",
+      "ok": true,
+      "details": [
+        "Применить эту версию как действующий текст промпта? История не удаляется, сохранённые версии не переписываются."
+      ]
+    },
+    {
+      "name": "desktop restored: local status/button/text exact",
+      "ok": true,
+      "details": {
+        "state": "Действует собственная версия чата",
+        "len": 159
+      }
+    },
+    {
+      "name": "desktop restore API: chat override, rollback event, global untouched",
+      "ok": true,
+      "details": {
+        "origin": "chat_override",
+        "global_unchanged": true
+      }
+    },
+    {
+      "name": "desktop global: status/scope labels",
+      "ok": true,
+      "details": {
+        "state": "Действует глобальная версия",
+        "scope": "Глобально"
+      }
+    },
+    {
+      "name": "desktop global: no inherit/reset button",
+      "ok": true,
+      "details": "zero"
+    },
+    {
+      "name": "desktop global: global prompt bytes exact",
+      "ok": true,
+      "details": {
+        "len": 3462
+      }
+    },
+    {
+      "name": "desktop global: no overflow",
+      "ok": true,
+      "details": -15
+    },
+    {
+      "name": "desktop chat switch B: independent own version",
+      "ok": true,
+      "details": {
+        "state": "Действует собственная версия чата",
+        "scope": "Этот чат · Тестовая (локальный стенд, чат B)",
+        "len": 101
+      }
+    },
+    {
+      "name": "desktop: no page errors/unhandled rejections",
+      "ok": true,
+      "details": []
+    }
+  ],
+  "total_checks": 35,
+  "failed_checks": 0,
+  "failures": [],
+  "screenshots": [
+    "bu_desktop_local.png",
+    "bu_desktop_inherited.png",
+    "bu_desktop_history.png",
+    "bu_desktop_restored.png",
+    "bu_desktop_global.png"
+  ],
+  "dialogs": [
+    "Наследовать глобальную версию? Собственная версия чата сохранится в истории, локальное переопределение чата будет снято. Глобальный промпт не изменится. Несохранённые изменения в поле будут заменены действующим глобальным текстом.",
+    "Применить эту версию как действующий текст промпта? История не удаляется, сохранённые версии не переписываются."
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "role": "non-author visual re-verification executor — evidence only; no final approval",
+  "task": "PROMPT-LIBRARY-INHERITANCE-CHECKUP-01",
+  "candidate_source_commit": "539dca5aba913ccdf72159dd764bb9cc96d2ea99",
+  "candidate_source_tree": "a148ea9178a7628e38828470be869734e809284d",
+  "base_commit": "a763df868eec9debe2c34aefe7c921d3be7d0616",
+  "evidence_branch": "evidence/prompt-library-inheritance-checkup-visual",
+  "evidence_branch_head_tested": "6674162e5fc7bd1e5481b32d6362b02725d99240",
+  "evidence_branch_tree_tested": "da91181fa0978cf351252ee48e8aeef5066d3fea",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/PROMPT-LIBRARY-INHERITANCE-CHECKUP-VISUAL",
+  "owner_directive": {
+    "path": "MASTER-DOCS-INTEGRATION-20261214/plans/owner_inputs/2026-12-15-prompt-library-inheritance-checkup.md",
+    "sha256": "b1b590f8ccc4c7614186db4208139cc05b16126a37a2be2522429ed44f71d416"
+  },
+  "candidate_changed_blobs": {
+    "services/checkup_prompts.py": "824963b202b5e45c439dd9b9a46308b5fb506f82",
+    "services/prompt_release_policy.py": "c4f32e64de6a3157092427222e130c47f705af94",
+    "web/api/routes.py": "a0246ba0837520594ac9357cac01ed94da1b34cd",
+    "web/app.js": "94648a105f6ab6e5d34136802c4813da5779aa38",
+    "web/index.html": "5957db8810dffb16bd6af41a2fd4dc0cb520364f"
+  },
+  "environment": {
+    "python": "/scratch/oc-abvenv312/bin/python (3.12.16)",
+    "playwright": "1.66.0 (Chromium launch)",
+    "browser_use": "independent MCP browser_exec own Chromium session (not Playwright)",
+    "stand": "evidence/prompt-library-inheritance-checkup-visual/scripts/stand.py — real candidate web.app.create_app, real HTTP routes, real ConfigCache/chat_params/prompt_registry/prompt_release_policy/UI assets; external PG boundary = in-memory StandConn; prompt journal = product MemoryPromptJournal bound to StandConn; Telegram initData signed with isolated stand token; Telegram chat titles via labelled chat_display_info shim",
+    "production_touched": false,
+    "real_telegram_used": false,
+    "real_model_provider_configured": false,
+    "real_model_provider_evidence": "no .env / provider credentials present in container; checkup contour uses deterministic provider boundary only"
+  },
+  "registered_visual_scope": [
+    "Админка: библиотека промптов — наследование глобальной версии, статус чата, история версий и редактор чекапа",
+    "Telegram: чекап — фактическое применение выбранного промпта и итоговый ответ"
+  ],
+  "verification_layers": {
+    "rendered_live_local_ui": "Playwright Chromium at 1440x900, 1280x900, 390x844, 320x640 + independent Browser Use browser_exec at 1440x900 and 390x844",
+    "deterministic_checkup_contour": "real CheckupService + real prompt resolution + real ToolRouter/read_source_code + deterministic provider boundary; no real model claim",
+    "isolated_checkup_viewer": "render of exact deterministic final text (Playwright + Browser Use); labelled as evidence viewer, not real model/Telegram",
+    "backend_via_http": "real HTTP endpoints across all 27 supported visible per-chat prompt keys"
+  }
+}
