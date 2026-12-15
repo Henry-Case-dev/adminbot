@@ -669,6 +669,14 @@ class PopulatedMemorySeam:
                                ) -> list[Any]:
         return []
 
+    async def count_mentions(self, chat_id: int, keywords: Any, **_: Any
+                             ) -> dict:
+        return {"count": 0}
+
+    async def vector_search(self, chat_id: int, query: str, **_: Any
+                            ) -> list[Any]:
+        return []
+
     async def fetch_golden_facts(self, *args: Any, **kwargs: Any) -> list[Any]:
         return []
 
@@ -2277,7 +2285,7 @@ CASES: dict[str, dict[str, Any]] = {
         "check": check_params_restart_scope_revocation,
     },
     "params_kostik_participant": {
-        "phrase": "Бот, выключи ответы Костика в этом чате на два дня",
+        "phrase": "Бот, выключи свои ответы на сообщения Костика в этом чате на два дня",
         "user_id": OWNER,
         "admin_identity": OWNER,
         "chat_gates": {"permsoc": True},
