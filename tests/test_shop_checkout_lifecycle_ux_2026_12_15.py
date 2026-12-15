@@ -1035,12 +1035,20 @@ async def test_purchases_and_status_card_share_chat_timezone_and_detail(
             [order], now=NOW, stoppable_order_ids={order.order_id},
             chat_id=CHAT, chat_labels=labels)
         purchases = panel.purchases_text(
-            [order], chat_id=CHAT, chat_labels=labels)
-        card = panel.order_card_view(order, chat_id=CHAT)
+            [order], chat_id=CHAT, chat_labels=labels, now=NOW)
+        card = panel.order_card_view(order, chat_id=CHAT, now=NOW)
         # 2027-01-01 12:00 UTC -> 17:00 in Asia/Yekaterinburg (+05:00).
         for text in (active.text, purchases, card.text):
             assert "01.01 17:00" in text, text
             assert "01.01 12:00" not in text, text
+        # All surfaces render from the same canonical moment: once that
+        # moment passes the quote end, purchases and the card both show the
+        # honest completed state instead of an expired "active" label.
+        later = NOW + timedelta(days=60)
+        assert "Выполнено" in panel.purchases_text(
+            [order], chat_id=CHAT, chat_labels=labels, now=later)
+        assert "Выполнено" in panel.order_card_view(
+            order, chat_id=CHAT, now=later).text
 
         callback_mine = FakeCallback("sp:mine", chat_id=CHAT, bot=stack.bot)
         await panel_handler.shop_panel_callback(callback_mine)

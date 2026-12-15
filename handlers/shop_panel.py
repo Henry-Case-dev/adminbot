@@ -1466,7 +1466,8 @@ async def _show_done_order(callback, service, session) -> None:
                 if order is not None else None)
     view = (panel.order_card_view(
         order, late_refund_state=_late_refund_state(service, order),
-        replaced_at=replaced, chat_id=_order_chat_id(order, session.chat_id))
+        replaced_at=replaced, chat_id=_order_chat_id(order, session.chat_id),
+        now=_now())
         if order is not None else panel.cancelled_session_view())
     rendered = await _edit_message(callback.message, view, allow_resend=False)
     if not rendered:
@@ -6127,7 +6128,8 @@ async def _handle_order_refresh(callback, service, user_id: int, chat_id: int,
         callback.message,
         panel.order_card_view(
             order, late_refund_state=_late_refund_state(service, order),
-            replaced_at=replaced, chat_id=_order_chat_id(order, chat_id)))
+            replaced_at=replaced, chat_id=_order_chat_id(order, chat_id),
+            now=_now()))
     await _answer(callback)
 
 
@@ -6144,7 +6146,7 @@ async def _handle_status(callback, service, user_id: int, chat_id: int,
     replaced = _replaced_orders(service, [order]).get(order.order_id)
     text = panel.financial_status(
         order, late_refund_state=late_state, replaced_at=replaced,
-        chat_id=_order_chat_id(order, chat_id))
+        now=_now(), chat_id=_order_chat_id(order, chat_id))
     if order.status is OrderStatus.AWAITING_PAYMENT \
             and order.payment is None \
             and late_state is None \
@@ -6170,7 +6172,7 @@ async def _handle_mine(callback, service, user_id: int,
     text = panel.purchases_text(
         orders, late_refund_states=_late_refund_states(service, orders),
         replaced_at=_replaced_orders(service, orders),
-        chat_id=chat_id, chat_labels=chat_labels)
+        chat_id=chat_id, chat_labels=chat_labels, now=_now())
     if await _send_private(callback, panel.PanelView(text)):
         await _answer(callback)
     else:

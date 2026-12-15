@@ -3801,7 +3801,8 @@ def purchases_text(orders: Sequence[Order], *, limit: int = 8,
                    late_refund_states: Mapping[str, str] | None = None,
                    replaced_at: Mapping[str, datetime | None] | None = None,
                    chat_id: int | None = None,
-                   chat_labels: Mapping[int, str] | None = None
+                   chat_labels: Mapping[int, str] | None = None,
+                   now: datetime | None = None
                    ) -> str:
     late_refunds = {str(key): str(value)
                     for key, value in (late_refund_states or {}).items()}
@@ -3823,7 +3824,7 @@ def purchases_text(orders: Sequence[Order], *, limit: int = 8,
         status = replacement_aware_status(
             order, replaced_at=replaced.get(order_id),
             late_refund_state=late_refunds.get(order_id),
-            chat_id=moment_chat)
+            now=now, chat_id=moment_chat)
         head = f"• <b>{escape(label)}</b>"
         if detail:
             head += f" — {escape(detail)}"
@@ -4102,7 +4103,8 @@ def purchase_view(result: PurchaseResult, *,
 def order_card_view(order: Order, *,
                     late_refund_state: str | None = None,
                     replaced_at: datetime | None = None,
-                    chat_id: int | None = None) -> PanelView:
+                    chat_id: int | None = None,
+                    now: datetime | None = None) -> PanelView:
     """Read-only same-message status card; never creates or mutates an order."""
     key = order.product_key
     emoji, label, _, _ = PRODUCT_UI.get(key, ("🛒", "Товар", "", ""))
@@ -4113,6 +4115,7 @@ def order_card_view(order: Order, *,
     lines.append(escape(replacement_aware_status(
         order, replaced_at=replaced_at,
         late_refund_state=late_refund_state,
+        now=now,
         chat_id=chat_id if chat_id is not None
         else _order_time_chat_id(order))))
     rows = (
