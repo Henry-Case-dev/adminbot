@@ -1,0 +1,70 @@
+{
+  "task": "SYS-CHECKUP-TOOLS-CONTINUATION-01",
+  "owner_directive": "2026-12-15 systemic checkup fixes §6",
+  "role": "Builder",
+  "branch": "fix/sys-checkup-tools-2026-12-15",
+  "base_commit": "03cfcb3cd0fccd06d196f52e3150c2ed5e264f48",
+  "base_tree": "b0aa1568d3321cb1c02122c26e7f97c64865dcd3",
+  "candidate_commit": "3387682fe7c055c5526851ea94005fa5753013ab",
+  "candidate_tree": "65b0027359ce1a1304e73df040c40904037a88cc",
+  "evidence_head": "commit adding evidence/sys-checkup-tools-continuation-01 on the same branch",
+  "python": "3.12.16 (/scratch/oc-abvenv312/bin/python)",
+  "created_utc": "2026-12-15T18:59:25Z",
+  "scope": "owner §6 only: diagnostic tool scope/schema/catalog alignment, budget-overflow usable partial pages with existing cursor/paging continuation, investigation continuation; no deploy/version/workflow/AGENTS/prompt edits; branch published",
+  "changed_files": [
+    "services/diagnostic_collector.py",
+    "services/evidence_bundle.py",
+    "services/runtime_probes.py",
+    "services/tool_loop.py",
+    "services/tool_router.py",
+    "services/tool_schemas.py",
+    "tests/test_diagnostic_probes.py",
+    "tests/test_sys_checkup_tools_continuation_01.py"
+  ],
+  "file_sha256": {
+    "services/diagnostic_collector.py": "1682043f4ce2147b9b050c4db9a1bea886c5e89647e104c41ad7376f48bbcef6",
+    "services/evidence_bundle.py": "f4c02a769486e60e18bcac0c026ee7e99911695e1e85766b8585af54d064dca4",
+    "services/runtime_probes.py": "0eb0de5b468a671fa2e2de2206d9b4b4adf2ff7283f933eccd929a225e29e3fa",
+    "services/tool_loop.py": "69b7066d6f51ee182f46540c46b994cc867c861ae53d76549db3e0fb3b81f152",
+    "services/tool_router.py": "bafdf7631c33d151755024c397459cf010dad4a134aa5caaf3d54694cd2cc9dd",
+    "services/tool_schemas.py": "92020781bd78c59db3c234fe22724854d8cdc70f5d1bbff21c9d20d99860ef5f",
+    "tests/test_diagnostic_probes.py": "53278df43299b4878c8190c38e875fdb9df0dc3b5337f8b9a6d8843ca5c4dcb6",
+    "tests/test_sys_checkup_tools_continuation_01.py": "28ab4c443f99f20554a14bd57ab4213cd8d9bd5f2522d05308ccc67a5e9148bc"
+  },
+  "prompts_unchanged": {
+    "CHECKUP_SYSTEM_PROMPT_sha256": "3140bb36404467973eb4d34afccb5409add55262d251d6d7a60b8df333980052",
+    "CHECKUP_DIAGNOSTIC_TOOLS_ADDENDUM_sha256": "ca242c5eb4d14c8dabcd388c1ce1f7b99132e36b32cb57030d9b6ab2915f7e98",
+    "services/checkup_prompts.py": "untouched",
+    "services/chat_prompts.py": "untouched"
+  },
+  "checks": {
+    "pytest_new": {
+      "result": "14 passed, 1 warning",
+      "log": "checks/pytest-new.log"
+    },
+    "pytest_targeted": {
+      "result": "556 passed, 2 warnings",
+      "log": "checks/pytest-targeted.log"
+    },
+    "compileall": {
+      "result": "rc=0",
+      "log": "checks/compileall.log",
+      "exit": "checks/compileall.exit"
+    },
+    "base_unrelated_failures": {
+      "result": "4 failed identically on base archive; unrelated modules untouched by candidate",
+      "log": "checks/pytest-base-unrelated-failures.log",
+      "nodes": [
+        "tests/test_selfdiag_corrective_research.py::TestContinuationContext::test_continuation_plan_uses_real_ledger_report_and_reads_code",
+        "tests/test_selfdiag_corrective_research.py::TestL1OutageDegradation::test_preserved_decision_does_not_dispatch_tool_by_itself",
+        "tests/test_selfdiag_corrective_research.py::test_direct_l1_addendum_and_outage_keeps_previous_decision",
+        "tests/test_tool_loop.py::TestChatWithTools::test_crushed_arguments_wrapped_by_loop"
+      ]
+    }
+  },
+  "gaps": [
+    "Production journal/SQLite logs were not read: SSH access from the isolated container returned permission denied (no secret values printed, no retry loop). Root causes are confirmed from active code and deterministic reproduction/tests; no production changes/deploy.",
+    "No live Telegram/models check is required for this internal diagnostic tool contract; end-to-end path exercised deterministically through real ToolRouter, DiagnosticCollector, ToolLoop and CheckupService-adjacent schemas; no deploy/version/workflow mutations.",
+    "Two pre-existing prompt/checkup test failures (FakeLLM.generate role kwarg / preserve kwarg in unchanged direct_chat_service) were observed in broader suites and are not introduced by this candidate."
+  ]
+}
