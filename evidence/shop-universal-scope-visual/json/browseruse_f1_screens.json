@@ -1,0 +1,61 @@
+{
+  "driver": "independent MCP Browser Use Chromium (browser_exec; own Chromium, not Playwright)",
+  "candidate_product": "91b0a412ed3d2770dcc5226f8896b3d53ada78e5",
+  "candidate_tree": "d8d883d955033ed4153df6a83dd0cf3512bd0d47",
+  "checks_total": 8,
+  "checks_passed": 8,
+  "checks_failed": [],
+  "checks": [
+    {
+      "check": "f1-bu-models-main-disabled-note",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-bu-memory-random-mixed-note",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-bu-api-saved-group-allow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-bu-saved-models-main-truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-bu-saved-memory-random-allow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-bu-saved-effective-truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-bu-390-group-notes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-bu-320-group-notes",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "screenshots": [
+    "browseruse-f1-owner-1280-models-main-group.png",
+    "browseruse-f1-owner-1280-memory-random-group.png",
+    "browseruse-f1-owner-1280-models-main-allow-saved.png",
+    "browseruse-f1-owner-1280-memory-random-allow-saved.png",
+    "browseruse-f1-owner-390-models-main-group.png",
+    "browseruse-f1-owner-390-memory-random-group.png",
+    "browseruse-f1-owner-320-models-main-group.png",
+    "browseruse-f1-owner-320-memory-random-group.png"
+  ],
+  "generated_at": "2026-12-15T06:54:46.988018+00:00"
+}

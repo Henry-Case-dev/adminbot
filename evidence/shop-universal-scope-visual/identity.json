@@ -1,0 +1,107 @@
+{
+  "task": "SHOP-UNIVERSAL-SCOPE-01",
+  "round": "F1 follow-up visual re-verification (chat param group write scope truthfulness + prior fixes)",
+  "role": "non-authoring visual evidence executor",
+  "scope": [
+    "Админка магазина: настройка области видимости и делегирования поручений (общая и для чата)",
+    "Mini App/веб-поверхности: ошибки/состояния недоступных возможностей поручения"
+  ],
+  "evidence_branch": "evidence/shop-universal-scope-visual-f1",
+  "evidence_base_head": "696d182f13dce7a87554431ad029bcf3511f70ce",
+  "evidence_base_tree": "07cb89fde29d977510a7ede345dd2aca11538958",
+  "product_candidate": "91b0a412ed3d2770dcc5226f8896b3d53ada78e5",
+  "product_candidate_tree": "d8d883d955033ed4153df6a83dd0cf3512bd0d47",
+  "product_candidate_parent": "a1223e2e806722e578215863ec387c568d8337ae",
+  "previous_visual_candidate": "a1223e2e806722e578215863ec387c568d8337ae",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SCOPE-VISUAL-F1",
+  "fix_commit_changed_files": [
+    "services/task_scope.py",
+    "services/universal_capabilities.py",
+    "tests/js/shop_task_scope_ui_test.js",
+    "tests/test_shop_universal_scope_01.py",
+    "web/app.js",
+    "web/index.html"
+  ],
+  "ui_file_blobs_at_candidate": {
+    "web/index.html": "1fabac2736e83ec5f5fd86a97041aa0c6468be6a",
+    "web/app.js": "e6f5efd767ca50ba487c2a3368379f58710b65b4",
+    "web/static/app.css": "5d58ba41d36c0b0b13b54c341bf798515f09c63f",
+    "web/shop.html": "d1344a388483a1d51354a01b838f1c10f188704b",
+    "web/api/shop.py": "f20cc8942b2ba771362c2c5264249ab1c384efe0",
+    "services/task_scope.py": "0bf6ba7142d08f39d813b5a714ccce3949f54180",
+    "services/shop_catalog.py": "4763ab873833c12971beba7d8c1b2982d9cf1640",
+    "services/shop_commercial_display.py": "09885f29a84442a5e527496eff92bac3c9bfb5c0",
+    "services/shop_panel.py": "d99315fb4eba6ec5ae5c9ce8170fe2f7cc2c387f",
+    "services/shop_moderation_intake.py": "2947bd4e3886a41bce1df8de0e84760db997ccad",
+    "services/universal_capabilities.py": "fd1a96de38e22a6fa6bb3e5af03cd59170569a51",
+    "handlers/shop.py": "b0e9eb03209e28eaa12f3475a8e3b376f10c446e"
+  },
+  "working_tree_product_matches_candidate": true,
+  "stand_surface": "local served Web/Mini App stand (real app code; external Telegram/Stars/chat_params/L1-intent/bot_settings simulated at the boundary); NOT official Telegram client",
+  "not_official_client": true,
+  "external_boundaries_simulated": [
+    "Telegram Bot API / membership / WebApp initData verification token",
+    "Telegram Stars payment result",
+    "external chat_params storage (in-memory via canonical set_chat_params seam)",
+    "external L1 intent model (deterministic stand stub)",
+    "global bot_settings storage (IsolatedCache via hot_config/ConfigCache seam)",
+    "moderation restriction state port (fresh zero restriction)"
+  ],
+  "product_paths_real": [
+    "FastAPI app + shop/API routers",
+    "web/index.html, web/shop.html, web/app.js, web/static/app.css",
+    "ShopPaymentService, OrderService, SQLite shop/order/vote stores",
+    "services/task_scope.py, services/universal_capabilities.py, services/shop_catalog.py, services/shop_commercial_display.py, services/shop_panel.py, services/shop_moderation_intake.py, handlers/shop.py"
+  ],
+  "drivers": {
+    "playwright": "Playwright Chromium (headless; non-authoring executor)",
+    "browser_use": "independent MCP Browser Use Chromium (browser_exec; own Chromium, not Playwright)",
+    "f1_backend": "real ToolRouter/task_scope/universal_capabilities with isolated in-memory caches"
+  },
+  "viewports": [
+    "1280x900",
+    "390x844",
+    "320x640"
+  ],
+  "roles": [
+    "owner",
+    "ordinary member"
+  ],
+  "f1_verified": [
+    "chat-scope group write select for all-global-only group models_main disabled with visible explanation and title",
+    "mixed group memory_random remains grantable only for per-chat writable subset with truthful note; global-only members stay locked",
+    "admin/API effective state: models.llm_model_name and random.primary_provider effective_write deny reason not_per_chat; memory.random_uses_conversation_variant allow",
+    "stored chat param_groups_write models_main allow does not make global-only params effective allow in UI/API; reset/inheritance works; global scope unchanged and chat override does not leak into global scope for global-admin owner",
+    "actual task set_parameter via ToolRouter: global-only chat/global denied; per-chat mixed member allowed; global-admin owner global write denied without explicit global allow and works with explicit global group allow"
+  ],
+  "prior_fixes_verified": [
+    "disabled admin task Тестировать button with visible reason/title, protected notice, enabled task/personality admin test",
+    "owner/member missing/invalid task price truthful error/disabled action/no free label; paid owner real price single privilege; explicit 0 free; admin explicit launch",
+    "global-only parameter chat-scope note/title/aria-describedby",
+    "accessible empty search status and key-hidden ordinary parameter rows",
+    "admin scope editor/tabs/search/groups/gates/critical locks/global/chat inherit-override-reset/save/reopen/reload/effective API/member 403/API 422-403/scope_invalid/Web-MiniApp"
+  ],
+  "scripts_sha256": {
+    "evidence/shop-universal-scope-visual/scripts/browseruse_checks.py": "a1b44997ceab51ec99b6a087fb4406b67ae7178182fc2e46a3d08253e29db383",
+    "evidence/shop-universal-scope-visual/scripts/browseruse_f1_screens.py": "ad4095c015e35950e1943db2e118b721d985f309fc36e14c780df9529685c90e",
+    "evidence/shop-universal-scope-visual/scripts/check_f1_backend.py": "df8047bf1979831a9fe9102a28d16b5dcb25fd41eb5d710caa4be20eb7cae916",
+    "evidence/shop-universal-scope-visual/scripts/launch_stand.py": "7aba1260939e13f53de2d0dea0640a393b539c37ccf4a573edeaed9896dc65bf",
+    "evidence/shop-universal-scope-visual/scripts/run_playwright_checks.py": "a3eb67030a7df93956900c8f26b37a0af34093da01df3e6ccd9809211bcbbc28"
+  },
+  "checks": {
+    "playwright_total": 497,
+    "playwright_passed": 497,
+    "playwright_failed": 0,
+    "browseruse_total": 352,
+    "browseruse_passed": 352,
+    "browseruse_failed": 0,
+    "f1_backend_total": 14,
+    "f1_backend_passed": 14,
+    "f1_backend_failed": 0,
+    "browseruse_f1_screens_checks": 8,
+    "browseruse_f1_screens_failed": 0,
+    "png_total": 147,
+    "findings": 0
+  },
+  "generated_at": "2026-12-15T06:50:56.307772+00:00"
+}
