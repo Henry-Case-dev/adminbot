@@ -1397,6 +1397,335 @@ async def test_b5_active_durable_obligation_row_protects_artifact(
         await db.close()
 
 
+def _reset_f1_panel_and_effects():
+    from handlers import shop_panel as panel_handler
+    from handlers import shop_votes as shop_votes_handler
+    from services import shop_panel as panel
+    from services import shop_moderation_effect as moderation_effect
+    from services import shop_personality_effect as personality_effect
+    from services import shop_task_effect as task_effect
+    panel_handler._panel_service = None
+    panel_handler._sessions = panel.SessionStore()
+    panel_handler.reset_shop_panel_state()
+    shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
+    personality_effect.set_default_effect(None)
+    task_effect.set_default_effect(None)
+    moderation_effect.set_default_effect(None)
+
+
+async def _f1_active_order(stack, service_id):
+    from services.shop_catalog import ProductKey
+    from tests.test_shop_panel import CHAT as SHOP_CHAT, BUYER, NOW
+    if service_id == "personality":
+        product = ProductKey.PERSONALITY
+        kwargs = {"duration_seconds": 30 * 86400,
+                  "target": {"chat_id": SHOP_CHAT, "text": "Пират"}}
+    elif service_id == "task":
+        product = ProductKey.TASK
+        kwargs = {"target": {"chat_id": SHOP_CHAT, "text": "Обед"}}
+    elif service_id == "moderation":
+        product = ProductKey.MODERATION
+        kwargs = {"duration_seconds": 3600,
+                  "target": {"capability": "mute", "action": "mute",
+                             "duration_seconds": 3600,
+                             "target_user_id": 5005,
+                             "target_username": "u5005"}}
+    else:
+        raise AssertionError(service_id)
+    result = await stack.service.start_purchase(
+        product, user_id=BUYER, chat_id=SHOP_CHAT, **kwargs)
+    order = stack.orders.start_execution(
+        result.order.order_id, expected_version=result.order.version,
+        idempotency_key=f"f1-exec-{service_id}", now=NOW)
+    return stack.orders.mark_delivered(
+        order.order_id, expected_version=order.version,
+        idempotency_key=f"f1-deliver-{service_id}",
+        execution_ref=f"directive:{order.order_id}", now=NOW)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("service_id",
+                         ["avatar", "personality_vote", "image_generation"])
+async def test_f1_tool_cancel_non_session_products_never_start_checkout(
+        service_id):
+    from services.shop_catalog import ProductKey
+    from services.shop_execution import ShopEffectRegistry
+    from tests.test_shop_panel import (
+        BUYER, CHAT as SHOP_CHAT, add_effect, make_stack, settings_values,
+        setup,
+    )
+
+    _reset_f1_panel_and_effects()
+    effects = ShopEffectRegistry()
+    for product in (ProductKey.AVATAR, ProductKey.PERSONALITY_VOTE,
+                    ProductKey.IMAGE_GENERATION):
+        add_effect(effects, product)
+    stack = setup(make_stack(effects=effects, values=settings_values()))
+    try:
+        stack.bot.sent = []
+        stack.bot.edited = []
+        queue_before = list(stack.queue.orders)
+        router = _router(bot=stack.bot)
+        ctx = _ctx(bot=stack.bot, query="Бот, останови эту услугу",
+                   chat_id=SHOP_CHAT, user_id=BUYER)
+        out = json.loads(await router.dispatch(
+            "shop_service_request",
+            {"service_id": service_id, "service_action": "cancel"}, ctx))
+        assert out["status"] == "handled", out
+        assert out["service_id"] == service_id
+        assert out["service_action"] == "cancel"
+        assert out["effects_applied"] is False
+        assert out["checkout_summary"] == ""
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        assert stack.queue.orders == queue_before
+        from handlers import shop_panel as panel_handler
+        assert panel_handler._sessions.get(SHOP_CHAT, BUYER) is None
+        assert stack.bot.sent
+        assert "нечего" in str(stack.bot.sent[-1].get("text") or "").lower()
+    finally:
+        _reset_f1_panel_and_effects()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("service_id", ["personality", "task", "moderation"])
+async def test_f1_tool_cancel_active_service_uses_canonical_effect(service_id):
+    from services import shop_moderation_effect as moderation_effect
+    from services import shop_personality_effect as personality_effect
+    from services import shop_task_effect as task_effect
+    from services import shop_panel as panel
+    from services.shop_catalog import ProductKey
+    from services.shop_execution import ShopEffectRegistry
+    from services.shop_orders import ACTIVE_SESSION_CANCELLED_REASON
+    from tests.test_shop_panel import (
+        BUYER, CHAT as SHOP_CHAT, FakeEffect, _free_personality_values,
+        add_effect, make_stack, setup,
+    )
+
+    _reset_f1_panel_and_effects()
+    effects = ShopEffectRegistry()
+    for product in (ProductKey.PERSONALITY, ProductKey.TASK,
+                    ProductKey.MODERATION):
+        add_effect(effects, product)
+    values = _free_personality_values()
+    values["shop.products.task.price_xtr"] = 0
+    values["shop.products.moderation.price_xtr"] = 0
+    stack = setup(make_stack(effects=effects, values=values))
+    fake = FakeEffect(live=True)
+    if service_id == "personality":
+        personality_effect.set_default_effect(fake)
+    elif service_id == "task":
+        task_effect.set_default_effect(fake)
+    else:
+        moderation_effect.set_default_effect(fake)
+    try:
+        order = await _f1_active_order(stack, service_id)
+        stack.bot.sent = []
+        stack.bot.edited = []
+        queue_before = list(stack.queue.orders)
+        orders_before = len(stack.store.list_by_user(BUYER))
+        router = _router(bot=stack.bot)
+        ctx = _ctx(bot=stack.bot, query="Бот, останови эту услугу",
+                   chat_id=SHOP_CHAT, user_id=BUYER)
+        out = json.loads(await router.dispatch(
+            "shop_service_request",
+            {"service_id": service_id, "service_action": "cancel"}, ctx))
+        assert out["status"] == "handled", out
+        assert out["service_id"] == service_id
+        assert out["service_action"] == "cancel"
+        assert out["effects_applied"] is False
+        assert out["checkout_summary"] == ""
+        assert len(fake.calls) == 1
+        called_order, kwargs = fake.calls[0]
+        assert called_order.order_id == order.order_id
+        assert kwargs["actor_user_id"] == BUYER
+        assert kwargs["reason"] == ACTIVE_SESSION_CANCELLED_REASON
+        stored = stack.store.get(order.order_id)
+        assert panel.is_cancelled_session(stored) is True
+        assert panel.is_active(stored) is False
+        assert len(stack.store.list_by_user(BUYER)) == orders_before
+        assert stack.bot.invoices == []
+        assert stack.queue.orders == queue_before
+        from handlers import shop_panel as panel_handler
+        assert panel_handler._sessions.get(SHOP_CHAT, BUYER) is None
+        assert stack.bot.sent
+        assert "остановлен" in str(
+            stack.bot.sent[-1].get("text") or "").lower()
+    finally:
+        _reset_f1_panel_and_effects()
+
+
+@pytest.mark.asyncio
+async def test_f1_tool_cancel_respects_ownership():
+    from services import shop_personality_effect as personality_effect
+    from services import shop_panel as panel
+    from services.shop_catalog import ProductKey
+    from services.shop_execution import ShopEffectRegistry
+    from tests.test_shop_panel import (
+        BUYER, CHAT as SHOP_CHAT, OTHER, NOW, FakeEffect,
+        _free_personality_values, add_effect, make_stack, setup,
+    )
+
+    _reset_f1_panel_and_effects()
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.PERSONALITY)
+    stack = setup(make_stack(effects=effects,
+                             values=_free_personality_values()))
+    fake = FakeEffect(live=True)
+    personality_effect.set_default_effect(fake)
+    try:
+        result = await stack.service.start_purchase(
+            ProductKey.PERSONALITY, user_id=OTHER, chat_id=SHOP_CHAT,
+            duration_seconds=30 * 86400,
+            target={"chat_id": SHOP_CHAT, "text": "Пират"})
+        foreign_order = stack.orders.start_execution(
+            result.order.order_id, expected_version=result.order.version,
+            idempotency_key="f1-foreign-exec", now=NOW)
+        foreign_order = stack.orders.mark_delivered(
+            foreign_order.order_id, expected_version=foreign_order.version,
+            idempotency_key="f1-foreign-deliver",
+            execution_ref=f"directive:{foreign_order.order_id}", now=NOW)
+        stack.bot.sent = []
+        stack.bot.edited = []
+        queue_before = list(stack.queue.orders)
+        router = _router(bot=stack.bot)
+        ctx = _ctx(bot=stack.bot, query="Бот, останови смену личности",
+                   chat_id=SHOP_CHAT, user_id=BUYER)
+        out = json.loads(await router.dispatch(
+            "shop_service_request",
+            {"service_id": "personality", "service_action": "cancel"}, ctx))
+        assert out["status"] == "handled", out
+        assert out["service_action"] == "cancel"
+        assert out["effects_applied"] is False
+        assert fake.calls == []
+        stored = stack.store.get(foreign_order.order_id)
+        assert panel.is_active(stored) is True
+        assert len(stack.store.list_by_user(BUYER)) == 0
+        assert stack.bot.invoices == []
+        assert stack.queue.orders == queue_before
+        assert "нет" in str(stack.bot.sent[-1].get("text") or "").lower()
+    finally:
+        _reset_f1_panel_and_effects()
+
+
+@pytest.mark.asyncio
+async def test_f1_adaptive_tool_route_cancel_uses_canonical_seam(
+        monkeypatch, tmp_path):
+    from services import shop_personality_effect as personality_effect
+    from services import shop_panel as panel
+    from services.shop_catalog import ProductKey
+    from services.shop_execution import ShopEffectRegistry
+    from tests.test_shop_panel import (
+        BUYER, CHAT as SHOP_CHAT, NOW, FakeEffect, _free_personality_values,
+        add_effect, make_stack, settings_values, setup,
+    )
+
+    monkeypatch.setattr(hot, "_cache", _CfgCache())
+    schema = next(t for t in tool_schemas.TOOL_CALLING_TOOLS
+                  if t["function"]["name"] == "shop_service_request")
+
+    class _OrchLLM:
+        def __init__(self, service_id):
+            self.service_id = service_id
+            self.calls = []
+
+        async def generate(self, messages, **kwargs):
+            self.calls.append(messages)
+            if len(self.calls) == 1:
+                return json.dumps({
+                    "action": "call_tool", "tool": "shop_service_request",
+                    "arguments": {"service_id": self.service_id,
+                                  "service_action": "cancel"},
+                    "reason": "stop_service", "evidence_goal": "stop"},
+                    ensure_ascii=False)
+            return json.dumps({"action": "finish", "reason": "done"},
+                              ensure_ascii=False)
+
+        async def generate_chat(self, messages, **kwargs):
+            return LLMChatResult(content="итог", tool_calls=None,
+                                 finish_reason="stop")
+
+    # 1) Inactive non-session avatar cancel through the adaptive tool path:
+    # honest refusal, no draft/order/invoice.
+    _reset_f1_panel_and_effects()
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.AVATAR)
+    stack = setup(make_stack(effects=effects, values=settings_values()))
+    try:
+        stack.bot.sent = []
+        queue_before = list(stack.queue.orders)
+        router = _router(bot=stack.bot)
+        plan = l1.normalize_l1_plan({
+            "action": "reply",
+            "capabilities_needed": ["shop_service_request"]})
+        llm = _OrchLLM("avatar")
+        await dx.run_tool_phase(
+            plan=plan, router=router,
+            ctx=_ctx(bot=stack.bot, query="Бот, останови смену аватара",
+                     chat_id=SHOP_CHAT, user_id=BUYER),
+            query="Бот, останови смену аватара", chat_id=SHOP_CHAT,
+            correlation_id="f1-adaptive-avatar", llm=llm,
+            tool_schemas=[schema], emit_trace=False)
+        assert llm.calls, "adaptive tool route was not invoked"
+        from handlers import shop_panel as panel_handler
+        assert panel_handler._sessions.get(SHOP_CHAT, BUYER) is None
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        assert stack.queue.orders == queue_before
+        assert "нечего" in str(stack.bot.sent[-1].get("text") or "").lower()
+    finally:
+        _reset_f1_panel_and_effects()
+
+    # 2) Active delivered personality cancel through the same adaptive path:
+    # the canonical effect seam stops it; no new draft/order/invoice.
+    _reset_f1_panel_and_effects()
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.PERSONALITY)
+    stack = setup(make_stack(effects=effects,
+                             values=_free_personality_values()))
+    fake = FakeEffect(live=True)
+    personality_effect.set_default_effect(fake)
+    try:
+        result = await stack.service.start_purchase(
+            ProductKey.PERSONALITY, user_id=BUYER, chat_id=SHOP_CHAT,
+            duration_seconds=30 * 86400,
+            target={"chat_id": SHOP_CHAT, "text": "Пират"})
+        order = stack.orders.start_execution(
+            result.order.order_id, expected_version=result.order.version,
+            idempotency_key="f1-adapt-exec", now=NOW)
+        order = stack.orders.mark_delivered(
+            order.order_id, expected_version=order.version,
+            idempotency_key="f1-adapt-deliver",
+            execution_ref=f"directive:{order.order_id}", now=NOW)
+        stack.bot.sent = []
+        queue_before = list(stack.queue.orders)
+        orders_before = len(stack.store.list_by_user(BUYER))
+        router = _router(bot=stack.bot)
+        plan = l1.normalize_l1_plan({
+            "action": "reply",
+            "capabilities_needed": ["shop_service_request"]})
+        llm = _OrchLLM("personality")
+        await dx.run_tool_phase(
+            plan=plan, router=router,
+            ctx=_ctx(bot=stack.bot, query="Бот, останови смену личности",
+                     chat_id=SHOP_CHAT, user_id=BUYER),
+            query="Бот, останови смену личности", chat_id=SHOP_CHAT,
+            correlation_id="f1-adaptive-personality", llm=llm,
+            tool_schemas=[schema], emit_trace=False)
+        assert llm.calls, "adaptive tool route was not invoked"
+        assert len(fake.calls) == 1
+        assert fake.calls[0][0].order_id == order.order_id
+        assert panel.is_cancelled_session(
+            stack.store.get(order.order_id)) is True
+        assert len(stack.store.list_by_user(BUYER)) == orders_before
+        assert stack.bot.invoices == []
+        assert stack.queue.orders == queue_before
+        assert "остановлен" in str(
+            stack.bot.sent[-1].get("text") or "").lower()
+    finally:
+        _reset_f1_panel_and_effects()
+
+
 @pytest.mark.asyncio
 async def test_b5_real_ar1_tokens_in_active_rows_survive_prune_and_restart(
         monkeypatch, tmp_path):

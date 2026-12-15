@@ -926,9 +926,10 @@ class _ToolMessageAdapter:
 async def shop_service_request(router, arguments: dict, ctx) -> str:
     """Delegate a shop/moderation request to the existing canonical flow.
 
-    Starts/continues/cancels the existing panel checkout; it never applies a
+    Starts/continues the existing panel checkout or routes cancel through the
+    canonical ``handlers.shop_service_cancel`` stop seam; it never applies a
     moderation effect, creates a paid order or charges without the canonical
-    catalog/payment/vote/ACL/confirmation path owned by ``handlers.shop_panel``.
+    catalog/payment/vote/ACL/confirmation path.
     """
     from services import direct_l1 as _l1
     from services import shop_catalog as _catalog
@@ -957,7 +958,7 @@ async def shop_service_request(router, arguments: dict, ctx) -> str:
         if value not in (None, "", [], {}):
             raw_params[key] = value
     params = _l1.normalize_service_params(raw_params)
-    if params is None:
+    if params is None and service_action != _l1.SERVICE_ACTION_CANCEL:
         if service_id in ("moderation", "task", "personality",
                           "personality_vote", "avatar"):
             # The existing flow can still start from the trusted raw query;
@@ -973,15 +974,25 @@ async def shop_service_request(router, arguments: dict, ctx) -> str:
         service_id=service_id,
         service_params=params,
         service_action=service_action)
-    try:
-        from handlers import shop_panel as _panel_handler
-    except Exception:
-        return _error("unavailable", "Оформление услуги недоступно")
     if getattr(ctx, "bot", None) is None:
         return _error("unavailable", "Оформление услуги недоступно")
+    if service_action == _l1.SERVICE_ACTION_CANCEL:
+        # The tool path has no pending-checkout binding, so cancel must use
+        # the canonical stop seam (ownership + active effect contract), never
+        # the start/preview checkout entrypoint.
+        try:
+            from handlers import shop_service_cancel as _request_handler
+        except Exception:
+            return _error("unavailable", "Оформление услуги недоступно")
+    else:
+        try:
+            from handlers import shop_panel as _panel_handler
+            _request_handler = _panel_handler
+        except Exception:
+            return _error("unavailable", "Оформление услуги недоступно")
     adapter = _ToolMessageAdapter(ctx)
     try:
-        handled = bool(await _panel_handler.execute_service_request(
+        handled = bool(await _request_handler.execute_service_request(
             plan, adapter))
     except Exception as exc:
         logger.warning("[universal] shop request failed | error=%s",
@@ -990,11 +1001,13 @@ async def shop_service_request(router, arguments: dict, ctx) -> str:
     if not handled:
         return _error("unavailable", "Оформление услуги недоступно")
     summary = ""
-    try:
-        summary = str(_panel_handler.open_checkout_summary(
-            int(chat_id), int(user_id)) or "")
-    except Exception:
-        summary = ""
+    if service_action != _l1.SERVICE_ACTION_CANCEL:
+        try:
+            from handlers import shop_panel as _panel_handler
+            summary = str(_panel_handler.open_checkout_summary(
+                int(chat_id), int(user_id)) or "")
+        except Exception:
+            summary = ""
     if adapter.last_message_id is not None:
         _set_delivery_receipt(ctx, chat_id, adapter.last_message_id,
                               "shop_service_request")
