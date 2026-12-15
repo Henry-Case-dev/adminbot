@@ -4,18 +4,19 @@
   "commands": [
     {
       "cmd": "python -m pytest -q tests/test_p0c_provider_routing_recovery.py",
-      "result": "25 passed",
+      "result": "26 passed",
       "coverage": [
         "original C01-C03/capability/taxonomy/circuit/priority/durable semantic/4608 budget coverage",
         "F1: _post_fallback and stream_chat_completion reject embedding-only endpoints with zero HTTP; supervisor legacy fallback capability-aware rejects embedding-only inherited fallback; explicit primary dual-use kept",
         "F2: stream/fallback/supervisor/probe taxonomy for 402 balance, 403 quota != auth, real auth, 429 Retry-After, transient; circuits open and repeated supervisor fallback does not hammer endpoint",
         "F3: cancelled half-open probe (registry direct + CancelledError through LLMClient) clears probe claim and next single probe recovers; duplicate concurrent probe denied",
-        "Nonblocking: semantic _defer_semantic_chat preserves reduced row_limit across provider-outage deferral"
+        "Nonblocking: semantic _defer_semantic_chat preserves reduced row_limit across provider-outage deferral",
+        "F1 status/health: probe_openai(kind=chat) central capability guard returns unsupported_capability with zero HTTP for embedding-only fallback/APINet; status registry marks fallback chat_capable=false/capability_denied=true; snapshot card health is unsupported_capability (not healthy); direct probe_openai/_ping_provider deny with zero HTTP; embedding probe to same endpoint still works; chat probe still works"
       ]
     },
     {
-      "cmd": "python -m pytest -q <combined targeted set: p0c + llm_client + model_role/task/probe/connections/provider compatibility + status + embed fallback + completion metadata + direct_chat + semantic b02/trunc/lag + summary supervisor asap41/wave8 + hotfix logging + stream test + embed identity/meta/asap5/asap6>",
-      "result": "619 passed"
+      "cmd": "python -m pytest -q <combined targeted extended set: p0c + llm_client + model_role/task/probe/connections/provider compatibility + status + webapp status control + embed fallback + completion metadata + direct_chat + semantic b02/trunc/lag + summary supervisor asap41/wave8 + hotfix logging + stream test + embed identity/meta/asap5/asap6 + webapp_api>",
+      "result": "810 passed"
     },
     {
       "cmd": "python -m pytest -q tests/test_p0c_provider_routing_recovery.py tests/test_shop_single_rule_votes.py tests/test_shop_vote_policy.py tests/test_moderation_production_fix.py",
@@ -46,7 +47,8 @@
     "No production deploy/restart performed in Builder task; production evidence is read-only sanitized logs/config.",
     "C01-C03 proven through isolated deterministic HTTP mock transports + real route/capability/semantic persistence code; full live Telegram populated-chat simulation is an independent Reviewer/live step."
   ],
-  "follow_up_from_candidate": "a34eefb9c471cad2130b36b3d96d3a2f9716cbe1",
-  "candidate_code_commit": "f6f885ac7530232268e97eddcff7037b5a1b7f10",
-  "evidence_commit_note": "Evidence files committed separately after code candidate; report branch HEAD and candidate_code_commit."
+  "follow_up_from_candidate": "f6f885ac7530232268e97eddcff7037b5a1b7f10",
+  "candidate_code_commit": "5cba24c79104959e22ee6c0572eb35c30c82172e",
+  "evidence_commit_note": "Evidence files committed separately after code candidate; report branch HEAD and candidate_code_commit.",
+  "previous_followup_code_commit": "f6f885ac7530232268e97eddcff7037b5a1b7f10"
 }

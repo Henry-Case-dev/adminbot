@@ -2,7 +2,8 @@
 
 Base: `4e3eee74f12f699126854d752602b107262f3a1d` (2.58.350 + owner docs).
 Initial P0-C candidate: `a34eefb9c471cad2130b36b3d96d3a2f9716cbe1`.
-Reviewer follow-up candidate code commit: `f6f885ac7530232268e97eddcff7037b5a1b7f10` (this follow-up addresses independent Reviewer NEEDS_FIXES F1/F2/F3 and the nonblocking semantic row_limit issue).
+Reviewer follow-up 1 candidate code commit: `f6f885ac7530232268e97eddcff7037b5a1b7f10`.
+Reviewer follow-up 2 (status/health F1) candidate code commit: `5cba24c79104959e22ee6c0572eb35c30c82172e`; fixes APINet chat probes from `/api/status`.
 Production deployed code observed read-only: `960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d` (2.58.350 release evidence).
 
 ## Actual effective route findings (production, sanitized)
@@ -61,3 +62,11 @@ Production deployed code observed read-only: `960994a0fb644d9ddc4b6ac8933ccc6e44
 ### Additional compatibility
 * `_fallback_with_retries` omits `sent` kwarg for test/legacy stubs when `sent is None` and uses safe `getattr` for capability checks, preserving legacy diagnostics tests (`test_hotfix_round1025_logging`).
 * Transport status handling uses `_response_body_text` so minimal response doubles without `.text` remain compatible.
+
+
+## Reviewer follow-up 2 — status/health chat probe F1
+
+* Centralized configured-purpose chat capability guard inside `llm_probe.probe_openai(kind="chat")` (shared helper `_chat_capability_denial`): an embedding-only endpoint returns `ok=False, status="unsupported_capability", error_category="unsupported_capability", error_code=reason, capability_reason=reason` with **zero HTTP** before any `/chat/completions` call. `probe_block` delegates to this central guard (no duplicate path).
+* `status_service.llm_registry` marks legacy `llm_fallback_*` capability truthfully (`chat_capable`, `capability_denied=true`, `capability_reason`); `_build_llm_card` returns denied/unsupported health without calling network for denied fallback and exposes card fields `chat_capable=false`, `capability_denied=true`, `capability_reason`.
+* `_ping_provider` propagates `error_category`, `error_code`, `retry_after_seconds`, `capability_reason` into health/card responses so quota vs auth vs capability denial are distinguishable.
+* Existing chat probes still work (`llm_main` in snapshot); embeddings probe to the same endpoint remains allowed for its configured purpose. Regression test asserts `/api/status` snapshot and direct probe paths never send `/chat/completions` to the embedding-only fallback.
