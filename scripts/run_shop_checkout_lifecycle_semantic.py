@@ -252,6 +252,10 @@ async def _close_runtime(rt: Runtime) -> None:
         await rt.stack.close()
     except Exception:
         pass
+    from services import shop_panel as _panel_module
+    panel_handler._sessions = _panel_module.SessionStore()
+    panel_handler.reset_shop_panel_state()
+    panel_handler._panel_service = None
 
 
 async def _scenario_expiry_abandon_restart(args, llm, root: Path
