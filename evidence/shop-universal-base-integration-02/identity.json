@@ -1,0 +1,14 @@
+{
+  "task": "SHOP-UNIVERSAL-BASE-INTEGRATION-02",
+  "date": "2026-12-15",
+  "base_commit": "41ba8bf45505bf72ac6a542a345acabc47e50c5d",
+  "scope_branch_commit": "bb7a8c8a7908781d4abce5a5695920e190a0359c",
+  "media_events_branch_commit": "49df963302e258c4dfdbc73cbd9092a0e1648c86",
+  "merge_scope_commit": "c58b861841a043ba1c30472c71765fe8d62ee012",
+  "merge_media_commit": "df8676755acfc9a36cfed94bf4eb2b2053d956ca",
+  "integration_fix_commit": "cf98afce94b1db0c493f26a0f7a4b476925f2a67",
+  "product_tree": "21d5082f3c044a9e01ef0dc9e81d68fb1e682a56",
+  "version": "2.58.350",
+  "schema_user_version": 64,
+  "shop_schema": 55
+}
