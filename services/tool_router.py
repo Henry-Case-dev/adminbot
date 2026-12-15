@@ -7851,11 +7851,12 @@ class ToolRouter:
                     offset = max(0, int(payload.get("o") or 0))
                 except (TypeError, ValueError):
                     offset = 0
+            limit = int(collector.limits.max_output_chars or 0)
             page = self._inspect_catalog_page(
                 catalog, offset=offset, area=area,
                 chat_id=getattr(ctx, "chat_id", None),
-                probes=probes, dc=dc,
-                limit=int(collector.limits.max_output_chars or 0))
+                probes=probes, dc=dc, limit=limit)
+            page = self._fit_catalog_page(page, limit)
             partial = bool(page.get("next_cursor") or page.get("truncated"))
             ctx.tool_result_signal = {"partial": partial}
             if page.get("next_cursor"):
@@ -7963,7 +7964,9 @@ class ToolRouter:
                     "exp": int(time.time() + ttl),
                 })
             else:
-                page["truncated"] = bool(selected and offset > 0)
+                # Complete final page (all probes up to total_probes shown):
+                # never mark it truncated/partial merely because offset > 0.
+                page["truncated"] = False
             return page
 
         def _size(obj: dict) -> int:
@@ -8009,7 +8012,53 @@ class ToolRouter:
             chosen = [picked]
             break
         next_offset = offset + len(chosen)
-        return _build(chosen, next_offset)
+        page = _build(chosen, next_offset)
+        return ToolRouter._fit_catalog_page(page, limit)
+
+    @staticmethod
+    def _fit_catalog_page(page: dict, limit: int) -> dict:
+        """Bounded catalog page keeping probes/page/continuation under the
+        output budget; compacts metadata instead of returning an empty or
+        oversized skeleton."""
+        def _size(obj: dict) -> int:
+            return len(json.dumps(obj, ensure_ascii=False))
+
+        if not limit or _size(page) <= limit:
+            return page
+        out = dict(page)
+        for key in ("hint", "areas"):
+            if _size(out) <= limit:
+                break
+            out.pop(key, None)
+        probes = out.get("probes")
+        if _size(out) > limit and isinstance(probes, list):
+            keep_fields = ("probe", "area", "title", "read_scope",
+                           "request_scopes", "declared", "configured",
+                           "reason_code", "arguments")
+            out["probes"] = [
+                {key: item.get(key) for key in keep_fields if key in item}
+                if isinstance(item, dict) else item for item in probes]
+        if _size(out) > limit and isinstance(out.get("probes"), list):
+            keep_fields = ("probe", "area", "read_scope", "request_scopes")
+            out["probes"] = [
+                {key: item.get(key) for key in keep_fields if key in item}
+                if isinstance(item, dict) else item
+                for item in out["probes"]]
+        if _size(out) > limit and isinstance(out.get("probes"), list):
+            keep_fields = ("probe", "area")
+            out["probes"] = [
+                {key: item.get(key) for key in keep_fields if key in item}
+                if isinstance(item, dict) else item
+                for item in out["probes"]]
+        if _size(out) > limit:
+            keep = ("schema", "status", "scope_values", "probes", "page",
+                    "truncated", "next_cursor", "reason_code", "not_checked")
+            out = {key: out.get(key) for key in keep if key in out}
+        if _size(out) > limit:
+            keep = ("schema", "status", "probes", "page", "truncated",
+                    "next_cursor")
+            out = {key: out.get(key) for key in keep if key in out}
+        return out
 
     @staticmethod
     def _fit_inspect_page(page: dict, limit: int) -> dict:

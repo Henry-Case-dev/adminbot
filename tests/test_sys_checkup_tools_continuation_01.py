@@ -35,6 +35,7 @@ from services.checkup_prompts import (
     CHECKUP_DIAGNOSTIC_TOOLS_ADDENDUM,
     CHECKUP_SYSTEM_PROMPT,
 )
+from services.checkup_service import CheckupService
 from services.llm_client import LLMChatResult, LLMToolCall
 from services.tool_loop import (
     RESEARCH_COMPLETE,
@@ -322,36 +323,154 @@ class TestBudgetedContinuation:
             assert set(seen) == {f"probe:sysprobe:{i}" for i in range(5)}
 
     @pytest.mark.asyncio
-    async def test_catalog_overflow_pages_without_losing_probes(self):
-        collector = _collector(max_output_chars=1200)
+    async def test_catalog_overflow_pages_without_losing_probes(
+            self, monkeypatch):
+        monkeypatch.setenv("SELF_DIAG_PROBE_MAX_OUTPUT_CHARS", "800")
+        limits = rp.ProbeLimits.from_env()
+        assert limits.max_output_chars == 800
+        collector = dc.DiagnosticCollector(deps=rp.ProbeDeps(), limits=limits)
         router = _router(collector)
-        ctx = _ctx()
         cursor = ""
         seen: list[str] = []
         pages = 0
+        final_payload = None
+        final_signal = None
         while True:
+            ctx = _ctx()
             args = {"cursor": cursor} if cursor else {}
             out = await router.dispatch("inspect_runtime", args, ctx)
             payload = json.loads(out)
             pages += 1
-            assert len(out) <= 1200, (pages, len(out))
+            assert len(out) <= 800, (pages, len(out))
             assert payload["schema"] == "self-diag-01/d3-catalog-v1"
             assert payload["scope_values"] == list(rp.REQUEST_SCOPES)
             assert payload.get("probes"), "catalog page lost all probes"
-            if pages == 1:
-                assert payload.get("next_cursor", "").startswith("d3.")
-                signal = tool_result.take_signal(ctx)
+            signal = tool_result.take_signal(ctx)
+            cursor = str(payload.get("next_cursor") or "")
+            if cursor:
+                assert payload.get("truncated") is True
+                assert cursor.startswith("d3.")
                 assert signal and signal.get("partial") is True
+            else:
+                final_payload = payload
+                final_signal = signal
+                assert "truncated" not in payload or payload["truncated"] is False
+                assert "next_cursor" not in payload
+                assert signal is not None and signal.get("partial") is False
             seen.extend(str(item.get("probe"))
                         for item in payload.get("probes") or ())
-            cursor = str(payload.get("next_cursor") or "")
             if not cursor:
                 break
         assert pages >= 2
         expected = {spec.probe_id for spec in rp.list_probes()}
         assert len(seen) == len(set(seen))
         assert set(seen) == expected
-        assert payload["page"]["total_probes"] == len(expected)
+        assert final_payload is not None
+        assert final_payload["page"]["total_probes"] == len(expected)
+        assert final_payload["page"]["next_offset"] == len(expected)
+        assert final_signal and final_signal.get("partial") is False
+
+    @pytest.mark.asyncio
+    async def test_catalog_consumption_yields_complete_checkup_research(
+            self, monkeypatch):
+        async def _allow(*_args, **_kwargs):
+            return _ok_signal()
+
+        monkeypatch.setattr(diag, "check_tool_call", _allow)
+        collector = _collector(max_output_chars=800)
+        router = ToolRouter(ToolDeps(
+            search=None, memory=None, aliases=None, diagnostics=collector))
+
+        class _CatalogLLM:
+            def __init__(self):
+                self.calls = 0
+                self.tool_payloads: list[dict] = []
+                self.cursors: list[str] = []
+
+            async def generate_chat(self, messages, tools=None, **kwargs):
+                self.calls += 1
+                for message in messages:
+                    if message.get("role") != "tool":
+                        continue
+                    try:
+                        data = json.loads(str(message.get("content") or ""))
+                    except Exception:
+                        continue
+                    if isinstance(data, dict) and "probes" in data:
+                        self.tool_payloads.append(data)
+                content = str(messages[-1].get("content") or "")
+                tool_msgs = [m for m in messages
+                             if m.get("role") == "tool"]
+                if "<research_continuation>" in content:
+                    match = re.search(r"d3\.[A-Za-z0-9_.-]+", content)
+                    token = match.group(0) if match else ""
+                    self.cursors.append(token)
+                    return LLMChatResult(
+                        content=None, tool_calls=[LLMToolCall(
+                            id=f"c{self.calls}", name="inspect_runtime",
+                            arguments=json.dumps({"cursor": token}))],
+                        finish_reason="tool_calls")
+                if not tool_msgs:
+                    return LLMChatResult(
+                        content=None, tool_calls=[LLMToolCall(
+                            id="c1", name="inspect_runtime",
+                            arguments=json.dumps({}))],
+                        finish_reason="tool_calls")
+                return LLMChatResult(content="Каталог получен.",
+                                     tool_calls=None,
+                                     finish_reason="stop")
+
+            async def generate(self, messages, **kwargs):
+                raise AssertionError("plain generate not expected")
+
+        llm = _CatalogLLM()
+        schemas = caps.schemas_for_names(
+            ["inspect_runtime"], tool_schemas.active_tools(False, False))
+        telemetry: dict = {}
+        report = await CheckupService(llm).checkup(
+            "logs clean", used_fallback=False, telemetry=telemetry,
+            tool_runtime={
+                "router": router, "ctx": _ctx(), "schemas": schemas,
+                "correlation_id": "checkup:catalog"},
+            research_requested=True)
+        expected = {spec.probe_id for spec in rp.list_probes()}
+        delivered: list[str] = []
+        for payload in llm.tool_payloads:
+            delivered.extend(str(item.get("probe"))
+                             for item in payload.get("probes") or ())
+        assert set(delivered) == expected
+        assert telemetry["research_status"] == "complete"
+        assert telemetry["research_unresolved"] == 0
+        assert telemetry["research_continuation_available"] is False
+        assert telemetry["research_calls"] >= len(expected)
+        assert "частичный результат" not in report
+        # The final page has no continuation signal; research gaps must be
+        # cleared once all pages were consumed.
+        assert telemetry["research_status"] == RESEARCH_COMPLETE
+
+    @pytest.mark.asyncio
+    async def test_catalog_fit_fallback_stays_bounded(self):
+        """Even when catalog metadata + a minimal probe variant is tight,
+        the response stays bounded and keeps a probe + continuation cursor."""
+        page = {
+            "schema": "self-diag-01/d3-catalog-v1",
+            "areas": list(rp.AREAS),
+            "scope_values": list(rp.REQUEST_SCOPES),
+            "probes": [{"probe": "incidents.investigate_incident",
+                        "area": "incidents", "title": "t" * 400,
+                        "read_scope": "current_chat",
+                        "request_scopes": ["current_chat"],
+                        "arguments": {"limit": {"type": "integer"}}}],
+            "page": {"offset": 0, "next_offset": 1, "total_probes": 2},
+            "truncated": True,
+            "next_cursor": "d3." + "x" * 140 + ".0123456789abcdef",
+        }
+        fitted = ToolRouter._fit_catalog_page(page, 800)
+        text = json.dumps(fitted, ensure_ascii=False)
+        assert len(text) <= 800
+        assert fitted["probes"]
+        assert fitted.get("next_cursor", "").startswith("d3.")
+        assert fitted["page"]["next_offset"] == 1
 
     @pytest.mark.asyncio
     async def test_oversized_bundle_keeps_partial_source_and_next_offset(self):
