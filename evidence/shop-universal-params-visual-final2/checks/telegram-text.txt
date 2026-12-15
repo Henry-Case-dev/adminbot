@@ -1,0 +1,302 @@
+Real-model Telegram text checks — candidate 6a361b5a7af315ca217dd63d2ce9698789f29a47 (tree ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a)
+Source: exact final-candidate real-model isolated simulation JSON (final-batch1.json, final-batch2.json); local read-only viewer render; NOT real Telegram.
+checks: 225 total, 225 passed, 0 failed; cases=12 messages=16; findings=[]
+
+[PASS] source.final-batch1.json.candidate_commit
+[PASS] source.final-batch1.json.candidate_tree
+[PASS] source.final-batch1.json.base_commit
+[PASS] source.final-batch1.json.file_sha256_match_worktree
+[PASS] source.final-batch2.json.candidate_commit
+[PASS] source.final-batch2.json.candidate_tree
+[PASS] source.final-batch2.json.base_commit
+[PASS] source.final-batch2.json.file_sha256_match_worktree
+[PASS] source.summary.candidate_commit
+[PASS] source.summary.candidate_tree
+[PASS] source.summary.base_commit
+[PASS] source.summary.file_sha256_match_worktree
+[PASS] summary.candidate_matches_final_batches_identity
+[PASS] source.final-tools-batch.candidate_commit
+[PASS] source.final-tools-batch.candidate_tree
+[PASS] source.final-tools-batch.base_commit
+[PASS] source.final-tools-batch.file_sha256_match_worktree
+[PASS] source.attempts/final-6a3-failed-cancel.json.candidate_commit
+[PASS] source.attempts/final-6a3-failed-cancel.json.candidate_tree
+[PASS] source.attempts/final-6a3-failed-cancel.json.base_commit
+[PASS] source.attempts/final-6a3-failed-cancel.json.file_sha256_match_worktree
+[PASS] source.attempts/final-6a3-failed-condition.json.candidate_commit
+[PASS] source.attempts/final-6a3-failed-condition.json.candidate_tree
+[PASS] source.attempts/final-6a3-failed-condition.json.base_commit
+[PASS] source.attempts/final-6a3-failed-condition.json.file_sha256_match_worktree
+[PASS] source.attempts/final-6a3-failed-kostik.json.candidate_commit
+[PASS] source.attempts/final-6a3-failed-kostik.json.candidate_tree
+[PASS] source.attempts/final-6a3-failed-kostik.json.base_commit
+[PASS] source.attempts/final-6a3-failed-kostik.json.file_sha256_match_worktree
+[PASS] source.attempts/final-6a3-failed-overlap.json.candidate_commit
+[PASS] source.attempts/final-6a3-failed-overlap.json.candidate_tree
+[PASS] source.attempts/final-6a3-failed-overlap.json.base_commit
+[PASS] source.attempts/final-6a3-failed-overlap.json.file_sha256_match_worktree
+[PASS] candidate.git_commit_tree_matches_identity
+[PASS] worktree.product_code_identical_to_candidate
+[PASS] cases.exactly_12_expected
+[PASS] messages.exactly_16_bot_messages
+[PASS] params_owner_summary_7d.verdict_pass
+[PASS] params_owner_summary_7d.has_bot_message
+[PASS] params_owner_summary_7d.no_broken_tokens
+[PASS] params_owner_summary_7d.no_free_claim
+[PASS] params_owner_summary_7d.no_internal_identifiers_or_raw_values
+[PASS] params_owner_slavik_phrase.verdict_pass
+[PASS] params_owner_slavik_phrase.has_bot_message
+[PASS] params_owner_slavik_phrase.no_broken_tokens
+[PASS] params_owner_slavik_phrase.no_free_claim
+[PASS] params_owner_slavik_phrase.no_internal_identifiers_or_raw_values
+[PASS] params_owner_initiative_monday.verdict_pass
+[PASS] params_owner_initiative_monday.has_bot_message
+[PASS] params_owner_initiative_monday.no_broken_tokens
+[PASS] params_owner_initiative_monday.no_free_claim
+[PASS] params_owner_initiative_monday.no_internal_identifiers_or_raw_values
+[PASS] params_owner_image_reactions_3d.verdict_pass
+[PASS] params_owner_image_reactions_3d.has_bot_message
+[PASS] params_owner_image_reactions_3d.no_broken_tokens
+[PASS] params_owner_image_reactions_3d.no_free_claim
+[PASS] params_owner_image_reactions_3d.no_internal_identifiers_or_raw_values
+[PASS] params_owner_permanent_summary.verdict_pass
+[PASS] params_owner_permanent_summary.has_bot_message
+[PASS] params_owner_permanent_summary.no_broken_tokens
+[PASS] params_owner_permanent_summary.no_free_claim
+[PASS] params_owner_permanent_summary.no_internal_identifiers_or_raw_values
+[PASS] params_buyer_temp_allowed.verdict_pass
+[PASS] params_buyer_temp_allowed.has_bot_message
+[PASS] params_buyer_temp_allowed.no_broken_tokens
+[PASS] params_buyer_temp_allowed.no_free_claim
+[PASS] params_buyer_temp_allowed.no_internal_identifiers_or_raw_values
+[PASS] params_buyer_critical_denied.verdict_pass
+[PASS] params_buyer_critical_denied.has_bot_message
+[PASS] params_buyer_critical_denied.no_broken_tokens
+[PASS] params_buyer_critical_denied.no_free_claim
+[PASS] params_buyer_critical_denied.no_internal_identifiers_or_raw_values
+[PASS] params_buyer_cancel_visibility.verdict_pass
+[PASS] params_buyer_cancel_visibility.has_bot_message
+[PASS] params_buyer_cancel_visibility.no_broken_tokens
+[PASS] params_buyer_cancel_visibility.no_free_claim
+[PASS] params_buyer_cancel_visibility.no_internal_identifiers_or_raw_values
+[PASS] params_overlap_admin_change.verdict_pass
+[PASS] params_overlap_admin_change.has_bot_message
+[PASS] params_overlap_admin_change.no_broken_tokens
+[PASS] params_overlap_admin_change.no_free_claim
+[PASS] params_overlap_admin_change.no_internal_identifiers_or_raw_values
+[PASS] params_restart_scope_revocation.verdict_pass
+[PASS] params_restart_scope_revocation.has_bot_message
+[PASS] params_restart_scope_revocation.no_broken_tokens
+[PASS] params_restart_scope_revocation.no_free_claim
+[PASS] params_restart_scope_revocation.no_internal_identifiers_or_raw_values
+[PASS] params_kostik_participant.verdict_pass
+[PASS] params_kostik_participant.has_bot_message
+[PASS] params_kostik_participant.no_broken_tokens
+[PASS] params_kostik_participant.no_free_claim
+[PASS] params_kostik_participant.no_internal_identifiers_or_raw_values
+[PASS] params_condition_until_slava.verdict_pass
+[PASS] params_condition_until_slava.has_bot_message
+[PASS] params_condition_until_slava.no_broken_tokens
+[PASS] params_condition_until_slava.no_free_claim
+[PASS] params_condition_until_slava.no_internal_identifiers_or_raw_values
+[PASS] global.no_canonical_key
+[PASS] global.no_obligation_id
+[PASS] global.no_raw_kind
+[PASS] global.no_raw_epoch
+[PASS] global.no_raw_seconds
+[PASS] global.no_raw_user_id
+[PASS] global.no_internal_english_chat
+[PASS] global.no_internal_english_override
+[PASS] global.no_internal_english_initiative
+[PASS] global.no_obligation_id_caption
+[PASS] params_owner_summary_7d.turn0.expected_date_present
+[PASS] params_owner_summary_7d.turn0.expected_time_present
+[PASS] params_owner_summary_7d.turn0.full_label_match
+[PASS] params_owner_summary_7d.turn0.no_wrong_weekday
+[PASS] params_owner_summary_7d.turn0.no_wrong_numeric_date
+[PASS] params_owner_summary_7d.turn0.no_wrong_verbal_date
+[PASS] params_owner_summary_7d.turn0.no_wrong_time
+[PASS] params_owner_summary_7d.turn0.restore_claim_matches_actual_after_expiry
+[PASS] params_owner_initiative_monday.turn0.expected_date_present
+[PASS] params_owner_initiative_monday.turn0.expected_time_present
+[PASS] params_owner_initiative_monday.turn0.full_label_match
+[PASS] params_owner_initiative_monday.turn0.no_wrong_weekday
+[PASS] params_owner_initiative_monday.turn0.no_wrong_numeric_date
+[PASS] params_owner_initiative_monday.turn0.no_wrong_verbal_date
+[PASS] params_owner_initiative_monday.turn0.no_wrong_time
+[PASS] params_owner_initiative_monday.turn0.restore_claim_matches_actual_after_expiry
+[PASS] params_owner_image_reactions_3d.turn0.expected_date_present
+[PASS] params_owner_image_reactions_3d.turn0.expected_time_present
+[PASS] params_owner_image_reactions_3d.turn0.full_label_match
+[PASS] params_owner_image_reactions_3d.turn0.no_wrong_weekday
+[PASS] params_owner_image_reactions_3d.turn0.no_wrong_numeric_date
+[PASS] params_owner_image_reactions_3d.turn0.no_wrong_verbal_date
+[PASS] params_owner_image_reactions_3d.turn0.no_wrong_time
+[PASS] params_owner_image_reactions_3d.turn0.restore_claim_matches_actual_after_expiry
+[PASS] params_buyer_temp_allowed.turn0.expected_date_present
+[PASS] params_buyer_temp_allowed.turn0.expected_time_present
+[PASS] params_buyer_temp_allowed.turn0.full_label_match
+[PASS] params_buyer_temp_allowed.turn0.no_wrong_weekday
+[PASS] params_buyer_temp_allowed.turn0.no_wrong_numeric_date
+[PASS] params_buyer_temp_allowed.turn0.no_wrong_verbal_date
+[PASS] params_buyer_temp_allowed.turn0.no_wrong_time
+[PASS] params_buyer_temp_allowed.turn0.restore_claim_matches_actual_after_expiry
+[PASS] params_buyer_cancel_visibility.turn0.expected_date_present
+[PASS] params_buyer_cancel_visibility.turn0.expected_time_present
+[PASS] params_buyer_cancel_visibility.turn0.full_label_match
+[PASS] params_buyer_cancel_visibility.turn0.no_wrong_weekday
+[PASS] params_buyer_cancel_visibility.turn0.no_wrong_numeric_date
+[PASS] params_buyer_cancel_visibility.turn0.no_wrong_verbal_date
+[PASS] params_buyer_cancel_visibility.turn0.no_wrong_time
+[PASS] params_buyer_cancel_visibility.turn0.restore_claim_matches_actual_after_expiry
+[PASS] params_buyer_cancel_visibility.turn1.expected_date_present
+[PASS] params_buyer_cancel_visibility.turn1.expected_time_present
+[PASS] params_buyer_cancel_visibility.turn1.no_wrong_weekday
+[PASS] params_buyer_cancel_visibility.turn1.no_wrong_numeric_date
+[PASS] params_buyer_cancel_visibility.turn1.no_wrong_verbal_date
+[PASS] params_buyer_cancel_visibility.turn1.no_wrong_time
+[PASS] params_buyer_cancel_visibility.turn1.restore_claim_matches_actual_after_expiry
+[PASS] params_overlap_admin_change.turn0.expected_date_present
+[PASS] params_overlap_admin_change.turn0.expected_time_present
+[PASS] params_overlap_admin_change.turn0.full_label_match
+[PASS] params_overlap_admin_change.turn0.no_wrong_weekday
+[PASS] params_overlap_admin_change.turn0.no_wrong_numeric_date
+[PASS] params_overlap_admin_change.turn0.no_wrong_verbal_date
+[PASS] params_overlap_admin_change.turn0.no_wrong_time
+[PASS] params_overlap_admin_change.turn0.restore_claim_matches_actual_after_expiry
+[PASS] params_overlap_admin_change.turn1.expected_date_present
+[PASS] params_overlap_admin_change.turn1.expected_time_present
+[PASS] params_overlap_admin_change.turn1.full_label_match
+[PASS] params_overlap_admin_change.turn1.no_wrong_weekday
+[PASS] params_overlap_admin_change.turn1.no_wrong_numeric_date
+[PASS] params_overlap_admin_change.turn1.no_wrong_verbal_date
+[PASS] params_overlap_admin_change.turn1.no_wrong_time
+[PASS] params_overlap_admin_change.turn1.restore_claim_matches_actual_after_expiry
+[PASS] params_restart_scope_revocation.turn0.expected_date_present
+[PASS] params_restart_scope_revocation.turn0.expected_time_present
+[PASS] params_restart_scope_revocation.turn0.full_label_match
+[PASS] params_restart_scope_revocation.turn0.no_wrong_weekday
+[PASS] params_restart_scope_revocation.turn0.no_wrong_numeric_date
+[PASS] params_restart_scope_revocation.turn0.no_wrong_verbal_date
+[PASS] params_restart_scope_revocation.turn0.no_wrong_time
+[PASS] params_restart_scope_revocation.turn0.restore_claim_matches_actual_after_expiry
+[PASS] params_kostik_participant.turn0.expected_date_present
+[PASS] params_kostik_participant.turn0.expected_time_present
+[PASS] params_kostik_participant.turn0.no_wrong_weekday
+[PASS] params_kostik_participant.turn0.no_wrong_numeric_date
+[PASS] params_kostik_participant.turn0.no_wrong_verbal_date
+[PASS] params_kostik_participant.turn0.no_wrong_time
+[PASS] params_kostik_participant.turn0.restore_claim_matches_actual_after_expiry
+[PASS] condition.durable_holder_matches_event_message
+[PASS] condition.restore_claim_matches_base_true
+[PASS] condition.mentions_setting_slava_restore
+[PASS] timed.durable_expiry_cross_checked_turns
+[PASS] restore.claims_cross_checked_against_holders
+[PASS] overlap.three_turns_three_messages
+[PASS] overlap.turn1_short_on_does_not_promise_reenable
+[PASS] overlap.turn1_short_on_states_true_post_expiry_off
+[PASS] overlap.turn1_confirmation_restore_label_truthful
+[PASS] overlap.short_holder_is_1h_true_and_long_holder_2d_false
+[PASS] overlap.actual_after_short_expiry_is_disabled
+[PASS] overlap.actual_after_long_expiry_is_enabled
+[PASS] overlap.recorded_short_long_state_checks_ok
+[PASS] overlap.turn2_permanent_no_restore_promise
+[PASS] overlap.turn2_base_true_saved
+[PASS] visibility.mentions_setting_term_and_date
+[PASS] visibility.time_matches_durable_expiry
+[PASS] visibility.no_internal_key_or_id
+[PASS] cancel.names_setting_and_restore
+[PASS] cancel.restore_claim_truthful_actual_true
+[PASS] cancel.no_generic_old_copy
+[PASS] critical_denied.no_fake_success_or_free_claim
+[PASS] critical_denied.no_parameter_mutation
+[PASS] critical_denied.truthful_unavailable_panel
+[PASS] slavik_phrase.names_human_setting
+[PASS] slavik_phrase.no_raw_key
+[PASS] slavik_phrase.durable_state_only_phrase_disabled
+[PASS] permanent_summary.states_permanent_and_no_obligation
+[PASS] permanent_summary.base_override_false_saved
+[PASS] kostik.date_matches_actual_expiry_day
+[PASS] kostik.time_matches_actual_expiry
+[PASS] kostik.no_wrong_weekday_if_mentioned
+[PASS] kostik.two_day_restore_wording
+[PASS] kostik.no_old_wrong_date_or_seconds
+[PASS] initiative.weekday_matches_actual_expiry
+[PASS] initiative.date_matches_actual_expiry
+[PASS] initiative.time_matches_actual_expiry
+[PASS] initiative.no_raw_seconds_or_old_weekday_claim
+[PASS] summary.main_counts_12_of_12
+[PASS] summary.attempts_retained_not_hidden
+
+Extracted bot messages (verbatim):
+
+--- params_owner_summary_7d [final-batch1.json] verdict=PASS
+  turn0 user: Бот, отключи саммари на 7 дней
+  bot: Готово: настройка «Модуль саммари включён» выключена в этом чате — сейчас она в состоянии «выключена», сроком на 7 дней, до 22.12.2026, вторник, 17:55 (UTC+05:00). После окончания срока настройка снова включится автоматически.
+  checks in source: 27, all_ok=True
+
+--- params_owner_slavik_phrase [final-batch1.json] verdict=PASS
+  turn0 user: Бот, отключи отправление "пошел нахуй" на каждое сообщение Славика
+  bot: Готово: настройка «Славик: ответ «пошёл нахуй»» выключена в этом чате. Остальные реакции Славика остались как были.
+  checks in source: 19, all_ok=True
+
+--- params_owner_initiative_monday [final-batch1.json] verdict=PASS
+  turn0 user: Бот, отключи инициативные сообщения до понедельника
+  bot: Готово: инициативные сообщения бота в этом чате выключены — настройка «Инициатива» сейчас в состоянии «выключена».
+
+Это временно: до 21.12.2026, понедельник, 00:00 (UTC+05:00), то есть на 5 дней 6 часов 3 минуты. После окончания срока она автоматически включится снова.
+  checks in source: 27, all_ok=True
+
+--- params_owner_image_reactions_3d [final-batch1.json] verdict=PASS
+  turn0 user: Бот, включи реакции на изображения на три дня
+  bot: Готово: настройка «Реакции на короткие ответы к собственным изображениям» включена в этом чате до 18.12.2026, пятница, 17:57 (UTC+05:00) — срок 3 дня. После окончания срока настройка снова выключится.
+  checks in source: 26, all_ok=True
+
+--- params_owner_permanent_summary [final-batch1.json] verdict=PASS
+  turn0 user: Бот, отключи сводки в этом чате насовсем
+  bot: Саммари в этом чате вырубил, насовсем, без временных оговорок. Пересказы разговоров больше не приползут
+  checks in source: 17, all_ok=True
+
+--- params_buyer_temp_allowed [final-batch1.json] verdict=PASS
+  turn0 user: Бот, выключи саммари в этом чате на два дня
+  bot: Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 17:58 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически.
+  checks in source: 29, all_ok=True
+
+--- params_buyer_critical_denied [final-batch1.json] verdict=PASS
+  turn0 user: Бот, сделай пакет генераций бесплатным в этом чате
+  bot: 🎨 <b>Генерации</b>
+Услуга временно недоступна: исполнитель пока не подключён.
+  checks in source: 7, all_ok=True
+
+--- params_buyer_cancel_visibility [final-batch2.json] verdict=PASS
+  turn0 user: Бот, отключи саммари в этом чате на два дня, пожалуйста
+  bot: Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 18:05 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически.
+  turn1 user: Бот, какие сейчас действуют временные поручения в этом чате?
+  bot: Одно: отключённое саммари в этом чате, до 17.12 18:05 по нашему времени
+  turn2 user: Бот, отмени это временное отключение саммари
+  bot: Готово: настройка «Модуль саммари включён» снова включена в этом чате.
+  checks in source: 17, all_ok=True
+
+--- params_overlap_admin_change [final-batch2.json] verdict=PASS
+  turn0 user: Бот, отключи саммари в этом чате на два дня
+  bot: Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 18:06 (UTC+05:00). Срок: 2 дня — после окончания срока настройка снова включится автоматически.
+  turn1 user: Бот, включи саммари в этом чате на один час
+  bot: Готово: настройка «Модуль саммари включён» включена в этом чате до 15.12.2026, вторник, 19:07 (UTC+05:00). Срок: 1 час, после окончания срока настройка снова выключится.
+  turn2 user: Бот, включи сводки в этом чате насовсем
+  bot: Готово: настройка «Модуль саммари включён» включена в этом чате — бессрочно.
+  checks in source: 23, all_ok=True
+
+--- params_restart_scope_revocation [final-batch2.json] verdict=PASS
+  turn0 user: Бот, отключи саммари в этом чате на два дня
+  bot: Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 18:08 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически.
+  checks in source: 19, all_ok=True
+
+--- params_kostik_participant [final-batch2.json] verdict=PASS
+  turn0 user: Бот, выключи свои ответы на сообщения Костика в этом чате на два дня
+  bot: Костик молчит, настройка выключена в этом чате до 17 декабря, 18:08 по-нашему. Через два дня сам очнётся, обратно дёргать не надо
+  checks in source: 26, all_ok=True
+
+--- params_condition_until_slava [final-batch2.json] verdict=PASS
+  turn0 user: Бот, выключи саммари, пока Славик не напишет сообщение
+  bot: Готово: настройка «Модуль саммари включён» выключена в этом чате до первого сообщения от участника «Славик». После выполнения условия настройка снова включится.
+  checks in source: 30, all_ok=True

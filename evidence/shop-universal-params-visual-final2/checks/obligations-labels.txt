@@ -1,0 +1,10 @@
+Obligations labels / state checks — candidate 6a361b5a7af315ca217dd63d2ce9698789f29a47
+active entries=2 active=2
+render_block: Действующие поручения: «Бот, отключи саммари в этом чате на два дня, пожалуйста» (цель: настройка «Модуль саммари включён») (однократно, следующее 17.12 13:30 UTC) — до 17.12 13:30 UTC (осталось 2 дн); «Бот, выключи саммари, пока Славик не напишет сообщение» (цель: настройка «Модуль саммари включён») (по условию) — до выполнения условия
+
+- id=md1_b07d0971db0448d1afb7ad4e8075ab66 target='настройка «Модуль саммари включён»' recurrence='однократно' end='17.12.2026 13:30 UTC' indefinite=False state=active
+- id=md1_a91fc841b9cd42b78b4bb03340db5ec7 target='настройка «Модуль саммари включён»' recurrence='по условию' end='до выполнения условия' indefinite=False state=active
+
+after cancel: entries=0 active=0 history=2
+- history target='настройка «Модуль саммари включён»' state='отменено'
+- history target='настройка «Модуль саммари включён»' state='отменено'

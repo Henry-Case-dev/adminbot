@@ -1,0 +1,44 @@
+SHOP-UNIVERSAL-PARAMS-VISUAL-FINAL2 candidate binding (generated 2026-12-15T13:37:27.337777+00:00)
+worktree: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-PARAMS-VISUAL-FINAL2
+branch: evidence/shop-universal-params-visual-final2
+executed_head_commit: d9e7f8125a259a75205bed9117794506861e066a
+executed_head_tree: 7e3df7bf469b927a0cfcf02012b75604b28a3b51
+candidate_commit: 6a361b5a7af315ca217dd63d2ce9698789f29a47
+candidate_tree: ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a
+base_commit: 696d182f13dce7a87554431ad029bcf3511f70ce
+candidate_commit_object: commit
+candidate_tree_object: tree
+product_paths_diff_vs_candidate (services web handlers config scripts tests):
+(empty = product/test code identical to candidate 6a361b5a)
+
+verified final-batch JSON candidate binding and file hashes:
+evidence/shop-universal-params-01/real-model/final-batch1.json: sha256=2b9731582b95fa7002ce1f7233e041db89754337c22d0c68c4b74f6cee5dc09e commit=6a361b5a7af315ca217dd63d2ce9698789f29a47 tree=ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a base=696d182f13dce7a87554431ad029bcf3511f70ce hashes_ok=26 hashes_mismatch=0 summary={'total': 7, 'passed': 7, 'failed': 0, 'errors': 0, 'unavailable': 0}
+evidence/shop-universal-params-01/real-model/final-batch2.json: sha256=d60e7e8557c7977ed4c045fb47003953bbcf6c1b8c563861073566e69064201d commit=6a361b5a7af315ca217dd63d2ce9698789f29a47 tree=ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a base=696d182f13dce7a87554431ad029bcf3511f70ce hashes_ok=26 hashes_mismatch=0 summary={'total': 5, 'passed': 5, 'failed': 0, 'errors': 0, 'unavailable': 0}
+
+files changed candidate..HEAD:
+  evidence/shop-universal-params-01/README.md
+  evidence/shop-universal-params-01/SHA256SUMS
+  evidence/shop-universal-params-01/checks/base-identical-failures.txt
+  evidence/shop-universal-params-01/checks/broad-related-pytest.txt
+  evidence/shop-universal-params-01/checks/commands.txt
+  evidence/shop-universal-params-01/checks/focused-pytest.txt
+  evidence/shop-universal-params-01/checks/js-tests.txt
+  evidence/shop-universal-params-01/checks/params-suite.txt
+  evidence/shop-universal-params-01/checks/targeted-pytest.txt
+  evidence/shop-universal-params-01/gaps.md
+  evidence/shop-universal-params-01/identity.json
+  evidence/shop-universal-params-01/real-model/attempts/final-6a3-failed-cancel.json
+  evidence/shop-universal-params-01/real-model/attempts/final-6a3-failed-condition.json
+  evidence/shop-universal-params-01/real-model/attempts/final-6a3-failed-kostik.json
+  evidence/shop-universal-params-01/real-model/attempts/final-6a3-failed-overlap.json
+  evidence/shop-universal-params-01/real-model/attempts/intermediate-943-failed-overlap.json
+  evidence/shop-universal-params-01/real-model/attempts/intermediate-943-failed-parameters-write.json
+  evidence/shop-universal-params-01/real-model/attempts/prev391-final-batch1.json
+  evidence/shop-universal-params-01/real-model/attempts/prev391-final-batch2.json
+  evidence/shop-universal-params-01/real-model/command.txt
+  evidence/shop-universal-params-01/real-model/final-batch1.json
+  evidence/shop-universal-params-01/real-model/final-batch2.json
+  evidence/shop-universal-params-01/real-model/final-tools-batch.json
+  evidence/shop-universal-params-01/real-model/summary.json
+  evidence/shop-universal-params-01/visual/RENDERED.md
+  evidence/shop-universal-params-01/visual/SCOPE.md
