@@ -317,4 +317,21 @@ async def slavik_catchall_handler(message: types.Message, data: dict | None = No
             )
 
     # ── Branch 3: Default fallback ──
+    # SHOP-UNIVERSAL-PARAMS-01: отдельный per-chat тумблер фразы (не трогает
+    # остальные реакции Славика); отсутствие настройки → прежнее поведение.
+    catchall_enabled = True
+    try:
+        from services.chat_params import get_chat_param
+        catchall_enabled = bool(await get_chat_param(
+            message.chat.id, "flags.slavik_catchall_enabled",
+            settings.SLAVIK_CATCHALL_ENABLED))
+    except Exception:
+        catchall_enabled = bool(getattr(
+            settings, "SLAVIK_CATCHALL_ENABLED", True))
+        logger.warning("Slavik catchall: toggle read failed — default ON | "
+                       "chat=%s", getattr(message.chat, "id", None))
+    if not catchall_enabled:
+        logger.info("Slavik catchall: default reply disabled by setting | "
+                    "chat=%s", getattr(message.chat, "id", None))
+        return None
     await message.reply("пошёл нахуй")

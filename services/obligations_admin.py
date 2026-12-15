@@ -170,6 +170,8 @@ def recurrence_label(directive) -> str:
     """Human recurrence from the formal trigger document."""
     trigger = directive.trigger if isinstance(
         getattr(directive, "trigger", None), Mapping) else {}
+    if _condition_present(trigger):
+        return "по условию"
     kind = str(trigger.get("kind") or "")
     base = TRIGGER_LABELS.get(kind, "—")
     if kind == md.TRIGGER_INTERVAL:
@@ -180,6 +182,40 @@ def recurrence_label(directive) -> str:
         if isinstance(weekdays, (list, tuple)) and weekdays:
             base += " (по выбранным дням)"
     return base
+
+
+def _condition_present(trigger: Any) -> bool:
+    return isinstance(trigger, Mapping) and isinstance(
+        trigger.get("condition"), Mapping)
+
+
+def _parameter_target_label(targets: Mapping) -> str:
+    """Human target label for a temporary parameter/module override."""
+    domain = str(targets.get("parameter_domain") or "").strip()
+    key = str(targets.get("parameter_key") or "").strip()
+    module_id = str(targets.get("module_id") or "").strip()
+    title = ""
+    if domain == "override" and key:
+        try:
+            from services import param_catalog as pc
+            spec = pc.get_by_pg_key(key)
+            if spec is not None:
+                title = str(spec.title_ru or "").strip()
+        except Exception:      # noqa: BLE001 — label only, never fails read
+            title = ""
+    if not title and module_id:
+        try:
+            from services import module_registry as mr
+            spec = mr.MODULE_REGISTRY.get(module_id)
+            if spec is not None:
+                title = str(spec.title or "").strip()
+        except Exception:      # noqa: BLE001
+            title = ""
+    if title:
+        return f"настройка «{title}»"
+    if domain == "gate":
+        return "настройка модуля"
+    return "настройка бота"
 
 
 def target_label(directive) -> str:
@@ -203,7 +239,9 @@ def target_label(directive) -> str:
         parts.append(f"сообщение {message_id}")
     if not parts:
         kind = str(targets.get("kind") or "").strip()
-        if kind:
+        if kind == "parameter_override":
+            parts.append(_parameter_target_label(targets))
+        elif kind:
             parts.append(kind)
     return ", ".join(parts) if parts else NO_TARGET_LABEL
 
@@ -414,15 +452,22 @@ def entry_from_directive(directive) -> ObligationEntry:
     state = str(getattr(directive, "state", "") or "")
     live = state in md.LIVE_STATES
     end_ts = _int_ts(getattr(directive, "expires_at", None))
+    trigger = getattr(directive, "trigger", {})
+    has_condition = _condition_present(trigger)
     # The durable representation of "no end" is a NULL ``expires_at``.  It is
     # rendered as «До отмены» for every type; a bare NULL is never turned into
-    # a fabricated far-future date.
-    indefinite = end_ts is None
+    # a fabricated far-future date.  A condition-terminated obligation has a
+    # real completion condition instead, so it is not indefinite.
+    indefinite = end_ts is None and not has_condition
+    if has_condition:
+        end_label = ("до выполнения условия" if end_ts is None else
+                     f"до выполнения условия или {format_ts(end_ts)}")
+    else:
+        end_label = INDEFINITE_LABEL if indefinite else format_ts(end_ts)
     next_run = _int_ts(getattr(directive, "next_due_at", None))
     created_ts = _int_ts(getattr(directive, "created_at", None))
     updated_ts = _int_ts(getattr(directive, "updated_at", None))
     reconciled_ts = _int_ts(getattr(directive, "last_reconciled_at", None))
-    trigger = getattr(directive, "trigger", {})
     limits = getattr(directive, "limits", {})
     targets = getattr(directive, "targets", {})
     steps = getattr(directive, "steps", ())
@@ -442,7 +487,7 @@ def entry_from_directive(directive) -> ObligationEntry:
         created_ts=created_ts,
         created_label=format_ts(created_ts),
         end_ts=end_ts,
-        end_label=INDEFINITE_LABEL if indefinite else format_ts(end_ts),
+        end_label=end_label,
         indefinite=indefinite,
         next_run_ts=next_run,
         next_run_label=format_ts(next_run),

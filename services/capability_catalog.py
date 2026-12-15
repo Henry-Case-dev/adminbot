@@ -413,18 +413,16 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         label="изменение настроек",
         schema=_tool_schema(
             "set_parameter",
-            "Change allowed bot parameter/rule incl. PermSOC; find key via "
-            "get_parameters. Temporary: add expires_at or duration_seconds "
-            "(optional starts_at) -> auto-restoring durable change; "
-            "obligation_id extends/updates. Default permanent; ordinary "
-            "Action Router action, not checkout. For a participant/persona "
-            "automatic-reply/phrase-rule change use the catalog's "
-            "participant/persona switch (PermSOC flag) with the requested "
-            "value and temporary term even if it covers the whole persona; do "
-            "not refuse solely because no separate phrase-level key exists. "
-            "Server checks catalog/"
-            "type/access/scope; prices, rights, keys, prompts, hidden/critical "
-            "are refused.",
+            "Change the allowed bot parameter/rule matching the user's "
+            "requested scope; find the canonical key via get_parameters. "
+            "Temporary (durable auto-restoring change): add expires_at or "
+            "duration_seconds (optional starts_at), or ends_when for a "
+            "completion condition; obligation_id extends/updates. Default "
+            "permanent; ordinary Action Router action, not checkout. Change "
+            "only the requested scope (a specific phrase/participant rule "
+            "must not be widened to the whole persona/chat unless requested). "
+            "Server checks catalog/type/access/scope; prices, rights, keys, "
+            "prompts, hidden/critical are refused.",
             {
                 "key": {
                     "type": "string",
@@ -464,6 +462,48 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
                     "description": ("To extend/update an existing temporary "
                                     "parameter obligation: its obligation_id "
                                     "from active obligations."),
+                },
+                "ends_when": {
+                    "type": "object",
+                    "description": ("For a temporary change that ends when a "
+                                    "chat event happens (instead of or "
+                                    "before expires_at): restore after the "
+                                    "first matching event. Use participant "
+                                    "or user_id for an author condition; use "
+                                    "semantic only for a meaning/topic "
+                                    "condition, not to name the author."),
+                    "properties": {
+                        "event": {
+                            "type": "string",
+                            "description": ("Event kind: message (default), "
+                                            "photo, video, animation, voice, "
+                                            "video_note, document, sticker or *."),
+                        },
+                        "participant": {
+                            "type": "string",
+                            "description": ("Event author: participant "
+                                            "name/alias/@username, 'me' for "
+                                            "the requesting user, or 'any'."),
+                        },
+                        "user_id": {
+                            "type": "integer",
+                            "description": "Telegram user id of the event author.",
+                        },
+                        "semantic": {
+                            "type": "string",
+                            "description": ("Meaning/topic of a message that "
+                                            "satisfies the condition; judged "
+                                            "by the model."),
+                        },
+                        "text_contains": {
+                            "type": "string",
+                            "description": ("Only when the user explicitly "
+                                            "asked for a literal substring."),
+                        },
+                        "reply_to_bot": {"type": "boolean"},
+                        "has_media": {"type": "boolean"},
+                        "media_kind": {"type": "string"},
+                    },
                 },
             },
             ["key", "value"]),
@@ -514,8 +554,9 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
             "set_behavior_module",
             "Change behavior module/setting (get_behavior_modules; else "
             "get_parameters+set_parameter). Temporary: add expires_at or "
-            "duration_seconds; obligation_id extends. Default permanent; "
-            "supported/critical checks and rights/scope enforced.",
+            "duration_seconds, or ends_when for a completion condition; "
+            "obligation_id extends. Default permanent; supported/critical "
+            "checks and rights/scope enforced.",
             {
                 "module_id": {
                     "type": "string",
@@ -548,6 +589,48 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
                     "description": ("To extend/update an existing temporary "
                                     "obligation: its obligation_id from active "
                                     "obligations."),
+                },
+                "ends_when": {
+                    "type": "object",
+                    "description": ("For a temporary change that ends when a "
+                                    "chat event happens (instead of or "
+                                    "before expires_at): restore after the "
+                                    "first matching event. Use participant "
+                                    "or user_id for an author condition; use "
+                                    "semantic only for a meaning/topic "
+                                    "condition, not to name the author."),
+                    "properties": {
+                        "event": {
+                            "type": "string",
+                            "description": ("Event kind: message (default), "
+                                            "photo, video, animation, voice, "
+                                            "video_note, document, sticker or *."),
+                        },
+                        "participant": {
+                            "type": "string",
+                            "description": ("Event author: participant "
+                                            "name/alias/@username, 'me' for "
+                                            "the requesting user, or 'any'."),
+                        },
+                        "user_id": {
+                            "type": "integer",
+                            "description": "Telegram user id of the event author.",
+                        },
+                        "semantic": {
+                            "type": "string",
+                            "description": ("Meaning/topic of a message that "
+                                            "satisfies the condition; judged "
+                                            "by the model."),
+                        },
+                        "text_contains": {
+                            "type": "string",
+                            "description": ("Only when the user explicitly "
+                                            "asked for a literal substring."),
+                        },
+                        "reply_to_bot": {"type": "boolean"},
+                        "has_media": {"type": "boolean"},
+                        "media_kind": {"type": "string"},
+                    },
                 },
             },
             ["module_id", "state"]),

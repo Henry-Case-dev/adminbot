@@ -2092,6 +2092,11 @@ class Settings:
     # Untouched → True → поведение байт-в-байт; OFF → только триггеры Славика
     # молчат (Костя/Леха/Оля/мимикрия не затронуты).
     SLAVIK_ENABLED: bool = _env_bool("SLAVIK_ENABLED", True)
+    # SHOP-UNIVERSAL-PARAMS-01: отдельный канонический тумблер дефолтного
+    # ответа Славика «пошёл нахуй» (Branch 3 handlers/slavik.py). Не
+    # затрагивает остальные реакции Славика (гифка/фото/мимикрия/куча).
+    # Дефолт True — поведение не меняется.
+    SLAVIK_CATCHALL_ENABLED: bool = _env_bool("SLAVIK_CATCHALL_ENABLED", True)
     # Пусто = /summary разрешена всем (R9/D62).
     ALLOWED_SUMMARY_IDS: tuple[int, ...] = _env_int_tuple("ALLOWED_SUMMARY_IDS", ())
     # Epic 31 (D94): true = /summary только для ADMIN_USER_ID (ALLOWED_SUMMARY_IDS

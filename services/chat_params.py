@@ -557,6 +557,7 @@ async def set_chat_params(chat_id: int, patch: dict, *, changed_by=None,
                           removed=frozenset(),
                           ensure_profile: bool = False,
                           dm: bool = False,
+                          explicit_keys=None,
                           ) -> dict:
     """Атомарная запись патча в chat_params (spec §4.3).
 
@@ -587,7 +588,8 @@ async def set_chat_params(chat_id: int, patch: dict, *, changed_by=None,
                 expected_updated_at=expected_updated_at,
                 changed_by=changed_by, history_field=history_field,
                 record_history=record_history, removed=removed,
-                ensure_profile=ensure_profile, dm=dm)
+                ensure_profile=ensure_profile, dm=dm,
+                explicit_keys=explicit_keys)
         # Кэш инвалидирует владелец транзакции после commit (§3.2 п.9):
         # инвалидация до commit вернула бы читателям незакоммиченное.
         return ChatParamsResult(_root_with_meta(new_root),
@@ -617,7 +619,8 @@ async def set_chat_params(chat_id: int, patch: dict, *, changed_by=None,
                     expected_updated_at=expected_updated_at,
                     changed_by=changed_by, history_field=history_field,
                     record_history=record_history, removed=removed,
-                    ensure_profile=ensure_profile, dm=dm)
+                    ensure_profile=ensure_profile, dm=dm,
+                    explicit_keys=explicit_keys)
     cache = _chat_params_cache
     if cache is not None:
         try:
@@ -772,6 +775,7 @@ async def _apply_chat_patch(conn, chat_id: int, patch: dict, *,
                             removed=frozenset(),
                             ensure_profile: bool = False,
                             dm: bool = False,
+                            explicit_keys=None,
                             ) -> tuple[dict, bool, str | None]:
     """Тело записи профиля на уже открытом коннекте (транзакция у владельца)."""
     row = await conn.fetchrow(SELECT_PROFILE_SQL, chat_id)
@@ -827,7 +831,8 @@ async def _apply_chat_patch(conn, chat_id: int, patch: dict, *,
             old_overrides_map if isinstance(old_overrides_map, Mapping)
             else {},
             new_overrides_map if isinstance(new_overrides_map, Mapping)
-            else {})
+            else {},
+            explicit_keys=explicit_keys)
         if isinstance(new_root.get("overrides"), dict):
             new_root["overrides"] = replaced
     _po.strip_superseded_gates(
@@ -835,7 +840,7 @@ async def _apply_chat_patch(conn, chat_id: int, patch: dict, *,
         else {},
         new_root.get("gates") if isinstance(new_root.get("gates"), Mapping)
         else {},
-        new_root.get("overrides"))
+        new_root.get("overrides"), explicit_keys=explicit_keys)
     _assert_prompt_overrides_journaled(chat_id, old_root, new_root)
     revalidated = False
     updated_at_out: str | None = None

@@ -149,6 +149,9 @@ def _holder_list(raw_doc: Any) -> list[dict]:
             "source": str(item.get("source") or ""),
             "order_id": str(item.get("order_id") or ""),
         }
+        condition = item.get("condition")
+        if isinstance(condition, Mapping):
+            holder["condition"] = copy.deepcopy(dict(condition))
         if "value" not in item:
             holder.pop("value", None)
         out.append(holder)
@@ -157,7 +160,12 @@ def _holder_list(raw_doc: Any) -> list[dict]:
 
 def _holder_valid(holder: Mapping, *, now: float) -> bool:
     expires = _finite_ts(holder.get("expires_at"))
-    if expires is None or now >= expires:
+    condition = holder.get("condition")
+    if expires is not None:
+        if now >= expires:
+            return False
+    elif not isinstance(condition, Mapping):
+        # No finite term and no completion condition: not a valid holder.
         return False
     start = _finite_ts(holder.get("starts_at"))
     if start is not None and now < start:
@@ -169,8 +177,8 @@ def _holder_priority(holder: Mapping) -> tuple:
     # Newest activation wins; deterministic tie-breaks keep concurrent
     # same-second creations reproducible without a hidden global counter.
     return (
-        _as_int(holder.get("starts_at")) or 0,
-        _as_int(holder.get("created_at")) or 0,
+        _finite_ts(holder.get("starts_at")) or 0.0,
+        _finite_ts(holder.get("created_at")) or 0.0,
         _as_int(holder.get("revision")) or 1,
         str(holder.get("holder_id") or holder.get("directive_id") or ""),
     )
@@ -265,13 +273,18 @@ def _prune_holders(holders: list[dict], *, now: float) -> list[dict]:
 
 def build_holder(*, holder_id: str, directive_id: str, key: str,
                  value: Any, domain: str = DOMAIN_OVERRIDE,
-                 starts_at: Any = None, expires_at: Any,
+                 starts_at: Any = None, expires_at: Any = None,
                  created_at: Any = None, revision: Any = 1,
                  owner_user_id: Any = None, module_id: str = "",
                  source: str = SOURCE_DIRECTIVE,
-                 order_id: str = "") -> dict:
+                 order_id: str = "", condition: Mapping | None = None) -> dict:
     expiry = _finite_ts(expires_at)
-    if expiry is None:
+    clean_condition = None
+    if condition is not None:
+        if not isinstance(condition, Mapping):
+            raise ParamOverrideError("invalid_condition")
+        clean_condition = copy.deepcopy(dict(condition))
+    if expiry is None and clean_condition is None:
         raise ParamOverrideError("invalid_expiry")
     domain_value = str(domain or DOMAIN_OVERRIDE)
     if domain_value not in DOMAINS:
@@ -281,7 +294,7 @@ def build_holder(*, holder_id: str, directive_id: str, key: str,
         raise ParamOverrideError("missing_key")
     start = _finite_ts(starts_at)
     created = _finite_ts(created_at)
-    return {
+    holder = {
         "holder_id": str(holder_id or directive_id or ""),
         "directive_id": str(directive_id or holder_id or ""),
         "domain": domain_value,
@@ -296,13 +309,17 @@ def build_holder(*, holder_id: str, directive_id: str, key: str,
         "source": str(source or SOURCE_DIRECTIVE),
         "order_id": str(order_id or ""),
     }
+    if clean_condition is not None:
+        holder["condition"] = clean_condition
+    return holder
 
 
 # ── admin-change supersession (used by the single chat_params writer) ───────
 
 
 def strip_superseded_from_overrides(old_overrides: Mapping | None,
-                                    new_overrides: Mapping | None
+                                    new_overrides: Mapping | None,
+                                    explicit_keys=None
                                     ) -> dict:
     """Drop temporary holders whose base override was changed by an admin.
 
@@ -310,6 +327,9 @@ def strip_superseded_from_overrides(old_overrides: Mapping | None,
     before/after a canonical patch.  Any changed key (other than the reserved
     overlay key) removes matching override-domain holders so the admin value
     takes effect immediately and is not hidden/reverted by the old task.
+    ``explicit_keys`` carries keys an authenticated admin explicitly wrote
+    even when the resulting value equals the old base value: re-asserting the
+    base value supersedes the active temporary holder as well.
     """
     old_base = dict(old_overrides or {}) if isinstance(old_overrides, Mapping) \
         else {}
@@ -319,6 +339,10 @@ def strip_superseded_from_overrides(old_overrides: Mapping | None,
         str(key) for key in (set(old_base) | set(new_base))
         if str(key) != OVERLAY_KEY and old_base.get(key) != new_base.get(key)
     }
+    for key in (explicit_keys or ()):
+        text = str(key or "").strip()
+        if text and text != OVERLAY_KEY:
+            changed.add(text)
     if not changed:
         return new_base
     doc = _as_document(new_base.get(OVERLAY_KEY))
@@ -343,12 +367,17 @@ def strip_superseded_from_overrides(old_overrides: Mapping | None,
 
 def strip_superseded_gates(old_gates: Mapping | None,
                            new_gates: Mapping | None,
-                           overrides: Mapping | None) -> None:
+                           overrides: Mapping | None,
+                           explicit_keys=None) -> None:
     """Drop gate-domain temporary holders whose chat gate was changed."""
     old = dict(old_gates or {}) if isinstance(old_gates, Mapping) else {}
     new = dict(new_gates or {}) if isinstance(new_gates, Mapping) else {}
     changed = {str(key) for key in (set(old) | set(new))
                if old.get(key) != new.get(key)}
+    for key in (explicit_keys or ()):
+        text = str(key or "").strip()
+        if text:
+            changed.add(text)
     if not changed or not isinstance(overrides, Mapping):
         return
     doc = _as_document(overrides.get(OVERLAY_KEY))
@@ -406,16 +435,92 @@ def temporal_requested(arguments: Mapping | None) -> bool:
     return False
 
 
-def resolve_temporal(arguments: Mapping, *, now: float | int | None = None
-                     ) -> tuple[int, int] | None:
+def condition_requested(arguments: Mapping | None) -> bool:
+    if not isinstance(arguments, Mapping):
+        return False
+    raw = arguments.get("ends_when")
+    return raw is not None and raw != ""
+
+
+#: Closed structural vocabulary for a completion condition (same formal
+#: event-trigger fields the existing semantic event path already validates).
+_CONDITION_KEYS = frozenset({
+    "event", "participant", "user_id", "semantic", "text_contains",
+    "reply_to_bot", "has_media", "media_kind",
+})
+
+
+def normalize_condition(raw: Any) -> dict:
+    """Validate/normalize a model-supplied completion condition (no prose)."""
+    if not isinstance(raw, Mapping):
+        raise ParamOverrideError("invalid_condition")
+    if not raw:
+        raise ParamOverrideError("invalid_condition")
+    unknown = sorted(str(key) for key in raw if key not in _CONDITION_KEYS)
+    if unknown:
+        raise ParamOverrideError("invalid_condition")
+    clean: dict[str, Any] = {}
+    event = raw.get("event")
+    if event in (None, ""):
+        event = "message"
+    if not isinstance(event, str) or not event.strip():
+        raise ParamOverrideError("invalid_condition")
+    clean["event"] = event.strip()[:64]
+    for key, limit in (("semantic", 500), ("text_contains", 200)):
+        value = raw.get(key)
+        if value is None:
+            continue
+        if not isinstance(value, str) or not value.strip():
+            raise ParamOverrideError("invalid_condition")
+        clean[key] = value.strip()[:limit]
+    for key in ("reply_to_bot", "has_media"):
+        value = raw.get(key)
+        if value is None:
+            continue
+        if not isinstance(value, bool):
+            raise ParamOverrideError("invalid_condition")
+        clean[key] = bool(value)
+    media_kind = raw.get("media_kind")
+    if media_kind is not None:
+        if not isinstance(media_kind, str) or not media_kind.strip():
+            raise ParamOverrideError("invalid_condition")
+        clean["media_kind"] = media_kind.strip()[:32]
+    user_id = raw.get("user_id")
+    if user_id is not None:
+        parsed = _as_int(user_id)
+        if parsed is None or parsed <= 0:
+            raise ParamOverrideError("invalid_condition")
+        clean["user_id"] = parsed
+    participant = raw.get("participant")
+    if participant is not None:
+        if not isinstance(participant, str) or not participant.strip():
+            raise ParamOverrideError("invalid_condition")
+        clean["participant"] = participant.strip()[:128]
+    return clean
+
+
+def resolve_temporal(arguments: Mapping, *, now: float | int | None = None,
+                     allow_condition: bool = False
+                     ) -> tuple[int, int | None] | None:
     """Return ``(start_ts, expires_ts)`` for a temporary request, else None.
 
     Permanent requests carry none of the temporal fields and return ``None``
     (the caller applies the ordinary permanent write; it is never converted
-    into a temporary obligation).
+    into a temporary obligation).  With ``allow_condition`` a completion
+    condition is a valid bound by itself, so ``expires_ts`` may be None.
     """
-    if not temporal_requested(arguments):
+    if not temporal_requested(arguments) and not (
+            allow_condition and condition_requested(arguments)):
         return None
+    if not temporal_requested(arguments) and allow_condition \
+            and condition_requested(arguments):
+        moment = int(_now(now))
+        start_raw = arguments.get("starts_at")
+        start = (moment if start_raw in (None, "")
+                 else _parse_time_value(start_raw, field="starts_at"))
+        if start < moment:
+            start = moment
+        return int(start), None
     moment = int(_now(now))
     start_raw = arguments.get("starts_at")
     expires_raw = arguments.get("expires_at")
@@ -451,7 +556,9 @@ def resolve_temporal(arguments: Mapping, *, now: float | int | None = None
             raise ParamOverrideError("conflicting_expiry")
         expires = derived
     if expires is None:
-        raise ParamOverrideError("expiry_required")
+        if not allow_condition:
+            raise ParamOverrideError("expiry_required")
+        return int(start), None
     if int(expires) <= int(start) or int(expires) <= moment:
         raise ParamOverrideError("invalid_schedule")
     return int(start), int(expires)
@@ -750,7 +857,8 @@ __all__ = [
     "active_holder", "active_value", "holder_by_id",
     "compose_document", "build_holder",
     "strip_superseded_from_overrides", "strip_superseded_gates",
-    "temporal_requested", "resolve_temporal",
+    "temporal_requested", "condition_requested", "normalize_condition",
+    "resolve_temporal",
     "OverrideStore", "store_for", "apply_holder_for_chat",
     "clear_directive_for_chat", "reconcile",
 ]

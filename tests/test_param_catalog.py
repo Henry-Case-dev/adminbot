@@ -284,7 +284,9 @@ class TestCompleteness:
         # LLM-BUDGET-BASIS-01 review B1: +1 instance-поле
         # SHOP_MODERATION_INTENT_DEADLINE_SECONDS (env-only interactive
         # UX-таймаут; вне каталога, см. _SHOP_INTERACTIVE_ENV_ONLY) -> 479.
-        assert len(fields) == 479
+        # SHOP-UNIVERSAL-PARAMS-01: +1 SLAVIK_CATCHALL_ENABLED
+        # (flags.slavik_catchall_enabled, per-chat) -> 480.
+        assert len(fields) == 480
         covered = {s.settings_field for s in REGISTRY.values() if s.settings_field}
         # EVOL-031: 5 no-op полей снятого кеша — сознательно вне каталога.
         # EVOL-032 §4.3: 3 env-only поля общей конфигурации VideoIntent — тоже
@@ -838,7 +840,7 @@ class TestGroups8424:
         # 2026-12-10: +5 moderation keys (9 free_upto_seconds added, 4
         # permanent_ban action specs removed) -> limits 362.
         assert counts == {"prompts": 29, "models": 78, "keys": 40,
-                          "limits": 362, "flags": 111, "reactions": 39,
+                          "limits": 362, "flags": 112, "reactions": 39,
                           "content": 5, "memory": 68, "temporal": 2}
         assert {g.category for g in GROUPS} >= set(CATEGORIES)
 
@@ -899,7 +901,8 @@ class TestPermsocGroupsRedesign:
         # 10.9 (ADR-109-4): + SLAVIK_ENABLED — независимый тумблер Славика.
         # 10.12 (ADR-1012-1 D3): + KOSTIK_ENABLED.
         assert keys == ["KOSTIK_ENABLED", "MIMIC_ENABLED", "OLYA_ENABLED",
-                        "PERMSOC_ENABLED", "SLAVIK_ENABLED"]
+                        "PERMSOC_ENABLED", "SLAVIK_CATCHALL_ENABLED",
+                        "SLAVIK_ENABLED"]
         for field in keys:
             spec = pc.get(field)
             assert spec.category == pc.CATEGORY_FLAGS

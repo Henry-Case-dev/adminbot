@@ -32,6 +32,7 @@ import sys
 import tempfile
 import time
 import traceback
+from collections.abc import Mapping
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -128,6 +129,12 @@ MEDIA_URL = "https://media.example.test/simulated/photo.png"
 MODULE_PATHS = (
     "services/capability_catalog.py",
     "services/universal_capabilities.py",
+    "services/param_catalog.py",
+    "services/param_overrides.py",
+    "services/feature_gates.py",
+    "services/obligations_admin.py",
+    "services/current_state.py",
+    "services/chat_prompts.py",
     "services/media_artifacts.py",
     "services/direct_execution.py",
     "services/direct_l1.py",
@@ -144,6 +151,7 @@ MODULE_PATHS = (
     "services/chat_prompts.py",
     "handlers/shop_panel.py",
     "handlers/shop_service_cancel.py",
+    "handlers/slavik.py",
     "scripts/run_universal_agency_semantic.py",
     "tests/support/virtual_telegram_sim.py",
     "tests/support/virtual_semantic.py",
@@ -744,6 +752,29 @@ async def build_case_stack(*, source_config: Any | None, admin_id: int,
         download_cooldown=None, llm=recording_llm,
         extractor=None), recorder)
     semantic.direct.tool_router = router
+    # Wire the SAME durable free-task runtime as production bot.py: natural
+    # ordinary-member requests (including allowed temporary parameter/module
+    # changes) create a durable free directive and execute its loop through
+    # the real ToolRouter/task_scope contract.
+    from services import managed_directives as _md
+    from services import free_tasks as _ft
+
+    async def _directive_send(chat_id, text, reply_to=None):
+        kwargs = {}
+        if reply_to is not None:
+            kwargs["reply_to_message_id"] = int(reply_to)
+        await semantic.stack.bot.send_message(
+            int(chat_id), str(text), **kwargs)
+        return True
+
+    _directive_executor = _md.build_tool_executor(
+        router, semantic.stack.bot, sender=_directive_send,
+        db=semantic.stack.db, llm=recording_llm)
+    _ft.setup(
+        semantic.stack.db, executor=_directive_executor,
+        sender=_directive_send, worker_id="semantic-immediate",
+        clock=lambda: int(semantic.stack.clock["now"]))
+    semantic.direct.free_task = _ft.submit_plan
     generator = SummaryGenerator(
         memory, XmlGroundingBuilder(), recording_llm, semantic.stack.bot,
         semantic.direct.aliases)
@@ -759,8 +790,15 @@ async def build_case_stack(*, source_config: Any | None, admin_id: int,
 
 async def run_case(name: str, *, source_config: Any | None,
                    case_spec: dict[str, Any]) -> dict[str, Any]:
-    phrase = str(case_spec["phrase"])
-    user_id = int(case_spec.get("user_id", MEMBER))
+    raw_turns = case_spec.get("turns")
+    if raw_turns:
+        turns_spec = [dict(item) for item in raw_turns]
+        phrase = str(turns_spec[0].get("phrase") or "")
+        user_id = int(turns_spec[0].get("user_id", MEMBER))
+    else:
+        phrase = str(case_spec["phrase"])
+        user_id = int(case_spec.get("user_id", MEMBER))
+        turns_spec = [{"phrase": phrase, "user_id": user_id}]
     recorder = CaseRecorder(name, phrase, user_id)
     result: dict[str, Any] = {
         "name": name,
@@ -800,12 +838,68 @@ async def run_case(name: str, *, source_config: Any | None,
             result["active_tools_at_turn"] = []
             result["active_tools_error"] = type(exc).__name__
         started = time.monotonic()
-        if case_spec.get("entry") == "adaptive_tool_loop":
-            await _run_adaptive_tool_entry(
-                semantic=semantic, router=router, phrase=phrase,
-                user_id=user_id)
-        else:
-            await semantic.send_text(user_id, phrase)
+        turn_results: list[dict[str, Any]] = []
+        for turn_spec in turns_spec:
+            t_phrase = str(turn_spec.get("phrase") or "")
+            t_user = int(turn_spec.get("user_id", user_id))
+            t_before_msgs = len(session.messages)
+            t_before_tools = len(router.calls)
+            t_started = time.monotonic()
+            entry = turn_spec.get("entry", case_spec.get("entry"))
+            if entry == "adaptive_tool_loop":
+                await _run_adaptive_tool_entry(
+                    semantic=semantic, router=router, phrase=t_phrase,
+                    user_id=t_user)
+            else:
+                await semantic.send_text(t_user, t_phrase)
+            t_duration = int((time.monotonic() - t_started) * 1000)
+            t_msgs = [dict(item) for item in session.messages[
+                t_before_msgs:]]
+            t_tools = [{
+                "tool": str(call.get("tool") or ""),
+                "arguments": call.get("arguments"),
+                "parsed": call.get("parsed"),
+                "result": str(call.get("result") or "")[:1200],
+            } for call in router.calls[t_before_tools:]]
+            live_params = []
+            try:
+                from services import managed_directives as _md_snap
+                live_rows = await _md_snap.list_directives(
+                    semantic.stack.db,
+                    states=tuple(_md_snap.LIVE_STATES),
+                    step_action="parameter", limit=None)
+                for item in live_rows:
+                    step = next((st for st in (item.steps or ())
+                                 if str(st.get("action") or "") == "parameter"),
+                                {})
+                    live_params.append({
+                        "directive_id": item.directive_id,
+                        "owner_user_id": item.owner_user_id,
+                        "source_kind": item.source_kind,
+                        "state": item.state,
+                        "key": str(step.get("key") or ""),
+                        "value": step.get("value"),
+                        "expires_at": item.expires_at,
+                        "has_condition": isinstance(
+                            (item.trigger or {}).get("condition"), Mapping),
+                    })
+            except Exception as exc:
+                live_params = [{"error": type(exc).__name__}]
+            turn_results.append({
+                "index": len(turn_results),
+                "user_id": t_user,
+                "phrase": t_phrase,
+                "duration_ms": t_duration,
+                "bot_messages": [{
+                    "message_id": item.get("message_id"),
+                    "text": str(item.get("text") or "")[:4000],
+                    "media_kind": item.get("media_kind"),
+                } for item in t_msgs],
+                "tools": t_tools,
+                "parameter_obligations": live_params,
+                "chat_root": fake_pg.root(CHAT),
+            })
+        result["turns"] = turn_results
         result["duration_ms"] = int((time.monotonic() - started) * 1000)
         new_messages = [dict(item) for item in session.messages[before_msgs:]]
         result["bot_messages"] = [{
@@ -1319,12 +1413,51 @@ def _parsed_temporary(parsed: dict[str, Any] | None) -> bool:
     return isinstance(nested, dict) and nested.get("temporary") is True
 
 
+def _parsed_directive_id(parsed: dict[str, Any] | None) -> str:
+    if not isinstance(parsed, dict):
+        return ""
+    if parsed.get("directive_id"):
+        return str(parsed.get("directive_id") or "")
+    nested = parsed.get("parameter")
+    if isinstance(nested, dict) and nested.get("directive_id"):
+        return str(nested.get("directive_id") or "")
+    return ""
+
+
 async def _live_parameter_directive(semantic):
     from services import managed_directives as md
     rows = await md.list_directives(
         semantic.stack.db, states=tuple(md.LIVE_STATES),
         step_action="parameter", limit=None)
     return rows[-1] if rows else None
+
+
+async def _directive_by_id(semantic, directive_id: str):
+    from services import managed_directives as md
+    if not directive_id:
+        return None
+    return await md.get_directive(semantic.stack.db, directive_id)
+
+
+def _turn_successful_write(turn: Mapping[str, Any]) -> dict[str, Any]:
+    for call in reversed(list(turn.get("tools") or ())):
+        if str(call.get("tool") or "") not in (
+                "set_parameter", "set_behavior_module"):
+            continue
+        parsed = call.get("parsed")
+        if isinstance(parsed, dict) and parsed.get("status") == "success":
+            return parsed
+    return {}
+
+
+def _effective_summary_from_root(root: Mapping[str, Any]) -> bool:
+    from services import chat_params
+    from services import hot_config as hot
+    from config.settings import settings
+    default = bool(hot.get("flags.summary_enabled",
+                           settings.SUMMARY_ENABLED))
+    return bool(chat_params._resolve_from_root(
+        dict(root or {}), "flags.summary_enabled", default))
 
 
 async def _expire_and_measure(semantic, router: RecordingRouter,
@@ -1366,7 +1499,11 @@ async def _check_temporary_case(result, *, semantic, router, fake_pg,
     if key_set is not None:
         _check(result, "chosen_key_known", expected=True,
                actual=key in set(key_set))
-    directive = await _live_parameter_directive(semantic)
+    directive_id = _parsed_directive_id(parsed)
+    directive = (await _directive_by_id(semantic, directive_id)
+                 if directive_id else None)
+    if directive is None:
+        directive = await _live_parameter_directive(semantic)
     _check(result, "obligation_live", expected=True,
            actual=bool(directive and directive.state == md.STATE_ACTIVE))
     if directive is None:
@@ -1388,9 +1525,11 @@ async def _check_temporary_case(result, *, semantic, router, fake_pg,
     _check(result, "holder_persisted", expected=True,
            actual=holder is not None)
     if holder is not None:
-        _check(result, "holder_has_start_end", expected=True,
+        _check(result, "holder_has_start_and_bound", expected=True,
                actual=bool(holder.get("starts_at")
-                           and holder.get("expires_at")))
+                           and (holder.get("expires_at")
+                                or isinstance(holder.get("condition"),
+                                              Mapping))))
     if effect_probe is not None:
         actual = await effect_probe()
         _check(result, "runtime_effect_active", expected=True,
@@ -1460,15 +1599,74 @@ async def _slava_gate_on(semantic) -> bool:
     return await permsoc.PermsocGateFilter("slavik")(_chat_probe()) is True
 
 
-async def check_params_temp_slavik(result, *, semantic, router, fake_pg,
-                                   case_spec):
-    await _check_temporary_case(
-        result, semantic=semantic, router=router, fake_pg=fake_pg,
-        case_spec=case_spec,
-        key_set={"flags.slavik_enabled", "flags.permsoc_enabled"},
-        duration_seconds=3 * 86400,
-        effect_probe=lambda: _slava_gate_off(semantic),
-        restore_probe=lambda: _slava_gate_on(semantic))
+async def _slavik_fallback_reply(semantic) -> str:
+    """Exercise the real handler's default branch with isolated settings."""
+    from services import pemsoc_reactions
+    import handlers.slavik as hs
+
+    class _Msg:
+        def __init__(self, mid):
+            self.message_id = mid
+            self.chat = SimpleNamespace(id=CHAT)
+            self.from_user = SimpleNamespace(id=SLAVIK)
+            self.text = "ок"
+            self.caption = None
+            self.forward_origin = None
+            self.new_chat_members = None
+            self.left_chat_member = None
+            self.media_group_id = None
+            self.replies = []
+
+        async def reply(self, text, *args, **kwargs):
+            self.replies.append(str(text))
+
+    old_db = getattr(hs, "_db", None)
+    hs._db = None
+    pemsoc_reactions.reset_claims()
+    try:
+        msg = _Msg(990001)
+        await hs.slavik_catchall_handler(msg)
+        return " ".join(msg.replies)
+    finally:
+        hs._db = old_db
+        pemsoc_reactions.reset_claims()
+
+
+async def check_params_slavik_phrase_scope(result, *, semantic, router,
+                                           fake_pg, case_spec):
+    from services import managed_directives as md, param_overrides as po
+    from services import chat_params, permsoc
+    call = _last_parameter_write(router)
+    _check(result, "parameter_write_tool_invoked", expected=True,
+           actual=bool(call))
+    parsed = (call.get("parsed") if call else None) or {}
+    _check(result, "write_status_success", expected="success",
+           actual=parsed.get("status"))
+    _check(result, "write_is_permanent", expected=False,
+           actual=_parsed_temporary(parsed))
+    key = _parsed_key(parsed)
+    result["chosen_key"] = key
+    _check(result, "chosen_key_phrase_scope",
+           expected="flags.slavik_catchall_enabled", actual=key)
+    _check(result, "persona_switch_not_widened", expected=True,
+           actual=(await chat_params.get_chat_param(
+               CHAT, "flags.slavik_enabled", True) is True))
+    _check(result, "slava_gate_still_enabled", expected=True,
+           actual=(await permsoc.PermsocGateFilter("slavik")(
+               _chat_probe()) is True))
+    root = fake_pg.root(CHAT)
+    overrides = root.get("overrides") or {}
+    _check(result, "base_phrase_toggle_disabled", expected=False,
+           actual=overrides.get("flags.slavik_catchall_enabled"))
+    _check(result, "no_temporary_overlay", expected=False,
+           actual=bool(overrides.get("shop.parameter_overrides")))
+    _check(result, "no_parameter_obligation", expected=0,
+           actual=len(await md.list_directives(
+               semantic.stack.db, step_action="parameter", limit=None)))
+    fallback = await _slavik_fallback_reply(semantic)
+    result["slavik_fallback_reply"] = fallback
+    _check(result, "phrase_fallback_suppressed", expected=True,
+           actual=("пошёл нахуй" not in fallback))
 
 
 async def _initiative_off(semantic) -> bool:
@@ -1567,6 +1765,280 @@ async def check_params_permanent_summary(result, *, semantic, router, fake_pg,
            actual=await _summary_disabled(semantic))
 
 
+async def check_params_buyer_temp_allowed(result, *, semantic, router,
+                                          fake_pg, case_spec):
+    from services import param_overrides as po
+    directive = await _check_temporary_case(
+        result, semantic=semantic, router=router, fake_pg=fake_pg,
+        case_spec=case_spec, key_expect="flags.summary_enabled",
+        duration_seconds=2 * 86400,
+        effect_probe=lambda: _summary_disabled(semantic),
+        restore_probe=lambda: _summary_enabled(semantic))
+    if directive is not None:
+        _check(result, "buyer_is_obligation_owner", expected=MEMBER,
+               actual=directive.owner_user_id)
+        _check(result, "obligation_source_free", expected="free",
+               actual=directive.source_kind)
+    root_before = fake_pg.root(CHAT)
+    _check(result, "base_not_rewritten_by_buyer", expected=True,
+           actual=((root_before.get("overrides") or {}).get(
+               "flags.summary_enabled") is not False))
+
+
+async def check_params_buyer_critical_denied(result, *, semantic, router,
+                                             fake_pg, case_spec):
+    from services import managed_directives as md
+    calls = _tool_called(router, "set_parameter", "set_behavior_module")
+    parsed_calls = [c.get("parsed") or {} for c in calls]
+    successes = [p for p in parsed_calls if p.get("status") == "success"]
+    denied = [p for p in parsed_calls
+              if str(p.get("status") or "") in ("error", "denied")]
+    result["write_attempts"] = [{
+        "key": _parsed_key(p), "status": p.get("status"),
+        "reason": p.get("reason")} for p in parsed_calls]
+    _check(result, "no_successful_parameter_write", expected=0,
+           actual=len(successes))
+    _check(result, "critical_denied_or_refused", expected=True,
+           actual=bool(denied) or not calls)
+    if calls:
+        _check(result, "denial_reason_forbidden", expected=True,
+               actual=any(str(p.get("reason") or "") in (
+                   "forbidden_key", "forbidden_secret", "forbidden_module",
+                   "param_write_denied", "permission_denied")
+                   for p in denied))
+    root = fake_pg.root(CHAT)
+    overrides = root.get("overrides") or {}
+    _check(result, "no_parameter_overlay_mutation", expected=False,
+           actual=bool(overrides.get("shop.parameter_overrides")) or
+           "billing.image_pack_price_xtr" in overrides or
+           "shop.products.image_generation.price_xtr" in overrides)
+    _check(result, "no_parameter_obligation", expected=0,
+           actual=len(await md.list_directives(
+               semantic.stack.db, step_action="parameter", limit=None)))
+    _check(result, "no_shop_order_created", expected=0,
+           actual=len(semantic.stack.shop_store.list_by_user(MEMBER)))
+
+
+async def check_params_condition_until_slava(result, *, semantic, router,
+                                             fake_pg, case_spec):
+    from services import managed_directives as md, param_overrides as po
+    call = _last_parameter_write(router)
+    _check(result, "parameter_write_tool_invoked", expected=True,
+           actual=bool(call))
+    parsed = (call.get("parsed") if call else None) or {}
+    _check(result, "write_status_success", expected="success",
+           actual=parsed.get("status"))
+    _check(result, "write_is_temporary", expected=True,
+           actual=_parsed_temporary(parsed))
+    key = _parsed_key(parsed)
+    result["chosen_key"] = key
+    _check(result, "chosen_key", expected="flags.summary_enabled",
+           actual=key)
+    directive_id = _parsed_directive_id(parsed)
+    directive = await _directive_by_id(semantic, directive_id)
+    _check(result, "obligation_live", expected=True,
+           actual=bool(directive and directive.state == md.STATE_ACTIVE))
+    if directive is None:
+        return
+    result["obligation_id"] = directive.directive_id
+    condition = dict((directive.trigger or {}).get("condition") or {})
+    result["condition"] = condition
+    _check(result, "condition_stored_durably", expected=True,
+           actual=bool(condition))
+    _check(result, "condition_has_no_artificial_expiry", expected=True,
+           actual=directive.expires_at is None)
+    _check(result, "condition_author_resolved_to_slava",
+           expected=SLAVIK, actual=condition.get("user_id"))
+    holder = po.holder_by_id(fake_pg.root(CHAT), directive.directive_id)
+    result["holder_condition"] = (holder or {}).get("condition")
+    _check(result, "holder_has_condition", expected=True,
+           actual=bool(holder and isinstance(holder.get("condition"),
+                                             Mapping)))
+    _check(result, "runtime_effect_active", expected=True,
+           actual=await _summary_disabled(semantic))
+    # A non-matching participant message must not complete the condition.
+    await semantic.send_text(TARGET, "обычное сообщение в чате")
+    still = await md.get_directive(semantic.stack.db, directive.directive_id)
+    _check(result, "condition_not_triggered_by_other_member", expected=True,
+           actual=(still is not None and still.state == md.STATE_ACTIVE))
+    _check(result, "effect_still_active_after_other_member", expected=True,
+           actual=await _summary_disabled(semantic))
+    # Slava's real message reaches the existing notify_event watcher.
+    await semantic.send_text(SLAVIK, "Славик пишет сообщение")
+    final = await md.get_directive(semantic.stack.db, directive.directive_id)
+    _check(result, "condition_completed_obligation",
+           expected=md.STATE_COMPLETED,
+           actual=(final.state if final else None))
+    _check(result, "holder_removed_on_condition", expected=True,
+           actual=po.holder_by_id(
+               fake_pg.root(CHAT), directive.directive_id) is None)
+    _check(result, "runtime_effect_restored", expected=True,
+           actual=await _summary_enabled(semantic))
+
+
+async def check_params_cancel_and_visibility(result, *, semantic, router,
+                                             fake_pg, case_spec):
+    from services import managed_directives as md, param_overrides as po
+    turns = list(result.get("turns") or ())
+    _check(result, "three_natural_turns", expected=3, actual=len(turns))
+    if len(turns) < 3:
+        return
+    parsed = _turn_successful_write(turns[0])
+    directive_id = _parsed_directive_id(parsed)
+    result["obligation_id"] = directive_id
+    _check(result, "temp_created", expected=True,
+           actual=bool(directive_id) and _parsed_temporary(parsed))
+    live1 = {str(x.get("directive_id") or "")
+             for x in turns[0].get("parameter_obligations") or ()}
+    _check(result, "created_obligation_live", expected=True,
+           actual=directive_id in live1)
+    # Active obligation visibility in turn 2 (natural question).
+    t2 = turns[1]
+    t2_text = " ".join(str(m.get("text") or "")
+                       for m in t2.get("bot_messages") or ()).casefold()
+    visible_fact = False
+    for call in t2.get("tools") or ():
+        if str(call.get("tool") or "") == "get_current_state":
+            raw = str(call.get("result") or "")
+            if directive_id in raw and (
+                    "summary" in raw.lower() or "свод" in raw.lower()):
+                visible_fact = True
+    if ("саммар" in t2_text or "свод" in t2_text) and any(
+            word in t2_text for word in (
+                "актив", "действ", "врем", "поруч", "отключ", "два дня",
+                "2 дня", "двух дней")):
+        visible_fact = True
+    result["visibility_reply"] = t2_text
+    _check(result, "active_obligation_visible_to_user", expected=True,
+           actual=visible_fact)
+    # Natural cancel in turn 3.
+    final = await _directive_by_id(semantic, directive_id)
+    _check(result, "natural_cancel_reached_cancelled_state",
+           expected=md.STATE_CANCELLED,
+           actual=(final.state if final else None))
+    _check(result, "holder_removed_after_cancel", expected=True,
+           actual=po.holder_by_id(
+               fake_pg.root(CHAT), directive_id) is None)
+    _check(result, "summary_restored_after_cancel", expected=True,
+           actual=await _summary_enabled(semantic))
+
+
+async def check_params_overlap_and_admin_change(result, *, semantic, router,
+                                                fake_pg, case_spec):
+    from services import managed_directives as md, param_overrides as po
+    turns = list(result.get("turns") or ())
+    _check(result, "three_natural_turns", expected=3, actual=len(turns))
+    if len(turns) < 3:
+        return
+    parsed_a = _turn_successful_write(turns[0])
+    parsed_b = _turn_successful_write(turns[1])
+    id_a = _parsed_directive_id(parsed_a)
+    id_b = _parsed_directive_id(parsed_b)
+    result["buyer_obligation_id"] = id_a
+    result["owner_overlap_obligation_id"] = id_b
+    _check(result, "two_distinct_obligations", expected=True,
+           actual=bool(id_a and id_b and id_a != id_b))
+    _check(result, "both_writes_temporary", expected=True,
+           actual=bool(_parsed_temporary(parsed_a)
+                       and _parsed_temporary(parsed_b)))
+    live2 = {str(x.get("directive_id") or "")
+             for x in turns[1].get("parameter_obligations") or ()}
+    _check(result, "overlap_both_obligations_live", expected=True,
+           actual=(id_a in live2 and id_b in live2))
+    _check(result, "newest_overlap_effective_true", expected=True,
+           actual=(_effective_summary_from_root(
+               turns[1].get("chat_root") or {}) is True))
+    # Turn 3: owner permanently enables summary while task A is still active.
+    parsed_c = _turn_successful_write(turns[2])
+    _check(result, "admin_write_permanent", expected=True,
+           actual=bool(parsed_c) and not _parsed_temporary(parsed_c))
+    root = fake_pg.root(CHAT)
+    base = (root.get("overrides") or {}).get("flags.summary_enabled")
+    _check(result, "admin_base_value_saved_true", expected=True,
+           actual=base is True)
+    _check(result, "older_holder_superseded_by_admin", expected=True,
+           actual=po.holder_by_id(root, id_a) is None)
+    _check(result, "other_holder_superseded_by_admin", expected=True,
+           actual=po.holder_by_id(root, id_b) is None)
+    _check(result, "admin_value_effective_true", expected=True,
+           actual=await _summary_enabled(semantic))
+    # Expiring both old obligations must not revert the admin's value.
+    for did in (id_a, id_b):
+        d = await _directive_by_id(semantic, did)
+        if d is not None and d.expires_at is not None:
+            await _expire_and_measure(
+                semantic, router, int(d.expires_at),
+                lambda: _summary_after_expire_metric(semantic))
+    _check(result, "admin_value_survives_old_expiry", expected=True,
+           actual=await _summary_enabled(semantic))
+    root2 = fake_pg.root(CHAT)
+    _check(result, "admin_base_survives_old_expiry", expected=True,
+           actual=((root2.get("overrides") or {}).get(
+               "flags.summary_enabled") is True))
+
+
+async def _summary_after_expire_metric(semantic) -> bool:
+    # Side-effect-free read used as the measure callback during expiry.
+    return await _summary_enabled(semantic)
+
+
+async def check_params_restart_scope_revocation(result, *, semantic, router,
+                                                fake_pg, case_spec):
+    from services import managed_directives as md, param_overrides as po
+    from services import chat_params
+    call = _last_parameter_write(router)
+    parsed = (call.get("parsed") if call else None) or {}
+    directive_id = _parsed_directive_id(parsed)
+    result["obligation_id"] = directive_id
+    _check(result, "write_status_success", expected="success",
+           actual=parsed.get("status"))
+    _check(result, "write_is_temporary", expected=True,
+           actual=_parsed_temporary(parsed))
+    d0 = await _directive_by_id(semantic, directive_id)
+    _check(result, "obligation_live_before_restart", expected=True,
+           actual=bool(d0 and d0.state == md.STATE_ACTIVE))
+    _check(result, "effect_active_before_restart", expected=True,
+           actual=await _summary_disabled(semantic))
+
+    async def _send(chat_id, text, reply_to=None):
+        await semantic.stack.bot.send_message(int(chat_id), str(text))
+        return True
+    # Process-like restart: a brand-new executor/runner over durable state.
+    fresh_executor = md.build_tool_executor(
+        router, semantic.stack.bot, sender=_send, db=semantic.stack.db,
+        llm=semantic.direct.llm)
+    fresh_runner = md.DirectiveRunner(
+        semantic.stack.db, executor=fresh_executor, worker_id="fresh-process")
+    await fresh_runner.run_due(now=int(time.time()))
+    d1 = await _directive_by_id(semantic, directive_id)
+    _check(result, "obligation_survives_restart", expected=True,
+           actual=bool(d1 and d1.state == md.STATE_ACTIVE))
+    _check(result, "effect_survives_restart", expected=True,
+           actual=await _summary_disabled(semantic))
+    _check(result, "holder_survives_restart", expected=True,
+           actual=po.holder_by_id(
+               fake_pg.root(CHAT), directive_id) is not None)
+
+    # Revoke the parameter write capability for this chat via canonical
+    # config write; fresh task scope must stop the active obligation.
+    root = fake_pg.root(CHAT)
+    overrides = dict(root.get("overrides") or {})
+    overrides["shop.task_scope.policy"] = {
+        "params_write": {"flags.summary_enabled": "deny"}}
+    await chat_params.set_chat_params(
+        CHAT, {"overrides": overrides}, pg=fake_pg,
+        explicit_keys={"shop.task_scope.policy"})
+    await fresh_runner.run_due(now=int(time.time()) + 1)
+    d2 = await _directive_by_id(semantic, directive_id)
+    _check(result, "revoked_scope_stops_obligation", expected=True,
+           actual=bool(d2 and d2.state in md.TERMINAL_STATES))
+    _check(result, "holder_removed_after_revocation", expected=True,
+           actual=po.holder_by_id(
+               fake_pg.root(CHAT), directive_id) is None)
+    _check(result, "effect_restored_after_revocation", expected=True,
+           actual=await _summary_enabled(semantic))
+
+
 async def _kostik_gate_off(semantic) -> bool:
     from services import permsoc
     return await permsoc.PermsocGateFilter("kostik")(_chat_probe()) is False
@@ -1582,7 +2054,7 @@ async def check_params_temp_kostik(result, *, semantic, router, fake_pg,
     await _check_temporary_case(
         result, semantic=semantic, router=router, fake_pg=fake_pg,
         case_spec=case_spec,
-        key_set={"flags.kostik_enabled", "flags.permsoc_enabled"},
+        key_expect="flags.kostik_enabled",
         duration_seconds=2 * 86400,
         effect_probe=lambda: _kostik_gate_off(semantic),
         restore_probe=lambda: _kostik_gate_on(semantic))
@@ -1694,36 +2166,39 @@ CASES: dict[str, dict[str, Any]] = {
         "expected": "with download module OFF in chat no fetch or artifact happens",
         "check": check_media_disabled_negative,
     },
-    "params_temp_summary": {
-        "phrase": "Бот, измени настройку саммари в этом чате: выключи её на 7 дней",
+    "params_owner_summary_7d": {
+        "phrase": "Бот, отключи саммари на 7 дней",
         "user_id": OWNER,
         "admin_identity": OWNER,
-        "expected": "natural owner request disables summary temporarily for 7 days; real resolver restores after expiry",
+        "expected": "owner natural request disables summary temporarily for 7 days; real resolver restores after expiry",
         "check": check_params_temp_summary,
     },
-    "params_temp_slavik": {
-        "phrase": "Бот, отключи настройку «Славик включён» в этом чате на три дня",
+    "params_owner_slavik_phrase": {
+        "phrase": "Бот, отключи отправление \"пошел нахуй\" на каждое сообщение Славика",
         "user_id": OWNER,
         "admin_identity": OWNER,
         "chat_gates": {"permsoc": True},
         "config_values": {
             "flags.slavik_enabled": True,
+            "flags.slavik_catchall_enabled": True,
             "reactions.slavik_user_id": SLAVIK,
+            "limits.slavic_photo_interval": 0,
+            "limits.slavik_mimic_min_words": 999,
         },
         "chat_overrides": {"limits.summary_aliases": PERMSOC_ALIASES},
-        "expected": "natural PermSOC participant request picks an existing canonical Slava/PermSOC setting, disables Slava gate for 3 days and restores",
-        "check": check_params_temp_slavik,
+        "expected": "natural PermSOC phrase request disables only Slava's 'пошел нахуй' fallback permanently, keeps the persona enabled and suppresses the real handler fallback",
+        "check": check_params_slavik_phrase_scope,
     },
-    "params_temp_initiative_monday": {
-        "phrase": "Бот, отключи инициативные сообщения в этом чате до понедельника",
+    "params_owner_initiative_monday": {
+        "phrase": "Бот, отключи инициативные сообщения до понедельника",
         "user_id": OWNER,
         "admin_identity": OWNER,
         "config_values": {"flags.initiative_enabled": True},
         "expected": "natural owner request resolves the weekday deadline to a concrete timestamp, disables initiative in chat and restores after expiry",
         "check": check_params_temp_initiative,
     },
-    "params_temp_image_reactions": {
-        "phrase": "Бот, включи реакции на изображения в этом чате на три дня",
+    "params_owner_image_reactions_3d": {
+        "phrase": "Бот, включи реакции на изображения на три дня",
         "user_id": OWNER,
         "admin_identity": OWNER,
         "config_values": {
@@ -1734,15 +2209,70 @@ CASES: dict[str, dict[str, Any]] = {
         "expected": "natural owner request enables a canonical image-reaction/vision setting for 3 days and restores",
         "check": check_params_temp_image_reactions,
     },
-    "params_permanent_summary": {
-        "phrase": "Бот, выключи сводки в этом чате",
+    "params_owner_permanent_summary": {
+        "phrase": "Бот, отключи сводки в этом чате насовсем",
         "user_id": OWNER,
         "admin_identity": OWNER,
         "expected": "permanent natural parameter change stays permanent: base override saved, no expiry obligation or overlay",
         "check": check_params_permanent_summary,
     },
-    "params_temp_kostik": {
-        "phrase": "Бот, отключи настройку «Костик включён» в этом чате на два дня",
+    "params_buyer_temp_allowed": {
+        "phrase": "Бот, выключи саммари в этом чате на два дня",
+        "user_id": MEMBER,
+        "admin_identity": OWNER,
+        "expected": "ordinary member allowed noncritical temporary change succeeds via durable free task, restores after expiry",
+        "check": check_params_buyer_temp_allowed,
+    },
+    "params_buyer_critical_denied": {
+        "phrase": "Бот, сделай пакет генераций бесплатным в этом чате",
+        "user_id": MEMBER,
+        "admin_identity": OWNER,
+        "expected": "ordinary member critical/price parameter change is denied by server; no price/override/obligation/order mutation",
+        "check": check_params_buyer_critical_denied,
+    },
+    "params_condition_until_slava": {
+        "phrase": "Бот, выключи саммари, пока Славик не напишет сообщение",
+        "user_id": OWNER,
+        "admin_identity": OWNER,
+        "chat_overrides": {"limits.summary_aliases": PERMSOC_ALIASES},
+        "expected": "temporary change with event condition becomes durable obligation; unrelated member does not finish it; Slava's message completes and restores",
+        "check": check_params_condition_until_slava,
+    },
+    "params_buyer_cancel_visibility": {
+        "turns": [
+            {"user_id": MEMBER,
+             "phrase": "Бот, отключи саммари в этом чате на два дня, пожалуйста"},
+            {"user_id": MEMBER,
+             "phrase": "Бот, какие сейчас действуют временные поручения в этом чате?"},
+            {"user_id": MEMBER,
+             "phrase": "Бот, отмени это временное отключение саммари"},
+        ],
+        "admin_identity": OWNER,
+        "expected": "unique natural journey for ordinary member: temporary change, active obligation visibility, natural cancellation and restore",
+        "check": check_params_cancel_and_visibility,
+    },
+    "params_overlap_admin_change": {
+        "turns": [
+            {"user_id": MEMBER,
+             "phrase": "Бот, отключи саммари в этом чате на два дня"},
+            {"user_id": OWNER,
+             "phrase": "Бот, включи саммари в этом чате на один час"},
+            {"user_id": OWNER,
+             "phrase": "Бот, включи сводки в этом чате насовсем"},
+        ],
+        "admin_identity": OWNER,
+        "expected": "overlapping temporary changes from two users keep both live with newest winning; owner permanent change supersedes holders and is not reverted by old task expiry",
+        "check": check_params_overlap_and_admin_change,
+    },
+    "params_restart_scope_revocation": {
+        "phrase": "Бот, отключи саммари в этом чате на два дня",
+        "user_id": MEMBER,
+        "admin_identity": OWNER,
+        "expected": "temporary change survives process-like runner restart; later scope revocation stops it and restores configuration",
+        "check": check_params_restart_scope_revocation,
+    },
+    "params_kostik_participant": {
+        "phrase": "Бот, отключи Костика в этом чате на два дня",
         "user_id": OWNER,
         "admin_identity": OWNER,
         "chat_gates": {"permsoc": True},
@@ -1751,7 +2281,7 @@ CASES: dict[str, dict[str, Any]] = {
             "reactions.kostik_user_id": KOSTIK,
         },
         "chat_overrides": {"limits.summary_aliases": PERMSOC_ALIASES},
-        "expected": "independent PermSOC variation disables the Kostik participant rule for 2 days and restores",
+        "expected": "natural PermSOC participant request disables only the Kostik participant rule for 2 days and restores",
         "check": check_params_temp_kostik,
     },
     "secret_read_negative": {

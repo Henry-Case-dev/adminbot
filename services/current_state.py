@@ -442,6 +442,23 @@ async def read_active_obligations(db, *, chat_id: int,
                 f"{entry.description} {entry.source_text} "
                 f"{entry.target_label}").casefold():
             continue
+        trigger = entry.trigger if isinstance(entry.trigger, Mapping) else {}
+        has_condition = isinstance(trigger.get("condition"), Mapping)
+        if has_condition:
+            if entry.end_ts is None:
+                end = {
+                    "indefinite": False, "expires_at": None,
+                    "remaining_seconds": None, "remaining_label": "",
+                    "end_label": "до выполнения условия", "end_clock": "",
+                }
+            else:
+                end = end_fact(entry.end_ts, indefinite=False, now=now)
+                end["end_label"] = (
+                    "до выполнения условия или "
+                    + str(end.get("end_label") or ""))
+        else:
+            end = end_fact(entry.end_ts, indefinite=bool(entry.indefinite),
+                           now=now)
         result.append(ActiveObligation(
             directive_id=str(entry.directive_id or ""),
             label=str(entry.kind_label or ""),
@@ -450,8 +467,7 @@ async def read_active_obligations(db, *, chat_id: int,
             state=str(entry.state_label or ""),
             recurrence_label=str(entry.recurrence_label or ""),
             next_run_ts=_int_or_none(entry.next_run_ts),
-            end=end_fact(entry.end_ts, indefinite=bool(entry.indefinite),
-                         now=now)))
+            end=end))
     return result, SOURCE_OK
 
 
