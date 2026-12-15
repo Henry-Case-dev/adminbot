@@ -1,0 +1,68 @@
+total_log_lines 390
+levels {'INFO': 341, 'WARNING': 7, 'ERROR': 1}
+term[chat/completions]=0
+term[/v1/chat]=0
+term[apinet]=3
+term[embedding_only]=3
+term[loop_lag]=1
+term[watchdog]=5
+term[database is locked]=0
+term[poll_answer]=0
+term[circuit]=0
+term[retry]=5
+term[probe]=1
+term[nano-gpt]=2
+term[openrouter]=1
+term[insufficient_balance]=0
+term[insufficient_user_quota]=0
+term[429]=0
+term[402]=0
+term[403]=0
+term[reconcile]=85
+term[shop-vote]=81
+term[migration]=27
+term[Traceback]=3
+term[ERROR]=7
+--- selected sanitized lines (max 300 chars; IBM/quantum trace and token lines excluded) ---
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,806 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_repeat_threshold
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,806 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_importance_sum_threshold
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,806 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_min_new_facts_per_chat
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,806 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_max_clusters_per_run
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,806 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_distillations_per_day
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,806 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_tokens_per_day
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,806 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_quiet_check_minutes
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,806 - services.config_migrations - INFO - [budget_migration] уже новый дефолт | key=limits.chat_global_key_budget_requests
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,806 - services.config_migrations - INFO - [budget_migration] уже новый дефолт | key=limits.chat_global_key_budget_tokens
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,806 - services.config_migrations - INFO - [budget_migration] уже новый дефолт | key=limits.worker_daily_llm_calls_per_chat
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,806 - services.config_migrations - INFO - [budget_migration] уже новый дефолт | key=limits.worker_daily_llm_tokens_per_chat
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,806 - services.config_migrations - INFO - [context_migration] ключ отсутствует/пуст — сид сделает своё | key=limits.chat_global_context_max_tokens
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,806 - services.config_migrations - INFO - [context_migration] ключ отсутствует/пуст — сид сделает своё | key=limits.chat_thread_max_tokens
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,806 - services.config_migrations - INFO - CONFIG_MIGRATION_CUSTOM_PRESERVED | domain=context_migration | key=limits.chat_context_budget_tokens | action=preserved_owner_custom
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,806 - services.config_migrations - INFO - [llm_guard_migration] уже новый дефолт | key=models.llm_timeout
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,806 - services.config_migrations - INFO - [llm_guard_migration] уже новый дефолт | key=models.llm_total_budget
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,806 - services.config_migrations - INFO - [factcheck_context_migration] legacy == дефолт — мигрировать нечего | key=limits.factcheck_context_messages
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,807 - services.config_migrations - INFO - [factcheck_wide_context_migration] уже применено — no-op
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,807 - services.config_migrations - INFO - CONFIG_MIGRATION_CUSTOM_PRESERVED | domain=image_migration | key=models.image_base_url | action=preserved_owner_custom
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,807 - services.config_migrations - INFO - CONFIG_MIGRATION_CUSTOM_PRESERVED | domain=image_migration | key=models.image_model | action=preserved_owner_custom
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,807 - services.config_migrations - INFO - [image_migration] уже дефолт | key=models.image_get_mode
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,807 - services.config_migrations - INFO - [deep_sleep_migration] skip: выключено (ветка A аудита)
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,813 - __main__ - INFO - [shop-migration] startup report | state=applied
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,814 - __main__ - INFO - [moderation-pricing-migration] startup report | state=applied
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,814 - services.model_slots - WARNING - LLM route capability rejected | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,815 - services.model_slots - INFO - LLM route validation | role=answers | allowed=answers.primary:https://nano-gpt.com/api/v1:deepseek/deepseek-v4.1-flash-1017-uncensored
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,815 - services.model_slots - INFO - LLM route validation | role=service | allowed=service.primary:https://openrouter.ai/api/v1:nvidia/nemotron-3-ultra-550b-a55b:free,answers.primary:https://nano-gpt.com/api/v1:deepseek/deeps
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,815 - services.model_slots - WARNING - LLM route validation rejected | profile=answers.reserve | provider=https://apinet.cloud/v1 | model=deepseek-v4.1-flash | category=unsupported_capability | reason=embedding_only_endpoint
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,815 - services.model_slots - WARNING - LLM route validation rejected | profile=legacy_fallback | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,816 - services.loop_lag_watchdog - INFO - [loop_lag] watchdog started | warn_s=5.000 tick_s=1.000 min_interval_s=60.000
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,845 - services.database - INFO - [database] migrations: start | current user_version=64 | pending=[]
+2026-12-15T23:11:29+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:29,846 - services.database - INFO - [database] migrations: complete | user_version=64 | total 0.0s
+2026-12-15T23:11:31+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:31,218 - services.memory_maintenance - INFO - MemoryMaintenance started (merge=True/7d, review=True/3d, wal=True/6h, embed_reprobe=600s, intent_hb=300s[always-on])
+2026-12-15T23:11:31+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:31,240 - services.summary_memory - WARNING - SmartModule: embedding generation not serviceable | index=smart_archive | status=superseded | gen_fp=7f6d610cc4ed new_fp=7f6d610cc4ed — FTS-only (A06) | build pending — source empty 
+2026-12-15T23:11:31+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:31,332 - services.mca_events - INFO - mca_event=WATCHDOG_SWEEP | ts=1797376291 | event_name=WATCHDOG_SWEEP | outcome=success | level=INFO | component=watchdog | stage=sweep | usage_json={"stale": 0, "progress_stalled": 0, "inci
+2026-12-15T23:11:31+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:31,337 - services.mca_events - INFO - mca_event=WATCHDOG_SWEEP | ts=1797376291 | event_name=WATCHDOG_SWEEP | outcome=success | level=INFO | component=watchdog | stage=sweep | usage_json={"stale": 0, "progress_stalled": 0, "inci
+2026-12-15T23:11:31+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:31,496 - __main__ - INFO - [shop] durable service ready | migration=53
+2026-12-15T23:11:35+00:00 vps159032-gqg python[323661]: 2026-12-15 23:11:35,925 - services.mca_events - WARNING - mca_event unmapped reason_code | event=random_batch | marker=unmapped:4ad5d3b6 | chars=16
+2026-12-15T23:12:31+00:00 vps159032-gqg python[323661]: 2026-12-15 23:12:31,404 - services.mca_events - INFO - mca_event=WATCHDOG_SWEEP | ts=1797376351 | event_name=WATCHDOG_SWEEP | outcome=success | level=INFO | component=watchdog | stage=sweep | usage_json={"stale": 0, "progress_stalled": 0, "inci
+2026-12-15T23:13:31+00:00 vps159032-gqg python[323661]: 2026-12-15 23:13:31,480 - services.mca_events - INFO - mca_event=WATCHDOG_SWEEP | ts=1797376411 | event_name=WATCHDOG_SWEEP | outcome=success | level=INFO | component=watchdog | stage=sweep | usage_json={"stale": 0, "progress_stalled": 0, "inci
+reconcile_ticks=27 dur_ms_min=0.15 dur_ms_max=3.53 lock_wait_ms_max=0.0 sql_counts=[5] settled_total=0 scanned_values=[1]
+tick_metrics=27 tick_ms_min=2.64 tick_ms_max=19.58

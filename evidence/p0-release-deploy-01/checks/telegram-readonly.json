@@ -1,0 +1,44 @@
+{
+ "method": "Bot API getChat(chat_id=-1002661910336), read-only, token not logged",
+ "pre_deploy": {
+  "telegram_read_ok": true,
+  "chat_type": "supergroup",
+  "pinned_message_id": 1283731,
+  "poll_id": "5262750125029070022",
+  "poll_is_closed": false,
+  "poll_total_voter_count": 24,
+  "poll_options": [
+   {
+    "text": "За",
+    "voter_count": 14
+   },
+   {
+    "text": "Против",
+    "voter_count": 10
+   }
+  ],
+  "poll_type": "regular",
+  "poll_allows_multiple_answers": false
+ },
+ "post_deploy": {
+  "telegram_read_ok": true,
+  "chat_type": "supergroup",
+  "pinned_message_id": 1283731,
+  "poll_id": "5262750125029070022",
+  "poll_is_closed": false,
+  "poll_total_voter_count": 24,
+  "poll_options": [
+   {
+    "text": "За",
+    "voter_count": 14
+   },
+   {
+    "text": "Против",
+    "voter_count": 10
+   }
+  ],
+  "poll_type": "regular",
+  "poll_allows_multiple_answers": false
+ },
+ "note": "Snapshots taken before deploy (~23:09Z) and after deploy (~23:12Z); identical. Natural votes remain allowed."
+}
