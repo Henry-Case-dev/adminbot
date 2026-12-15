@@ -1280,19 +1280,34 @@ class ChainBudget:
             return CHAIN_COST_LIMIT_REASON
         return ""
 
-    def dedup_skip(self, name: str, fp: str) -> str:
+    def dedup_skip(self, name: str, fp: str, *,
+                   allow_idempotent_repeat: bool = False) -> str:
         """Дедуп по нормализованным аргументам + safety-гард side effects.
 
         Повтор без изменения условий не диспетчится (терминальный отказ,
         успех/`delivery_unknown` неидемпотентной операции); retryable-отказ
-        повторяется в пределах ``MCA_TOOL_TRANSIENT_RETRIES_MAX``."""
+        повторяется в пределах ``MCA_TOOL_TRANSIENT_RETRIES_MAX``.
+
+        Adaptive-цепочка может разрешить ``allow_idempotent_repeat`` только
+        для уже успешной/пустой ИДЕМПОТЕНТНОЙ операции: повторный вызов с теми
+        же аргументами после изменения состояния/новых данных должен иметь
+        возможность снова прочитать источник. Side-effect-гард,
+        терминальные/исчерпанные ошибки и явная операторская политика
+        ``same_call`` не обходятся."""
         from services.tool_loop import _guard_on, _reuse_reason
         if fp not in self.last_by_fp:
             return ""
-        return _reuse_reason(
+        reason = _reuse_reason(
             name, fp, same_calls=self.same_calls, last_by_fp=self.last_by_fp,
             last_info_by_fp=self.last_info_by_fp, limits=self.limits,
             guard_on=_guard_on())
+        if reason == "terminal_repeat" and allow_idempotent_repeat:
+            info = self.last_info_by_fp.get(fp) or {}
+            status = str(info.get("status") or "")
+            if tool_result.is_idempotent(name) and status in (
+                    tool_result.STATUS_OK, tool_result.STATUS_EMPTY):
+                return ""
+        return reason
 
     def as_meta(self) -> dict:
         """R17-safe наблюдаемая политика цепочки."""
@@ -1310,7 +1325,8 @@ async def _dispatch_step(step: dict, *, router, ctx, budget: ChainBudget,
                          evidence_sources: list, limitations: list,
                          chat_id, correlation_id, round_index: int = 0,
                          arguments_override: dict | None = None,
-                         outputs_by_step: dict | None = None
+                         outputs_by_step: dict | None = None,
+                         allow_idempotent_repeat: bool = False
                          ) -> str:
     """Один шаг цепочки: гварды → dispatch → envelope → evidence_source.
     Общий контракт с tool_loop (envelope/events/§17). Никогда не бросает
@@ -1324,7 +1340,8 @@ async def _dispatch_step(step: dict, *, router, ctx, budget: ChainBudget,
     # производства; read-only проверка фактов держится anti-loop гвардами.
     cost_limited = cost_limited_tool(name)
     fp = _args_fingerprint(name, arguments)
-    cached_reason = budget.dedup_skip(name, fp)
+    cached_reason = budget.dedup_skip(
+        name, fp, allow_idempotent_repeat=allow_idempotent_repeat)
     if not cached_reason:
         skip_code = budget.limit_skip(metered=cost_limited)
         if skip_code:
@@ -1855,6 +1872,33 @@ def _parse_orchestrator_decision(raw) -> dict:
     }
 
 
+def _outcome_fingerprint(results, sources) -> str:
+    """R17-safe идентичность фактического результата шага (для прогресса).
+
+    Сравнивается не сигнатура вызова, а что именно вернул инструмент:
+    статус/код ошибки/размер/структурные данные и содержимое источника.
+    Хэш используется только внутри adaptive-цепочки; сырые данные не
+    логируются."""
+    import hashlib
+    parts: list[str] = []
+    rows = [row for row in (results or ()) if isinstance(row, dict)]
+    for row in rows:
+        parts.append(str(row.get("tool") or ""))
+        parts.append(str(row.get("status") or ""))
+        parts.append(str(row.get("error_code") or ""))
+        parts.append(str(row.get("out_chars") or ""))
+        data = row.get("data")
+        parts.append(json.dumps(data, sort_keys=True, ensure_ascii=False,
+                                default=str) if data is not None else "")
+    for source in sources or ():
+        parts.append(str(getattr(source, "status", "") or ""))
+        parts.append(str(getattr(source, "error_code", "") or ""))
+        parts.append(str(getattr(source, "content", "") or ""))
+    if not parts:
+        return ""
+    return hashlib.sha256("\x00".join(parts).encode("utf-8")).hexdigest()[:16]
+
+
 def _has_evidence_growth(results) -> bool:
     """UR-07.3/UR-BAN-02: did this step add non-duplicate, non-empty evidence?
 
@@ -1942,10 +1986,23 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
     evidence_sources: list[EvidenceSource] = list(seed_sources or ())
     limitations: list[str] = []
     steps_done: list[dict] = list(seed_steps or ())
-    seen_fps: set[str] = {
-        str(row.get("args_fingerprint") or "")
-        for row in tool_results
-        if isinstance(row, dict) and row.get("args_fingerprint")}
+    # Progress-based cycle protection (owner directive 2026-12-15 §7):
+    # signature repetition alone is not a cycle. Track the actual outcome
+    # identity per call signature; a repeated call is allowed to probe changed
+    # state/new data and only stops when it returns the same outcome while no
+    # other step produced any new distinct outcome since.
+    outcome_fps: dict[str, str] = {}
+    outcome_progress_seq: dict[str, int] = {}
+    progress_seq = 0
+    for _seed_row in (seed_results or ()):
+        if not isinstance(_seed_row, dict) or _seed_row.get("duplicate"):
+            continue
+        _seed_fp = str(_seed_row.get("args_fingerprint") or "")
+        if not _seed_fp:
+            continue
+        progress_seq += 1
+        outcome_fps[_seed_fp] = _outcome_fingerprint([_seed_row], ())
+        outcome_progress_seq[_seed_fp] = progress_seq
     stop_reason = "finish"
     step_index = 0
     try:
@@ -2012,15 +2069,6 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
                     "tool=%s", chat_id, tool)
                 break
             fp = _args_fingerprint(tool, decision["arguments"])
-            if fp in seen_fps:
-                # Повтор того же шага (loop attempt) → stop (safety).
-                stop_reason = "cycle_detected"
-                limitations.append(stop_reason)
-                logger.warning(
-                    "[direct-exec] orchestrator cycle | chat=%s | tool=%s",
-                    chat_id, tool)
-                break
-            seen_fps.add(fp)
             step = {"step_id": f"orch_{step_index}", "tool": tool,
                     "arguments": decision["arguments"], "depends_on": [],
                     "failure_policy": "optional"}
@@ -2032,7 +2080,8 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
                                  evidence_sources=evidence_sources,
                                  limitations=limitations, chat_id=chat_id,
                                  correlation_id=correlation_id,
-                                 round_index=step_index)
+                                 round_index=step_index,
+                                 allow_idempotent_repeat=True)
             steps_done.append({"tool": tool, "reason": reason})
             new_sources = evidence_sources[before:]
             if not new_sources:
@@ -2048,6 +2097,32 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
                 limitations.append(stop_reason)
                 break
             new_results = tool_results[results_before:]
+            _executed_now = [row for row in new_results
+                             if isinstance(row, dict)
+                             and not row.get("duplicate")]
+            if _executed_now:
+                _outcome = _outcome_fingerprint(_executed_now, new_sources)
+                _previous_outcome = outcome_fps.get(fp)
+                _retryable_failure = bool(
+                    _executed_now[-1].get("retryable"))
+                if _outcome and _outcome != _previous_outcome:
+                    progress_seq += 1
+                    outcome_fps[fp] = _outcome
+                    outcome_progress_seq[fp] = progress_seq
+                elif _outcome and not _retryable_failure:
+                    if outcome_progress_seq.get(fp, -1) == progress_seq:
+                        # Same signature returned the same actual outcome and
+                        # nothing else produced new data since → genuine
+                        # no-progress loop (safely stop).
+                        stop_reason = "cycle_detected"
+                        limitations.append(stop_reason)
+                        logger.warning(
+                            "[direct-exec] orchestrator no progress | "
+                            "chat=%s | tool=%s", chat_id, tool)
+                        break
+                    # Other action/new data moved the chain forward since the
+                    # previous occurrence; accept one repeat and continue.
+                    outcome_progress_seq[fp] = progress_seq
             if not _has_evidence_growth(new_results):
                 # Owner amendment 2026-12-07 §4: a typed empty/unsupported/
                 # error/partial result of the first source is information for

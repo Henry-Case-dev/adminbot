@@ -27,7 +27,7 @@ from services import mca_events, mca_gates
 from services import mca_intents as mi
 from services import direct_chat_service as dcs
 from services.database import DatabaseService
-from services.direct_l1 import (FUTURE_INTENT_GOAL_MAX, FutureIntent,
+from services.direct_l1 import (FutureIntent,
                                 L1Plan)
 
 CHAT = -100777
@@ -215,7 +215,14 @@ def test_future_intent_parser_allowlist():
                 '"goal": ""}}',
                 '{"action": "reply", "future_intent": "давай позже"}'):
         assert _parse_future(raw) is None, raw
-    assert FUTURE_INTENT_GOAL_MAX == 200
+    from services.direct_l1 import parse_l1_plan
+    long_goal = "цель " * 80 + "ХВОСТ_БУДУЩЕГО"
+    plan_long = parse_l1_plan(
+        '{"action": "reply", "future_intent": {"kind": "follow_up", '
+        '"goal": "' + long_goal + '"}}')
+    assert plan_long is not None and plan_long.future_intent is not None
+    assert plan_long.future_intent.goal == long_goal
+    assert len(plan_long.future_intent.goal) > 200
 
 
 def _parse_future(raw: str):

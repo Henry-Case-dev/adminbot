@@ -129,9 +129,12 @@ def test_normalize_reads_final_goal_and_never_invents_it():
     assert empty is not None and empty.final_goal == ""
     garbage = l1.normalize_l1_plan({"action": "reply", "final_goal": {"a": 1}})
     assert garbage is not None and garbage.final_goal == ""
+    long_text = ("я" * 500) + "-ХВОСТ"
     long_goal = l1.normalize_l1_plan({"action": "reply",
-                                      "final_goal": "я" * 500})
-    assert len(long_goal.final_goal) == l1.FINAL_GOAL_MAX
+                                      "final_goal": long_text})
+    assert long_goal.final_goal == long_text
+    assert len(long_goal.final_goal) == 506
+    assert not hasattr(l1, "FINAL_GOAL_MAX")
 
 
 def test_writer_receives_requested_product_with_material_as_input():

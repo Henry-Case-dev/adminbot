@@ -790,7 +790,7 @@ class TestL1PlanUnit:
         assert plan.delivery_hint == "plain"
         assert plan.tool_policy == "none"
         assert plan.response_act == "живной ответ"
-        assert len(plan.tone) == _l1.TONE_MAX
+        assert plan.tone == "x" * 100
         assert plan.emotional_mirroring == "none"
         assert plan.confidence == 1.0 and plan.confidence_bucket == "high"
         assert plan.reaction is None          # 🙃 не из allowed → None

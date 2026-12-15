@@ -986,12 +986,12 @@ def _clean_topic_key(raw) -> str:
 
 
 def _canonical_goal(value) -> str:
-    """Серверный канон цели (mca_intents.canon_text: sanitize + кап 200)."""
+    """Серверный канон цели (mca_intents.canon_text: sanitize без усечения)."""
     try:
         from services import mca_intents
         return str(mca_intents.canon_text(value) or "")
     except Exception:
-        return " ".join(str(value or "").split())[:200]
+        return " ".join(str(value or "").split())
 
 
 # ── Оценка окна (bounded semantic evaluation; НЕ на каждую реплику) ─────────
@@ -1493,7 +1493,7 @@ def build_opportunity_row(chat_id: int, *, kind: str, goal: str,
         except (TypeError, ValueError):
             pass
     if rationale:
-        canonical = str(_mi.canon_text(rationale) or "")[:200]
+        canonical = str(_mi.canon_text(rationale) or "")
         if canonical:
             row["rationale"] = canonical
     return row

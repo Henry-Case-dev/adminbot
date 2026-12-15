@@ -137,12 +137,11 @@ FREE_TASK_REMINDER = "reminder"
 FREE_TASK_ADDRESSED = "addressed"
 FREE_TASK_ANALYSIS = "analysis"
 FREE_TASK_COMPOSITE = "composite"
-#: Цель хода — короткая фраза (тот же порядок, что FINAL_GOAL_MAX).
-FREE_TASK_GOAL_MAX = 200
 #: Локальное время чата: компоненты, а не свободная строка. Сутки — 24*60,
 #: поэтому сервер принимает только реальные часы/минуты; день — смещение
-#: относительно даты из Chat_Time_Context (модель не угадывает UTC).
-FREE_TASK_DAY_RANGE = 3660
+#: относительно даты из Chat_Time_Context (модель не угадывает UTC). День не
+#: ограничен искусственным продуктовым диапазоном: физическую дату проверяет
+#: календарный расчёт при исполнении/постановке (resolve_due).
 #: Повторяющееся поручение задаётся периодом в секундах. ``repeat`` —
 #: необязательное ОБЩЕЕ число доставок, если человек его назвал ("каждые 2
 #: минуты, всего 2 раза"); без него поручение действует бессрочно, пока его
@@ -182,13 +181,6 @@ INTAKE_RELATION_CONTINUE = "continue"
 INTAKE_RELATION_EDIT = "edit"
 
 
-RESPONSE_ACT_MAX = 32      # §1.3: открытый словарь, ≤32
-TONE_MAX = 24              # §1.3: открытый словарь, ≤24
-CAPABILITIES_MAX = 8       # bounded список возможностей
-CLARIFY_TARGET_MAX = 64
-#: P0-GOAL-MEDIA (25.11.2026): конечная цель хода — короткая фраза, не эссе
-#: (тот же порядок, что `FUTURE_INTENT_GOAL_MAX`; поле не инвалидирует план).
-FINAL_GOAL_MAX = 200
 
 #: Канон `response_act` из схемы L1 (единственные значения, которые понимает
 #: маршрутизация; `research` включает analysis-директиву и Writer).
@@ -361,11 +353,10 @@ def derive_execution_mode(capabilities_needed) -> str:
     return "simple_tools" if tuple(capabilities_needed or ()) else "none"
 
 # ASAP 8 (F6, §13.1): allowlisted-поле future-intent — единственная новая ось
-# схемы L1. LLM предлагает ЗАКРЫТЫЙ kind + короткую цель; intent в durable
+# схемы L1. LLM предлагает ЗАКРЫТЫЙ kind + цель; intent в durable
 # `mca_intents` пишет СЕРВИС (LLM в DB не пишет); невалидное поле → None
 # (план не инвалидируется — поле аддитивное).
 FUTURE_INTENT_KINDS = ("follow_up", "open_dispute")
-FUTURE_INTENT_GOAL_MAX = 200
 
 # ── SELF-DIAG-01 corrective (13.11.2026, owner input §1/§3/§4) ───────────────
 # Единственный смысловой авторитет — L1. Здесь только ЗАКРЫТЫЕ множества и
@@ -424,7 +415,7 @@ def normalize_diagnostic_research(raw) -> "DiagnosticResearch | None":
         for item in source_values:
             if not isinstance(item, str):
                 continue
-            name = _clip_word(item, 32, "")
+            name = _normalize_word(item)
             if name and name in DIAGNOSTIC_SOURCES and name not in sources:
                 sources.append(name)
     raw_query = raw.get("query")
@@ -571,9 +562,10 @@ def structural_diagnostic_research(delivered_report, *,
 class FutureIntent:
     """Валидированное будущее намерение (ASAP 8 F6 §13.1).
 
-    ``kind`` — закрытый список (follow_up/open_dispute); ``goal`` — короткий
-    текст-цель ≤200 (сервис повторно канонизирует через mca_intents.canon_text,
-    R17). Создание записи — только сервисом-продюсером, не LLM."""
+    ``kind`` — закрытый список (follow_up/open_dispute); ``goal`` — текст
+    цели без искусственного усечения (сервис канонизирует его через
+    mca_intents.canon_text, R17: маскирование секретов без потери цели).
+    Создание записи — только сервисом-продюсером, не LLM."""
 
     kind: str
     goal: str
@@ -1060,18 +1052,13 @@ def _closed(value, valid: tuple[str, ...], default: str) -> str:
     return candidate if candidate in valid else default
 
 
-def _clip_word(value, max_len: int, default: str) -> str:
-    """Открытый словарь (§2.3/§2.4): lowercase, трим, схлопывание пробелов,
-    кап длины; пустое → default."""
+def _normalize_word(value, default: str = "") -> str:
+    """Открытый словарь (§2.3/§2.4): lowercase, трим, схлопывание пробелов;
+    пустое → default. Без искусственного усечения значения."""
     candidate = _WS_RE.sub(" ", str(value or "")).strip().lower()
-    if not candidate:
-        return default
-    return candidate[:max_len]
+    return candidate or default
 
 
-#: ASAP-EVIDENCE-ROUTING-01 v3 (§1.6): кап claim-аннотации в плане (bounded).
-EXTERNAL_CLAIMS_MAX = 4
-EXTERNAL_CLAIM_FIELD_MAX = 120
 
 
 def _parse_external_claims(raw) -> tuple:
@@ -1099,15 +1086,12 @@ def _parse_external_claims(raw) -> tuple:
                 if relation:
                     continue
                 relation = "exists"
-            claim = {"entity": entity[:EXTERNAL_CLAIM_FIELD_MAX],
-                     "relation": relation}
+            claim = {"entity": entity, "relation": relation}
             for name in ("version", "date", "metric"):
                 value = _WS_RE.sub(" ", str(item.get(name) or "")).strip()
                 if value:
-                    claim[name] = value[:40]
+                    claim[name] = value
             out.append(claim)
-            if len(out) >= EXTERNAL_CLAIMS_MAX:
-                break
         return tuple(out)
     except Exception:      # pragma: no cover - защитная ветка
         return ()
@@ -1133,7 +1117,7 @@ def canonical_response_act(value) -> str:
     mapped = RESPONSE_ACT_ALIASES.get(key)
     if mapped:
         return mapped
-    return candidate[:RESPONSE_ACT_MAX]
+    return candidate
 
 
 def confidence_bucket(confidence: float) -> str:
@@ -1286,8 +1270,10 @@ def normalize_service_params(raw) -> "ServiceParams | None":
         relation=relation)
 
 
-def _bounded_int(value, *, minimum: int, maximum: int) -> int | None:
-    """Строгий целый в диапазоне; bool/строка/дробь → ``None``."""
+def _bounded_int(value, *, minimum: int | None = None,
+                 maximum: int | None = None) -> int | None:
+    """Строгий целый (и, при заданных границах, в диапазоне); bool/дробь →
+    ``None``."""
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, float):
@@ -1298,7 +1284,9 @@ def _bounded_int(value, *, minimum: int, maximum: int) -> int | None:
         number = int(value)
     except (TypeError, ValueError):
         return None
-    if number < minimum or number > maximum:
+    if minimum is not None and number < minimum:
+        return None
+    if maximum is not None and number > maximum:
         return None
     return number
 
@@ -1353,14 +1341,14 @@ def normalize_free_task(raw) -> "FreeTask | None":
     goal = ""
     raw_goal = raw.get("goal")
     if isinstance(raw_goal, str) and raw_goal.strip():
-        goal = _WS_RE.sub(" ", raw_goal).strip()[:FREE_TASK_GOAL_MAX]
+        goal = _WS_RE.sub(" ", raw_goal).strip()
     caps: list[str] = []
     raw_caps = raw.get("capabilities")
     if isinstance(raw_caps, (list, tuple)):
         for item in raw_caps:
             if not isinstance(item, str):
                 continue
-            cap = _clip_word(item, 40, "")
+            cap = _normalize_word(item)
             if cap and cap not in caps:
                 caps.append(cap)
     due = raw.get("due")
@@ -1368,8 +1356,7 @@ def normalize_free_task(raw) -> "FreeTask | None":
     if due is not None:
         if not isinstance(due, dict):
             return None
-        due_day = _bounded_int(due.get("day_offset", 0), minimum=-FREE_TASK_DAY_RANGE,
-                               maximum=FREE_TASK_DAY_RANGE)
+        due_day = _bounded_int(due.get("day_offset", 0))
         due_hour = _bounded_int(due.get("hour"), minimum=0, maximum=23)
         due_minute = _bounded_int(due.get("minute"), minimum=0, maximum=59)
         if due_day is None or due_hour is None or due_minute is None:
@@ -1527,7 +1514,7 @@ def normalize_l1_plan(data) -> L1Plan | None:
         plan.reaction = candidate if candidate in ALLOWED_LLM_REACTIONS \
             else None
     plan.response_act = canonical_response_act(data.get("response_act"))
-    plan.tone = _clip_word(data.get("tone"), TONE_MAX, "inherit")
+    plan.tone = _normalize_word(data.get("tone"), "inherit")
     plan.extent = _closed(data.get("extent"), L1_EXTENTS, "auto")
     from services import response_extent as _extent
     plan.structure = _closed(data.get("structure"), _extent.STRUCTURES,
@@ -1544,7 +1531,7 @@ def normalize_l1_plan(data) -> L1Plan | None:
         for item in caps:
             if not isinstance(item, str):
                 continue          # не строка — не имя capability
-            name = _clip_word(item, 40, "")
+            name = _normalize_word(item)
             if name and name not in seen:
                 seen.append(name)
         plan.capabilities_needed = tuple(seen)
@@ -1623,12 +1610,13 @@ def normalize_l1_plan(data) -> L1Plan | None:
     plan.diagnostic_research = normalize_diagnostic_research(
         data.get("diagnostic_research"))
     # ── P0-GOAL-MEDIA (25.11.2026, P0 §2): конечная цель хода. Аддитивное
-    # allowlisted-поле (прецедент `future_intent.goal`): открытый короткий
-    # текст, схлопнутые пробелы, кап длины. Невалидное/отсутствующее → ""
-    # (план валиден; сервер цель не выдумывает и не подменяет ею response_act).
+    # allowlisted-поле (прецедент `future_intent.goal`): открытый текст,
+    # схлопнутые пробелы, без потери части цели. Невалидное/отсутствующее →
+    # "" (план валиден; сервер цель не выдумывает и не подменяет ею
+    # response_act).
     _goal = data.get("final_goal")
     if isinstance(_goal, str) and _goal.strip():
-        plan.final_goal = _WS_RE.sub(" ", _goal).strip()[:FINAL_GOAL_MAX]
+        plan.final_goal = _WS_RE.sub(" ", _goal).strip()
     # ── L1D (22.10.2026): форма участия. Невалидное/отсутствующее delivery →
     # "" (обычное сообщение); id — только положительные целые.
     plan.delivery = _closed(data.get("delivery"), L1_DELIVERY_MODES, "")
@@ -1701,7 +1689,7 @@ def normalize_l1_plan(data) -> L1Plan | None:
     plan.cancel_target = normalize_cancel_target(data.get("cancel_target"))
     target = data.get("clarification_target")
     if isinstance(target, str) and target.strip():
-        plan.clarification_target = target.strip()[:CLARIFY_TARGET_MAX]
+        plan.clarification_target = target.strip()
     try:
         conf = float(data.get("confidence", 0.0))
     except (TypeError, ValueError):
@@ -1718,8 +1706,7 @@ def normalize_l1_plan(data) -> L1Plan | None:
         fi_goal = fi.get("goal")
         fi_goal_text = fi_goal.strip() if isinstance(fi_goal, str) else ""
         if fi_kind in FUTURE_INTENT_KINDS and fi_goal_text:
-            plan.future_intent = FutureIntent(
-                kind=fi_kind, goal=fi_goal_text[:FUTURE_INTENT_GOAL_MAX])
+            plan.future_intent = FutureIntent(kind=fi_kind, goal=fi_goal_text)
     return plan
 
 
@@ -4782,7 +4769,7 @@ def reset_turn_trace(chat_id: int | None = None) -> None:
 
 __all__ = [
     "ACTIONS", "L1_EXTENTS", "LONGFORM_L1_EXTENTS", "L1Plan", "L1ModelSlot",
-    "FutureIntent", "FUTURE_INTENT_KINDS", "FUTURE_INTENT_GOAL_MAX",
+    "FutureIntent", "FUTURE_INTENT_KINDS",
     "AUTONOMOUS_LINE", "INITIATIVE_LINE", "REPAIR_ANNOTATION",
     "REPAIR_ANNOTATION_NO_TEXT", "REPAIR_ANNOTATION_TRUNCATED",
     "REPAIR_REASON_INVALID_JSON", "REPAIR_REASON_REASONING_ONLY",
@@ -4817,7 +4804,7 @@ __all__ = [
     "ServiceParams", "normalize_request_kind", "normalize_service_params",
     "normalize_service_request", "FREE_TASK_KINDS", "FREE_TASK_MESSAGE",
     "FREE_TASK_REMINDER", "FREE_TASK_ADDRESSED", "FREE_TASK_ANALYSIS",
-    "FREE_TASK_COMPOSITE", "FREE_TASK_GOAL_MAX",
+    "FREE_TASK_COMPOSITE",
     "FreeTask", "normalize_free_task",
     "build_repair_messages", "confidence_bucket", "direct_l1_enabled",
     "l1_fallback_enabled", "l1_context_tokens", "l1_timeout_seconds",

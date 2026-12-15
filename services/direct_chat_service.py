@@ -22012,7 +22012,7 @@ class DirectChatService:
         origin = str(row.get("origin") or "")
         # EVOL social (§2.4): существующая причина повода наблюдателя —
         # данные для решения, не команда; пусто → прежний текст байт-в-байт.
-        rationale = str(row.get("rationale") or "").strip()[:200]
+        rationale = str(row.get("rationale") or "").strip()
         # L1D: смысловой адресат от наблюдателя — КОНТЕКСТ для решения, не
         # команда: имя в окне + id, чтобы L1 могла выбрать форму обращения
         # (обычное сообщение с обращением ИЛИ reply на его сообщение).
@@ -22274,7 +22274,7 @@ class DirectChatService:
         origin = str(row.get("origin") or "")
         # EVOL social (§2.4): причина повода наблюдателя доезжает до Writer'а
         # как ДАННЫЕ (не команда); пусто → прежний блок байт-в-байт.
-        rationale = str(row.get("rationale") or "").strip()[:200]
+        rationale = str(row.get("rationale") or "").strip()
         context_block = (
             "<Initiative_Context>\n"
             "Ты проявляешь инициативу сам (никто бота не звал); пиши "
