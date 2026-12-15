@@ -855,6 +855,8 @@ async def get_config(
                       # 84.24: группа и простое описание (для ключей без
                       # spec — пустые; фронт складывает в «Прочее»)
                       "group": spec.group if spec else "",
+                      "permsoc_owner": (spec.permsoc_owner
+                                        if spec else ""),
                       "description": spec.description if spec else "",
                       # Эпик 04.09.2026 (3.1/FR-28): виджет рендера (""
                       # дефолт | "keyvalue" — KV-редактор пар)

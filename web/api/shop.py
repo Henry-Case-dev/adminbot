@@ -3095,6 +3095,7 @@ async def _directive_actions(chat_id: int | None, db: Any
         logger.warning("[shop-web] directives read failed | %s",
                        exc.__class__.__name__)
         return [], "Не удалось прочитать активные поручения."
+    from services import obligations_admin
     from services import shop_personality_effect
     effect = shop_personality_effect.default_effect()
     actions: list[dict[str, Any]] = []
@@ -3108,6 +3109,7 @@ async def _directive_actions(chat_id: int | None, db: Any
             "shop_personality": "Временная личность",
             "personality": "Временная личность",
             "task": "Поручение",
+            "parameter_override": "Изменение настройки",
             "avatar": "Смена аватара",
             "moderation_admin_restore": "Восстановление прав администратора",
         }.get(product_kind) or {
@@ -3115,6 +3117,15 @@ async def _directive_actions(chat_id: int | None, db: Any
             "personality": "Временная личность",
             "task": "Поручение",
         }.get(source_kind, "Действие")
+        try:
+            entry = obligations_admin.entry_from_directive(directive)
+        except Exception:      # noqa: BLE001 — canonical read-model label only
+            entry = None
+        human_target = (
+            "" if entry is None
+            or str(entry.target_label or "") in (
+                "", obligations_admin.NO_TARGET_LABEL)
+            else str(entry.target_label))
         if product_kind == "moderation_admin_restore":
             title = "Восстановление прав администратора"
         excerpt = str(getattr(directive, "source_text", "") or "").strip()
@@ -3145,6 +3156,14 @@ async def _directive_actions(chat_id: int | None, db: Any
             "ends_at": getattr(directive, "expires_at", None),
             "next_due_at": getattr(directive, "next_due_at", None),
             "state": state,
+            "state_label": (str(entry.state_label or "") if entry else ""),
+            "human_target_label": human_target,
+            "target_label": (human_target
+                             if product_kind == "parameter_override"
+                             else ""),
+            "recurrence_label": (str(entry.recurrence_label or "")
+                                 if entry else ""),
+            "end_label": str(entry.end_label or "") if entry else "",
             "summary": excerpt[:200],
             "run_count": int(getattr(directive, "run_count", 0) or 0),
             "completed_steps": int(

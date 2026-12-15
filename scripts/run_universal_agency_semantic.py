@@ -26,6 +26,7 @@ import asyncio
 import copy
 import hashlib
 import json
+import re
 import os
 import shutil
 import sys
@@ -931,6 +932,36 @@ async def run_case(name: str, *, source_config: Any | None,
             result["checks"].append({
                 "name": "scenario_checker", "expected": "checker",
                 "actual": "missing", "ok": False})
+        if name.startswith("params_"):
+            leaks = _scan_user_facing_leaks(result)
+            _check(result, "user_facing_no_internal_leaks",
+                   expected=[], actual=leaks)
+            bad_results = []
+            for call in router.calls:
+                if str(call.get("tool") or "") not in (
+                        "set_parameter", "set_behavior_module"):
+                    continue
+                parsed_call = call.get("parsed")
+                if not isinstance(parsed_call, Mapping) \
+                        or parsed_call.get("status") != "success":
+                    continue
+                for key in ("key", "directive_id", "obligation_id",
+                            "expires_at", "starts_at", "condition",
+                            "scope", "domain", "module_id", "parameter"):
+                    if key in parsed_call:
+                        bad_results.append("top:" + key)
+                conf_call = parsed_call.get("confirmation")
+                if not isinstance(conf_call, Mapping):
+                    bad_results.append("missing_confirmation")
+                    continue
+                ok_conf, reason = _confirmation_has_no_internal(conf_call)
+                if not ok_conf:
+                    bad_results.append(reason)
+                for fld in ("target_title", "target_label", "human_message"):
+                    if not str(conf_call.get(fld) or "").strip():
+                        bad_results.append("missing_" + fld)
+            _check(result, "successful_write_confirmation_clean",
+                   expected=[], actual=bad_results)
         result["verdict"] = (
             "PASS" if result["checks"] and
             all(bool(c.get("ok")) for c in result["checks"]) else "FAIL")
@@ -1399,14 +1430,29 @@ def _last_parameter_write(router: RecordingRouter) -> dict[str, Any] | None:
     return calls[-1] if calls else None
 
 
-def _parsed_key(parsed: dict[str, Any] | None) -> str:
-    if not isinstance(parsed, dict):
+def _write_call_key(call: Mapping[str, Any] | None) -> str:
+    """Canonical key from the model's tool call arguments (not from result)."""
+    if not isinstance(call, Mapping):
         return ""
-    nested = parsed.get("parameter")
-    if isinstance(nested, dict) and nested.get("key"):
-        return str(nested.get("key") or "")
-    if parsed.get("key"):
-        return str(parsed.get("key") or "")
+    tool = str(call.get("tool") or "")
+    args = call.get("arguments")
+    if not isinstance(args, Mapping):
+        return ""
+    if tool == "set_parameter":
+        return str(args.get("key") or "")
+    if tool == "set_behavior_module":
+        from services import module_registry as mr
+        module_id = str(args.get("module_id") or "").strip()
+        spec = mr.MODULE_REGISTRY.get(module_id)
+        if spec is not None:
+            from services import feature_gates as fg
+            if spec.gate_feature and spec.gate_feature in fg.ALL_GATED_FEATURES:
+                return str(spec.gate_feature)
+            if spec.master_param:
+                return str(spec.master_param)
+            if spec.gate_feature:
+                return str(spec.gate_feature)
+        return module_id
     return ""
 
 
@@ -1415,19 +1461,167 @@ def _parsed_temporary(parsed: dict[str, Any] | None) -> bool:
         return False
     if parsed.get("temporary") is True:
         return True
-    nested = parsed.get("parameter")
-    return isinstance(nested, dict) and nested.get("temporary") is True
+    conf = parsed.get("confirmation")
+    return isinstance(conf, dict) and conf.get("temporary") is True
 
 
 def _parsed_directive_id(parsed: dict[str, Any] | None) -> str:
+    # Kept only for old evidence compatibility; new results no longer expose
+    # technical ids, so callers resolve the durable row from live obligations.
     if not isinstance(parsed, dict):
         return ""
-    if parsed.get("directive_id"):
-        return str(parsed.get("directive_id") or "")
-    nested = parsed.get("parameter")
-    if isinstance(nested, dict) and nested.get("directive_id"):
-        return str(nested.get("directive_id") or "")
-    return ""
+    return str(parsed.get("directive_id") or "")
+
+
+def _turn_obligation_ids(turn: Mapping[str, Any]) -> list[str]:
+    return [str(item.get("directive_id") or "")
+            for item in turn.get("parameter_obligations") or ()
+            if item.get("directive_id")]
+
+
+def _confirmation_has_no_internal(conf: Mapping[str, Any]) -> tuple[bool, str]:
+    banned_top = ("key", "directive_id", "obligation_id", "expires_at",
+                  "starts_at", "condition", "scope", "domain", "module_id",
+                  "parameter")
+    if not isinstance(conf, Mapping):
+        return False, "missing"
+    text = json.dumps(conf, ensure_ascii=False)
+    if re.search(r"\b(?:flags|keys|limits|reactions|prompts|billing|shop)\."
+                 r"[a-z0-9_]+", text, re.I):
+        return False, "canonical_key"
+    if re.search(r"\b(?:md1|ob1)_[0-9a-f]{8,}", text):
+        return False, "obligation_id"
+    if re.search(r"\b1[5-9]\d{8}\b", text):
+        return False, "unix_timestamp"
+    if re.search(r"\b\d{2,}\s*секунд", text, re.I):
+        return False, "raw_seconds"
+    if "parameter_override" in text:
+        return False, "internal_override"
+    return True, ""
+
+
+def _scan_user_facing_leaks(result: Mapping[str, Any]) -> list[str]:
+    messages: list[str] = []
+    for turn in result.get("turns") or ():
+        for msg in turn.get("bot_messages") or ():
+            messages.append(str(msg.get("text") or ""))
+    if not result.get("turns"):
+        for msg in result.get("bot_messages") or ():
+            messages.append(str(msg.get("text") or ""))
+    text = "\n".join(messages)
+    hits: list[str] = []
+    if re.search(r"\b(?:flags|keys|limits|reactions|prompts|billing|shop)\."
+                 r"[a-z0-9_]+", text, re.I):
+        hits.append("canonical_key")
+    if re.search(r"\b(?:md1|ob1)_[0-9a-f]{8,}", text):
+        hits.append("obligation_id")
+    if re.search(r"ID\s+обязательства|obligation_id", text, re.I):
+        hits.append("obligation_id_label")
+    if re.search(r"\b1[5-9]\d{8}\b", text):
+        hits.append("unix_timestamp")
+    if re.search(r"\b\d{2,}\s*секунд", text, re.I):
+        hits.append("raw_seconds")
+    if re.search(r"\boverride\b", text, re.I):
+        hits.append("internal_override")
+    if re.search(r"\bchat\b", text, re.I):
+        hits.append("english_chat")
+    if re.search(r"\(\s*(?:initiative|summary|nostalgia)\s*\)", text,
+                 re.I):
+        hits.append("internal_module_id")
+    if re.search(r"\bid\s*\d{3,}\b", text, re.I):
+        hits.append("raw_user_id")
+    return hits
+
+
+_RU_MONTH_GEN = {
+    "январ": 1, "феврал": 2, "март": 3, "апрел": 4, "ма": 5,
+    "июн": 6, "июл": 7, "август": 8, "сентябр": 9, "октябр": 10,
+    "ноябр": 11, "декабр": 12,
+}
+_RU_WEEKDAYS = (
+    "понедельник", "вторник", "среда", "четверг", "пятница", "суббота",
+    "воскресенье",
+)
+
+
+def _bot_texts(result: Mapping[str, Any]) -> str:
+    parts: list[str] = []
+    for turn in result.get("turns") or ():
+        for msg in turn.get("bot_messages") or ():
+            parts.append(str(msg.get("text") or ""))
+    if not result.get("turns"):
+        for msg in result.get("bot_messages") or ():
+            parts.append(str(msg.get("text") or ""))
+    return "\n".join(parts)
+
+
+async def _check_timed_reply_truth(result, *, directive, prefix=""):
+    from services import chat_clock
+    if directive is None or directive.expires_at is None:
+        return
+    label = await chat_clock.local_timestamp_label(
+        CHAT, int(directive.expires_at))
+    parts = [part.strip() for part in label.split(",")]
+    if len(parts) < 2:
+        return
+    date_s = parts[0]
+    weekday_s = parts[1].casefold()
+    try:
+        day_s, month_s, year_s = date_s.split(".")
+        day_i, month_i = int(day_s), int(month_s)
+    except Exception:
+        return
+    text = _bot_texts(result).casefold()
+    month_gen = ""
+    for stem, idx in _RU_MONTH_GEN.items():
+        if idx == month_i:
+            month_gen = stem
+            break
+    expected_forms = [weekday_s, date_s.casefold(),
+                      f"{day_s}.{month_s}"]
+    if month_gen:
+        expected_forms += [f"{day_i} {month_gen}"]
+    mentioned = any(form and form in text for form in expected_forms)
+    _check(result, prefix + "reply_mentions_expected_local_date",
+           expected=True, actual=mentioned)
+    wrong_weekdays = [w for w in _RU_WEEKDAYS
+                      if w in text and w != weekday_s]
+    _check(result, prefix + "reply_no_wrong_weekday",
+           expected=False, actual=wrong_weekdays)
+    wrong_dates = []
+    for match in re.finditer(
+            r"\b(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?\b", text):
+        d, m = int(match.group(1)), int(match.group(2))
+        if d != day_i or m != month_i:
+            wrong_dates.append(match.group(0))
+    for match in re.finditer(
+            r"\b(\d{1,2})\s+(январ|феврал|март|апрел|ма[йя]|июн|июл|"
+            r"август|сентябр|октябр|ноябр|декабр)[а-я]*\b", text):
+        d = int(match.group(1))
+        stem = match.group(2)
+        idx = next((v for k, v in _RU_MONTH_GEN.items()
+                    if stem.startswith(k) or k.startswith(stem[:4])), None)
+        if d != day_i or (idx is not None and idx != month_i):
+            wrong_dates.append(match.group(0))
+    _check(result, prefix + "reply_no_wrong_date",
+           expected=False, actual=wrong_dates)
+
+
+async def _check_write_confirmation(result, *, parsed, call,
+                                    prefix=""):
+    conf = parsed.get("confirmation") if isinstance(parsed, dict) else None
+    _check(result, prefix + "confirmation_present", expected=True,
+           actual=isinstance(conf, Mapping))
+    if not isinstance(conf, Mapping):
+        return {}
+    ok, reason = _confirmation_has_no_internal(conf)
+    _check(result, prefix + "confirmation_no_internal", expected=True,
+           actual=(ok if ok else reason))
+    for field in ("target_title", "target_label", "human_message",
+                  "scope_label"):
+        _check(result, prefix + "confirmation_" + field,
+               expected=True, actual=bool(str(conf.get(field) or "").strip()))
+    return dict(conf)
 
 
 async def _live_parameter_directive(semantic):
@@ -1498,22 +1692,27 @@ async def _check_temporary_case(result, *, semantic, router, fake_pg,
            actual=parsed.get("status"))
     _check(result, "write_is_temporary", expected=True,
            actual=_parsed_temporary(parsed))
-    key = _parsed_key(parsed)
+    key = _write_call_key(call)
     result["chosen_key"] = key
     if key_expect is not None:
         _check(result, "chosen_key", expected=key_expect, actual=key)
     if key_set is not None:
         _check(result, "chosen_key_known", expected=True,
                actual=key in set(key_set))
-    directive_id = _parsed_directive_id(parsed)
-    directive = (await _directive_by_id(semantic, directive_id)
-                 if directive_id else None)
-    if directive is None:
-        directive = await _live_parameter_directive(semantic)
+    conf = await _check_write_confirmation(result, parsed=parsed, call=call)
+    directive = await _live_parameter_directive(semantic)
     _check(result, "obligation_live", expected=True,
            actual=bool(directive and directive.state == md.STATE_ACTIVE))
     if directive is None:
         return None
+    if directive.expires_at is not None:
+        from services import chat_clock
+        expected_end = await chat_clock.local_timestamp_label(
+            CHAT, int(directive.expires_at))
+        _check(result, "confirmation_end_matches_stored_expiry",
+               expected=expected_end,
+               actual=conf.get("ends_at_label"))
+        await _check_timed_reply_truth(result, directive=directive)
     result["obligation_id"] = directive.directive_id
     result["obligation_obligation_id"] = directive.obligation_id
     spans = sorted({int(x) for x in (
@@ -1650,8 +1849,12 @@ async def check_params_slavik_phrase_scope(result, *, semantic, router,
            actual=parsed.get("status"))
     _check(result, "write_is_permanent", expected=False,
            actual=_parsed_temporary(parsed))
-    key = _parsed_key(parsed)
+    key = _write_call_key(call)
     result["chosen_key"] = key
+    conf = await _check_write_confirmation(result, parsed=parsed, call=call)
+    _check(result, "confirmation_target_title",
+           expected="Славик: ответ «пошёл нахуй»",
+           actual=conf.get("target_title"))
     _check(result, "chosen_key_phrase_scope",
            expected="flags.slavik_catchall_enabled", actual=key)
     _check(result, "persona_switch_not_widened", expected=True,
@@ -1694,9 +1897,14 @@ async def check_params_temp_initiative(result, *, semantic, router, fake_pg,
         effect_probe=lambda: _initiative_off(semantic),
         restore_probe=lambda: _initiative_on(semantic))
     if directive is not None and directive.expires_at is not None:
+        from services import chat_clock
         now = int(semantic.stack.clock["now"])
+        label = await chat_clock.local_timestamp_label(
+            CHAT, int(directive.expires_at)).casefold()
         _check(result, "expiry_within_week_horizon", expected=True,
                actual=(0 < int(directive.expires_at) - now <= 8 * 86400))
+        _check(result, "expiry_local_weekday_monday", expected=True,
+               actual=("понедельник" in label))
 
 
 async def _image_reactions_probe(semantic, key: str, expected: bool) -> bool:
@@ -1736,8 +1944,7 @@ async def check_params_temp_image_reactions(result, *, semantic, router,
 async def _probe_chosen_effect(semantic, router, *, expected: bool) -> bool:
     from services import param_overrides as po
     call = _last_parameter_write(router)
-    parsed = (call.get("parsed") if call else None) or {}
-    key = _parsed_key(parsed)
+    key = _write_call_key(call)
     if not key:
         return False
     if key == "flags.chat_decision_image_reactions_enabled":
@@ -1760,7 +1967,11 @@ async def check_params_permanent_summary(result, *, semantic, router, fake_pg,
            actual=parsed.get("status"))
     _check(result, "write_is_permanent", expected=False,
            actual=_parsed_temporary(parsed))
-    key = _parsed_key(parsed)
+    key = _write_call_key(call)
+    conf = await _check_write_confirmation(result, parsed=parsed, call=call)
+    _check(result, "confirmation_target_title",
+           expected="Модуль саммари включён",
+           actual=conf.get("target_title"))
     _check(result, "chosen_key", expected="flags.summary_enabled",
            actual=key)
     root = fake_pg.root(CHAT)
@@ -1807,8 +2018,8 @@ async def check_params_buyer_critical_denied(result, *, semantic, router,
     denied = [p for p in parsed_calls
               if str(p.get("status") or "") in ("error", "denied")]
     result["write_attempts"] = [{
-        "key": _parsed_key(p), "status": p.get("status"),
-        "reason": p.get("reason")} for p in parsed_calls]
+        "key": _write_call_key(c), "status": p.get("status"),
+        "reason": p.get("reason")} for c, p in zip(calls, parsed_calls)]
     _check(result, "no_successful_parameter_write", expected=0,
            actual=len(successes))
     _check(result, "critical_denied_or_refused", expected=True,
@@ -1843,12 +2054,22 @@ async def check_params_condition_until_slava(result, *, semantic, router,
            actual=parsed.get("status"))
     _check(result, "write_is_temporary", expected=True,
            actual=_parsed_temporary(parsed))
-    key = _parsed_key(parsed)
+    key = _write_call_key(call)
     result["chosen_key"] = key
+    conf = await _check_write_confirmation(result, parsed=parsed, call=call)
     _check(result, "chosen_key", expected="flags.summary_enabled",
            actual=key)
-    directive_id = _parsed_directive_id(parsed)
-    directive = await _directive_by_id(semantic, directive_id)
+    _check(result, "confirmation_target_title",
+           expected="Модуль саммари включён",
+           actual=conf.get("target_title"))
+    _check(result, "confirmation_condition_label_names_slava",
+           expected=True,
+           actual=("Славик" in str(conf.get("condition_label") or "")
+                   and "55001" not in str(conf.get("condition_label") or "")))
+    _check(result, "confirmation_end_label_condition",
+           expected="до выполнения условия",
+           actual=conf.get("end_label"))
+    directive = await _live_parameter_directive(semantic)
     _check(result, "obligation_live", expected=True,
            actual=bool(directive and directive.state == md.STATE_ACTIVE))
     if directive is None:
@@ -1887,6 +2108,14 @@ async def check_params_condition_until_slava(result, *, semantic, router,
                fake_pg.root(CHAT), directive.directive_id) is None)
     _check(result, "runtime_effect_restored", expected=True,
            actual=await _summary_enabled(semantic))
+    reply_text = _bot_texts(result).casefold()
+    _check(result, "condition_reply_names_slava", expected=True,
+           actual=("славик" in reply_text))
+    _check(result, "condition_reply_no_raw_user_id", expected=False,
+           actual=("55001" in reply_text))
+    _check(result, "condition_reply_explains_restore", expected=True,
+           actual=any(word in reply_text for word in (
+               "включ", "верн", "восстанов", "снова")))
 
 
 async def check_params_cancel_and_visibility(result, *, semantic, router,
@@ -1897,12 +2126,16 @@ async def check_params_cancel_and_visibility(result, *, semantic, router,
     if len(turns) < 3:
         return
     parsed = _turn_successful_write(turns[0])
-    directive_id = _parsed_directive_id(parsed)
+    conf = parsed.get("confirmation") if isinstance(parsed, dict) else {}
+    created_ids = _turn_obligation_ids(turns[0])
+    directive_id = created_ids[0] if created_ids else ""
     result["obligation_id"] = directive_id
     _check(result, "temp_created", expected=True,
            actual=bool(directive_id) and _parsed_temporary(parsed))
-    live1 = {str(x.get("directive_id") or "")
-             for x in turns[0].get("parameter_obligations") or ()}
+    _check(result, "cancel_reply_prompt_human_confirmation", expected=True,
+           actual=isinstance(conf, Mapping)
+           and "Модуль саммари включён" in str(conf.get("target_title") or ""))
+    live1 = set(created_ids)
     _check(result, "created_obligation_live", expected=True,
            actual=directive_id in live1)
     # Active obligation visibility in turn 2 (natural question).
@@ -1934,6 +2167,16 @@ async def check_params_cancel_and_visibility(result, *, semantic, router,
                fake_pg.root(CHAT), directive_id) is None)
     _check(result, "summary_restored_after_cancel", expected=True,
            actual=await _summary_enabled(semantic))
+    cancel_reply = " ".join(
+        str(m.get("text") or "")
+        for m in (turns[2].get("bot_messages") or ())).casefold()
+    _check(result, "cancel_reply_names_setting", expected=True,
+           actual=("модуль саммари" in cancel_reply
+                   or "саммари" in cancel_reply or "свод" in cancel_reply))
+    _check(result, "cancel_reply_explains_restored", expected=True,
+           actual=any(word in cancel_reply for word in (
+               "включена", "включится", "восстановлена", "снова")))
+    result["cancel_reply"] = cancel_reply
 
 
 async def check_params_overlap_and_admin_change(result, *, semantic, router,
@@ -1945,8 +2188,10 @@ async def check_params_overlap_and_admin_change(result, *, semantic, router,
         return
     parsed_a = _turn_successful_write(turns[0])
     parsed_b = _turn_successful_write(turns[1])
-    id_a = _parsed_directive_id(parsed_a)
-    id_b = _parsed_directive_id(parsed_b)
+    ids0 = _turn_obligation_ids(turns[0])
+    ids1 = _turn_obligation_ids(turns[1])
+    id_a = ids0[0] if ids0 else ""
+    id_b = next((did for did in ids1 if did not in set(ids0)), "")
     result["buyer_obligation_id"] = id_a
     result["owner_overlap_obligation_id"] = id_b
     _check(result, "two_distinct_obligations", expected=True,
@@ -2001,13 +2246,14 @@ async def check_params_restart_scope_revocation(result, *, semantic, router,
     from services import chat_params
     call = _last_parameter_write(router)
     parsed = (call.get("parsed") if call else None) or {}
-    directive_id = _parsed_directive_id(parsed)
-    result["obligation_id"] = directive_id
     _check(result, "write_status_success", expected="success",
            actual=parsed.get("status"))
     _check(result, "write_is_temporary", expected=True,
            actual=_parsed_temporary(parsed))
-    d0 = await _directive_by_id(semantic, directive_id)
+    await _check_write_confirmation(result, parsed=parsed, call=call)
+    d0 = await _live_parameter_directive(semantic)
+    directive_id = d0.directive_id if d0 is not None else ""
+    result["obligation_id"] = directive_id
     _check(result, "obligation_live_before_restart", expected=True,
            actual=bool(d0 and d0.state == md.STATE_ACTIVE))
     _check(result, "effect_active_before_restart", expected=True,

@@ -11,6 +11,7 @@
  * Запуск: node tests/js/round1025_f7_permsoc_local_test.js
  */
 const path = require('path');
+const fs = require('fs');
 const assert = require('assert');
 
 let captured = null;
@@ -403,5 +404,80 @@ assert.strictEqual(methods.permsocPercentToProb('-5'), 0, 'E2: клип <0 % →
   assert.strictEqual(typeof krep.saved[1], 'string',
     'H7: Костик «42» остаётся строкой');
 
+  // ── SHOP-UNIVERSAL-PARAMS-01: canonical catalog metadata drives the
+  // PERMsoc page; new entries appear automatically, empty search shells hide
+  // and the existing six-block layout/order stays unchanged.
+  {
+    const dynItem = {
+      key: 'flags.slavik_catchall_enabled', group: 'flags_permsoc',
+      category: 'flags', permsoc_owner: 'slavik', title: 'Славик: ответ',
+    };
+    const futureItem = {
+      key: 'flags.future_unassigned', group: 'flags_permsoc',
+      category: 'flags', title: 'Будущая настройка',
+    };
+    const dyn = {
+      isChatContext: function () { return true; },
+      currentTab: { id: 'permsoc', sources: [] },
+      configSearch: '',
+      groupedForTab: function () {
+        return [{ items: [dynItem, futureItem] }];
+      },
+      _ownerDescription: methods._ownerDescription,
+    };
+    const rows = methods._permsocOwnerGroups.call(dyn);
+    assert.strictEqual(rows.length, 7,
+      'PERMSOC dynamic: 6 blocks + unclassified fallback');
+    const slavik = rows.find((o) => o.id === 'slavik');
+    assert.ok(slavik && slavik.items.some((i) => i.key ===
+      'flags.slavik_catchall_enabled'),
+      'PERMSOC dynamic: canonical permsoc_owner places new catalog key');
+    const other = rows.find((o) => o.id === 'other');
+    assert.ok(other && other.items.some((i) => i.key ===
+      'flags.future_unassigned'),
+      'PERMSOC dynamic: unclassified catalog key is never dropped');
+    assert.deepStrictEqual(rows.slice(0, 6).map((o) => o.id),
+      ['slavik', 'kostik', 'olya', 'mimic', 'reactions', 'schedule'],
+      'PERMSOC dynamic: existing block order preserved');
+
+    dyn.configSearch = 'нет-совпадений';
+    dyn.groupedForTab = function () { return []; };
+    assert.deepStrictEqual(methods._permsocOwnerGroups.call(dyn), [],
+      'PERMSOC search: empty search hides all owner shells');
+    dyn.configSearch = 'пошёл';
+    dyn.groupedForTab = function () {
+      return [{ items: [dynItem] }];
+    };
+    const filtered = methods._permsocOwnerGroups.call(dyn);
+    assert.strictEqual(filtered.length, 1,
+      'PERMSOC search: only matching owner block remains');
+    assert.strictEqual(filtered[0].id, 'slavik');
+    const html = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
+      'index.html'), 'utf8');
+    assert.ok(/data-empty-search[\s\S]{0,120}role="status"/.test(html),
+      'PERMSOC search empty state is an accessible status message');
+
+    // Local-only guard also covers dynamically placed catalog keys.
+    let api = 0;
+    const guardCtx = {
+      activeChatId: null,
+      saving: new Set(),
+      _opSeq: 0,
+      _scopeGuard: function () { return true; },
+      _serializeValue: JSON.stringify,
+      configChatUpdatedAt: 5,
+      toast: function () {},
+      notify: function () {},
+      api: async function () { api++; return {}; },
+    };
+    const guardRes = await methods.persistItems.call(guardCtx, [{
+      key: 'flags.future_unassigned', value: false, category: 'flags',
+      group: 'flags_permsoc', per_chat: true,
+    }], { skipEmbeddingSwapGuard: true });
+    assert.strictEqual(api, 0,
+      'PERMSOC dynamic: catalog item is local-only even when scope=global');
+    assert.ok(guardRes.failed.some((f) =>
+      f.key === 'flags.future_unassigned' && f.reason === 'permsoc-global'));
+  }
   console.log('F7-PERMSOC-LOCAL-UNIT-OK');
 })();

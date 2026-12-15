@@ -1345,6 +1345,187 @@ def _check_writable_spec(spec) -> None:
         raise _ConfigError("forbidden_key", "denied")
 
 
+async def _resolve_temporal_request(ctx, args: Mapping, *, now_ts=None):
+    """Resolve temporary arguments including structured local calendar ends.
+
+    Model supplies meaning (weekday/date/day_offset + local time/boundary),
+    never UTC arithmetic; chat_clock resolves the exact instant in the chat
+    timezone. Returns (temporal, condition_raw, condition_requested).
+    """
+    from services import chat_clock
+    from services import param_overrides as po
+    condition_requested = po.condition_requested(args)
+    local_end_requested = po.local_end_requested(args)
+    if not (po.temporal_requested(args) or condition_requested
+            or local_end_requested):
+        return None, "", False
+    condition_raw = args.get("ends_when")
+    if condition_requested:
+        po.normalize_condition(condition_raw)
+    temporal_args = args
+    if local_end_requested:
+        if args.get("expires_at") not in (None, "") or                 args.get("duration_seconds") not in (None, ""):
+            raise po.ParamOverrideError("conflicting_expiry")
+        spec = po.normalize_local_end_spec(args.get("ends_at_local"))
+        chat_id = _chat_id(ctx)
+        if chat_id is None:
+            raise _ConfigError("no_chat")
+        moment = int(now_ts if now_ts is not None else time.time())
+        try:
+            resolved_end = await chat_clock.resolve_local_end_timestamp(
+                chat_id, spec, now=moment)
+        except (TypeError, ValueError):
+            raise po.ParamOverrideError("invalid_schedule")
+        temporal_args = dict(args)
+        temporal_args.pop("ends_at_local", None)
+        temporal_args["expires_at"] = int(resolved_end)
+    temporal = po.resolve_temporal(
+        temporal_args, now=time.time(),
+        allow_condition=condition_requested)
+    if temporal is None and condition_requested:
+        now = int(time.time())
+        temporal = (now, None)
+    return temporal, condition_raw, condition_requested
+
+
+async def _base_value_for_restore(chat_id, domain: str, key: str,
+                                  module_id: str = ""):
+    """Effective base value (ignoring temporary overlay) for human copy."""
+    from services import chat_params
+    from services import param_catalog as pc
+    from services import param_overrides as po
+    if domain == po.DOMAIN_GATE:
+        from services import feature_gates as fg
+        try:
+            root = await chat_params.get_all_chat_params(chat_id)
+            root = dict(root or {})
+            overrides = dict(root.get("overrides") or {})
+            overrides.pop(po.OVERLAY_KEY, None)
+            root["overrides"] = overrides
+            snap = await fg.gate_state(chat_id, key, root=root)
+            if snap is not None:
+                return bool(snap.effective_runtime)
+        except Exception:
+            pass
+        try:
+            return bool(await fg.gates_enabled(chat_id, key))
+        except Exception:
+            return False
+    spec = pc.get_by_pg_key(key)
+    default = _catalog_default(spec) if spec is not None else None
+    try:
+        return await chat_params.get_chat_param_base(
+            int(chat_id), key, default=default)
+    except Exception:
+        return default
+
+
+def _value_human(value, *, feminine: bool = True) -> str:
+    from services import obligations_admin
+    return obligations_admin.value_state_word(value, feminine=feminine)
+
+
+async def _confirmation_payload(*, ctx, domain: str, key: str,
+                                module_id: str, value, scope: str,
+                                temporary: bool,
+                                previous_value=None,
+                                start_ts: int | None = None,
+                                expires_ts: int | None = None,
+                                condition: Mapping | None = None,
+                                condition_label: str = "",
+                                scheduled: bool = False) -> dict:
+    """Authoritative human-facing facts for a parameter/module change.
+
+    Raw keys, directive/obligation ids and Unix timestamps stay out of this
+    model-visible confirmation. Dates are formatted in chat-local time with
+    weekday by the single ChatClock chain.
+    """
+    from services import chat_clock
+    from services import obligations_admin as oa
+    chat_id = _chat_id(ctx)
+    domain_key = str(key or "")
+    title = oa.parameter_title(
+        domain_key if domain != "gate" else "", module_id) or "Настройка"
+    target_label = f"настройка «{title}»"
+    scope_label = "в этом чате" if scope == "chat" else "для всего бота"
+    has_condition = isinstance(condition, Mapping) and bool(condition)
+    action_word = (_value_human(value, feminine=True)
+                   if value is not None else "сброшена на общее значение")
+    change_label = f"{action_word} {scope_label}"
+    start_label = ""
+    if start_ts is not None and chat_id is not None:
+        start_label = await chat_clock.local_timestamp_label(chat_id, start_ts)
+    ends_label = ""
+    if expires_ts is not None and chat_id is not None:
+        ends_label = await chat_clock.local_timestamp_label(
+            chat_id, expires_ts)
+    duration = None
+    if start_ts is not None and expires_ts is not None:
+        duration = max(0, int(expires_ts) - int(start_ts))
+    duration_label = oa.duration_words(duration) if duration else ""
+    if has_condition and ends_label:
+        end_label = f"до выполнения условия или до {ends_label}"
+    elif has_condition:
+        end_label = "до выполнения условия"
+    elif ends_label:
+        end_label = f"до {ends_label}"
+    else:
+        end_label = ""
+    recurrence_label = ("по условию" if has_condition
+                        else ("однократно" if expires_ts is not None else ""))
+    cond_label = (condition_label or
+                  oa.condition_label(condition) if has_condition else "")
+    restore_verb = "вернётся к прежнему значению"
+    if previous_value is True:
+        restore_verb = "снова включится"
+    elif previous_value is False:
+        restore_verb = "снова выключится"
+    if temporary:
+        if has_condition and ends_label:
+            restore_when = "после выполнения условия или по истечении срока"
+        elif has_condition:
+            restore_when = "после выполнения условия"
+        else:
+            restore_when = "после окончания срока"
+        restore_label = f"{restore_when} настройка {restore_verb}."
+        term = ""
+        if has_condition and cond_label:
+            term = f" {cond_label}"
+        elif has_condition:
+            term = " до выполнения условия"
+        if ends_label:
+            term += (" или до " if has_condition else " до ") + ends_label
+        start_part = (f", начиная с {start_label}"
+                      if scheduled and start_label else "")
+        message = (f"Готово: {target_label} {action_word} {scope_label}"
+                   f"{term}{start_part}.")
+        if duration_label:
+            message += f" Срок: {duration_label}."
+        message += " " + restore_label
+    else:
+        restore_label = ""
+        message = f"Готово: {target_label} {change_label}."
+    return {
+        "target_title": title,
+        "target_label": target_label,
+        "scope_label": scope_label,
+        "change_label": change_label,
+        "new_value_label": action_word,
+        "previous_value_label": ("" if previous_value is None
+                                 else _value_human(previous_value,
+                                                   feminine=True)),
+        "temporary": bool(temporary),
+        "starts_at_label": start_label,
+        "ends_at_label": ends_label,
+        "end_label": end_label,
+        "duration_label": duration_label,
+        "recurrence_label": recurrence_label,
+        "condition_label": cond_label,
+        "restore_label": restore_label,
+        "human_message": message,
+    }
+
+
 async def _prepare_parameter_write(ctx, key: str, value, scope: str, *,
                                    allow_inherit: bool = True) -> dict:
     """Authoritative validation/authorization for one parameter write.
@@ -1436,6 +1617,7 @@ async def _write_parameter_core(ctx, key: str, value,
                                 scope: str) -> dict:
     from services import chat_params
     from services import hot_config as hot
+    from services import param_overrides as po
 
     prepared = await _prepare_parameter_write(
         ctx, key, value, scope, allow_inherit=True)
@@ -1464,13 +1646,20 @@ async def _write_parameter_core(ctx, key: str, value,
             effective = None
         if effective != normalized:
             raise _ConfigError("write_unverified")
-        return {"status": "success", "key": pg_key, "scope": "global",
-                "value": normalized, "previous": previous,
-                "source": "global"}
+        confirmation = await _confirmation_payload(
+            ctx=ctx, domain=po.DOMAIN_OVERRIDE, key=pg_key,
+            module_id="", value=normalized, scope="global",
+            temporary=False, previous_value=previous)
+        return {"status": "success", "confirmation": confirmation}
     root = prepared["root"]
     old_overrides = dict(root.get("overrides") or {})
     new_overrides = dict(old_overrides)
     previous = old_overrides.get(spec.pg_key)
+    try:
+        previous_value = await chat_params.get_chat_param_base(
+            chat_id, spec.pg_key, default=_catalog_default(spec))
+    except Exception:
+        previous_value = previous
     if inherit:
         new_overrides.pop(spec.pg_key, None)
     else:
@@ -1492,15 +1681,20 @@ async def _write_parameter_core(ctx, key: str, value,
     if inherit:
         if spec.pg_key in stored_overrides:
             raise _ConfigError("write_unverified")
-        value_out, source = await chat_params.get_chat_param_sourced(
+        _value_out, _source = await chat_params.get_chat_param_sourced(
             chat_id, spec.pg_key, default=_catalog_default(spec))
-        return {"status": "success", "key": spec.pg_key, "scope": "chat",
-                "value": value_out, "inherited": True,
-                "previous": previous, "source": source}
+        confirmation = await _confirmation_payload(
+            ctx=ctx, domain=po.DOMAIN_OVERRIDE, key=spec.pg_key,
+            module_id="", value=None, scope="chat", temporary=False,
+            previous_value=previous_value)
+        return {"status": "success", "confirmation": confirmation}
     if stored_overrides.get(spec.pg_key) != normalized:
         raise _ConfigError("write_unverified")
-    return {"status": "success", "key": spec.pg_key, "scope": "chat",
-            "value": normalized, "previous": previous, "source": "chat"}
+    confirmation = await _confirmation_payload(
+        ctx=ctx, domain=po.DOMAIN_OVERRIDE, key=spec.pg_key,
+        module_id="", value=normalized, scope="chat", temporary=False,
+        previous_value=previous_value)
+    return {"status": "success", "confirmation": confirmation}
 
 
 # ── temporary parameter/module overrides (SHOP-UNIVERSAL-PARAMS-01) ─────────
@@ -1623,23 +1817,30 @@ def _parameter_step_matches(step: Mapping, *, domain: str, key: str,
     return True
 
 
-async def _resolve_parameter_condition(router, ctx, raw) -> dict:
-    """Validate a model-supplied completion condition and resolve identity."""
+async def _resolve_parameter_condition(router, ctx, raw):
+    """Validate a model-supplied completion condition and resolve identity.
+
+    Returns ``(clean_condition, human_label)``. The label is presentation
+    data only and is not stored in the formal condition document.
+    """
+    from services import obligations_admin as oa
     from services import param_overrides as po
     try:
         clean = po.normalize_condition(raw)
     except po.ParamOverrideError as exc:
         raise _ConfigError(exc.reason)
     participant = clean.pop("participant", None)
+    participant_label = ""
     if isinstance(participant, str) and participant.strip():
         token = participant.strip().casefold()
         if token in ("any", "all", "любой", "любая", "любое", "все", "люди",
                      "*"):
-            pass
+            participant_label = "any"
         else:
             resolved_uid: int | None = None
             if token in ("me", "self", "я", "меня", "мне", "мой", "моя"):
                 resolved_uid = _trusted_user_id(ctx)
+                participant_label = "me"
                 if resolved_uid is None:
                     raise _ConfigError("condition_participant_unresolved")
             else:
@@ -1654,6 +1855,15 @@ async def _resolve_parameter_condition(router, ctx, raw) -> dict:
                     uid = _positive_int(candidate.get("user_id"))
                     if uid is not None:
                         resolved_uid = uid
+                    requested = str(participant or "").strip().lstrip("@")
+                    name = str(candidate.get("name") or "").strip()
+                    aliases = [str(a).strip() for a in
+                               (candidate.get("aliases") or ())
+                               if str(a).strip()]
+                    matched = next(
+                        (a for a in aliases
+                         if a.casefold() == requested.casefold()), "")
+                    participant_label = matched or name or requested
                 elif isinstance(parsed, Mapping) and parsed.get("status") == "ambiguous":
                     raise _ConfigError("condition_participant_ambiguous")
                 else:
@@ -1665,7 +1875,8 @@ async def _resolve_parameter_condition(router, ctx, raw) -> dict:
                 raise _ConfigError("condition_author_conflict")
             clean["user_id"] = int(resolved_uid)
     clean["kind"] = "event"
-    return clean
+    return clean, oa.condition_label(
+        clean, participant_label=participant_label)
 
 
 async def _start_temporary_override(router, ctx, *, domain: str, key: str,
@@ -1674,7 +1885,8 @@ async def _start_temporary_override(router, ctx, *, domain: str, key: str,
                                     expires_ts: int | None,
                                     obligation_id: str = "",
                                     now: int | None = None,
-                                    condition: Mapping | None = None) -> dict:
+                                    condition: Mapping | None = None,
+                                    condition_label: str = "") -> dict:
     from services import managed_directives as md
     from services import param_overrides as po
     import uuid
@@ -1700,6 +1912,8 @@ async def _start_temporary_override(router, ctx, *, domain: str, key: str,
         raise _ConfigError("invalid_schedule")
     if expires_ts is None and condition_doc is None:
         raise _ConfigError("expiry_required")
+    base_value = await _base_value_for_restore(
+        chat_id, domain, str(key), str(module_id or ""))
     step = {
         "action": "parameter",
         "domain": domain,
@@ -1833,22 +2047,20 @@ async def _start_temporary_override(router, ctx, *, domain: str, key: str,
         elif immediate:
             # Idempotent replay of an already-created obligation.
             applied = directive.state == md.STATE_ACTIVE
+    actual_expires = (int(directive.expires_at)
+                      if directive.expires_at is not None else None)
+    confirmation = await _confirmation_payload(
+        ctx=ctx, domain=domain, key=str(key), module_id=str(module_id or ""),
+        value=value, scope=parameter_scope, temporary=True,
+        previous_value=base_value, start_ts=int(start_ts),
+        expires_ts=actual_expires, condition=condition_doc,
+        condition_label=condition_label, scheduled=bool(scheduled))
     return {
         "status": "success",
-        "key": str(key),
-        "scope": parameter_scope,
-        "value": value,
         "temporary": True,
-        "starts_at": int(start_ts),
-        "expires_at": (int(expires_ts) if expires_ts is not None else None),
-        "condition": condition_doc,
-        "directive_id": directive.directive_id,
-        "obligation_id": directive.obligation_id or directive.directive_id,
-        "state": directive.state,
         "scheduled": bool(scheduled),
         "applied": bool(applied),
-        "domain": domain,
-        "module_id": module_id or "",
+        "confirmation": confirmation,
     }
 
 
@@ -2130,23 +2342,17 @@ async def set_parameter(router, arguments: dict, ctx) -> str:
     if scope not in ("chat", "global"):
         return _json({"status": "error", "reason": "invalid_scope"})
     temporal = None
-    condition_requested = po.condition_requested(args)
-    if po.temporal_requested(args) or condition_requested:
-        try:
-            # Structural condition validation happens before any I/O;
-            # permission/catalog validation follows before participant
-            # resolution (no directory lookup for unauthorized callers).
-            condition_raw = args.get("ends_when")
-            if condition_requested:
-                po.normalize_condition(condition_raw)
-            temporal = po.resolve_temporal(
-                args, now=time.time(), allow_condition=condition_requested)
-            if temporal is None and condition_requested:
-                now = int(time.time())
-                temporal = (now, None)
-        except po.ParamOverrideError as exc:
-            return _json({"status": "error", "reason": exc.reason,
-                          "key": key, "scope": scope})
+    condition_raw = ""
+    condition_requested = False
+    try:
+        temporal, condition_raw, condition_requested = \
+            await _resolve_temporal_request(ctx, args)
+    except _ConfigError as exc:
+        return _json({"status": exc.status, "reason": exc.reason,
+                      "key": key, "scope": scope})
+    except po.ParamOverrideError as exc:
+        return _json({"status": "error", "reason": exc.reason,
+                      "key": key, "scope": scope})
     if temporal is not None:
         start_ts, expires_ts = temporal
         try:
@@ -2155,15 +2361,17 @@ async def set_parameter(router, arguments: dict, ctx) -> str:
             prepared = await _prepare_parameter_write(
                 ctx, key, args.get("value"), scope, allow_inherit=False)
             condition = None
+            condition_human = ""
             if condition_requested:
-                condition = await _resolve_parameter_condition(
+                condition, condition_human = await _resolve_parameter_condition(
                     router, ctx, condition_raw)
             result = await _start_temporary_override(
                 router, ctx, domain=po.DOMAIN_OVERRIDE, key=key,
                 value=prepared["normalized"], parameter_scope=scope,
                 module_id="", start_ts=start_ts, expires_ts=expires_ts,
                 obligation_id=str(args.get("obligation_id") or ""),
-                now=int(time.time()), condition=condition)
+                now=int(time.time()), condition=condition,
+                condition_label=condition_human)
         except _ConfigError as exc:
             return _json({"status": exc.status, "reason": exc.reason,
                           "key": key, "scope": scope})
@@ -2321,39 +2529,38 @@ async def set_behavior_module(router, arguments: dict, ctx) -> str:
                           "task_scope_denied",
                           "module_id": module_id})
     from services import param_overrides as po
-    condition_requested = po.condition_requested(args)
-    if po.temporal_requested(args) or condition_requested:
+    try:
+        temporal, condition_raw, condition_requested = \
+            await _resolve_temporal_request(ctx, args)
+    except _ConfigError as exc:
+        return _json({"status": exc.status, "reason": exc.reason,
+                      "module_id": module_id})
+    except po.ParamOverrideError as exc:
+        return _json({"status": "error", "reason": exc.reason,
+                      "module_id": module_id})
+    if temporal is not None:
         try:
-            condition_raw = args.get("ends_when")
-            if condition_requested:
-                po.normalize_condition(condition_raw)
-            temporal = po.resolve_temporal(
-                args, now=time.time(), allow_condition=condition_requested)
-            if temporal is None and condition_requested:
-                now = int(time.time())
-                temporal = (now, None)
-            if temporal is None:
-                raise po.ParamOverrideError("expiry_required")
             if state_req == "inherit":
                 raise _ConfigError("inherit_not_supported", "error")
             start_ts, expires_ts = temporal
-            used_master = False
             if spec.gate_feature and spec.gate_feature in fg.ALL_GATED_FEATURES:
                 prepared_gate = await _prepare_gate_module_write(
                     ctx, module_id, state_req)
                 condition = None
+                condition_human = ""
                 if condition_requested:
-                    condition = await _resolve_parameter_condition(
-                        router, ctx, condition_raw)
+                    condition, condition_human = \
+                        await _resolve_parameter_condition(
+                            router, ctx, condition_raw)
                 result = await _start_temporary_override(
                     router, ctx, domain=po.DOMAIN_GATE,
                     key=spec.gate_feature, value=prepared_gate["value"],
                     parameter_scope="chat", module_id=module_id,
                     start_ts=start_ts, expires_ts=expires_ts,
                     obligation_id=str(args.get("obligation_id") or ""),
-                    now=int(time.time()), condition=condition)
+                    now=int(time.time()), condition=condition,
+                    condition_label=condition_human)
             elif spec.master_param:
-                used_master = True
                 scope = "global" if spec.runtime_gate == "global" else "chat"
                 if scope != "chat":
                     raise _ConfigError("temporary_scope_unsupported", "denied")
@@ -2361,16 +2568,19 @@ async def set_behavior_module(router, arguments: dict, ctx) -> str:
                     ctx, spec.master_param, state_req == "on", scope,
                     allow_inherit=False)
                 condition = None
+                condition_human = ""
                 if condition_requested:
-                    condition = await _resolve_parameter_condition(
-                        router, ctx, condition_raw)
+                    condition, condition_human = \
+                        await _resolve_parameter_condition(
+                            router, ctx, condition_raw)
                 result = await _start_temporary_override(
                     router, ctx, domain=po.DOMAIN_OVERRIDE,
                     key=spec.master_param, value=prepared["normalized"],
                     parameter_scope=scope, module_id=module_id,
                     start_ts=start_ts, expires_ts=expires_ts,
                     obligation_id=str(args.get("obligation_id") or ""),
-                    now=int(time.time()), condition=condition)
+                    now=int(time.time()), condition=condition,
+                    condition_label=condition_human)
             else:
                 raise _ConfigError("unsupported_module", "error")
         except (_ConfigError, po.ParamOverrideError) as exc:
@@ -2378,13 +2588,7 @@ async def set_behavior_module(router, arguments: dict, ctx) -> str:
             return _json({"status": status, "reason": str(
                 getattr(exc, "reason", "") or exc),
                 "module_id": module_id})
-        payload = dict(result)
-        payload["module_id"] = module_id
-        payload["state"] = state_req
-        payload["module_state"] = await _module_state(module_id, chat_id)
-        if used_master:
-            payload["parameter"] = result
-        return _json(payload)
+        return _json(result)
     if spec.gate_feature and spec.gate_feature in fg.ALL_GATED_FEATURES:
         try:
             actor_id, actor, cache = await _actor_access(
@@ -2411,6 +2615,10 @@ async def set_behavior_module(router, arguments: dict, ctx) -> str:
         value = (None if state_req == "inherit"
                  else state_req == "on")
         try:
+            previous_value = await fg.gates_enabled(chat_id, spec.gate_feature)
+        except Exception:
+            previous_value = None
+        try:
             await fg.set_feature_gate(
                 chat_id, spec.gate_feature, value, changed_by=actor_id,
                 pg=getattr(cache, "pg", None))
@@ -2422,11 +2630,11 @@ async def set_behavior_module(router, arguments: dict, ctx) -> str:
                            type(exc).__name__)
             return _json({"status": "unavailable",
                           "reason": "write_failed", "module_id": module_id})
-        return _json({
-            "status": "success", "module_id": module_id,
-            "state": state_req,
-            "module_state": await _module_state(module_id, chat_id),
-        })
+        confirmation = await _confirmation_payload(
+            ctx=ctx, domain=po.DOMAIN_GATE, key=spec.gate_feature,
+            module_id=module_id, value=value, scope="chat",
+            temporary=False, previous_value=previous_value)
+        return _json({"status": "success", "confirmation": confirmation})
     if spec.master_param:
         scope = "global" if spec.runtime_gate == "global" else "chat"
         value = (None if state_req == "inherit" and scope == "chat"
@@ -2437,12 +2645,7 @@ async def set_behavior_module(router, arguments: dict, ctx) -> str:
         except _ConfigError as exc:
             return _json({"status": exc.status, "reason": exc.reason,
                           "module_id": module_id})
-        return _json({
-            "status": "success", "module_id": module_id,
-            "state": state_req,
-            "parameter": result,
-            "module_state": await _module_state(module_id, chat_id),
-        })
+        return _json(result)
     return _error("unsupported_module",
                   "Модуль не имеет канонической точки управления")
 

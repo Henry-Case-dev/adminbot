@@ -415,14 +415,23 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
             "set_parameter",
             "Change the allowed bot parameter/rule matching the user's "
             "requested scope; find the canonical key via get_parameters. "
-            "Temporary (durable auto-restoring change): add expires_at or "
-            "duration_seconds (optional starts_at), or ends_when for a "
-            "completion condition; obligation_id extends/updates. Default "
-            "permanent; ordinary Action Router action, not checkout. Change "
-            "only the requested scope (a specific phrase/participant rule "
-            "must not be widened to the whole persona/chat unless requested). "
-            "Server checks catalog/type/access/scope; prices, rights, keys, "
-            "prompts, hidden/critical are refused.",
+            "Temporary (durable auto-restoring change): use duration_seconds "
+            "for numeric durations, ends_at_local for calendar-relative "
+            "boundaries such as weekdays/tomorrow (server resolves exact "
+            "chat-local date/time/weekday; do not compute UTC timestamps "
+            "yourself), or ends_when for a completion condition; "
+            "expires_at is only for an already-exact timestamp; optional "
+            "starts_at; obligation_id extends/updates. Default permanent; "
+            "ordinary Action Router action, not checkout. Change only the "
+            "requested scope (a specific phrase/participant rule must not be "
+            "widened to the whole persona/chat unless requested). Server "
+            "checks catalog/type/access/scope; prices, rights, keys, prompts, "
+            "hidden/critical are refused. The result includes authoritative "
+            "human confirmation fields (target_title, change_label, "
+            "end_label/ends_at_label, condition_label, duration_label, "
+            "restore_label); in the final user-visible answer use those human "
+            "words and never print canonical keys, ids, Unix timestamps/raw "
+            "seconds or internal terms.",
             {
                 "key": {
                     "type": "string",
@@ -462,6 +471,53 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
                     "description": ("To extend/update an existing temporary "
                                     "parameter obligation: its obligation_id "
                                     "from active obligations."),
+                },
+                "ends_at_local": {
+                    "type": "object",
+                    "description": ("Structured chat-local calendar boundary "
+                                    "for calendar-relative temporary phrases "
+                                    "('until Monday', 'tomorrow at 18:00'). "
+                                    "Choose exactly one of weekday/date/"
+                                    "day_offset, and either local hour/minute "
+                                    "or boundary start/end_of_day. The server "
+                                    "resolves the exact instant and returns "
+                                    "formatted chat-local date/weekday in "
+                                    "confirmation; do not calculate UTC "
+                                    "dates yourself."),
+                    "properties": {
+                        "weekday": {
+                            "type": "string",
+                            "enum": ["monday", "tuesday", "wednesday",
+                                     "thursday", "friday", "saturday",
+                                     "sunday"],
+                            "description": ("Next occurrence of this "
+                                            "weekday in the chat timezone."),
+                        },
+                        "day_offset": {
+                            "type": "integer",
+                            "description": ("Local calendar day offset from "
+                                            "today (0 today, 1 tomorrow)."),
+                        },
+                        "date": {
+                            "type": "string",
+                            "description": "Local date YYYY-MM-DD.",
+                        },
+                        "hour": {
+                            "type": "integer",
+                            "minimum": 0, "maximum": 23,
+                        },
+                        "minute": {
+                            "type": "integer",
+                            "minimum": 0, "maximum": 59,
+                        },
+                        "boundary": {
+                            "type": "string",
+                            "enum": ["start", "end_of_day"],
+                            "description": ("Whole-day boundary when no "
+                                            "explicit hour/minute is given; "
+                                            "default end_of_day."),
+                        },
+                    },
                 },
                 "ends_when": {
                     "type": "object",
@@ -553,10 +609,17 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         schema=_tool_schema(
             "set_behavior_module",
             "Change behavior module/setting (get_behavior_modules; else "
-            "get_parameters+set_parameter). Temporary: add expires_at or "
-            "duration_seconds, or ends_when for a completion condition; "
-            "obligation_id extends. Default permanent; supported/critical "
-            "checks and rights/scope enforced.",
+            "get_parameters+set_parameter). Temporary: use duration_seconds "
+            "for numeric durations, ends_at_local for calendar-relative "
+            "boundaries such as weekdays/tomorrow (server resolves exact "
+            "chat-local date/time/weekday; do not compute UTC timestamps "
+            "yourself), or ends_when for a completion condition; expires_at "
+            "is only for an already-exact timestamp; obligation_id extends. "
+            "Default permanent; supported/critical checks and rights/scope "
+            "enforced. The result includes authoritative human confirmation "
+            "fields; in the final user-visible answer use their human words "
+            "and never print canonical keys, ids, Unix timestamps/raw "
+            "seconds or internal terms.",
             {
                 "module_id": {
                     "type": "string",
@@ -589,6 +652,53 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
                     "description": ("To extend/update an existing temporary "
                                     "obligation: its obligation_id from active "
                                     "obligations."),
+                },
+                "ends_at_local": {
+                    "type": "object",
+                    "description": ("Structured chat-local calendar boundary "
+                                    "for calendar-relative temporary phrases "
+                                    "('until Monday', 'tomorrow at 18:00'). "
+                                    "Choose exactly one of weekday/date/"
+                                    "day_offset, and either local hour/minute "
+                                    "or boundary start/end_of_day. The server "
+                                    "resolves the exact instant and returns "
+                                    "formatted chat-local date/weekday in "
+                                    "confirmation; do not calculate UTC "
+                                    "dates yourself."),
+                    "properties": {
+                        "weekday": {
+                            "type": "string",
+                            "enum": ["monday", "tuesday", "wednesday",
+                                     "thursday", "friday", "saturday",
+                                     "sunday"],
+                            "description": ("Next occurrence of this "
+                                            "weekday in the chat timezone."),
+                        },
+                        "day_offset": {
+                            "type": "integer",
+                            "description": ("Local calendar day offset from "
+                                            "today (0 today, 1 tomorrow)."),
+                        },
+                        "date": {
+                            "type": "string",
+                            "description": "Local date YYYY-MM-DD.",
+                        },
+                        "hour": {
+                            "type": "integer",
+                            "minimum": 0, "maximum": 23,
+                        },
+                        "minute": {
+                            "type": "integer",
+                            "minimum": 0, "maximum": 59,
+                        },
+                        "boundary": {
+                            "type": "string",
+                            "enum": ["start", "end_of_day"],
+                            "description": ("Whole-day boundary when no "
+                                            "explicit hour/minute is given; "
+                                            "default end_of_day."),
+                        },
+                    },
                 },
                 "ends_when": {
                     "type": "object",

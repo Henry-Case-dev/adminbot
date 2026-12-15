@@ -189,16 +189,13 @@ def _condition_present(trigger: Any) -> bool:
         trigger.get("condition"), Mapping)
 
 
-def _parameter_target_label(targets: Mapping) -> str:
-    """Human target label for a temporary parameter/module override."""
-    domain = str(targets.get("parameter_domain") or "").strip()
-    key = str(targets.get("parameter_key") or "").strip()
-    module_id = str(targets.get("module_id") or "").strip()
+def parameter_title(key: str = "", module_id: str = "") -> str:
+    """Canonical human title for a parameter/module target (no raw key)."""
     title = ""
-    if domain == "override" and key:
+    if key:
         try:
             from services import param_catalog as pc
-            spec = pc.get_by_pg_key(key)
+            spec = pc.get_by_pg_key(str(key).strip())
             if spec is not None:
                 title = str(spec.title_ru or "").strip()
         except Exception:      # noqa: BLE001 — label only, never fails read
@@ -206,16 +203,108 @@ def _parameter_target_label(targets: Mapping) -> str:
     if not title and module_id:
         try:
             from services import module_registry as mr
-            spec = mr.MODULE_REGISTRY.get(module_id)
+            spec = mr.MODULE_REGISTRY.get(str(module_id).strip())
             if spec is not None:
                 title = str(spec.title or "").strip()
         except Exception:      # noqa: BLE001
             title = ""
+    return title
+
+
+def parameter_target_label(targets: Mapping) -> str:
+    """Human target label for a temporary parameter/module override."""
+    targets = targets if isinstance(targets, Mapping) else {}
+    domain = str(targets.get("parameter_domain") or "").strip()
+    key = str(targets.get("parameter_key") or "").strip()
+    module_id = str(targets.get("module_id") or "").strip()
+    title = parameter_title(key if domain == "override" else "", module_id)
     if title:
         return f"настройка «{title}»"
     if domain == "gate":
         return "настройка модуля"
     return "настройка бота"
+
+
+def _parameter_target_label(targets: Mapping) -> str:
+    return parameter_target_label(targets)
+
+
+def value_state_word(value, *, feminine: bool = False) -> str:
+    """Plain human state of a boolean/implicit value (no true/false jargon)."""
+    if value is True:
+        return "включена" if feminine else "включено"
+    if value is False:
+        return "выключена" if feminine else "выключено"
+    if value is None:
+        return "сброшена на общее значение" if feminine else "сброшено"
+    return "изменена" if feminine else "изменено"
+
+
+def duration_words(seconds: Any) -> str:
+    """Human duration with Russian plural forms (no raw seconds in replies)."""
+    try:
+        total = int(round(float(seconds)))
+    except (TypeError, ValueError, OverflowError):
+        return ""
+    if total <= 0:
+        return ""
+    days, rest = divmod(total, 86400)
+    hours, rest = divmod(rest, 3600)
+    minutes, secs = divmod(rest, 60)
+    def plural(n: int, one: str, few: str, many: str) -> str:
+        n = abs(int(n))
+        if n % 10 == 1 and n % 100 != 11:
+            return one
+        if 2 <= n % 10 <= 4 and not (12 <= n % 100 <= 14):
+            return few
+        return many
+    parts: list[str] = []
+    if days:
+        parts.append(f"{days} {plural(days, 'день', 'дня', 'дней')}")
+    if hours:
+        parts.append(f"{hours} {plural(hours, 'час', 'часа', 'часов')}")
+    if minutes:
+        parts.append(f"{minutes} {plural(minutes, 'минута', 'минуты', 'минут')}")
+    if not parts and secs:
+        # Whole-minute durations are the normal contract (days/hours/minutes);
+        # sub-minute durations are described honestly as less than a minute.
+        return "менее минуты"
+    return " ".join(parts)
+
+
+_CONDITION_EVENT_GENITIVE = {
+    "message": "сообщения",
+    "photo": "фото",
+    "video": "видео",
+    "animation": "анимации",
+    "voice": "голосового сообщения",
+    "video_note": "видеокружка",
+    "document": "документа",
+    "sticker": "стикера",
+    "*": "события",
+}
+
+
+def condition_label(condition: Mapping | None, *, participant_label: str = ""
+                    ) -> str:
+    """Human completion-condition label from the formal event fields."""
+    if not isinstance(condition, Mapping):
+        return ""
+    event = str(condition.get("event") or "message").strip().lower()
+    noun = _CONDITION_EVENT_GENITIVE.get(event, "события")
+    author = str(participant_label or "").strip()
+    label = f"до первого {noun}"
+    if author == "me":
+        label = f"до вашего первого {noun}"
+    elif author and author not in ("any", "*"):
+        label += f" от участника «{author}»"
+    semantic = str(condition.get("semantic") or "").strip()
+    if semantic:
+        label += f" по смыслу: «{semantic}»"
+    literal = str(condition.get("text_contains") or "").strip()
+    if literal:
+        label += f" с текстом «{literal}»"
+    return label
 
 
 def target_label(directive) -> str:
@@ -1003,7 +1092,8 @@ __all__ = [
     "list_obligations",
     "load_owned",
     "pause_obligation",
-    "recurrence_label",
+    "recurrence_label", "parameter_title", "parameter_target_label",
+    "value_state_word", "duration_words", "condition_label",
     "resume_obligation",
     "source_label",
     "state_label",

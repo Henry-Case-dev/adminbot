@@ -458,6 +458,36 @@ async def get_chat_param(chat_id: int, key: str, default=None) -> object:
     return _resolve_from_root(root, key, default)
 
 
+async def get_chat_param_base(chat_id: int, key: str, default=None) -> object:
+    """Base effective value WITHOUT the temporary-override document.
+
+    Used only to describe the value a temporary change will restore to on
+    expiry/cancel/condition completion; it does not change resolver priority.
+    """
+    from services import hot_config as hot
+    cache = _chat_params_cache
+    root = {}
+    if cache is not None:
+        root = await cache.get_chat_params(chat_id)
+    overrides = (root.get("overrides") or {}) if isinstance(root, Mapping) else {}
+    if key in overrides:
+        raw_value = overrides.get(key)
+    else:
+        raw_value = hot.get(key, default)
+    try:
+        value = normalize_value(key, raw_value)
+    except Exception:
+        return default
+    spec = get_by_pg_key(key)
+    if spec is not None:
+        if not _cast_type_ok(spec.type, value):
+            return hot.get(key, default)
+        if (spec.type == "float" and isinstance(value, float)
+                and not math.isfinite(value)):
+            return hot.get(key, default)
+    return value
+
+
 def _resolve_from_root(root: dict, key: str, default=None) -> object:
     """Спец §4.5: chat_params.overrides (cast!!) → hot.get → default.
     Раунд 10.4 (G-2): после каста — проверка типа + math.isfinite для float

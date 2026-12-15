@@ -257,6 +257,18 @@ def _runner(db, worker_id="tick"):
     return md.DirectiveRunner(db, executor=executor, worker_id=worker_id)
 
 
+async def _live_parameter_directives(db):
+    return await md.list_directives(
+        db, states=tuple(md.LIVE_STATES), step_action="parameter",
+        limit=None)
+
+
+async def _latest_live_directive(db):
+    rows = await _live_parameter_directives(db)
+    assert rows, "no live parameter directive"
+    return rows[-1]
+
+
 def _task_ctx(*, user_id=BUYER, chat_id=CHAT, query="выполни поручение"):
     ctx = ToolContext(chat_id, query, bot=_FakeBot(), user_id=user_id)
     directive_ctx = SimpleNamespace(
@@ -289,8 +301,19 @@ async def test_temporary_parameter_applies_durable_until_expiry_and_restores(
     }, _task_ctx())
     assert out["status"] == "success", out
     assert out["temporary"] is True and out["applied"] is True
-    assert out["expires_at"] == now + 7 * 86400
-    directive_id = out["directive_id"]
+    confirmation = out["confirmation"]
+    assert confirmation["target_title"] == "Модуль саммари включён"
+    assert confirmation["temporary"] is True
+    assert confirmation["end_label"].startswith("до ")
+    assert "вторник" in confirmation["end_label"].lower() or \
+        any(day in confirmation["end_label"].lower() for day in (
+            "понедельник", "вторник", "среда", "четверг", "пятница",
+            "суббота", "воскресенье"))
+    assert confirmation["restore_label"]
+    assert "604800" not in str(out)
+    assert "flags.summary_enabled" not in str(out)
+    directive = await _latest_live_directive(db)
+    directive_id = directive.directive_id
     assert directive_id.startswith("md1_")
     # Base admin override was not rewritten: only the overlay holder exists.
     root = params_env.pg.root(CHAT)
@@ -299,8 +322,7 @@ async def test_temporary_parameter_applies_durable_until_expiry_and_restores(
     assert holder is not None and holder["key"] == "flags.summary_enabled"
     assert holder["value"] is False and holder["expires_at"] == now + 7 * 86400
     # Active obligation is visible/cancellable through existing reads.
-    directive = await md.get_directive(db, directive_id)
-    assert directive is not None and directive.state == md.STATE_ACTIVE
+    assert directive.state == md.STATE_ACTIVE
     assert directive.expires_at == now + 7 * 86400
     live = await md.list_live_obligations(
         db, chat_id=CHAT, owner_user_id=BUYER)
@@ -339,7 +361,8 @@ async def test_permsoc_participant_rule_temporary_and_actual_gate(
         "duration_seconds": 3 * 86400,
     }, _task_ctx())
     assert out["status"] == "success", out
-    assert out["expires_at"] == now + 3 * 86400
+    directive = await _latest_live_directive(db)
+    assert directive.expires_at == now + 3 * 86400
     assert await permsoc.module_enabled(CHAT, "slavik") is False
     # The real PermSOC aiogram gate filter sees the temporary OFF state.
     from aiogram.types import Chat, Message, User
@@ -384,7 +407,8 @@ async def test_initiative_temporary_until_condition_and_scheduled_start(
     assert future["status"] == "success" and future["scheduled"] is True
     assert future["applied"] is False
     assert await initiative_observer.initiative_chat_enabled(CHAT) is True
-    final = await md.get_directive(db, future["directive_id"])
+    future_directive = await _latest_live_directive(db)
+    final = await md.get_directive(db, future_directive.directive_id)
     assert final.next_due_at == start
     # At the agreed start the existing scheduler applies it.
     params_env.clock["now"] = start
@@ -394,7 +418,7 @@ async def test_initiative_temporary_until_condition_and_scheduled_start(
     params_env.clock["now"] = end
     assert await initiative_observer.initiative_chat_enabled(CHAT) is True
     await runner.run_due(now=end)
-    expired = await md.get_directive(db, future["directive_id"])
+    expired = await md.get_directive(db, future_directive.directive_id)
     assert expired.state == md.STATE_EXPIRED
     await db.close()
 
@@ -458,6 +482,10 @@ async def test_behavior_module_temporary_gate_and_master(params_env):
     parsed = json.loads(out)
     assert parsed["status"] == "success", parsed
     assert parsed["temporary"] is True
+    assert parsed["confirmation"]["target_title"] == "Ностальгия"
+    assert parsed["confirmation"]["temporary"] is True
+    assert "снова включится" in parsed["confirmation"]["restore_label"]
+    assert "module_id" not in parsed and "key" not in parsed
     assert await fg.gates_enabled(CHAT, "nostalgia") is False
     params_env.clock["now"] = now + 2 * 86400
     assert await fg.gates_enabled(CHAT, "nostalgia") is True
@@ -468,7 +496,9 @@ async def test_behavior_module_temporary_gate_and_master(params_env):
         "expires_at": now + 3600,
     }, _task_ctx()))
     assert out2["status"] == "success", out2
-    assert out2["parameter"]["temporary"] is True
+    assert out2["temporary"] is True
+    assert out2["confirmation"]["target_title"] == "Модуль саммари включён"
+    assert "flag" not in str(out2)
     assert await fg.module_enabled(
         CHAT, key="flags.summary_enabled", default=True) is False
     params_env.clock["now"] = now + 3600
@@ -510,6 +540,7 @@ async def test_admin_change_during_temporary_effect_is_preserved(params_env):
         "expires_at": now + 3600,
     }, _task_ctx())
     assert out["status"] == "success", out
+    out_directive = await _latest_live_directive(db)
     assert params_env.cache.values["flags.summary_enabled"] is True
     # Administrator explicitly sets the base chat override during the task.
     await _admin_set_base(params_env, "flags.summary_enabled", False)
@@ -517,7 +548,7 @@ async def test_admin_change_during_temporary_effect_is_preserved(params_env):
     # superseded (not left shadowing the admin decision).
     assert params_env.pg.root(CHAT)["overrides"]["flags.summary_enabled"] is False
     assert po.holder_by_id(
-        params_env.pg.root(CHAT), out["directive_id"]) is None
+        params_env.pg.root(CHAT), out_directive.directive_id) is None
     # After the old task's expiry the admin's new base value must remain.
     params_env.clock["now"] = now + 3600
     from services import summary_scheduler
@@ -543,25 +574,27 @@ async def test_overlapping_tasks_latest_wins_cancel_one_restores_other(
         "expires_at": now + 1000,
     }, _task_ctx())
     assert first["status"] == "success", first
+    first_id = (await _latest_live_directive(db)).directive_id
     params_env.clock["now"] = now + 10
     second = await _set_params(router, {
         "key": "flags.summary_enabled", "value": True, "scope": "chat",
         "expires_at": now + 2000,
     }, _task_ctx())
     assert second["status"] == "success", second
+    second_id = (await _latest_live_directive(db)).directive_id
     # Newer obligation wins while both are active.
     enabled, _ = await summary_scheduler.summary_effective_enabled(CHAT)
     assert enabled is True
     # Cancel the newer one -> the older still-live obligation applies again.
     cancelled = await md.cancel_directive(
-        db, second["directive_id"], actor_source="direct_chat",
+        db, second_id, actor_source="direct_chat",
         reason="user_cancelled", now=now + 20)
     assert cancelled.ok and cancelled.directive.state == md.STATE_CANCELLED
     enabled, _ = await summary_scheduler.summary_effective_enabled(CHAT)
     assert enabled is False
     # Cancel the remaining one -> base/global value is restored.
     cancelled2 = await md.cancel_directive(
-        db, first["directive_id"], actor_source="direct_chat",
+        db, first_id, actor_source="direct_chat",
         reason="user_cancelled", now=now + 30)
     assert cancelled2.ok
     enabled, _ = await summary_scheduler.summary_effective_enabled(CHAT)
@@ -587,16 +620,20 @@ async def test_extension_updates_same_obligation_and_holder_expiry(
         "expires_at": now + 1000,
     }, _task_ctx())
     assert first["status"] == "success", first
+    first_doc = await _latest_live_directive(db)
+    first_id = first_doc.directive_id
     params_env.clock["now"] = now + 500
     extended = await _set_params(router, {
         "key": "flags.summary_enabled", "value": False, "scope": "chat",
-        "duration_seconds": 5000, "obligation_id": first["obligation_id"],
+        "duration_seconds": 5000,
+        "obligation_id": first_doc.obligation_id or first_id,
     }, _task_ctx())
     assert extended["status"] == "success", extended
-    assert extended["directive_id"] == first["directive_id"]
-    assert extended["expires_at"] == now + 500 + 5000
-    holder = po.holder_by_id(
-        params_env.pg.root(CHAT), first["directive_id"])
+    assert extended["confirmation"]["duration_label"] == "1 час 23 минуты"
+    extended_doc = await _latest_live_directive(db)
+    assert extended_doc.directive_id == first_id
+    assert extended_doc.expires_at == now + 500 + 5000
+    holder = po.holder_by_id(params_env.pg.root(CHAT), first_id)
     assert holder is not None and holder["expires_at"] == now + 5500
     assert len(params_env.pg.root(CHAT)["overrides"][
         po.OVERLAY_KEY]["holders"]) == 1
@@ -655,15 +692,16 @@ async def test_scope_revocation_stops_active_and_blocks_scheduled(
         "expires_at": now + 3600,
     }, _task_ctx())
     assert active["status"] == "success", active
+    active_id = (await _latest_live_directive(db)).directive_id
     # Revoke the parameter write capability for this chat.
     await _set_scope_policy(params_env, {
         "params_write": {"flags.summary_enabled": "deny"}})
     runner = _runner(db, "reconcile-scope")
     await runner.run_due(now=now + 1)
-    final = await md.get_directive(db, active["directive_id"])
+    final = await md.get_directive(db, active_id)
     assert final.state in md.TERMINAL_STATES
     assert po.holder_by_id(
-        params_env.pg.root(CHAT), active["directive_id"]) is None
+        params_env.pg.root(CHAT), active_id) is None
     enabled, _ = await summary_scheduler.summary_effective_enabled(CHAT)
     assert enabled is True
     # A already-scheduled future obligation also must not apply after revoke.
@@ -673,14 +711,14 @@ async def test_scope_revocation_stops_active_and_blocks_scheduled(
         "starts_at": now + 200, "expires_at": now + 500,
     }, _task_ctx())
     assert scheduled["status"] == "success" and scheduled["scheduled"] is True
+    scheduled_id = (await _latest_live_directive(db)).directive_id
     await _set_scope_policy(params_env, {
         "params_write": {"flags.summary_enabled": "deny"}})
     await runner.run_due(now=now + 200)
-    scheduled_final = await md.get_directive(
-        db, scheduled["directive_id"])
+    scheduled_final = await md.get_directive(db, scheduled_id)
     assert scheduled_final.state in md.TERMINAL_STATES
     assert po.holder_by_id(
-        params_env.pg.root(CHAT), scheduled["directive_id"]) is None
+        params_env.pg.root(CHAT), scheduled_id) is None
     enabled, _ = await summary_scheduler.summary_effective_enabled(CHAT)
     assert enabled is True
     await db.close()
@@ -833,8 +871,9 @@ async def test_invalid_critical_forbidden_sql_and_schedule_negatives(
         "grant": "forged",
     }, _task_ctx())
     assert forged["status"] == "success", forged
+    forged_id = (await _latest_live_directive(db)).directive_id
     assert po.holder_by_id(
-        params_env.pg.root(CHAT), forged["directive_id"]) is not None
+        params_env.pg.root(CHAT), forged_id) is not None
     assert po.OVERLAY_KEY not in params_env.pg.root(OTHER_CHAT).get(
         "overrides", {})
     assert len(await md.list_directives(db, limit=None)) == 1
@@ -872,6 +911,7 @@ async def test_gate_module_admin_change_during_temp_is_preserved(params_env):
         "expires_at": now + 1000,
     }, _task_ctx()))
     assert out["status"] == "success", out
+    out_id = (await _latest_live_directive(db)).directive_id
     assert await fg.gates_enabled(CHAT, "nostalgia") is False
     # Admin flips the chat gate on while the temporary task is active.
     await fg.set_feature_gate(CHAT, "nostalgia", True, changed_by=ADMIN,
@@ -879,7 +919,7 @@ async def test_gate_module_admin_change_during_temp_is_preserved(params_env):
     assert await fg.gates_enabled(CHAT, "nostalgia") is True
     root = params_env.pg.root(CHAT)
     assert root["gates"]["nostalgia"] is True
-    assert po.holder_by_id(root, out["directive_id"]) is None
+    assert po.holder_by_id(root, out_id) is None
     # Expiry never reverts the admin decision.
     params_env.clock["now"] = now + 1000
     assert await fg.gates_enabled(CHAT, "nostalgia") is True
@@ -901,7 +941,7 @@ async def test_iso_timestamp_reading_and_get_parameters_effective_value(
         "expires_at": expiry_iso,
     }, _task_ctx())
     assert out["status"] == "success", out
-    assert out["expires_at"] == now + 3600
+    assert (await _latest_live_directive(db)).expires_at == now + 3600
     read = json.loads(await router.dispatch(
         "get_parameters", {"keys": ["flags.summary_enabled"]}, _task_ctx()))
     entry = read["params"][0]
@@ -930,13 +970,14 @@ async def test_direct_owner_temporary_change_and_permanent_supersedes(
         "expires_at": now + 1000,
     }, _direct_ctx())
     assert out["status"] == "success", out
-    assert await summary_scheduler.summary_effective_enabled(CHAT)         == (False, "chat")
+    out_id = (await _latest_live_directive(db)).directive_id
+    assert await summary_scheduler.summary_effective_enabled(CHAT) == (False, "chat")
     # A later permanent change supersedes the temporary holder and remains.
     perm = await _set_params(router, {
         "key": "flags.summary_enabled", "value": True, "scope": "chat",
     }, _direct_ctx())
     assert perm["status"] == "success"
-    assert po.holder_by_id(params_env.pg.root(CHAT), out["directive_id"]) is None
+    assert po.holder_by_id(params_env.pg.root(CHAT), out_id) is None
     params_env.clock["now"] = now + 1000
     enabled, source = await summary_scheduler.summary_effective_enabled(CHAT)
     assert enabled is True and source == "chat"
@@ -989,22 +1030,23 @@ async def test_obligations_admin_lists_live_temporary_parameter(params_env):
         "expires_at": now + 1000,
     }, _task_ctx())
     assert out["status"] == "success", out
+    out_id = (await _latest_live_directive(db)).directive_id
     entries, note = await obligations_admin.list_obligations(
         db, chat_id=CHAT, owner_user_id=BUYER, now=now + 1)
     assert note == ""
     ids = {e.directive_id for e in entries}
-    assert out["directive_id"] in ids
-    entry = next(e for e in entries if e.directive_id == out["directive_id"])
+    assert out_id in ids
+    entry = next(e for e in entries if e.directive_id == out_id)
     assert entry.live is True and entry.end_ts == now + 1000
     assert entry.source_text == "выполни поручение"
     # Canonical cancel path on the existing admin/obligation surface clears
     # the temporary holder.
     result = await obligations_admin.cancel_obligation(
-        db, directive_id=out["directive_id"], actor_user_id=BUYER,
+        db, directive_id=out_id, actor_user_id=BUYER,
         actor_source="direct_chat", owner_user_id=BUYER, chat_id=CHAT,
         now=now + 2)
     assert result.ok, result.reason
-    assert po.holder_by_id(params_env.pg.root(CHAT), out["directive_id"]) is None
+    assert po.holder_by_id(params_env.pg.root(CHAT), out_id) is None
     await db.close()
 
 
@@ -1023,25 +1065,26 @@ async def test_pause_suspends_and_resume_reapplies_temporary_parameter(
         "expires_at": now + 1000,
     }, _task_ctx())
     assert out["status"] == "success", out
+    out_id = (await _latest_live_directive(db)).directive_id
     assert await summary_scheduler.summary_effective_enabled(CHAT) \
         == (False, "chat")
     paused = await md.pause_directive(
-        db, out["directive_id"], actor_source="user", reason="user_paused",
+        db, out_id, actor_source="user", reason="user_paused",
         now=now + 5)
     assert paused.ok
-    assert po.holder_by_id(params_env.pg.root(CHAT), out["directive_id"]) is None
+    assert po.holder_by_id(params_env.pg.root(CHAT), out_id) is None
     enabled, _ = await summary_scheduler.summary_effective_enabled(CHAT)
     assert enabled is True
     params_env.clock["now"] = now + 10
     resumed = await md.resume_directive(
-        db, out["directive_id"], actor_source="user", reason="user_resumed",
+        db, out_id, actor_source="user", reason="user_resumed",
         now=now + 10)
     assert resumed.ok
     runner = _runner(db, "resume-tick")
     await runner.run_due(now=now + 10)
     assert await summary_scheduler.summary_effective_enabled(CHAT) \
         == (False, "chat")
-    assert po.holder_by_id(params_env.pg.root(CHAT), out["directive_id"]) is not None
+    assert po.holder_by_id(params_env.pg.root(CHAT), out_id) is not None
     await db.close()
 
 
@@ -1148,11 +1191,13 @@ async def test_condition_temporary_parameter_restores_on_matching_event(
     }, _task_ctx())
     assert out["status"] == "success", out
     assert out["temporary"] is True
-    assert out["expires_at"] is None
-    assert out["condition"]["user_id"] == SLAVIK_UID
+    assert out["confirmation"]["condition_label"] == \
+        "до первого сообщения"
+    assert out["confirmation"]["end_label"] == "до выполнения условия"
+    assert "flags.summary_enabled" not in str(out)
     assert await summary_scheduler.summary_effective_enabled(CHAT) \
         == (False, "chat")
-    directive = await md.get_directive(db, out["directive_id"])
+    directive = await _latest_live_directive(db)
     assert directive.state == md.STATE_ACTIVE
     assert directive.expires_at is None
     assert directive.next_due_at is None
@@ -1199,9 +1244,10 @@ async def test_condition_participant_me_semantic_and_false_match(params_env):
         "ends_when": {"participant": "me", "semantic": "сообщение про дождь"},
     }, _task_ctx())
     assert out["status"] == "success", out
-    directive = await md.get_directive(db, out["directive_id"])
+    directive = await _latest_live_directive(db)
     assert directive.trigger["condition"]["user_id"] == BUYER
     assert directive.trigger["condition"]["semantic"] == "сообщение про дождь"
+    assert "вашего первого" in out["confirmation"]["condition_label"]
     llm = _ConditionLLM(['{"match": false}', '{"match": true}'])
     first = await md.notify_event(
         db, _event(user_id=BUYER, message_id=20, text="поставь чайник"),
@@ -1238,12 +1284,13 @@ async def test_condition_cancel_restart_scope_revocation_and_admin_conflict(
         "ends_when": {"user_id": SLAVIK_UID},
     }, _task_ctx())
     assert out["status"] == "success", out
+    out_id = (await _latest_live_directive(db)).directive_id
     cancelled = await md.cancel_directive(
-        db, out["directive_id"], actor_source="user",
+        db, out_id, actor_source="user",
         reason="user_cancelled", now=now + 1)
     assert cancelled.ok and cancelled.directive.state == md.STATE_CANCELLED
     assert po.holder_by_id(
-        params_env.pg.root(CHAT), out["directive_id"]) is None
+        params_env.pg.root(CHAT), out_id) is None
     assert await summary_scheduler.summary_effective_enabled(CHAT) \
         == (True, "global")
 
@@ -1253,6 +1300,7 @@ async def test_condition_cancel_restart_scope_revocation_and_admin_conflict(
         "ends_when": {"user_id": SLAVIK_UID},
     }, _task_ctx())
     assert restarted_out["status"] == "success", restarted_out
+    restarted_id = (await _latest_live_directive(db)).directive_id
     assert await summary_scheduler.summary_effective_enabled(CHAT) \
         == (False, "chat")
     await db.close()
@@ -1261,9 +1309,9 @@ async def test_condition_cancel_restart_scope_revocation_and_admin_conflict(
     router2 = _router(db=db2)
     completed = await md.notify_event(
         db2, _event(user_id=SLAVIK_UID, message_id=31), now=now + 5)
-    assert restarted_out["directive_id"] in completed.completed
+    assert restarted_id in completed.completed
     assert po.holder_by_id(
-        params_env.pg.root(CHAT), restarted_out["directive_id"]) is None
+        params_env.pg.root(CHAT), restarted_id) is None
     assert await summary_scheduler.summary_effective_enabled(CHAT) \
         == (True, "global")
 
@@ -1273,14 +1321,15 @@ async def test_condition_cancel_restart_scope_revocation_and_admin_conflict(
         "ends_when": {"user_id": SLAVIK_UID},
     }, _task_ctx())
     assert revoked_out["status"] == "success", revoked_out
+    revoked_id = (await _latest_live_directive(db2)).directive_id
     await _set_scope_policy(params_env, {
         "params_write": {"flags.summary_enabled": "deny"}})
     runner = _runner(db2, "condition-revoke")
     await runner.run_due(now=now + 10)
-    revoked_final = await md.get_directive(db2, revoked_out["directive_id"])
+    revoked_final = await md.get_directive(db2, revoked_id)
     assert revoked_final.state in md.TERMINAL_STATES
     assert po.holder_by_id(
-        params_env.pg.root(CHAT), revoked_out["directive_id"]) is None
+        params_env.pg.root(CHAT), revoked_id) is None
     assert await summary_scheduler.summary_effective_enabled(CHAT) \
         == (True, "global")
     await _set_scope_policy(params_env, {})
@@ -1291,6 +1340,7 @@ async def test_condition_cancel_restart_scope_revocation_and_admin_conflict(
         "ends_when": {"user_id": SLAVIK_UID},
     }, _task_ctx())
     assert admin_case["status"] == "success", admin_case
+    admin_case_id = (await _latest_live_directive(db2)).directive_id
     # Base override is absent; admin writes true permanently (same effective
     # value as before the task). Even if base already true, explicit write
     # must clear the active false holder.
@@ -1302,12 +1352,12 @@ async def test_condition_cancel_restart_scope_revocation_and_admin_conflict(
     }, _direct_ctx())
     assert admin["status"] == "success", admin
     assert po.holder_by_id(
-        params_env.pg.root(CHAT), admin_case["directive_id"]) is None
+        params_env.pg.root(CHAT), admin_case_id) is None
     assert await summary_scheduler.summary_effective_enabled(CHAT) \
         == (True, "chat")
     late = await md.notify_event(
         db2, _event(user_id=SLAVIK_UID, message_id=32), now=now + 20)
-    assert admin_case["directive_id"] in late.completed
+    assert admin_case_id in late.completed
     assert await summary_scheduler.summary_effective_enabled(CHAT) \
         == (True, "chat")
     await db2.close()
@@ -1349,6 +1399,7 @@ async def test_condition_with_future_start_and_invalid_condition_negatives(
         "ends_when": {"user_id": SLAVIK_UID},
     }, _task_ctx())
     assert scheduled["status"] == "success" and scheduled["scheduled"]
+    scheduled_id = (await _latest_live_directive(db)).directive_id
     assert await summary_scheduler.summary_effective_enabled(CHAT) \
         == (True, "global")
     # Early event before the agreed start does not complete/apply anything.
@@ -1360,11 +1411,11 @@ async def test_condition_with_future_start_and_invalid_condition_negatives(
     await runner.run_due(now=start)
     assert await summary_scheduler.summary_effective_enabled(CHAT) \
         == (False, "chat")
-    final = await md.get_directive(db, scheduled["directive_id"])
+    final = await md.get_directive(db, scheduled_id)
     assert final.state == md.STATE_ACTIVE and final.next_due_at is None
     done = await md.notify_event(
         db, _event(user_id=SLAVIK_UID, message_id=41), now=start + 1)
-    assert done.completed == (scheduled["directive_id"],)
+    assert done.completed == (scheduled_id,)
     assert await summary_scheduler.summary_effective_enabled(CHAT) \
         == (True, "global")
     await db.close()
@@ -1384,6 +1435,7 @@ async def test_admin_same_value_gate_write_supersedes_gate_holder(params_env):
         "expires_at": now + 1000,
     }, _task_ctx()))
     assert out["status"] == "success", out
+    out_id = (await _latest_live_directive(db)).directive_id
     assert await fg.gates_enabled(CHAT, "nostalgia") is False
     # Re-assert the same base gate value (true) via the canonical writer.
     admin = json.loads(await router.dispatch("set_behavior_module", {
@@ -1391,7 +1443,7 @@ async def test_admin_same_value_gate_write_supersedes_gate_holder(params_env):
     }, _direct_ctx()))
     assert admin["status"] == "success", admin
     assert po.holder_by_id(
-        params_env.pg.root(CHAT), out["directive_id"]) is None
+        params_env.pg.root(CHAT), out_id) is None
     assert await fg.gates_enabled(CHAT, "nostalgia") is True
     params_env.clock["now"] = now + 1000
     assert await fg.gates_enabled(CHAT, "nostalgia") is True
@@ -1455,8 +1507,9 @@ async def test_ordinary_member_task_path_allowed_direct_strict_acl_denied(
     assert temporary["status"] == "success", temporary
     assert await summary_scheduler.summary_effective_enabled(CHAT) \
         == (True, "chat")
+    temporary_id = (await _latest_live_directive(db)).directive_id
     assert po.holder_by_id(
-        params_env.pg.root(CHAT), temporary["directive_id"]) is not None
+        params_env.pg.root(CHAT), temporary_id) is not None
     await db.close()
 
 
@@ -1471,11 +1524,12 @@ async def test_obligation_admin_and_current_state_human_labels(params_env):
         "ends_when": {"user_id": SLAVIK_UID},
     }, _task_ctx())
     assert out["status"] == "success", out
+    out_id = (await _latest_live_directive(db)).directive_id
     entries, note = await obligations_admin.list_obligations(
         db, chat_id=CHAT, owner_user_id=BUYER, now=now + 1)
     assert note == ""
     entry = next(e for e in entries
-                 if e.directive_id == out["directive_id"])
+                 if e.directive_id == out_id)
     assert "parameter_override" not in entry.target_label
     assert "настройка" in entry.target_label
     assert "Модуль саммари" in entry.target_label
@@ -1485,7 +1539,7 @@ async def test_obligation_admin_and_current_state_human_labels(params_env):
     active, src = await current_state.read_active_obligations(
         db, chat_id=CHAT, now=now + 1)
     assert src == current_state.SOURCE_OK
-    item = next(o for o in active if o.directive_id == out["directive_id"])
+    item = next(o for o in active if o.directive_id == out_id)
     assert "parameter_override" not in item.target_label
     assert item.end["end_label"] == "до выполнения условия"
     block = current_state.render_block(await current_state.read_summary(
@@ -1624,3 +1678,217 @@ async def test_free_task_loop_temporary_parameter_allowed_for_buyer(
     finally:
         free_tasks.reset()
         await db.close()
+
+
+@pytest.mark.asyncio
+async def test_confirmation_has_human_labels_dates_and_no_internal_ids(
+        params_env):
+    from services import chat_clock
+    db = await _db(params_env, "human_confirmation.db")
+    router = _router(db=db)
+    now = params_env.clock["now"]
+    raw = await router.dispatch("set_parameter", {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+        "duration_seconds": 2 * 86400,
+    }, _task_ctx())
+    out = json.loads(raw)
+    assert out["status"] == "success", out
+    # Raw internal identifiers/timestamps are not in the model-visible result.
+    for forbidden in ("key", "directive_id", "obligation_id", "expires_at",
+                      "starts_at", "condition", "scope", "domain"):
+        assert forbidden not in out, (forbidden, out)
+    assert "flags.summary_enabled" not in raw
+    conf = out["confirmation"]
+    assert conf["target_title"] == "Модуль саммари включён"
+    assert conf["target_label"] == "настройка «Модуль саммари включён»"
+    assert conf["scope_label"] == "в этом чате"
+    assert conf["recurrence_label"] == "однократно"
+    assert conf["duration_label"] == "2 дня"
+    assert conf["restore_label"].startswith("после окончания срока")
+    assert "снова включится" in conf["restore_label"]
+    directive = await _latest_live_directive(db)
+    expected_end = await chat_clock.local_timestamp_label(
+        CHAT, directive.expires_at)
+    assert conf["ends_at_label"] == expected_end
+    assert conf["end_label"] == "до " + expected_end
+    assert expected_end in conf["human_message"]
+    assert "604800" not in raw and "172800" not in raw
+    # Permanent confirmation is human too and has no temporary obligation.
+    perm_raw = await router.dispatch("set_parameter", {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+    }, _direct_ctx())
+    perm = json.loads(perm_raw)
+    assert perm["status"] == "success", perm
+    assert "temporary" not in perm
+    assert perm["confirmation"]["target_title"] == "Модуль саммари включён"
+    assert perm["confirmation"]["temporary"] is False
+    assert "flags.summary_enabled" not in perm_raw
+    assert "выключена в этом чате" in perm["confirmation"]["human_message"]
+    await db.close()
+
+
+@pytest.mark.asyncio
+async def test_structured_local_end_resolves_weekday_without_model_math(
+        params_env):
+    from services import chat_clock
+    db = await _db(params_env, "local_end.db")
+    router = _router(db=db)
+    now = params_env.clock["now"]
+    out = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+        "ends_at_local": {"weekday": "monday", "boundary": "end_of_day"},
+    }, _task_ctx())
+    assert out["status"] == "success", out
+    directive = await _latest_live_directive(db)
+    spec = po.normalize_local_end_spec({
+        "weekday": "monday", "boundary": "end_of_day"})
+    expected = await chat_clock.resolve_local_end_timestamp(
+        CHAT, spec, now=now)
+    assert directive.expires_at == expected
+    local_label = await chat_clock.local_timestamp_label(CHAT, expected)
+    assert "понедельник" in local_label
+    assert out["confirmation"]["ends_at_label"] == local_label
+    assert out["confirmation"]["recurrence_label"] == "однократно"
+    assert "понедельник" in out["confirmation"]["human_message"]
+    # Model-supplied conflicting raw expiry is refused, not silently preferred.
+    conflict = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+        "expires_at": now + 3600,
+        "ends_at_local": {"weekday": "monday"},
+    }, _task_ctx())
+    assert conflict["status"] == "error"
+    assert conflict["reason"] == "conflicting_expiry"
+    for bad in (
+            {"weekday": "funday"},
+            {"weekday": "monday", "date": "2026-12-21"},
+            {"weekday": "monday", "boundary": "end_of_day", "hour": 12},
+            {"boundary": "end_of_day"},
+            {"day_offset": True},
+            {}):
+        rejected = await _set_params(router, {
+            "key": "flags.summary_enabled", "value": False, "scope": "chat",
+            "ends_at_local": bad,
+        }, _task_ctx())
+        assert rejected["status"] == "error", (bad, rejected)
+        assert rejected["reason"] == "invalid_schedule", (bad, rejected)
+    await db.close()
+
+
+@pytest.mark.asyncio
+async def test_directive_actions_api_exposes_human_obligation_labels(
+        params_env):
+    from web.api.shop import _directive_actions
+    root = params_env.pg.root(CHAT)
+    root["overrides"].pop("flags.summary_enabled", None)
+    params_env.pg.update_profile(CHAT, root)
+    db = await _db(params_env, "directive_actions_labels.db")
+    router = _router(db=db)
+    now = params_env.clock["now"]
+    timed = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+        "duration_seconds": 3600,
+    }, _task_ctx())
+    assert timed["status"] == "success", timed
+    timed_doc = await _latest_live_directive(db)
+    params_env.clock["now"] = now + 10
+    condition = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+        "ends_when": {"user_id": SLAVIK_UID},
+    }, _task_ctx())
+    assert condition["status"] == "success", condition
+    cond_doc = (await _live_parameter_directives(db))[-1]
+    rows, note = await _directive_actions(CHAT, db)
+    assert note == ""
+    by_id = {row["id"]: row for row in rows}
+    timed_row = by_id[timed_doc.directive_id]
+    cond_row = by_id[cond_doc.directive_id]
+    assert timed_row["title"] == "Изменение настройки"
+    assert timed_row["target_label"] == "настройка «Модуль саммари включён»"
+    assert timed_row["human_target_label"] == timed_row["target_label"]
+    assert timed_row["recurrence_label"] == "однократно"
+    expected_date = datetime.fromtimestamp(
+        timed_doc.expires_at, tz=timezone.utc).strftime("%d.%m.%Y")
+    assert timed_row["end_label"].startswith(expected_date)
+    assert "parameter_override" not in timed_row["target_label"]
+    assert "parameter_override" not in timed_row["human_target_label"]
+    assert cond_row["target_label"] == "настройка «Модуль саммари включён»"
+    assert cond_row["recurrence_label"] == "по условию"
+    assert cond_row["end_label"] == "до выполнения условия"
+    assert "parameter_override" not in cond_row["target_label"]
+    await db.close()
+
+
+@pytest.mark.asyncio
+async def test_cancel_parameter_obligation_reply_names_setting_and_restore(
+        params_env):
+    root = params_env.pg.root(CHAT)
+    root["overrides"].pop("flags.summary_enabled", None)
+    params_env.pg.update_profile(CHAT, root)
+    db = await _db(params_env, "cancel_param_reply.db")
+    router = _router(db=db)
+    now = params_env.clock["now"]
+    out = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+        "duration_seconds": 3600,
+    }, _task_ctx())
+    assert out["status"] == "success", out
+    target_id = (await _latest_live_directive(db)).directive_id
+
+    class _Msg:
+        message_id = 1
+        text = "отмени"
+        caption = None
+        from_user = SimpleNamespace(id=BUYER)
+
+        def __init__(self):
+            self.answers = []
+
+        async def answer(self, text):
+            self.answers.append(str(text))
+
+    async def _sender(chat_id, text, reply_to=None):
+        return 1
+
+    executor = md.build_tool_executor(router, _FakeBot(), sender=_sender,
+                                      db=db)
+    free_tasks.setup(db, executor=executor, sender=_sender,
+                     active_tools=lambda chat_id: (), clock=lambda: now)
+    try:
+        plan = SimpleNamespace(
+            action="reply", request_kind="ordinary", source="llm",
+            free_task=None, cancel_target=SimpleNamespace(
+                kind="free_task", order_id="", obligation_id=target_id),
+            wants_free_task_cancel=lambda: True)
+        msg = _Msg()
+        result = await free_tasks.submit_plan(
+            plan, msg, chat_id=CHAT, now=now + 1)
+        assert result[free_tasks.REASON] == "cancelled", result
+        assert result[free_tasks.SUPPRESS_WRITER] is True
+        reply = " ".join(msg.answers)
+        assert "настройка «Модуль саммари включён»" in reply
+        assert "снова включена" in reply
+        assert free_tasks.CANCEL_DONE_TEXT not in msg.answers
+        assert "flags.summary_enabled" not in reply
+        assert po.holder_by_id(
+            params_env.pg.root(CHAT), target_id) is None
+    finally:
+        free_tasks.reset()
+        await db.close()
+
+def test_permsoc_frontend_uses_catalog_owner_and_accessible_empty_search():
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    js = (root / "web" / "app.js").read_text(encoding="utf-8")
+    html = (root / "web" / "index.html").read_text(encoding="utf-8")
+    routes = (root / "web" / "api" / "routes.py").read_text(
+        encoding="utf-8")
+    spec = pc.get_by_pg_key("flags.slavik_catchall_enabled")
+    assert spec is not None and spec.permsoc_owner == "slavik"
+    assert '"permsoc_owner"' in routes
+    assert "permsoc_owner" in js
+    assert "isPermsocCatalogItem" in js
+    assert "Прочие настройки PERMsoc" in js
+    assert 'role="status"' in html
+    assert "data-empty-search" in html
+    assert "currentTabGroups.length === 0" in html
+

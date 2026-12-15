@@ -499,6 +499,95 @@ def normalize_condition(raw: Any) -> dict:
     return clean
 
 
+_LOCAL_END_KEYS = frozenset({
+    "weekday", "day_offset", "date", "hour", "minute", "boundary",
+})
+_WEEKDAY_NAMES = frozenset({
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
+    "sunday",
+})
+
+
+def local_end_requested(arguments: Mapping | None) -> bool:
+    if not isinstance(arguments, Mapping):
+        return False
+    raw = arguments.get("ends_at_local")
+    return raw is not None and raw != ""
+
+
+def normalize_local_end_spec(raw: Any) -> dict:
+    """Validate the structured local calendar end (no model date arithmetic).
+
+    One semantic selector (weekday/date/day_offset) identifies the local
+    calendar day; either an explicit local time or ``boundary=end_of_day``
+    identifies the boundary. Exact UTC conversion is done by chat_clock in
+    the chat's timezone.
+    """
+    if not isinstance(raw, Mapping) or not raw:
+        raise ParamOverrideError("invalid_schedule")
+    unknown = sorted(str(key) for key in raw if key not in _LOCAL_END_KEYS)
+    if unknown:
+        raise ParamOverrideError("invalid_schedule")
+    selectors = [key for key in ("weekday", "date", "day_offset")
+                 if raw.get(key) not in (None, "")]
+    if len(selectors) != 1:
+        raise ParamOverrideError("invalid_schedule")
+    clean: dict[str, Any] = {}
+    if raw.get("weekday") not in (None, ""):
+        if not isinstance(raw.get("weekday"), str):
+            raise ParamOverrideError("invalid_schedule")
+        weekday = raw["weekday"].strip().lower()
+        if weekday not in _WEEKDAY_NAMES:
+            raise ParamOverrideError("invalid_schedule")
+        clean["weekday"] = weekday
+    if raw.get("date") not in (None, ""):
+        if not isinstance(raw.get("date"), str):
+            raise ParamOverrideError("invalid_schedule")
+        try:
+            import datetime as _dt
+            parsed = _dt.date.fromisoformat(raw["date"].strip())
+            clean["date"] = parsed.isoformat()
+        except (ValueError, TypeError):
+            raise ParamOverrideError("invalid_schedule")
+    if raw.get("day_offset") not in (None, ""):
+        value = raw.get("day_offset")
+        if isinstance(value, bool):
+            raise ParamOverrideError("invalid_schedule")
+        parsed = _as_int(value)
+        if parsed is None:
+            raise ParamOverrideError("invalid_schedule")
+        clean["day_offset"] = parsed
+    boundary = raw.get("boundary")
+    hour = raw.get("hour")
+    minute = raw.get("minute")
+    if boundary not in (None, ""):
+        if not isinstance(boundary, str):
+            raise ParamOverrideError("invalid_schedule")
+        boundary_text = boundary.strip().lower()
+        if boundary_text not in ("start", "end_of_day"):
+            raise ParamOverrideError("invalid_schedule")
+        if hour not in (None, "") or minute not in (None, ""):
+            raise ParamOverrideError("invalid_schedule")
+        clean["boundary"] = boundary_text
+    for key, lo, hi in (("hour", 0, 23), ("minute", 0, 59)):
+        value = raw.get(key)
+        if value in (None, ""):
+            continue
+        if isinstance(value, bool):
+            raise ParamOverrideError("invalid_schedule")
+        parsed = _as_int(value)
+        if parsed is None or not (lo <= parsed <= hi):
+            raise ParamOverrideError("invalid_schedule")
+        clean[key] = parsed
+    if "hour" not in clean and "minute" not in clean and "boundary" not in clean:
+        clean["boundary"] = "end_of_day"
+    if "boundary" not in clean and "hour" not in clean:
+        clean["hour"] = 0
+    if "boundary" not in clean and "minute" not in clean:
+        clean["minute"] = 0
+    return clean
+
+
 def resolve_temporal(arguments: Mapping, *, now: float | int | None = None,
                      allow_condition: bool = False
                      ) -> tuple[int, int | None] | None:
@@ -858,7 +947,7 @@ __all__ = [
     "compose_document", "build_holder",
     "strip_superseded_from_overrides", "strip_superseded_gates",
     "temporal_requested", "condition_requested", "normalize_condition",
-    "resolve_temporal",
+    "local_end_requested", "normalize_local_end_spec", "resolve_temporal",
     "OverrideStore", "store_for", "apply_holder_for_chat",
     "clear_directive_for_chat", "reconcile",
 ]

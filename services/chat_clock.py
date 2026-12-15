@@ -35,6 +35,7 @@ import datetime
 import logging
 import os
 import zoneinfo
+from collections.abc import Mapping
 from typing import Callable
 
 from config.settings import settings
@@ -520,6 +521,96 @@ async def ensure_answer_snapshot(plan_snap: TimeSnapshot, chat_id, *,
         return plan_snap, False
 
 
+_LOCAL_WEEKDAY_INDEX = {
+    "monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3,
+    "friday": 4, "saturday": 5, "sunday": 6,
+}
+
+
+async def local_timestamp_label(chat_id, ts) -> str:
+    """Human chat-local date/time with weekday for a stored UTC instant.
+
+    Uses the single ChatClock timezone chain and canonical weekday table;
+    never trusts model arithmetic or container timezone.
+    """
+    try:
+        instant = int(ts)
+    except (TypeError, ValueError):
+        return ""
+    moment = datetime.datetime.fromtimestamp(instant, tz=datetime.timezone.utc)
+    snap = await snapshot(chat_id, at_utc=moment)
+    local = snap.local_datetime
+    return "%s, %s, %s (UTC%s)" % (
+        local.strftime("%d.%m.%Y"), snap.weekday.lower(),
+        local.strftime("%H:%M"), snap.utc_offset)
+
+
+async def resolve_local_end_timestamp(chat_id, spec, *, now=None) -> int:
+    """Resolve a validated structured local end spec to an exact UTC instant.
+
+    ``spec`` comes from ``param_overrides.normalize_local_end_spec``: one
+    calendar selector (weekday / date / day_offset) plus an exact local time
+    or end-of-day boundary. The model chooses meaning; this function performs
+    the calendar math in the chat's canonical timezone.
+    """
+    import datetime as _dt
+    if not isinstance(spec, Mapping):
+        raise ValueError("invalid_schedule")
+    at_utc = None
+    if now is not None:
+        at_utc = _dt.datetime.fromtimestamp(int(now), tz=_dt.timezone.utc)
+    snap = await snapshot(chat_id, at_utc=at_utc)
+    today = snap.local_datetime.date()
+    weekday = str(spec.get("weekday") or "").strip().lower()
+    if weekday:
+        if weekday not in _LOCAL_WEEKDAY_INDEX:
+            raise ValueError("invalid_schedule")
+        target = _LOCAL_WEEKDAY_INDEX[weekday]
+        ahead = (target - today.weekday()) % 7
+        if ahead == 0:
+            ahead = 7
+        target_date = today + _dt.timedelta(days=ahead)
+    elif spec.get("date"):
+        try:
+            target_date = _dt.date.fromisoformat(str(spec["date"]).strip())
+        except ValueError:
+            raise ValueError("invalid_schedule")
+    else:
+        try:
+            offset = int(spec.get("day_offset"))
+        except (TypeError, ValueError):
+            raise ValueError("invalid_schedule")
+        target_date = today + _dt.timedelta(days=offset)
+    boundary = str(spec.get("boundary") or "").strip().lower()
+    hour = spec.get("hour")
+    minute = spec.get("minute")
+    extra = 0
+    if boundary == "end_of_day":
+        hour = 23
+        minute = 59
+        extra = 59
+    elif boundary == "start":
+        hour = 0
+        minute = 0
+    elif boundary and boundary != "":
+        raise ValueError("invalid_schedule")
+    else:
+        if hour is None:
+            hour = 0
+        if minute is None:
+            minute = 0
+    try:
+        hour_i = int(hour)
+        minute_i = int(minute)
+    except (TypeError, ValueError):
+        raise ValueError("invalid_schedule")
+    if not (0 <= hour_i <= 23 and 0 <= minute_i <= 59):
+        raise ValueError("invalid_schedule")
+    instant = local_wall_to_utc(
+        snap, day=target_date, hour=hour_i, minute=minute_i)
+    return int(instant.utc.timestamp()) + extra
+
+
 def render_chat_time_context(snap: TimeSnapshot, *, phase: str,
                              source_label: str | None = None,
                              window=None) -> str:
@@ -704,6 +795,7 @@ __all__ = [
     "local_date", "local_wall_to_utc",
     "snapshot", "ensure_answer_snapshot",
     "render_chat_time_context", "append_time_block", "attach_time_context",
+    "local_timestamp_label", "resolve_local_end_timestamp",
     "refresh_time_context",
     "outbound_clock_meta", "log_clock_call", "BLOCK_OPEN",
 ]

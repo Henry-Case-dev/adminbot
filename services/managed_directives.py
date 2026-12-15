@@ -5832,6 +5832,38 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
     tools = [announced[name] for name in declared]
     data = _loop_data_block(ctx)
     content = goal if not data else (goal + "\n\nДанные:\n" + data)
+    # General user-visible confirmation contract for every durable loop:
+    # authoritative ChatClock context + human wording rule (no per-phrase or
+    # post-processing over free speech). Tools return a `confirmation` block
+    # with checked human labels/dates; the model must not re-derive or leak
+    # internal identifiers.
+    try:
+        from services import chat_clock
+        import datetime as _dt
+        instant = int(getattr(ctx, "now", 0) or 0)
+        at_utc = (_dt.datetime.fromtimestamp(instant, tz=_dt.timezone.utc)
+                  if instant else None)
+        snap = await chat_clock.snapshot(ctx.chat_id, at_utc=at_utc)
+        time_block = chat_clock.render_chat_time_context(
+            snap, phase=chat_clock.PHASE_PLAN)
+        if time_block:
+            content = content + "\n\n" + time_block
+    except Exception:
+        pass
+    content = content + (
+        "\n\nПравила финального ответа пользователю:\n"
+        "- Если результат изменения настройки или модуля содержит блок "
+        "confirmation, используй только его человеческие формулировки "
+        "(название настройки, что изменено, срок/условие, срок окончания и "
+        "что восстановится автоматически). Даты, дни недели и длительность "
+        "бери оттуда; не пересчитывай их самостоятельно.\n"
+        "- Никогда не показывай пользователю внутренние ключи настроек, "
+        "идентификаторы поручений, Unix-время, число секунд, английские "
+        "служебные слова (chat/scope/override) и внутренние имена модулей; "
+        "не называй имена служебных полей ответа.\n"
+        "- Если меняешь или отменяешь настройку, назови её человеческое "
+        "название и фактическое состояние после действия."
+    )
     messages = [{"role": "user", "content": content}]
     try:
         from services.tool_loop import chat_with_tools
