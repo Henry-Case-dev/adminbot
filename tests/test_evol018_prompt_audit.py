@@ -152,7 +152,10 @@ def test_grep_audit_counts_are_stable():
     # services/shop_commercial_display.py (canonical price projection, no
     # prompt constants): 392 files / 95 candidates / 93 closed / 2 allowlist
     # / 0 outside.
-    assert files == 392, (
+    # P0C provider routing recovery (2.58.351) adds services/provider_routing.py
+    # (capability/circuit/error taxonomy, no prompt constants): 393 files /
+    # 95 candidates / 93 closed / 2 allowlist / 0 outside.
+    assert files == 393, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "

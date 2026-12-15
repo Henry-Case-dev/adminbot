@@ -316,6 +316,10 @@ SHOP-PRICE-DISPLAY-349-01 (2.58.350) добавил
 `services/shop_commercial_display.py` (каноническая проекция цен и условий,
 prompt-констант нет) — 392 файла / 95 кандидатов / 93 закрыто code_source /
 2 allowlist / 0 вне реестра.
+P0C provider routing recovery (2.58.351) добавил
+`services/provider_routing.py` (capability/circuit/error taxonomy, prompt-
+констант нет) — 393 файла / 95 кандидатов / 93 закрыто code_source /
+2 allowlist / 0 вне реестра.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один
