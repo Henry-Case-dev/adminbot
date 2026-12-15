@@ -757,8 +757,13 @@ def default_counters() -> dict:
         "semantic_catch_up_runs": 0, "semantic_discovery_catchup": 0,
         "semantic_fresh_rows": 0, "semantic_fresh_batches": 0,
         "semantic_fresh_lanes": 0, "semantic_fresh_lanes_merged": 0,
+        # P0E 16.12.2026: исторический хвост дренируется отдельным
+        # ограниченным бюджетом и не голодает свежий поток.
+        "semantic_history_rows": 0, "semantic_history_batches": 0,
+        "semantic_history_rows_capped": 0,
         # MOD-ACL-UX-01 amendment §4/§5: свежий лаг, архив, analog-воронка.
         "fresh_stream_lag_rows": 0, "fresh_stream_pending_rows": 0,
+        "fresh_stream_history_lag_rows": 0,
         "archive_rows_scanned": 0,
         "archive_directions": 0, "archive_skipped_fresh_backlog": 0,
         "archive_write_failures": 0, "archive_llm_unavailable": 0,
@@ -779,6 +784,7 @@ def default_analytics() -> dict:
     return {
         "fresh_rows_scanned": 0, "archive_rows_scanned": 0,
         "archive_directions": 0, "fresh_stream_lag_rows": 0,
+        "fresh_stream_history_lag_rows": 0,
         "candidates_total": 0, "lessons_activated": 0,
         "lessons_rejected_by_reason": {}, "contradictions_found": 0,
         "reconfirmations": 0, "stale_beliefs_flagged": 0,
@@ -1171,6 +1177,19 @@ def archive_per_run_max() -> int:
                           ARCHIVE_PER_RUN_MAX, 1, 5000)
 
 
+def semantic_history_rows_per_run() -> int:
+    """Бюджет исторического semantic-хвоста за прогон (P0E 16.12.2026).
+
+    Старый хвост чата (строки до fresh-boundary) — история, а не свежий
+    диалог: дренируется тем же экстрактором, но отдельным ограниченным
+    бюджетом (тот же осмысленный параметр «строк истории за прогон», default
+    200), чтобы не вытеснять свежие события и не расходовать весь баланс на
+    backlog. История не удаляется и не пропускается: курсор durable, проход
+    продолжается при следующих запусках.
+    """
+    return archive_per_run_max()
+
+
 def fresh_tail_rows() -> int:
     """Размер свежего хвоста при первом подключении чата (§4.1)."""
     return _hot_int_first(("memory.experience_fresh_tail_rows",),
@@ -1400,6 +1419,14 @@ def semantic_progress_snapshot(payload: dict, *,
         snapshot.update({
             "lag_rows": max(0, int(lag.get("rows") or 0)),
             "lag_chats": max(0, int(lag.get("chats") or 0)),
+            # P0E 16.12.2026: измеренные fresh/history разделены; старые
+            # снимки без полей честно отдают None (неизвестно), не ноль.
+            "fresh_lag_rows": (max(0, int(lag.get("fresh_rows")))
+                               if lag.get("fresh_rows") is not None
+                               else None),
+            "history_lag_rows": (max(0, int(lag.get("history_rows")))
+                                 if lag.get("history_rows") is not None
+                                 else None),
             "lag_actionable_rows": max(
                 0, int(lag.get("actionable_rows") or 0)),
             "lag_actionable_chats": max(
@@ -1427,6 +1454,8 @@ def semantic_progress_snapshot(payload: dict, *,
         snapshot.update({
             "lag_rows": actionable_rows,
             "lag_chats": actionable_chats,
+            "fresh_lag_rows": None,
+            "history_lag_rows": None,
             "lag_actionable_rows": actionable_rows,
             "lag_actionable_chats": actionable_chats,
             "lag_source": "pending",
@@ -2781,25 +2810,38 @@ class ExperienceReviewRunner:
         blocked: set[int] = set()      # неуспешные в ЭТОМ прогоне чаты
         batches = 0
         emitted = False
+        # P0E 16.12.2026: исторический хвост (строки до fresh-boundary) —
+        # отдельный ограниченный бюджет на прогон. Свежие события важнее:
+        # они получают батчи первыми и столько, сколько нужно до пустого
+        # fresh-бэклога/бюджета, а история не выжигает проход и баланс.
+        history_budget = int(semantic_history_rows_per_run())
+        history_used = 0
+        history_capped = False
         self._ensure_active()
-        # E-LAG: свежая полоса первой и не более одного раза за проход.
+        # E-LAG + P0C/P0E: свежая полоса первой, циклом до исчерпания
+        # готовых fresh-строк/бюджета/батчей; при отказе провайдера проход
+        # не повторяет вызов ни по fresh, ни по историческому хвосту.
         provider_unavailable = False
         provider_unavailable_category = ""
         provider_unavailable_retry = None
-        if self._semantic_fresh_lanes(payload) and not self._budget_over(
-                deadline):
+        while self._semantic_fresh_lanes(payload) and batches < max_batches:
+            if self._budget_over(deadline):
+                counters["semantic_budget_exhausted"] = int(
+                    counters.get("semantic_budget_exhausted") or 0) + 1
+                break
             fresh = await self._semantic_fresh_batch(
                 payload, now=now, counters=counters, capability=capability,
                 chats_per_batch=chats_per_batch, per_chat_max=per_chat_max,
                 row_cap=row_cap, deadline=deadline,
                 on_attempt=_attempt_checkpoint)
             self._ensure_active()
-            if fresh.get("batch"):
-                batches += 1
-                emitted = bool(emitted or fresh.get("emitted"))
-                counters["semantic_batches_run"] = int(
-                    counters.get("semantic_batches_run") or 0) + 1
-                await self._semantic_checkpoint(job_id, payload)
+            if not fresh.get("batch"):
+                break
+            batches += 1
+            emitted = bool(emitted or fresh.get("emitted"))
+            counters["semantic_batches_run"] = int(
+                counters.get("semantic_batches_run") or 0) + 1
+            await self._semantic_checkpoint(job_id, payload)
             if fresh.get("provider_unavailable"):
                 provider_unavailable = True
                 provider_unavailable_category = str(
@@ -2817,6 +2859,7 @@ class ExperienceReviewRunner:
                     self._defer_semantic_chat(
                         payload, cid, reason=reason, now=now,
                         retry_after_seconds=provider_unavailable_retry)
+                break
         while batches < max_batches and not provider_unavailable:
             self._ensure_active()
             # B03: 600с проверяется ДО батча, а не только после. Иначе
@@ -2826,19 +2869,33 @@ class ExperienceReviewRunner:
                 counters["semantic_budget_exhausted"] = int(
                     counters.get("semantic_budget_exhausted") or 0) + 1
                 break
-            chats = [cid for cid in self._semantic_chat_order(
+            ordered = [cid for cid in self._semantic_chat_order(
                 payload, now=now, behind=behind) if cid not in blocked]
+            # Не-исторические чаты (без fresh-полосы) обслуживаются раньше
+            # исторического хвоста, порядок внутри групп сохраняется.
+            chats = [cid for cid in ordered
+                     if self._semantic_fresh_lane(payload, cid) is None]
+            chats += [cid for cid in ordered
+                      if self._semantic_fresh_lane(payload, cid) is not None]
             if not chats:
                 break
             batch_rows: list[dict] = []
             windows: dict[int, dict] = {}
             advanced_any = False
+            batch_had_history = False
             for chat_id in chats[:chats_per_batch]:
                 cid = int(chat_id)
                 remaining = int(row_cap) - len(batch_rows)
                 if remaining <= 0:
                     break
                 lane = self._semantic_fresh_lane(payload, cid)
+                is_history = lane is not None
+                if is_history:
+                    history_left = history_budget - history_used
+                    if history_left <= 0:
+                        history_capped = True
+                        continue
+                    remaining = min(remaining, history_left)
                 boundary = int((lane or {}).get("boundary") or 0) or None
                 limit = min(int(per_chat_max),
                             self._semantic_window_limit(payload, cid,
@@ -2846,6 +2903,16 @@ class ExperienceReviewRunner:
                             remaining)
                 window = await self._semantic_window(
                     payload, cid, limit=limit, before_id=boundary)
+                if is_history:
+                    read_now = int(window.get("read") or 0)
+                    if read_now:
+                        history_used += read_now
+                        batch_had_history = True
+                        counters["semantic_history_rows"] = int(
+                            counters.get("semantic_history_rows") or 0
+                        ) + read_now
+                        if history_used > history_budget:
+                            history_capped = True
                 state = str(window.get("state") or "")
                 if state == "disabled":
                     # U4: чат выключен — deliberate skip, pending снят, другие
@@ -2987,6 +3054,9 @@ class ExperienceReviewRunner:
             batches += 1
             counters["semantic_batches_run"] = int(
                 counters.get("semantic_batches_run") or 0) + 1
+            if batch_had_history:
+                counters["semantic_history_batches"] = int(
+                    counters.get("semantic_history_batches") or 0) + 1
             # Durable checkpoint ПОСЛЕ КАЖДОГО батча (SXR-I2): падение между
             # батчами не откатывает уже пройденные позиции.
             await self._semantic_checkpoint(job_id, payload)
@@ -2994,6 +3064,9 @@ class ExperienceReviewRunner:
                 counters["semantic_budget_exhausted"] = int(
                     counters.get("semantic_budget_exhausted") or 0) + 1
                 break
+        if history_capped:
+            counters["semantic_history_rows_capped"] = int(
+                counters.get("semantic_history_rows_capped") or 0) + 1
         if emitted:
             # Числа воронки — в durable-счётчиках payload; событие — маркер.
             _emit("semantic_extract", outcome="success",
@@ -3056,7 +3129,12 @@ class ExperienceReviewRunner:
             # Измеренный COUNT — единственный источник режима. pending может
             # опережать обработку (discovery) и раздувать счётчик; подменять
             # им измеренный lag нельзя (owner §B).
+            # P0E 16.12.2026: расширенный catch-up нужен свежему потоку
+            # (fresh/неразделённый). Исторический хвост старого чата — фон
+            # с ограниченным бюджетом, а не повод крутить 36 батчей/проход.
             try:
+                if lag.get("fresh_rows") is not None:
+                    return int(lag.get("fresh_rows") or 0) > threshold
                 return int(lag.get("rows") or 0) > threshold
             except (TypeError, ValueError):
                 return False
@@ -3250,6 +3328,12 @@ class ExperienceReviewRunner:
         Возврат: ``emitted`` (валидный ответ), ``booked`` (позиции сдвинуты),
         ``blocked`` (чаты нельзя повторять в этом прогоне)."""
         self._ensure_active()
+        # A successful provider response proves the route recovered: lift
+        # durable provider-outage deferrals created when another batch hit
+        # provider_unavailable (reason "llm:<category>"), while keeping any
+        # reduced truncation window intact. Fresh/history priorities and
+        # Retry-After backoff still apply until a real success is observed.
+        self._recover_semantic_provider_retries(payload)
         outcome = str(parsed.get("outcome") or "")
         if outcome == SEMANTIC_PARSE_INVALID:
             counters["semantic_parse_invalid"] = int(
@@ -3660,11 +3744,13 @@ class ExperienceReviewRunner:
         if state != "ok":
             counters["semantic_llm_unavailable"] = int(
                 counters.get("semantic_llm_unavailable") or 0) + 1
+            # P0C/P0E: провайдер недоступен — свежая полоса получает
+            # durable bounded backoff (как и tail), чтобы цикл нескольких
+            # fresh-батчей не повторял один и тот же вызов до max_batches;
+            # durable причина — категория провайдера и его Retry-After.
             category = str(call.get("error_category") or "unavailable")
             reason = f"llm:{category}"[:40]
             retry_hint = call.get("retry_after_seconds")
-            # Durable retry for every fresh lane in this failed batch: no
-            # row loss, cursor stays, reason/next attempt preserved.
             for cid in windows:
                 self._defer_semantic_fresh_lane(
                     payload, int(cid), reason=reason, now=now,
@@ -3866,18 +3952,38 @@ class ExperienceReviewRunner:
         по фактическим данным: `COUNT(*) WHERE chat_id=? AND id > cursor`,
         для ≤`SEMANTIC_LAG_MEASURE_MAX_CHATS` худших чатов; если чатов больше —
         `partial=True` (число не выдаётся за полное). Fail-open: ошибка чтения
-        → `available=False`, снимок честно падает на pending-fallback."""
+        → `available=False`, снимок честно падает на pending-fallback.
+
+        P0E 16.12.2026: `rows` — фактическое число строк (COUNT), а НЕ
+        арифметика `max_id - cursor`: id разреженные (другие чаты/удалённые
+        строки), поэтому `max_id - cursor_rowid` не равен числу строк.
+        Отдельно считаются `fresh_rows` (актуальный поток) и `history_rows`
+        (старый хвост до fresh-boundary), чтобы предупреждение о свежем лаге
+        не выдавало многолетний архив за застрявший fresh-поток."""
         now = int(time.time()) if now is None else int(now)
         result = {
             "available": False, "ts": now, "rows": 0, "chats": 0,
+            # P0E 16.12.2026: честное разделение свежего потока и истории.
+            # rows = фактический COUNT всех непройденных строк (история +
+            # свежий поток); fresh_rows = только то, что относится к
+            # актуальному потоку (fresh-полоса / неразделённый чат);
+            # history_rows = старый хвост до fresh-boundary.
+            "fresh_rows": 0, "history_rows": 0,
+            "fresh_chats": 0, "history_chats": 0,
             "actionable_rows": 0, "actionable_chats": 0,
             "worst_chat": None, "worst_rows": 0, "worst_cursor": 0,
-            "worst_max_id": 0, "measured_chats": 0, "failed_chats": 0,
+            "worst_max_id": 0,
+            "worst_fresh_chat": None, "worst_fresh_rows": 0,
+            "worst_fresh_cursor": 0, "worst_fresh_max_id": 0,
+            "worst_history_chat": None, "worst_history_rows": 0,
+            "measured_chats": 0, "failed_chats": 0,
             "partial": False, "oldest_ts": 0, "age_seconds": None,
             # EXP-E-LAG-SCHED: строки по чатам — чтобы due-гейт мог заново
             # оценить готовность, когда истекает retry_at, не делая новый
             # COUNT и не подменяя замер счётчиком pending.
             "rows_by_chat": {},
+            "fresh_rows_by_chat": {},
+            "history_rows_by_chat": {},
         }
         try:
             behind = await self._semantic_chats_behind(payload)
@@ -3901,12 +4007,20 @@ class ExperienceReviewRunner:
             key=lambda item: (int(item[1]) - _cursor_of(item[0])),
             reverse=True)
         rows_total = 0
+        fresh_total = 0
+        history_total = 0
+        fresh_chats = 0
+        history_chats = 0
         actionable_rows = 0
         measured = 0
         failed = 0
         oldest_ts = 0
         worst: tuple[int, int, int, int] | None = None
+        worst_fresh: tuple[int, int, int, int] | None = None
+        worst_history: tuple[int, int, int, int] | None = None
         rows_by_chat: dict[str, int] = {}
+        fresh_by_chat: dict[str, int] = {}
+        history_by_chat: dict[str, int] = {}
         for chat_id, max_id in ordered[:int(SEMANTIC_LAG_MEASURE_MAX_CHATS)]:
             cursor_pos = _cursor_of(chat_id)
             lane = self._semantic_fresh_lane(payload, chat_id)
@@ -3915,18 +4029,24 @@ class ExperienceReviewRunner:
                     # E-LAG: непройденное = старый хвост до границы +
                     # свежая полоса после её курсора. Уже обработанные свежие
                     # строки не считаются отставанием (честный COUNT).
-                    count, chat_oldest = await self._chat_rows_after(
+                    tail_count, chat_oldest = await self._chat_rows_after(
                         chat_id, cursor_pos,
                         before_id=int(lane.get("boundary") or 0) or None)
                     fresh_count, fresh_oldest = await self._chat_rows_after(
                         chat_id, int(lane.get("cursor") or 0))
-                    count += fresh_count
+                    history_count = int(tail_count)
+                    stream_count = int(fresh_count)
+                    count = int(tail_count) + int(fresh_count)
                     if fresh_oldest > 0 and (
                             not chat_oldest or fresh_oldest < chat_oldest):
                         chat_oldest = fresh_oldest
+                    stream_cursor = int(lane.get("cursor") or 0)
                 else:
                     count, chat_oldest = await self._chat_rows_after(
                         chat_id, cursor_pos)
+                    history_count = 0
+                    stream_count = int(count)
+                    stream_cursor = int(cursor_pos)
             except Exception:
                 failed += 1
                 logger.warning(
@@ -3935,12 +4055,30 @@ class ExperienceReviewRunner:
                 continue
             measured += 1
             rows_total += count
+            fresh_total += int(stream_count)
+            history_total += int(history_count)
+            if int(stream_count) > 0:
+                fresh_chats += 1
+            if int(history_count) > 0:
+                history_chats += 1
             rows_by_chat[str(int(chat_id))] = int(count)
+            fresh_by_chat[str(int(chat_id))] = int(stream_count)
+            history_by_chat[str(int(chat_id))] = int(history_count)
             if chat_oldest > 0 and (not oldest_ts or chat_oldest < oldest_ts):
                 oldest_ts = int(chat_oldest)
             if worst is None or count > worst[1]:
                 worst = (int(chat_id), int(count), int(cursor_pos),
                          int(max_id))
+            if int(stream_count) > 0 and (
+                    worst_fresh is None
+                    or int(stream_count) > worst_fresh[1]):
+                worst_fresh = (int(chat_id), int(stream_count),
+                               int(stream_cursor), int(max_id))
+            if int(history_count) > 0 and (
+                    worst_history is None
+                    or int(history_count) > worst_history[1]):
+                worst_history = (int(chat_id), int(history_count),
+                                 int(cursor_pos), int(max_id))
             if not _deferred(chat_id):
                 actionable_rows += count
         if behind and measured == 0:
@@ -3965,6 +4103,10 @@ class ExperienceReviewRunner:
         result.update({
             "available": True,
             "rows": int(rows_total),
+            "fresh_rows": int(fresh_total),
+            "history_rows": int(history_total),
+            "fresh_chats": int(fresh_chats),
+            "history_chats": int(history_chats),
             "chats": int(len(behind)),
             "actionable_rows": int(actionable_rows),
             "actionable_chats": int(sum(
@@ -3976,11 +4118,25 @@ class ExperienceReviewRunner:
             "age_seconds": age_seconds,
             "rows_by_chat": {key: int(value)
                              for key, value in rows_by_chat.items()},
+            "fresh_rows_by_chat": {key: int(value)
+                                   for key, value in fresh_by_chat.items()},
+            "history_rows_by_chat": {key: int(value)
+                                     for key, value in history_by_chat.items()},
         })
         if worst is not None:
             result.update({"worst_chat": worst[0], "worst_rows": worst[1],
                            "worst_cursor": worst[2],
                            "worst_max_id": worst[3]})
+        if worst_fresh is not None:
+            result.update({"worst_fresh_chat": worst_fresh[0],
+                           "worst_fresh_rows": worst_fresh[1],
+                           "worst_fresh_cursor": worst_fresh[2],
+                           "worst_fresh_max_id": worst_fresh[3]})
+        if worst_history is not None:
+            result.update({"worst_history_chat": worst_history[0],
+                           "worst_history_rows": worst_history[1],
+                           "worst_history_cursor": worst_history[2],
+                           "worst_history_max_id": worst_history[3]})
         return result
 
     def _book_semantic_window(self, payload: dict, chat_id, *,
@@ -4061,6 +4217,30 @@ class ExperienceReviewRunner:
     def _clear_semantic_retry(self, payload: dict, chat_id) -> None:
         retry = payload.setdefault(SEMANTIC_RETRY_KEY, {})
         retry.pop(str(int(chat_id)), None)
+
+    def _recover_semantic_provider_retries(self, payload: dict) -> None:
+        """Снять durable provider-outage retry после реального успеха.
+
+        Отказы провайдера пишут tail/fresh причинам `llm:<category>` с
+        backoff/Retry-After. Как только провайдер снова ответил успешно,
+        ожидание outage-паузы больше не нужно: чаты возвращаются к обычной
+        работе, а уменьшенное окно обрезки (`row_limit`) сохраняется."""
+        retry = payload.get(SEMANTIC_RETRY_KEY)
+        if not isinstance(retry, dict):
+            return
+        for key, info in list(retry.items()):
+            if not isinstance(info, dict):
+                continue
+            if not str(info.get("reason") or "").startswith("llm:"):
+                continue
+            try:
+                prev_limit = int(info.get("row_limit") or 0)
+            except (TypeError, ValueError):
+                prev_limit = 0
+            if prev_limit > 0:
+                retry[key] = {"row_limit": prev_limit}
+            else:
+                retry.pop(key, None)
 
     def _prune_stale_semantic_retries(self, payload: dict, *, behind: dict,
                                       now: int) -> int:
@@ -5468,11 +5648,26 @@ class ExperienceReviewRunner:
         counters["fresh_stream_pending_rows"] = worst_pending_rows
         lag = payload.get(SEMANTIC_LAG_KEY)
         measured = isinstance(lag, dict) and bool(lag.get("available"))
+        history_lag_rows = 0
+        total_lag_rows = 0
         if measured:
-            worst_chat = lag.get("worst_chat")
-            lag_rows = max(0, int(lag.get("worst_rows") or 0))
-            cursor_pos = max(0, int(lag.get("worst_cursor") or 0))
-            max_id = max(0, int(lag.get("worst_max_id") or 0))
+            # P0E 16.12.2026: событие fresh_stream_lag — про СВЕЖИЙ поток.
+            # Многолетний исторический хвост старого чата больше не
+            # выдаётся за застрявший fresh: исторический backlog виден
+            # отдельными полями/счётчиками. Для старых снимков без
+            # worst_fresh_* используем прежние worst_* (совместимость).
+            if "fresh_rows" in lag:
+                worst_chat = lag.get("worst_fresh_chat")
+                lag_rows = max(0, int(lag.get("worst_fresh_rows") or 0))
+                cursor_pos = max(0, int(lag.get("worst_fresh_cursor") or 0))
+                max_id = max(0, int(lag.get("worst_fresh_max_id") or 0))
+            else:
+                worst_chat = lag.get("worst_chat")
+                lag_rows = max(0, int(lag.get("worst_rows") or 0))
+                cursor_pos = max(0, int(lag.get("worst_cursor") or 0))
+                max_id = max(0, int(lag.get("worst_max_id") or 0))
+            history_lag_rows = max(0, int(lag.get("history_rows") or 0))
+            total_lag_rows = max(0, int(lag.get("rows") or lag_rows))
             source = "cursor_distance"
             if lag_rows > 0 and worst_chat is not None:
                 worst_chat = int(worst_chat)
@@ -5487,7 +5682,18 @@ class ExperienceReviewRunner:
                 if worst_chat is not None else 0)
             max_id = 0
             source = "pending_counter"
+            total_lag_rows = lag_rows
         counters["fresh_stream_lag_rows"] = lag_rows
+        counters["fresh_stream_history_lag_rows"] = history_lag_rows
+        if max(total_lag_rows, history_lag_rows) > 0:
+            analytics = payload.setdefault(ANALYTICS_KEY, default_analytics())
+            try:
+                analytics["fresh_stream_history_lag_rows"] = max(
+                    int(analytics.get("fresh_stream_history_lag_rows") or 0),
+                    int(history_lag_rows))
+            except (TypeError, ValueError):
+                analytics["fresh_stream_history_lag_rows"] = int(
+                    history_lag_rows)
         if lag_rows > 0:
             analytics = payload.setdefault(ANALYTICS_KEY, default_analytics())
             try:
@@ -5503,6 +5709,9 @@ class ExperienceReviewRunner:
               reason_code="fresh_stream_lag", level="WARN",
               chat_id=worst_chat, usage_json={
                   "chat_id": worst_chat, "lag_rows": lag_rows,
+                  "fresh_lag_rows": lag_rows,
+                  "history_lag_rows": history_lag_rows,
+                  "total_lag_rows": total_lag_rows,
                   "pending_rows": worst_pending_rows,
                   "lag_source": source,
                   "cursor_rowid": cursor_pos,

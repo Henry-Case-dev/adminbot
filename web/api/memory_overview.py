@@ -445,6 +445,11 @@ async def memory_intel_funnels(
                 # счётчик pending) — реальное отставание fresh-потока.
                 "lag_rows": int(((review_job or {}).get(
                     "semantic_progress") or {}).get("lag_rows") or 0),
+                # P0E 16.12.2026: свежий поток и история измеряются отдельно.
+                "fresh_lag_rows": _opt_seconds(((review_job or {}).get(
+                    "semantic_progress") or {}).get("fresh_lag_rows")),
+                "history_lag_rows": _opt_seconds(((review_job or {}).get(
+                    "semantic_progress") or {}).get("history_lag_rows")),
                 # EXP-FIX-02: пропускная способность/лаг дренажа бэклога.
                 "backlog_rows": int(((review_job or {}).get(
                     "semantic_progress") or {}).get("backlog_rows") or 0),

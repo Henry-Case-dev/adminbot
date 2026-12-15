@@ -472,6 +472,10 @@ async def test_measured_lag_converges_with_bounded_catch_up(tmp_path):
         "memory.experience_semantic_catchup_batches_per_run": 36,
         "memory.experience_semantic_catchup_run_budget_seconds": 3600,
         "memory.experience_semantic_fresh_lane_lag_rows": 5000,
+        # P0E 16.12.2026: исторический хвост имеет отдельный бюджет
+        # (archive_per_run_max, default 200). Здесь явно расширяем его, чтобы
+        # проверить сам механизм catch-up/слияния; дефолт ограничен.
+        "memory.experience_archive_per_run_max": 5000,
     }))
     db = await _db(tmp_path, "lag_math.db")
     try:
@@ -535,6 +539,8 @@ async def test_fresh_lane_merges_without_loss_or_duplicates(tmp_path):
         "memory.experience_semantic_batches_per_run": 120,
         "memory.experience_semantic_run_budget_seconds": 3600,
         "memory.experience_semantic_fresh_lane_lag_rows": 4000,
+        # Слияние проверяем при явно достаточном бюджете истории.
+        "memory.experience_archive_per_run_max": 5000,
     }))
     db = await _db(tmp_path, "lane_merge.db")
     try:
