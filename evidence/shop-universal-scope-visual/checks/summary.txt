@@ -1,0 +1,10 @@
+Candidate 0843c1a6447ab82cac9f15c677d415dcbf6bbea1 / tree fa8fd8f6c800050a24f2b5bf9ee92faffa379c24
+Playwright Chromium: 464 checks, 464 passed, 0 failed, 0 findings; 68 PNG.
+Independent MCP Browser Use: 324 checks, 324 passed, 0 failed, 0 findings; 53 PNG.
+Total PNG: 121. Page errors: 0 in Playwright. Console errors: unrelated isolated admin-boot 503s only.
+All 4 prior UI findings verified fixed at 1280x900, 390x844, 320x640 owner/member, /web/#/shop and /web/shop:
+- owner/member missing+invalid price truthful config error, no «Для вас бесплатно»/free, disabled «Покупка недоступна»; paid owner «500 ★» + «Для вас бесплатно»; explicit 0 «Бесплатно»; admin explicit launch enabled; disabled task row shows «Выключен»/«Покупка недоступна».
+- chat-scope global-only params show note «Общая настройка бота: в отдельном чате не меняется.» + title/aria-describedby, select disabled.
+- empty search in tools/params/modules shows accessible «Ничего не найдено» (role=status); empty query restores groups.
+- internal parameter keys absent from ordinary rows; human title/description shown; data attribute retained; search by key works.
+Stand: local isolated real FastAPI/Web/Mini App with external Telegram/Stars/chat_params/L1-intent/bot_settings simulated at boundary. NOT official Telegram client; no production/live Telegram/Stars/live LLM.

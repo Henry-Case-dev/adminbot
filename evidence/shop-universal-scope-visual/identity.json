@@ -1,0 +1,99 @@
+{
+  "task": "SHOP-UNIVERSAL-SCOPE-01",
+  "round": "follow-up visual re-verification of UI fixes",
+  "role": "non-authoring visual evidence executor",
+  "scope": [
+    "Админка магазина: настройка области видимости и делегирования поручений (общая и для чата)",
+    "Mini App/веб-поверхности: ошибки/состояния недоступных возможностей поручения"
+  ],
+  "evidence_branch": "evidence/shop-universal-scope-visual-fix",
+  "evidence_base_head": "0843c1a6447ab82cac9f15c677d415dcbf6bbea1",
+  "evidence_base_tree": "fa8fd8f6c800050a24f2b5bf9ee92faffa379c24",
+  "product_candidate_parent": "8e8a2e0d83cd3cdae47b8c2a8b944232496878cd",
+  "previous_visual_candidate": "c18f0dfeba44068a6288f669b4a5ebe53aefbffe",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SCOPE-VISUAL-FIX",
+  "product_candidate": "0843c1a6447ab82cac9f15c677d415dcbf6bbea1",
+  "product_candidate_tree": "fa8fd8f6c800050a24f2b5bf9ee92faffa379c24",
+  "fix_commit_changed_files": [
+    "handlers/shop.py",
+    "services/shop_catalog.py",
+    "services/shop_commercial_display.py",
+    "services/shop_moderation_intake.py",
+    "services/shop_panel.py",
+    "tests/js/shop_task_scope_ui_test.js",
+    "tests/js/shop_ui_test.js",
+    "tests/test_shop_live_corrective_01.py",
+    "tests/test_shop_owner_free_privilege_01.py",
+    "tests/test_shop_price_display_349_01.py",
+    "tests/test_shop_universal_scope_01.py",
+    "web/api/shop.py",
+    "web/app.js",
+    "web/index.html",
+    "web/static/app.css"
+  ],
+  "ui_file_blobs_at_candidate": {
+    "web/index.html": "75988c2eecedbe30d607b3cd73bb476de5ea0a3e",
+    "web/app.js": "a70f0409fab179b5411dc7e297924782138f12e2",
+    "web/static/app.css": "5d58ba41d36c0b0b13b54c341bf798515f09c63f",
+    "web/shop.html": "d1344a388483a1d51354a01b838f1c10f188704b",
+    "web/api/shop.py": "8ee3a946d4560f8497f627f1ac5aaab37a0d75b5",
+    "services/task_scope.py": "622c41b1bafa486a6877026d907768c72486a25b",
+    "services/shop_catalog.py": "4763ab873833c12971beba7d8c1b2982d9cf1640",
+    "services/shop_commercial_display.py": "09885f29a84442a5e527496eff92bac3c9bfb5c0",
+    "services/shop_panel.py": "d99315fb4eba6ec5ae5c9ce8170fe2f7cc2c387f",
+    "services/shop_moderation_intake.py": "2947bd4e3886a41bce1df8de0e84760db997ccad",
+    "handlers/shop.py": "b0e9eb03209e28eaa12f3475a8e3b376f10c446e"
+  },
+  "working_tree_product_matches_candidate": true,
+  "stand_surface": "local served Web/Mini App stand (real app code; external Telegram/Stars/chat_params/L1-intent/bot_settings simulated at the boundary); NOT official Telegram client",
+  "not_official_client": true,
+  "external_boundaries_simulated": [
+    "Telegram Bot API / membership / WebApp initData verification token",
+    "Telegram Stars payment result",
+    "external chat_params storage (in-memory via canonical set_chat_params seam)",
+    "external L1 intent model (deterministic stand stub)",
+    "global bot_settings storage (IsolatedCache via hot_config/ConfigCache seam)",
+    "moderation restriction state port (fresh zero restriction)"
+  ],
+  "product_paths_real": [
+    "FastAPI app + shop/API routers",
+    "web/index.html, web/shop.html, web/app.js, web/static/app.css",
+    "ShopPaymentService, OrderService, SQLite shop/order/vote stores",
+    "services/task_scope.py, services/shop_catalog.py, services/shop_commercial_display.py, services/shop_panel.py, services/shop_moderation_intake.py, handlers/shop.py"
+  ],
+  "drivers": {
+    "playwright": "Playwright Chromium (headless; non-authoring executor)",
+    "browser_use": "independent MCP Browser Use Chromium (browser_exec; own Chromium, not Playwright)"
+  },
+  "viewports": [
+    "1280x900",
+    "390x844",
+    "320x640"
+  ],
+  "roles": [
+    "owner",
+    "ordinary member"
+  ],
+  "prior_fixes_verified": [
+    "owner/member missing/invalid required task price truthful config error and disabled CTA without free/privilege; valid paid owner real price + Для вас бесплатно; explicit 0 free; admin explicit launch; disabled task row reason",
+    "chat-scope global-only parameter disabled select has visible note, title and aria-describedby",
+    "empty search in tools/params/modules shows accessible «Ничего не найдено»; groups return on empty query",
+    "internal parameter keys hidden in ordinary rows; human title/description; no tokens/IDs exposed"
+  ],
+  "scripts_sha256": {
+    "evidence/shop-universal-scope-visual/scripts/browseruse_checks.py": "de1e59b6dd91d120f390fb8d0e47d4597f3eefe3e3edb785763afe9373a5fde1",
+    "evidence/shop-universal-scope-visual/scripts/launch_stand.py": "19bc5dfc39da1d4247a0adbfc9a4141b9f74ffa7239d1c0d5adf04898214b48c",
+    "evidence/shop-universal-scope-visual/scripts/run_playwright_checks.py": "fd05f102059ad2ce070a74577e01c8effebc399826578b7b44a21027076bc6d0"
+  },
+  "checks": {
+    "playwright_total": 464,
+    "playwright_passed": 464,
+    "playwright_failed": 0,
+    "browseruse_total": 324,
+    "browseruse_passed": 324,
+    "browseruse_failed": 0,
+    "png_total": 121,
+    "findings": 0
+  },
+  "generated_at": "2026-12-15T04:49:32.963219+00:00"
+}
