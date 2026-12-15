@@ -886,10 +886,11 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                     _src_args = {"operation": "read",
                                  "query": _src_query}
                     _plan_diag = getattr(plan, "diagnostic_research", None)
+                    _diag_target = str(
+                        getattr(_plan_diag, "target", "") or "").strip()
                     if (_plan_diag is not None
-                            and str(getattr(_plan_diag, "target", ""))
-                            == "self"):
-                        _src_args["target"] = "self"
+                            and _diag_target in ("self", "external")):
+                        _src_args["target"] = _diag_target
                         _diag_query = str(
                             getattr(_plan_diag, "query", "") or "").strip()
                         if _diag_query:
@@ -901,6 +902,12 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                             if str(item).strip())
                         if _diag_terms:
                             _src_args["search_terms"] = list(_diag_terms)
+                        for _field in ("url", "repo", "path", "ref"):
+                            _value = str(
+                                getattr(_plan_diag, _field, "") or ""
+                            ).strip()
+                            if _value and _field not in _src_args:
+                                _src_args[_field] = _value
                     steps.append({
                         "step_id": f"src_{index}", "tool": tool,
                         "arguments": _src_args,

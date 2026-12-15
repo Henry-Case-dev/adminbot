@@ -401,6 +401,12 @@ class DiagnosticResearch:
     #: нормализует/использует их для формального поиска по файлам.
     query: str = ""
     search_terms: tuple[str, ...] = ()
+    #: Необязательные формальные координаты внешнего источника, названные
+    #: моделью/пользователем (собственный repo всегда резолвит сервер).
+    repo: str = ""
+    path: str = ""
+    ref: str = ""
+    url: str = ""
 
 
 def normalize_diagnostic_research(raw) -> "DiagnosticResearch | None":
@@ -436,12 +442,20 @@ def normalize_diagnostic_research(raw) -> "DiagnosticResearch | None":
             if term and term.casefold() not in {
                     existing.casefold() for existing in search_terms}:
                 search_terms.append(term)
+    def _diag_text(key: str, limit: int) -> str:
+        value = raw.get(key)
+        return str(value).strip()[:limit] if isinstance(value, str) else ""
+
     return DiagnosticResearch(
         needed=raw.get("needed") is True,
         target=_closed(raw.get("target"), DIAGNOSTIC_TARGETS, "unknown"),
         sources=tuple(sources),
         query=query,
-        search_terms=tuple(search_terms))
+        search_terms=tuple(search_terms),
+        repo=_diag_text("repo", 200),
+        path=_diag_text("path", 500),
+        ref=_diag_text("ref", 200),
+        url=_diag_text("url", 500))
 
 
 def diagnostic_source_capabilities(plan) -> tuple[str, ...]:
