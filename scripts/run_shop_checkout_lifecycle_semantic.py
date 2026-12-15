@@ -452,8 +452,8 @@ async def _scenario_parallel_and_unusable(args, llm, root: Path
         # as normal chat.  Both must leave the checkout uncorrupted, and a
         # third consecutive unusable decision closes it without order/invoice.
         rt.recording.reset()
-        unusable_inputs = ["абракадабра", "банан-космос-42",
-                           "просто бессмысленный набор слов"]
+        unusable_inputs = ["абракадабра", "фывапролдж",
+                           "щщщ-000-бвгд"]
         turns = []
         guard_counts = []
         for index, text in enumerate(unusable_inputs):
