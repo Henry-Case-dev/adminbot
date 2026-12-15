@@ -1,6 +1,7 @@
 branch=fix/sys-sqlite-lock-2026-12-15
 base=03cfcb3cd0fccd06d196f52e3150c2ed5e264f48
-candidate=e361d585202581aba4471519f87c77d1c5ea7164
+candidate=cdff8e24fd68a106ed9f2101a952ad047bd56c5f
+prior_candidate=e361d585202581aba4471519f87c77d1c5ea7164
 production_readonly_ref=960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d
 production_version=2.58.350
 worktree=/scratch/worktrees/b09e23f3a1543f6e/SYS-SQLITE-LOCK-CONTENTION-01

@@ -56,6 +56,16 @@ Several static/migration suites fail on the unchanged base tree:
   alone passes (31 passed). This is recorded as an environment/parallel-run
   gap, not a product failure.
 
+## Reviewer follow-up audit notes
+
+- Follow-up candidate `cdff8e24fd68a106ed9f2101a952ad047bd56c5f` addresses the
+  reviewer's event-loop deadlock finding in the meme bridge-failure path and
+  offloads the remaining read-only schema probes from async paths.
+- No new gaps were introduced; the pre-existing unrelated failures listed
+  above remain unchanged and were not touched by the follow-up.
+- Shared shop/web files were not changed by the follow-up; merge notes are in
+  `README.md` under "Reviewer follow-up".
+
 ## Visual / UI
 
 - Pure backend/storage change; no user-facing labels, screens, keyboards or

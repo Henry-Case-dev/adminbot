@@ -62,6 +62,70 @@ See `production-evidence-sanitized.md`. Summary:
   (`_save_session_with_same_draft_retry`) so a concurrent prompt-send revision
   bump does not drop the buyer's answer.
 
+## Reviewer follow-up (candidate `cdff8e24fd68a106ed9f2101a952ad047bd56c5f`)
+
+Reviewer finding: `services/meme_initiative.py::on_initiative_cycle` called the
+sync `_bridge_failure` journaling path on the event-loop thread. That path
+reaches `_finish` → `SqliteQuotaLedger.record_attempt` → `sync_write_guard` /
+`WriteGate.acquire_sync` (indefinite `Condition.wait`). When another asyncio
+task holds the same-file gate (`DatabaseService._single_writer`, `SmartCache`
+etc.), the event loop waits in `acquire_sync` while the holder can never run to
+release it — a process-level deadlock.
+
+Fixed:
+
+- `on_initiative_cycle` now awaits `asyncio.to_thread(_bridge_failure, ...)`.
+  Failure journaling, durable-spool fallback and result/state semantics are
+  unchanged; only the blocking SQLite gate wait moved to a worker thread.
+- `_consider_once` now offloads the read-only `ledger.table_present()` and
+  `PublicationCoordinator.available()` probes from the event loop;
+  `PublicationCoordinator`'s async methods use a new
+  `available_async()` (`asyncio.to_thread(self.available)`), while the sync
+  `available()` API stays intact.
+- `bot.py` startup constructs `SQLiteAvatarStore` via `asyncio.to_thread` (its
+  constructor opens SQLite and runs PRAGMAs), matching the already-offloaded
+  shop/vote/panel store constructors.
+- Audit of all direct gate users (`sync_write_guard`/`sync_retry_write`/
+  `acquire_sync`) confirmed remaining async-reachable writers are already
+  offloaded (`to_thread` / store `run_async` helpers): `SqliteQuotaLedger`
+  reserve/mark/attempt/merge and cancellation `record_run_interrupted`,
+  publication/slot claims, shop stores/lifecycle, meme command/diagnostics/
+  API reads. Remaining sync store reads use dedicated read connections and do
+  not take the write gate.
+- Regression test
+  `test_bridge_failure_offloads_sync_gate_without_deadlock` holds the real
+  shared gate in an asyncio task, triggers the `on_initiative_cycle` bridge
+  failure, asserts deadline completion, event-loop pulses, gate release, and
+  the persisted failed-attempt row without spool/unpersisted fallback. A
+  threaded watchdog release makes the old blocking behavior fail promptly
+  instead of hanging pytest.
+
+Files in follow-up: `services/meme_initiative.py`,
+`services/publication_coordination.py`, `bot.py`,
+`tests/test_sqlite_lock_contention_stress.py`. Shared shop/web files from the
+prior candidate (`handlers/shop_*`, `services/shop_*`, `web/api/shop.py`,
+`web/api/routes.py`, `web/api/initiative_publications.py`) were not modified
+by this follow-up; no merge conflict or contract change with them. No deploy,
+version, workflow DB or `AGENTS.md` changes.
+
+Verification (follow-up, candidate `cdff8e24fd68a106ed9f2101a952ad047bd56c5f`):
+
+- `followup-tests-focused.txt`: 322 passed (gate + meme pipeline/diagnostics/
+  publication hotfix/image-only/marker/command/joke layers + publication
+  binding + initiative publications API + smart cache + shop panel/lifecycle).
+- `followup-tests-focused2.txt`: 314 passed (db lock resilience + publication
+  + shop claims/vote store/write contention/lifecycle/effects/acceptance +
+  directives + memory communities retrieval/maintenance + mtproto identity).
+- `followup-tests-meme-targeted.txt`: 1 passed
+  (`test_meme_phase_bridge_exception_is_cycle_exception`).
+- `followup-tests-stress.txt`: 9 passed; gate tests + populated simulator +
+  new bridge-failure deadlock regression. Stress metrics: elapsed 0.653 s,
+  event-loop max lag 0.0018 s, canonical lock retries 0, lock exhaustions 0.
+- `followup-checks.txt`: compileall rc 0; commit whitespace check rc 0.
+- Prior candidate verification (`tests-focused.txt` 1004 passed,
+  `tests-stress.txt` 8 passed, `compileall.txt`) remains valid for unchanged
+  paths; see `gaps.md` for pre-existing unrelated failures.
+
 ## Verification (candidate-bound)
 
 - `tests-focused.txt`: 1004 passed in 224.59 s — gate/stress + smart cache +
