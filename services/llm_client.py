@@ -4071,8 +4071,16 @@ class LLMClient:
                 if adapter_failed:
                     raise exc
             _latency_counter("fallback_calls", 1)
+            fallback_kwargs = {"sent": sent}
+            try:
+                from services.model_slots import accepts_kwarg
+                if accepts_kwarg(self._fallback_with_retries,
+                                 "transport_stats"):
+                    fallback_kwargs["transport_stats"] = transport_stats
+            except Exception:      # pragma: no cover — legacy test shape
+                pass
             fb_response = await self._fallback_with_retries(
-                payload, sent=sent, transport_stats=transport_stats)
+                payload, **fallback_kwargs)
             if fb_response is None:
                 # review r2 F2: общий провал — в журнал пишутся ВСЕ фактические
                 # fallback-попытки (status=error), последняя = last actual.
@@ -4684,8 +4692,16 @@ class LLMClient:
                 if adapter_failed:
                     raise exc
             _latency_counter("fallback_calls", 1)
+            fallback_kwargs = {"sent": sent}
+            try:
+                from services.model_slots import accepts_kwarg
+                if accepts_kwarg(self._fallback_with_retries,
+                                 "transport_stats"):
+                    fallback_kwargs["transport_stats"] = transport_stats
+            except Exception:      # pragma: no cover — legacy test shape
+                pass
             fb_response = await self._fallback_with_retries(
-                payload, sent=sent, transport_stats=transport_stats)
+                payload, **fallback_kwargs)
             if fb_response is None:
                 # review r2 F2: общий провал — в журнал пишутся ВСЕ фактические
                 # fallback-попытки (status=error), последняя = last actual.
