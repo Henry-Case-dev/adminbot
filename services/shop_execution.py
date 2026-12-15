@@ -1211,12 +1211,20 @@ class ShopOrderExecuteWorker:
         нет `queued`/`running` job'а, честно проваливается штатным
         `_fail_order` (refund/outbox или cancel). Живой job заказ не трогает.
         """
+        targeted = getattr(self._store, "orders_by_statuses", None)
         lister = getattr(self._store, "active_slot_orders", None)
-        if not callable(lister):
+        if not callable(targeted) and not callable(lister):
             return []
         try:
-            candidates = [order for order in lister()
-                          if order.status in _ORPHANABLE_STATUSES]
+            if callable(targeted):
+                candidates = await asyncio.to_thread(
+                    targeted, _ORPHANABLE_STATUSES,
+                    hydrate_meta=False)
+            else:
+                candidates = [
+                    order for order in await asyncio.to_thread(
+                        lister, hydrate_meta=False)
+                    if order.status in _ORPHANABLE_STATUSES]
         except Exception:      # noqa: BLE001 — чтение не должно ронять loop
             logger.warning("[shop] executing sweep read failed", exc_info=True)
             return []
@@ -1606,17 +1614,25 @@ class ShopOrderExecuteWorker:
         This pass is the same shop worker's bounded maintenance, not a second
         scheduler, and is idempotent with the runner's fast-path observer.
         """
+        targeted = getattr(self._store, "orders_by_statuses", None)
         lister = getattr(self._store, "active_slot_orders", None)
-        if not callable(lister):
+        if not callable(targeted) and not callable(lister):
             return []
+        budget = int(limit) if limit is not None else self._batch
         try:
-            candidates = [order for order in lister()
-                          if order.status is OrderStatus.EXECUTING]
+            if callable(targeted):
+                candidates = await asyncio.to_thread(
+                    targeted, (OrderStatus.EXECUTING,),
+                    limit=max(1, budget), hydrate_meta=False)
+            else:
+                candidates = [
+                    order for order in await asyncio.to_thread(
+                        lister, hydrate_meta=False)
+                    if order.status is OrderStatus.EXECUTING][:max(1, budget)]
         except Exception:      # noqa: BLE001 — read failure is not proof
             logger.warning("[shop] task settlement read failed", exc_info=True)
             return []
         settled: list[str] = []
-        budget = int(limit) if limit is not None else self._batch
         for order in candidates[:max(1, budget)]:
             try:
                 directive, was_directive = await self._task_directive(order)

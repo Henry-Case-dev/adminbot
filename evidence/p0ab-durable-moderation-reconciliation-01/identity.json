@@ -1,0 +1,17 @@
+{
+  "task": "P0AB-DURABLE-MODERATION-RECONCILIATION-01",
+  "base_sha": "4e3eee74f12f699126854d752602b107262f3a1d",
+  "candidate_code_sha": "dc2a248e32d96f87424ed1ec40a687b335ff1bc8",
+  "branch": "fix/p0ab-durable-moderation-2026-12-16",
+  "schema": {
+    "shop_schema_version": 56,
+    "global_migration_head": "unchanged",
+    "ddl": [
+      "CREATE TABLE IF NOT EXISTS shop_runtime_cursors (additive durable cursor)",
+      "CREATE INDEX IF NOT EXISTS idx_shop_orders_status_order (additive keyset index)"
+    ],
+    "rollback": "code-only safe: old code ignores shop_runtime_cursors and the additive index"
+  },
+  "test_runtime": "/scratch/oc-abvenv312/bin/python (Python 3.12, pytest 9.2.0)",
+  "production_mutated": false
+}
