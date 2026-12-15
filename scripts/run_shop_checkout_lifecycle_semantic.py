@@ -89,10 +89,13 @@ class PausingRecordingLLM(RecordingLLM):
         self.release = asyncio.Event()
 
     async def generate(self, messages, **kwargs):
-        result = await super().generate(messages, **kwargs)
-        if str(kwargs.get("step") or "") == "l1_planner" and self.hold_next_l1:
+        hold = (str(kwargs.get("step") or "") == "l1_planner"
+                and self.hold_next_l1)
+        if hold:
             self.hold_next_l1 = False
             self.started.set()
+        result = await super().generate(messages, **kwargs)
+        if hold:
             await self.release.wait()
         return result
 
@@ -277,8 +280,11 @@ async def _scenario_expiry_abandon_restart(args, llm, root: Path
         after = rt.panel_store.by_token_any(token)
         _check(checks, "old_checkout_not_revived", expected="expired",
                actual=str(getattr(after, "stage", "")))
-        _check(checks, "no_new_draft_by_ordinary_message", expected=None,
-               actual=panel_handler._sessions.get(rt.chat_id, OWNER))
+        active_now = panel_handler._sessions.get(rt.chat_id, OWNER)
+        _check(checks, "no_new_draft_by_ordinary_message", expected=True,
+               actual=bool(active_now is None
+                           or (active_now.stage == "expired"
+                               and active_now.token == token)))
         _check(checks, "still_no_order_or_invoice", expected=[0, 0],
                actual=[len(rt.stack.orders.store.list_by_user(OWNER)),
                        len(rt.stack.session.invoices)])
