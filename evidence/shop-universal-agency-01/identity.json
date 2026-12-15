@@ -4,7 +4,9 @@
   "branch": "feat/shop-universal-agency-2026-12-15",
   "base_commit": "8f7427c3800de72deb5bdffb41bd34d82ac287a3",
   "base_version": "2.58.349",
-  "code_commit": "f57999f0aeed3a9d2aeaeb2d37b5f989667baa84",
+  "product_code_commit": "ec36132262131eca8434040f20d4275edb7abb3d",
+  "candidate_commit": "3ff3824abe5be86172fd6ea4b67f57526879b5f9",
+  "candidate_tree": "cc3080d19cbc5b2b9a3a939ad6282b015ae98662",
   "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-AGENCY-01",
   "scope": {
     "direct_chat_service_edited": false,
@@ -17,10 +19,12 @@
     "services/capability_catalog.py",
     "services/universal_capabilities.py",
     "services/media_artifacts.py",
-    "tests/test_shop_universal_agency_01.py"
+    "tests/test_shop_universal_agency_01.py",
+    "tests/test_shop_universal_agency_01_followup.py",
+    "scripts/run_universal_agency_semantic.py"
   ],
   "canonical_tools_before": 20,
-  "canonical_tools_after": 28,
+  "canonical_tools_after": 31,
   "new_tools": [
     "send_message",
     "send_media",
@@ -29,6 +33,21 @@
     "get_parameters",
     "set_parameter",
     "get_behavior_modules",
-    "set_behavior_module"
-  ]
+    "set_behavior_module",
+    "get_chat_analytics",
+    "summarize_chat",
+    "shop_service_request"
+  ],
+  "b6_real_model_simulator": {
+    "raw_result": "b6-model-run.json",
+    "summary": "17/17 PASS",
+    "candidate_commit": "3ff3824abe5be86172fd6ea4b67f57526879b5f9",
+    "candidate_tree": "cc3080d19cbc5b2b9a3a939ad6282b015ae98662",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "provider": "nano-gpt.com",
+    "checklist": "b6-checklist.md",
+    "command_log": "b6-command.txt",
+    "compact_identity": "b6-identity.json",
+    "exploratory_attempt1": "b6-model-run-attempt1.json"
+  }
 }

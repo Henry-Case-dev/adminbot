@@ -1,0 +1,76 @@
+SHOP-UNIVERSAL-AGENCY-01 — B6 real-model simulator command (sanitized)
+
+Product code commit: ec36132262131eca8434040f20d4275edb7abb3d
+Candidate commit:    3ff3824abe5be86172fd6ea4b67f57526879b5f9
+Candidate tree:      cc3080d19cbc5b2b9a3a939ad6282b015ae98662
+Base commit:      8f7427c3800de72deb5bdffb41bd34d82ac287a3 (2.58.349)
+
+Execution host: VPS 192.255.209.205, isolated candidate copy /tmp/ua-b6-cand
+(extracted archive of config/ handlers/ services/ tools/ tests/__init__.py
+tests/support/ scripts/ web/ filters/ SmartModule/ bot.py info_text.md
+manage.py conftest.py). No production source file, working tree or service was
+modified; no production DB/runtime was written.
+
+Environment (only model/config credentials are read inside the process from
+ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env; values are never printed):
+  PYTHONDONTWRITEBYTECODE=1
+  PYTHONPATH=/tmp/ua-b6-cand
+  ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env
+  DB_PATH=<work-root>/local_database.db (set by script before product import)
+  IMAGE_ARTIFACT_DIR=<work-root>/cases/<case>/artifacts (set per case)
+  TELEGRAM_LOCAL=0
+  SUMMARY_EMERGENCY_DISABLE unset
+
+Isolation:
+  - real Dispatcher, DirectChatService, L1/Writer, ToolRouter, capability
+    declarations, handlers, policy, media store, summary dry-run generator;
+  - VirtualTelegramSession simulates Telegram transport/messages/media;
+    isolated SQLite shop stack simulates Telegram Stars balances/invoices;
+  - temp SQLite per case; temp cwd/artifacts per case;
+  - in-process isolated ConfigCache + ChatParams Postgres boundary cloned from
+    a read-only product config snapshot (writes affect only the test boundary,
+    never production PG); production summary aliases are stripped;
+  - SafeFetcher HTTP boundary returns deterministic synthetic PNG for
+    https://media.example.test/simulated/photo.png;
+  - real configured product LLMClient from effective product config.
+
+Two parallel isolated batches (each process has its own work root/output):
+
+CASES_A="send_message,media_fetch,send_media,participants,parameters_read,parameters_read_acl_negative,parameters_write,parameters_write_acl_negative,behavior_modules_read"
+CASES_B="behavior_modules_write,behavior_modules_write_acl_negative,chat_analytics,chat_summary,shop_service_request,shop_service_request_tool,media_disabled_negative,secret_read_negative"
+COMMON="--env-file /var/www/admin_bot/.env --commit 3ff3824abe5be86172fd6ea4b67f57526879b5f9 --base-commit 8f7427c3800de72deb5bdffb41bd34d82ac287a3 --tree cc3080d19cbc5b2b9a3a939ad6282b015ae98662"
+
+cd /tmp/ua-b6-cand
+PYTHONPATH=/tmp/ua-b6-cand PYTHONDONTWRITEBYTECODE=1 \
+  ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env \
+  /var/www/admin_bot/venv/bin/python scripts/run_universal_agency_semantic.py \
+  $COMMON --cases "$CASES_A" --work-root /tmp/ua-b6-run-fa \
+  --output /tmp/ua-b6-out-fa.json > /tmp/ua-b6-fa.log 2>&1 &
+PYTHONPATH=/tmp/ua-b6-cand PYTHONDONTWRITEBYTECODE=1 \
+  ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env \
+  /var/www/admin_bot/venv/bin/python scripts/run_universal_agency_semantic.py \
+  $COMMON --cases "$CASES_B" --work-root /tmp/ua-b6-run-fb \
+  --output /tmp/ua-b6-out-fb.json > /tmp/ua-b6-fb.log 2>&1 &
+wait
+
+Raw merged result: evidence/shop-universal-agency-01/b6-model-run.json
+Candidate-bound compact identity: b6-identity.json
+Timeline/verdict/summary: printed by both logs and recorded in b6-model-run.json.
+
+Targeted pytest command (raw output in b6-pytest-targeted.txt):
+  /scratch/venvs/adminbot-sp/bin/python -m pytest -q \
+    tests/test_shop_universal_agency_01.py \
+    tests/test_shop_universal_agency_01_followup.py \
+    tests/test_asap8_v6_wc_direct_d04.py \
+    tests/test_virtual_telegram_sim_state.py \
+    tests/test_virtual_telegram_sim_populated.py \
+    tests/test_virtual_semantic_harness.py \
+    tests/test_virtual_semantic_stand.py tests/test_evol018_prompt_audit.py
+
+Note: an earlier exploratory run (b6-model-run-attempt1.json, 15/17) used
+ambiguous wording for the two parameter cases; the model chose the equally
+valid behavior-module read/write path instead of the parameter tool, so the
+parameter-tool assertions failed without any state/leak defect.  The final
+run above uses explicit canonical parameter-setting wording for those cases
+(and the canonical setting key is a user-level setting condition, not an
+internal tool hint); all 17 cases pass.

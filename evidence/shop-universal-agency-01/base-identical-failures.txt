@@ -80,3 +80,19 @@ tests/test_ur_f_inspector_step1.py::test_identical_quotes_credit_only_the_surviv
 tests/test_ur_f_inspector_step1.py::test_quote_on_cut_header_line_still_reports_delivery
 tests/test_ur_f_inspector_step1.py::test_raw_view_keeps_identity_attribution
 tests/test_ur_f_inspector_step1.py::test_l2_fallback_full_turn_describes_adapted_body
+
+Additional candidate-suite failures verified base-identical in this environment:
+- tests/test_checkup_contract.py::TestB1PromptTelemetry (3): services/checkup_service.py
+  and the test double are byte-identical to base 8f7427c38 (sha256
+  0628ce4e09fb7042c5152db29a35bdecfc6c00f57bf1a2245d35b1cde757ee2c);
+  failure is pre-existing `_FakeLLM.generate` signature mismatch (`role` kwarg).
+- tests/test_mca17c_invariants_round1047.py::test_routes_py_byte_freeze_pin_intact:
+  web/api/shop.py sha256 3dd8350218125ddb52d9f9b6cbca77152777afe08c3809ad90022f217f55b71f and
+  tests/fixtures/shop_routes_contract.json sha256
+  c1a92dd602393f0f02a49fb07b50a470b9761d5ee0c29e1ac948c73a91c93407 are
+  identical to base; route manifest mismatch is pre-existing.
+- tests/test_image_context_memory_round1026.py, test_decision_making_round1026.py,
+  test_tool_chains_round1026.py, test_tool_coordinator_round1026.py and
+  test_unified_image_request_round1026.py catalog-count pins fail on base
+  (param_catalog.REGISTRY len 761 vs EXPECTED_REGISTRY_SIZE 703); no
+  param_catalog change in this branch.
