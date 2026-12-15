@@ -269,9 +269,33 @@ def _downloader_error_reason(exc) -> str:
     return "download_failed"
 
 
+def _safe_stream_max_bytes(profile: str) -> int:
+    """Common transport cap bounded by the canonical SafeFetch profile cap."""
+    from config.settings import settings
+    from services import tool_router as _tr
+    defaults = {"image": 25 * 1024 * 1024,
+                "video": 2_000_000_000,
+                "html": 5 * 1024 * 1024}
+    attr = {"image": "SAFE_FETCH_IMAGE_MAX_BYTES",
+            "video": "SAFE_FETCH_VIDEO_MAX_BYTES"}.get(profile, "")
+    profile_cap = defaults.get(profile, 25 * 1024 * 1024)
+    if attr:
+        try:
+            profile_cap = int(getattr(settings, attr, profile_cap)
+                              or profile_cap)
+        except (TypeError, ValueError):
+            pass
+    common = int(getattr(_tr, "_DOWNLOAD_NATIVE_MAX_BYTES",
+                         2_000_000_000) or 0)
+    if common > 0:
+        return max(1, min(profile_cap, common))
+    return max(1, profile_cap)
+
+
 async def _safe_stream_to_temp(text: str, *, profile: str) -> Path:
     """Stream an HTTP URL into a temporary file (never whole-file memory)."""
     from services.safe_fetch import SafeFetchError, SafeFetcher
+    max_bytes = _safe_stream_max_bytes(profile)
     fd, tmp_name = tempfile.mkstemp(prefix="fetch_media_", suffix=".bin")
     os.close(fd)
     tmp_path = Path(tmp_name)
@@ -279,11 +303,13 @@ async def _safe_stream_to_temp(text: str, *, profile: str) -> Path:
         fetcher = SafeFetcher()
         stream = getattr(fetcher, "stream_to_file", None)
         if callable(stream):
-            await stream(text, tmp_name, profile=profile)
+            await stream(text, tmp_name, profile=profile,
+                         max_bytes=max_bytes)
         else:
             # Compatibility for simple transport doubles that implement only
             # fetch(); real production SafeFetcher always streams.
-            response = await fetcher.fetch(text, profile=profile)
+            response = await fetcher.fetch(text, profile=profile,
+                                           max_bytes=max_bytes)
             status = int(getattr(response, "status_code", 0) or 0)
             if status and not (200 <= status < 300):
                 raise SafeFetchError("client_error", "stream",
@@ -298,6 +324,9 @@ async def _safe_stream_to_temp(text: str, *, profile: str) -> Path:
             size = 0
         if size <= 0:
             raise SafeFetchError("client_error", "stream", "empty body")
+        if size > max_bytes:
+            raise SafeFetchError("too_many_bytes", "stream",
+                                 "file exceeds common download cap")
         return tmp_path
     except SafeFetchError:
         try:
@@ -668,7 +697,6 @@ async def send_media(router, arguments: dict, ctx) -> str:
     mime = filename = kind = ""
     try:
         if source == "reply":
-            await _require_download_module(ctx)
             fetched = await _load_reply_media_to_path(router, ctx)
             temp_path = Path(fetched["path"])
             path = temp_path
@@ -712,7 +740,6 @@ async def send_media(router, arguments: dict, ctx) -> str:
                 mime, filename, kind = (artifact.mime, artifact.filename,
                                         artifact.kind)
             elif source == "auto":
-                await _require_download_module(ctx)
                 fetched = await _load_reply_media_to_path(router, ctx)
                 temp_path = Path(fetched["path"])
                 path = temp_path
@@ -931,7 +958,8 @@ async def shop_service_request(router, arguments: dict, ctx) -> str:
             raw_params[key] = value
     params = _l1.normalize_service_params(raw_params)
     if params is None:
-        if service_id in ("moderation", "task", "personality"):
+        if service_id in ("moderation", "task", "personality",
+                          "personality_vote", "avatar"):
             # The existing flow can still start from the trusted raw query;
             # without any request text there is nothing legitimate to check out.
             if not str(getattr(ctx, "query", "") or "").strip():

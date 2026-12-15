@@ -86,6 +86,7 @@ from aiogram import Bot  # noqa: E402
 from aiogram.types import Chat, Message, User  # noqa: E402
 
 from config.settings import settings  # noqa: E402
+import config.settings as _settings_module  # noqa: E402
 from services import capability_registry as caps  # noqa: E402
 from services import chat_params  # noqa: E402
 from services import free_tasks  # noqa: E402
@@ -126,6 +127,10 @@ MODULE_PATHS = (
     "services/native_media.py",
     "services/source_reader.py",
     "services/deploy_identity.py",
+    "services/shop_catalog.py",
+    "services/chat_prompts.py",
+    "handlers/shop_panel.py",
+    "handlers/shop_service_cancel.py",
     "scripts/run_universal_agency_semantic.py",
     "tests/support/virtual_telegram_sim.py",
     "tests/support/virtual_semantic.py",
@@ -1415,7 +1420,9 @@ async def main() -> int:
         "kind": "B6-populated-virtual-semantic-isolated",
         "started_at": started,
         "candidate": _code_binding(),
-        "product_code_version": str(getattr(settings, "APP_VERSION", "")),
+        "product_code_version": str(getattr(
+            _settings_module, "APP_VERSION",
+            getattr(settings, "APP_VERSION", ""))),
         "python": sys.version.split()[0],
         "aiogram_version": str(getattr(aiogram, "__version__", "")),
         "model": model_info,

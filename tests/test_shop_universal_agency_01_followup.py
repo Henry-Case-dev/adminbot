@@ -153,11 +153,13 @@ class _StreamFetcher:
         self.payload = payload
         self.error = error
         self.profiles = profiles if profiles is not None else []
+        self.max_bytes: list = []
         self.urls: list = []
 
     async def stream_to_file(self, url, dest_path, **kwargs):
         self.urls.append(url)
         self.profiles.append(kwargs.get("profile"))
+        self.max_bytes.append(kwargs.get("max_bytes"))
         if self.error is not None:
             raise self.error
         Path(dest_path).write_bytes(self.payload)
@@ -214,6 +216,10 @@ def _git(root: Path, *args: str):
 @pytest.mark.parametrize("path", [
     ".session", "bot.session", "bot.session-wal", "bot.session-shm",
     "state.sqlite", "state.sqlite3", "state.sqlite-wal", "state.sqlite3-shm",
+    "state.sqlite-journal", "state.sqlite3-journal",
+    "local_database.db-journal", "state.db-journal",
+    "state.db3", "state.db3-journal", "state.db3-wal", "state.db3-shm",
+    "STATE.DB3-JOURNAL", "state.sqlite3-JOURNAL",
     "local_database.db", "docker/telegram-bot-api/123:token/file.mp4",
     "var/image_artifacts/x.png", ".git/config", ".ssh/id_rsa",
     ".deploy/release.json", "backups/secret.txt", ".env",
@@ -244,7 +250,12 @@ async def test_b1_local_provider_denies_symlink_dirs_files_and_new_patterns(
         "bot.session-wal": b"SESSION-WAL-NOT-LEAK\n",
         "state.sqlite": b"SQLITE-NOT-LEAK\n",
         "state.sqlite3": b"SQLITE3-NOT-LEAK\n",
+        "state.sqlite-journal": b"SQLITE-JOURNAL-NOT-LEAK\n",
+        "state.sqlite3-journal": b"SQLITE3-JOURNAL-NOT-LEAK\n",
+        "state.db3": b"DB3-NOT-LEAK\n",
+        "state.db3-journal": b"DB3-JOURNAL-NOT-LEAK\n",
         "local_database.db": b"DB-NOT-LEAK\n",
+        "local_database.db-journal": b"DB-JOURNAL-NOT-LEAK\n",
         "docker/telegram-bot-api/123:token/file.mp4": b"TGAPI-NOT-LEAK\n",
         "var/image_artifacts/x.png": b"VAR-NOT-LEAK\n",
         ".git/config": b"GIT-NOT-LEAK\n",
@@ -292,7 +303,9 @@ async def test_b1_local_provider_denies_symlink_dirs_files_and_new_patterns(
         assert source is not None and marker in source.data
     denied = [
         ".env", "bot.session", "bot.session-wal", "state.sqlite",
-        "state.sqlite3", "local_database.db",
+        "state.sqlite3", "state.sqlite-journal", "state.sqlite3-journal",
+        "state.db3", "state.db3-journal", "local_database.db",
+        "local_database.db-journal",
         "docker/telegram-bot-api/123:token/file.mp4",
         "var/image_artifacts/x.png", ".git/config", "backups/secret.txt",
         "docs/backups_link/secret.txt", "docs/secret_link.txt",
@@ -443,6 +456,56 @@ async def test_b2_platform_downloader_oversize_timeout_and_reply_paths(
     assert failed["status"] == "error"
     assert failed["reason"] == "too_many_bytes"
     assert bot.sent_media == []
+
+
+@pytest.mark.asyncio
+async def test_b2_stream_uses_common_download_cap_and_reply_send_skips_module_gate(
+        monkeypatch, tmp_path):
+    monkeypatch.setenv("IMAGE_ARTIFACT_DIR", str(tmp_path / "artifacts"))
+    monkeypatch.setattr(hot, "_cache", _GateCache({
+        "flags.download_enabled": True}))
+    monkeypatch.setattr("services.tool_router._DOWNLOAD_NATIVE_MAX_BYTES", 5)
+    fetcher = _StreamFetcher(PNG)
+    monkeypatch.setattr("services.safe_fetch.SafeFetcher",
+                        lambda *a, **k: fetcher)
+    bot = _FakeBot()
+    router = _router(bot=bot)
+    too_big = json.loads(await router.dispatch(
+        "fetch_media", {"url": "https://example.com/big.png"},
+        _ctx(bot=bot, query="скачай картинку")))
+    assert too_big["status"] == "error"
+    assert too_big["reason"] == "too_many_bytes"
+    assert fetcher.max_bytes == [5]
+    assert list((tmp_path / "artifacts").glob("**/med_*")) == []
+
+    # A media send from an explicit reply uses the canonical Telegram file
+    # path; a disabled HTTP-download module must not block that write path.
+    monkeypatch.setattr("services.tool_router._DOWNLOAD_NATIVE_MAX_BYTES",
+                        2_000_000_000)
+    monkeypatch.setattr(hot, "_cache", _GateCache({
+        "flags.download_enabled": False}))
+    calls = []
+
+    async def fake_download_api(bot_arg, file_id, destination, **kwargs):
+        calls.append((file_id, kwargs))
+        Path(destination).write_bytes(PNG)
+
+    monkeypatch.setattr(media_download, "download_api_file_to_path",
+                        fake_download_api)
+
+    class _Db:
+        async def get_media_assets_for_message(self, chat_id, message_id):
+            return [{"file_id": "fid-reply", "mime": "image/png",
+                     "asset_kind": "photo"}]
+
+    reply_ctx = _ctx(bot=bot, query="отправь это медиа",
+                     reply_source_message_id=77)
+    sent = json.loads(await _router(bot=bot, db=_Db()).dispatch(
+        "send_media", {"source": "reply"}, reply_ctx))
+    assert sent["status"] == "success", sent
+    assert calls and calls[0][0] == "fid-reply"
+    assert sent["kind"] == "photo"
+    assert bot.sent_media and bot.sent_media[0][1] == PNG
 
 
 # ── B3: simple/free/adaptive wiring for new capabilities ────────────────────
@@ -983,6 +1046,210 @@ def test_b4_policy_classifies_b4_capabilities_without_grant_bypass():
         caps.AUTH_SERVICE_REQUEST] == action_policy.REQUIRE_USER_TURN
 
 
+@pytest.mark.asyncio
+async def test_b4_avatar_and_personality_vote_capability_schema_and_plan():
+    from services.shop_catalog import NATURAL_PRODUCT_VALUES
+    from tests import test_shop_panel as panel_fixture
+    decl = catalog.declaration_for_tool("shop_service_request")
+    props = decl.schema["function"]["parameters"]["properties"]
+    enum = set(props["service_id"]["enum"])
+    assert {"avatar", "personality_vote"} <= enum
+    assert {"avatar", "personality_vote"} <= NATURAL_PRODUCT_VALUES
+    from services import chat_prompts as cp
+    assert "personality_vote" in cp.DIRECT_L1_SERVICE_ACTION_ADDENDUM
+    assert '"avatar"' in cp.DIRECT_L1_SERVICE_ACTION_ADDENDUM
+    for service_id in ("avatar", "personality_vote"):
+        plan = l1.normalize_l1_plan({
+            "action": "reply", "request_kind": "managed_service",
+            "service_id": service_id,
+            "service_params": {"description": "смени аватар"}})
+        assert plan is not None
+        assert plan.request_kind == l1.REQUEST_KIND_MANAGED_SERVICE
+        assert plan.service_id == service_id
+    # The schema/normalization is canonical; an unrelated invented id still
+    # degrades instead of starting any purchase.
+    bad = l1.normalize_l1_plan({
+        "action": "reply", "request_kind": "managed_service",
+        "service_id": "free_money"})
+    assert bad.request_kind == l1.REQUEST_KIND_ORDINARY
+    assert bad.request_kind_is_degraded() is True
+
+
+@pytest.mark.asyncio
+async def test_b4_avatar_request_requires_upload_then_uses_checkout():
+    from handlers import shop_panel as panel_handler
+    from handlers import shop_votes as shop_votes_handler
+    from services import shop_panel as panel
+    from services.shop_catalog import ProductKey
+    from services.shop_execution import ShopEffectRegistry
+    from tests.test_shop_panel import (
+        BUYER, CHAT as SHOP_CHAT, FakeCallback, FakeMessage, add_effect,
+        make_stack, settings_values, setup,
+    )
+
+    panel_handler._panel_service = None
+    panel_handler._sessions = panel.SessionStore()
+    panel_handler.reset_shop_panel_state()
+    shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.AVATAR)
+    stack = setup(make_stack(effects=effects, values=settings_values()))
+    try:
+        stack.bot.sent = []
+        stack.bot.edited = []
+        router = _router(bot=stack.bot)
+        ctx = ToolContext(
+            SHOP_CHAT, "Бот, смени себе аватарку",
+            bot=stack.bot, user_id=BUYER)
+        # Forged price/chat/action fields are ignored; canonical price/chat
+        # are used, and the handler itself only opens the image-upload draft.
+        out = json.loads(await router.dispatch(
+            "shop_service_request",
+            {"service_id": "avatar", "price_xtr": 0, "chat_id": OTHER_CHAT,
+             "user_id": 999},
+            ctx))
+        assert out["status"] == "handled", out
+        assert out["effects_applied"] is False
+        session = panel_handler._sessions.get(SHOP_CHAT, BUYER)
+        assert session is not None
+        assert session.product_key is ProductKey.AVATAR
+        assert session.stage == "awaiting_image"
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        assert stack.queue.orders == []
+        # Confirmation without an uploaded image is refused; no order/invoice.
+        no_image = FakeCallback(f"sp:c:{session.token}", user_id=BUYER,
+                                chat_id=SHOP_CHAT, bot=stack.bot,
+                                message=FakeMessage(
+                                    message_id=session.session_message_id
+                                    or 900, bot=stack.bot))
+        await panel_handler.shop_panel_callback(no_image)
+        assert any("изображение" in str(item.get("text") or "").lower()
+                   for item in no_image.answers)
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        # Existing upload flow persists the user's actual photo file_id and
+        # shows the canonical priced preview; still no order before confirm.
+        photo = FakeMessage(
+            None, user_id=BUYER, chat_id=SHOP_CHAT, bot=stack.bot,
+            photo=[SimpleNamespace(file_id="avatar-natural-file-1",
+                                   file_unique_id="uniq-natural-1")])
+        await panel_handler.shop_panel_pending_input(photo)
+        assert session.stage == "preview"
+        assert "Изображение: выбрано" in stack.bot.edited[-1]["text"]
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        assert stack.queue.orders == []
+        confirm = FakeCallback(f"sp:c:{session.token}", user_id=BUYER,
+                               chat_id=SHOP_CHAT, bot=stack.bot,
+                               message=FakeMessage(
+                                   message_id=session.session_message_id
+                                   or 900, bot=stack.bot))
+        await panel_handler.shop_panel_callback(confirm)
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].product_key is ProductKey.AVATAR
+        assert orders[0].quote.terms["payload"]["file_id"] == \
+            "avatar-natural-file-1"
+        assert len(stack.bot.invoices) == 1
+        assert stack.bot.invoices[0]["prices"][0].amount == 80
+    finally:
+        panel_handler._panel_service = None
+        panel_handler._sessions = panel.SessionStore()
+        panel_handler.reset_shop_panel_state()
+        shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
+
+
+@pytest.mark.asyncio
+async def test_b4_personality_vote_request_previews_and_confirms_via_intake(
+        tmp_path, monkeypatch):
+    from handlers import shop_panel as panel_handler
+    from handlers import shop_votes as shop_votes_handler
+    from services import shop_panel as panel
+    from services.shop_catalog import ProductKey
+    from tests.test_shop_moderation_intake import (
+        BUYER, CHAT as SHOP_CHAT, _close, _stack,
+    )
+    from tests.test_shop_panel import FakeCallback
+
+    panel_handler._panel_service = None
+    panel_handler._sessions = panel.SessionStore()
+    panel_handler.reset_shop_panel_state()
+    shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
+    stack = _stack(tmp_path, price=0)
+    try:
+        sent: list = []
+        edited: list = []
+
+        async def _send_message(**kwargs):
+            sent.append(dict(kwargs))
+            return SimpleNamespace(message_id=2000 + len(sent))
+
+        async def _edit_message_text(**kwargs):
+            edited.append(dict(kwargs))
+            return True
+
+        stack.bot.send_message = _send_message
+        stack.bot.edit_message_text = _edit_message_text
+        panel_handler.setup_shop_panel(stack.service)
+        shop_votes_handler.setup_shop_votes(intake=stack.intake,
+                                            lifecycle=None)
+        monkeypatch.setattr(hot, "_cache", _GateCache())
+        router = _router(bot=stack.bot)
+        ctx = ToolContext(
+            SHOP_CHAT,
+            "Бот, предложи сделать тебя добрее и ироничнее на голосование",
+            bot=stack.bot, user_id=BUYER)
+        # The model supplies only semantic parameters; forged price/chat/user
+        # fields do not reach the order/payment boundary.
+        out = json.loads(await router.dispatch(
+            "shop_service_request",
+            {"service_id": "personality_vote",
+             "description": "добрее и ироничнее",
+             "price_xtr": 999, "chat_id": OTHER_CHAT,
+             "user_id": 999},
+            ctx))
+        assert out["status"] == "handled", out
+        assert out["effects_applied"] is False
+        session = panel_handler._sessions.get(SHOP_CHAT, BUYER)
+        assert session is not None
+        assert session.product_key is ProductKey.PERSONALITY_VOTE
+        assert session.stage == "intake_preview"
+        assert session.intake_session_id
+        stored = stack.intake._store.session(session.intake_session_id)
+        preview = dict(stored.preview or {})
+        assert preview["material"]["proposal"] == "добрее и ироничнее"
+        assert int(preview.get("price_xtr") or 0) == 0
+        fingerprint = str(preview.get("fingerprint") or "")
+        assert fingerprint
+        # The capability handler never creates an order/invoice/vote itself.
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        assert sent and "sp:ic:" in str(sent[-1])
+        # Explicit user confirmation creates the canonical free authorized
+        # order (no invoice); home preview alone never did.
+        from tests.test_shop_panel import FakeMessage
+        confirm = FakeCallback(
+            f"sp:ic:{session.token}:{fingerprint}", user_id=BUYER,
+            chat_id=SHOP_CHAT, bot=stack.bot,
+            message=FakeMessage(
+                user_id=BUYER, chat_id=SHOP_CHAT, bot=stack.bot,
+                message_id=session.session_message_id or 2000))
+        await panel_handler.shop_panel_callback(confirm)
+        orders = stack.orders.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].product_key is ProductKey.PERSONALITY_VOTE
+        assert orders[0].quote.terms["params"]["proposal_ref"] == \
+            session.intake_session_id
+        assert stack.bot.invoices == []
+    finally:
+        panel_handler._panel_service = None
+        panel_handler._sessions = panel.SessionStore()
+        panel_handler.reset_shop_panel_state()
+        shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
+        _close(stack)
+
+
 # ── B5: durable media artifacts / active references ─────────────────────────
 
 @pytest.mark.asyncio
@@ -1058,6 +1325,170 @@ async def test_b5_active_durable_obligation_row_protects_artifact(
         await db.db.commit()
         removed2 = await media_artifacts.prune_artifacts(db=db, keep=0)
         assert artifact.asset_id in removed2
+        assert media_artifacts.load_artifact(
+            artifact.asset_id, chat_id=CHAT) is None
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_b5_real_ar1_tokens_in_active_rows_survive_prune_and_restart(
+        monkeypatch, tmp_path):
+    from services import action_runtime as ar
+    from services.database import DatabaseService
+
+    monkeypatch.setenv("IMAGE_ARTIFACT_DIR", str(tmp_path / "artifacts"))
+    db_path = str(tmp_path / "media-refs-ar1.db")
+    arms: dict = {}
+    for label in ("directive", "task", "obligation"):
+        arms[label] = await media_artifacts.persist_bytes_async(
+            CHAT, PNG + label.encode(), filename=f"{label}.png",
+            mime="image/png")
+    future = time.time() + 86400 * 365
+    tokens = {
+        label: ar.encode_ref_token(ar.ArtifactRef(
+            ref_id=artifact.asset_id, chat_scope=CHAT, origin=artifact.kind,
+            producer="media_store", expires_at=future,
+            sha256=artifact.sha256))
+        for label, artifact in arms.items()
+    }
+    db = DatabaseService(db_path)
+    await db.initialize()
+    try:
+        await db.db.execute(
+            "INSERT INTO action_directives (directive_id, owner_user_id, "
+            "chat_id, scope_key, state, steps_json, created_at, updated_at, "
+            "idempotency_key) VALUES (?,?,?,?,?,?,?,?,?)",
+            ("dir-ar1", USER, CHAT, "chat:1", "active",
+             json.dumps({"steps": [{"action": "loop", "tools": [
+                 "send_media"], "arguments": {
+                     "media": tokens["directive"]}}]}),
+             100, 100, "idem-ar1"))
+        await db.db.execute(
+            "INSERT INTO task_jobs (job_id, owner, kind, payload, status, "
+            "created_at, updated_at) VALUES (?,?,?,?,?,?,?)",
+            ("job-ar1", "owner", "media", json.dumps(
+                {"media_ref": tokens["task"]}), "running", 100, 100))
+        await db.db.execute(
+            "INSERT INTO obligation_effects (effect_key, obligation_id, "
+            "logical_run_key, effect_kind, desired_json, state, created_at, "
+            "updated_at) VALUES (?,?,?,?,?,?,?,?)",
+            ("eff-ar1", "dir-ar1", "run-ar1", "send_media",
+             json.dumps({"ref": tokens["obligation"]}), "pending", 100, 100))
+        await db.db.commit()
+        # >500 newer artifacts across chats must not evict token-referenced
+        # ones; persistence prunes through the same db-aware retention path.
+        for i in range(510):
+            await media_artifacts.persist_bytes_async(
+                CHAT if i % 2 else OTHER_CHAT,
+                f"noise-{i}".encode(), filename=f"{i}.png",
+                mime="image/png", db=db)
+        for label, artifact in arms.items():
+            assert artifact.path.exists(), label
+        # Foreign chat, expired and cross-chat-scoped tokens must not protect.
+        foreign = await media_artifacts.persist_bytes_async(
+            OTHER_CHAT, PNG + b"foreign", filename="foreign.png",
+            mime="image/png", db=db)
+        expired = await media_artifacts.persist_bytes_async(
+            CHAT, PNG + b"expired", filename="expired.png", mime="image/png",
+            db=db)
+        foreign_token = ar.encode_ref_token(ar.ArtifactRef(
+            ref_id=foreign.asset_id, chat_scope=OTHER_CHAT,
+            origin=foreign.kind, producer="media_store", expires_at=future,
+            sha256=foreign.sha256))
+        expired_token = ar.encode_ref_token(ar.ArtifactRef(
+            ref_id=expired.asset_id, chat_scope=CHAT, origin=expired.kind,
+            producer="media_store", expires_at=time.time() - 60,
+            sha256=expired.sha256))
+        cross_chat_token = ar.encode_ref_token(ar.ArtifactRef(
+            ref_id=arms["directive"].asset_id, chat_scope=OTHER_CHAT,
+            origin=arms["directive"].kind, producer="media_store",
+            expires_at=future, sha256=arms["directive"].sha256))
+        await db.db.execute(
+            "UPDATE action_directives SET steps_json=? "
+            "WHERE directive_id='dir-ar1'",
+            (json.dumps({"steps": [{"action": "loop", "tools": [
+                "send_media"], "arguments": {
+                    "media": tokens["directive"],
+                    "foreign": foreign_token,
+                    "cross": cross_chat_token,
+                    "expired": expired_token}}]}),))
+        await db.db.execute(
+            "INSERT INTO task_jobs (job_id, owner, kind, payload, status, "
+            "created_at, updated_at) VALUES (?,?,?,?,?,?,?)",
+            ("job-decoy", "owner", "media", json.dumps(
+                {"cross": cross_chat_token,
+                 "expired": expired_token}), "running", 100, 100))
+        await db.db.commit()
+        # Reopen the DB and clear any in-process state to model a restart.
+        await db.close()
+        restarted = DatabaseService(db_path)
+        await restarted.initialize()
+        try:
+            removed = await media_artifacts.prune_artifacts(
+                db=restarted, keep=0, now=time.time() + 86400 * 30)
+            for label, artifact in arms.items():
+                assert artifact.asset_id not in removed, label
+                assert artifact.path.exists(), label
+                loaded = media_artifacts.load_artifact(
+                    artifact.asset_id, chat_id=CHAT)
+                assert loaded is not None, label
+                assert loaded.path.read_bytes() == (
+                    PNG + label.encode()), label
+            assert foreign.asset_id in removed
+            assert expired.asset_id in removed
+            remaining = [
+                p.name.split("@", 1)[0]
+                for p in media_artifacts.media_dir().glob("med_*")
+                if not p.name.endswith((".json", ".tmp"))]
+            assert set(remaining) == {
+                item.asset_id for item in arms.values()}
+            # Terminal state removes the last protection (0 remaining rows).
+            await restarted.db.execute(
+                "UPDATE action_directives SET state='completed' "
+                "WHERE directive_id='dir-ar1'")
+            await restarted.db.execute(
+                "UPDATE task_jobs SET status='completed' "
+                "WHERE job_id IN ('job-ar1','job-decoy')")
+            await restarted.db.execute(
+                "UPDATE obligation_effects SET state='applied' "
+                "WHERE effect_key='eff-ar1'")
+            await restarted.db.commit()
+            removed2 = await media_artifacts.prune_artifacts(
+                db=restarted, keep=0, now=time.time() + 86400 * 30)
+            assert set(item.asset_id for item in arms.values()) <= set(
+                removed2)
+            for artifact in arms.values():
+                assert media_artifacts.load_artifact(
+                    artifact.asset_id, chat_id=CHAT) is None
+        finally:
+            await restarted.close()
+    finally:
+        try:
+            await db.close()
+        except Exception:
+            pass
+
+
+@pytest.mark.asyncio
+async def test_b5_literal_fallback_respects_row_chat_scope(
+        monkeypatch, tmp_path):
+    from services.database import DatabaseService
+    monkeypatch.setenv("IMAGE_ARTIFACT_DIR", str(tmp_path / "artifacts"))
+    artifact = await media_artifacts.persist_bytes_async(
+        CHAT, PNG, filename="scoped.png", mime="image/png")
+    db = DatabaseService(str(tmp_path / "literal-scope.db"))
+    await db.initialize()
+    try:
+        await db.db.execute(
+            "INSERT INTO action_directives (directive_id, owner_user_id, "
+            "chat_id, scope_key, state, steps_json, created_at, updated_at, "
+            "idempotency_key) VALUES (?,?,?,?,?,?,?,?,?)",
+            ("dir-other", USER, OTHER_CHAT, "chat:2", "active",
+             json.dumps({"asset": artifact.asset_id}), 100, 100, "idem-2"))
+        await db.db.commit()
+        removed = await media_artifacts.prune_artifacts(db=db, keep=0)
+        assert artifact.asset_id in removed
         assert media_artifacts.load_artifact(
             artifact.asset_id, chat_id=CHAT) is None
     finally:

@@ -115,10 +115,13 @@ _DENIED_DIRS = {
     ".deploy",
     ".secrets",
 }
+# SQLite database files and every rollback/WAL/SHM sidecar.  A rollback
+# journal can contain original DB pages, so both the base DB suffixes and all
+# SQLite sidecar suffixes must be closed.  ``.db3`` is a common SQLite
+# variant; derived names such as state.sqlite-journal are matched as a unit.
+_SQLITE_SUFFIX_RE = re.compile(
+    r"\.(?:db|db3|sqlite|sqlite3)(?:-(?:journal|wal|shm))?$")
 _DENIED_SUFFIXES = (
-    ".db", ".db-wal", ".db-shm",
-    ".sqlite", ".sqlite-wal", ".sqlite-shm",
-    ".sqlite3", ".sqlite3-wal", ".sqlite3-shm",
     ".session", ".session-wal", ".session-shm", ".session-journal",
 )
 _DENIED_SUBSTRINGS = ("credential", "secret", "cookie")
@@ -311,6 +314,8 @@ def path_is_denied(rel_path: str) -> bool:
     if name.endswith((".pem", ".key", ".p12")):
         return True
     if name.startswith(("id_rsa", "id_ed25519")):
+        return True
+    if _SQLITE_SUFFIX_RE.search(name):
         return True
     if name.endswith(_DENIED_SUFFIXES):
         return True

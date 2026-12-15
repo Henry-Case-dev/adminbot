@@ -520,7 +520,9 @@ class TestSchemasContract:
                                        "fetch_media", "resolve_participants",
                                        "get_parameters", "set_parameter",
                                        "get_behavior_modules",
-                                       "set_behavior_module"]
+                                       "set_behavior_module",
+                                       "get_chat_analytics", "summarize_chat",
+                                       "shop_service_request"]
         assert TOOL_TRANSCRIBE_VIDEO in TOOL_CALLING_TOOLS
         assert TOOL_CALLING_TOOLS[9] is TOOL_TRANSCRIBE_VIDEO
         assert TOOL_TRANSCRIBE_VIDEO["function"]["name"] == "transcribe_video"

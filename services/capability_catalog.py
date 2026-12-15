@@ -602,15 +602,17 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
             "shop handler resolves catalog price, permissions, votes and the "
             "buyer's explicit confirmation in the existing panel flow. Use "
             "service_id moderation for moderation requests and fill the "
-            "moderation fields; use personality/task/image_generation for "
-            "other services. The chat and user are always the trusted current "
+            "moderation fields; use personality/task/image_generation/"
+            "personality_vote/avatar for other services. The chat and user "
+            "are always the trusted current "
             "context; price, totals, order ids, grants and user/chat ids are "
             "not accepted from arguments.",
             {
                 "service_id": {
                     "type": "string",
                     "enum": ["personality", "task", "moderation",
-                             "image_generation"],
+                             "image_generation", "personality_vote",
+                             "avatar"],
                     "description": "Canonical shop service id.",
                 },
                 "service_action": {

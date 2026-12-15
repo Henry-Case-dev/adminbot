@@ -79,23 +79,29 @@ _MIME_ALIASES = {
 # is wrapped fail-open when a table/column does not exist in a test fixture.
 _ACTIVE_DB_QUERIES = (
     ("action_directives",
-     "SELECT directive_id, steps_json, targets_json, limits_json, source_text "
-     "FROM action_directives WHERE state IN ('active','paused','stopped')"),
+     "SELECT chat_id AS row_chat, directive_id, steps_json, targets_json, "
+     "limits_json, source_text FROM action_directives "
+     "WHERE state IN ('active','paused','stopped')"),
     ("action_directive_steps",
-     "SELECT s.directive_id, s.result_json FROM action_directive_steps s "
+     "SELECT d.chat_id AS row_chat, s.directive_id, s.result_json "
+     "FROM action_directive_steps s "
      "JOIN action_directives d ON d.directive_id = s.directive_id "
      "WHERE d.state IN ('active','paused','stopped')"),
     ("task_jobs",
-     "SELECT job_id, payload, result_ref FROM task_jobs "
+     "SELECT NULL AS row_chat, job_id, payload, result_ref FROM task_jobs "
      "WHERE status IN ('queued','running')"),
     ("shop_orders",
-     "SELECT order_id, quote_json, execution_ref FROM shop_orders "
+     "SELECT COALESCE(chat_id, origin_chat_id) AS row_chat, order_id, "
+     "quote_json, execution_ref FROM shop_orders "
      "WHERE status IN ('draft','quoted','awaiting_payment','paid',"
      "'authorized_unpaid','executing')"),
     ("obligation_effects",
-     "SELECT effect_key, desired_json, observed_json FROM obligation_effects "
-     "WHERE state IN ('pending','unknown')"),
+     "SELECT NULL AS row_chat, effect_key, desired_json, observed_json "
+     "FROM obligation_effects WHERE state IN ('pending','unknown')"),
 )
+
+#: Opaque ``action_runtime.encode_ref_token`` tokens embedded in durable rows.
+_REF_TOKEN_RE = re.compile(r"ar1:[A-Za-z0-9_-]+")
 
 
 @dataclasses.dataclass(frozen=True)
@@ -443,9 +449,68 @@ def active_references(asset_id: str, *, now: float | None = None
     return out
 
 
+def _candidate_chat_ids(candidates: set[str]) -> dict[str, int]:
+    """Map candidate asset ids to their owning chat from durable metadata."""
+    chats: dict[str, int] = {}
+    try:
+        entries = list(_store_dir().iterdir())
+    except OSError:
+        entries = []
+    for path in entries:
+        if (not path.is_file() or not path.name.startswith("med_")
+                or path.name.endswith((".json", ".tmp"))):
+            continue
+        asset_id, _, rest = path.name.partition("@")
+        if asset_id not in candidates or "@" not in path.name:
+            continue
+        chat_raw = rest.split(".", 1)[0]
+        try:
+            chats[asset_id] = int(chat_raw)
+        except (TypeError, ValueError):
+            pass
+    for asset_id in candidates:
+        meta = _read_meta(asset_id)
+        try:
+            if meta.get("chat_id") is not None:
+                chats[asset_id] = int(meta["chat_id"])
+        except (TypeError, ValueError):
+            pass
+    return chats
+
+
+def _row_token_protects(asset_id: str, *, ref, row_chat: int | None,
+                        expected_chat: int | None,
+                        now: float | None) -> bool:
+    if not isinstance(ref, _ar.TypedRef):
+        return False
+    if ref.kind not in (_ar.KIND_ARTIFACT, _ar.KIND_MEDIA):
+        return False
+    if str(ref.ref_id or "") != asset_id:
+        return False
+    scope = ref.chat_scope
+    try:
+        scope_value = int(scope) if scope is not None else None
+    except (TypeError, ValueError):
+        return False
+    if expected_chat is not None and scope_value is not None:
+        if scope_value != int(expected_chat):
+            return False
+    if row_chat is not None and scope_value is not None:
+        if scope_value != int(row_chat):
+            return False
+    check_chat = row_chat if row_chat is not None else expected_chat
+    return _ar.validate_ref(ref, chat_id=check_chat, now=now) == ""
+
+
 async def _db_active_asset_ids(db, candidates: set[str],
                                now: float | None = None) -> set[str]:
-    """Scan active durable rows for candidate asset ids (fail-open, read-only)."""
+    """Scan active durable rows for candidate asset ids and ``ar1:`` tokens.
+
+    Tokens are decoded and scope/expiry-checked against the artifact chat so a
+    token from another chat (or belonging to a different kind/artifact) never
+    protects a local file.  Bare asset-id mentions remain supported as a
+    conservative fallback, scoped by the row chat when one is present.
+    """
     found: set[str] = set()
     if db is None or not candidates:
         return found
@@ -453,6 +518,7 @@ async def _db_active_asset_ids(db, candidates: set[str],
     if conn is None:
         return found
     blob_cache: list[str] = list(candidates)
+    chat_map = _candidate_chat_ids(candidates)
     for _name, sql in _ACTIVE_DB_QUERIES:
         try:
             cursor = await conn.execute(sql)
@@ -466,9 +532,31 @@ async def _db_active_asset_ids(db, candidates: set[str],
                 values = list(row)
             except TypeError:
                 values = [row]
-            text = " ".join(str(v) for v in values if v is not None)
+            row_chat: int | None = None
+            if values and values[0] is not None:
+                try:
+                    row_chat = int(values[0])
+                except (TypeError, ValueError):
+                    row_chat = None
+            payload_values = values[1:] if values else values
+            text = " ".join(str(v) for v in payload_values
+                            if v is not None)
             for asset_id in blob_cache:
                 if asset_id in text:
+                    expected = chat_map.get(asset_id)
+                    if (row_chat is None or expected is None
+                            or row_chat == expected):
+                        found.add(asset_id)
+            for match in _REF_TOKEN_RE.finditer(text):
+                ref = _ar.decode_ref_token(match.group(0))
+                if not isinstance(ref, _ar.TypedRef):
+                    continue
+                asset_id = str(ref.ref_id or "")
+                if asset_id not in candidates:
+                    continue
+                if _row_token_protects(
+                        asset_id, ref=ref, row_chat=row_chat,
+                        expected_chat=chat_map.get(asset_id), now=now):
                     found.add(asset_id)
     return found
 

@@ -160,10 +160,24 @@ def test_explicitly_invalid_category_degrades_with_honest_marker():
 def test_unknown_service_id_degrades_instead_of_charging():
     plan = normalize_l1_plan({
         "action": "reply", "request_kind": "managed_service",
-        "service_id": "avatar", "service_params": {"description": "x"}})
+        "service_id": "free_money", "service_params": {"description": "x"}})
     assert plan.request_kind == REQUEST_KIND_ORDINARY
     assert plan.request_kind_source == REQUEST_KIND_SOURCE_DEGRADED
     assert plan.service_id == ""
+
+
+def test_natural_products_include_avatar_and_personality_vote():
+    from services.shop_catalog import NATURAL_PRODUCT_VALUES
+    assert {"avatar", "personality_vote"} <= NATURAL_PRODUCT_VALUES
+    for service_id in ("avatar", "personality_vote"):
+        plan = normalize_l1_plan({
+            "action": "reply", "request_kind": "managed_service",
+            "service_id": service_id,
+            "service_params": {"description": "смени аватар"}})
+        assert plan.request_kind == REQUEST_KIND_MANAGED_SERVICE
+        assert plan.service_id == service_id
+        assert plan.service_params is not None
+        assert plan.service_params.description == "смени аватар"
 
 
 def test_service_fields_without_category_are_ambiguous_not_silent():
