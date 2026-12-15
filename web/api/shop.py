@@ -1896,11 +1896,11 @@ async def _create_order_quote(
     except ShopCatalogError:
         return None, "unknown_product", None
     effective = catalog.effective(spec.key)
-    # A verified owner/global-admin bypass waives payment only, never the
-    # public-price check for regular buyers. The price state does not decide
-    # whether an authorized owner may run; evaluate() still enforces target,
-    # vote, slot, executor and disabled-product checks.
-    if effective.price_state is PriceState.INVALID and not admin_bypass:
+    # A required public price that is missing/invalid is an explicit
+    # configuration error for the owner and an ordinary member alike. Only an
+    # explicit administrative run keeps its separate waiver; a normal owner
+    # purchase still goes through the shared configured-price contract.
+    if effective.price_state is PriceState.INVALID and not explicit_admin:
         return None, "invalid_price", None
     if spec.scope is ProductScope.CHAT and chat_id is None:
         return None, "chat_required", None

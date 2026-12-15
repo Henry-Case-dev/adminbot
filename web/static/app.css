@@ -10620,6 +10620,7 @@ body > .sticky-save[data-save-panel] {
 .shop-task-scope-row--group { background:rgba(9,13,23,.32); }
 .shop-task-scope-name { min-width:0; font-size:12px; color:var(--text-1); overflow-wrap:anywhere; }
 .shop-task-scope-sub { display:block; margin-top:2px; font-size:10px; color:var(--text-3); overflow-wrap:anywhere; }
+.shop-task-scope-note { color:var(--text-2); }
 .shop-task-scope-row .field { min-height:32px; padding:4px 6px; font-size:11px; }
 .shop-task-scope-toggle { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-width:0; padding:0; border:0; background:transparent; color:inherit; text-align:left; cursor:pointer; font:inherit; }
 .shop-task-scope-toggle:focus-visible { outline:2px solid var(--teal-500); outline-offset:2px; border-radius:6px; }

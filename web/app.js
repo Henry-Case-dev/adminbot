@@ -7027,7 +7027,7 @@
 
   function shopReloadStaleCheckout(self, product, result) {
     if (self.shopCheckoutProduct !== product) return;
-    var free = self.shopIsFree(product) || shopOwnerPrivilegeOf(self);
+    var free = self.shopIsFree(product) || shopOwnerFreeApplies(product, self);
     self.shopSetNotice(shopCatalogStaleNotice(result, free), 'warn');
     // Discard both snapshots before awaiting the server. A slow or failed
     // reload must not let the user reopen the rejected catalog entry.
@@ -7363,6 +7363,18 @@
       return { state: 'free', price: 0, label: 'Бесплатно' };
     }
     return { state: 'unresolved', price: null, label: '—' };
+  }
+
+  // Owner privilege is real only for a valid configured public price (or a
+  // genuinely free product). Missing/invalid configuration is a truthful
+  // error for the owner and an ordinary member alike.
+  function shopOwnerFreeApplies(product, self) {
+    if (!shopOwnerPrivilegeOf(self) || !product) return false;
+    var res = shopPricingResolution(product, null, self);
+    // A tiered product without a selected card may be in 'select'; that is
+    // neutral, not a broken required price. Invalid/unresolved stay blocked.
+    return res.state === 'paid' || res.state === 'free'
+      || res.state === 'select';
   }
 
   // One user-facing label per product/action/stage. The server owns the
@@ -7721,27 +7733,13 @@
   }
 
   // Product-level availability: one state for the whole product, never a
-  // repeated ban per tier. Server state is authoritative; without it the UI
-  // stays neutral and does not invent a positive "available".
-  // Price-only unavailability is waived for the verified owner: payment is
-  // free, while executor/vote/target/disabled checks below still block.
-  function shopPriceOnlyReasons(av) {
-    var priceReasons = { invalid_price: true, price_missing: true,
-                         action_price_missing: true };
-    var raw = (av && av.reasons) || [];
-    if (!Array.isArray(raw)) return false;
-    for (var i = 0; i < raw.length; i++) {
-      if (!priceReasons[String(raw[i])]) return false;
-    }
-    return raw.length > 0;
-  }
-
+  // repeated ban per tier. Server state is authoritative; missing/invalid
+  // required pricing blocks the owner and an ordinary member alike.
   function shopProductAvailabilityOf(product, self) {
     if (!product) {
       return { state: 'unknown', label: 'Товар не выбран', tone: 'muted',
                blocking: true };
     }
-    var owner = shopOwnerPrivilegeOf(self);
     if (product.executor_available === false) {
       return {
         state: 'unavailable',
@@ -7752,10 +7750,10 @@
     var priceBroken = (product.pricing_issue
         || product.price_state === 'invalid'
         || product.price_state_raw === 'invalid');
-    if (priceBroken && !owner) {
+    if (priceBroken) {
       return {
         state: 'not_configured',
-        label: 'Цена настроена некорректно',
+        label: 'Цена настроена некорректно. Нужна настройка администратора.',
         tone: 'warn', blocking: true,
       };
     }
@@ -7772,13 +7770,11 @@
         tone: 'err', blocking: true,
       };
     }
-    if (av.state === 'not_configured' && !(owner && shopPriceOnlyReasons(av))) {
+    if (av.state === 'not_configured') {
       return { state: 'not_configured', label: reasonText || 'Не настроено',
                tone: 'warn', blocking: true };
     }
-    if (av.state !== 'available'
-        && !(owner && av.state === 'not_configured'
-             && shopPriceOnlyReasons(av))) {
+    if (av.state !== 'available') {
       return { state: 'unknown', label: 'Доступность не подтверждена',
                tone: 'warn', blocking: true };
     }
@@ -34886,7 +34882,13 @@
             return 'Недоступно';
           }
           var fixedPrice = Number(product.price_xtr);
-          if (!isFinite(fixedPrice) || fixedPrice <= 0) return 'Недоступно';
+          if (!isFinite(fixedPrice) || fixedPrice < 0) return 'Недоступно';
+          if (fixedPrice === 0) {
+            var explicitZero = String(product.price_state || '') === 'configured'
+              || String(product.price_state_raw || '') === 'zero'
+              || String(product.price_state_raw || '') === 'null';
+            return explicitZero ? 'Бесплатно' : 'Недоступно';
+          }
           return shopPriceText(fixedPrice);
         }
         if (product.pricing_mode === 'tiers'
@@ -34900,16 +34902,13 @@
       },
       shopStorefrontPrivilegeLabel: function (product) {
         if (!product) return '';
+        var res = shopPricingResolution(product, null, this);
+        if (res.state === 'invalid' || res.state === 'unresolved') return '';
         if (typeof product.privilege_label === 'string') {
           return product.privilege_label;
         }
         if (!shopOwnerPrivilegeOf(this)) return '';
-        var res = shopPricingResolution(product, null, this);
-        if (res.state === 'paid' || res.state === 'invalid'
-            || res.state === 'unresolved') {
-          return 'Для вас бесплатно';
-        }
-        return '';
+        return res.state === 'paid' ? 'Для вас бесплатно' : '';
       },
       shopModerationConditionRows: function (product) {
         return shopModerationConditionRowsOf(product);
@@ -35280,10 +35279,7 @@
         if (!product) return '';
         if (product.executor_available === false) return 'Скоро';
         var av = product.availability || {};
-        if (av.state === 'not_configured') {
-          if (shopOwnerPrivilegeOf(this) && shopPriceOnlyReasons(av)) return '';
-          return 'Настройка';
-        }
+        if (av.state === 'not_configured') return 'Настройка';
         if (av.state === 'unavailable') return 'Недоступно';
         if (!this.shopCatalog || !this.shopCatalog.checkout) return '';
         var c = this.shopCatalog.checkout;
@@ -35295,10 +35291,7 @@
         if (!product) return 'muted';
         if (product.executor_available === false) return 'warn';
         var av = product.availability || {};
-        if (av.state === 'not_configured') {
-          return (shopOwnerPrivilegeOf(this) && shopPriceOnlyReasons(av))
-            ? 'ok' : 'warn';
-        }
+        if (av.state === 'not_configured') return 'warn';
         if (av.state === 'unavailable') return 'err';
         return 'ok';
       },
@@ -35312,10 +35305,12 @@
           product, tier, this);
         var c = this.shopCatalog && this.shopCatalog.checkout;
         if (!c || c.state === 'unavailable' || c.state === 'closed') return false;
-        // Owner privilege waives payment, so a missing/invalid commercial
-        // price or Stars secret does not block an implemented, available
-        // product; execution/availability checks above still apply.
-        if (shopOwnerPrivilegeOf(this)) return c.admin_bypass !== false;
+        // Owner privilege waives payment only for a valid configured price
+        // (or a genuinely free product); invalid/missing config stays blocked.
+        if (shopOwnerPrivilegeOf(this)) {
+          return (res.state === 'paid' || res.state === 'free')
+            && c.admin_bypass !== false;
+        }
         if (res.state !== 'free' && res.state !== 'paid') return false;
         if (res.state === 'free') return c.free !== false;
         return c.paid !== false;
@@ -35441,7 +35436,7 @@
         // the only source.  An old catalog-free snapshot must not make a now
         // paid 75 preview say "После запуска".
         var free = preview ? preview.free === true : this.shopIsFree(p);
-        if (shopOwnerPrivilegeOf(this)
+        if (shopOwnerFreeApplies(p, this)
             || this.shopCheckoutKind === 'admin' || free) {
           return 'После запуска';
         }
@@ -35463,7 +35458,7 @@
         if (this.shopCheckoutKind === 'admin') {
           return 'Результат и статус появятся после ответа сервера.';
         }
-        if (shopOwnerPrivilegeOf(this) || free) {
+        if (shopOwnerFreeApplies(p, this) || free) {
           return 'Результат и статус появятся после ответа сервера.';
         }
         return 'Оплата проходит в Telegram Stars. Покупка подтверждается ' +
@@ -35627,7 +35622,7 @@
         // A free/owner intake start must not echo the transport no-debit text
         // from _UNAVAILABLE; a paid session keeps it.
         var freeIntake = this.shopIsFree(product)
-          || shopOwnerPrivilegeOf(this);
+          || shopOwnerFreeApplies(product, this);
         this.shopIntakeBusy = true;
         this.shopIntakeError = '';
         try {
@@ -35943,7 +35938,7 @@
           return '';
         }
         if (this.shopCheckoutKind === 'admin'
-            || shopOwnerPrivilegeOf(this)) {
+            || shopOwnerFreeApplies(this.shopCheckoutProduct, this)) {
           return 'Действующая услуга завершится при запуске новой. '
             + 'Административное замещение не списывает Stars.';
         }
@@ -36007,7 +36002,7 @@
         var conflict = shopCheckoutConflictOf(this);
         if (conflict && conflict.biddable) {
           if (this.shopCheckoutKind === 'admin'
-              || shopOwnerPrivilegeOf(this)) return 'Заменить бесплатно';
+              || shopOwnerFreeApplies(p, this)) return 'Заменить бесплатно';
           var required = this.shopCheckoutConflictRequired();
           if (required === 0) return 'Заменить бесплатно';
           if (required != null) return 'Перебить за ' + required + ' ★';
@@ -36016,7 +36011,7 @@
         var res = shopPricingResolution(
           p, this.shopCheckoutTier || null, this);
         var free = this.shopCheckoutKind === 'admin'
-          || shopOwnerPrivilegeOf(this) || res.state === 'free';
+          || shopOwnerFreeApplies(p, this) || res.state === 'free';
         if (!free && res.state !== 'paid') {
           if (res.state === 'select') return 'Выберите тариф';
           return 'Покупка недоступна';
@@ -37925,6 +37920,35 @@
       shopAdminTaskScopeQuery: function (draft) {
         return String((draft && draft.taskScope
           && draft.taskScope.search) || '').trim().toLowerCase();
+      },
+      shopAdminTaskScopeSearching: function (draft) {
+        return this.shopAdminTaskScopeQuery(draft) !== '';
+      },
+      shopAdminTaskScopeEmptyTools: function (draft) {
+        return this.shopAdminTaskScopeSearching(draft)
+          && !this.shopAdminTaskScopeTools(draft).length
+          && !this.shopAdminTaskScopeToolGroups(draft).length;
+      },
+      shopAdminTaskScopeEmptyParams: function (draft) {
+        return this.shopAdminTaskScopeSearching(draft)
+          && !this.shopAdminTaskScopeParamsFiltered(draft).length;
+      },
+      shopAdminTaskScopeEmptyModules: function (draft) {
+        return this.shopAdminTaskScopeSearching(draft)
+          && !this.shopAdminTaskScopeModules(draft).length
+          && !this.shopAdminTaskScopeModuleAreas(draft).length;
+      },
+      shopAdminTaskScopeParamScopeNote: function (draft, param) {
+        if (!param) return '';
+        if (param.critical === true) return 'Недоступно в поручениях.';
+        if (draft && draft.chatId != null
+            && (param.global_only === true || param.per_chat === false)) {
+          return 'Общая настройка бота: в отдельном чате не меняется.';
+        }
+        if (param.available_write === false) {
+          return 'Изменение недоступно в поручениях.';
+        }
+        return '';
       },
       shopAdminTaskScopeMatch: function (item, query, extra) {
         if (!query) return true;
@@ -39886,47 +39910,39 @@
             return preview.privilege_label;
           }
           if (!shopOwnerPrivilegeOf(this)) return '';
+          if (preview.price_display_state === 'unavailable') return '';
           var eff = preview.effective_price_xtr;
           if (eff != null && eff !== '') {
             var n = Number(eff);
-            if (isFinite(n) && n > 0) return 'Для вас бесплатно';
-            if (isFinite(n) && n === 0 && preview.free !== false) return '';
+            return (isFinite(n) && n > 0) ? 'Для вас бесплатно' : '';
           }
           var pub = preview.price_xtr;
-          if (pub != null && pub !== '' && Number(pub) === 0
-              && preview.free === true) return '';
-          if (!preview.free) return 'Для вас бесплатно';
-          return '';
-        }
-        var tier = this.shopCheckoutTier || null;
-        if (tier && typeof tier.privilegeLabel === 'string'
-            && tier.privilegeLabel) {
-          return tier.privilegeLabel;
-        }
-        if (tier && typeof tier.privilege_label === 'string'
-            && tier.privilege_label) {
-          return tier.privilege_label;
-        }
-        if (tier) {
-          var tr = shopPricingResolution(p, tier, this);
-          if (tr.state === 'free' || tr.state === 'select') return '';
-          if (shopOwnerPrivilegeOf(this)
-              && (tr.state === 'paid' || tr.state === 'invalid'
-                  || tr.state === 'unresolved')) {
+          if (pub != null && pub !== '' && Number(pub) > 0) {
             return 'Для вас бесплатно';
           }
           return '';
         }
+        var tier = this.shopCheckoutTier || null;
+        if (tier) {
+          var tr = shopPricingResolution(p, tier, this);
+          if (tr.state !== 'paid') return '';
+          if (typeof tier.privilegeLabel === 'string'
+              && tier.privilegeLabel) {
+            return tier.privilegeLabel;
+          }
+          if (typeof tier.privilege_label === 'string'
+              && tier.privilege_label) {
+            return tier.privilege_label;
+          }
+          return shopOwnerPrivilegeOf(this) ? 'Для вас бесплатно' : '';
+        }
+        var res = shopPricingResolution(p, null, this);
+        if (res.state !== 'paid') return '';
         if (typeof p.privilege_label === 'string' && p.privilege_label) {
           return p.privilege_label;
         }
         if (!shopOwnerPrivilegeOf(this)) return '';
-        var res = shopPricingResolution(p, null, this);
-        if (res.state === 'paid' || res.state === 'invalid'
-            || res.state === 'unresolved') {
-          return 'Для вас бесплатно';
-        }
-        return '';
+        return 'Для вас бесплатно';
       },
       shopPriceLabel: function (product, tier) {
         return shopPricingResolution(product, tier, this).label;
@@ -39945,7 +39961,7 @@
         var av = product.availability || {};
         if (av.state === 'not_configured') {
           if (product.price_state === 'invalid') {
-            return 'Цена настроена некорректно';
+            return 'Цена настроена некорректно. Нужна настройка администратора.';
           }
           var labels = av.reason_labels || av.reasons || [];
           return labels.length ? labels.join(', ') : 'Не настроено';
@@ -40055,16 +40071,14 @@
       shopCheckoutBlocked: function (product) {
         if (!product) return 'Товар не выбран.';
         var availability = shopProductAvailabilityOf(product, this);
-        // Price-only unavailability is waived for the verified owner;
-        // executor/scope/target/vote checks below and on the server remain
-        // mandatory. Regular buyers keep the configured-price gate.
         if (availability.blocking) {
           return availability.label;
         }
         var res = shopPricingResolution(
           product, this.shopCheckoutTier || null, this);
         // A free/owner run must not be told about a closed Stars payment.
-        var freeRun = shopOwnerPrivilegeOf(this) || res.state === 'free';
+        var freeRun = shopOwnerFreeApplies(product, this)
+          || res.state === 'free';
         var c = this.shopCatalog && this.shopCatalog.checkout;
         if (!c) {
           return freeRun ? 'Состояние запуска ещё не загружено.'
@@ -40079,17 +40093,16 @@
             : 'Оформление временно закрыто. Звёзды не списываются.';
         }
         if (res.state === 'select') return 'Выберите тариф.';
-        // Owner privilege waives only payment; an implemented, available
-        // product can run even when the commercial price is absent/invalid.
-        if (shopOwnerPrivilegeOf(this)) {
-          return (c.admin_bypass === false)
-            ? 'Запуск без оплаты временно недоступен.' : '';
-        }
         if (res.state === 'invalid') {
           return 'Цена настроена некорректно. Нужна настройка администратора.';
         }
         if (res.state === 'unresolved') {
           return 'Цена недоступна. Нужна настройка администратора.';
+        }
+        // Owner privilege waives only payment for a valid configured price.
+        if (shopOwnerPrivilegeOf(this)) {
+          return (c.admin_bypass === false)
+            ? 'Запуск без оплаты временно недоступен.' : '';
         }
         var isFree = res.state === 'free';
         if (isFree && c.free === false) {
@@ -40519,18 +40532,17 @@
             this.shopSetNotice(kind === 'admin'
               ? ('Административный запуск: ' + started) : started, 'ok');
           } else if (status === 'not_configured') {
-            var notConfiguredFree = this.shopIsFree(product)
-              || shopOwnerPrivilegeOf(this);
-            this.shopSetNotice(notConfiguredFree
-              ? 'Товар временно недоступен. Попробуйте позже.'
-              : (resp.message || 'Товар не настроен.'), 'warn');
+            this.shopSetNotice(
+              this.shopIsFree(product)
+                ? 'Товар временно недоступен. Попробуйте позже.'
+                : (resp.message || 'Товар не настроен.'), 'warn');
           } else if (status === 'target_required'
                      || status === 'target_invalid') {
             this.shopSetNotice(resp.message || 'Уточните описание действия.', 'warn');
           } else if (status === 'closed' || status === 'unavailable'
                      || status === 'offer_unavailable') {
             var freeRun = this.shopIsFree(product)
-              || shopOwnerPrivilegeOf(this);
+              || shopOwnerFreeApplies(product, this);
             this.shopSetNotice(freeRun
               ? 'Покупка не начата. Попробуйте ещё раз.'
               : (resp.message
@@ -40539,7 +40551,7 @@
               'warn');
           } else {
             var generic = (this.shopIsFree(product)
-              || shopOwnerPrivilegeOf(this))
+              || shopOwnerFreeApplies(product, this))
               ? 'Покупка не начата.' : 'Покупка не начата. Stars не списывались.';
             this.shopSetNotice((resp && resp.message)
               ? String(resp.message).replace(/\u2b50\ufe0f?/g, '★')
@@ -40555,7 +40567,7 @@
           }
           var detail = (e && e.detail) ? String(e.detail) : '';
           var freeCatch = this.shopIsFree(product)
-            || shopOwnerPrivilegeOf(this);
+            || shopOwnerFreeApplies(product, this);
           if (freeCatch) {
             this.shopSetNotice('Покупка не начата. Попробуйте ещё раз.', 'err');
           } else {

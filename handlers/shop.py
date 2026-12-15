@@ -349,21 +349,32 @@ async def _request_is_free(service, product, *, user_id: int,
                            chat_id: int) -> bool:
     """Best-effort actual free basis for a legacy checkout refusal text.
 
-    Uses the same server facts as the checkout (verified owner-free privilege
-    or an explicit zero price); unknown is treated as paid so no paid promise
-    is lost.
+    A valid configured zero price is free for everyone and a verified owner
+    privilege waives a valid paid price; missing/invalid required pricing is
+    a configuration error, not free, and unknown stays not-free.
     """
+    try:
+        catalog = await service.catalog_for(chat_id)
+        effective = catalog.effective(product)
+    except Exception:      # noqa: BLE001 — unknown is not free
+        return False
+    try:
+        configured = effective.price_state.value == "configured"
+    except Exception:      # noqa: BLE001 — unknown state is not free
+        return False
+    if not configured:
+        return False
+    try:
+        if int(effective.price_xtr or 0) == 0:
+            return True
+    except (TypeError, ValueError):
+        return False
     try:
         if await service.grants.is_global_admin(user_id, chat_id):
             return True
     except Exception:      # noqa: BLE001 — no grants read means "not proven"
         pass
-    try:
-        catalog = await service.catalog_for(chat_id)
-        effective = catalog.effective(product)
-        return int(effective.price_xtr) == 0
-    except Exception:      # noqa: BLE001 — unknown is not free
-        return False
+    return False
 
 
 def _checkout_rejection_text(exc: Exception, *, free: bool = False) -> str:
@@ -382,6 +393,12 @@ def _checkout_rejection_text(exc: Exception, *, free: bool = False) -> str:
             return "Такой срок для этого товара недоступен. Назовите другой."
         if "not_permitted" in reasons:
             return "Покупка недоступна: нужно быть участником этой беседы."
+        if "invalid_price" in reasons or "price_missing" in reasons:
+            return ("Цена настроена некорректно. Нужна настройка "
+                    "администратора.")
+        if "action_price_missing" in reasons:
+            return ("Не настроена цена разового действия. Нужна настройка "
+                    "администратора.")
         if "executor_unavailable" in reasons:
             return ("Услуга временно недоступна: исполнитель пока не "
                     "подключён.")

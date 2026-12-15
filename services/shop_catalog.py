@@ -1737,11 +1737,9 @@ def owner_bypass_authorized(offer: Offer | None) -> bool:
     """One server-side owner-free contract for every commercial surface.
 
     ``ADMIN_BYPASS`` is only ever put on an offer after the trusted identity
-    canon resolved a global owner/authorized role. It waives *payment*, not
-    execution: the public price may be missing or invalid without cancelling
-    an authorized free run. The same predicate is used by the quote, panel,
-    natural-language intake, Mini App and admin preview; no component adds a
-    second public-price gate for the owner.
+    canon resolved a global owner/authorized role and the public price is a
+    valid configured one (or an explicit administrative run is executing).
+    It waives *payment* only; execution and prerequisite checks still apply.
     """
     if offer is None:
         return False
@@ -2980,12 +2978,19 @@ class ShopCatalog:
         if not context.executor_available:
             reasons.append(UnavailableReason.EXECUTOR_UNAVAILABLE)
 
-        # ADMIN-BYPASS-FIX-01: admin bypass concerns payment, not execution
-        # safety. A verified global admin may run an *implemented* function
-        # even when a commercial tariff is absent/invalid; disabled product,
-        # scope, target, vote, slot and executor checks still apply.
+        # Owner privilege waives payment only for a genuinely configured
+        # public price. A required price that is missing/invalid is a real
+        # configuration error for the owner and an ordinary member alike;
+        # only an explicit administrative run keeps its separate waiver.
+        # Disabled product, scope, target, vote, slot and executor checks
+        # still apply in every case.
         bypass = bool(context.viewer and context.viewer.has_global_bypass)
-        if bypass:
+        admin_run = bool(context.viewer
+                         and getattr(context.viewer, "admin_run", False))
+        price_configured = (effective.price_state is PriceState.CONFIGURED
+                            and effective_price is not None)
+        allowed_bypass = bool(bypass and (price_configured or admin_run))
+        if allowed_bypass:
             price_reasons = {UnavailableReason.PRICE_MISSING,
                              UnavailableReason.INVALID_PRICE,
                              UnavailableReason.ACTION_PRICE_MISSING}
@@ -2995,7 +3000,7 @@ class ShopCatalog:
                 effective_price = 0
         # The privilege waives payment only; it never rewrites the public
         # effective price or the action's free basis.
-        payable_price = (0 if bypass else effective_price)
+        payable_price = (0 if allowed_bypass else effective_price)
 
         if reasons or effective_price is None:
             price_kind = "unavailable"
@@ -3006,7 +3011,7 @@ class ShopCatalog:
 
         options: list[AuthorizationSource] = []
         if not reasons and payable_price is not None:
-            if bypass:
+            if allowed_bypass:
                 options.append(AuthorizationSource.ADMIN_BYPASS)
             elif payable_price == 0:
                 options.append(AuthorizationSource.ZERO_PRICE)
@@ -3080,12 +3085,17 @@ class ShopCatalog:
         if context is not None:
             bypass = bool(context.viewer
                           and context.viewer.has_global_bypass)
+            admin_run = bool(context.viewer
+                             and getattr(context.viewer, "admin_run", False))
+            price_configured = (
+                effective.price_state is PriceState.CONFIGURED)
             price_reasons = {UnavailableReason.PRICE_MISSING,
                              UnavailableReason.INVALID_PRICE,
                              UnavailableReason.ACTION_PRICE_MISSING}
-            if bypass and set(reasons) <= price_reasons:
-                # The verified privilege waives the public price; execution
-                # checks remain in ``current`` below.
+            if (bypass and (price_configured or admin_run)
+                    and set(reasons) <= price_reasons):
+                # The verified privilege waives a configured public price (or
+                # the explicit admin run); execution checks remain below.
                 reasons = []
             frozen_tier = terms.get("tier")
             frozen_tier_id = (
@@ -3208,13 +3218,17 @@ class ShopCatalog:
                               indefinite=bool(indefinite))
         viewer = context.viewer
         bypass = bool(viewer and viewer.has_global_bypass)
-        # The owner-free privilege waives payment only. A verified bypass may
-        # run an executable offer even when the public price is absent/invalid;
-        # a normal buyer still needs a configured price. Execution, voting,
-        # target, slot and executor checks are already in ``can_execute``.
+        admin_run = bool(viewer and getattr(viewer, "admin_run", False))
+        price_configured = (offer.price_state is PriceState.CONFIGURED
+                            and offer.effective_price_xtr is not None)
+        privileged = bool(bypass and (price_configured or admin_run))
+        # The owner-free privilege waives payment only for a valid configured
+        # public price; an explicit admin run keeps its separate waiver.
+        # Missing/invalid required pricing blocks owner and member alike.
+        # Execution, voting, target, slot and executor checks are already in
+        # ``can_execute``.
         if (not offer.can_execute
-                or (offer.price_state is not PriceState.CONFIGURED
-                    and not bypass)
+                or (not price_configured and not privileged)
                 or offer.price_xtr is None):
             raise OfferUnavailable(offer.product.key.value, offer.reasons)
         # ``list_price_xtr`` is the public effective price after the action's
@@ -3225,7 +3239,7 @@ class ShopCatalog:
         if list_price is None:
             list_price = offer.price_xtr
         price = int(offer.price_xtr)
-        if bypass:
+        if privileged:
             authorization = AuthorizationSource.ADMIN_BYPASS
         elif price == 0:
             authorization = AuthorizationSource.ZERO_PRICE

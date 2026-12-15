@@ -19222,7 +19222,10 @@
 
                         <div v-if="shopAdminDraft.taskScope.tab === 'tools'"
                              data-shop-task-scope-tools>
-                          <div class="shop-task-scope-list">
+                          <div v-if="shopAdminTaskScopeEmptyTools(shopAdminDraft)"
+                               class="shop-empty" role="status"
+                               data-shop-task-scope-empty>Ничего не найдено</div>
+                          <div v-else class="shop-task-scope-list">
                             <div v-for="g in shopAdminTaskScopeToolGroups(shopAdminDraft)"
                                  :key="'ts-tg-' + g.id"
                                  class="shop-task-scope-row shop-task-scope-row--single shop-task-scope-row--group"
@@ -19266,21 +19269,31 @@
 
                         <div v-else-if="shopAdminDraft.taskScope.tab === 'params'"
                              data-shop-task-scope-params>
-                          <template v-if="shopAdminDraft.taskScope.search">
-                            <div class="shop-task-scope-list">
+                          <template v-if="shopAdminTaskScopeSearching(shopAdminDraft)">
+                            <div v-if="shopAdminTaskScopeEmptyParams(shopAdminDraft)"
+                                 class="shop-empty" role="status"
+                                 data-shop-task-scope-empty>Ничего не найдено</div>
+                            <div v-else class="shop-task-scope-list">
                               <div v-for="p in shopAdminTaskScopeParamsFiltered(shopAdminDraft)"
                                    :key="'ts-pf-' + p.key"
                                    class="shop-task-scope-row"
                                    :data-shop-task-scope-param="p.key">
                                 <span class="shop-task-scope-name">
                                   {{ p.title }}
-                                  <span class="shop-task-scope-sub">
-                                    {{ p.group_title }} · {{ p.key }}<template v-if="p.critical"> · недоступно в поручениях</template>
+                                  <span class="shop-task-scope-sub">{{ p.group_title }}</span>
+                                  <span v-if="p.description"
+                                        class="shop-task-scope-sub">{{ p.description }}</span>
+                                  <span v-if="shopAdminTaskScopeParamScopeNote(shopAdminDraft, p)"
+                                        :id="'shop-task-scope-param-note-' + p.key"
+                                        class="shop-task-scope-sub shop-task-scope-note"
+                                        data-shop-task-scope-param-scope-note>
+                                    {{ shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) }}
                                   </span>
                                 </span>
                                 <select class="field"
                                         :aria-label="'Чтение параметра: ' + p.title"
                                         :disabled="!p.available_read"
+                                        :title="shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) || null"
                                         data-shop-task-scope-param-read
                                         :value="shopAdminTaskScopeMapValue(shopAdminDraft, 'params_read', p.key)"
                                         @change="shopAdminTaskScopeSet(shopAdminDraft, 'params_read', p.key, $event.target.value)">
@@ -19291,6 +19304,8 @@
                                 <select class="field"
                                         :aria-label="'Изменение параметра: ' + p.title"
                                         :disabled="!p.available_write || (shopAdminDraft.chatId != null && (!p.per_chat || p.global_only))"
+                                        :title="shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) || null"
+                                        :aria-describedby="shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) ? ('shop-task-scope-param-note-' + p.key) : null"
                                         data-shop-task-scope-param-write
                                         :value="shopAdminTaskScopeMapValue(shopAdminDraft, 'params_write', p.key)"
                                         @change="shopAdminTaskScopeSet(shopAdminDraft, 'params_write', p.key, $event.target.value)">
@@ -19346,13 +19361,19 @@
                                        :data-shop-task-scope-param="p.key">
                                     <span class="shop-task-scope-name">
                                       {{ p.title }}
-                                      <span class="shop-task-scope-sub">
-                                        {{ p.key }}<template v-if="p.critical"> · недоступно в поручениях</template>
+                                      <span v-if="p.description"
+                                            class="shop-task-scope-sub">{{ p.description }}</span>
+                                      <span v-if="shopAdminTaskScopeParamScopeNote(shopAdminDraft, p)"
+                                            :id="'shop-task-scope-param-note-' + p.key"
+                                            class="shop-task-scope-sub shop-task-scope-note"
+                                            data-shop-task-scope-param-scope-note>
+                                        {{ shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) }}
                                       </span>
                                     </span>
                                     <select class="field"
                                             :aria-label="'Чтение параметра: ' + p.title"
                                             :disabled="!p.available_read"
+                                            :title="shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) || null"
                                             data-shop-task-scope-param-read
                                             :value="shopAdminTaskScopeMapValue(shopAdminDraft, 'params_read', p.key)"
                                             @change="shopAdminTaskScopeSet(shopAdminDraft, 'params_read', p.key, $event.target.value)">
@@ -19363,6 +19384,8 @@
                                     <select class="field"
                                             :aria-label="'Изменение параметра: ' + p.title"
                                             :disabled="!p.available_write || (shopAdminDraft.chatId != null && (!p.per_chat || p.global_only))"
+                                            :title="shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) || null"
+                                            :aria-describedby="shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) ? ('shop-task-scope-param-note-' + p.key) : null"
                                             data-shop-task-scope-param-write
                                             :value="shopAdminTaskScopeMapValue(shopAdminDraft, 'params_write', p.key)"
                                             @change="shopAdminTaskScopeSet(shopAdminDraft, 'params_write', p.key, $event.target.value)">
@@ -19379,7 +19402,10 @@
 
                         <div v-else-if="shopAdminDraft.taskScope.tab === 'modules'"
                              data-shop-task-scope-modules>
-                          <div class="shop-task-scope-list">
+                          <div v-if="shopAdminTaskScopeEmptyModules(shopAdminDraft)"
+                               class="shop-empty" role="status"
+                               data-shop-task-scope-empty>Ничего не найдено</div>
+                          <div v-else class="shop-task-scope-list">
                             <div v-for="a in shopAdminTaskScopeModuleAreas(shopAdminDraft)"
                                  :key="'ts-ma-' + a.id"
                                  class="shop-task-scope-row shop-task-scope-row--group"

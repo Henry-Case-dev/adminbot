@@ -952,6 +952,12 @@ async def test_admin_payload_reports_global_chat_effective_and_locks(
     assert params["billing.image_pack_price_xtr"]["critical"] is True
     assert params["billing.image_pack_price_xtr"]["available_write"] is False
     assert params["keys.tavily_api_key"]["available_read"] is False
+    # Chat-scope UI disables these writes and needs explicit metadata to
+    # explain why instead of showing a silently disabled select.
+    assert params["models.llm_model_name"]["per_chat"] is False
+    assert params["random.primary_provider"]["global_only"] is True
+    assert params["random.primary_provider"]["per_chat"] is False
+    assert params["flags.summary_enabled"]["per_chat"] is True
     modules = {m["id"]: m for m in chat_payload["catalog"]["modules"]}
     assert modules["summary"]["available_write"] is True
     assert modules["budgets"]["critical"] is True

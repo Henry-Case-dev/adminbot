@@ -4490,10 +4490,9 @@ class ShopModerationIntake:
                                            "Услуга временно недоступна."),
                 reason=reason)
         free_now = _offer_is_free(offer)
-        # The confirm boundary uses the same evaluate()-resolved ADMIN_BYPASS
-        # contract: a verified owner-free offer stays executable even when the
-        # public price is missing/invalid. Execution/vote checks remain in the
-        # offer; the normal paid path still requires a configured price.
+        # The confirm boundary re-evaluates the same canonical offer: a valid
+        # configured public price (or explicit admin run) is required, while
+        # missing/invalid required pricing blocks owner and member alike.
         # The edit/describe path may have replaced the preview while this
         # confirm was pricing it. Only the exact revision that was read may
         # become an order; otherwise show the fresh card, never charge twice.

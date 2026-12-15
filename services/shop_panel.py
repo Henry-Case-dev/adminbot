@@ -369,10 +369,11 @@ def _owner_bypass_raw(offer: Offer | None) -> bool:
 
 
 def owner_price_error(offer: Offer | None) -> bool:
-    """True when the *public* commercial price cannot be displayed.
+    """True when an owner/admin-bypass offer lacks a displayable public price.
 
-    Display-only: an owner bypass whose public price is missing/invalid still
-    executes free. This helper never blocks an authorized free run.
+    Normal owner offers with missing/invalid required pricing no longer carry
+    ADMIN_BYPASS (evaluate blocks them like a member); only an explicit
+    administrative run keeps that separate bypass.
     """
     if not _owner_bypass_raw(offer):
         return False
@@ -400,8 +401,10 @@ def is_free_offer(offer: Offer | None) -> bool:
         return False
     if owner_bypass(offer):
         return True
+    if offer.price_xtr is None:
+        return False
     try:
-        return int(offer.price_xtr or 0) <= 0
+        return int(offer.price_xtr) <= 0
     except (TypeError, ValueError):
         return False
 
@@ -1094,7 +1097,7 @@ def _reasons_text(reasons: Iterable[UnavailableReason]) -> str:
     mapping = {
         UnavailableReason.MODULE_DISABLED: "функция временно отключена",
         UnavailableReason.PRODUCT_DISABLED: "товар временно отключён",
-        UnavailableReason.INVALID_PRICE: "цена настроена неверно",
+        UnavailableReason.INVALID_PRICE: "цена настроена некорректно",
         UnavailableReason.ACTION_PRICE_MISSING:
             "не настроена цена разового действия",
         UnavailableReason.INVALID_SCOPE: "нужна беседа",

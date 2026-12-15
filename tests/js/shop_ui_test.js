@@ -1092,6 +1092,7 @@ function ownerCheckoutCtx(owner, product) {
     shopCheckoutFooterNote: methods.shopCheckoutFooterNote,
     shopCheckoutSummaryLabel: methods.shopCheckoutSummaryLabel,
     shopCheckoutBlocked: methods.shopCheckoutBlocked,
+    shopCanPurchase: methods.shopCanPurchase,
     shopIsFree: methods.shopIsFree,
     shopTierPrice: methods.shopTierPrice,
     shopUsesIntake: methods.shopUsesIntake,
@@ -1155,6 +1156,62 @@ assert.strictEqual(methods.shopStorefrontPriceLabel.call(memberCtx, ownerPersona
 assert.strictEqual(methods.shopCheckoutPriceLabel.call(memberCtx), '25 ★');
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(memberCtx),
   'Оплатить 25 ★');
+
+// Invalid or missing required price is a truthful config error for owner and
+// member alike: no «Для вас бесплатно», no enabled action. Explicit valid 0
+// stays free for everyone; a valid paid price keeps the owner privilege.
+for (const pricing of [
+  { pricing_mode: 'fixed', price_xtr: 'abc', price_state: 'invalid',
+    pricing_issue: 'invalid_price' },
+  { pricing_mode: 'fixed', price_xtr: null, price_state: 'invalid',
+    pricing_issue: 'fixed_price_missing' },
+]) {
+  const badProduct = Object.assign({
+    key: 'task',
+    availability: { state: 'not_configured', reasons: ['invalid_price'],
+                    reason_labels: ['цена настроена некорректно'] },
+  }, pricing);
+  const errorText = 'Цена настроена некорректно. Нужна настройка администратора.';
+  const ownerBad = ownerCheckoutCtx(true, badProduct);
+  const memberBad = ownerCheckoutCtx(false, badProduct);
+  for (const ctx of [ownerBad, memberBad]) {
+    assert.strictEqual(methods.shopStorefrontPriceLabel.call(ctx, badProduct),
+      'Недоступно', 'invalid/missing price is never a numeric price');
+    assert.strictEqual(methods.shopStorefrontPrivilegeLabel.call(ctx, badProduct),
+      '', 'no personal privilege note for broken price');
+    assert.strictEqual(methods.shopCheckoutPriceLabel.call(ctx), 'Недоступно');
+    assert.strictEqual(methods.shopCheckoutPrivilegeLabel.call(ctx), '');
+    assert.strictEqual(methods.shopCheckoutBlocked.call(ctx, badProduct), errorText);
+    assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctx),
+      'Покупка недоступна');
+    assert.strictEqual(methods.shopCanPurchase.call(ctx, badProduct), false);
+  }
+  assert.strictEqual(
+    methods.shopCheckoutBlocked.call(ownerBad, badProduct),
+    methods.shopCheckoutBlocked.call(memberBad, badProduct),
+    'owner and member see the same truthful configuration reason');
+}
+const explicitFreeTask = {
+  key: 'task', pricing_mode: 'fixed', price_xtr: 0,
+  price_state: 'configured', availability: { state: 'available' },
+};
+const ownerFreeTaskCtx = ownerCheckoutCtx(true, explicitFreeTask);
+assert.strictEqual(methods.shopStorefrontPriceLabel.call(
+  ownerFreeTaskCtx, explicitFreeTask), 'Бесплатно');
+assert.strictEqual(methods.shopStorefrontPrivilegeLabel.call(
+  ownerFreeTaskCtx, explicitFreeTask), '');
+assert.strictEqual(methods.shopCheckoutPrivilegeLabel.call(ownerFreeTaskCtx), '');
+const validPaidTask = {
+  key: 'task', pricing_mode: 'fixed', price_xtr: 500,
+  price_state: 'configured', availability: { state: 'available' },
+};
+const ownerPaidTaskCtx = ownerCheckoutCtx(true, validPaidTask);
+assert.strictEqual(methods.shopStorefrontPriceLabel.call(
+  ownerPaidTaskCtx, validPaidTask), '500 ★');
+assert.strictEqual(methods.shopStorefrontPrivilegeLabel.call(
+  ownerPaidTaskCtx, validPaidTask), 'Для вас бесплатно');
+assert.strictEqual(methods.shopCheckoutPrivilegeLabel.call(ownerPaidTaskCtx),
+  'Для вас бесплатно');
 
 // ── 6h. CTA by product/action/stage, not a generic free label ────────────
 function freeProduct(key) {
