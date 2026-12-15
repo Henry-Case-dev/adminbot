@@ -273,18 +273,30 @@ async def test_b01_heavy_history_tick_does_not_stall_loop_or_callbacks(
         await asyncio.sleep(0.02)
         tick_durations: list[float] = []
         callback_durations: list[float] = []
+
+        async def _timed_tick() -> float:
+            started = time.perf_counter()
+            await stack.run_vote_worker()
+            return (time.perf_counter() - started) * 1000.0
+
+        async def _timed_cast(index: int) -> float:
+            await stack.cast(
+                active_vote.vote_id, 100 + (index % 4),
+                votes.OPTION_YES if index % 2 == 0 else votes.OPTION_NO)
+            return time.perf_counter()
+
         try:
             for index in range(6):
-                started = time.perf_counter()
-                await stack.run_vote_worker()
-                tick_durations.append((time.perf_counter() - started) * 1000)
-                # Callback/vote intake latency while heavy tick work runs.
+                # Launch the heavy tick and a real poll_answer callback in
+                # the same loop turn: the callback must complete concurrently,
+                # not only after the tick has been awaited to completion.
+                tick_task = asyncio.create_task(_timed_tick())
                 cast_started = time.perf_counter()
-                await stack.cast(
-                    active_vote.vote_id, 100 + (index % 4),
-                    votes.OPTION_YES if index % 2 == 0 else votes.OPTION_NO)
+                cast_task = asyncio.create_task(_timed_cast(index))
+                cast_done = await cast_task
                 callback_durations.append(
-                    (time.perf_counter() - cast_started) * 1000)
+                    (cast_done - cast_started) * 1000.0)
+                tick_durations.append(await tick_task)
             # Concurrent ticks: single-flight reconciliation, no overlap/stall.
             await asyncio.gather(
                 stack.run_vote_worker(), stack.run_vote_worker(),

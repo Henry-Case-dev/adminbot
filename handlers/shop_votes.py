@@ -363,7 +363,10 @@ async def shop_vote_closed(poll: types.Poll) -> None:
     lifecycle = _lifecycle
     if lifecycle is None or not bool(getattr(poll, "is_closed", False)):
         return
-    lifecycle.record_poll_closed(
+    # Offload lookup + durable closed snapshot (with its own lock spool/retry)
+    # off the event loop, matching poll_answer intake.
+    await asyncio.to_thread(
+        lifecycle.record_poll_closed,
         str(getattr(poll, "id", "") or ""),
         native_total=int(getattr(poll, "total_voter_count", 0) or 0))
 

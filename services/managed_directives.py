@@ -303,6 +303,7 @@ PERMANENT_MODERATION_REASONS = frozenset({
     "effect_authority_basis_invalid", "effect_authority_basis_mismatch",
     "effect_authority_admin_required", "effect_authority_grant_not_found",
     "effect_authority_grant_inactive", "effect_authority_grant_expired",
+    "telegram_rejected",
 })
 #: OBligations v62: a step whose journal row already records ``applied`` is
 #: reconciled as done, never executed a second time.

@@ -111,10 +111,10 @@ def _self_close_grace_seconds() -> int:
         return SELF_CLOSE_GRACE_SECONDS
     return value if value >= 0 else SELF_CLOSE_GRACE_SECONDS
 EXECUTING_STALE_SECONDS = 60
-#: Optional Writer formatting wait for a system result/status message. This is
-#: not a task deadline: the deterministic factual status is complete and is
-#: sent immediately when the optional LLM formatting path is slow/unavailable.
-RESULT_WRITER_DEADLINE_SECONDS = 5.0
+#: Result formatting follows the configured Writer/provider timeout (no
+#: artificial fixed cutoff on an available model call, per §0/Law 03); any
+#: exception/timeout is caught and the complete deterministic factual status
+#: is sent instead.  The durable cleanup outbox is independent of this wait.
 SESSION_PURGE_SECONDS = 30 * 86400
 CLEANUP_REASON_LIMIT = 120
 
@@ -1354,7 +1354,16 @@ class ShopVoteLifecycle:
         return "", poll, True
 
     def record_poll_closed(self, poll_id: str, *, native_total: int) -> bool:
-        """Достоверный ``poll`` update с ``is_closed`` от Telegram."""
+        """Достоверный ``poll`` update с ``is_closed`` от Telegram.
+
+        Uses the store's durable spooled path when available so a SQLite lock
+        does not drop the closed snapshot or block the event loop; falls back
+        to the existing lookup/write for minimal test stores.
+        """
+        updater = getattr(self._store, "record_poll_closed_update", None)
+        if callable(updater):
+            return bool(updater(
+                str(poll_id or ""), native_total=int(native_total)))
         vote = self._store.find_by_poll(str(poll_id or ""))
         if vote is None:
             return False
@@ -2503,6 +2512,12 @@ class ShopVoteLifecycle:
             vote.vote_id, "execution_attention", actor="system",
             detail=f"outcome_unknown;attempt={attempts}")
         order = _order_of(self._orders, vote.order_id)
+        # The vote remains EXECUTING and may still be proven applied by
+        # read-back.  A paid order gets a provisional durable attention row
+        # (cleared on confirmed delivery, never processed by the refund
+        # outbox); a free/owner-free order must not be cancelled before the
+        # outcome is actually known, otherwise a later applied proof could
+        # not deliver it.
         if order is not None and order.payment is not None:
             self._record_attention(order, "moderation_outcome_unknown")
 
@@ -2653,6 +2668,31 @@ class ShopVoteLifecycle:
                       f"{_human_seconds(duration)} с момента активации.")
         return True
 
+    def _resolve_provisional_attention(self, order: Order) -> bool:
+        """Resolve a provisional moderation attention marker on delivery.
+
+        The refund-attention ledger/order state is only written while an
+        external outcome is unknown.  Once the effect is proven applied, no
+        manual refund is due: close the provisional ledger rows and let the
+        delivery transition clear the order-level attention/refund record.
+        A ledger write failure keeps the order executing so reconciliation
+        retries the complete delivery without losing the proven effect.
+        """
+        payment = order.payment
+        if payment is None:
+            return True
+        store = getattr(self._orders, "store", None)
+        resolver = getattr(store, "resolve_refund_attention", None)
+        if not callable(resolver):
+            return True
+        try:
+            resolver(order.order_id, payment.charge_id)
+            return True
+        except Exception:      # noqa: BLE001 — retry through reconciliation
+            logger.warning("[shop-vote] attention resolve failed | order=%s",
+                           order.order_id, exc_info=True)
+            return False
+
     def _complete_delivery(self, vote: VoteRecord, execution_ref: str,
                            *, order: Order | None = None) -> bool:
         """Подтвердить delivery заказа только после фактического действия."""
@@ -2661,8 +2701,15 @@ class ShopVoteLifecycle:
         if order is None:
             return False
         if order.status is OrderStatus.DELIVERED:
+            # Idempotent replay: heal a provisional attention row left by a
+            # crash between the order/ledger writes (best effort; the order
+            # is already delivered).
+            if order.payment is not None:
+                self._resolve_provisional_attention(order)
             return True
         if order.status is not OrderStatus.EXECUTING:
+            return False
+        if not self._resolve_provisional_attention(order):
             return False
         try:
             try:
@@ -4619,11 +4666,9 @@ class ShopVoteLifecycle:
             "rationale": "",
         }
         try:
-            text = await asyncio.wait_for(
-                generator(
-                    int(vote.chat_id), intent_row, l1_plan=None,
-                    correlation_id=self._result_correlation(vote)),
-                timeout=RESULT_WRITER_DEADLINE_SECONDS)
+            text = await generator(
+                int(vote.chat_id), intent_row, l1_plan=None,
+                correlation_id=self._result_correlation(vote))
         except Exception:      # noqa: BLE001 — fallback keeps the fact visible
             logger.warning("[shop-vote] result writer failed | vote=%s",
                            vote.vote_id, exc_info=True)

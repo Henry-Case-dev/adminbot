@@ -1062,13 +1062,29 @@ class OrderService:
         if order.status is not OrderStatus.EXECUTING:
             raise IllegalTransition(order_id, order.status, OrderStatus.DELIVERED)
         moment = self._now(now)
+        changes = {
+            "execution_ref": _require_str(execution_ref, "execution_ref")}
+        # A provisional refund-attention marker is not a money decision: if
+        # the externally verified effect is delivered, the debit stands and
+        # any uncertain refund record written before read-back is cleared.
+        # Only the attention state is cleared; pending/confirmed refunds keep
+        # their canonical money meaning.
+        attention_refund = (
+            order.refund is None
+            or (order.refund.status == "attention"
+                and order.refund.confirmed_at is None))
+        if (order.payment is not None
+                and order.financial_state is FinancialState.REFUND_ATTENTION
+                and attention_refund):
+            changes["financial_state"] = FinancialState.STARS_PAID
+            changes["refund"] = None
         return self._commit(
             order, OrderStatus.DELIVERED,
             expected_version=expected_version,
             idempotency_key=idempotency_key,
             reason="delivered",
             now=moment,
-            changes={"execution_ref": _require_str(execution_ref, "execution_ref")},
+            changes=changes,
         )
 
     def mark_failed(self, order_id: str, *, expected_version: int,

@@ -9,12 +9,16 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+import json
 import sqlite3
 import time
 from types import SimpleNamespace
 
 import pytest
-from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter
+from aiogram.exceptions import (
+    TelegramBadRequest, TelegramForbiddenError, TelegramNetworkError,
+    TelegramRetryAfter,
+)
 
 import handlers.direct_chat as direct_chat
 from services import action_grants as grants
@@ -85,21 +89,27 @@ def _params(*, capability: str, duration: int | None = None,
 async def _make_vote(stack, *, vote_id: str, capability: str,
                      duration: int | None = None,
                      indefinite: bool = False, paid: bool = False,
+                     admin_bypass: bool = False,
                      buyer: int = sim.DEFAULT_BUYER,
                      target_user_id: int | None = sim.DEFAULT_TARGET):
     params = _params(capability=capability, duration=duration,
                      indefinite=indefinite, target_user_id=target_user_id)
     now_dt = datetime.datetime.now(datetime.timezone.utc)
+    source = (AuthorizationSource.STARS if paid else
+              (AuthorizationSource.ADMIN_BYPASS if admin_bypass
+               else AuthorizationSource.ZERO_PRICE))
+    financial = (FinancialState.STARS_PAID if paid else
+                 (FinancialState.ADMIN_BYPASS if admin_bypass
+                  else FinancialState.ZERO_PRICE))
     quote = Quote(
         quote_id=f"q-{vote_id}", revision=1,
         product_key=ProductKey.MODERATION, scope=ProductScope.CHAT,
         chat_id=sim.DEFAULT_CHAT, origin_chat_id=sim.DEFAULT_CHAT,
         duration_seconds=(0 if indefinite else int(duration or 0)),
         directives=(Directive.MODERATION_ACTION,),
-        list_price_xtr=(100 if paid else 0),
+        list_price_xtr=(100 if paid else (100 if admin_bypass else 0)),
         actual_price_xtr=(100 if paid else 0), currency="XTR",
-        authorization_source=(AuthorizationSource.STARS if paid
-                              else AuthorizationSource.ZERO_PRICE),
+        authorization_source=source,
         pricing_revision="p1", nonce=vote_id,
         terms={"params": dict(params), "indefinite": bool(indefinite)},
         frozen_at=now_dt, indefinite=bool(indefinite))
@@ -109,14 +119,17 @@ async def _make_vote(stack, *, vote_id: str, capability: str,
         origin_chat_id=sim.DEFAULT_CHAT, status=OrderStatus.EXECUTING,
         quote=quote, draft_revision=1, created_at=now_dt,
         updated_at=now_dt, version=1,
-        financial_state=(FinancialState.STARS_PAID if paid
-                         else FinancialState.ZERO_PRICE),
+        financial_state=financial,
         payment=(PaymentRecord(
             charge_id=f"charge-{vote_id}", amount_xtr=100, currency="XTR",
             payer_user_id=int(buyer), payload_nonce=vote_id,
             paid_at=now_dt) if paid else None))
     stack.shop_store.create(order)
     port = shop_grants.ActionGrantsPort(stack.db)
+    if admin_bypass:
+        async def _owner_global_admin(user_id, chat_id):
+            return int(user_id) == int(buyer)
+        port.is_global_admin = _owner_global_admin
     grant_id = await port.issue_for_order(order)
     assert grant_id
     assert stack.vote_store.create(VoteRecord(
@@ -1277,5 +1290,469 @@ async def test_a14_active_indefinite_and_finite_obligations_survive_restart(
         assert {"active-indef", "active-finite"} <= {
             o.order_id for o in stack.shop_store.active_slot_orders(
                 hydrate_meta=False)}
+    finally:
+        await stack.close()
+
+
+
+# ── Follow-up review fixes: B1/B2/B3 + nonblocking spool findings ──────────
+async def _ambiguous_then_applied(stack, vote, *, capability="mute",
+                                  duration=3600):
+    """Timeout before local confirmation, then Telegram proves applied."""
+    original = stack.bot.restrict_chat_member
+    attempts = {"n": 0}
+
+    async def timeout_once(**kwargs):
+        attempts["n"] += 1
+        raise RuntimeError("telegram timeout after request")
+
+    stack.bot.restrict_chat_member = timeout_once
+    assert await stack.lifecycle._apply_moderation(
+        vote, {"approved": True, "yes": 2, "no": 0},
+        stack.clock["now"]) is False
+    ambiguous = stack.vote_store.get(vote.vote_id)
+    assert ambiguous.state == VOTE_EXECUTING
+    assert ambiguous.result["execution_attention"]["reason"] == (
+        "outcome_unknown")
+    stack.bot.restrict_chat_member = original
+    if capability == "ban":
+        stack.bot.seed_member(sim.DEFAULT_TARGET, banned=True)
+    else:
+        stack.bot.seed_member(
+            sim.DEFAULT_TARGET, muted=True,
+            until=stack.clock["now"] + int(duration))
+    stack.clock["now"] += 120
+    await stack.lifecycle.recover_stale(limit=10)
+    done = stack.vote_store.get(vote.vote_id)
+    assert done.state == VOTE_EXECUTED, done.failure_reason
+    assert attempts["n"] == 1
+    assert [c for c in stack.bot.calls if c[0] == "restrict"] == []
+    return done
+
+
+@pytest.mark.asyncio
+async def test_b1_paid_ambiguous_applied_clears_attention_and_no_refund(
+        tmp_path):
+    from services import shop_panel
+    stack = await _build_stateful(tmp_path, name="b1-paid.db")
+    try:
+        order, vote = await _make_vote(
+            stack, vote_id="b1-paid", capability="mute", duration=3600,
+            paid=True)
+        original = stack.bot.restrict_chat_member
+        attempts = {"n": 0}
+
+        async def timeout_once(**kwargs):
+            attempts["n"] += 1
+            raise RuntimeError("telegram timeout after request")
+
+        stack.bot.restrict_chat_member = timeout_once
+        assert await stack.lifecycle._apply_moderation(
+            vote, {"approved": True, "yes": 2, "no": 0},
+            stack.clock["now"]) is False
+        waiting = stack.shop_store.get(order.order_id)
+        assert waiting.status is OrderStatus.EXECUTING
+        assert waiting.financial_state is FinancialState.REFUND_ATTENTION
+        assert waiting.refund is not None
+        assert waiting.refund.status == "attention"
+        assert any(e.refund_state == "attention"
+                   for e in stack.shop_store.entries_for_order(order.order_id))
+        assert stack.shop_store.outbox_entries() == []
+        assert shop_panel.status_text(waiting) == "Проверяю состояние платежа"
+        stack.bot.restrict_chat_member = original
+        stack.bot.seed_member(
+            sim.DEFAULT_TARGET, muted=True,
+            until=stack.clock["now"] + 3600)
+        stack.clock["now"] += 120
+        await stack.lifecycle.recover_stale(limit=10)
+        done_vote = stack.vote_store.get(vote.vote_id)
+        assert done_vote.state == VOTE_EXECUTED, done_vote.failure_reason
+        done_order = stack.shop_store.get(order.order_id)
+        assert done_order.status is OrderStatus.DELIVERED
+        assert done_order.financial_state is FinancialState.STARS_PAID
+        assert done_order.refund is None
+        assert done_order.payment is not None
+        entries = stack.shop_store.entries_for_order(order.order_id)
+        assert not any(e.refund_state == "attention" for e in entries)
+        assert stack.shop_store.outbox_entries() == []
+        panel_status = shop_panel.status_text(done_order)
+        assert "Проверяю состояние платежа" not in panel_status
+        assert "Возвращаю звёзды" not in panel_status
+        assert stack.lifecycle._refund_state(done_order) == "not_applicable"
+        public = [c[1].get("text", "") for c in stack.bot.calls
+                  if c[0] == "send"]
+        assert public
+        assert not any("ручной проверки" in text.lower()
+                       for text in public), public
+        # Exactly one logical native attempt (the read-back proved the
+        # timed-out attempt had applied; no blind repeat/no refund API call).
+        assert attempts["n"] == 1
+        assert [c for c in stack.bot.calls if c[0] == "restrict"] == []
+    finally:
+        await _close_stateful(stack)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["free", "owner_free"])
+async def test_b1_free_and_owner_free_ambiguous_applied_deliver_no_refund(
+        tmp_path, mode):
+    from services import shop_panel
+    stack = await _build_stateful(tmp_path, name=f"b1-{mode}.db")
+    try:
+        order, vote = await _make_vote(
+            stack, vote_id=f"b1-{mode}", capability="mute", duration=3600,
+            admin_bypass=(mode == "owner_free"))
+        done = await _ambiguous_then_applied(stack, vote)
+        assert done.state == VOTE_EXECUTED
+        fresh = stack.shop_store.get(order.order_id)
+        assert fresh.status is OrderStatus.DELIVERED
+        expected_financial = (FinancialState.ADMIN_BYPASS
+                              if mode == "owner_free"
+                              else FinancialState.ZERO_PRICE)
+        assert fresh.financial_state is expected_financial
+        assert fresh.refund is None
+        assert fresh.payment is None
+        assert stack.shop_store.outbox_entries() == []
+        assert "Проверяю состояние платежа" not in shop_panel.status_text(fresh)
+        assert stack.lifecycle._refund_state(fresh) == "not_paid"
+        assert [c for c in stack.bot.calls if c[0] == "restrict"] == []
+        public = [c[1].get("text", "") for c in stack.bot.calls
+                  if c[0] == "send"]
+        assert public
+        assert not any("ручной проверки" in text.lower()
+                       for text in public), public
+    finally:
+        await _close_stateful(stack)
+
+
+@pytest.mark.asyncio
+async def test_b1_reconcile_orders_clears_paid_attention_on_delivery(
+        tmp_path):
+    from services import shop_panel
+    stack = await _build_stateful(tmp_path, name="b1-reconcile.db")
+    try:
+        order, vote = await _make_vote(
+            stack, vote_id="b1-reconcile", capability="mute", duration=3600,
+            paid=True)
+        stack.lifecycle._record_attention(order, "moderation_outcome_unknown")
+        assert stack.vote_store.transition(
+            vote.vote_id, expected=(VOTE_EXECUTING,), state=VOTE_EXECUTED,
+            result={"approved": True, "yes": 2, "no": 0},
+            execution_ref=f"mute:{sim.DEFAULT_TARGET}:1")
+        settled = stack.lifecycle.reconcile_orders(limit=10)
+        assert vote.vote_id in settled
+        fresh = stack.shop_store.get(order.order_id)
+        assert fresh.status is OrderStatus.DELIVERED
+        assert fresh.financial_state is FinancialState.STARS_PAID
+        assert fresh.refund is None
+        assert not any(e.refund_state == "attention"
+                       for e in stack.shop_store.entries_for_order(
+                           order.order_id))
+        assert "Проверяю состояние платежа" not in shop_panel.status_text(fresh)
+        assert stack.shop_store.outbox_entries() == []
+    finally:
+        await _close_stateful(stack)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("message,expected_reason", [
+    ("Bad Request: can't remove chat owner", "bot_cannot_restrict"),
+    ("Bad Request: some future permanent rejection", "telegram_rejected"),
+])
+async def test_b2_generic_bad_request_is_permanent_refund_not_unknown(
+        tmp_path, message, expected_reason):
+    stack = await _build_stateful(
+        tmp_path, name=f"b2-{expected_reason}.db")
+    try:
+        order, vote = await _make_vote(
+            stack, vote_id=f"b2-{expected_reason}", capability="mute",
+            duration=3600, paid=True)
+        stack.bot.restrict_error = TelegramBadRequest(
+            method=None, message=message)
+        assert await stack.lifecycle._apply_moderation(
+            vote, {"approved": True, "yes": 2, "no": 0},
+            stack.clock["now"]) is False
+        failed = stack.vote_store.get(vote.vote_id)
+        assert failed.state == votes.VOTE_FAILED
+        assert failed.failure_reason == expected_reason
+        fresh = stack.shop_store.get(order.order_id)
+        assert fresh.status is OrderStatus.EXECUTING
+        assert fresh.financial_state is FinancialState.REFUND_PENDING
+        assert stack.shop_store.outbox_entries()
+        assert not any(e.refund_state == "attention"
+                       for e in stack.shop_store.entries_for_order(
+                           order.order_id))
+        assert [c for c in stack.bot.calls if c[0] == "restrict"] == []
+        # The journal/directive boundary treats the same reason as permanent.
+        from services import managed_directives
+        assert expected_reason in (
+            moderation.PERMANENT_TELEGRAM_FAILURE_REASONS)
+        assert expected_reason in (
+            managed_directives.PERMANENT_MODERATION_REASONS)
+    finally:
+        await _close_stateful(stack)
+
+
+@pytest.mark.asyncio
+async def test_b2_classification_distinguishes_permanent_and_transient():
+    assert moderation.classify_telegram_failure(
+        TelegramBadRequest(method=None,
+                           message="Bad Request: unfamiliar rejection"),
+        moderation.CAP_MUTE) == "telegram_rejected"
+    assert moderation.classify_telegram_failure(
+        TelegramBadRequest(method=None,
+                           message="Bad Request: can't remove chat owner"),
+        moderation.CAP_KICK) == "bot_cannot_restrict"
+    assert moderation.classify_telegram_failure(
+        TelegramForbiddenError(method=None,
+                               message="Forbidden: not enough rights"),
+        moderation.CAP_DELETE_MESSAGE) == "bot_cannot_delete"
+    assert moderation.classify_telegram_failure(
+        TelegramNetworkError(method=None, message="timeout"),
+        moderation.CAP_MUTE) == "telegram_failed"
+    assert moderation.classify_telegram_failure(
+        TelegramRetryAfter(method=None, message="Too Many Requests",
+                           retry_after=3),
+        moderation.CAP_MUTE) == "telegram_failed"
+    assert moderation.classify_telegram_failure(
+        RuntimeError("unknown transport timeout"), moderation.CAP_MUTE
+    ) == "telegram_failed"
+
+
+@pytest.mark.asyncio
+async def test_b3_closed_update_survives_lock_and_loop_stays_responsive(
+        tmp_path):
+    import threading
+    stack = await sim.build_stack(
+        tmp_path, price=0, member_count=6, members=_many_voters())
+    try:
+        _order, vote = await _sim_open_moderation(stack)
+        for uid in (100, 101, 102):
+            await stack.cast(vote.vote_id, uid, votes.OPTION_YES)
+        stack.vote_store._conn.execute("PRAGMA busy_timeout=50")
+        blocker = sqlite3.connect(
+            stack.path, timeout=0, isolation_level=None,
+            check_same_thread=False)
+        blocker.execute("BEGIN IMMEDIATE")
+        release = threading.Timer(0.55, blocker.rollback)
+        release.start()
+        loop = asyncio.get_running_loop()
+        gaps: list[float] = []
+        stop = asyncio.Event()
+
+        async def heartbeat():
+            last = loop.time()
+            while not stop.is_set():
+                await asyncio.sleep(0.005)
+                now = loop.time()
+                gaps.append((now - last) * 1000.0)
+                last = now
+
+        hb = asyncio.create_task(heartbeat())
+        try:
+            feed_task = asyncio.create_task(stack.feed_closed_poll(
+                vote.vote_id))
+            spool = stack.vote_store._ballot_spool_dir()
+            deadline = time.monotonic() + 2.0
+            while time.monotonic() < deadline:
+                if spool is not None and any(spool.glob("*.json")):
+                    break
+                assert not feed_task.done(), (
+                    "closed update returned/failed while DB lock held")
+                await asyncio.sleep(0.01)
+            assert spool is not None and any(spool.glob("*.json"))
+            await asyncio.sleep(0.15)
+            assert not feed_task.done()
+            await asyncio.sleep(0.2)
+            max_gap = max(gaps) if gaps else 0.0
+            assert max_gap < 250.0, f"closed handler froze loop {max_gap:.1f}ms"
+        finally:
+            release.cancel()
+            try:
+                blocker.rollback()
+            except Exception:
+                pass
+            blocker.close()
+            await asyncio.wait_for(feed_task, 5.0)
+            stop.set()
+            await hb
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.result["closed"] is True
+        assert fresh.result["native_total"] == 3
+        assert not any(spool.glob("*.json"))
+        # The authoritative closed snapshot is used when stopPoll fails.
+        stack.session.stop_poll_raises = True
+        stack.advance(601)
+        await stack.run_vote_worker()
+        done = stack.vote_store.get(vote.vote_id)
+        assert done.state == votes.VOTE_EXECUTED, done.failure_reason
+        assert done.result["yes"] == 3
+        assert done.result["native_total"] == 3
+        assert done.result["closed_source"] == "closed_update"
+        metrics = stack.vote_store.metrics()
+        assert metrics["poll_closed_lock_retries"] >= 1
+        assert metrics["poll_closed_spooled"] >= 1
+        assert metrics["ballot_spooled"] == 0
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_b3_closed_update_spool_replays_after_restart_before_finalize(
+        tmp_path):
+    import threading
+    stack = await sim.build_stack(
+        tmp_path, price=0, member_count=6, members=_many_voters())
+    try:
+        _order, vote = await _sim_open_moderation(stack)
+        for uid in (100, 101, 102):
+            await stack.cast(vote.vote_id, uid, votes.OPTION_YES)
+        stack.vote_store._conn.execute("PRAGMA busy_timeout=50")
+        blocker = sqlite3.connect(
+            stack.path, timeout=0, isolation_level=None,
+            check_same_thread=False)
+        blocker.execute("BEGIN IMMEDIATE")
+        try:
+            with pytest.raises(sqlite3.OperationalError):
+                stack.vote_store.record_poll_closed_update(
+                    vote.poll_id, native_total=3,
+                    received_at=int(vote.closes_at) - 5,
+                    retry_on_lock=False)
+        finally:
+            blocker.rollback()
+            blocker.close()
+        spool = stack.vote_store._ballot_spool_dir()
+        assert spool is not None and len(list(spool.glob("*.json"))) == 1
+        restarted = await sim.restart(stack)
+        stack = restarted
+        flushed = await stack.lifecycle.flush_pending_ballots(limit=50)
+        assert flushed["drained"] >= 1
+        replayed = stack.vote_store.get(vote.vote_id)
+        assert replayed.result["closed"] is True
+        assert replayed.result["native_total"] == 3
+        spool2 = stack.vote_store._ballot_spool_dir()
+        assert spool2 is None or not any(spool2.glob("*.json"))
+        stack.session.stop_poll_raises = True
+        stack.advance(601)
+        await stack.run_vote_worker()
+        done = stack.vote_store.get(vote.vote_id)
+        assert done.state == votes.VOTE_EXECUTED, done.failure_reason
+        assert done.result["native_total"] == 3
+        assert done.result["closed_source"] == "closed_update"
+        assert done.result["yes"] == 3
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_b3_flush_quarantines_corrupt_and_never_duplicates_spool(
+        tmp_path):
+    stack = await sim.build_stack(
+        tmp_path, price=0, member_count=6, members=_many_voters())
+    try:
+        _order, vote = await _sim_open_moderation(stack)
+        spool = stack.vote_store._ballot_spool_dir()
+        assert spool is not None
+        spool.mkdir(parents=True, exist_ok=True)
+        (spool / "000_corrupt.json").write_text("{broken", encoding="utf-8")
+        valid = {
+            "kind": "ballot", "vote_id": vote.vote_id, "user_id": 102,
+            "option_ids": [votes.OPTION_YES],
+            "update_order": stack.clock["now"],
+            "received_at": int(vote.closes_at) - 5,
+        }
+        (spool / "001_ballot.json").write_text(
+            json.dumps(valid), encoding="utf-8")
+        blocker = sqlite3.connect(
+            stack.path, timeout=0, isolation_level=None,
+            check_same_thread=False)
+        blocker.execute("BEGIN IMMEDIATE")
+        try:
+            started = time.perf_counter()
+            flushed = stack.vote_store.flush_ballot_spool()
+            elapsed = time.perf_counter() - started
+        finally:
+            blocker.rollback()
+            blocker.close()
+        assert elapsed < 1.0, f"flush blocked under lock {elapsed:.2f}s"
+        assert flushed["corrupt"] >= 1
+        assert flushed["retries"] >= 1
+        assert flushed["remaining"] == 1
+        assert len(list(spool.glob("*.json"))) == 1, (
+            "replay must not create a duplicate spool entry")
+        assert not list(spool.glob("000_corrupt.json"))
+        assert list(spool.glob("*.corrupt"))
+        # Lock released: the single durable entry replays exactly once.
+        flushed2 = stack.vote_store.flush_ballot_spool()
+        assert flushed2["drained"] == 1
+        assert flushed2["remaining"] == 0
+        assert not any(spool.glob("*.json"))
+        flushed3 = stack.vote_store.flush_ballot_spool()
+        assert flushed3["drained"] == 0
+        ballots = {b.user_id: b.choice
+                   for b in stack.vote_store.ballots(vote.vote_id)}
+        assert ballots == {102: votes.OPTION_YES}
+        assert stack.vote_store.metrics()["spool_corrupt"] >= 1
+        # A corrupted spool never blocks finalization.
+        stack.session.stop_poll_raises = True
+        stack.advance(601)
+        await stack.run_vote_worker()
+        done = stack.vote_store.get(vote.vote_id)
+        assert done.state in (votes.VOTE_EXECUTED, votes.VOTE_REJECTED)
+        assert done.state != votes.VOTE_OPEN
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_b3_flush_under_long_lock_is_fast_with_many_spool_files(
+        tmp_path):
+    stack = await sim.build_stack(
+        tmp_path, price=0, member_count=6, members=_many_voters())
+    try:
+        _order, vote = await _sim_open_moderation(stack)
+        spool = stack.vote_store._ballot_spool_dir()
+        assert spool is not None
+        spool.mkdir(parents=True, exist_ok=True)
+        now = stack.clock["now"]
+        (spool / "0000.json").write_text(json.dumps({
+            "kind": "poll_closed", "poll_id": vote.poll_id,
+            "native_total": 3, "received_at": now - 1,
+        }), encoding="utf-8")
+        for index in range(1, 50):
+            payload = {
+                "kind": "ballot", "vote_id": vote.vote_id,
+                "user_id": 1000 + index, "option_ids": [0],
+                "update_order": now, "received_at": now - 1,
+            }
+            (spool / f"{index:04d}.json").write_text(
+                json.dumps(payload), encoding="utf-8")
+        blocker = sqlite3.connect(
+            stack.path, timeout=0, isolation_level=None,
+            check_same_thread=False)
+        blocker.execute("BEGIN IMMEDIATE")
+        try:
+            stack.vote_store._conn.execute("PRAGMA busy_timeout=5000")
+            started = time.perf_counter()
+            flushed = stack.vote_store.flush_ballot_spool(limit=50)
+            elapsed = time.perf_counter() - started
+        finally:
+            blocker.rollback()
+            blocker.close()
+        # Must not spend ~15s per file on the held lock; fail fast and keep
+        # all durable entries unchanged.
+        assert elapsed < 1.0, elapsed
+        assert flushed["retries"] >= 1
+        assert flushed["remaining"] == 50
+        assert len(list(spool.glob("*.json"))) == 50
+        busy = stack.vote_store._conn.execute(
+            "PRAGMA busy_timeout").fetchone()[0]
+        assert int(busy) == 5000
+        flushed2 = stack.vote_store.flush_ballot_spool(limit=50)
+        assert flushed2["remaining"] == 0
+        assert len(list(spool.glob("*.json"))) == 0
+        closed = stack.vote_store.get(vote.vote_id)
+        assert closed.result["closed"] is True
+        assert closed.result["native_total"] == 3
     finally:
         await stack.close()

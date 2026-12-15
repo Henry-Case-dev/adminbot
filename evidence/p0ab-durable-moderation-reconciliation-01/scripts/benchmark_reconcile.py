@@ -17,7 +17,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 # Called with cwd at the repository root (base or candidate).
+from services import shop_vote_conditions as conditions
 from services import shop_votes as votes
+from services.shop_catalog import ProductKey
 from services.shop_orders import OrderStatus
 from tests.support import vote_simulation as sim
 
@@ -130,12 +132,31 @@ def install_counter(store):
     return counter
 
 
+async def open_active_vote(stack):
+    """Open a real moderation vote so a callback can overlap a heavy tick."""
+    document = conditions.build_deterministic_document(
+        capability="mute", duration_seconds=600, cadence=1,
+        target_scope="member", target_user_id=sim.DEFAULT_TARGET,
+        target_username=f"u{sim.DEFAULT_TARGET}",
+        target_label=f"У{sim.DEFAULT_TARGET}",
+        initiator_user_id=sim.DEFAULT_BUYER, revision=1,
+        decision_mode="poll", poll_duration_seconds=600, indefinite=False)
+    target = sim.moderation_target(duration_seconds=600, capability="mute")
+    target["indefinite"] = False
+    order = await sim.purchase(
+        stack, ProductKey.MODERATION, price=0, buyer=sim.DEFAULT_BUYER,
+        duration_seconds=600, target=target, vote_policy=document)
+    await sim.publish_via_worker(stack)
+    return sim.latest_vote(stack, order.order_id)
+
+
 async def run(args):
     with tempfile.TemporaryDirectory() as td:
         stack = await sim.build_stack(
             Path(td), price=0, member_count=6,
             members={sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
-                     100: "member", 101: "member"})
+                     100: "member", 101: "member", 102: "member",
+                     103: "member"})
         try:
             populate_history(stack.path, delivered=args.delivered,
                              events=args.events, idem=args.idem)
@@ -149,6 +170,7 @@ async def run(args):
                 stack.vote_store.create(make_vote(oid, state, now))
                 if state == votes.VOTE_EXECUTED:
                     terminal.append(oid)
+            active_vote = await open_active_vote(stack)
             # Count SQL on both stores for the measured ticks.
             shop_counter = install_counter(stack.shop_store)
             vote_counter = install_counter(stack.vote_store)
@@ -168,15 +190,39 @@ async def run(args):
             await asyncio.sleep(0.02)  # let baseline heartbeat start first
             ticks = []
             sql_ticks = []
+            callback_ms = []
+            per_tick_metrics = []
+
+            async def _timed_tick():
+                started = time.perf_counter()
+                await stack.run_vote_worker()
+                elapsed_ms = (time.perf_counter() - started) * 1000.0
+                snapshot = getattr(stack.vote_worker, "last_tick_metrics", None)
+                return elapsed_ms, (dict(snapshot) if snapshot else None)
+
+            async def _timed_cast(index: int):
+                await stack.cast(
+                    active_vote.vote_id, 100 + (index % 4),
+                    votes.OPTION_YES if index % 2 == 0 else votes.OPTION_NO)
+                return time.perf_counter()
+
             try:
-                for _ in range(args.ticks):
+                for index in range(args.ticks):
                     shop_counter["n"] = 0
                     vote_counter["n"] = 0
-                    started = time.perf_counter()
-                    await stack.run_vote_worker()
-                    elapsed = (time.perf_counter() - started) * 1000.0
+                    # Start the heavy tick and a real poll_answer callback in
+                    # the same loop turn; callback latency is measured from
+                    # scheduling, so a blocking tick is visible.
+                    tick_task = asyncio.create_task(_timed_tick())
+                    cast_started = time.perf_counter()
+                    cast_task = asyncio.create_task(_timed_cast(index))
+                    cast_done = await cast_task
+                    callback_ms.append(
+                        round((cast_done - cast_started) * 1000.0, 3))
+                    elapsed, snapshot = await tick_task
                     ticks.append(elapsed)
                     sql_ticks.append(shop_counter["n"] + vote_counter["n"])
+                    per_tick_metrics.append(snapshot)
             finally:
                 stop.set()
                 await hb
@@ -194,10 +240,19 @@ async def run(args):
                 "executing_orders": args.executing,
                 "terminal_executing": len(terminal),
                 "ticks": len(ticks),
+                "command": " ".join(sys.argv),
+                "python": sys.version.split()[0],
                 "tick_ms": [round(v, 3) for v in ticks],
                 "tick_median_ms": round(statistics.median(ticks), 3),
                 "tick_max_ms": round(max(ticks), 3),
                 "sql_statements_per_tick": sql_ticks,
+                "concurrent_callbacks": len(callback_ms),
+                "callback_ms": callback_ms,
+                "callback_median_ms": round(
+                    statistics.median(callback_ms), 3) if callback_ms else 0.0,
+                "callback_max_ms": round(max(callback_ms), 3)
+                if callback_ms else 0.0,
+                "per_tick_metrics": per_tick_metrics,
                 "max_loop_gap_ms": round(max(gaps) if gaps else 0.0, 3),
                 "p99_loop_gap_ms": round(
                     sorted(gaps)[max(0, int(len(gaps) * 0.99) - 1)]

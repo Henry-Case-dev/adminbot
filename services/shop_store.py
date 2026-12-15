@@ -77,7 +77,7 @@ from services.stars_payments import (
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# Schema (shop durable schema revision 55; global migration step v53)
+# Schema (shop durable schema revision 56; global migration step v53)
 # ---------------------------------------------------------------------------
 
 #: The shop store's own additive schema revision. It is deliberately separate
@@ -929,6 +929,33 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
                 "WHERE order_id=? AND charge_id=? AND refund_state='pending'",
                 (str(order_id), str(charge_id)))
             return cursor.rowcount
+
+    def resolve_refund_attention(self, order_id: str,
+                                 charge_id: str | None = None) -> int:
+        """Close provisional attention rows after a proven delivery.
+
+        Moderation marks an unknown external outcome as ``refund_attention``
+        while the effect is unverified. Once read-back/reconciliation proves
+        the effect applied (or a delivery hold is closed), no manual refund
+        review is due: mark exactly those provisional ``attention`` rows for
+        this order/charge as ``done`` (still ``requires_refund=0``). Pending
+        or confirmed refund rows are never touched.
+        """
+        with self._write():
+            if charge_id:
+                cursor = self._conn.execute(
+                    f"UPDATE {SHOP_LEDGER_TABLE} "
+                    "SET refund_state='done', requires_refund=0 "
+                    "WHERE order_id=? AND charge_id=? "
+                    "AND refund_state='attention'",
+                    (str(order_id), str(charge_id)))
+            else:
+                cursor = self._conn.execute(
+                    f"UPDATE {SHOP_LEDGER_TABLE} "
+                    "SET refund_state='done', requires_refund=0 "
+                    "WHERE order_id=? AND refund_state='attention'",
+                    (str(order_id),))
+            return int(cursor.rowcount or 0)
 
     def confirmed_refund_for(self, charge_id: str) -> LedgerEntry | None:
         with self._lock:
