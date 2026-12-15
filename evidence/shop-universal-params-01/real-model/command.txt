@@ -1,0 +1,36 @@
+SHOP-UNIVERSAL-PARAMS-01 real-model semantic simulator command (sanitized)
+
+Candidate: b2a76ef102358f59ca34b5a5ebd520dadbb80132
+Tree:      6cf95deed73a62a60f11cf0545b271ecb245cfd2
+Base:      696d182f13dce7a87554431ad029bcf3511f70ce
+Host:      VPS 192.255.209.205, isolated candidate copy
+           /tmp/opencode/sp-params-final-93fa6d (only config/, handlers/,
+           services/, tools/, tests/support/, tests/__init__.py, scripts/,
+           web/, filters/, SmartModule/, bot.py, info_text.md, manage.py,
+           conftest.py were copied; no production source/DB/service written).
+Env:       PYTHONPATH=<candidate copy> PYTHONDONTWRITEBYTECODE=1
+           ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env
+           (env file loaded inside process only; no secret printed)
+Command (combined batch, raw combined-batch.json):
+  /var/www/admin_bot/venv/bin/python scripts/run_universal_agency_semantic.py \
+    --task SHOP-UNIVERSAL-PARAMS-01 \
+    --commit b2a76ef102358f59ca34b5a5ebd520dadbb80132 \
+    --base-commit 696d182f13dce7a87554431ad029bcf3511f70ce \
+    --tree 6cf95deed73a62a60f11cf0545b271ecb245cfd2 \
+    --cases "params_temp_summary,params_temp_slavik,params_temp_initiative_monday,params_temp_image_reactions,params_permanent_summary,params_temp_kostik" \
+    --work-root /tmp/opencode/sp-final-run-b2a7 \
+    --output /tmp/opencode/sp-final-out-b2a7.json
+
+Observed: combined batch 4/6 PASS; params_temp_slavik and
+params_permanent_summary were retried unchanged separately (raw
+retry-slavik.json and retry-permanent-summary.json) and both PASS on the same
+candidate. Failed combined batch is retained, not hidden. Earlier exploratory
+model runs on pre-final candidates were also retained in the builder session
+and are not used as acceptance evidence.
+
+Real product path: real aiogram Dispatcher/DirectChatService, real Direct L1
+planner + L2 Writer, real ToolRouter/capability declarations/handlers,
+real durable managed_directives SQLite runtime and canonical chat_params
+resolver; only Telegram transport, Stars and HTTP media were isolated/simulated;
+expiry was measured with the same virtual clock seam plus the existing durable
+scheduler runner with injected now. No secrets or production writes.

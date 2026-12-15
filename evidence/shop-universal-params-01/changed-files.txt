@@ -1,0 +1,14 @@
+README.md
+docs/prompt-versioning-contract.md
+scripts/run_universal_agency_semantic.py
+services/capability_catalog.py
+services/chat_params.py
+services/direct_capabilities.py
+services/initiative_observer.py
+services/managed_directives.py
+services/param_overrides.py
+services/task_scope.py
+services/universal_capabilities.py
+tests/test_evol018_prompt_audit.py
+tests/test_shop_universal_agency_01.py
+tests/test_shop_universal_params_01.py

@@ -1,0 +1,4 @@
+=== compileall ===
+OK
+=== py_compile ===
+OK

@@ -1,0 +1,24 @@
+SHOP-UNIVERSAL-PARAMS-01 deterministic RED/GREEN evidence
+
+RED (observed during implementation against the new contract):
+- Initial temporary set_parameter run failed with `parameter_step_failed`
+  (missing Mapping binding in the shared parameter-step executor) and then
+  `override_store_unavailable` because the isolated test/config cache did not
+  implement the canonical optimistic chat_params writer used by the overlay
+  store. Those were real defects of the new path and were fixed in the
+  production/shared contract (not hidden in tests).
+- Negative boundaries are pinned in tests/test_shop_universal_params_01.py:
+  unknown/SQL keys, critical price/owner/secret/prompt keys, invalid types,
+  invalid temporal contracts, forged chat_id, denied task-scope member,
+  scope revocation active + scheduled, admin change during effect, overlap
+  cancel/restore, extension, global change while chat override active,
+  pause/resume, restart mid-apply and mid-restore, and non-temporary permanent
+  writes without overlay/expiry row.
+
+GREEN (final candidate b2a76ef102358f59ca34b5a5ebd520dadbb80132):
+- tests/test_shop_universal_params_01.py: 23 passed (raw: params-suite.txt).
+- targeted related suite: 615 passed, 2 base-identical failures (raw:
+  targeted-pytest.txt; base archive also fails the same 2 — see
+  base-identical-failures.txt).
+- broad related suite: 815 passed (raw: broad-related-pytest.txt).
+- compileall/py_compile: OK (raw: compileall.txt).
