@@ -1,0 +1,80 @@
+{
+  "driver": "real backend task/tool router (isolated in-memory caches, real task_scope/universal_capabilities/ToolRouter)",
+  "candidate_product": "91b0a412ed3d2770dcc5226f8896b3d53ada78e5",
+  "checks_total": 14,
+  "checks_passed": 14,
+  "checks_failed": 0,
+  "checks": [
+    {
+      "check": "f1-spec-groups",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-resolve-chat-global-only-denied",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-resolve-chat-mixed-member-allowed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-resolve-global-unaffected",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-admin-payload-param-effective",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-admin-payload-group-metadata",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-task-write-models-denied",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-task-write-random-denied",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-task-write-perchat-allowed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-global-owner-chat-override-no-leak",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-chat-target-still-denied-with-global-group-allow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-global-scope-payload-group-allow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-global-owner-explicit-global-allow-works",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f1-reset-inherit",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "generated_at": "2026-12-15T06:37:50.059291+00:00"
+}

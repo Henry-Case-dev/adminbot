@@ -168,7 +168,10 @@ def offer_price_display(offer: Offer | None) -> PriceDisplay:
         public_label = f"{effective_value} ⭐"
         free_for_all = False
 
-    privilege = bool(bypass and not free_for_all)
+    # The personal privilege note describes a real waiver of a valid paid
+    # public price. Missing/invalid configuration and genuinely free prices
+    # never carry it.
+    privilege = bool(bypass and public_value is not None and public_value > 0)
     privilege_label = FOR_YOU_FREE if privilege else ""
 
     if privilege:
@@ -189,7 +192,7 @@ def offer_price_display(offer: Offer | None) -> PriceDisplay:
                           else f"{payable_value} ⭐"))
     else:
         state = "unavailable"
-        payable_value = payable
+        payable_value = None
         payable_label = "Недоступно"
 
     return PriceDisplay(
@@ -203,7 +206,7 @@ def offer_price_display(offer: Offer | None) -> PriceDisplay:
         privilege_label=privilege_label,
         free_for_all=free_for_all,
         free_reason=str(getattr(offer, "free_reason", "") or ""),
-        owner_privilege=bypass,
+        owner_privilege=privilege,
     )
 
 
@@ -211,38 +214,38 @@ def product_privilege_label(effective: EffectiveProduct | None, *,
                             owner_privilege: bool) -> str:
     """Compact personal-free note for a product-level payload.
 
-    Shown only when the viewer has the verified privilege and at least one
-    publicly purchasable price is positive or the public price is not
-    configured (privilege still permits the owner's free run).  A product that
-    is genuinely free for everyone carries no privilege label.
+    Shown only when the viewer has the verified privilege and the product has
+    a valid configured public price with at least one positive tariff or
+    fixed amount. Missing/invalid configuration is an explicit error for
+    everyone and genuinely free products carry no privilege label.
     """
     if not owner_privilege or effective is None:
         return ""
-    if effective.price_state is PriceState.CONFIGURED:
-        if effective.has_tiers:
-            prices: list[int] = []
-            for tier in effective.tiers:
-                if not effective.tier_supported(tier):
-                    continue
-                value = effective.tier_effective_price(
-                    tier, active_restriction_seconds=0,
-                    active_indefinite=False)
-                if value is not None:
-                    prices.append(int(value))
-            if prices and any(value > 0 for value in prices):
-                return FOR_YOU_FREE
-            return ""
-        if effective.price_xtr is not None and int(effective.price_xtr) > 0:
+    if effective.price_state is not PriceState.CONFIGURED:
+        return ""
+    if effective.has_tiers:
+        prices: list[int] = []
+        for tier in effective.tiers:
+            if not effective.tier_supported(tier):
+                continue
+            value = effective.tier_effective_price(
+                tier, active_restriction_seconds=0,
+                active_indefinite=False)
+            if value is not None:
+                prices.append(int(value))
+        if prices and any(value > 0 for value in prices):
             return FOR_YOU_FREE
         return ""
-    # Missing/invalid public configuration: the owner still runs free, but the
-    # public price is never presented as 0/Бесплатно.
-    return FOR_YOU_FREE
+    if effective.price_xtr is not None and int(effective.price_xtr) > 0:
+        return FOR_YOU_FREE
+    return ""
 
 
 def tier_privilege_label(effective: EffectiveProduct, tier: PriceTier, *,
                          owner_privilege: bool) -> str:
     if not owner_privilege:
+        return ""
+    if effective.price_state is not PriceState.CONFIGURED:
         return ""
     if not effective.tier_supported(tier):
         return ""

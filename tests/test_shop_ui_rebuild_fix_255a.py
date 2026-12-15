@@ -62,8 +62,15 @@ def test_admin_test_control_runs_every_implemented_product():
     button = match.group(0)
     assert "shopUsesIntake" not in button
     assert "p.admin_run_available === false" in button
+    assert "!shopCanAdminRun(p)" in button
+    assert "shopAdminTestBlockedReason(p)" in button
     # A chat-scoped product cannot run from the global scope; the control is
     # disabled and names the missing chat instead of silently doing nothing.
     assert "p.scope === 'chat' && activeChatId == null" in button
     assert "Тест проходит в чате" not in INDEX
     assert "data-shop-admin-need-chat" in INDEX
+    # A disabled/unavailable product must not leave an active dead control:
+    # the row renders an explicit human reason (also as tooltip), while the
+    # enabled product test path stays the same checkout.
+    assert "data-shop-admin-test-reason" in INDEX
+    assert "shopAdminTestBlockedReason(p)" in INDEX

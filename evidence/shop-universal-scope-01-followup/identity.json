@@ -1,0 +1,61 @@
+{
+  "task": "SHOP-UNIVERSAL-SCOPE-01",
+  "role": "Builder",
+  "branch": "feat/shop-universal-scope-2026-12-15",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SCOPE-01",
+  "base_commit": "41ba8bf45505bf72ac6a542a345acabc47e50c5d",
+  "product_candidate_commit": "91b0a412ed3d2770dcc5226f8896b3d53ada78e5",
+  "product_candidate_tree": "d8d883d955033ed4153df6a83dd0cf3512bd0d47",
+  "executed_head_commit": "91b0a412ed3d2770dcc5226f8896b3d53ada78e5",
+  "executed_head_tree": "d8d883d955033ed4153df6a83dd0cf3512bd0d47",
+  "owner_sources": [
+    "plans/owner_inputs/2026-12-14-living-personality-priorities-plan.md §3–§6",
+    "AGENTS.md (PROJECT ENGINEERING LAWS)"
+  ],
+  "scope": {
+    "version_changed": false,
+    "deployed": false,
+    "workflow_db_edited": false,
+    "agents_md_edited": false,
+    "visual_evidence_package_modified": false,
+    "visual_pass_claimed": false,
+    "changed_files": [
+      "services/task_scope.py",
+      "services/universal_capabilities.py",
+      "web/app.js",
+      "web/index.html",
+      "tests/test_shop_universal_scope_01.py",
+      "tests/js/shop_task_scope_ui_test.js"
+    ]
+  },
+  "verification": {
+    "scope_new_pytest": {
+      "file": "checks/scope-new-pytest.txt",
+      "passed": 16,
+      "failed": 0
+    },
+    "targeted_pytest": {
+      "file": "checks/targeted-pytest.txt",
+      "passed": 181,
+      "failed": 0
+    },
+    "all_shop_pytest": {
+      "file": "checks/all-shop-pytest.txt",
+      "passed": 2244,
+      "failed": 0,
+      "base_identical_failures": 0
+    },
+    "js_tests": {
+      "file": "checks/js-tests.txt",
+      "result": "all rc=0"
+    },
+    "compileall": {
+      "file": "checks/compileall.txt",
+      "result": "rc=0"
+    },
+    "js_syntax": {
+      "file": "checks/js-syntax.txt",
+      "result": "rc=0"
+    }
+  }
+}

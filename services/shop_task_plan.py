@@ -1460,15 +1460,27 @@ def build_llm_compiler(llm, *, tools_provider=None,
     async def _compile(*, order, text: str) -> Mapping | None:
         now = int(datetime.now(timezone.utc).timestamp())
         tools = None
+        chat_id = getattr(order, "chat_id", None)
         if tools_provider is not None:
             try:
-                tools = await tools_provider(getattr(order, "chat_id", None))
+                tools = await tools_provider(chat_id)
             except Exception:      # noqa: BLE001 — no catalogue, no plan
                 logger.warning("[shop-task-plan] tool catalogue failed | "
                                "order=%s", getattr(order, "order_id", "-"),
                                exc_info=True)
                 return None
-        chat_id = getattr(order, "chat_id", None)
+        if tools is not None:
+            # SHOP-UNIVERSAL-SCOPE-01: the planner sees only capabilities the
+            # current task-service scope allows for this chat. Execution-time
+            # authorization re-checks the fresh policy at each dispatch.
+            try:
+                from services import task_scope as _task_scope
+                tools = await _task_scope.filter_tool_schemas(chat_id, tools)
+            except Exception:      # noqa: BLE001 — fail closed, no tool plan
+                logger.warning("[shop-task-plan] task scope filter failed | "
+                               "order=%s", getattr(order, "order_id", "-"),
+                               exc_info=True)
+                return None
         chat_zone = ""
         try:
             from services import chat_clock

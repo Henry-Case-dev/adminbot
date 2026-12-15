@@ -1,0 +1,145 @@
+{
+  "task": "SHOP-UNIVERSAL-SCOPE-01",
+  "role": "Builder",
+  "branch": "feat/shop-universal-scope-2026-12-15",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SCOPE-01",
+  "base_commit": "41ba8bf45505bf72ac6a542a345acabc47e50c5d",
+  "base_version": "2.58.350 + approved universal agency capabilities",
+  "product_candidate_commit": "c18f0dfeba44068a6288f669b4a5ebe53aefbffe",
+  "product_candidate_tree": "e4d1e2477099a955b5e4cecfdac10672d714744f",
+  "executed_head_commit": "c18f0dfeba44068a6288f669b4a5ebe53aefbffe",
+  "executed_head_tree": "e4d1e2477099a955b5e4cecfdac10672d714744f",
+  "owner_sources": [
+    "plans/owner_inputs/2026-12-14-living-personality-priorities-plan.md §3–§6",
+    "AGENTS.md (PROJECT ENGINEERING LAWS)"
+  ],
+  "scope": {
+    "version_changed": false,
+    "deployed": false,
+    "workflow_db_edited": false,
+    "agents_md_edited": false,
+    "readme_updated": true,
+    "media_artifacts_media_download_send_edited": false,
+    "direct_chat_service_edited": false,
+    "managed_directives_narrow_hooks": true,
+    "shop_task_plan_filter_hook": true
+  },
+  "design": {
+    "setting_key": "shop.task_scope.policy",
+    "global_storage": "bot_settings via ConfigCache/hot_config",
+    "chat_storage": "chat_params.overrides via canonical get/set_chat_params (absent = inherit)",
+    "catalog_sources": [
+      "services/capability_catalog.py",
+      "services/tool_schemas.py",
+      "services/action_policy.py",
+      "services/param_catalog.py",
+      "services/module_registry.py"
+    ],
+    "policy_fields": [
+      "tools",
+      "tool_groups",
+      "params_read",
+      "params_write",
+      "param_groups_read",
+      "param_groups_write",
+      "modules_read",
+      "modules_write",
+      "module_areas_read",
+      "module_areas_write",
+      "read_access",
+      "write_access"
+    ],
+    "precedence": "chat item > chat group > global item > global group > canonical default",
+    "defaults_source": "services/task_scope.py module docstring (explicit source='default'; malformed configured policy fails closed for tasks; direct chat unaffected)",
+    "metadata_added": [
+      "CapabilityDeclaration.scope_group",
+      "CapabilityDeclaration.critical",
+      "ParamSpec.task_delegation (allowed|read_only|forbidden)"
+    ],
+    "dynamic_visibility": "register_capability / register_param appear automatically in admin catalog and scope decisions"
+  },
+  "authorization": {
+    "tool_dispatch": "ToolRouter.dispatch checks task_scope.authorize_tool only when server-attached task_scope_context marker exists",
+    "parameter_module_handlers": "get_parameters/set_parameter/get_behavior_modules/set_behavior_module enforce tool+item/group+read/write+critical metadata",
+    "deferred_recheck": "fresh chat override read + resolution on every tool/delivery/behavior dispatch; revoked capability/param fails step and stops obligation",
+    "planner_filter": "shop_task_plan.build_llm_compiler filters tool schemas with task_scope.filter_tool_schemas",
+    "payer_owner_chat": "marker owner/chat/grant cross-checked against trusted ToolContext; existing grants/ACL/emergency-stop/payment/vote remain authoritative",
+    "forged_inputs": "model arguments ignored for scope/permission; undeclared authority/chat fields rejected by directive grammar; declared schema enum scope allowed"
+  },
+  "files": {
+    "new": [
+      "services/task_scope.py",
+      "tests/test_shop_universal_scope_01.py",
+      "evidence/shop-universal-scope-01/scripts/launch_stand.py",
+      "evidence/shop-universal-scope-01/scripts/run_visual_checks.py"
+    ],
+    "modified": [
+      "README.md",
+      "services/capability_catalog.py",
+      "services/param_catalog.py",
+      "services/universal_capabilities.py",
+      "services/tool_router.py",
+      "services/managed_directives.py",
+      "services/shop_task_plan.py",
+      "web/api/shop.py",
+      "web/app.js",
+      "web/index.html",
+      "web/static/app.css"
+    ]
+  },
+  "verification": {
+    "new_scope_tests": {
+      "file": "checks/scope-new-pytest.txt",
+      "passed": 14,
+      "failed": 0
+    },
+    "targeted_existing_suites": {
+      "file": "checks/targeted-pytest.txt",
+      "files_count": 27,
+      "passed": 724,
+      "failed": 0,
+      "base_identical_failures": 0
+    },
+    "js_tests": {
+      "file": "checks/js-tests.txt",
+      "result": "all rc=0"
+    },
+    "compileall": {
+      "file": "checks/compileall.txt",
+      "result": "rc=0"
+    },
+    "js_syntax": {
+      "file": "checks/js-syntax.txt",
+      "result": "rc=0"
+    },
+    "visual_playwright": {
+      "kind": "local isolated served Web/Mini App stand; real app code; external boundaries simulated",
+      "not_official_client": true,
+      "checks_total": 87,
+      "checks_passed": 87,
+      "checks_failed": 0,
+      "screenshots": 23,
+      "result_json": "json/playwright_scope_checks.json",
+      "raw_meta": "raw/meta.json",
+      "raw_network": "raw/playwright_network.jsonl",
+      "raw_console": "raw/playwright_console.json",
+      "log": "checks/visual-run.txt",
+      "sizes": ["1280x900", "390x844", "320x640"],
+      "roles": ["owner", "member"],
+      "surfaces": [
+        "admin task editor scope tools/params/modules at 1280/390/320",
+        "global save/reopen/reload/effective API",
+        "chat override save/reopen/reload/reset inheritance",
+        "member storefront + admin 403",
+        "Mini App compact 390 storefront owner/member"
+      ]
+    }
+  },
+  "gaps": [
+    "Independent Reviewer review and independent Browser Use were not run by Builder; required by workflow/non-authoring executor.",
+    "No live Telegram/Stars payment, production deployment, version bump or workflow DB mutation; no paid API spend.",
+    "Local stand simulates external Telegram/Stars/chat_params/L1-intent/global settings; console has unrelated admin boot 503s, zero page_errors.",
+    "Full project suite not run; targeted 724 passed with zero base-identical failures.",
+    "Narrow managed_directives/shop_task_plan hooks must be reconciled if another Builder merges those files concurrently."
+  ]
+}

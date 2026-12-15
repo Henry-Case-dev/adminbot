@@ -918,6 +918,68 @@ assert.strictEqual(adminIntakeCtx.shopIntakeBusy, true,
 assert.ok(!/недоступен/.test(adminIntakeCtx.shopIntakeError || ''),
   'admin intake has no fake "unavailable" refusal');
 
+// Disabled/unavailable product: no active dead «Тестировать» control. The
+// predicate is false, the reason is human and visible, and a guarded
+// invocation writes visible admin feedback without opening checkout.
+const adminDisabledProduct = {
+  key: 'task', title: 'Дать поручение', pricing_mode: 'fixed',
+  price_xtr: 500, enabled: false, executor_available: true,
+  admin_run_available: true, scope: 'chat',
+  availability: { state: 'unavailable', reasons: ['product_disabled'],
+                  reason_labels: ['товар выключен владельцем'] },
+};
+const adminDisabledCtx = Object.assign({}, adminIntakeCtx, {
+  activeChatId: -1005778012842,
+  shopCheckoutKind: '', shopCheckoutProduct: null, shopCheckoutTier: null,
+  shopAdminNotice: '', shopNotice: '', shopNoticeKind: 'info',
+  shopAdminTestBlockedReason: methods.shopAdminTestBlockedReason,
+  shopCheckoutBlockedReason: methods.shopCheckoutBlockedReason,
+  shopCheckoutConflictBlockedReason: function () { return ''; },
+});
+assert.strictEqual(methods.shopCanAdminRun.call(
+  adminDisabledCtx, adminDisabledProduct), false,
+  'disabled product has no admin test run');
+const disabledReason = methods.shopAdminTestBlockedReason.call(
+  adminDisabledCtx, adminDisabledProduct);
+assert.ok(/выключен/i.test(disabledReason) && /тестов/i.test(disabledReason),
+  'disabled test reason is concrete: ' + disabledReason);
+assert.strictEqual(methods.shopOpenAdminTest.call(
+  adminDisabledCtx, adminDisabledProduct), undefined);
+assert.strictEqual(adminDisabledCtx.shopCheckoutKind, '',
+  'blocked admin test does not open checkout');
+assert.strictEqual(adminDisabledCtx.shopCheckoutProduct, null);
+assert.strictEqual(adminDisabledCtx.shopAdminNotice, disabledReason,
+  'admin tab receives visible feedback');
+assert.strictEqual(adminDisabledCtx.shopNotice, disabledReason,
+  'shared notice fallback is truthful too');
+const adminDisabledModalCtx = Object.assign({}, adminDisabledCtx, {
+  shopCheckoutKind: 'admin', shopCheckoutProduct: adminDisabledProduct,
+});
+assert.strictEqual(methods.shopCheckoutBlockedReason.call(
+  adminDisabledModalCtx), disabledReason,
+  'admin checkout modal shows the same disabled reason');
+// Enabled product keeps the test flow (including explicit admin run with
+// invalid/missing price, which stays a separate admin bypass).
+const adminEnabledProduct = Object.assign({}, adminDisabledProduct, {
+  enabled: true, availability: { state: 'not_configured',
+                                reasons: ['invalid_price'],
+                                reason_labels: ['цена настроена некорректно'] },
+});
+const adminEnabledCtx = Object.assign({}, adminDisabledCtx, {
+  shopCheckoutKind: '', shopCheckoutProduct: null, shopCheckoutTier: null,
+  shopAdminNotice: '', shopNotice: '',
+});
+assert.strictEqual(methods.shopCanAdminRun.call(
+  adminEnabledCtx, adminEnabledProduct), true,
+  'enabled product admin test remains available');
+assert.strictEqual(methods.shopAdminTestBlockedReason.call(
+  adminEnabledCtx, adminEnabledProduct), '');
+methods.shopOpenAdminTest.call(adminEnabledCtx, adminEnabledProduct);
+assert.strictEqual(adminEnabledCtx.shopCheckoutKind, 'admin',
+  'enabled product admin test opens checkout');
+assert.strictEqual(adminEnabledCtx.shopAdminNotice, '',
+  'successful open clears stale admin notice');
+
 // ── 6b. Ошибка чтения покупок ≠ «покупок нет» ───────────────────────────
 const okOrders = methods.shopOrdersState.call({},
   { ok: true, shop_available: true, orders: [] });
@@ -1092,6 +1154,7 @@ function ownerCheckoutCtx(owner, product) {
     shopCheckoutFooterNote: methods.shopCheckoutFooterNote,
     shopCheckoutSummaryLabel: methods.shopCheckoutSummaryLabel,
     shopCheckoutBlocked: methods.shopCheckoutBlocked,
+    shopCanPurchase: methods.shopCanPurchase,
     shopIsFree: methods.shopIsFree,
     shopTierPrice: methods.shopTierPrice,
     shopUsesIntake: methods.shopUsesIntake,
@@ -1155,6 +1218,62 @@ assert.strictEqual(methods.shopStorefrontPriceLabel.call(memberCtx, ownerPersona
 assert.strictEqual(methods.shopCheckoutPriceLabel.call(memberCtx), '25 ★');
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(memberCtx),
   'Оплатить 25 ★');
+
+// Invalid or missing required price is a truthful config error for owner and
+// member alike: no «Для вас бесплатно», no enabled action. Explicit valid 0
+// stays free for everyone; a valid paid price keeps the owner privilege.
+for (const pricing of [
+  { pricing_mode: 'fixed', price_xtr: 'abc', price_state: 'invalid',
+    pricing_issue: 'invalid_price' },
+  { pricing_mode: 'fixed', price_xtr: null, price_state: 'invalid',
+    pricing_issue: 'fixed_price_missing' },
+]) {
+  const badProduct = Object.assign({
+    key: 'task',
+    availability: { state: 'not_configured', reasons: ['invalid_price'],
+                    reason_labels: ['цена настроена некорректно'] },
+  }, pricing);
+  const errorText = 'Цена настроена некорректно. Нужна настройка администратора.';
+  const ownerBad = ownerCheckoutCtx(true, badProduct);
+  const memberBad = ownerCheckoutCtx(false, badProduct);
+  for (const ctx of [ownerBad, memberBad]) {
+    assert.strictEqual(methods.shopStorefrontPriceLabel.call(ctx, badProduct),
+      'Недоступно', 'invalid/missing price is never a numeric price');
+    assert.strictEqual(methods.shopStorefrontPrivilegeLabel.call(ctx, badProduct),
+      '', 'no personal privilege note for broken price');
+    assert.strictEqual(methods.shopCheckoutPriceLabel.call(ctx), 'Недоступно');
+    assert.strictEqual(methods.shopCheckoutPrivilegeLabel.call(ctx), '');
+    assert.strictEqual(methods.shopCheckoutBlocked.call(ctx, badProduct), errorText);
+    assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctx),
+      'Покупка недоступна');
+    assert.strictEqual(methods.shopCanPurchase.call(ctx, badProduct), false);
+  }
+  assert.strictEqual(
+    methods.shopCheckoutBlocked.call(ownerBad, badProduct),
+    methods.shopCheckoutBlocked.call(memberBad, badProduct),
+    'owner and member see the same truthful configuration reason');
+}
+const explicitFreeTask = {
+  key: 'task', pricing_mode: 'fixed', price_xtr: 0,
+  price_state: 'configured', availability: { state: 'available' },
+};
+const ownerFreeTaskCtx = ownerCheckoutCtx(true, explicitFreeTask);
+assert.strictEqual(methods.shopStorefrontPriceLabel.call(
+  ownerFreeTaskCtx, explicitFreeTask), 'Бесплатно');
+assert.strictEqual(methods.shopStorefrontPrivilegeLabel.call(
+  ownerFreeTaskCtx, explicitFreeTask), '');
+assert.strictEqual(methods.shopCheckoutPrivilegeLabel.call(ownerFreeTaskCtx), '');
+const validPaidTask = {
+  key: 'task', pricing_mode: 'fixed', price_xtr: 500,
+  price_state: 'configured', availability: { state: 'available' },
+};
+const ownerPaidTaskCtx = ownerCheckoutCtx(true, validPaidTask);
+assert.strictEqual(methods.shopStorefrontPriceLabel.call(
+  ownerPaidTaskCtx, validPaidTask), '500 ★');
+assert.strictEqual(methods.shopStorefrontPrivilegeLabel.call(
+  ownerPaidTaskCtx, validPaidTask), 'Для вас бесплатно');
+assert.strictEqual(methods.shopCheckoutPrivilegeLabel.call(ownerPaidTaskCtx),
+  'Для вас бесплатно');
 
 // ── 6h. CTA by product/action/stage, not a generic free label ────────────
 function freeProduct(key) {

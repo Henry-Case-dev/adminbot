@@ -1128,8 +1128,19 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
             args = step.get("arguments")
             if args is not None and not isinstance(args, Mapping):
                 return None, REASON_DIRECTIVE_STEP_INVALID
+            # SHOP-UNIVERSAL-SCOPE-01: a tool's own declared schema arguments
+            # (e.g. set_parameter's canonical `scope: chat|global` enum) are
+            # ordinary typed data; authority/scope names NOT declared by the
+            # schema remain rejected. Handlers still enforce server scope.
+            declared_args: set[str] = set()
+            try:
+                from services import action_policy as _ap
+                declared_args = set(_ap.schema_properties(tool))
+            except Exception:
+                declared_args = set()
             for key in (args or {}):
-                if _ar.bind_path_denial(str(key)):
+                if (_ar.bind_path_denial(str(key))
+                        and str(key) not in declared_args):
                     return None, REASON_DIRECTIVE_STEP_INVALID
             step["action"] = "tool"
             step["tool"] = tool[:128]
@@ -4733,6 +4744,35 @@ async def _deliver_parts(parts, *, ctx, sender, reply_to, gate) -> dict:
                                             key=lambda item: int(item[0]))]
 
     for unit_index in range(cursor, len(units)):
+        # SHOP-UNIVERSAL-SCOPE-01: re-check the fresh task delegation scope
+        # before each external delivery (a later admin revocation must stop
+        # remaining messages of a task batch).
+        _is_task_ctx = False
+        try:
+            from services import task_scope as _task_scope
+            _is_task_ctx = _task_scope.is_task_directive_context(ctx)
+            if _is_task_ctx:
+                _scope_decision = await _task_scope.authorize_directive_step(
+                    ctx, "deliver")
+                if not _scope_decision.allowed:
+                    return {"ok": False,
+                            "reason": (_scope_decision.reason_code or
+                                       "task_scope_denied"),
+                            "outcome_unknown": bool(sent_count),
+                            "result": _delivery_result(
+                                sender_parts, parts_state, message_ids,
+                                sent_count, len(units))}
+        except Exception:
+            if _is_task_ctx:
+                logger.warning(
+                    "[managed-directives] task scope delivery check failed | "
+                    "directive=%s | step=%s", getattr(ctx, "directive_id", ""),
+                    getattr(ctx, "step_index", ""), exc_info=True)
+                return {"ok": False, "reason": "scope_unavailable",
+                        "outcome_unknown": bool(sent_count),
+                        "result": _delivery_result(
+                            sender_parts, parts_state, message_ids,
+                            sent_count, len(units))}
         if gate is not None:
             try:
                 await gate.assert_live()
@@ -5146,6 +5186,20 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                     "directive=%s | step=%s | reason=%s", ctx.directive_id,
                     ctx.step_index, effect_reason)
                 return {"ok": False, "reason": effect_reason}
+            _is_task_ctx = False
+            try:
+                from services import task_scope as _task_scope
+                _is_task_ctx = _task_scope.is_task_directive_context(ctx)
+                if _is_task_ctx:
+                    _scope_decision = await _task_scope.authorize_directive_step(
+                        ctx, "behavior", step)
+                    if not _scope_decision.allowed:
+                        return {"ok": False,
+                                "reason": (_scope_decision.reason_code or
+                                           "task_scope_denied")}
+            except Exception:
+                if _is_task_ctx:
+                    return {"ok": False, "reason": "scope_unavailable"}
             return await _execute_behavior(
                 step, ctx, overrides=overrides, now_fn=now_fn)
         if action == "moderation":
@@ -5176,6 +5230,11 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                 ctx.chat_id, ctx.source_text, bot=bot,
                 user_id=ctx.owner_user_id,
                 authorization_ref=ctx.grant_id)
+            try:
+                from services import task_scope as _task_scope
+                _task_scope.attach_directive_context(tool_ctx, ctx)
+            except Exception:
+                pass
             output = await tool_router.dispatch(
                 tool, arguments, tool_ctx)
         except Exception:
@@ -5185,6 +5244,22 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                 exc_info=True)
             return {"ok": False, "reason": "tool_error"}
         ok = not (isinstance(output, str) and output.startswith("ОШИБКА"))
+        failure_reason = "" if ok else "tool_error"
+        if ok and isinstance(output, str) and output.lstrip().startswith("{"):
+            # Structured canonical tool denials/errors (scope revocation,
+            # forbidden parameter, disabled capability) are a failed step,
+            # not a silent success.
+            try:
+                parsed = json.loads(output)
+            except Exception:
+                parsed = None
+            if isinstance(parsed, Mapping):
+                status = str(parsed.get("status") or "").strip().lower()
+                if status in ("error", "denied", "unavailable",
+                              "delivery_unknown"):
+                    ok = False
+                    failure_reason = str(
+                        parsed.get("reason") or status or "tool_error")[:64]
         message_id = None
         receipt = getattr(tool_ctx, "action_delivery_receipt", None)
         if isinstance(receipt, Mapping):
@@ -5194,7 +5269,7 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                            "output": (output or "")[:500],
                            "message_id": message_id,
                            "ok": ok},
-                "reason": "" if ok else "tool_error"}
+                "reason": failure_reason}
 
     return _execute
 
@@ -5495,6 +5570,11 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
         authorization_ref=ctx.grant_id,
         reply_to_message_id=_int_or_none(
             (ctx.targets or {}).get("reply_to_message_id")))
+    try:
+        from services import task_scope as _task_scope
+        _task_scope.attach_directive_context(loop_ctx, ctx)
+    except Exception:
+        pass
     # DEF-1: the loop gate must see the same bounded interval grace and the
     # same claimed-run instant as the runner/step gate. The executor's
     # ``now_fn`` is a wall clock and would re-expire a boundary occurrence the

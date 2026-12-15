@@ -2524,6 +2524,27 @@ class ToolRouter:
         blocked = await self._diagnostic_guard(name, ctx)
         if blocked is not None:
             return blocked
+        # SHOP-UNIVERSAL-SCOPE-01: execution-time delegation scope for
+        # universal task execution.  Direct-chat contexts carry no server
+        # marker and are not affected; a task dispatch re-reads the fresh
+        # policy on every call so a later revocation stops deferred work.
+        try:
+            from services import task_scope as _task_scope
+            if _task_scope.context_of(ctx) is not None:
+                scope_decision = await _task_scope.authorize_tool(
+                    ctx, name, arguments)
+                if not scope_decision.allowed:
+                    logger.warning(
+                        "[tools] task scope denied | tool=%s | reason=%s",
+                        name, scope_decision.reason_code or "denied")
+                    return (f"ОШИБКА {name}: действие отклонено "
+                            f"({scope_decision.reason_code or 'task_scope_denied'})")
+        except Exception:      # pragma: no cover - never fail open in task
+            if getattr(ctx, "task_scope_context", None) is not None:
+                logger.warning("[tools] task scope check failed — deny | "
+                               "tool=%s", name, exc_info=True)
+                return (f"ОШИБКА {name}: действие отклонено "
+                        "(scope_unavailable)")
         # AR-C1 (ACTION-RUNTIME-01 §2.4): единственная точка серверного
         # решения перед handler'ом. Слайс AR-C1 — default allow (политика не
         # меняется); идентичность/права authorize_action берёт только из ctx,

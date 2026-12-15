@@ -17434,16 +17434,25 @@
                                     @click="shopAdminOpenEditor(p)">Настроить</button>
                             <button type="button" class="btn-ghost text-xs"
                                     :disabled="p.admin_run_available === false
+                                      || !shopCanAdminRun(p)
                                       || (p.scope === 'chat' && activeChatId == null)"
+                                    :title="shopAdminTestBlockedReason(p) || null"
                                     data-shop-admin-test
                                     @click="shopOpenAdminTest(p)">Тестировать</button>
                             <span v-if="p.admin_run_available === false"
-                                  class="shop-hint" data-shop-admin-blocked>
-                              Услуга временно недоступна
+                                  class="shop-hint" data-shop-admin-blocked
+                                  :title="shopAdminTestBlockedReason(p) || null">
+                              {{ shopAdminTestBlockedReason(p)
+                                || 'Услуга временно недоступна' }}
                             </span>
                             <span v-else-if="p.scope === 'chat' && activeChatId == null"
                                   class="shop-hint" data-shop-admin-need-chat>
                               Выберите чат для запуска
+                            </span>
+                            <span v-else-if="shopAdminTestBlockedReason(p)"
+                                  class="shop-hint" data-shop-admin-test-reason
+                                  :title="shopAdminTestBlockedReason(p)">
+                              {{ shopAdminTestBlockedReason(p) }}
                             </span>
                           </div>
                         </div>
@@ -19130,6 +19139,354 @@
                           Загружено: {{ shopAdminAvatarUpload.filename }}
                         </div>
                       </div>
+                    </div>
+                    <!-- SHOP-UNIVERSAL-SCOPE-01: dynamic delegation scope
+                         for «Дать поручение» (canonical registry/catalog). -->
+                    <div class="shop-field" v-if="shopAdminDraft.key === 'task'"
+                         data-shop-task-scope>
+                      <div class="shop-section-head__title">Доступные возможности</div>
+                      <div v-if="shopAdminDraft.taskScopeLoading"
+                           class="shop-hint" data-shop-task-scope-loading>
+                        Загружаем доступные инструменты и параметры…
+                      </div>
+                      <div v-else-if="shopAdminDraft.taskScopeError"
+                           role="alert" class="shop-note shop-note--err"
+                           data-shop-task-scope-error>
+                        {{ shopAdminDraft.taskScopeError }}
+                      </div>
+                      <template v-else-if="shopAdminDraft.taskScope
+                                            && shopAdminDraft.taskScope.ready">
+                        <div class="shop-hint" data-shop-task-scope-scope>
+                          {{ shopAdminDraft.chatId == null
+                            ? 'Общая настройка. Действует во всех чатах без собственной настройки.'
+                            : (shopAdminDraft.taskScope.scope.has_chat_override
+                              ? 'Настройка этого чата. Незаданные пункты наследуют общую настройку.'
+                              : 'Наследуется общая настройка. Изменения сохранятся для этого чата.') }}
+                        </div>
+                        <div v-if="shopAdminDraft.chatId != null
+                                  && shopAdminDraft.taskScope.scope.has_chat_override">
+                          <button type="button" class="btn-ghost text-xs"
+                                  data-shop-task-scope-reset
+                                  @click="shopAdminTaskScopeReset(shopAdminDraft)">
+                            Вернуть общую настройку
+                          </button>
+                        </div>
+                        <div class="shop-editor-grid">
+                          <div class="shop-field">
+                            <label class="shop-field__label"
+                                   for="shop-task-scope-read-gate">Чтение</label>
+                            <select id="shop-task-scope-read-gate" class="field"
+                                    data-shop-task-scope-gate="read"
+                                    :value="shopAdminDraft.taskScope.gates.read"
+                                    @change="shopAdminTaskScopeSetGate(shopAdminDraft, 'read', $event.target.value)">
+                              <option value="">{{ shopAdminDraft.chatId == null
+                                ? 'По умолчанию' : 'Наследуется' }}</option>
+                              <option value="allow">Разрешить</option>
+                              <option value="deny">Запретить</option>
+                            </select>
+                          </div>
+                          <div class="shop-field">
+                            <label class="shop-field__label"
+                                   for="shop-task-scope-write-gate">Изменения</label>
+                            <select id="shop-task-scope-write-gate" class="field"
+                                    data-shop-task-scope-gate="write"
+                                    :value="shopAdminDraft.taskScope.gates.write"
+                                    @change="shopAdminTaskScopeSetGate(shopAdminDraft, 'write', $event.target.value)">
+                              <option value="">{{ shopAdminDraft.chatId == null
+                                ? 'По умолчанию' : 'Наследуется' }}</option>
+                              <option value="allow">Разрешить</option>
+                              <option value="deny">Запретить</option>
+                            </select>
+                          </div>
+                        </div>
+                        <div class="shop-task-scope-tabs" role="tablist"
+                             aria-label="Разделы области поручений">
+                          <button type="button" class="text-xs"
+                                  role="tab"
+                                  :aria-selected="shopAdminDraft.taskScope.tab === 'tools'"
+                                  :class="shopAdminDraft.taskScope.tab === 'tools' ? 'btn-accent' : 'btn-ghost'"
+                                  data-shop-task-scope-tab="tools"
+                                  @click="shopAdminTaskScopeSetTab(shopAdminDraft, 'tools')">Инструменты</button>
+                          <button type="button" class="text-xs"
+                                  role="tab"
+                                  :aria-selected="shopAdminDraft.taskScope.tab === 'params'"
+                                  :class="shopAdminDraft.taskScope.tab === 'params' ? 'btn-accent' : 'btn-ghost'"
+                                  data-shop-task-scope-tab="params"
+                                  @click="shopAdminTaskScopeSetTab(shopAdminDraft, 'params')">Параметры</button>
+                          <button type="button" class="text-xs"
+                                  role="tab"
+                                  :aria-selected="shopAdminDraft.taskScope.tab === 'modules'"
+                                  :class="shopAdminDraft.taskScope.tab === 'modules' ? 'btn-accent' : 'btn-ghost'"
+                                  data-shop-task-scope-tab="modules"
+                                  @click="shopAdminTaskScopeSetTab(shopAdminDraft, 'modules')">Модули</button>
+                        </div>
+                        <div class="shop-field">
+                          <label class="shop-field__label"
+                                 for="shop-task-scope-search">Поиск</label>
+                          <input id="shop-task-scope-search" type="search"
+                                 class="field" placeholder="Название или ключ"
+                                 v-model="shopAdminDraft.taskScope.search"
+                                 data-shop-task-scope-search>
+                        </div>
+
+                        <div v-if="shopAdminDraft.taskScope.tab === 'tools'"
+                             data-shop-task-scope-tools>
+                          <div v-if="shopAdminTaskScopeEmptyTools(shopAdminDraft)"
+                               class="shop-empty" role="status"
+                               data-shop-task-scope-empty>Ничего не найдено</div>
+                          <div v-else class="shop-task-scope-list">
+                            <div v-for="g in shopAdminTaskScopeToolGroups(shopAdminDraft)"
+                                 :key="'ts-tg-' + g.id"
+                                 class="shop-task-scope-row shop-task-scope-row--single shop-task-scope-row--group"
+                                 :data-shop-task-scope-tool-group="g.id">
+                              <span class="shop-task-scope-name">
+                                {{ g.title }}
+                                <span class="shop-task-scope-sub">{{ shopAdminTaskScopeToolCount(g.count) }}</span>
+                              </span>
+                              <select class="field"
+                                      :aria-label="'Группа инструментов: ' + g.title"
+                                      data-shop-task-scope-tool-group-state
+                                      :value="shopAdminTaskScopeMapValue(shopAdminDraft, 'tool_groups', g.id)"
+                                      @change="shopAdminTaskScopeSet(shopAdminDraft, 'tool_groups', g.id, $event.target.value)">
+                                <option value="">{{ shopAdminDraft.chatId == null ? 'По умолчанию' : 'Наследуется' }}</option>
+                                <option value="allow">Разрешить</option>
+                                <option value="deny">Запретить</option>
+                              </select>
+                            </div>
+                            <div v-for="t in shopAdminTaskScopeTools(shopAdminDraft)"
+                                 :key="'ts-t-' + t.name"
+                                 class="shop-task-scope-row shop-task-scope-row--single"
+                                 :data-shop-task-scope-tool="t.name">
+                              <span class="shop-task-scope-name">
+                                {{ t.title }}
+                                <span class="shop-task-scope-sub">
+                                  {{ t.group_title }}<template v-if="t.requires_admin"> · нужны права администратора</template>
+                                </span>
+                              </span>
+                              <select class="field"
+                                      :aria-label="'Инструмент: ' + t.title"
+                                      data-shop-task-scope-tool-state
+                                      :value="shopAdminTaskScopeMapValue(shopAdminDraft, 'tools', t.name)"
+                                      @change="shopAdminTaskScopeSet(shopAdminDraft, 'tools', t.name, $event.target.value)">
+                                <option value="">{{ shopAdminDraft.chatId == null ? 'По умолчанию' : 'Наследуется' }}</option>
+                                <option value="allow">Разрешить</option>
+                                <option value="deny">Запретить</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div v-else-if="shopAdminDraft.taskScope.tab === 'params'"
+                             data-shop-task-scope-params>
+                          <template v-if="shopAdminTaskScopeSearching(shopAdminDraft)">
+                            <div v-if="shopAdminTaskScopeEmptyParams(shopAdminDraft)"
+                                 class="shop-empty" role="status"
+                                 data-shop-task-scope-empty>Ничего не найдено</div>
+                            <div v-else class="shop-task-scope-list">
+                              <div v-for="p in shopAdminTaskScopeParamsFiltered(shopAdminDraft)"
+                                   :key="'ts-pf-' + p.key"
+                                   class="shop-task-scope-row"
+                                   :data-shop-task-scope-param="p.key">
+                                <span class="shop-task-scope-name">
+                                  {{ p.title }}
+                                  <span class="shop-task-scope-sub">{{ p.group_title }}</span>
+                                  <span v-if="p.description"
+                                        class="shop-task-scope-sub">{{ p.description }}</span>
+                                  <span v-if="shopAdminTaskScopeParamScopeNote(shopAdminDraft, p)"
+                                        :id="'shop-task-scope-param-note-' + p.key"
+                                        class="shop-task-scope-sub shop-task-scope-note"
+                                        data-shop-task-scope-param-scope-note>
+                                    {{ shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) }}
+                                  </span>
+                                </span>
+                                <select class="field"
+                                        :aria-label="'Чтение параметра: ' + p.title"
+                                        :disabled="!p.available_read"
+                                        :title="shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) || null"
+                                        data-shop-task-scope-param-read
+                                        :value="shopAdminTaskScopeMapValue(shopAdminDraft, 'params_read', p.key)"
+                                        @change="shopAdminTaskScopeSet(shopAdminDraft, 'params_read', p.key, $event.target.value)">
+                                  <option value="">{{ shopAdminDraft.chatId == null ? 'По умолчанию' : 'Наследуется' }}</option>
+                                  <option value="allow">Разрешить</option>
+                                  <option value="deny">Запретить</option>
+                                </select>
+                                <select class="field"
+                                        :aria-label="'Изменение параметра: ' + p.title"
+                                        :disabled="!p.available_write || (shopAdminDraft.chatId != null && (!p.per_chat || p.global_only))"
+                                        :title="shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) || null"
+                                        :aria-describedby="shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) ? ('shop-task-scope-param-note-' + p.key) : null"
+                                        data-shop-task-scope-param-write
+                                        :value="shopAdminTaskScopeMapValue(shopAdminDraft, 'params_write', p.key)"
+                                        @change="shopAdminTaskScopeSet(shopAdminDraft, 'params_write', p.key, $event.target.value)">
+                                  <option value="">{{ shopAdminDraft.chatId == null ? 'По умолчанию' : 'Наследуется' }}</option>
+                                  <option value="allow">Разрешить</option>
+                                  <option value="deny">Запретить</option>
+                                </select>
+                              </div>
+                            </div>
+                          </template>
+                          <template v-else>
+                            <div class="shop-task-scope-list">
+                              <div v-for="g in shopAdminTaskScopeParamGroups(shopAdminDraft)"
+                                   :key="'ts-pg-' + g.id"
+                                   class="shop-field"
+                                   :data-shop-task-scope-param-group="g.id">
+                                <div class="shop-task-scope-row shop-task-scope-row--group">
+                                  <button type="button" class="shop-task-scope-toggle"
+                                          :aria-expanded="shopAdminTaskScopeGroupOpen(shopAdminDraft, g.id) ? 'true' : 'false'"
+                                          @click="shopAdminTaskScopeToggleGroup(shopAdminDraft, g.id)">
+                                    <span class="shop-task-scope-name">
+                                      {{ g.title }}
+                                      <span class="shop-task-scope-sub">{{ g.category_title }} · {{ shopAdminTaskScopeParamCount(g.count) }}</span>
+                                      <span v-if="shopAdminTaskScopeGroupWriteNote(shopAdminDraft, g)"
+                                            class="shop-task-scope-sub shop-task-scope-note"
+                                            data-shop-task-scope-param-group-note>
+                                        {{ shopAdminTaskScopeGroupWriteNote(shopAdminDraft, g) }}
+                                      </span>
+                                    </span>
+                                    <span aria-hidden="true">{{ shopAdminTaskScopeGroupOpen(shopAdminDraft, g.id) ? '−' : '+' }}</span>
+                                  </button>
+                                  <select class="field"
+                                          :aria-label="'Чтение группы параметров: ' + g.title"
+                                          :disabled="!g.available_read"
+                                          data-shop-task-scope-param-group-read
+                                          :value="shopAdminTaskScopeMapValue(shopAdminDraft, 'param_groups_read', g.id)"
+                                          @change="shopAdminTaskScopeSet(shopAdminDraft, 'param_groups_read', g.id, $event.target.value)">
+                                    <option value="">{{ shopAdminDraft.chatId == null ? 'По умолчанию' : 'Наследуется' }}</option>
+                                    <option value="allow">Разрешить</option>
+                                    <option value="deny">Запретить</option>
+                                  </select>
+                                  <select class="field"
+                                          :aria-label="'Изменение группы параметров: ' + g.title"
+                                          :disabled="!shopAdminTaskScopeGroupWriteAvailable(shopAdminDraft, g)"
+                                          :title="shopAdminTaskScopeGroupWriteNote(shopAdminDraft, g) || null"
+                                          data-shop-task-scope-param-group-write
+                                          :value="shopAdminTaskScopeGroupWriteValue(shopAdminDraft, g)"
+                                          @change="shopAdminTaskScopeSet(shopAdminDraft, 'param_groups_write', g.id, $event.target.value)">
+                                    <option value="">{{ shopAdminDraft.chatId == null ? 'По умолчанию' : 'Наследуется' }}</option>
+                                    <option value="allow">Разрешить</option>
+                                    <option value="deny">Запретить</option>
+                                  </select>
+                                </div>
+                                <div v-if="shopAdminTaskScopeGroupOpen(shopAdminDraft, g.id)"
+                                     class="shop-task-scope-group-items">
+                                  <div v-for="p in shopAdminTaskScopeGroupParams(shopAdminDraft, g.id)"
+                                       :key="'ts-p-' + p.key"
+                                       class="shop-task-scope-row"
+                                       :data-shop-task-scope-param="p.key">
+                                    <span class="shop-task-scope-name">
+                                      {{ p.title }}
+                                      <span v-if="p.description"
+                                            class="shop-task-scope-sub">{{ p.description }}</span>
+                                      <span v-if="shopAdminTaskScopeParamScopeNote(shopAdminDraft, p)"
+                                            :id="'shop-task-scope-param-note-' + p.key"
+                                            class="shop-task-scope-sub shop-task-scope-note"
+                                            data-shop-task-scope-param-scope-note>
+                                        {{ shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) }}
+                                      </span>
+                                    </span>
+                                    <select class="field"
+                                            :aria-label="'Чтение параметра: ' + p.title"
+                                            :disabled="!p.available_read"
+                                            :title="shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) || null"
+                                            data-shop-task-scope-param-read
+                                            :value="shopAdminTaskScopeMapValue(shopAdminDraft, 'params_read', p.key)"
+                                            @change="shopAdminTaskScopeSet(shopAdminDraft, 'params_read', p.key, $event.target.value)">
+                                      <option value="">{{ shopAdminDraft.chatId == null ? 'По умолчанию' : 'Наследуется' }}</option>
+                                      <option value="allow">Разрешить</option>
+                                      <option value="deny">Запретить</option>
+                                    </select>
+                                    <select class="field"
+                                            :aria-label="'Изменение параметра: ' + p.title"
+                                            :disabled="!p.available_write || (shopAdminDraft.chatId != null && (!p.per_chat || p.global_only))"
+                                            :title="shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) || null"
+                                            :aria-describedby="shopAdminTaskScopeParamScopeNote(shopAdminDraft, p) ? ('shop-task-scope-param-note-' + p.key) : null"
+                                            data-shop-task-scope-param-write
+                                            :value="shopAdminTaskScopeMapValue(shopAdminDraft, 'params_write', p.key)"
+                                            @change="shopAdminTaskScopeSet(shopAdminDraft, 'params_write', p.key, $event.target.value)">
+                                      <option value="">{{ shopAdminDraft.chatId == null ? 'По умолчанию' : 'Наследуется' }}</option>
+                                      <option value="allow">Разрешить</option>
+                                      <option value="deny">Запретить</option>
+                                    </select>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </template>
+                        </div>
+
+                        <div v-else-if="shopAdminDraft.taskScope.tab === 'modules'"
+                             data-shop-task-scope-modules>
+                          <div v-if="shopAdminTaskScopeEmptyModules(shopAdminDraft)"
+                               class="shop-empty" role="status"
+                               data-shop-task-scope-empty>Ничего не найдено</div>
+                          <div v-else class="shop-task-scope-list">
+                            <div v-for="a in shopAdminTaskScopeModuleAreas(shopAdminDraft)"
+                                 :key="'ts-ma-' + a.id"
+                                 class="shop-task-scope-row shop-task-scope-row--group"
+                                 :data-shop-task-scope-module-area="a.id">
+                              <span class="shop-task-scope-name">
+                                {{ a.title }}
+                                <span class="shop-task-scope-sub">{{ shopAdminTaskScopeModuleCount(a.count) }}</span>
+                              </span>
+                              <select class="field"
+                                      :aria-label="'Чтение области: ' + a.title"
+                                      :disabled="!a.available_read"
+                                      data-shop-task-scope-module-area-read
+                                      :value="shopAdminTaskScopeMapValue(shopAdminDraft, 'module_areas_read', a.id)"
+                                      @change="shopAdminTaskScopeSet(shopAdminDraft, 'module_areas_read', a.id, $event.target.value)">
+                                <option value="">{{ shopAdminDraft.chatId == null ? 'По умолчанию' : 'Наследуется' }}</option>
+                                <option value="allow">Разрешить</option>
+                                <option value="deny">Запретить</option>
+                              </select>
+                              <select class="field"
+                                      :aria-label="'Изменение области: ' + a.title"
+                                      :disabled="!a.available_write"
+                                      data-shop-task-scope-module-area-write
+                                      :value="shopAdminTaskScopeMapValue(shopAdminDraft, 'module_areas_write', a.id)"
+                                      @change="shopAdminTaskScopeSet(shopAdminDraft, 'module_areas_write', a.id, $event.target.value)">
+                                <option value="">{{ shopAdminDraft.chatId == null ? 'По умолчанию' : 'Наследуется' }}</option>
+                                <option value="allow">Разрешить</option>
+                                <option value="deny">Запретить</option>
+                              </select>
+                            </div>
+                            <div v-for="m in shopAdminTaskScopeModules(shopAdminDraft)"
+                                 :key="'ts-m-' + m.id"
+                                 class="shop-task-scope-row"
+                                 :data-shop-task-scope-module="m.id">
+                              <span class="shop-task-scope-name">
+                                {{ m.title }}
+                                <span class="shop-task-scope-sub">
+                                  {{ m.area_title }}<template v-if="m.critical"> · недоступно для изменения</template>
+                                </span>
+                              </span>
+                              <select class="field"
+                                      :aria-label="'Чтение модуля: ' + m.title"
+                                      :disabled="!m.available_read"
+                                      data-shop-task-scope-module-read
+                                      :value="shopAdminTaskScopeMapValue(shopAdminDraft, 'modules_read', m.id)"
+                                      @change="shopAdminTaskScopeSet(shopAdminDraft, 'modules_read', m.id, $event.target.value)">
+                                <option value="">{{ shopAdminDraft.chatId == null ? 'По умолчанию' : 'Наследуется' }}</option>
+                                <option value="allow">Разрешить</option>
+                                <option value="deny">Запретить</option>
+                              </select>
+                              <select class="field"
+                                      :aria-label="'Изменение модуля: ' + m.title"
+                                      :disabled="!m.available_write"
+                                      data-shop-task-scope-module-write
+                                      :value="shopAdminTaskScopeMapValue(shopAdminDraft, 'modules_write', m.id)"
+                                      @change="shopAdminTaskScopeSet(shopAdminDraft, 'modules_write', m.id, $event.target.value)">
+                                <option value="">{{ shopAdminDraft.chatId == null ? 'По умолчанию' : 'Наследуется' }}</option>
+                                <option value="allow">Разрешить</option>
+                                <option value="deny">Запретить</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="shop-hint">
+                          Изменения применяются к следующему действию поручения; уже запущенные длительные поручения перепроверяют область перед исполнением.
+                        </div>
+                      </template>
                     </div>
                     <div class="shop-editor-help"
                          v-if="shopAdminDraft.key !== 'moderation'"

@@ -1,0 +1,31 @@
+# Candidate 91b0a412ed3d2770dcc5226f8896b3d53ada78e5 (tree d8d883d955033ed4153df6a83dd0cf3512bd0d47)
+# Branch evidence/shop-universal-scope-visual-f1; worktree HEAD 696d182f13dce7a87554431ad029bcf3511f70ce
+# Worktree /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SCOPE-VISUAL-F1
+# Python environment /scratch/oc-abvenv312/bin/python
+
+# 1) Playwright Chromium rendered checks (starts/terminates own isolated stand)
+/scratch/oc-abvenv312/bin/python evidence/shop-universal-scope-visual/scripts/run_playwright_checks.py \
+  --worktree /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SCOPE-VISUAL-F1 \
+  --out evidence/shop-universal-scope-visual --port 47994
+
+# 2) Real backend F1 task/parameter-write checks (isolated in-memory caches)
+/scratch/oc-abvenv312/bin/python evidence/shop-universal-scope-visual/scripts/check_f1_backend.py \
+  --worktree /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SCOPE-VISUAL-F1 \
+  --out evidence/shop-universal-scope-visual/json/f1_backend_checks.json
+
+# 3) Independent Browser Use (MCP browser_exec; own Chromium, NOT Playwright)
+/scratch/oc-abvenv312/bin/python evidence/shop-universal-scope-visual/scripts/launch_stand.py \
+  --worktree /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SCOPE-VISUAL-F1 \
+  --root /tmp/opencode/shop-universal-scope-visual-f1/stand-bu --port 48652
+# In MCP browser_exec:
+#   import os
+#   os.environ['BU_META']='/tmp/opencode/shop-universal-scope-visual-f1/stand-bu/meta.json'
+#   os.environ['BU_OUT']='/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SCOPE-VISUAL-F1/evidence/shop-universal-scope-visual'
+#   exec(open('.../evidence/shop-universal-scope-visual/scripts/browseruse_checks.py').read())
+# Supplemental scrolled F1 screenshots in the same Browser Use Chromium:
+#   exec(open('.../evidence/shop-universal-scope-visual/scripts/browseruse_f1_screens.py').read())
+
+# 4) Integrity / identity
+git rev-parse 91b0a412ed3d2770dcc5226f8896b3d53ada78e5^{tree}
+git diff --name-only a1223e2e806722e578215863ec387c568d8337ae..91b0a412ed3d2770dcc5226f8896b3d53ada78e5
+sha256sum -c SHA256SUMS

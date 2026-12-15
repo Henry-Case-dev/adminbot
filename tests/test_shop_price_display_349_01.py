@@ -30,6 +30,7 @@ from services.shop_catalog import (
     PriceState,
     ProductKey,
     ShopCatalog,
+    UnavailableReason,
     ViewerContext,
 )
 from services.shop_moderation_intake import (
@@ -53,8 +54,10 @@ from tests.test_shop_web import (
     ADMIN_ID,
     TEST_TOKEN,
     USER_ID,
+    WEB_TASK_PLAN,
     _Cache,
     _Harness,
+    _TaskPlannerStub,
     headers,
 )
 from web.api import deps as deps_mod
@@ -275,8 +278,8 @@ def test_owner_task_500_shows_real_chat_price_everywhere_and_member_keeps_it():
     assert "Стоимость: Бесплатно" in free_preview.text
     assert FOR_YOU_FREE not in free_preview.text
 
-    # Missing/invalid required config is not silently free: member blocked,
-    # owner still runs with the public price shown unavailable.
+    # Missing/invalid required config is not free for anyone: owner and
+    # member get the same truthful configuration error and no free label.
     bad_catalog = _task_catalog(override_price="abc")
     bad_member = bad_catalog.evaluate(
         ProductKey.TASK,
@@ -292,12 +295,139 @@ def test_owner_task_500_shows_real_chat_price_everywhere_and_member_keeps_it():
         bad_member.product, bad_member.effective, (bad_member,)))
     bad_owner_card = panel.product_view(ShopProductOffer(
         bad_owner.product, bad_owner.effective, (bad_owner,)))
-    assert "Недоступно" in bad_member_card.text
-    assert "Бесплатно" not in bad_member_card.text
-    assert "Недоступно" in bad_owner_card.text
-    assert FOR_YOU_FREE in bad_owner_card.text
-    assert bad_member.can_purchase is False
-    assert bad_owner.can_purchase is True
+    for offer, card in ((bad_member, bad_member_card),
+                        (bad_owner, bad_owner_card)):
+        assert offer.can_purchase is False
+        assert UnavailableReason.INVALID_PRICE in offer.reasons
+        assert offer.authorization_options == ()
+        assert offer.effective_price_xtr is None
+        assert offer.price_xtr is None
+        assert "Недоступно" in card.text
+        assert "Бесплатно" not in card.text
+        assert FOR_YOU_FREE not in card.text
+        assert "цена настроена некорректно" in card.text.lower()
+    assert bad_member_card.text == bad_owner_card.text
+
+
+def test_invalid_and_missing_required_task_price_same_error_owner_member_surfaces(
+        monkeypatch):
+    """Telegram/Web/Mini App project the same cancellation for both roles.
+
+    Invalid fixed mode and a required fixed price missing both block the owner
+    exactly like an ordinary member: no privilege label, no free amount and
+    the same configuration error throughout the shared surfaces.
+    """
+    catalogs = {
+        "invalid": _task_catalog(override_price="abc"),
+        "missing": make_catalog(
+            {
+                "shop.products.task.enabled": True,
+                "shop.products.task.pricing_mode": "fixed",
+            },
+            chat_id=CHAT, overrides={}, migration_state="applied"),
+    }
+    session_owner = PanelSession(
+        token="owner-invalid", chat_id=CHAT, user_id=OWNER_ID,
+        product_key=ProductKey.TASK, duration_seconds=3600,
+        stage="preview", description="Напомни полить цветы")
+    session_member = PanelSession(
+        token="member-invalid", chat_id=CHAT, user_id=MEMBER,
+        product_key=ProductKey.TASK, duration_seconds=3600,
+        stage="preview", description="Напомни полить цветы")
+
+    monkeypatch.setattr(
+        deps_mod, "settings", types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+
+    for label, catalog in catalogs.items():
+        assert catalog.effective(ProductKey.TASK).price_state is PriceState.INVALID
+        offers = {}
+        for role, viewer in (("owner", _owner_viewer()),
+                             ("member", _member_viewer())):
+            offer = catalog.evaluate(
+                ProductKey.TASK,
+                OfferContext(chat_id=CHAT, viewer=viewer,
+                             target={"text": "Напомни полить цветы"},
+                             executor_available=True))
+            offers[role] = offer
+            assert offer.can_purchase is False, (label, role)
+            assert offer.can_execute is False, (label, role)
+            assert UnavailableReason.INVALID_PRICE in offer.reasons
+            assert offer.authorization_options == ()
+            assert offer.effective_price_xtr is None
+            assert offer.price_xtr is None
+            assert offer.price_kind == "unavailable"
+        assert offers["owner"].reasons == offers["member"].reasons
+
+        # Telegram card/preview: identical truthful refusal, no free label.
+        views = {
+            role: panel.product_view(ShopProductOffer(
+                offer.product, offer.effective, (offer,)))
+            for role, offer in offers.items()
+        }
+        assert views["owner"].text == views["member"].text
+        assert "цена настроена некорректно" in views["owner"].text.lower()
+        assert FOR_YOU_FREE not in views["owner"].text
+        assert "Бесплатно" not in views["owner"].text
+        previews = {
+            "owner": panel.preview_view(session_owner,
+                                        offers["owner"],
+                                        viewer_user_id=OWNER_ID),
+            "member": panel.preview_view(session_member,
+                                         offers["member"],
+                                         viewer_user_id=MEMBER),
+        }
+        assert previews["owner"].text == previews["member"].text
+        assert "Стоимость: Недоступно" in previews["owner"].text
+        assert "цена настроена некорректно" in previews["owner"].text.lower()
+        assert FOR_YOU_FREE not in previews["owner"].text
+        preview_buttons = [
+            button.text for row in previews["owner"].rows for button in row]
+        assert not any("Запустить" in text for text in preview_buttons)
+
+        # Web/Mini App catalog + checkout use the same canonical projection.
+        harness = _Harness(catalog=catalog)
+        harness.service.set_task_planner(
+            _TaskPlannerStub([WEB_TASK_PLAN, WEB_TASK_PLAN]))
+        monkeypatch.setattr(handlers_shop, "_shop_service", harness.service)
+        with TestClient(harness.app(_Cache())) as client:
+            payloads = {}
+            for role, user_id in (("owner", ADMIN_ID), ("member", USER_ID)):
+                payload = client.get(
+                    "/api/shop/catalog",
+                    headers=headers(user_id, chat_id=CHAT))
+                assert payload.status_code == 200, payload.text
+                product = {p["key"]: p for p in payload.json()["products"]}[
+                    "task"]
+                payloads[role] = product
+                assert product["storefront_price_label"] == "Недоступно"
+                assert product["price_state"] == "invalid"
+                assert product["privilege_label"] == ""
+                assert product["payable_price_xtr"] is None
+                assert product["availability"]["state"] == "not_configured"
+                assert product["availability"]["reasons"] == ["invalid_price"]
+            assert payloads["owner"]["storefront_price_label"] == \
+                payloads["member"]["storefront_price_label"]
+            assert payloads["owner"]["privilege_label"] == \
+                payloads["member"]["privilege_label"]
+            assert payloads["owner"]["payable_price_xtr"] == \
+                payloads["member"]["payable_price_xtr"]
+
+            checkouts = {}
+            for role, user_id in (("owner", ADMIN_ID), ("member", USER_ID)):
+                resp = client.post(
+                    "/api/shop/checkout",
+                    headers=headers(user_id, chat_id=CHAT),
+                    json={"product_key": "task",
+                          "target": {"text": "Напомни полить цветы"},
+                          "kind": "user"})
+                assert resp.status_code == 200, resp.text
+                checkouts[role] = resp.json()
+                assert checkouts[role]["status"] == "not_configured"
+                assert checkouts[role]["reason"] == "invalid_price"
+            assert checkouts["owner"] == checkouts["member"]
+            assert harness.store.list_by_user(ADMIN_ID) == []
+            assert harness.store.list_by_user(USER_ID) == []
+            assert harness.bot.invoices == []
 
 
 @pytest.mark.asyncio

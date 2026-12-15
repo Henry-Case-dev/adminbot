@@ -10612,6 +10612,23 @@ body > .sticky-save[data-save-panel] {
 .shop-icon-btn--danger:hover { color:var(--err-text); border-color:rgba(240,113,120,.5); }
 .shop-field__error { font-size:11px; color:var(--err-text); line-height:1.35; }
 .shop-editor-help { display:flex; flex-direction:column; gap:2px; font-size:11px; color:var(--text-3); }
+/* SHOP-UNIVERSAL-SCOPE-01: task delegation scope editor */
+.shop-task-scope-tabs { display:flex; flex-wrap:wrap; gap:6px; }
+.shop-task-scope-list { display:flex; flex-direction:column; gap:6px; }
+.shop-task-scope-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(110px,140px) minmax(110px,140px); gap:8px; align-items:center; padding:7px 9px; border:1px solid var(--surface-border); border-radius:10px; background:rgba(21,27,42,.34); }
+.shop-task-scope-row--single { grid-template-columns:minmax(0,1fr) minmax(120px,150px); }
+.shop-task-scope-row--group { background:rgba(9,13,23,.32); }
+.shop-task-scope-name { min-width:0; font-size:12px; color:var(--text-1); overflow-wrap:anywhere; }
+.shop-task-scope-sub { display:block; margin-top:2px; font-size:10px; color:var(--text-3); overflow-wrap:anywhere; }
+.shop-task-scope-note { color:var(--text-2); }
+.shop-task-scope-row .field { min-height:32px; padding:4px 6px; font-size:11px; }
+.shop-task-scope-toggle { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-width:0; padding:0; border:0; background:transparent; color:inherit; text-align:left; cursor:pointer; font:inherit; }
+.shop-task-scope-toggle:focus-visible { outline:2px solid var(--teal-500); outline-offset:2px; border-radius:6px; }
+.shop-task-scope-group-items { display:flex; flex-direction:column; gap:6px; margin:6px 0 2px 10px; }
+@media (max-width: 560px) {
+  .shop-task-scope-row,
+  .shop-task-scope-row--single { grid-template-columns:1fr; }
+}
 @media (max-width: 640px) {
   .shop-editor-panel { width:100%; }
   .shop-editor-head { flex-wrap:wrap; }

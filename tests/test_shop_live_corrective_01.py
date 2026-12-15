@@ -259,22 +259,27 @@ def _kick_context(viewer):
         vote_available=True, executor_available=True, target_available=True)
 
 
-def test_owner_free_runs_one_shot_action_without_public_fixed_price():
-    """A verified owner runs a technically available kick for free even when
-    the public one-shot price is not configured (invalid) under a tier grid."""
+def test_owner_invalid_one_shot_price_is_unavailable_like_member():
+    """A missing required one-shot price blocks the owner like a member."""
     catalog = _tier_only_moderation_catalog()
     kick = catalog.effective(ProductKey.MODERATION, action_key="kick")
     assert kick.price_state is PriceState.INVALID  # reported base state
-    viewer = ViewerContext(user_id=ADMIN_ID, is_global_admin=True,
-                           global_admin_acl=True)
-    context = _kick_context(viewer)
-    offer = catalog.evaluate(ProductKey.MODERATION, context)
-    assert offer.can_purchase is True
-    assert AuthorizationSource.ADMIN_BYPASS in offer.authorization_options
-    quote = catalog.build_quote(ProductKey.MODERATION, context,
-                                buyer_user_id=ADMIN_ID)
-    assert quote.authorization_source is AuthorizationSource.ADMIN_BYPASS
-    assert quote.actual_price_xtr == 0
+    owner = ViewerContext(user_id=ADMIN_ID, is_global_admin=True,
+                          global_admin_acl=True)
+    member = ViewerContext(user_id=MEMBER_ID)
+    owner_offer = catalog.evaluate(
+        ProductKey.MODERATION, _kick_context(owner))
+    member_offer = catalog.evaluate(
+        ProductKey.MODERATION, _kick_context(member))
+    for offer in (owner_offer, member_offer):
+        assert offer.can_purchase is False
+        assert UnavailableReason.ACTION_PRICE_MISSING in offer.reasons
+        assert AuthorizationSource.ADMIN_BYPASS not in offer.authorization_options
+        with pytest.raises(OfferUnavailable):
+            catalog.build_quote(
+                ProductKey.MODERATION, _kick_context(owner),
+                buyer_user_id=ADMIN_ID)
+    assert owner_offer.reasons == member_offer.reasons
 
 
 def test_owner_cannot_run_unknown_moderation_action():

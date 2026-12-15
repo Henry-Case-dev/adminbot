@@ -1108,8 +1108,11 @@ def _enrich_product(payload: dict[str, Any], *,
     out["purchasable"] = bool(
         price_ok and service_ok
         and availability.get("state") == "available")
-    # Admin free run bypasses the commercial price, but never the executor.
-    out["admin_run_available"] = bool(service_ok)
+    # Admin free run bypasses the commercial price, but never a disabled
+    # product, an unavailable execution prerequisite or a missing executor.
+    out["admin_run_available"] = bool(
+        service_ok and out.get("enabled") is not False
+        and availability.get("state") != "unavailable")
     return out
 
 
@@ -1896,11 +1899,11 @@ async def _create_order_quote(
     except ShopCatalogError:
         return None, "unknown_product", None
     effective = catalog.effective(spec.key)
-    # A verified owner/global-admin bypass waives payment only, never the
-    # public-price check for regular buyers. The price state does not decide
-    # whether an authorized owner may run; evaluate() still enforces target,
-    # vote, slot, executor and disabled-product checks.
-    if effective.price_state is PriceState.INVALID and not admin_bypass:
+    # A required public price that is missing/invalid is an explicit
+    # configuration error for the owner and an ordinary member alike. Only an
+    # explicit administrative run keeps its separate waiver; a normal owner
+    # purchase still goes through the shared configured-price contract.
+    if effective.price_state is PriceState.INVALID and not explicit_admin:
         return None, "invalid_price", None
     if spec.scope is ProductScope.CHAT and chat_id is None:
         return None, "chat_required", None
@@ -2471,6 +2474,26 @@ async def shop_order_detail(
     return {"ok": True, "order": payload}
 
 
+@shop_router.get("/admin/task-scope")
+async def shop_admin_task_scope(
+    request: Request,
+    user: Annotated[Any, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Dynamic task-service scope catalog + global/chat/effective state."""
+    from services import task_scope
+
+    chat_id = _chat_id_or_none(x_chat_id)
+    auth = await _shop_access(request, user, chat_id)
+    denied = await _shop_key_denials(auth, [task_scope.SETTING_KEY])
+    payload = await task_scope.admin_payload(chat_id)
+    payload["scope"].update({
+        "label": _scope_label(chat_id),
+        "can_edit": not bool(denied),
+    })
+    return payload
+
+
 @shop_router.get("/admin")
 async def shop_admin(
     request: Request,
@@ -2545,6 +2568,11 @@ class CatalogUpdateRequest(BaseModel):
     #: Per-chat «Разрешить модерацию администраторов» toggle (owner §19).
     #: Chat scope only; global writes are rejected.
     allow_admin_moderation: bool | None = None
+    #: SHOP-UNIVERSAL-SCOPE-01: dynamic task-service delegation scope for
+    #: «Дать поручение». Written together with the product unit in the exact
+    #: server-checked global/chat scope (canonical bot_settings/chat_params).
+    task_scope: dict[str, Any] | None = None
+    task_scope_reset: bool = False
 
 
 class RefundRequest(BaseModel):
@@ -5556,6 +5584,36 @@ def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *,
             spec, body, chat_id=chat_id, catalog=catalog)
     items: list[tuple[str, Any, str]] = []
     removed: list[str] = []
+    task_scope_touched = (
+        body.task_scope is not None or bool(body.task_scope_reset))
+    if task_scope_touched and spec.key is not ProductKey.TASK:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "task_scope_invalid",
+                    "message": "Область поручений задаётся только для услуги "
+                               "«Дать поручение»."})
+    if spec.key is ProductKey.TASK and task_scope_touched:
+        from services import task_scope
+        key = task_scope.SETTING_KEY
+        if body.task_scope_reset:
+            if chat_id is None:
+                items.append((key, {}, CATEGORY_LIMITS))
+            else:
+                removed.append(key)
+        else:
+            try:
+                normalized = task_scope.normalize_policy(
+                    body.task_scope, strict=True)
+            except task_scope.ScopeConfigError as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail={"code": "task_scope_invalid",
+                            "message": str(exc) or "Некорректная область "
+                                                   "поручений."}) from exc
+            if chat_id is not None and task_scope.policy_is_empty(normalized):
+                removed.append(key)
+            else:
+                items.append((key, normalized, CATEGORY_LIMITS))
     is_image = spec.key is ProductKey.IMAGE_GENERATION
     mode_key = f"shop.products.{spec.key.value}.pricing_mode"
     price_keys = [spec.price_setting_key]

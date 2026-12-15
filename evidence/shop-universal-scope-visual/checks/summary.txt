@@ -1,0 +1,14 @@
+Candidate 91b0a412ed3d2770dcc5226f8896b3d53ada78e5 / tree d8d883d955033ed4153df6a83dd0cf3512bd0d47
+Playwright Chromium: 497 checks, 497 passed, 0 failed, 0 findings; 80 PNG.
+Independent MCP Browser Use: 352 checks, 352 passed, 0 failed, 0 findings; 67 PNG.
+Supplemental independent Browser Use F1 screenshots: 8 checks, 8 passed; 8 PNG.
+Real backend F1 task/ToolRouter checks: 14 checks, 14 passed, 0 failed.
+Total PNG: 147. Findings: 0. Playwright page_errors: 0.
+F1 confirmed (1280/390/320 owner/member):
+- all-global-only group models_main write select disabled in chat scope with visible note/title «В группе только общие настройки бота — в отдельном чате они не меняются.»; stored group allow still shown as inherit (not false allow);
+- mixed group memory_random grantable only for per-chat subset with note «В чате меняются только параметры, доступные для отдельного чата; общие настройки остаются заблокированными.»; global-only members locked;
+- admin/API effective state: models.llm_model_name/random.primary_provider effective_write deny reason not_per_chat; memory.random_uses_conversation_variant allow; memory_random group effective mixed; models_main group deny/chat_write_available false;
+- saving chat group allow via UI/API does not make global-only params effective allow; reset/inheritance works; global scope unchanged; chat override does not leak into global scope for global-admin owner;
+- actual task set_parameter via ToolRouter: global-only denied not_per_chat, per-chat mixed member succeeds, global-admin owner global write denied without explicit global allow and succeeds with explicit global group allow.
+All prior fixes/scenarios re-verified: disabled admin task Тестировать disabled with reason/title/protected notice, enabled task/personality admin test opens checkout/banner; invalid/missing task price truthful error/no free/disabled action; paid owner 500★ + single Для вас бесплатно; explicit 0 free; global-only notes/title/aria-describedby; empty search accessible status; keys hidden; admin editor tabs/search/groups/expand/gates/critical locks/global/chat inherit-override-reset/save/reopen/reload/effective API; member 403; API 422/403 draft preserved; scope_invalid; Web/MiniApp; no overflow/clipped/tokens.
+Stand: local isolated real FastAPI/Web/Mini App with external Telegram/Stars/chat_params/L1-intent/bot_settings simulated at boundary. NOT official Telegram client; no production/live Telegram/Stars/live LLM.

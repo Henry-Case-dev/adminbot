@@ -1,0 +1,44 @@
+{
+  "surface": "local served Web/Mini App stand (real app code; external Telegram/Stars/chat_params/L1-intent/bot_settings simulated at the boundary)",
+  "not_official_client": true,
+  "head_commit": "c18f0dfeba44068a6288f669b4a5ebe53aefbffe",
+  "head_tree": "e4d1e2477099a955b5e4cecfdac10672d714744f",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SCOPE-01",
+  "port": 47981,
+  "chat_id": -1005778012842,
+  "owner_id": 5885953495,
+  "member_id": 7002,
+  "init_data_owner": "auth_date=1797304382&query_id=AAHexecutor&user=%7B%22id%22%3A5885953495%2C%22first_name%22%3A%22U5885953495%22%2C%22username%22%3A%22u5885953495%22%7D&hash=6b9745680d78ee27b205c97675d63d337e9f4fc1ab67e7f13b299c25a03c2da5",
+  "init_data_member": "auth_date=1797304382&query_id=AAHexecutor&user=%7B%22id%22%3A7002%2C%22first_name%22%3A%22U7002%22%2C%22username%22%3A%22u7002%22%7D&hash=503973cba126448bef4a00e21be50696d9820304ba33006996c96b5c6a5f9d23",
+  "catalog": {
+    "shop.products.personality.enabled": true,
+    "shop.products.personality.pricing_mode": "fixed",
+    "shop.products.personality.price_xtr": 200,
+    "shop.products.task.enabled": true,
+    "shop.products.task.pricing_mode": "fixed",
+    "shop.products.task.price_xtr": 500,
+    "shop.products.moderation.enabled": true,
+    "shop.products.moderation.tiers": [
+      {
+        "tier_id": "s1",
+        "name": "Час",
+        "duration_seconds": 3600,
+        "price_xtr": 111
+      }
+    ],
+    "shop.products.personality_vote.enabled": false,
+    "shop.products.personality_vote.pricing_mode": "fixed",
+    "shop.products.personality_vote.price_xtr": 150,
+    "shop.products.avatar.enabled": true,
+    "shop.products.avatar.pricing_mode": "fixed",
+    "shop.products.avatar.price_xtr": 150,
+    "shop.products.image_generation.enabled": true,
+    "shop.products.image_generation.pricing_mode": "fixed",
+    "shop.products.image_generation.price_xtr": 750,
+    "billing.image_stars_enabled": true,
+    "billing.image_paid_pack_size": 5,
+    "billing.image_pack_price_xtr": 750,
+    "shop.votes.poll_seconds": 600
+  },
+  "started_at": "2026-12-15T03:13:02.580808+00:00"
+}

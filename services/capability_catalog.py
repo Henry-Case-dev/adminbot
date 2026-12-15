@@ -64,6 +64,12 @@ class CapabilityDeclaration:
     metered: bool = False
     evidence_read_only: bool = False
     gates: tuple[str, ...] = ()
+    #: SHOP-UNIVERSAL-SCOPE-01: явная метаданная область/группа для
+    #: делегирования в поручениях. Пустое значение — выводится из
+    #: category/auth_class; критическая capability не выдаётся областью
+    #: поручений (только штатным полномочиям).
+    scope_group: str = ""
+    critical: bool = False
     handler: Any = None
     enabled: Callable[[], bool] | None = None
     enabled_for_chat: Callable[[Any], Awaitable[bool]] | None = None
