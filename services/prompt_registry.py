@@ -224,7 +224,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # DIRECT-CHAT-SEMANTIC/UNIFIED-REPLY (09.12.2026): own judgment and
     # continuation instead of recap/repeat; new edition of the intent-update
     # section. Previous bytes: PREV_DIRECT_L1_PLANNER_JUDGMENT_01.
-    "direct.base.l1_planner": "l1-planner-judgment-01",
+    "direct.base.l1_planner": "l1-planner-residual-limits-01",
     # Режимы вербализатора (легаси-совместимость)
     "verbilizer.mode.casual": "mode-r1023",
     "verbilizer.mode.serious": "mode-r1023",
@@ -330,7 +330,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     "internal.dossier.layer_b": "dossier-layer-b",
     "internal.vision.analysis": "vision-analysis",
     "internal.self_reflection": "self-reflection",
-    "internal.initiative_observer": "initiative-observer-qnd-veto",
+    "internal.initiative_observer": "initiative-observer-goal-no-cap",
     "internal.direct_orchestrator": "direct-orchestrator",
     "internal.anticliche.extract": "anticliche-extract",
     # Слои стиля/идентичности (W2/W3 владельцы)
@@ -512,11 +512,16 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # DIRECT-CHAT-SEMANTIC/UNIFIED-REPLY (09.12.2026): new edition of the
     # intent-update section (own judgment/continuation, not recap/repeat);
     # previous active bytes stay as PREV_DIRECT_L1_PLANNER_JUDGMENT_01.
+    # LP-RESIDUAL-LIMITS-CYCLE-01 (15.12.2026): active functional L1 schema
+    # removes artificial goal-length wording; previous active bytes stay as
+    # PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01.
     # R1 (2.58.340): the effective canon also drops the contradicting
     # self-mention rule (bot as addressee only / "ask who"); the seal covers
     # the combined speech + R1 bytes (ordinary-turn rule kept).
-    "direct.base.l1_planner": ("l1-planner-judgment-01",
-                               "36cac3d82b6c"),
+    # LP-RESIDUAL-LIMITS-CYCLE-01 (15.12.2026): functional L1 schema removes
+    # artificial goal-length wording; new label and seal.
+    "direct.base.l1_planner": ("l1-planner-residual-limits-01",
+                               "5c9dee8a084a"),
     "verbilizer.mode.casual": ("mode-r1023", "60feacddfea8"),
     "verbilizer.mode.serious": ("mode-r1023", "0ffb292caf70"),
     "verbilizer.mode.deep_research": ("mode-no-meta-lexical", "81721f7406a9"),
@@ -580,8 +585,8 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     "internal.dossier.layer_b": ("dossier-layer-b", "e6f035eeb5b9"),
     "internal.vision.analysis": ("vision-analysis", "e3e4efb23349"),
     "internal.self_reflection": ("self-reflection", "a1d2a21721a3"),
-    "internal.initiative_observer": ("initiative-observer-qnd-veto",
-                                     "4bb33535bad5"),
+    "internal.initiative_observer": ("initiative-observer-goal-no-cap",
+                                     "3e4cb0c53d09"),
     "internal.direct_orchestrator": ("direct-orchestrator", "f05c11426a49"),
     "internal.anticliche.extract": ("anticliche-extract", "f8e60639b708"),
     "identity.no_ai_disclosure": ("no-ai-disclosure", "fad1b64a2f0c"),
@@ -3436,7 +3441,9 @@ def factory_set_fingerprint() -> str:
 #: MODERATION-MEDIA-SCOPE-01: both moderation prompts teach the formal
 #: match_media subset for media_restrict/edit (intent-10 / edit-intent-06);
 #: every other canon stays byte-identical -> set pin recomputed.
-FACTORY_SET_SHA256_12 = "487057e586e7"
+#: LP-RESIDUAL-LIMITS-CYCLE-01 (15.12.2026): active L1 planner functional
+#: schema removes artificial goal-length wording -> set pin recomputed.
+FACTORY_SET_SHA256_12 = "1ade908a92cc"
 
 
 

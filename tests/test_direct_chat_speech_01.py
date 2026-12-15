@@ -294,7 +294,7 @@ def test_subject_semantics_is_in_canon_and_core_is_unchanged():
 
 def test_factory_revision_seal_and_migration_ladder_updated():
     label, seal = pr.FACTORY_REVISION_SEALS["direct.base.l1_planner"]
-    assert label == "l1-planner-judgment-01"
+    assert label == "l1-planner-residual-limits-01"
     assert seal == pr.sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
     assert pr.FACTORY_REVISION_LABELS["direct.base.l1_planner"] == label
     assert pr.seal_integrity() == {}
@@ -307,13 +307,17 @@ def test_factory_revision_seal_and_migration_ladder_updated():
     assert (cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01,
             cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) in steps
     rollback = pm.ROLLBACK_MIGRATIONS[key]
-    assert rollback[0] == (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
-                           cp.PREV_DIRECT_L1_PLANNER_SC19)
-    assert rollback[1] == (cp.PREV_DIRECT_L1_PLANNER_SC19,
+    assert rollback[0] == (
+        cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+        cp.PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01)
+    assert rollback[1] == (
+        cp.PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01,
+        cp.PREV_DIRECT_L1_PLANNER_SC19)
+    assert rollback[2] == (cp.PREV_DIRECT_L1_PLANNER_SC19,
                            cp.PREV_DIRECT_L1_PLANNER_SC18)
-    assert rollback[2] == (cp.PREV_DIRECT_L1_PLANNER_SC18,
+    assert rollback[3] == (cp.PREV_DIRECT_L1_PLANNER_SC18,
                            cp.PREV_DIRECT_L1_PLANNER_SC17)
-    assert rollback[3] == (cp.PREV_DIRECT_L1_PLANNER_SC17,
+    assert rollback[4] == (cp.PREV_DIRECT_L1_PLANNER_SC17,
                            cp.PREV_DIRECT_L1_PLANNER_SC16)
     # Прежние ступени целы: правка не переписала историю.
     assert (cp.PREV_DIRECT_L1_PLANNER_SC14,

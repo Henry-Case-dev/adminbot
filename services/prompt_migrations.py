@@ -94,6 +94,7 @@ from services.chat_prompts import (
     PREV_DIRECT_L1_PLANNER_SC18,
     PREV_DIRECT_L1_PLANNER_SC19,
     PREV_DIRECT_L1_PLANNER_JUDGMENT_01,
+    PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01,
     PREV_DIRECT_VERBALIZER_REV191,
     PREV_DIRECT_VERBALIZER_SC17,
     PREV_CHAT_W2_SYSTEM_PROMPT,
@@ -457,6 +458,11 @@ PROMPT_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
         # its index stay unchanged; exact byte match only, owner custom safe.
         (PREV_DIRECT_L1_PLANNER_JUDGMENT_01,
          DIRECT_L1_PLANNER_SYSTEM_PROMPT),
+        # LP-RESIDUAL-LIMITS-CYCLE-01 (15.12.2026, owner §7): previous active
+        # bytes (before removing the artificial goal-length wording) lead to
+        # the current active canon. Exact byte match only; owner custom safe.
+        (PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01,
+         DIRECT_L1_PLANNER_SYSTEM_PROMPT),
         (PREV_DIRECT_L1_PLANNER_R3, DIRECT_L1_PLANNER_SYSTEM_PROMPT)],
     "prompts.summary_system_prompt": [
         (PREV_SUMMARY_SYSTEM_PROMPT, SYSTEM_PROMPT),
@@ -696,11 +702,16 @@ ROLLBACK_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # в правиле 4 — на активные байты ред.5 (PREV_..._PA5W2 = канон W1);
     # стек прежних ступеней цел (ADR-1013-3).
     "prompts.direct_l1_planner_system_prompt": [
-        # верхняя ступень (rev168, 08.12.2026): активный канон с self-mention/
-        # ordinary-relation -> прежние активные байты SC19; ниже — прежняя
-        # цепочка. Снимок JUDGMENT_01 остаётся известной заводской редакцией
-        # и ступенью апгрейда, но откат сохраняет существующую цепочку.
+        # LP-RESIDUAL-LIMITS-CYCLE-01 (15.12.2026, owner §7): откат снимает
+        # формулировку искусственного лимита цели -> прежние активные байты.
         (DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01),
+        # верхняя ступень (rev168, 08.12.2026): прежний активный канон с
+        # self-mention/ordinary-relation -> предшествующие активные байты SC19;
+        # ниже — прежняя цепочка. Снимок JUDGMENT_01 остаётся известной
+        # заводской редакцией и ступенью апгрейда, но откат сохраняет
+        # существующую цепочку.
+        (PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01,
          PREV_DIRECT_L1_PLANNER_SC19),
         (PREV_DIRECT_L1_PLANNER_SC19,
          PREV_DIRECT_L1_PLANNER_SC18),

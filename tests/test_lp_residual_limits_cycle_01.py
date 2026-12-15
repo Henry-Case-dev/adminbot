@@ -77,6 +77,27 @@ def test_long_final_goal_is_preserved_and_reaches_writer_block():
     assert "ХВОСТ_ЦЕЛИ_СОХРАНЁН" in block
 
 
+def test_active_l1_prompt_has_no_artificial_goal_length_wording():
+    from services import chat_prompts as cp
+    from services import prompt_registry as pr
+
+    canon = cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT
+    assert "максимум 200 символов" not in canon
+    assert "короткая цель, максимум" not in canon
+    assert "одной короткой фразой" not in canon
+    assert "своими короткими понятиями" not in canon
+    assert cp._DIRECT_L1_FUTURE_INTENT_GOAL_NEW in canon
+    assert "цель поручения" in cp.DIRECT_L1_FREE_TASK_ADDENDUM
+    assert "goal - короткая цель" not in cp.DIRECT_L1_FREE_TASK_ADDENDUM
+    from services import initiative_observer as obs
+    assert "до 200 символов" not in obs.OBSERVER_EVAL_SYSTEM_PROMPT
+    assert "суть повода" in obs.OBSERVER_EVAL_SYSTEM_PROMPT
+    # Frozen previous active bytes stay available for migration/rollback.
+    assert pr.sha12(cp.PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01) == \
+        "36cac3d82b6c"
+    assert pr.sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "5c9dee8a084a"
+
+
 def test_open_vocabulary_fields_and_future_intent_goal_not_truncated():
     long_act = "очень подробный особый смысловой акт " + "a" * 80
     long_tone = "особая манера общения " + "t" * 80

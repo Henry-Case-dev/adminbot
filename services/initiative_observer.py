@@ -1021,8 +1021,8 @@ OBSERVER_EVAL_SYSTEM_PROMPT = (
     '"say|react|silent", "horizon": "now|later", "addressee_user_id": число '
     'или null, "memory_slot": число или null, "topic_key": '
     '"короткий-токен-темы-латиницей", "goal": '
-    '"суть повода одной фразой до 200 символов", "rationale": "краткое '
-    'обоснование до 200 символов", "veto_reason": '
+    '"суть повода", "rationale": "обоснование повода", '
+    '"veto_reason": '
     '"no_substance|not_appropriate|unsafe|direct_request|addressed_elsewhere" '
     'или null}. '
     # QND-NONDET §3 (owner corrective 2026-11-10): молчание должно быть

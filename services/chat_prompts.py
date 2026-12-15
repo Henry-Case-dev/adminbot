@@ -2251,7 +2251,7 @@ DIRECT_L1_FREE_TASK_ADDENDUM = """
 Если человек просит обычное бесплатное поручение (напоминание, отложенное поздравление, адресную доставку, анализ истории или составное действие), не отказывайся ссылаться на отсутствие таймера: механизм доступен. Добавь в тот же JSON необязательное поле
 "free_task": {"needed": true, "kind": "message|reminder|addressed|analysis|composite", "text": "...", "goal": "...", "parts": ["..."], "due": {"day_offset": 0, "hour": 12, "minute": 0}, "every_seconds": null, "repeat": null, "capabilities": ["..."]}.
 - message/reminder/addressed: text - точный текст, который ты отправишь в этот чат; для addressed обратись к адресату по имени. parts - если по смыслу нужны несколько отдельных сообщений, каждый элемент станет отдельным сообщением.
-- analysis/composite: goal - короткая цель, capabilities - существующие возможности (например, история чата или поиск); сервер выполнит их существующими инструментами и пришлёт результат. composite - когда нужны и действия, и собранный текст.
+- analysis/composite: goal - цель поручения (что нужно сделать или получить), capabilities - существующие возможности (например, история чата или поиск); сервер выполнит их существующими инструментами и пришлёт результат. composite - когда нужны и действия, и собранный текст.
 - due - локальное время чата из Chat_Time_Context: day_offset от сегодняшней даты (0 сегодня, 1 завтра, -1 вчера), hour и minute. Без due поручение исполняется сейчас.
 - Повторяющееся поручение: every_seconds - период в секундах. repeat заполняй только если человек назвал, сколько ВСЕГО доставок за всю серию ("каждые 2 минуты, всего 2 раза" - every_seconds 120, repeat 2); если общее число не названо, оставь repeat пустым - поручение будет действовать по расписанию, пока его не отменят. Не превращай повтор в одноразовое поручение и не добавляй повторы, которых человек не просил. Повтор задаётся только every_seconds/repeat: не дублируй одинаковые элементы в parts и не создавай несколько одинаковых deliver-шагов ради повтора - повторяющееся действие это один текст и trigger, а не копии шага. Если за один запуск нужны разные сообщения, а человек назвал общее число доставок, уточни, как их считать.
 - Если человек просит отменить или снять ранее созданное бесплатное отложенное поручение (в том числе повторяющееся или подписку на событие), не создавай новое: при request_kind ordinary/deferred_self укажи "service_action": "cancel". Сервер сам найдёт твоё активное поручение в этом чате и честно ответит, если отменять нечего.
@@ -2552,9 +2552,51 @@ IMAGE_FAILURE_BY_STATUS: dict[str, str] = {
 # (bot as addressee only / "ask who") and keeps the ordinary-turn relation
 # rule; the own-bot target itself is refused server-side as target_own_bot.
 PREV_DIRECT_L1_PLANNER_JUDGMENT_01 = DIRECT_L1_PLANNER_SYSTEM_PROMPT
+# R1 (2.58.340): drop the contradicting self-mention addendum and keep the
+# ordinary-turn relation rule.
 DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
     PREV_DIRECT_L1_PLANNER_JUDGMENT_01
     .replace(PREV_DIRECT_L1_SELF_MENTION_RELATION,
              _DIRECT_L1_ORDINARY_RELATION, 1)
     .replace(_DIRECT_L1_INTENT_UPDATE_PA5,
              _DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1))
+
+# ── LP-RESIDUAL-LIMITS-CYCLE-01 (15.12.2026, owner directive §7) ────────────
+# The active functional L1 schema must not keep an artificial character cap
+# after the runtime truncation was removed. This is internal machine-schema
+# wording, not owner-authored personality or user prompt; frozen historical
+# snapshots above stay byte-identical for migration/rollback.
+PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01 = DIRECT_L1_PLANNER_SYSTEM_PROMPT
+
+_DIRECT_L1_FUTURE_INTENT_GOAL_OLD = (
+    '{"kind": "follow_up|open_dispute", '
+    '"goal": "<короткая цель, максимум 200 символов>"}')
+_DIRECT_L1_FUTURE_INTENT_GOAL_NEW = (
+    '{"kind": "follow_up|open_dispute", '
+    '"goal": "<что именно нужно вернуться обсудить или сделать позже>"}')
+_DIRECT_L1_FINAL_GOAL_LENGTH_OLD = (
+    "Отдельное необязательное поле final_goal называет одной короткой "
+    "фразой то, что человек хочет получить в итоге:")
+_DIRECT_L1_FINAL_GOAL_LENGTH_NEW = (
+    "Отдельное необязательное поле final_goal называет то, что человек "
+    "хочет получить в итоге:")
+_DIRECT_L1_OPEN_VOCAB_LENGTH_OLD = (
+    "Значения response_act и tone можно уточнять своими короткими "
+    "понятиями,\nесли списки не покрывают ситуацию.")
+_DIRECT_L1_OPEN_VOCAB_LENGTH_NEW = (
+    "Значения response_act и tone можно уточнять своими понятиями,\n"
+    "если списки не покрывают ситуацию.")
+
+def _strip_artificial_goal_caps(text: str) -> str:
+    """Remove only the artificial goal-length wording from the active L1 canon
+    (functional machine-schema text); frozen snapshots stay untouched."""
+    return (text.replace(_DIRECT_L1_FUTURE_INTENT_GOAL_OLD,
+                         _DIRECT_L1_FUTURE_INTENT_GOAL_NEW, 1)
+            .replace(_DIRECT_L1_FINAL_GOAL_LENGTH_OLD,
+                     _DIRECT_L1_FINAL_GOAL_LENGTH_NEW, 1)
+            .replace(_DIRECT_L1_OPEN_VOCAB_LENGTH_OLD,
+                     _DIRECT_L1_OPEN_VOCAB_LENGTH_NEW, 1))
+
+
+DIRECT_L1_PLANNER_SYSTEM_PROMPT = _strip_artificial_goal_caps(
+    PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01)

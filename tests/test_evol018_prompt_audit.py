@@ -246,12 +246,16 @@ def test_grep_audit_counts_are_stable():
     # instruction (`managed_directives._SEMANTIC_EVENT_SYSTEM_PROMPT`) as the
     # factory block `shop.task_event.semantic`: one more candidate, closed by
     # code_source -> 95 / 93 / 2 / 0.
-    assert len(every) == 95, (
+    # LP-RESIDUAL-LIMITS-CYCLE-01 (15.12.2026) adds one more counted
+    # `DIRECT_L1_PLANNER_SYSTEM_PROMPT` reassignment (removing the artificial
+    # goal-length wording from the active functional L1 canon): one more
+    # candidate, closed by code_source -> 96 / 94 / 2 / 0.
+    assert len(every) == 96, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (
         "кандидатов в allowlist "
         f"{len(every) - len(after_allowlist)}: обновите §5 и этот пин")
-    assert len(after_allowlist) == 93, (
+    assert len(after_allowlist) == 94, (
         f"закрыто code_source {len(after_allowlist)}: обновите §5 и этот пин")
     assert outside == [], (
         "кандидаты вне реестра: " + repr(outside))

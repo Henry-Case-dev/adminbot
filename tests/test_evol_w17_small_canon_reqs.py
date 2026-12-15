@@ -191,11 +191,11 @@ def test_scenario25_canon_has_two_phase_contract():
     assert cp.PREV_DIRECT_L1_PLANNER_SC19 == sc19
     old_active = sc19 + cp.PREV_DIRECT_L1_SELF_MENTION_RELATION
     assert cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01 == old_active
-    assert canon == old_active.replace(
+    assert canon == cp._strip_artificial_goal_caps(old_active.replace(
         cp.PREV_DIRECT_L1_SELF_MENTION_RELATION,
         cp._DIRECT_L1_ORDINARY_RELATION, 1).replace(
         cp._DIRECT_L1_INTENT_UPDATE_PA5,
-        cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1)
+        cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1))
     # Обе фазы названы, и у каждой свой маркер из СУЩЕСТВУЮЩИХ полей плана.
     assert "САММАРИ И ПРОВЕРКА" in canon
     assert "response_act=summarization" in canon
@@ -217,7 +217,7 @@ def test_scenario25_canon_has_two_phase_contract():
     assert "подробную хронику, исследование, полный" in canon
     # Печать и метка — та же ревизия, что в реестре (канон не «висит» мимо).
     label, seal = pr.FACTORY_REVISION_SEALS["direct.base.l1_planner"]
-    assert label == "l1-planner-judgment-01"
+    assert label == "l1-planner-residual-limits-01"
     assert pr.FACTORY_REVISION_LABELS["direct.base.l1_planner"] == label
     assert pr.sha12(pr.factory_text("direct.base.l1_planner")) == seal
     assert pr.seal_integrity() == {}
@@ -377,7 +377,9 @@ def test_scenario25_migration_applies_only_to_deployed_bytes():
     assert (cp.PREV_DIRECT_L1_PLANNER_EVR6, active) in steps
     assert (cp.PREV_DIRECT_L1_PLANNER_EVR5, active) in steps
     rollback = pm.ROLLBACK_MIGRATIONS[L1_KEY]
-    assert (active, cp.PREV_DIRECT_L1_PLANNER_SC19) in rollback
+    assert (active, cp.PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01) in rollback
+    assert (cp.PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01,
+            cp.PREV_DIRECT_L1_PLANNER_SC19) in rollback
     assert (cp.PREV_DIRECT_L1_PLANNER_SC19,
             cp.PREV_DIRECT_L1_PLANNER_SC18) in rollback
     assert (cp.PREV_DIRECT_L1_PLANNER_SC18,
