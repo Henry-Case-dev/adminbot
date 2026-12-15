@@ -1258,7 +1258,8 @@ async def resolve(capability_id: str, chat_id: int | None = None, *,
             state = await _build_from_announced(
                 cap, "Чтение исходного кода", "read_source_code",
                 "services.tool_router", ("read_source_code",),
-                ("url", "repo", "query", "path", "symbol"), now=now)
+                ("url", "repo", "query", "path", "symbol", "target",
+                 "search_terms"), now=now)
         elif cap == "source_code":
             # LP-12-B corrective: имя capability из `direct_capabilities`
             # (SELF-DIAG-01) должно быть известно реестру — иначе L1 может
@@ -1266,7 +1267,8 @@ async def resolve(capability_id: str, chat_id: int | None = None, *,
             state = await _build_from_announced(
                 cap, "Чтение исходного кода", "read_source_code",
                 "services.tool_router", ("read_source_code",),
-                ("url", "repo", "query", "path", "symbol"), now=now)
+                ("url", "repo", "query", "path", "symbol", "target",
+                 "search_terms"), now=now)
         elif cap == "deep_diagnostics":
             state = await _build_from_announced(
                 cap, "Глубокая диагностика", "inspect_runtime",

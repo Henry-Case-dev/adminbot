@@ -5118,6 +5118,26 @@ class ToolRouter:
                 {"status": "error", "error": "invalid_arguments",
                  "reason": "invalid_operation", "retryable": False,
                  "stage": _sr.STAGE_DISCOVER}, ensure_ascii=False)
+        target = str(args.get("target") or "").strip().lower()
+        if target and target not in ("self", "external"):
+            return json.dumps(
+                {"status": "error", "error": "invalid_arguments",
+                 "reason": "invalid_target", "retryable": False,
+                 "stage": _sr.STAGE_DISCOVER}, ensure_ascii=False)
+        search_terms_arg = args.get("search_terms")
+        if search_terms_arg is not None:
+            if isinstance(search_terms_arg, str):
+                search_terms_arg = [search_terms_arg]
+            elif isinstance(search_terms_arg, (list, tuple)) and all(
+                    isinstance(item, str) for item in search_terms_arg):
+                search_terms_arg = list(search_terms_arg)
+            else:
+                return json.dumps(
+                    {"status": "error", "error": "invalid_arguments",
+                     "reason": "invalid_search_terms", "retryable": False,
+                     "stage": _sr.STAGE_DISCOVER}, ensure_ascii=False)
+        else:
+            search_terms_arg = []
         url = str(args.get("url") or "").strip()
         if not url:
             # Существующий резолв ссылки хода (`fetch_article` берёт так же).
@@ -5128,57 +5148,115 @@ class ToolRouter:
         repo = str(args.get("repo") or "").strip()
         path = str(args.get("path") or "").strip()
         ref = str(args.get("ref") or "").strip()
-        # SELF-DIAG-01 corrective (§3/§4): структурированное решение модели
-        # `target=self` разрешает серверную каноническую identity своего repo.
-        # Это исполнение решения, а не угадывание по словам/URL; аргументы
-        # модели (URL/repo внешнего проекта) имеют приоритет и не подменяются.
+        # SELF-DIAG-01 corrective (§3/§4) + natural own-code research:
+        # структурированное решение модели `target=self` (L1 diagnostic_research
+        # ИЛИ явный аргумент инструмента `target='self'`) разрешает серверную
+        # каноническую identity своего repo. Это исполнение решения модели, а не
+        # угадывание по словам/URL. Явный target='external' не подменяется
+        # собственным repo; явный target='self' не уходит во внешний поиск даже
+        # при пустом/неточном repo.
         _diag = getattr(ctx, "diagnostic_research", None)
-        diag_ctx = _diag if isinstance(_diag, dict) \
+        _l1_diag = _diag if isinstance(_diag, dict) \
             and str(_diag.get("target") or "") == "self" else None
+        explicit_self = target == "self"
+        explicit_external = target == "external"
+        diag_ctx = None if explicit_external else _l1_diag
+        if explicit_self and diag_ctx is None:
+            try:
+                _resolved_identity = await asyncio.to_thread(
+                    _sr.resolve_self_repo_identity)
+            except Exception:
+                _resolved_identity = {}
+            diag_ctx = (_resolved_identity
+                        if isinstance(_resolved_identity, dict) else {})
+            if not str(diag_ctx.get("repo") or "").strip():
+                diag_ctx = dict(diag_ctx)
+                diag_ctx["repo"] = _sr.configured_repo_origin()
         _diag_repo = str((diag_ctx or {}).get("repo") or "").strip()
+        if not _diag_repo and diag_ctx is not None:
+            _diag_repo = _sr.configured_repo_origin()
         _requested_repo = repo
         _requested_url = url
         _self_resolution = None
-        # Собственный код может быть назван голым именем, URL без схемы,
-        # путём внутри приложения или именем сервиса. Такие формы сводятся к
-        # канонической identity ДО провайдера, поэтому локальный источник
-        # читается без сетевого 404. Внешний owner/name не переписывается.
-        if url:
-            _self_resolution = _sr.resolve_self_repo_reference(
-                url, origin=_diag_repo or None, loose=diag_ctx is not None)
-            if _self_resolution is not None:
-                url = ""
-                repo = _self_resolution["repo"]
-                if not path:
-                    path = _self_resolution.get("path") or ""
-                if not ref and _self_resolution.get("ref"):
-                    ref = str(_self_resolution.get("ref") or "").strip()
-        elif repo:
-            _self_resolution = _sr.resolve_self_repo_reference(
-                repo, origin=_diag_repo or None, loose=diag_ctx is not None)
-            if _self_resolution is not None:
-                repo = _self_resolution["repo"]
-                if not path:
-                    path = _self_resolution.get("path") or ""
-                if not ref and _self_resolution.get("ref"):
-                    ref = str(_self_resolution.get("ref") or "").strip()
-        if diag_ctx is not None and not repo and not url:
-            repo = _diag_repo
-            _self_resolution = {"repo": repo, "path": "",
-                                "form": "diagnostic_identity",
-                                "requested": _requested_repo or _requested_url}
-        if (diag_ctx is not None and not ref and repo
-                and repo.casefold() == _diag_repo.casefold()):
-            ref = str(diag_ctx.get("ref") or "").strip()
-        if diag_ctx is not None and not ref and url:
-            try:
-                _parsed_diag = _sr.parse_source_url(url)
-                if (_parsed_diag is not None
-                        and str(_parsed_diag.repo or "").casefold()
-                        == _diag_repo.casefold()):
-                    ref = str(diag_ctx.get("ref") or "").strip()
-            except Exception:      # pragma: no cover - защитная ветка
-                pass
+        if explicit_self:
+            canonical = _diag_repo or _sr.configured_repo_origin()
+            _inferred_path = ""
+            _inferred_ref = ""
+            if url:
+                try:
+                    _resolved_ref = _sr.resolve_self_repo_reference(
+                        url, origin=canonical, loose=True)
+                except Exception:
+                    _resolved_ref = None
+                if isinstance(_resolved_ref, dict):
+                    _inferred_path = str(_resolved_ref.get("path") or "")
+                    _inferred_ref = str(_resolved_ref.get("ref") or "")
+            elif repo:
+                try:
+                    _resolved_ref = _sr.resolve_self_repo_reference(
+                        repo, origin=canonical, loose=True)
+                except Exception:
+                    _resolved_ref = None
+                if isinstance(_resolved_ref, dict):
+                    _inferred_path = str(_resolved_ref.get("path") or "")
+                    _inferred_ref = str(_resolved_ref.get("ref") or "")
+            if _inferred_path and not path:
+                path = _inferred_path
+            if _inferred_ref and not ref:
+                ref = _inferred_ref
+            url = ""
+            repo = canonical
+            if not ref:
+                ref = str((diag_ctx or {}).get("ref") or "").strip()
+            _self_resolution = {
+                "repo": repo, "path": path,
+                "form": "explicit_self_target",
+                "requested": _requested_repo or _requested_url,
+            }
+        else:
+            # Собственный код может быть назван голым именем, URL без схемы,
+            # путём внутри приложения или именем сервиса. Такие формы сводятся к
+            # канонической identity ДО провайдера, поэтому локальный источник
+            # читается без сетевого 404. Внешний owner/name не переписывается.
+            if url:
+                _self_resolution = _sr.resolve_self_repo_reference(
+                    url, origin=_diag_repo or None,
+                    loose=diag_ctx is not None)
+                if _self_resolution is not None:
+                    url = ""
+                    repo = _self_resolution["repo"]
+                    if not path:
+                        path = _self_resolution.get("path") or ""
+                    if not ref and _self_resolution.get("ref"):
+                        ref = str(_self_resolution.get("ref") or "").strip()
+            elif repo:
+                _self_resolution = _sr.resolve_self_repo_reference(
+                    repo, origin=_diag_repo or None,
+                    loose=diag_ctx is not None)
+                if _self_resolution is not None:
+                    repo = _self_resolution["repo"]
+                    if not path:
+                        path = _self_resolution.get("path") or ""
+                    if not ref and _self_resolution.get("ref"):
+                        ref = str(_self_resolution.get("ref") or "").strip()
+            if diag_ctx is not None and not repo and not url:
+                repo = _diag_repo
+                _self_resolution = {
+                    "repo": repo, "path": "",
+                    "form": "diagnostic_identity",
+                    "requested": _requested_repo or _requested_url}
+            if (diag_ctx is not None and not ref and repo
+                    and repo.casefold() == _diag_repo.casefold()):
+                ref = str(diag_ctx.get("ref") or "").strip()
+            if diag_ctx is not None and not ref and url:
+                try:
+                    _parsed_diag = _sr.parse_source_url(url)
+                    if (_parsed_diag is not None
+                            and str(_parsed_diag.repo or "").casefold()
+                            == _diag_repo.casefold()):
+                        ref = str(diag_ctx.get("ref") or "").strip()
+                except Exception:      # pragma: no cover - защитная ветка
+                    pass
         if not url and not repo and not query:
             return json.dumps({"status": "error", "error": "invalid_url",
                                "reason": "no_url_no_repo_no_query",
@@ -5248,7 +5326,7 @@ class ToolRouter:
             budget_chars=int(window.effective_limit or 0),
             context_query=str(getattr(ctx, "query", "") or ""),
             chat_id=chat_id, budget_enforced=bool(budget["enforced"]),
-            cursor=cursor)
+            cursor=cursor, search_terms=search_terms_arg)
         # Если сервер уже знает `target=self`, а модель прислала внешний
         # repo, который не существует, разрешён ровно один retry с
         # канонической identity: это исполнение решения «мой код», а не
@@ -5274,7 +5352,7 @@ class ToolRouter:
                 budget_chars=int(window.effective_limit or 0),
                 context_query=str(getattr(ctx, "query", "") or ""),
                 chat_id=chat_id, budget_enforced=bool(budget["enforced"]),
-                cursor="")
+                cursor="", search_terms=search_terms_arg)
             _retried = {
                 "from": _requested_repo,
                 "to": _diag_repo,
@@ -5315,6 +5393,25 @@ class ToolRouter:
             })
             payload["repo_resolution"] = resolution
             payload["canonical_retry"] = _retried
+        _resolution = payload.get("repo_resolution")
+        _resolution = _resolution if isinstance(_resolution, dict) else {}
+        _canonical_origin = _diag_repo or _sr.configured_repo_origin()
+        _resolved_repo = str(payload.get("repo") or repo or "").strip()
+        _provider_name = str(payload.get("provider") or "").strip()
+        _resolved_is_self = bool(
+            explicit_self
+            or (not explicit_external and (
+                diag_ctx is not None or _self_resolution is not None
+                or _retried is not None
+                or _resolution.get("is_self") is True))
+            or (_resolved_repo
+                and _resolved_repo.casefold() == _canonical_origin.casefold()
+                and _provider_name == _sr.PROVIDER_LOCAL))
+        payload["source_target"] = {
+            "requested": target,
+            "resolved": "self" if _resolved_is_self else "external",
+            "is_self": _resolved_is_self,
+        }
         truncation = payload.get("truncation") or {}
         if isinstance(truncation, dict) and truncation:
             # Источник лимита — существующее окно (`call_budget|window|legacy`),

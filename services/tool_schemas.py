@@ -1038,38 +1038,65 @@ TOOL_READ_SOURCE_CODE = {
     "function": {
         "name": "read_source_code",
         "description": (
-            "Read the ACTUAL source code of a public repository (GitHub) and "
-            "return a verified, commit-pinned fragment. Call when the user "
-            "asks what code does something, names a class/method/file, or "
-            "shares a repository/blob link - do NOT answer a code question "
-            "from search snippets. operation: discover (find the repository by "
-            "name or by a plain description), locate (find the file/symbol "
-            "inside a known repository), read (read the file, optionally "
-            "around a symbol, with a bounded follow-up through related "
-            "classes). Arguments, all optional except operation: url (github "
-            "link: /blob/, /tree/, raw or api form - url is enough, no repo "
-            "needed), repo ('owner/name'), query (what to find, in natural "
-            "language), ref (branch/tag/commit as a SEPARATE field, slashes "
-            "are allowed), path (file path inside the repository), symbol "
-            "(class/method/field), line_start/line_end (read window), follow "
-            "(default true for read: read up to a bounded number of related "
-            "files), language (hint, ranking signal only). HOW TO INTERPRET "
-            "THE RESULT: JSON with status ok|ambiguous|not_found|unsupported|"
-            "error. verified=true means the bytes of that exact file at that "
-            "exact commit were really fetched - only then may you say you "
-            "read the code; verified=false means the file was NOT confirmed "
-            "(snippet/README/search hit) - say so. snippet is the code, "
-            "line_range gives its line numbers, verified_url is the "
-            "commit-pinned link to cite, files[] holds the related files when "
-            "follow-up ran. status=ambiguous means several really different "
-            "repositories: ask the user exactly ONE question with the given "
-            "candidates, never pick silently. status=not_found/error carries "
-            "the technical reason (source_missing=404, rate_limit, "
-            "auth_failed, provider_unavailable, safe_fetch_timeout, "
-            "parse_error, provider_unconfigured, disabled) - report that "
-            "reason, never invent a different one. not_checked tells you what "
-            "was NOT examined; do not claim behaviour that only sets a "
-            "parameter."),
+            "Read the ACTUAL source code of a repository and return a "
+            "verified, commit-pinned fragment. Supports BOTH the bot's OWN "
+            "implementation (target='self') and external public repositories "
+            "(target='external'). Call when the user asks what code does "
+            "something, how an own mechanism works, names a class/method/"
+            "file, or shares a repository/blob link - do NOT answer a code "
+            "question from memory or search snippets. For ANY question about "
+            "the bot's own code/implementation (how it works internally, its "
+            "modules, mechanisms, storage, commands) use target='self' and "
+            "do not guess an external repository; the server resolves the "
+            "canonical own repository automatically and reads the verified "
+            "local snapshot first, then the exact deployed commit, never an "
+            "unrelated external repo. Use target='external' (with url, repo "
+            "or a discovery query) only when another public repository is "
+            "asked for or identified. operation: discover (find an external "
+            "repository by name or plain description), locate (find the "
+            "file/symbol/mechanism in a known or self repository), read "
+            "(read the file or locate the mechanism and read its verified "
+            "fragment, optionally around a symbol, with a bounded follow-up "
+            "through related files). Arguments, all optional except "
+            "operation: target ('self'|'external'), url (github link: "
+            "/blob/, /tree/, raw or api form - url is enough, no repo "
+            "needed), repo ('owner/name'; not needed when target='self'), "
+            "query (what to find, in natural language), search_terms (short "
+            "list of concrete words/identifiers/keywords YOU choose that are "
+            "likely to appear in the source code/docs in the repository's "
+            "programming language; strongly recommended for natural-language "
+            "questions, especially when the question language differs from "
+            "the code language - e.g. pass the likely English code terms for "
+            "a Russian question), ref (branch/tag/commit as a SEPARATE "
+            "field, slashes are allowed), path (file path inside the "
+            "repository), symbol (class/method/field), line_start/line_end "
+            "(read window), follow (default true for read: read up to a "
+            "bounded number of related files), language (hint, ranking signal "
+            "only), cursor (opaque continuation token). For locate/read the "
+            "server searches file contents using the concrete literals in "
+            "the query AND natural-language terms/search_terms with "
+            "stemming, returning the best matching verified files with line "
+            "ranges and real snippets. HOW TO INTERPRET THE RESULT: JSON "
+            "with status ok|ambiguous|not_found|unsupported|error and "
+            "repo_resolution/source_target showing whether self or an "
+            "external repo was resolved. verified=true means the bytes of "
+            "that exact file at that exact commit were really fetched - only "
+            "then may you say you read the code; verified=false means the "
+            "file was NOT confirmed (snippet/README/search hit or unverified "
+            "snapshot) - say so. snippet is the code, line_range gives its "
+            "line numbers, verified_url is the commit-pinned link to cite, "
+            "matches[] lists content search hits, files[] holds the related "
+            "files when follow-up ran. status=ambiguous means several really "
+            "different repositories: ask the user exactly ONE question with "
+            "the given candidates, never pick silently. status=not_found/"
+            "error carries the technical reason (source_missing=404, "
+            "rate_limit, auth_failed, provider_unavailable, "
+            "safe_fetch_timeout, parse_error, provider_unconfigured, "
+            "disabled) - report that reason, never invent a different one; "
+            "if own code is unavailable, say that honestly and never present "
+            "an unrelated repository or framework as the bot's own code. "
+            "not_checked tells you what was NOT examined; do not claim "
+            "behaviour that only sets a parameter."),
         "parameters": {
             "type": "object",
             "properties": {
@@ -1088,16 +1115,47 @@ TOOL_READ_SOURCE_CODE = {
                                     "api.github.com). Omit when the link is "
                                     "already in the context."),
                 },
+                "target": {
+                    "type": "string",
+                    "enum": ["self", "external"],
+                    "description": ("Which code to read: 'self' = the bot's "
+                                    "OWN Adminbot implementation/repository "
+                                    "(server resolves canonical identity, "
+                                    "reads the local snapshot first, then "
+                                    "the exact deployed commit; no repo/url "
+                                    "guess needed). 'external' = another "
+                                    "public repository named by url/repo or "
+                                    "discovery. Never present an external "
+                                    "repository as own code."),
+                },
                 "repo": {
                     "type": "string",
                     "description": ("Repository as 'owner/name' when there is "
-                                    "no link."),
+                                    "no link. Omit for target='self'."),
                 },
                 "query": {
                     "type": "string",
                     "description": ("What to find, in natural language: "
                                     "class/method/mechanism name or a plain "
-                                    "description of the behaviour."),
+                                    "description of the behaviour. For "
+                                    "locate/read the query is used together "
+                                    "with search_terms for content search."),
+                },
+                "search_terms": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": ("Concrete search words/identifiers/"
+                                    "keywords chosen by you that are likely "
+                                    "to appear in the source code or docs "
+                                    "(use the codebase's language: for a "
+                                    "Russian question about an English "
+                                    "codebase pass likely English code "
+                                    "terms/names, not a translated "
+                                    "sentence). Used with query for "
+                                    "stemmed, case-insensitive content "
+                                    "search and path ranking; strongly "
+                                    "recommended for natural-language "
+                                    "locate/read requests."),
                 },
                 "ref": {
                     "type": "string",

@@ -882,10 +882,16 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                 tool = "read_source_code"
                 if tool in active:
                     index += 1
+                    _src_args = {"operation": "read",
+                                 "query": _boundary_cut(q, 256)}
+                    _plan_diag = getattr(plan, "diagnostic_research", None)
+                    if (_plan_diag is not None
+                            and str(getattr(_plan_diag, "target", ""))
+                            == "self"):
+                        _src_args["target"] = "self"
                     steps.append({
                         "step_id": f"src_{index}", "tool": tool,
-                        "arguments": {"operation": "read",
-                                      "query": _boundary_cut(q, 256)},
+                        "arguments": _src_args,
                         "depends_on": [], "failure_policy": "optional"})
                     continue
                 # Инструмент реально не активен: честная машинная запись, а не
