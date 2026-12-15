@@ -1287,6 +1287,22 @@ async def _actor_access(ctx, chat_id: int | None, *, strict: bool = True):
     return actor_id, actor, cache
 
 
+def _value_matches_type(spec_type: str, value) -> bool:
+    """Strict canonical type check after ``normalize_value`` (server-side)."""
+    if spec_type == "bool":
+        return isinstance(value, bool)
+    if spec_type == "int":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if spec_type == "float":
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if spec_type == "str":
+        return isinstance(value, str)
+    if spec_type == "json":
+        return isinstance(value, (dict, list, int, float, str, bool)) \
+            or value is None
+    return True
+
+
 def _validate_value(spec, value) -> Any:
     from services import param_catalog as pc
     inherit = value is None
@@ -1296,13 +1312,8 @@ def _validate_value(spec, value) -> Any:
         normalized = pc.normalize_value(spec.pg_key, value)
     except Exception:
         raise _ConfigError("invalid_value")
-    try:
-        if not pc._cast_type_ok(spec.type, normalized):
-            raise _ConfigError("invalid_value")
-    except _ConfigError:
-        raise
-    except Exception:
-        pass
+    if not _value_matches_type(spec.type, normalized):
+        raise _ConfigError("invalid_value")
     rule_error = pc.validate_value_rule(spec.pg_key, normalized)
     if rule_error:
         raise _ConfigError("invalid_value")
@@ -1325,6 +1336,12 @@ def _check_writable_spec(spec) -> None:
         raise _ConfigError("forbidden_secret", "denied")
     if spec.category == pc.CATEGORY_PROMPTS or spec.is_protected:
         raise _ConfigError("forbidden_key", "denied")
+    # SHOP-UNIVERSAL-SCOPE-01: explicit safety metadata on the canonical
+    # parameter declaration (owner rights, prices, voting/auction rules,
+    # security-critical settings) is never writable through any task.
+    if str(getattr(spec, "task_delegation", "") or "") \
+            == pc.TASK_DELEGATION_FORBIDDEN:
+        raise _ConfigError("forbidden_key", "denied")
 
 
 async def _write_parameter_core(ctx, key: str, value,
@@ -1345,7 +1362,29 @@ async def _write_parameter_core(ctx, key: str, value,
         raise _ConfigError("no_chat")
     if scope == "chat" and not spec.per_chat:
         raise _ConfigError("not_per_chat")
-    actor_id, actor, cache = await _actor_access(ctx, chat_id)
+    # SHOP-UNIVERSAL-SCOPE-01: execution-time delegated scope for task
+    # execution.  Direct chat/admin calls carry no server marker and keep the
+    # existing canonical ACL path unchanged.
+    from services import task_scope
+    exec_ctx, scope_res = await task_scope.execution_scope(ctx)
+    scope_decision = None
+    if exec_ctx is not None:
+        if exec_ctx.invalid_reason:
+            raise _ConfigError(exec_ctx.invalid_reason, "denied")
+        if scope_res is None or not scope_res.available:
+            raise _ConfigError(
+                (scope_res.error if scope_res is not None else "")
+                or "scope_unavailable", "denied")
+        scope_decision = scope_res.param_decision(spec, "write")
+        if not scope_decision.allowed:
+            raise _ConfigError(scope_decision.reason_code or "task_scope_denied",
+                               "denied")
+    # In task delegation the scope decision above is the delegated grant;
+    # canonical chat-admin lookup remains authoritative when available but a
+    # storage hiccup must not turn an ordinary delegated task into a silent
+    # global allow (global still requires the real global-admin role below).
+    actor_id, actor, cache = await _actor_access(
+        ctx, chat_id, strict=(exec_ctx is None))
     if scope == "global":
         if not getattr(actor, "is_global_admin", False):
             raise _ConfigError("permission_denied", "denied")
@@ -1377,7 +1416,20 @@ async def _write_parameter_core(ctx, key: str, value,
     root = await chat_params.get_all_chat_params(chat_id, pg=pg)
     matrix = access_srv.chat_param_matrix(spec.pg_key, db_overrides, root)
     if not access_srv.can_edit_param(actor, matrix):
-        raise _ConfigError("permission_denied", "denied")
+        delegated_ok = (
+            exec_ctx is not None
+            and scope == "chat"
+            and scope_decision is not None and scope_decision.allowed
+            and chat_id is not None and exec_ctx.chat_id is not None
+            and int(chat_id) == int(exec_ctx.chat_id)
+            and actor_id is not None
+            and int(actor_id) == int(exec_ctx.owner_user_id or 0)
+            and bool(spec.per_chat) and not bool(spec.global_only)
+            and task_scope.param_writable(spec)
+            and not task_scope._param_hard_reason(spec, "write")
+        )
+        if not delegated_ok:
+            raise _ConfigError("permission_denied", "denied")
     old_overrides = dict(root.get("overrides") or {})
     new_overrides = dict(old_overrides)
     previous = old_overrides.get(spec.pg_key)
@@ -1417,9 +1469,20 @@ async def get_parameters(router, arguments: dict, ctx) -> str:
     from services import chat_params
     from services import hot_config as hot
     from services import param_catalog as pc
+    from services import task_scope
 
     args = arguments if isinstance(arguments, dict) else {}
     chat_id = _chat_id(ctx)
+    exec_ctx, scope_res = await task_scope.execution_scope(ctx)
+    if exec_ctx is not None:
+        if exec_ctx.invalid_reason:
+            return _json({"status": "denied",
+                          "reason": exec_ctx.invalid_reason})
+        if scope_res is None or not scope_res.available:
+            return _json({
+                "status": "denied",
+                "reason": ((scope_res.error if scope_res is not None else "")
+                           or "scope_unavailable")})
     try:
         actor_id, actor, cache = await _actor_access(
             ctx, chat_id, strict=False)
@@ -1476,11 +1539,18 @@ async def get_parameters(router, arguments: dict, ctx) -> str:
         if spec is None:
             entries.append({"key": key, "error": "unknown_key"})
             continue
-        matrix = access_srv.chat_param_matrix(
-            spec.pg_key, db_overrides, root if chat_id is not None else None)
-        if not access_srv.can_view_param(actor, matrix):
-            denied.append(spec.pg_key)
-            continue
+        if exec_ctx is not None:
+            decision = scope_res.param_decision(spec, "read")
+            if not decision.allowed:
+                denied.append(spec.pg_key)
+                continue
+        else:
+            matrix = access_srv.chat_param_matrix(
+                spec.pg_key, db_overrides,
+                root if chat_id is not None else None)
+            if not access_srv.can_view_param(actor, matrix):
+                denied.append(spec.pg_key)
+                continue
         if spec.hidden:
             if keys:
                 entries.append({"key": spec.pg_key, "error": "hidden_key"})
@@ -1590,16 +1660,34 @@ def _catalog_default_for_key(pg_key: str) -> Any:
 
 async def get_behavior_modules(router, arguments: dict, ctx) -> str:
     from services import module_registry as mr
+    from services import task_scope
     args = arguments if isinstance(arguments, dict) else {}
     action = str(args.get("action") or "list").strip().lower()
     if action not in ("list", "get"):
         return _error("invalid_action", "Действие должно быть list или get")
     chat_id = _chat_id(ctx)
+    exec_ctx, scope_res = await task_scope.execution_scope(ctx)
+    if exec_ctx is not None:
+        if exec_ctx.invalid_reason:
+            return _json({"status": "denied",
+                          "reason": exec_ctx.invalid_reason})
+        if scope_res is None or not scope_res.available:
+            return _json({
+                "status": "denied",
+                "reason": ((scope_res.error if scope_res is not None else "")
+                           or "scope_unavailable")})
     module_id = str(args.get("module_id") or "").strip()
     if action == "get":
         spec = mr.MODULE_REGISTRY.get(module_id)
         if spec is None:
             return _error("unknown_module", "Модуль не найден")
+        if exec_ctx is not None:
+            decision = scope_res.module_decision(spec, "read")
+            if not decision.allowed:
+                return _json({"status": "denied",
+                              "reason": decision.reason_code or
+                              "task_scope_denied",
+                              "module_id": module_id})
         data = _module_spec_dict(spec)
         data["state"] = await _module_state(module_id, chat_id)
         return _json({"status": "ok", "module": data})
@@ -1608,6 +1696,10 @@ async def get_behavior_modules(router, arguments: dict, ctx) -> str:
                        key=lambda s: (s.catalog_order or 10_000, s.id)):
         if spec.visibility == "hidden":
             continue
+        if exec_ctx is not None:
+            decision = scope_res.module_decision(spec, "read")
+            if not decision.allowed:
+                continue
         item = _module_spec_dict(spec)
         item["state"] = await _module_state(spec.id, chat_id)
         modules.append(item)
@@ -1619,6 +1711,7 @@ async def set_behavior_module(router, arguments: dict, ctx) -> str:
     from services import feature_gates as fg
     from services import hot_config as hot
     from services import module_registry as mr
+    from services import task_scope
 
     args = arguments if isinstance(arguments, dict) else {}
     module_id = str(args.get("module_id") or "").strip()
@@ -1635,9 +1728,29 @@ async def set_behavior_module(router, arguments: dict, ctx) -> str:
     chat_id = _chat_id(ctx)
     if chat_id is None:
         return _error("no_chat", "Не определён текущий чат")
+    exec_ctx, scope_res = await task_scope.execution_scope(ctx)
+    module_scope = None
+    if exec_ctx is not None:
+        if exec_ctx.invalid_reason:
+            return _json({"status": "denied",
+                          "reason": exec_ctx.invalid_reason,
+                          "module_id": module_id})
+        if scope_res is None or not scope_res.available:
+            return _json({
+                "status": "denied",
+                "reason": ((scope_res.error if scope_res is not None else "")
+                           or "scope_unavailable"),
+                "module_id": module_id})
+        module_scope = scope_res.module_decision(spec, "write")
+        if not module_scope.allowed:
+            return _json({"status": "denied",
+                          "reason": module_scope.reason_code or
+                          "task_scope_denied",
+                          "module_id": module_id})
     if spec.gate_feature and spec.gate_feature in fg.ALL_GATED_FEATURES:
         try:
-            actor_id, actor, cache = await _actor_access(ctx, chat_id)
+            actor_id, actor, cache = await _actor_access(
+                ctx, chat_id, strict=(exec_ctx is None))
         except _ConfigError as exc:
             return _json({"status": exc.status, "reason": exc.reason})
         try:
@@ -1645,7 +1758,16 @@ async def set_behavior_module(router, arguments: dict, ctx) -> str:
                 actor, spec.gate_feature, chat_id)
         except Exception:
             can_read, can_edit = None, None
-        if not can_edit:
+        delegated_ok = (
+            exec_ctx is not None
+            and module_scope is not None and module_scope.allowed
+            and not str(spec.gate_feature).startswith("permsoc")
+            and not task_scope._module_hard_reason(spec, "write")
+            and actor_id is not None and exec_ctx.chat_id is not None
+            and int(chat_id) == int(exec_ctx.chat_id)
+            and int(actor_id) == int(exec_ctx.owner_user_id or 0)
+        )
+        if not can_edit and not delegated_ok:
             return _json({"status": "denied", "reason": "permission_denied",
                           "module_id": module_id})
         value = (None if state_req == "inherit"

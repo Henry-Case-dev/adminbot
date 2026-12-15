@@ -37741,6 +37741,264 @@
           resume_pending: draft.resume_pending !== false,
         });
       },
+      // ── SHOP-UNIVERSAL-SCOPE-01: task-service delegation scope ──────────
+      shopAdminTaskScopeFields: function () {
+        return [
+          'tools', 'tool_groups',
+          'params_read', 'params_write',
+          'param_groups_read', 'param_groups_write',
+          'modules_read', 'modules_write',
+          'module_areas_read', 'module_areas_write',
+        ];
+      },
+      shopAdminTaskScopeState: function (payload) {
+        var scope = (payload && payload.scope) || {};
+        var policy = (payload && payload.policy) || {};
+        var source = scope.kind === 'chat'
+          ? (policy.chat_override || {}) : (policy.global || {});
+        var fields = {};
+        this.shopAdminTaskScopeFields().forEach(function (field) {
+          fields[field] = Object.assign({}, source[field] || {});
+        });
+        var catalog = (payload && payload.catalog) || {};
+        var state = {
+          ready: true,
+          scope: scope,
+          catalog: {
+            tools: catalog.tools || [],
+            tool_groups: catalog.tool_groups || [],
+            params: catalog.params || [],
+            param_groups: catalog.param_groups || [],
+            modules: catalog.modules || [],
+            module_areas: catalog.module_areas || [],
+          },
+          fields: fields,
+          gates: {
+            read: source.read_access || '',
+            write: source.write_access || '',
+          },
+          tab: 'tools',
+          search: '',
+          expandedGroups: {},
+          original: '',
+        };
+        state.original = JSON.stringify(this.shopAdminTaskScopeBuildPayload(state));
+        return state;
+      },
+      shopAdminTaskScopeBuildPayload: function (state) {
+        var out = { version: 1 };
+        var fields = (typeof this.shopAdminTaskScopeFields === 'function')
+          ? this.shopAdminTaskScopeFields() : [];
+        for (var i = 0; i < fields.length; i++) {
+          var field = fields[i];
+          var raw = (state.fields && state.fields[field]) || {};
+          var clean = {};
+          Object.keys(raw).forEach(function (key) {
+            var value = raw[key];
+            if (value === 'allow' || value === 'deny') clean[key] = value;
+          });
+          if (Object.keys(clean).length) out[field] = clean;
+        }
+        if (state.gates && (state.gates.read === 'allow'
+                            || state.gates.read === 'deny')) {
+          out.read_access = state.gates.read;
+        }
+        if (state.gates && (state.gates.write === 'allow'
+                            || state.gates.write === 'deny')) {
+          out.write_access = state.gates.write;
+        }
+        return out;
+      },
+      shopAdminTaskScopeDirty: function (draft) {
+        if (!draft || !draft.taskScope || !draft.taskScope.ready) return false;
+        return JSON.stringify(this.shopAdminTaskScopeBuildPayload(draft.taskScope))
+          !== draft.taskScope.original;
+      },
+      loadShopTaskScope: async function (draft) {
+        if (!draft) return;
+        draft.taskScopeLoading = true;
+        draft.taskScopeError = '';
+        try {
+          var data = await this.api('/api/shop/admin/task-scope', {
+            chatId: draft.chatId,
+          });
+          if (this.shopAdminDraft !== draft) return;
+          if (!data || data.ok === false
+              || (data.scope && data.scope.available === false)) {
+            draft.taskScope = null;
+            var reason = (data && data.scope && data.scope.error) || '';
+            draft.taskScopeError = reason === 'scope_invalid'
+              ? 'Сохранённая область поручений повреждена: исполнение поручений остановлено до исправления.'
+              : (reason === 'scope_unavailable'
+                ? 'Не удалось прочитать настройки области поручений.'
+                : 'Не удалось загрузить доступные возможности.');
+            return;
+          }
+          draft.taskScope = this.shopAdminTaskScopeState(data);
+        } catch (e) {
+          if (this.shopAdminDraft !== draft) return;
+          draft.taskScope = null;
+          draft.taskScopeError = (e && e.status === 403)
+            ? 'Недостаточно прав для просмотра области поручений.'
+            : ((e && e.status === 503)
+              ? 'Настройки области поручений доступны при подключённой базе.'
+              : 'Не удалось загрузить доступные возможности.');
+        } finally {
+          if (this.shopAdminDraft === draft) draft.taskScopeLoading = false;
+        }
+      },
+      shopAdminTaskScopeMapValue: function (draft, field, key) {
+        if (!draft || !draft.taskScope || !draft.taskScope.ready) return '';
+        var map = (draft.taskScope.fields || {})[field] || {};
+        var value = map[key];
+        return (value === 'allow' || value === 'deny') ? value : '';
+      },
+      shopAdminTaskScopeSet: function (draft, field, key, value) {
+        if (!draft || !draft.taskScope || !draft.taskScope.ready) return;
+        if (!draft.taskScope.fields[field]) draft.taskScope.fields[field] = {};
+        var map = draft.taskScope.fields[field];
+        if (value === 'allow' || value === 'deny') {
+          map[key] = value;
+        } else {
+          delete map[key];
+        }
+      },
+      shopAdminTaskScopeSetGate: function (draft, gate, value) {
+        if (!draft || !draft.taskScope || !draft.taskScope.ready) return;
+        draft.taskScope.gates[gate] = (value === 'allow' || value === 'deny')
+          ? value : '';
+      },
+      shopAdminTaskScopeReset: function (draft) {
+        if (!draft || !draft.taskScope || !draft.taskScope.ready) return;
+        var fields = {};
+        this.shopAdminTaskScopeFields().forEach(function (field) {
+          fields[field] = {};
+        });
+        draft.taskScope.fields = fields;
+        draft.taskScope.gates = { read: '', write: '' };
+        draft.taskScope.search = '';
+        draft.taskScope.tab = 'tools';
+        draft.taskScope.expandedGroups = {};
+      },
+      shopAdminTaskScopeCountLabel: function (count, one, few, many) {
+        var n = Number(count) || 0;
+        var mod10 = n % 10;
+        var mod100 = n % 100;
+        var word = many;
+        if (mod10 === 1 && mod100 !== 11) word = one;
+        else if (mod10 >= 2 && mod10 <= 4
+                 && (mod100 < 12 || mod100 > 14)) word = few;
+        return n + ' ' + word;
+      },
+      shopAdminTaskScopeToolCount: function (count) {
+        return this.shopAdminTaskScopeCountLabel(
+          count, 'инструмент', 'инструмента', 'инструментов');
+      },
+      shopAdminTaskScopeParamCount: function (count) {
+        return this.shopAdminTaskScopeCountLabel(
+          count, 'параметр', 'параметра', 'параметров');
+      },
+      shopAdminTaskScopeModuleCount: function (count) {
+        return this.shopAdminTaskScopeCountLabel(
+          count, 'модуль', 'модуля', 'модулей');
+      },
+      shopAdminTaskScopeSetTab: function (draft, tab) {
+        if (!draft || !draft.taskScope) return;
+        draft.taskScope.tab = tab;
+        draft.taskScope.search = '';
+      },
+      shopAdminTaskScopeToggleGroup: function (draft, groupId) {
+        if (!draft || !draft.taskScope) return;
+        var expanded = draft.taskScope.expandedGroups || {};
+        if (expanded[groupId]) {
+          delete expanded[groupId];
+        } else {
+          expanded[groupId] = true;
+        }
+        draft.taskScope.expandedGroups = expanded;
+      },
+      shopAdminTaskScopeGroupOpen: function (draft, groupId) {
+        return !!(draft && draft.taskScope
+          && draft.taskScope.expandedGroups
+          && draft.taskScope.expandedGroups[groupId]);
+      },
+      shopAdminTaskScopeQuery: function (draft) {
+        return String((draft && draft.taskScope
+          && draft.taskScope.search) || '').trim().toLowerCase();
+      },
+      shopAdminTaskScopeMatch: function (item, query, extra) {
+        if (!query) return true;
+        var text = [item.title, item.name, item.id, item.key,
+                    item.group_title, item.area_title, item.category_title]
+          .concat(extra || []).join(' ').toLowerCase();
+        return text.indexOf(query) !== -1;
+      },
+      shopAdminTaskScopeToolGroups: function (draft) {
+        if (!draft || !draft.taskScope) return [];
+        var query = this.shopAdminTaskScopeQuery(draft);
+        var tools = (draft.taskScope.catalog.tools || []).filter(function (t) {
+          return this.shopAdminTaskScopeMatch(t, query);
+        }, this);
+        var allowed = {};
+        tools.forEach(function (t) { allowed[t.group] = true; });
+        return (draft.taskScope.catalog.tool_groups || []).filter(function (g) {
+          return !query || allowed[g.id]
+            || String(g.title || '').toLowerCase().indexOf(query) !== -1;
+        });
+      },
+      shopAdminTaskScopeTools: function (draft) {
+        if (!draft || !draft.taskScope) return [];
+        var query = this.shopAdminTaskScopeQuery(draft);
+        return (draft.taskScope.catalog.tools || []).filter(function (t) {
+          return this.shopAdminTaskScopeMatch(t, query);
+        }, this);
+      },
+      shopAdminTaskScopeModuleAreas: function (draft) {
+        if (!draft || !draft.taskScope) return [];
+        var query = this.shopAdminTaskScopeQuery(draft);
+        var modules = (draft.taskScope.catalog.modules || []).filter(function (m) {
+          return this.shopAdminTaskScopeMatch(m, query);
+        }, this);
+        var used = {};
+        modules.forEach(function (m) { used[m.area] = true; });
+        return (draft.taskScope.catalog.module_areas || []).filter(function (a) {
+          return !query || used[a.id]
+            || String(a.title || '').toLowerCase().indexOf(query) !== -1;
+        });
+      },
+      shopAdminTaskScopeModules: function (draft) {
+        if (!draft || !draft.taskScope) return [];
+        var query = this.shopAdminTaskScopeQuery(draft);
+        return (draft.taskScope.catalog.modules || []).filter(function (m) {
+          return this.shopAdminTaskScopeMatch(m, query,
+            [m.description, m.classification, m.master_param]);
+        }, this);
+      },
+      shopAdminTaskScopeParamsFiltered: function (draft) {
+        if (!draft || !draft.taskScope) return [];
+        var query = this.shopAdminTaskScopeQuery(draft);
+        return (draft.taskScope.catalog.params || []).filter(function (p) {
+          return this.shopAdminTaskScopeMatch(p, query, [p.description]);
+        }, this);
+      },
+      shopAdminTaskScopeParamGroups: function (draft) {
+        if (!draft || !draft.taskScope) return [];
+        var query = this.shopAdminTaskScopeQuery(draft);
+        if (!query) return draft.taskScope.catalog.param_groups || [];
+        var matched = this.shopAdminTaskScopeParamsFiltered(draft);
+        var used = {};
+        matched.forEach(function (p) { used[p.group] = true; });
+        return (draft.taskScope.catalog.param_groups || []).filter(function (g) {
+          return used[g.id]
+            || String(g.title || '').toLowerCase().indexOf(query) !== -1;
+        });
+      },
+      shopAdminTaskScopeGroupParams: function (draft, groupId) {
+        if (!draft || !draft.taskScope) return [];
+        return (draft.taskScope.catalog.params || []).filter(function (p) {
+          return p.group === groupId;
+        });
+      },
       shopAdminOpenEditor: function (product) {
         if (!product) return;
         var chatId = this.activeChatId;
@@ -37893,8 +38151,17 @@
         }
         draft.original = (typeof this.shopAdminDraftSnapshot === 'function')
           ? this.shopAdminDraftSnapshot(draft) : JSON.stringify(draft);
+        // SHOP-UNIVERSAL-SCOPE-01: dynamic task delegation scope section for
+        // the «Дать поручение» product editor; loaded lazily from the server.
+        draft.taskScope = null;
+        draft.taskScopeLoading = product.key === 'task';
+        draft.taskScopeError = '';
         this.shopAdminDraft = draft;
         this.shopAdminDraftOriginal = draft.original;
+        if (product.key === 'task'
+            && typeof this.loadShopTaskScope === 'function') {
+          this.loadShopTaskScope(this.shopAdminDraft);
+        }
         if (this._shopPreviewTimer) {
           clearTimeout(this._shopPreviewTimer);
           this._shopPreviewTimer = null;
@@ -37964,7 +38231,11 @@
         if (this.shopAdminDraft.pricingIntent === true) return true;
         var baseline = this.shopAdminDraft.original
           || this.shopAdminDraftOriginal || '';
-        return this.shopAdminDraftSnapshot(this.shopAdminDraft) !== baseline;
+        if (this.shopAdminDraftSnapshot(this.shopAdminDraft) !== baseline) {
+          return true;
+        }
+        return (typeof this.shopAdminTaskScopeDirty === 'function')
+          && this.shopAdminTaskScopeDirty(this.shopAdminDraft);
       },
       shopAdminMarkPricingIntent: function () {
         var d = this.shopAdminDraft;
@@ -38936,6 +39207,38 @@
           // may send it, and unchanged inherited chat fields stay inherited.
           if (!imageChatScope) {
             body.resume_pending = !!d.resume_pending;
+          }
+        }
+        if (d.key === 'task' && d.taskScope && d.taskScope.ready
+            && typeof this.shopAdminTaskScopeDirty === 'function'
+            && this.shopAdminTaskScopeDirty(d)) {
+          var scopePayload = this.shopAdminTaskScopeBuildPayload(d.taskScope);
+          var scopeKeys = Object.keys(scopePayload).filter(function (k) {
+            return k !== 'version';
+          });
+          if (!scopeKeys.length) {
+            body.task_scope_reset = true;
+          } else {
+            body.task_scope = scopePayload;
+          }
+          var baseline = d.original || this.shopAdminDraftOriginal || '';
+          if (this.shopAdminDraftSnapshot(d) === baseline) {
+            // Scope-only edit: do not freeze unrelated product pricing or
+            // availability into a chat override.
+            var scopeBody = {};
+            if (body.task_scope_reset) {
+              scopeBody.task_scope_reset = true;
+            } else {
+              scopeBody.task_scope = body.task_scope;
+            }
+            if (body.expected_updated_at) {
+              scopeBody.expected_updated_at = body.expected_updated_at;
+            }
+            if (body.expected_config_revision) {
+              scopeBody.expected_config_revision =
+                body.expected_config_revision;
+            }
+            body = scopeBody;
           }
         }
         return body;
