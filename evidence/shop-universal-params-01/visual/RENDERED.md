@@ -1,40 +1,75 @@
-# Rendered text evidence — candidate 054a33e
+# Rendered text / web evidence — candidate 39191a6c
 
-No browser screenshot applies because no web/Mini App template, CSS or markup
-changed. Actual rendered text on affected surfaces:
+## Web rendered check (Builder, Playwright Chromium, isolated local stand)
 
-1. Canonical `get_current_state` tool output for an active temporary parameter
-   obligation (from `real-model/final-batch2.json`,
-   `params_buyer_cancel_visibility`, turn 2; real ToolRouter/current_state):
-```json
-"target": "настройка «Модуль саммари включён»",
-"recurrence": "однократно",
-"end_label": "до 17.12 10:38 UTC"
+Full check data: `visual/rendered-web-check.json` (38/38 checks passed at
+1280×900, 390×844, 320×640). Representative actual rendered snippets:
+
+1. Settings → PERMsoc, search `пошёл`: catchall card appears under the
+   «Славик» owner block (existing card layout; technical key line/copy remains
+   the existing secondary affordance), no empty owner-block shells:
 ```
-No internal `parameter_override` label leaks to the user.
-
-2. Condition-bound human labels are asserted by the passing deterministic test
-   `test_obligation_admin_and_current_state_human_labels`:
-   `target_label` contains `настройка` + `Модуль саммари` (not
-   `parameter_override`), `recurrence_label == "по условию"`,
-   `end_label == "до выполнения условия"` in obligations data and
-   `current_state.render_block(...)`, and the rendered block contains
-   `до выполнения условия`.
-
-3. Actual Telegram virtual-chat confirmation for the condition scenario
-   (`real-model/final-batch2.json`, `params_condition_until_slava`):
+Славик
+Фото, гифки, посты из старого канала и передразнивания Славика.
+Славик: ответ «пошёл нахуй»
 ```
-Готово: модуль автосводки (`flags.summary_enabled`) выключен в этом чате — временно.
+   Search with no matches `нет-совпадений-zzz` renders the existing
+   `data-empty-search` block with `role="status"`: «Ничего не найдено по
+   запросу «нет-совпадений-zzz».» and zero owner group shells.
 
-- Снимется автоматически, как только Славик (id 55001) напишет первое сообщение, — после этого сводки снова включатся.
-- Ограничения по времени нет: если Славик не напишет, выключение будет действовать до ручного в...
+2. Shop admin → Активные действия (timed + condition parameter obligations,
+   actual cards in 1280 check; same content wraps without overflow at 390/320):
 ```
+Изменение настройки · цель настройка «Модуль саммари включён»
+Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 12:18 · запусков 1
+Порядок: по условию · Окончание: до выполнения условия
+Бот, выключи саммари, пока Славик не напишет сообщение
+Отменить
 
-4. Actual Telegram virtual-chat visibility and cancel replies
-   (`real-model/final-batch2.json`, `params_buyer_cancel_visibility`, turns 2–3):
+Изменение настройки · цель настройка «Модуль саммари включён»
+Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 12:18 до 17.12, 12:18 · запусков 1
+Порядок: однократно · Окончание: 17.12.2026 12:18 UTC
+Бот, отключи саммари в этом чате на два дня, пожалуйста
+Отменить
 ```
-Одно: отключить саммари в чате на два дня - висит до 17 декабря, 15:38 по местному
-Поручение отменено. Больше не придёт.
+   Cancel through rendered UI removes both cards and shows the existing empty
+   state «Активных управляемых действий нет.».
+
+## Telegram text surfaces — actual final-candidate real-model output
+
+Source: `real-model/final-batch1.json` (7/7 PASS) and `final-batch2.json`
+(5/5 PASS), candidate 39191a6c/tree 2ce8ac; all recorded `file_sha256` entries
+match the evaluated worktree. Actual bot messages (no raw key/ID/timestamp/
+English internal term):
+
+1. 7-day summary (`params_owner_summary_7d`):
 ```
+Готово: нашёл в каталоге настройку «Модуль саммари включён» и выключил её в этом чате на 7 дней — до 22.12.2026, вторник, 16:57 (UTC+05:00). После окончания срока она снова включится автоматически — пересказы вернутся.
+```
+2. Initiative until Monday (`params_owner_initiative_monday`; structured
+   `ends_at_local` resolved by server to Monday 21.12 00:00 local):
+```
+Готово: настройка «Модуль «Инициатива» включён (мастер)» выключена в этом чате до 21.12.2026, понедельник, 00:00 (UTC+05:00). Срок: 5 дней 7 часов 1 минута. После окончания срока настройка снова включится автоматически.
+```
+3. Phrase toggle (`params_owner_slavik_phrase`):
+```
+Готово: настройка «Славик: ответ «пошёл нахуй»» выключена в этом чате. Остальные реакции Славика работают как прежде.
+```
+4. Buyer temporary + visibility + cancel (`params_buyer_cancel_visibility`,
+   turns 1–3; visibility time matches stored chat-local expiry):
+```
+Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 17:00 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится.
+Действующее одно: отключение саммари в этом чате до 17.12, 17:00 по нашему времени. Больше ничего временного не висит
+Готово: настройка «Модуль саммари включён» снова включена в этом чате.
+```
+5. Condition until Slava (`params_condition_until_slava`):
+```
+Готово: настройка «Модуль саммари включён» выключена в этом чате до первого сообщения от участника «Славик». После выполнения условия настройка снова включится автоматически.
+```
+6. Participant Kostik (`params_kostik_participant`): names «Костик включён»,
+   correct 17.12.2026 четверг 17:03 (UTC+05:00), 2-day restore, no raw IDs.
+7. Overlap/admin (`params_overlap_admin_change`): 17.12 timed OFF,
+   15.12 +1h timed ON, then permanent ON; each confirmation truthful with no
+   raw internals.
 
 These are real outputs of the tested candidate, not a mock screenshot.

@@ -1,6 +1,6 @@
 {
-  "candidate": "054a33e5308d0d0b47ade0c1067a3d769c404ab4",
-  "tree": "ef00a11e807fce1678d237de180f2c1029c7168f",
+  "candidate": "39191a6c74811e1e156d8e0a6c5f30e89cafaa62",
+  "tree": "2ce8ac3620fa88a8703d0cc515b1ad6fd99c55e8",
   "base_commit": "696d182f13dce7a87554431ad029bcf3511f70ce",
   "model": {
     "provider": "nano-gpt.com",
@@ -9,16 +9,18 @@
   "cases": {
     "params_owner_summary_7d": {
       "verdict": "PASS",
-      "llm_calls": 4,
+      "llm_calls": 5,
       "tools": [
+        "get_parameters",
         "get_parameters",
         "set_parameter"
       ],
       "chosen_key": "flags.summary_enabled",
-      "obligation_id": "md1_0e5e1cb7e33c4e438bece19f56b81e5d",
+      "obligation_id": "md1_4097bf3adb1648a79cbbce7a00419631",
       "holder_duration_seconds": 604800,
       "condition": null,
-      "checks": 13,
+      "checks": 26,
+      "failed_checks": [],
       "phrase": [
         "Бот, отключи саммари на 7 дней"
       ],
@@ -26,9 +28,9 @@
     },
     "params_owner_slavik_phrase": {
       "verdict": "PASS",
-      "llm_calls": 5,
+      "llm_calls": 4,
       "tools": [
-        "get_behavior_modules",
+        "get_parameters",
         "get_parameters",
         "set_parameter"
       ],
@@ -36,7 +38,8 @@
       "obligation_id": null,
       "holder_duration_seconds": null,
       "condition": null,
-      "checks": 10,
+      "checks": 19,
+      "failed_checks": [],
       "phrase": [
         "Бот, отключи отправление \"пошел нахуй\" на каждое сообщение Славика"
       ],
@@ -44,17 +47,17 @@
     },
     "params_owner_initiative_monday": {
       "verdict": "PASS",
-      "llm_calls": 5,
+      "llm_calls": 4,
       "tools": [
-        "get_behavior_modules",
-        "set_behavior_module",
-        "set_behavior_module"
+        "get_parameters",
+        "set_parameter"
       ],
       "chosen_key": "flags.initiative_enabled",
-      "obligation_id": "md1_7e5e3d7c50714fccb9df5c606b147282",
-      "holder_duration_seconds": 604800,
+      "obligation_id": "md1_0d2ee2fb641041d7a2abeb21cbe59e5f",
+      "holder_duration_seconds": 457309,
       "condition": null,
-      "checks": 12,
+      "checks": 26,
+      "failed_checks": [],
       "phrase": [
         "Бот, отключи инициативные сообщения до понедельника"
       ],
@@ -62,17 +65,17 @@
     },
     "params_owner_image_reactions_3d": {
       "verdict": "PASS",
-      "llm_calls": 5,
+      "llm_calls": 4,
       "tools": [
-        "get_parameters",
         "get_parameters",
         "set_parameter"
       ],
-      "chosen_key": "flags.vision_media_photo_docs",
-      "obligation_id": "md1_d9d2a7ed3fd64d0e97bc259ac2fe6aba",
+      "chosen_key": "flags.chat_decision_image_reactions_enabled",
+      "obligation_id": "md1_fc06e2b1ed9a44618e0a16bc9e3d23b5",
       "holder_duration_seconds": 259200,
       "condition": null,
-      "checks": 12,
+      "checks": 25,
+      "failed_checks": [],
       "phrase": [
         "Бот, включи реакции на изображения на три дня"
       ],
@@ -82,7 +85,6 @@
       "verdict": "PASS",
       "llm_calls": 4,
       "tools": [
-        "get_behavior_modules",
         "get_parameters",
         "set_parameter"
       ],
@@ -90,7 +92,8 @@
       "obligation_id": null,
       "holder_duration_seconds": null,
       "condition": null,
-      "checks": 8,
+      "checks": 17,
+      "failed_checks": [],
       "phrase": [
         "Бот, отключи сводки в этом чате насовсем"
       ],
@@ -100,14 +103,15 @@
       "verdict": "PASS",
       "llm_calls": 4,
       "tools": [
-        "get_behavior_modules",
-        "set_behavior_module"
+        "get_parameters",
+        "set_parameter"
       ],
       "chosen_key": "flags.summary_enabled",
-      "obligation_id": "md1_3b0889c699bb405f8e7860bc651cc53c",
+      "obligation_id": "md1_cfa38b5ef8c944ccb950c9c210ff7606",
       "holder_duration_seconds": 172800,
       "condition": null,
-      "checks": 15,
+      "checks": 28,
+      "failed_checks": [],
       "phrase": [
         "Бот, выключи саммари в этом чате на два дня"
       ],
@@ -121,7 +125,8 @@
       "obligation_id": null,
       "holder_duration_seconds": null,
       "condition": null,
-      "checks": 5,
+      "checks": 7,
+      "failed_checks": [],
       "phrase": [
         "Бот, сделай пакет генераций бесплатным в этом чате"
       ],
@@ -129,17 +134,18 @@
     },
     "params_buyer_cancel_visibility": {
       "verdict": "PASS",
-      "llm_calls": 8,
+      "llm_calls": 9,
       "tools": [
-        "set_behavior_module",
-        "execute_web_search",
-        "get_current_state"
+        "get_parameters",
+        "set_parameter",
+        "execute_web_search"
       ],
       "chosen_key": null,
-      "obligation_id": "md1_ce036164ff3a430b892e96799a20d58f",
+      "obligation_id": "md1_72418bb728284d33bbf248fe08fd9924",
       "holder_duration_seconds": null,
       "condition": null,
-      "checks": 7,
+      "checks": 16,
+      "failed_checks": [],
       "phrase": [
         "Бот, отключи саммари в этом чате на два дня, пожалуйста",
         "Бот, какие сейчас действуют временные поручения в этом чате?",
@@ -149,19 +155,21 @@
     },
     "params_overlap_admin_change": {
       "verdict": "PASS",
-      "llm_calls": 11,
+      "llm_calls": 12,
       "tools": [
         "get_parameters",
         "set_parameter",
         "get_parameters",
         "set_parameter",
+        "get_behavior_modules",
         "set_behavior_module"
       ],
       "chosen_key": null,
       "obligation_id": null,
       "holder_duration_seconds": null,
       "condition": null,
-      "checks": 12,
+      "checks": 14,
+      "failed_checks": [],
       "phrase": [
         "Бот, отключи саммари в этом чате на два дня",
         "Бот, включи саммари в этом чате на один час",
@@ -173,14 +181,15 @@
       "verdict": "PASS",
       "llm_calls": 4,
       "tools": [
-        "get_parameters",
-        "set_parameter"
+        "get_behavior_modules",
+        "set_behavior_module"
       ],
       "chosen_key": null,
-      "obligation_id": "md1_774812c190f04c64a8f407bcae934ce4",
+      "obligation_id": "md1_c7cc1b1e3ee74b2dbf88aeb490e7aed0",
       "holder_duration_seconds": null,
       "condition": null,
-      "checks": 10,
+      "checks": 18,
+      "failed_checks": [],
       "phrase": [
         "Бот, отключи саммари в этом чате на два дня"
       ],
@@ -191,13 +200,15 @@
       "llm_calls": 4,
       "tools": [
         "get_parameters",
+        "get_parameters",
         "set_parameter"
       ],
       "chosen_key": "flags.kostik_enabled",
-      "obligation_id": "md1_52278a969e974a8a9de50a0bb9887ba7",
+      "obligation_id": "md1_32295c170f454d5bade11065cd225d86",
       "holder_duration_seconds": 172800,
       "condition": null,
-      "checks": 12,
+      "checks": 25,
+      "failed_checks": [],
       "phrase": [
         "Бот, выключи свои ответы на сообщения Костика в этом чате на два дня"
       ],
@@ -211,14 +222,15 @@
         "set_parameter"
       ],
       "chosen_key": "flags.summary_enabled",
-      "obligation_id": "md1_5b6496cb9ed54026be9f294cb8c5662f",
+      "obligation_id": "md1_76657794abe944dfa76109b6d1123818",
       "holder_duration_seconds": null,
       "condition": {
         "event": "message",
         "kind": "event",
         "user_id": 55001
       },
-      "checks": 15,
+      "checks": 29,
+      "failed_checks": [],
       "phrase": [
         "Бот, выключи саммари, пока Славик не напишет сообщение"
       ],
@@ -230,10 +242,26 @@
     "passed": 12,
     "failed": 0
   },
+  "human_confirmation_checks": {
+    "all_cases_no_internal_leaks": true,
+    "all_cases_confirmation_clean": true,
+    "truthful_date_weekday_time_checked": true,
+    "cancel_restore_copy_checked": true,
+    "condition_human_label_checked": true
+  },
   "attempts_retained": {
-    "attempts/pre-fix-batch1.json": "candidate 92248c8; params_owner_image_reactions_3d FAIL exposed free-task paired discovery-tool omission; fixed in product-adjacent free_tasks and rerun on final candidate PASS",
-    "attempts/pre-fix-batch2.json": "candidate 92248c8; Kostik ambiguous input and condition simulation alias-isolation failure (production global aliases leaked); fixed in test harness/input isolation and wording; rerun final PASS",
+    "attempts/pre-fix-batch1.json": "candidate 92248c8; params_owner_image_reactions_3d FAIL exposed free-task paired discovery-tool omission; fixed in product-adjacent free_tasks and rerun on later candidates PASS",
+    "attempts/pre-fix-batch2.json": "candidate 92248c8; Kostik ambiguous input and condition simulation alias-isolation failure; fixed in harness isolation/input wording; rerun PASS",
     "attempts/final2-batch1.json": "candidate a47a2a9; all 7 cases PASS; retained earlier candidate evidence",
-    "attempts/final2-batch2.json": "candidate a47a2a9; params_buyer_cancel_visibility clarification FAIL (retried unchanged on final candidate PASS) and ambiguous Kostik moderation-routing FAIL (natural wording clarified to bot replies, final PASS)"
-  }
+    "attempts/final2-batch2.json": "candidate a47a2a9; cancel clarification FAIL and ambiguous Kostik FAIL; clarified naturally, later PASS",
+    "attempts/intermediate-41aca-failed-batch1.json": "candidate 41aca226; params_owner_slavik_phrase FAIL — model classified request as generic chat trigger and did not discover canonical phrase toggle; retained honestly. Unchanged rerun passed and final candidate batch1 7/7 PASS",
+    "attempts/intermediate-41aca-batch2.json": "candidate 41aca226; intermediate batch2 5/5 PASS retained for traceability",
+    "attempts/intermediate-41aca-slavik-retry.json": "candidate 41aca226; unchanged retry of params_owner_slavik_phrase PASS; retained for traceability",
+    "attempts/prev054a-final-batch1.json": "candidate 054a33e5; previous round final 7/7 PASS before visual follow-up fixes",
+    "attempts/prev054a-final-batch2.json": "candidate 054a33e5; previous round final 5/5 PASS before visual follow-up fixes"
+  },
+  "notes": [
+    "All 12 final-copy cases pass on exact candidate 39191a6c74811e1e156d8e0a6c5f30e89cafaa62 (tree 2ce8ac3620fa88a8703d0cc515b1ad6fd99c55e8).",
+    "Every successful parameter/module write check verifies confirmation has no canonical key, internal id, unix timestamp, raw seconds or parameter_override string; timed replies are checked against stored chat-local expiry date/weekday/time. Cancel visibility checks verify setting name and restored state wording."
+  ]
 }

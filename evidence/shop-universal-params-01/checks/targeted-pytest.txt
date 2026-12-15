@@ -3,16 +3,16 @@ The event loop scope for asynchronous fixtures will default to the fixture scope
 
   warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
 ........................................................................ [  9%]
-........................................................................ [ 19%]
-........................................................................ [ 29%]
-........................................................................ [ 39%]
-........................................................................ [ 49%]
-........................................................................ [ 59%]
-........................................................................ [ 69%]
-.........................FF............................................. [ 79%]
-........................................................................ [ 89%]
-........................................................................ [ 99%]
-..                                                                       [100%]
+........................................................................ [ 18%]
+........................................................................ [ 28%]
+........................................................................ [ 37%]
+........................................................................ [ 47%]
+........................................................................ [ 56%]
+........................................................................ [ 66%]
+..............................FF........................................ [ 75%]
+........................................................................ [ 85%]
+........................................................................ [ 94%]
+...............................F....FF.                                  [100%]
 WARNING: closed 39 leaked aiosqlite connection(s)
 
 =================================== FAILURES ===================================
@@ -21,9 +21,9 @@ _______________ test_stale_token_recovers_and_keeps_foreign_keys _______________
 chat_id = -100
 new_overrides = {'flags.chat_silent_ack_enabled': False, 'flags.dream_enabled': False}
 meta = {'updated_by': 777}
-cache = namespace(pg=<tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7732c6b7aed0>, pg_available=True)
+cache = namespace(pg=<tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7e5ba6167230>, pg_available=True)
 expected_updated_at = '2020-01-01T00:00:00+00:00', removed = set()
-recheck = <function post_config.<locals>._recheck_config_chat_rights at 0x7732c6a89440>
+recheck = <function post_config.<locals>._recheck_config_chat_rights at 0x7e5ba6154040>
 explicit_keys = {'flags.chat_silent_ack_enabled'}
 
     async def _write_chat_overrides_with_retry(
@@ -74,13 +74,13 @@ explicit_keys = {'flags.chat_silent_ack_enabled'}
                 expected_updated_at=expected_updated_at, removed=removed,
                 explicit_keys=explicit_keys)
 
-web/api/routes.py:1193: 
+web/api/routes.py:1195: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
-services/chat_params.py:617: in set_chat_params
+services/chat_params.py:647: in set_chat_params
     new_root, revalidated, updated_at_out = await _apply_chat_patch(
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-conn = <tests.test_mod_acl_ux_m2_tristate_write._Conn object at 0x7732c6b7a630>
+conn = <tests.test_mod_acl_ux_m2_tristate_write._Conn object at 0x7e5ba6166870>
 chat_id = -100
 patch = {'overrides': {'flags.chat_silent_ack_enabled': False, 'flags.dream_enabled': False}, 'meta': {'updated_by': 777}}
 expected_updated_at = '2020-01-01T00:00:00+00:00', changed_by = 777
@@ -192,11 +192,11 @@ explicit_keys = {'flags.chat_silent_ack_enabled'}
                     conflicting=_diff_patch(patch, cur_root))
 E               services.chat_params.ChatParamsConflict: chat_params conflict: chat_id=-100 current_updated_at=2026-11-09T10:00:00+00:00
 
-services/chat_params.py:869: ChatParamsConflict
+services/chat_params.py:899: ChatParamsConflict
 
 During handling of the above exception, another exception occurred:
 
-pg = <tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7732c6b7aed0>
+pg = <tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7e5ba6167230>
 
     async def param_permissions_snapshot(pg) -> dict[str, dict]:
         """Строгий read-only снимок override'ов матрицы для preview.
@@ -249,10 +249,10 @@ The above exception was the direct cause of the following exception:
 >           fresh_db = await access_srv.param_permissions_snapshot(cache.pg)
                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-web/api/routes.py:1383: 
+web/api/routes.py:1385: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-pg = <tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7732c6b7aed0>
+pg = <tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7e5ba6167230>
 
     async def param_permissions_snapshot(pg) -> dict[str, dict]:
         """Строгий read-only снимок override'ов матрицы для preview.
@@ -282,7 +282,7 @@ services/access.py:214: AccessStorageUnavailable
 
 During handling of the above exception, another exception occurred:
 
-env = namespace(store={-100: {'chat_id': -100, 'updated_at': '2026-11-09T10:00:00+00:00', 'params': {'overrides': {'flags.ch...x_m2_tristate_write._Pg object at 0x7732c6b7aed0>, pg_available=True)))), user=namespace(id=777), cache_invalidated=[])
+env = namespace(store={-100: {'chat_id': -100, 'updated_at': '2026-11-09T10:00:00+00:00', 'params': {'overrides': {'flags.ch...x_m2_tristate_write._Pg object at 0x7e5ba6167230>, pg_available=True)))), user=namespace(id=777), cache_invalidated=[])
 
     @pytest.mark.asyncio
     async def test_stale_token_recovers_and_keeps_foreign_keys(env):
@@ -301,9 +301,9 @@ tests/test_mod_acl_ux_m2_tristate_write.py:309:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 tests/test_mod_acl_ux_m2_tristate_write.py:172: in _post
     return await routes_api.post_config(
-web/api/routes.py:1444: in post_config
+web/api/routes.py:1446: in post_config
     new_root = await _write_chat_overrides_with_retry(
-web/api/routes.py:1202: in _write_chat_overrides_with_retry
+web/api/routes.py:1204: in _write_chat_overrides_with_retry
     await recheck()
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
@@ -341,15 +341,15 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
                                    "записью: PostgreSQL/кэш недоступен"})
 E           fastapi.exceptions.HTTPException: 503: {'code': 'access_storage_unavailable', 'message': 'права не перечитаны перед повторной записью: PostgreSQL/кэш недоступен'}
 
-web/api/routes.py:1388: HTTPException
+web/api/routes.py:1390: HTTPException
 ______________________ test_inherit_survives_stale_token _______________________
 
 chat_id = -100, new_overrides = {'flags.dream_enabled': False}
 meta = {'updated_by': 777}
-cache = namespace(pg=<tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7732c6ac7da0>, pg_available=True)
+cache = namespace(pg=<tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7e5ba4506cc0>, pg_available=True)
 expected_updated_at = '2020-01-01T00:00:00+00:00'
 removed = {'flags.chat_silent_ack_enabled'}
-recheck = <function post_config.<locals>._recheck_config_chat_rights at 0x7732c6a88b80>
+recheck = <function post_config.<locals>._recheck_config_chat_rights at 0x7e5ba61545e0>
 explicit_keys = {'flags.chat_silent_ack_enabled'}
 
     async def _write_chat_overrides_with_retry(
@@ -400,13 +400,13 @@ explicit_keys = {'flags.chat_silent_ack_enabled'}
                 expected_updated_at=expected_updated_at, removed=removed,
                 explicit_keys=explicit_keys)
 
-web/api/routes.py:1193: 
+web/api/routes.py:1195: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
-services/chat_params.py:617: in set_chat_params
+services/chat_params.py:647: in set_chat_params
     new_root, revalidated, updated_at_out = await _apply_chat_patch(
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-conn = <tests.test_mod_acl_ux_m2_tristate_write._Conn object at 0x7732c6ac6930>
+conn = <tests.test_mod_acl_ux_m2_tristate_write._Conn object at 0x7e5ba4506c30>
 chat_id = -100
 patch = {'overrides': {'flags.dream_enabled': False}, 'meta': {'updated_by': 777}}
 expected_updated_at = '2020-01-01T00:00:00+00:00', changed_by = 777
@@ -518,11 +518,11 @@ explicit_keys = {'flags.chat_silent_ack_enabled'}
                     conflicting=_diff_patch(patch, cur_root))
 E               services.chat_params.ChatParamsConflict: chat_params conflict: chat_id=-100 current_updated_at=2026-11-09T10:00:00+00:00
 
-services/chat_params.py:869: ChatParamsConflict
+services/chat_params.py:899: ChatParamsConflict
 
 During handling of the above exception, another exception occurred:
 
-pg = <tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7732c6ac7da0>
+pg = <tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7e5ba4506cc0>
 
     async def param_permissions_snapshot(pg) -> dict[str, dict]:
         """Строгий read-only снимок override'ов матрицы для preview.
@@ -575,10 +575,10 @@ The above exception was the direct cause of the following exception:
 >           fresh_db = await access_srv.param_permissions_snapshot(cache.pg)
                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-web/api/routes.py:1383: 
+web/api/routes.py:1385: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-pg = <tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7732c6ac7da0>
+pg = <tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7e5ba4506cc0>
 
     async def param_permissions_snapshot(pg) -> dict[str, dict]:
         """Строгий read-only снимок override'ов матрицы для preview.
@@ -608,7 +608,7 @@ services/access.py:214: AccessStorageUnavailable
 
 During handling of the above exception, another exception occurred:
 
-env = namespace(store={-100: {'chat_id': -100, 'updated_at': '2026-11-09T10:00:00+00:00', 'params': {'overrides': {'flags.ch...x_m2_tristate_write._Pg object at 0x7732c6ac7da0>, pg_available=True)))), user=namespace(id=777), cache_invalidated=[])
+env = namespace(store={-100: {'chat_id': -100, 'updated_at': '2026-11-09T10:00:00+00:00', 'params': {'overrides': {'flags.ch...x_m2_tristate_write._Pg object at 0x7e5ba4506cc0>, pg_available=True)))), user=namespace(id=777), cache_invalidated=[])
 
     @pytest.mark.asyncio
     async def test_inherit_survives_stale_token(env):
@@ -623,9 +623,9 @@ tests/test_mod_acl_ux_m2_tristate_write.py:325:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 tests/test_mod_acl_ux_m2_tristate_write.py:172: in _post
     return await routes_api.post_config(
-web/api/routes.py:1444: in post_config
+web/api/routes.py:1446: in post_config
     new_root = await _write_chat_overrides_with_retry(
-web/api/routes.py:1202: in _write_chat_overrides_with_retry
+web/api/routes.py:1204: in _write_chat_overrides_with_retry
     await recheck()
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
@@ -663,13 +663,49 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
                                    "записью: PostgreSQL/кэш недоступен"})
 E           fastapi.exceptions.HTTPException: 503: {'code': 'access_storage_unavailable', 'message': 'права не перечитаны перед повторной записью: PostgreSQL/кэш недоступен'}
 
-web/api/routes.py:1388: HTTPException
+web/api/routes.py:1390: HTTPException
+_____________ TestBlockSubgroupsRendered.test_render_helper_wired ______________
+
+self = <tests.test_webapp_f7_round1025.TestBlockSubgroupsRendered object at 0x7e5bb0a407d0>
+
+    def test_render_helper_wired(self):
+        assert "permsocRenderItems: function" in JS
+>       assert "permsocRenderItems(grp)" in HTML
+E       assert 'permsocRenderItems(grp)' in '<!DOCTYPE html>\n<html lang="ru">\n<head>\n  <meta charset="utf-8">\n  <!-- hotfix4 (T-2516, ADR-1025-8 D2): viewport...details strong { text-align:left; }\n  .shop-pager { flex-wrap:wrap; }\n  .shop-pager button { min-height:44px; }\n}\n'
+
+tests/test_webapp_f7_round1025.py:68: AssertionError
+____________________ TestInvariants.test_catalog_delta_zero ____________________
+
+self = <tests.test_webapp_f7_round1025.TestInvariants object at 0x7e5bb0a40d40>
+
+    def test_catalog_delta_zero(self):
+        from services import param_catalog as pc
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 762 == 703
+E        +  where 762 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...e, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation', task_delegation='', permsoc_owner=''), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...e, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation', task_delegation='', permsoc_owner=''), ...} = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-PARAMS-01/services/param_catalog.py'>.REGISTRY
+E        +  and   703 = <module 'services.param_catalog' from '/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-PARAMS-01/services/param_catalog.py'>.EXPECTED_REGISTRY_SIZE
+
+tests/test_webapp_f7_round1025.py:116: AssertionError
+_____________________ TestInvariants.test_app_version_bump _____________________
+
+self = <tests.test_webapp_f7_round1025.TestInvariants object at 0x7e5bb0a406b0>
+
+    def test_app_version_bump(self):
+        m = re.search(r'APP_VERSION = "([\d.]+)"', SETTINGS)
+        from tests.version_contract import assert_version_contract
+        assert_version_contract()
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+>       assert "v2.58.34" in readme
+E       AssertionError: assert 'v2.58.34' in '# AdminBot\n\n*AI-powered Telegram community assistant*\n\nAdminBot — многофункциональный Telegram-ассистент с долгов...6); журнал коммитов доступен командой `git log`, а отчёты по релизам и приёмке — в [plans/reports/](plans/reports/).\n'
+
+tests/test_webapp_f7_round1025.py:127: AssertionError
 =============================== warnings summary ===============================
 ../../../venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
   /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
     warnings.warn(
 
-tests/test_shop_universal_scope_01.py::test_admin_task_scope_api_catalog_and_save
+../../../venvs/adminbot-sp/lib/python3.12/site-packages/fastapi/testclient.py:1
   /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
     from starlette.testclient import TestClient as TestClient  # noqa
 
@@ -677,4 +713,7 @@ tests/test_shop_universal_scope_01.py::test_admin_task_scope_api_catalog_and_sav
 =========================== short test summary info ============================
 FAILED tests/test_mod_acl_ux_m2_tristate_write.py::test_stale_token_recovers_and_keeps_foreign_keys
 FAILED tests/test_mod_acl_ux_m2_tristate_write.py::test_inherit_survives_stale_token
-2 failed, 720 passed, 2 warnings in 111.48s (0:01:51)
+FAILED tests/test_webapp_f7_round1025.py::TestBlockSubgroupsRendered::test_render_helper_wired
+FAILED tests/test_webapp_f7_round1025.py::TestInvariants::test_catalog_delta_zero
+FAILED tests/test_webapp_f7_round1025.py::TestInvariants::test_app_version_bump
+5 failed, 754 passed, 2 warnings in 102.27s (0:01:42)

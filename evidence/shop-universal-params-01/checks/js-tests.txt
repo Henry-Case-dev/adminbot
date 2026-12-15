@@ -1,0 +1,8 @@
+SHOP-UNIVERSAL-PARAMS-01 JS checks (candidate 39191a6c74811e1e156d8e0a6c5f30e89cafaa62)
+
+F7-PERMSOC-LOCAL-UNIT-OK
+SHOP-CHAT-CONFIG-WEB-OK
+SHOP-UI-OK
+SHOP-UI-OK
+METHODS-DUP-KEYS-OK blocks=10 keys=2335 duplicate-problems=0 behavioral=ok
+  WARN: мёртвый дубль (тела идентичны, известен в HEAD): `_prefersReducedMotion` ×2 @ 56233, 56252

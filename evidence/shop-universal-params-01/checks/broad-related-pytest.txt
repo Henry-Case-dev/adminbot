@@ -28,4 +28,4 @@ tests/test_shop_web.py: 14 warnings
     return datetime.utcfromtimestamp(numeric).replace(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-815 passed, 16 warnings in 99.68s (0:01:39)
+815 passed, 16 warnings in 85.72s (0:01:25)
