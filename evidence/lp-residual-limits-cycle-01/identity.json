@@ -1,0 +1,26 @@
+{
+  "task": "LP-RESIDUAL-LIMITS-CYCLE-01",
+  "owner_directive": "2026-12-15 living-personality completion §7",
+  "branch": "fix/lp-residual-limits-cycle-2026-12-15",
+  "base_head": "7be4b9a7291839611d56a4e301d73661c6d89872",
+  "candidate_head": "43028f9448193c10d5cf0dc77b388e918659d720",
+  "product_diff_files": [
+    "services/direct_chat_service.py",
+    "services/direct_execution.py",
+    "services/direct_l1.py",
+    "services/initiative_observer.py",
+    "services/mca_intents.py",
+    "tests/test_asap7_direct_l1.py",
+    "tests/test_asap8_f6_initiative.py",
+    "tests/test_asap8_v6_wc_direct_d04.py",
+    "tests/test_bgs05_budgets.py",
+    "tests/test_lp_residual_limits_cycle_01.py",
+    "tests/test_mca09_intents_block_a_round1040.py",
+    "tests/test_p0_goal_media_2026_11_25.py",
+    "tests/test_unified_reply_ur_b_search_first.py"
+  ],
+  "python": "3.12.16 (/scratch/oc-abvenv312/bin/python)",
+  "created_utc": "2026-12-15T17:19:01Z",
+  "scope": "direct_l1/direct_execution/mca_intents/initiative_observer/direct_chat_service residual artificial limits and adaptive cycle detection; tests; no version/deploy/workflow/AGENTS edits",
+  "evidence_head_note": "this directory is committed in the separate evidence commit on the same branch; report its git rev-parse HEAD"
+}

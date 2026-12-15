@@ -1,0 +1,13 @@
+Observed separately while probing broader suites (not part of the 1228-pass targeted candidate suite; modules/tests untouched by this diff):
+
+- tests/test_action_runtime_authorization.py::test_only_known_tools_declare_chat_scope_claims (read_source_code target review list; action_policy untouched)
+- tests/test_prompt_field_audit.py::test_every_editable_prompt_has_reachable_surface (direct.base.synthesizer surface; prompts untouched)
+- tests/test_p0_prompts_core.py::test_factory_fingerprint_and_labels_after_p0_changes (factory set pin vs 487057e586e7; prompts untouched)
+- tests/test_tool_loop.py::TestChatWithTools::test_crushed_arguments_wrapped_by_loop (research continuation wrapping; tool_loop untouched)
+- tests/test_direct_chat_concurrency.py::TestDirectChatConcurrency::test_queued_turn_uses_message_date_for_clock
+- tests/test_direct_context_scenarios_asap3.py::TestStaleSummary::test_lag400_middle_topk_under_pressure
+- tests/test_direct_fallback_recompose_asap32.py (5 tests, llm_client fallback fixture behavior; llm_client untouched)
+- tests/test_mca09_intents_block_e_round1040.py (5 nostalgia/initiative gate fixtures; worker/gates untouched)
+- tests/test_direct_l1_l1d_contract.py::test_canon_schema_has_delivery_fields and ::test_migration_ladder_leads_prod_109_to_new_canon (prompt canon relation schema; also recorded as base failures in evidence/shop-universal-self-code-read-01/checks/pytest-known-base-failures-base.log)
+
+No product file touched by this candidate is involved in these failures.
