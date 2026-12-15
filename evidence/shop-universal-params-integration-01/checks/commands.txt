@@ -1,0 +1,66 @@
+# SHOP-UNIVERSAL-PARAMS-INTEGRATION-01 commands (Python: /scratch/venvs/adminbot-sp/bin/python 3.12.16)
+
+# Focused suites (logs in this directory)
+python -m pytest -q tests/test_shop_universal_params_01.py                 # 46 passed
+python -m pytest -q tests/test_shop_universal_scope_01.py                  # 16 passed
+python -m pytest -q tests/test_shop_media_events_review_fixes.py           # 25 passed
+python -m pytest -q tests/test_shop_universal_media_events_01.py           # 23 passed
+python -m pytest -q tests/test_shop_universal_agency_01.py tests/test_shop_universal_agency_01_followup.py  # 75 passed
+python -m pytest -q tests/test_shop_base_integration_02.py                 # 6 passed
+python -m pytest -q tests/test_shop_universal_params_integration_01.py     # 2 passed (new seam)
+python -m pytest -q tests/test_managed_directives_full_sequence_2026_12_04.py  # 18 passed
+python -m pytest -q tests/test_shop_natural_personality_group_2026_12_15.py \
+  tests/test_shop_price_display_349_01.py tests/test_evol018_prompt_audit.py \
+  tests/test_moderation_interaction_live_230.py::test_referenced_prompt_keys_resolve \
+  tests/test_shop_web.py::test_admin_image_chat_scope_save_contract_and_reload \
+  tests/test_shop_web.py::test_admin_image_pack_fields_and_canonical_price   # 36 passed, 1 base-identical failed
+python -m pytest -q tests/test_shop_price_display_349_01.py \
+  tests/test_shop_owner_free_privilege_01.py tests/test_shop_price_display_349_01.py \
+  tests/test_evol018_prompt_audit.py tests/test_prompt_migrations.py \
+  tests/test_direct_chat_prompts.py tests/test_soul1_factory_defaults.py \
+  tests/test_soul1_registry_completeness.py tests/test_prompt_baseline.py \
+  tests/test_prompt_versioning_enforcement.py                              # 207 passed, 1 base-identical failed
+
+# Targeted 32-file suite (same command as PARAMS evidence; log targeted-32-files.txt)
+python -m pytest -q tests/test_shop_universal_params_01.py tests/test_shop_universal_scope_01.py \
+  tests/test_shop_universal_agency_01.py tests/test_shop_universal_agency_01_followup.py \
+  tests/test_chat_params.py tests/test_feature_gates.py tests/test_free_task_cancel_interval.py \
+  tests/test_free_task_cancel_target_resolution_2026_12_06.py tests/test_free_task_execution.py \
+  tests/test_free_task_interval_canonical_2026_12_10.py tests/test_free_task_interval_dedupe_2026_12_05.py \
+  tests/test_managed_directives.py tests/test_managed_directives_full_sequence_2026_12_04.py \
+  tests/test_param_catalog.py tests/test_permsoc.py tests/test_summary_scheduler.py \
+  tests/test_tool_schemas.py tests/test_direct_chat_prompts.py tests/test_prompt_migrations.py \
+  tests/test_evol018_prompt_audit.py tests/test_asap8_v63_b01_initiative_observer.py \
+  tests/test_asap8_f6_initiative.py tests/test_mod_acl_ux_m2_capability_state.py \
+  tests/test_mod_acl_ux_m2_runtime_edges.py tests/test_mod_acl_ux_m2_tristate_write.py \
+  tests/test_shop_personality_task_effects.py tests/test_current_state_awareness_01.py \
+  tests/test_shop_task_semantic_delay_r8.py tests/test_shop_task_event_context_01.py \
+  tests/test_slavik_handlers.py tests/test_shop_personality_admin_cancel.py \
+  tests/test_shop_admin_actions_expiry.py tests/test_webapp_f7_round1025.py  # 762 passed, 5 base-identical failed
+
+# Broad related suites
+python -m pytest -q <media-events 29-file command>   # 1086 passed (media-events-broad-1086.txt)
+python -m pytest -q <agency broad 29-file command>   # 1086 passed (agency-broad-1086.txt)
+python -m pytest -q <direct/mod/policy/web 53-file command>  # 1445 passed, 7 base-identical failed (direct-mod-policy-web.txt)
+
+# JS / static
+node tests/js/round1025_f7_permsoc_local_test.js
+node tests/js/shop_chat_config_web_test.js
+node tests/js/shop_ui_test.js
+node tests/js/app_methods_dup_keys_guard_test.js
+node tests/js/shop_checkout_escape_test.js
+node tests/js/shop_checkout_offer_summary_test.js
+node tests/js/shop_duration_selection_test.js
+node tests/js/shop_offer_presentation_ux_test.js
+node tests/js/shop_task_scope_ui_test.js
+node --check web/app.js
+python -m compileall -q services handlers web tests scripts
+python -c "import 17 affected modules"   # IMPORT_SMOKE_OK 17
+
+# Base comparison (c55c98c1c archive under disposable /tmp)
+python -m pytest -q <targeted 32 common files minus new params file>  # 716 passed, 5 failed
+python -m pytest -q <direct/mod/policy/web 53-file command>          # 1445 passed, 7 failed
+python -m pytest -q <350 related 9-file command>                     # 207 passed, 1 failed
+python -m pytest -q <350 37-test combo>                              # 36 passed, 1 failed
+python -m pytest -q tests/test_shop_universal_media_events_01.py \
+  tests/test_shop_media_events_review_fixes.py tests/test_shop_base_integration_02.py  # 54 passed
