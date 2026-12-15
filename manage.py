@@ -812,6 +812,94 @@ def build_parser() -> argparse.ArgumentParser:
                          help="каталог очистки (можно несколько; дефолт: "
                               f"{settings.MEMORY_BACKUP_DIR})")
 
+    # ── OPS-BACKUP-SINGLE-COPY-01: единый текущий проверенный снапшот ────
+    backup = sub.add_parser(
+        "backup",
+        help="единый current snapshot: status|ensure|verify|restore|adopt",
+        description="Политика 2026-12-15 §8: не более одной постоянной "
+                    "актуальной проверенной полной копии SQLite Adminbot. "
+                    "Ежедневный/pre-deploy/pre-migration/rollback используют "
+                    "один снимок; code-only релиз с доказанной совместимостью "
+                    "не создаёт новую полную копию.")
+    backup_sub = backup.add_subparsers(dest="backup_command", metavar="<подкоманда>")
+    backup_sub.required = True
+    b_status = backup_sub.add_parser(
+        "status", help="READ-ONLY: текущий snapshot, manifest, legacy-копии, место",
+        description="Read-only состояние backup-каталога: manifest текущего "
+                    "снимка, проверяемость, размер, число legacy-копий, "
+                    "свободное место. Ничего не удаляет и не меняет.")
+    b_status.add_argument("--dir", default=None,
+                          help=f"backup-каталог (дефолт: {settings.MEMORY_BACKUP_DIR})")
+    b_status.add_argument("--verify", action="store_true",
+                          help="дополнительно сверить sha256 текущего файла")
+    b_status.add_argument("--json", action="store_true", dest="json_out",
+                          help="вывести JSON (для evidence/автоматизации)")
+    b_ensure = backup_sub.add_parser(
+        "ensure", help="создать/переиспользовать единый проверенный snapshot",
+        description="Создаёт новый current snapshot атомарно после проверки "
+                    "целостности либо переиспользует свежий проверенный снимок. "
+                    "Для deploy/migration учитывает release classification: "
+                    "обычный code-only релиз с доказанной совместимостью НЕ "
+                    "создаёт новую полную копию.")
+    b_ensure.add_argument("--dir", default=None)
+    b_ensure.add_argument("--db", default=None,
+                          help=f"SQLite БД (дефолт: {settings.DB_PATH})")
+    b_ensure.add_argument("--purpose", default="daily",
+                          choices=("daily", "deploy", "pre_deploy",
+                                   "pre_migration", "migration", "irreversible",
+                                   "memory_rebuild_safety", "manual"),
+                          help="назначение снимка (по умолчанию daily)")
+    b_ensure.add_argument("--release-class", default=None,
+                          choices=("code-only", "ddl", "irreversible", "unproven"),
+                          help="класс релиза (для deploy-решения)")
+    b_ensure.add_argument("--has-ddl", action="store_true",
+                          help="релиз содержит DDL/изменение схемы")
+    b_ensure.add_argument("--irreversible-data-change", action="store_true",
+                          help="операция необратимо меняет данные")
+    b_ensure.add_argument("--old-code-schema-compatible", default=None,
+                          choices=("yes", "no", "unknown"),
+                          help="доказана ли совместимость старого кода со схемой")
+    b_ensure.add_argument("--compression", default="auto",
+                          choices=("auto", "zstd", "none"))
+    b_ensure.add_argument("--target-version", type=int, default=None)
+    b_ensure.add_argument("--reuse-seconds", type=float, default=None)
+    b_ensure.add_argument("--force", action="store_true",
+                          help="создать новый snapshot даже при свежем текущем")
+    b_ensure.add_argument("--json", action="store_true", dest="json_out")
+    b_verify = backup_sub.add_parser(
+        "verify", help="проверить текущий snapshot (sha256/целостность)",
+        description="Проверяет manifest, checksum, декомпрессию и (с --deep) "
+                    "PRAGMA integrity_check во временной копии. Ничего не меняет.")
+    b_verify.add_argument("--dir", default=None)
+    b_verify.add_argument("--expected-user-version", type=int, default=None)
+    b_verify.add_argument("--checksum-only", action="store_true",
+                          help="не распаковывать/не делать integrity_check")
+    b_verify.add_argument("--json", action="store_true", dest="json_out")
+    b_restore = backup_sub.add_parser(
+        "restore", help="восстановить БД из текущего snapshot",
+        description="ОСТАНОВИТЬ admin_bot перед восстановлением в живую БД. "
+                    "Проверяет sha256, декомпрессию и integrity_check во "
+                    "временном файле; при --force атомарно заменяет цель и "
+                    "удаляет её устаревшие -wal/-shm.")
+    b_restore.add_argument("--target", required=True,
+                           help="путь восстанавливаемой SQLite БД")
+    b_restore.add_argument("--dir", default=None)
+    b_restore.add_argument("--force", action="store_true",
+                           help="перезаписать существующий target")
+    b_restore.add_argument("--json", action="store_true", dest="json_out")
+    b_adopt = backup_sub.add_parser(
+        "adopt", help="принять существующую legacy-копию как current snapshot",
+        description="Проверяет целостность существующей полной копии (без "
+                    "создания новой копии), переименовывает её в канонический "
+                    "local_database_current.db и пишет manifest. Нужно один раз "
+                    "при переходе на единый lifecycle; лишние legacy-копии "
+                    "затем удаляет `manage.py disk cleanup --apply`.")
+    b_adopt.add_argument("--dir", default=None)
+    b_adopt.add_argument("--source-name", default=None,
+                         help="конкретное имя legacy-копии в backup-каталоге")
+    b_adopt.add_argument("--expected-user-version", type=int, default=None)
+    b_adopt.add_argument("--json", action="store_true", dest="json_out")
+
     # ── F10 (10.24, ADR-1024-11 D1): READ-ONLY диагностика алиасов ─────
     diag = sub.add_parser(
         "diag",
@@ -935,6 +1023,162 @@ def _cmd_retention(args) -> int:
           f"batches={report.get('batches')} "
           f"archive={'yes' if report.get('archive') else 'no'}")
     return 0
+
+
+def _cmd_backup(args) -> int:
+    """OPS-BACKUP-SINGLE-COPY-01: unified snapshot CLI."""
+    import json as _json
+    from services import memory_backup as mb
+
+    cmd = getattr(args, "backup_command", None)
+    backup_dir = getattr(args, "dir", None)
+    try:
+        if cmd == "status":
+            report = mb.snapshot_status(
+                backup_dir=backup_dir,
+                verify_checksum=bool(getattr(args, "verify", False)))
+            if getattr(args, "json_out", False):
+                print(_json.dumps(report, ensure_ascii=False, sort_keys=True))
+                return 0
+            manifest = report.get("manifest") or {}
+            print(f"backup status: dir={report['dir']} "
+                  f"current={report.get('current_filename') or 'none'} "
+                  f"verified={report.get('current_verified')} "
+                  f"legacy_full_copies={report.get('legacy_count')} "
+                  f"free_bytes={report.get('free_bytes')}")
+            if manifest:
+                print(f"  format={manifest.get('format')} "
+                      f"compression={manifest.get('compression')} "
+                      f"size_bytes={manifest.get('size_bytes')} "
+                      f"uncompressed_bytes={manifest.get('uncompressed_bytes')}")
+                print(f"  user_version="
+                      f"{(manifest.get('sqlite') or {}).get('user_version')} "
+                      f"purposes={','.join(manifest.get('purposes') or [])}")
+            if report.get("verify_error"):
+                print(f"  verify_error={report['verify_error']}")
+            for leg in report.get("legacy_full_copies") or []:
+                print(f"  legacy: {leg['name']} bytes={leg['size_bytes']}")
+            return 0 if report.get("current_verified") else 1
+
+        if cmd == "ensure":
+            db_path = getattr(args, "db", None) or settings.DB_PATH
+            purpose = getattr(args, "purpose", "daily")
+            release_cls = getattr(args, "release_class", None)
+            old_compat_raw = getattr(args, "old_code_schema_compatible", None)
+            old_compat = {"yes": True, "no": False, "unknown": None}.get(
+                old_compat_raw, None)
+            release_context = (
+                purpose in ("deploy", "pre_deploy")
+                or release_cls is not None
+                or bool(getattr(args, "has_ddl", False))
+                or bool(getattr(args, "irreversible_data_change", False))
+                or old_compat_raw is not None)
+            decision = None
+            if release_context:
+                decision, result = mb.ensure_release_backup(
+                    db_path, release_class=release_cls,
+                    has_schema_ddl=bool(getattr(args, "has_ddl", False)),
+                    irreversible_data_change=bool(
+                        getattr(args, "irreversible_data_change", False)),
+                    old_code_schema_compatible=old_compat,
+                    backup_dir=backup_dir, purpose=purpose,
+                    compression=getattr(args, "compression", "auto"),
+                    reuse_window_seconds=getattr(args, "reuse_seconds", None),
+                    force=bool(getattr(args, "force", False)))
+            else:
+                result = mb.create_current_snapshot_sync(
+                    db_path, backup_dir=backup_dir, purpose=purpose,
+                    target_version=getattr(args, "target_version", None),
+                    compression=getattr(args, "compression", "auto"),
+                    force=bool(getattr(args, "force", False)),
+                    reuse_if_fresh=not bool(getattr(args, "force", False)),
+                    reuse_window_seconds=getattr(args, "reuse_seconds", None))
+            out = {
+                "decision": (decision.__dict__ if decision else None),
+                "created": result.created,
+                "reused": result.reused,
+                "adopted": result.adopted,
+                "format": result.format,
+                "compression": result.compression,
+                "size_bytes": result.size_bytes,
+                "uncompressed_bytes": result.uncompressed_bytes,
+                "reason": result.reason,
+                "filename": result.manifest.get("filename"),
+            }
+            if getattr(args, "json_out", False):
+                print(_json.dumps(out, ensure_ascii=False, sort_keys=True))
+            else:
+                if decision:
+                    print(f"backup classify: class={decision.classification} "
+                          f"requires_fresh={decision.requires_fresh_snapshot} "
+                          f"may_create={decision.may_create_new_snapshot} "
+                          f"reuse_only={decision.reuse_existing_only} "
+                          f"reason={decision.reason}")
+                print(f"backup ensure: created={result.created} "
+                      f"reused={result.reused} adopted={result.adopted} "
+                      f"format={result.format} "
+                      f"compression={result.compression} "
+                      f"size_bytes={result.size_bytes} "
+                      f"filename={result.manifest.get('filename')} "
+                      f"reason={result.reason}")
+            return 0
+
+        if cmd == "verify":
+            report = mb.verify_current_snapshot(
+                backup_dir=backup_dir,
+                deep=not bool(getattr(args, "checksum_only", False)),
+                expected_user_version=getattr(
+                    args, "expected_user_version", None))
+            if getattr(args, "json_out", False):
+                print(_json.dumps(report, ensure_ascii=False, sort_keys=True))
+            else:
+                print(f"backup verify: ok=true filename={report['filename']} "
+                      f"format={report['format']} "
+                      f"compression={report['compression']} "
+                      f"sha256={report['sha256']} "
+                      f"user_version={report['user_version']} "
+                      f"deep={report['deep']}")
+            return 0
+
+        if cmd == "restore":
+            report = mb.restore_current_snapshot(
+                getattr(args, "target", ""), backup_dir=backup_dir,
+                force=bool(getattr(args, "force", False)))
+            if getattr(args, "json_out", False):
+                print(_json.dumps(report, ensure_ascii=False, sort_keys=True))
+            else:
+                print(f"backup restore: restored_path={report['restored_path']} "
+                      f"format={report['format']} "
+                      f"compression={report['compression']} "
+                      f"size_bytes={report['size_bytes']} "
+                      f"integrity_check={report['integrity_check']} "
+                      f"user_version={report['user_version']}")
+            return 0
+
+        if cmd == "adopt":
+            result = mb.adopt_legacy_snapshot(
+                backup_dir=backup_dir,
+                source_name=getattr(args, "source_name", None),
+                expected_user_version=getattr(
+                    args, "expected_user_version", None))
+            if getattr(args, "json_out", False):
+                print(_json.dumps({
+                    "created": result.created, "reused": result.reused,
+                    "adopted": result.adopted,
+                    "filename": result.manifest.get("filename"),
+                    "size_bytes": result.size_bytes,
+                    "reason": result.reason}, ensure_ascii=False,
+                    sort_keys=True))
+            else:
+                print(f"backup adopt: filename={result.manifest.get('filename')} "
+                      f"size_bytes={result.size_bytes} "
+                      f"reason={result.reason}")
+            return 0
+        print("backup: unknown subcommand", file=sys.stderr)
+        return 2
+    except (mb.SnapshotError, OSError) as exc:
+        print(f"backup {cmd}: FAILED reason={exc}")
+        return 1
 
 
 def _cmd_disk(args) -> int:
@@ -2057,6 +2301,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_memory(args)
         if args.command == "disk":
             return _cmd_disk(args)
+        if args.command == "backup":
+            return _cmd_backup(args)
         if args.command == "diag":
             return _cmd_diag(args)
         if args.command in ("retention", "retention-dry-run"):

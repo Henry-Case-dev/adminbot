@@ -1,0 +1,9 @@
+task: OPS-BACKUP-SINGLE-COPY-01
+branch: ops/backup-single-copy-2026-12-15
+base: a763df868eec9debe2c34aefe7c921d3be7d0616
+previous_candidate: 950cec3e9686e6df06cb4980a8364d8eb66cd157
+previous_evidence_head: e43e6617b0f69b7e252f3a2c070456b4dbd5ee90
+candidate_commit: ddbccd47a785fbffbbe3fe80a576a50dc42a2532
+candidate_tree: bf6d95aed2d81aef3dc94ce22761870869541606
+identity_recorded_at_utc: 2026-12-15T16:40:45Z
+stage: Builder R2 fixes only; production read-only recon, no deploy/cleanup

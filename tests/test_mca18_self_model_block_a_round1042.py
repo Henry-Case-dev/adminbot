@@ -157,10 +157,13 @@ async def test_v31_upgrade_from_v30_simulated_with_backup_readback(tmp_path):
         assert fact is not None and fact["memory_kind"] == "world_fact"
     finally:
         await db2.close()
-    # Backup-guard + read-back: свежий бэкап открывается, версия/данные целы.
-    backups = sorted(tmp_path.glob("pre_migration_*.db"))
-    assert backups, "backup-guard"
-    raw = sqlite3.connect(backups[-1])
+    # Backup-guard + read-back: unified verified snapshot restores with
+    # expected schema version and data intact.
+    from services import memory_backup as mb
+    assert (tmp_path / "local_database_current.manifest.json").is_file(), "backup-guard"
+    restored = tmp_path / "restored_check.db"
+    info = mb.restore_current_snapshot(restored, backup_dir=tmp_path)
+    raw = sqlite3.connect(str(restored))
     try:
         read_version = raw.execute("PRAGMA user_version").fetchone()[0]
         facts = raw.execute(
@@ -168,7 +171,7 @@ async def test_v31_upgrade_from_v30_simulated_with_backup_readback(tmp_path):
             (fid,)).fetchone()[0]
     finally:
         raw.close()
-    assert read_version == _SCHEMA_VERSION_RANDOM_USES
+    assert read_version == _SCHEMA_VERSION_RANDOM_USES == info["user_version"]
     assert facts == 1
 
 

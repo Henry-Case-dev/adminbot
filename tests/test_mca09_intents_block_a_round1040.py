@@ -127,7 +127,7 @@ async def test_v29_upgrade_from_v28_simulated(tmp_path):
         # (mca-10b): после v29 применяется следующий санкционированный шаг
         # v30 → frontier ≥ 29 (пин глобального frontier, не фичи).
         assert (await cur.fetchone())[0] >= 29
-        assert list(tmp_path.glob("pre_migration_*.db")), "backup-guard"
+        assert (tmp_path / "local_database_current.manifest.json").is_file(), "backup-guard"
     finally:
         await db2.close()
 

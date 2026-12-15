@@ -145,41 +145,24 @@ def _resolve_backup_dir(backup_dir=None) -> Path:
 
 
 def create_safety_backup(db_path, backup_dir=None) -> Path:
-    """Backup API → файл в MEMORY_BACKUP_DIR + fsync (файл и каталог).
+    """Ensure the single verified current snapshot before destructive work.
 
-    Синхронный (вызывать через `asyncio.to_thread`): читает согласованный
-    снимок живого SQLite, не блокируя бота. `db_path` обязателен и должен
-    существовать — бэкап это страховка, а не dry-run."""
-    import sqlite3
+    Uses the unified backup lifecycle (`services.memory_backup`): one
+    canonical current snapshot is reused when fresh/verified or atomically
+    replaced after integrity verification. No separate independent full-copy
+    pool (`memory_rebuild_*.db`) is created anymore. `db_path` must exist —
+    the snapshot is a safety requirement, not a dry-run."""
+    from services.memory_backup import create_current_snapshot_sync
 
     src_path = Path(str(db_path))
     if not src_path.exists():
         raise FileNotFoundError(str(src_path.name))
     directory = _resolve_backup_dir(backup_dir)
     directory.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-    target = directory / f"{_DEFAULT_BACKUP_PREFIX}{stamp}.db"
-    source = sqlite3.connect(str(src_path), timeout=30)
-    try:
-        dest = sqlite3.connect(str(target))
-        try:
-            source.backup(dest)
-        finally:
-            dest.close()
-    finally:
-        source.close()
-    with open(target, "r+b") as fh:
-        _flush_fsync_and_dir(fh, directory)
-    # F9/ADR-1024-2 D1: safety-бэкапы больше не накапливаются — единый
-    # `prune_db_backups` держит ровно 1 новейший бэкап БД (оба префикса).
-    # Только что созданный `target` — новейший, поэтому он сохраняется.
-    try:
-        from services.disk_retention import prune_db_backups
-        prune_db_backups(directory, keep=1)
-    except Exception:
-        logger.warning("[memory_rebuild] safety backup rotation skipped",
-                       exc_info=True)
-    return target
+    result = create_current_snapshot_sync(
+        src_path, backup_dir=directory, purpose="memory_rebuild_safety",
+        reuse_if_fresh=True, compression="auto")
+    return result.path
 
 
 async def _safety_backup(db_path, backup_dir, label: str) -> tuple:

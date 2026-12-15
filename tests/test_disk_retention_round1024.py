@@ -53,14 +53,18 @@ class TestPruneDbBackups:
         assert new.exists()
         assert sorted(tmp_path.glob("*.db")) == [new]
 
-    def test_keep_param_respected(self, tmp_path):
+    def test_keep_param_is_clamped_to_single_copy(self, tmp_path):
+        """Owner 2026-12-15 §8: at most one permanent full copy; legacy keep
+        arguments cannot re-enable duplicate pools."""
         a = _mk(tmp_path / "local_database_20260101.db", b"x", days_ago=10)
         b = _mk(tmp_path / "memory_rebuild_20260201_000000_000000.db", b"x",
                 days_ago=5)
         c = _mk(tmp_path / "local_database_20260301.db", b"x", days_ago=1)
         removed = dr.prune_db_backups(tmp_path, keep=2)
-        assert removed == [str(a)]
-        assert b.exists() and c.exists()
+        assert set(removed) == {str(a), str(b)}
+        assert c.exists()
+        assert len([p for p in tmp_path.iterdir()
+                    if dr.is_full_db_backup_name(p.name)]) == 1
 
     def test_facts_exports_keep_one(self, tmp_path):
         a = _mk(tmp_path / "facts_20260101.txt", "a", days_ago=10)
@@ -85,10 +89,13 @@ class TestPruneDbBackups:
             _mk(bdir / f"memory_rebuild_20260{i}01_000000_000000.db",
                 b"old", days_ago=10 - i)
         target = mr.create_safety_backup(str(src), backup_dir=str(bdir))
-        remaining = sorted(bdir.glob("memory_rebuild_*.db"))
+        remaining = [p for p in bdir.iterdir()
+                     if dr.is_full_db_backup_name(p.name)]
         assert len(remaining) == 1
         assert Path(target).exists()
         assert remaining[0] == Path(target)
+        manifest = (bdir / "local_database_current.manifest.json")
+        assert manifest.is_file()
 
 
 # ── (b) история сообщений неприкосновенна ───────────────────────────────────

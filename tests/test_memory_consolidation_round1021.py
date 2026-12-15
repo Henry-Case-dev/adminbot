@@ -263,7 +263,10 @@ class TestConsolidateSafety:
             assert out["written"] == 1
             assert out["candidates"] == out["archived"] == 1
             assert out["backup"]
-            backups = list(bak.glob("memory_rebuild_*.db"))
+            from services import memory_backup as _mb
+            status = _mb.snapshot_status(backup_dir=bak)
+            assert status["manifest"] and status["current_verified"]
+            backups = list(bak.glob("local_database_current.db*"))
             assert backups and backups[0].stat().st_size > 0
             files = list(bak.glob("memory_generated_consolidate_*.jsonl"))
             assert len(files) == 1

@@ -1,0 +1,59 @@
+=== date
+Tue Dec 15 04:26:48 PM UTC 2026
+=== hostname
+vps159032-gqg
+=== df
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda1        99G   62G   32G  66% /
+Filesystem     1024-blocks     Used Available Capacity Mounted on
+/dev/vda1        103083636 64393104  33431580      66% /
+=== du
+49G	/var/www/admin_bot
+=== working db
+-rw-r----- 1 adminbot adminbot 12764319744 2026-12-15 16:23:41.308639810 +0000 /var/www/admin_bot/local_database.db
+-rw-r----- 1 adminbot adminbot       65536 2026-12-15 16:26:45.583687971 +0000 /var/www/admin_bot/local_database.db-shm
+-rw-r----- 1 adminbot adminbot    15771392 2026-12-15 16:26:45.583687971 +0000 /var/www/admin_bot/local_database.db-wal
+=== backups dir
+total 35432808448
+drwxr-sr-x 2 adminbot adminbot        4096 2026-09-22 19:12:37.766761325 +0000 dossier_jobs
+-rw-r--r-- 1 adminbot adminbot    12379702 2026-12-15 00:08:44.006479483 +0000 facts_20261215.txt
+-rw-r--r-- 1 adminbot adminbot        1024 2026-11-28 00:00:00.087315477 +0000 local_database_20261128.db-journal
+-rw-r--r-- 1 adminbot adminbot        1024 2026-12-10 00:00:00.102251647 +0000 local_database_20261210.db-journal
+-rw-r--r-- 1 adminbot adminbot        1024 2026-12-11 00:00:00.095690252 +0000 local_database_20261211.db-journal
+-rw-r--r-- 1 adminbot adminbot 11771191296 2026-12-15 00:08:36.485521067 +0000 local_database_20261215.db
+drwxr-xr-x 2 adminbot adminbot        4096 2026-11-16 04:25:50.570255329 +0000 m0-acl-config-2.58.205-20261116T040424Z
+-rw-r--r-- 1 adminbot adminbot      107847 2026-11-22 07:54:36.782212232 +0000 predeploy-258234-pg-20261122T075222Z.dump
+-rw-r----- 1 adminbot adminbot 11809800192 2026-12-14 21:45:12.960075235 +0000 pre_deploy_2.58.349_20261214T213751Z.db
+-rw-r----- 1 adminbot adminbot 11839299584 2026-12-15 00:32:26.695444594 +0000 pre_deploy_2.58.350_20261215T002355Z.db
+drwx------ 2 adminbot adminbot        4096 2026-12-06 10:52:07.987898287 +0000 shop-2.58.314-preflight-20261206T104831Z
+=== root pre files
+=== tmp backups
+=== services
+active
+active
+active
+active
+active
+=== healthz
+{"status":"ok","version":"2.58.350"}
+=== docker
+adminbot-postgres Up 4 weeks (healthy)
+adminbot-telegram-bot-api Up 4 weeks (healthy)
+adminbot-cobalt Up 4 weeks (healthy)
+adminbot-bgutil-pot Up 4 weeks
+=== adminbot git
+960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d
+release/2.58.350-lp-fixes
+=== tools
+/usr/bin/zstd
+*** Zstandard CLI (64-bit) v1.5.5, by Yann Collet ***
+Python 3.12.3
+=== backup headers
+{"header_user_version": 64, "magic": true, "mtime": 1797351821, "name": "local_database.db", "page_count": 3116322, "page_size": 4096, "schema_objects": 482, "size": 12764319744, "user_version": 64}
+{"header_user_version": 64, "magic": true, "mtime": 1797293316, "name": "backups/local_database_20261215.db", "page_count": 2873826, "page_size": 4096, "schema_objects": 482, "size": 11771191296, "user_version": 64}
+{"header_user_version": 64, "magic": true, "mtime": 1797284712, "name": "backups/pre_deploy_2.58.349_20261214T213751Z.db", "page_count": 2883252, "page_size": 4096, "schema_objects": 482, "size": 11809800192, "user_version": 64}
+{"header_user_version": 64, "magic": true, "mtime": 1797294746, "name": "backups/pre_deploy_2.58.350_20261215T002355Z.db", "page_count": 2890454, "page_size": 4096, "schema_objects": 482, "size": 11839299584, "user_version": 64}
+=== manifest check
+no_manifest
+=== sample zstd ratio
+1582035
