@@ -1,0 +1,10 @@
+{
+  "checks": 16,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T15:13:12.254+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T151308Z-accept-task_purchase_full_journey-cc25b9",
+  "scenario": "accept-task_purchase_full_journey",
+  "verdict": "PASS"
+}

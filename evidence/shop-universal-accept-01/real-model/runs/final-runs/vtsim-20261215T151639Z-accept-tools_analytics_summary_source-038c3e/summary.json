@@ -1,0 +1,14 @@
+{
+  "checks": 11,
+  "errors": [],
+  "failed_checks": [
+    "tools_analytics_summary_source:summary_tool_invoked",
+    "tools_analytics_summary_source:summary_dry_run_status_ok",
+    "tools_analytics_summary_source:source_read_answer_is_substantive"
+  ],
+  "finished_at": "2026-12-15T15:17:49.834+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T151639Z-accept-tools_analytics_summary_source-038c3e",
+  "scenario": "accept-tools_analytics_summary_source",
+  "verdict": "FAIL"
+}

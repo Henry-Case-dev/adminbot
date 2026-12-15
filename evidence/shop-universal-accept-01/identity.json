@@ -1,0 +1,89 @@
+{
+  "task": "SHOP-UNIVERSAL-ACCEPT-01",
+  "kind": "independent non-author acceptance executor evidence",
+  "date_utc": "2026-12-15",
+  "product_candidate": {
+    "commit": "0b3baf26d57a65aee86a90ffd90a9a95ae7a5d3f",
+    "tree": "e397e44fbb4dfedfba3a146754eb227a0a7c9261",
+    "version": "2.58.350",
+    "schema_user_version": 64,
+    "shop_schema": 55,
+    "product_paths_diff_vs_candidate": []
+  },
+  "evidence_branch": "evidence/shop-universal-accept-01",
+  "evidence_base_commit": "a763df868eec9debe2c34aefe7c921d3be7d0616",
+  "evidence_base_tree": "9f0ac6fd57f99c67fc2a7a1ed56797862556c6d4",
+  "product_tree_identical_to_candidate": true,
+  "key_file_sha256": {
+    "services/universal_capabilities.py": "56b97db5b79e342de111a12ed74900d48e75e09f822a88ff099a8963e762ea8c",
+    "services/task_scope.py": "5c086c46af0560370dd5b850c9484f19a6368fc9cc534e64740b39a4e55b0e0b",
+    "services/managed_directives.py": "30ba72a812b49bdbfe0f39c0fbb3faf0c2fadca0a6a9b4c2b64805bf7ff27137",
+    "services/media_references.py": "14eb9b1ebf3e281cf5c3e22dfb98dceeb5b73bfd6938d2e06d8ae827b45a69d6",
+    "services/media_artifacts.py": "e3378f23c2f627cef2e71312f97a3273d058dd4d4663f8e31333c562b557cee4",
+    "services/shop_task_plan.py": "29ea40249924807f136022da28cc2c54c20042767af7f2ee547e6aaa2009967e",
+    "services/param_overrides.py": "e7d565eda8aaf40d19edeba5a82c176fed9ac9ae75747d9052d06266b6cf3974",
+    "services/shop_commercial_display.py": "ed0201d6d5ace53b735f05fe86d238c1ecf77291d645746f17a39da7630a0d06",
+    "handlers/direct_chat.py": "ffe47f80a7ebcab441c46b8334f3726da159c916665a6c2435ed1856d1e88ae9",
+    "handlers/shop_panel.py": "3a946bc9455a4fe4f3c60de7a4af290a7625be4035e3d0dd70de6ac3650d0b60",
+    "services/direct_chat_service.py": "f4dd2677b6b09aa7fc8fee9af6cbe19548ff64648b0060e861091dad1314f03a",
+    "web/app.js": "77ef38a3408398e9cf3d310b6e7bf6e1b4eb49aeb1e5bc14e3055eeca73c6269",
+    "web/api/shop.py": "2c2e6865c1a34cbfac8e1edc4b4e4f7a3b1e9c76c31523b2cd19d63b9e06ef49"
+  },
+  "scripts_sha256": {
+    "scripts/run_deterministic_acceptance.py": "8ff63a9437e7dc6c8cd5eecb0d325ebf212693daa68390e2139d35bf56cf7629",
+    "scripts/run_model_acceptance.py": "b7534e53db93bcdb10a0214c479266a363005176ed461eb806f35ffa1d366195",
+    "scripts/visual_params/launch_stand.py": "ff6b5cdd8e9c2aaca09590ec76806fad3c967a1d31aade214d252ab73917e516",
+    "scripts/visual_params/run_playwright_checks.py": "986afb532d7582e807c3b0bbd0a04231396150814b298622efcbbe23d8174763"
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "checks": {
+    "deterministic_acceptance": {
+      "sections": 4,
+      "checks_total": 150,
+      "checks_passed": 150,
+      "checks_failed": 0,
+      "failed_checks": []
+    },
+    "real_model_main": {
+      "total": 13,
+      "passed": 10,
+      "failed": 3,
+      "errors": 0,
+      "unavailable": 0
+    },
+    "real_model_retry": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "errors": 0,
+      "unavailable": 0
+    },
+    "real_model_composed": {
+      "total": 13,
+      "passed": 13
+    },
+    "pytest_combined_core": "297 passed, 0 failed",
+    "pytest_supporting": "924 passed, 0 failed",
+    "visual_scope_playwright": {
+      "checks": 87,
+      "passed": 87,
+      "failed": 0,
+      "screenshots": 23
+    },
+    "visual_params_playwright": {
+      "checks": 103,
+      "passed": 103,
+      "failed": 0,
+      "screenshots": 24,
+      "page_errors": []
+    },
+    "live_telegram": "UNAVAILABLE_PLATFORM_BLOCKER (gateway_cli status network_unavailable/runner_unreachable; no authorized Telegram Web/CDP runner attached in isolated container)"
+  },
+  "material_finding": "F1 source-read own-code generic mechanism query (see real-model/acceptance-summary.json and README.md)",
+  "no_production_writes": true,
+  "no_real_stars": true,
+  "no_deploy_or_version_or_workflow_edits": true
+}

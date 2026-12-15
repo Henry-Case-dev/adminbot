@@ -1,0 +1,207 @@
+{
+  "task": "SHOP-UNIVERSAL-MEDIA-EVENTS-01",
+  "kind": "populated-virtual-telegram-real-product-model",
+  "started_at": "2026-12-15T15:22:59.098571+00:00",
+  "candidate": {
+    "commit": "0b3baf26d57a65aee86a90ffd90a9a95ae7a5d3f",
+    "base_commit": "41ba8bf45505bf72ac6a542a345acabc47e50c5d",
+    "tree": "e397e44fbb4dfedfba3a146754eb227a0a7c9261",
+    "file_sha256": {
+      "services/media_artifacts.py": "e3378f23c2f627cef2e71312f97a3273d058dd4d4663f8e31333c562b557cee4",
+      "services/media_references.py": "14eb9b1ebf3e281cf5c3e22dfb98dceeb5b73bfd6938d2e06d8ae827b45a69d6",
+      "services/managed_directives.py": "30ba72a812b49bdbfe0f39c0fbb3faf0c2fadca0a6a9b4c2b64805bf7ff27137",
+      "services/shop_task_plan.py": "29ea40249924807f136022da28cc2c54c20042767af7f2ee547e6aaa2009967e",
+      "handlers/direct_chat.py": "ffe47f80a7ebcab441c46b8334f3726da159c916665a6c2435ed1856d1e88ae9",
+      "services/direct_chat_service.py": "f4dd2677b6b09aa7fc8fee9af6cbe19548ff64648b0060e861091dad1314f03a",
+      "scripts/run_universal_media_events_semantic.py": "7d541ec04594f36d24ef8ae55c8a98fee577c74493e916a21ccd37ce1088b20c"
+    }
+  },
+  "product_code_version": "2.58.350",
+  "python": "3.12.3",
+  "aiogram_version": "3.31.0",
+  "environment": {
+    "telegram": "VirtualTelegramSession (simulated external Telegram)",
+    "database": "temporary isolated SQLite under work root",
+    "artifacts": "/tmp/opencode/sua-accept/media-work/artifacts",
+    "config": "read-only product config / env-file (no production writes)"
+  },
+  "checks": [
+    {
+      "name": "natural_request_compiled_by_real_model",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "plan_materialized_as_durable_directive",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "reason": ""
+    },
+    {
+      "name": "event_from_target_participant_scheduled_once",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "duplicate_update_after_restart_deduped",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "actual_photo_bytes_sent_in_reply_to_event_after_restart",
+      "expected": true,
+      "actual": false,
+      "ok": false
+    },
+    {
+      "name": "no_duplicate_effect_after_second_run_and_replay",
+      "expected": 1,
+      "actual": 1,
+      "ok": true,
+      "second_reason": ""
+    }
+  ],
+  "events": [
+    {
+      "kind": "virtual_chat_initialized",
+      "chat_id": -1005778012842,
+      "participants": [
+        {
+          "user_id": 9001,
+          "name": "Владелец",
+          "username": "owner_test"
+        },
+        {
+          "user_id": 7001,
+          "name": "Покупатель",
+          "username": "buyer_test"
+        },
+        {
+          "user_id": 7002,
+          "name": "Славик",
+          "username": "slav_test"
+        },
+        {
+          "user_id": 7003,
+          "name": "Лёха",
+          "username": "alex_test"
+        }
+      ]
+    },
+    {
+      "kind": "task_photo_persisted",
+      "asset_id": "med_407fdf7f4275d0aa75b9f989dc13c2f6",
+      "stored": true,
+      "sha256": "157c70d9fc2848daf24d9e10a9c6b24b3eb5531c139e45e77c2aebe9c4365862"
+    },
+    {
+      "kind": "directive_created",
+      "directive_id": "md1_c14351fad3f64377af36978f0348db63",
+      "trigger": {
+        "event": "message",
+        "kind": "event",
+        "user_id": 7002
+      },
+      "steps": [
+        {
+          "action": "deliver",
+          "media": {
+            "asset_id": "med_407fdf7f4275d0aa75b9f989dc13c2f6"
+          },
+          "reply_to": {
+            "$ref": "event.message_id"
+          },
+          "text": ""
+        }
+      ]
+    },
+    {
+      "kind": "event_rows_after_participant_messages",
+      "rows": [
+        {
+          "event_key": "msg:-1005778012842:6001:message",
+          "chat_id": -1005778012842,
+          "user_id": 7002,
+          "message_id": 6001,
+          "content_json": "{\"has_media\":false,\"kind\":\"message\",\"reply_to_bot\":false,\"text\":\"Привет! Что нового?\"}"
+        }
+      ]
+    },
+    {
+      "kind": "product_restarted",
+      "at": 1797348179
+    },
+    {
+      "kind": "directive_run",
+      "result": {
+        "ok": true,
+        "directive_id": "",
+        "state": "",
+        "steps_run": 0,
+        "reason_code": "directive_no_due",
+        "blocked": false
+      },
+      "media_sent": []
+    }
+  ],
+  "required_later_acceptance": [
+    "SHOP-UNIVERSAL-ACCEPT-01 real configured product model: natural task request with attached media, planner media validation, clarification asked and answered by a bare photo and by a photo reply with/without caption (exact-once recompile/preview)",
+    "durable media reference survives restart and pruning; deliver explicit asset_id/media/ref_id/ref/token forms resolve the exact chat-scoped artifact and reject wrong-chat/expired/forged refs",
+    "event/conditional trigger (media kind, semantic captionless photo, weekdays/time window/tz, roster author, duplicate dedupe, self-trigger suppression) sends actual media after restart",
+    "kind-first delivery for document image, animation/GIF, sticker, video_note, voice, audio, video and honest unsupported error",
+    "active panel draft media refs survive cleanup/restart; terminal/cancelled/expired draft releases them; fetch_media resolves durable saved/context refs; normalized payload keeps public media_refs"
+  ],
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "model_plan": {
+    "attempts": 1,
+    "repaired": false,
+    "reason": "",
+    "detail": "",
+    "clarification": null,
+    "plan": {
+      "steps": [
+        {
+          "action": "deliver",
+          "text": "",
+          "media": {
+            "asset_id": "med_407fdf7f4275d0aa75b9f989dc13c2f6"
+          },
+          "reply_to": {
+            "$ref": "event.message_id"
+          }
+        }
+      ],
+      "trigger": {
+        "kind": "event",
+        "event": "message",
+        "user_id": 7002
+      },
+      "limits": {},
+      "expires_at": 1797953179,
+      "starts_at": null,
+      "targets": {
+        "addressed_user_id": 7002
+      },
+      "preview": {
+        "what": "Отправка фотографии в ответ на каждое сообщение Славика",
+        "who": "@slav_test",
+        "when": "на каждое его сообщение",
+        "end": "через 7 дней (2026-12-22 20:22 по времени чата)"
+      }
+    }
+  },
+  "final_directive": {
+    "state": "active",
+    "run_count": 1,
+    "event_counter": 1
+  },
+  "status": "FAIL",
+  "finished_at": "2026-12-15T15:23:02.340742+00:00"
+}

@@ -1,0 +1,44 @@
+{
+  "surface": "local served Web/Mini App stand (real app code; external Telegram/Stars/chat_params/L1-intent/bot_settings simulated at the boundary)",
+  "not_official_client": true,
+  "head_commit": "a763df868eec9debe2c34aefe7c921d3be7d0616",
+  "head_tree": "9f0ac6fd57f99c67fc2a7a1ed56797862556c6d4",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-ACCEPT-01",
+  "port": 47981,
+  "chat_id": -1005778012842,
+  "owner_id": 5885953495,
+  "member_id": 7002,
+  "init_data_owner": "<redacted>",
+  "init_data_member": "<redacted>",
+  "catalog": {
+    "shop.products.personality.enabled": true,
+    "shop.products.personality.pricing_mode": "fixed",
+    "shop.products.personality.price_xtr": 200,
+    "shop.products.task.enabled": true,
+    "shop.products.task.pricing_mode": "fixed",
+    "shop.products.task.price_xtr": 500,
+    "shop.products.moderation.enabled": true,
+    "shop.products.moderation.tiers": [
+      {
+        "tier_id": "s1",
+        "name": "Час",
+        "duration_seconds": 3600,
+        "price_xtr": 111
+      }
+    ],
+    "shop.products.personality_vote.enabled": false,
+    "shop.products.personality_vote.pricing_mode": "fixed",
+    "shop.products.personality_vote.price_xtr": 150,
+    "shop.products.avatar.enabled": true,
+    "shop.products.avatar.pricing_mode": "fixed",
+    "shop.products.avatar.price_xtr": 150,
+    "shop.products.image_generation.enabled": true,
+    "shop.products.image_generation.pricing_mode": "fixed",
+    "shop.products.image_generation.price_xtr": 750,
+    "billing.image_stars_enabled": true,
+    "billing.image_paid_pack_size": 5,
+    "billing.image_pack_price_xtr": 750,
+    "shop.votes.poll_seconds": 600
+  },
+  "started_at": "2026-12-15T15:06:54.533568+00:00"
+}

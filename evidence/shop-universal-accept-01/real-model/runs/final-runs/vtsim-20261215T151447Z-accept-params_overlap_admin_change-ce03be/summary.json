@@ -1,0 +1,10 @@
+{
+  "checks": 9,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T15:16:06.835+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T151447Z-accept-params_overlap_admin_change-ce03be",
+  "scenario": "accept-params_overlap_admin_change",
+  "verdict": "PASS"
+}

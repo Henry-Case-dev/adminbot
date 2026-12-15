@@ -1,0 +1,87 @@
+{
+  "config": {
+    "aliases_chat": "{\"5005\": \"Лёш\", \"55001\": \"Слава\", \"55003\": \"Оленька\"}",
+    "aliases_global": {
+      "5005": "Лёха",
+      "55001": "Славик",
+      "55002": "Костик",
+      "55003": "Оля",
+      "6003": "Лёха"
+    },
+    "chat_id": -1005778012842,
+    "mode": "real-model",
+    "participants": [
+      {
+        "name": "Владелец",
+        "role": "owner",
+        "user_id": 9001,
+        "username": "owner_test"
+      },
+      {
+        "name": "Администратор",
+        "role": "administrator",
+        "user_id": 9002,
+        "username": "chat_admin"
+      },
+      {
+        "name": "Ирина",
+        "role": "member",
+        "user_id": 7001,
+        "username": "irina_test"
+      },
+      {
+        "name": "Олег",
+        "role": "member",
+        "user_id": 7002,
+        "username": "oleg_test"
+      },
+      {
+        "name": "Алексей",
+        "role": "member",
+        "user_id": 5005,
+        "username": "alex_petrov"
+      },
+      {
+        "name": "Алексей",
+        "role": "member",
+        "user_id": 6003,
+        "username": "alex_sidorov"
+      },
+      {
+        "name": "Вячеслав",
+        "role": "member",
+        "user_id": 55001,
+        "username": "slav_renamed"
+      },
+      {
+        "name": "Константин",
+        "role": "member",
+        "user_id": 55002,
+        "username": "kost_test"
+      },
+      {
+        "name": "Ольга",
+        "role": "member",
+        "user_id": 55003,
+        "username": "olya_test"
+      },
+      {
+        "name": "Adminbot",
+        "role": "bot",
+        "user_id": 42,
+        "username": "adminbot"
+      }
+    ]
+  },
+  "expected": "natural alias/username/numeric-id identity resolution through canonical directory and alias consumers",
+  "run_id": "vtsim-20261215T151054Z-accept-alias_participants_natural-4a62ce",
+  "scenario": "accept-alias_participants_natural",
+  "seed": 17,
+  "started_at": "2026-12-15T15:10:54.274+00:00",
+  "version": {
+    "commit": "0b3baf26d57a65aee86a90ffd90a9a95ae7a5d3f",
+    "dirty": null,
+    "repo": "/tmp/opencode/sua-accept/cand",
+    "tree": "e397e44fbb4dfedfba3a146754eb227a0a7c9261"
+  }
+}

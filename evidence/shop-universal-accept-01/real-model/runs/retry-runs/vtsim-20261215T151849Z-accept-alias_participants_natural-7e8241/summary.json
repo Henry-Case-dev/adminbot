@@ -1,0 +1,10 @@
+{
+  "checks": 9,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T15:20:15.836+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T151849Z-accept-alias_participants_natural-7e8241",
+  "scenario": "accept-alias_participants_natural",
+  "verdict": "PASS"
+}

@@ -1,0 +1,183 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "files": [],
+  "logs": {
+    "banned": [],
+    "deleted": [],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": []
+  },
+  "media_sent": [],
+  "member_count": 10,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1001,
+      "reply_markup": null,
+      "reply_to_message_id": null,
+      "text": "Три сообщения: от Лёхи про кота на клавиатуре, твоё про кота и релиз как главные темы дня и снова от Лёхи про кота на кухне. Если считать по вхождению слова, а не по уникальным котам - их там вообще непонятно сколько"
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1002,
+      "reply_markup": null,
+      "reply_to_message_id": null,
+      "text": "За сутки, с вечера понедельника до вечера вторника, набралось восемь сообщений, и все они умещаются в две темы: релиз и коты. Олег назначил релиз на пятницу, Алексей его проверил и сказал, что всё работает, ты сама назвала кота и релиз главными темами дня, а Лёха дважды докладывал про котов - один уснул на клавиатуре, второй припёрся на кухню. Закончилось договорённостью встретиться после обеда и обсудить кота с планами уже после релиза. Новостей извне в окне нет, всё своё, домашнее"
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1003,
+      "reply_markup": null,
+      "reply_to_message_id": null,
+      "text": "За сутки в чате 8 сообщений, все с обеда до вечера. Темы две: релиз и коты. Олег назначил релиз на пятницу, Алексей его проверил и сказал, что всё работает, а Лёха дважды доложил про котов - один уснул на клавиатуре, второй припёрся на кухню. Ты сама назвала кота и релиз главными темами дня, Олег предложил после релиза обсудить кота и планы, на том и порешали встречаться после обеда. Поиск сдох, так что внешних новостей в итоге нет, только внутренняя движуха"
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [],
+  "rich_messages": [
+    {
+      "chat_id": -1005778012842,
+      "disable_notification": false,
+      "html": "Она пишет сообщение чата в таблицу smart_messages и заодно кладёт текст в FTS-индекс, чтобы потом по нему искали. Плюс дёргает touch_user_meta - обновляет счётчик сообщений юзера, но fail-open: если мета отвалилась, само сообщение всё равно сохранится. Возвращает id новой строки\n\nВсякие origin/quote-поля - опциональные, для пересылок и цитат, легаси-вызовы без них не ломаются. Ещё коммитит транзакцию в конце, так что это не просто инсерт, а запись с побочным индексом и метаданными",
+      "message_id": 1004,
+      "message_thread_id": null,
+      "reply_parameters": null
+    }
+  ],
+  "users": [
+    {
+      "first_name": "Adminbot",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 42,
+      "username": "adminbot"
+    },
+    {
+      "first_name": "Алексей",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Петров",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 5005,
+      "username": "alex_petrov"
+    },
+    {
+      "first_name": "Алексей",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Петров",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 6003,
+      "username": "alex_sidorov"
+    },
+    {
+      "first_name": "Ирина",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "irina_test"
+    },
+    {
+      "first_name": "Олег",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7002,
+      "username": "oleg_test"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner_test"
+    },
+    {
+      "first_name": "Администратор",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "administrator",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 9002,
+      "username": "chat_admin"
+    },
+    {
+      "first_name": "Вячеслав",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Славянов",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55001,
+      "username": "slav_renamed"
+    },
+    {
+      "first_name": "Константин",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55002,
+      "username": "kost_test"
+    },
+    {
+      "first_name": "Ольга",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55003,
+      "username": "olya_test"
+    }
+  ],
+  "virtual_time": 1797347799
+}

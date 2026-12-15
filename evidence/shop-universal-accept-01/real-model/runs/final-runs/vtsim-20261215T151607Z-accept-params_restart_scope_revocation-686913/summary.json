@@ -1,0 +1,10 @@
+{
+  "checks": 6,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T15:16:36.719+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T151607Z-accept-params_restart_scope_revocation-686913",
+  "scenario": "accept-params_restart_scope_revocation",
+  "verdict": "PASS"
+}

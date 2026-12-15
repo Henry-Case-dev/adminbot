@@ -1,0 +1,10 @@
+{
+  "checks": 19,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T15:13:08.687+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T151300Z-accept-moderation_full_paid_effect-a186d8",
+  "scenario": "accept-moderation_full_paid_effect",
+  "verdict": "PASS"
+}

@@ -1,0 +1,469 @@
+{
+  "task": "SHOP-UNIVERSAL-ACCEPT-01",
+  "kind": "independent-real-model-populated-virtual-telegram",
+  "started_at": "2026-12-15T14:47:03.213874+00:00",
+  "candidate": {
+    "commit": "0b3baf26d57a65aee86a90ffd90a9a95ae7a5d3f",
+    "base_commit": "41ba8bf45505bf72ac6a542a345acabc47e50c5d",
+    "tree": "e397e44fbb4dfedfba3a146754eb227a0a7c9261",
+    "product_code_version": "2.58.350",
+    "file_sha256": {
+      "services/universal_capabilities.py": "56b97db5b79e342de111a12ed74900d48e75e09f822a88ff099a8963e762ea8c",
+      "services/capability_catalog.py": "ee643bfe950454f34a0e333617efd05ff90d042944b4f8aef6c540be24b50aac",
+      "services/task_scope.py": "5c086c46af0560370dd5b850c9484f19a6368fc9cc534e64740b39a4e55b0e0b",
+      "services/managed_directives.py": "30ba72a812b49bdbfe0f39c0fbb3faf0c2fadca0a6a9b4c2b64805bf7ff27137",
+      "services/media_artifacts.py": "e3378f23c2f627cef2e71312f97a3273d058dd4d4663f8e31333c562b557cee4",
+      "services/media_references.py": "14eb9b1ebf3e281cf5c3e22dfb98dceeb5b73bfd6938d2e06d8ae827b45a69d6",
+      "services/shop_task_plan.py": "29ea40249924807f136022da28cc2c54c20042767af7f2ee547e6aaa2009967e",
+      "services/shop_task_effect.py": "e568b5f241b78804c96173144b1b1a1fbd0fe314c3f478876198a0e06b391f9c",
+      "services/shop_moderation_intake.py": "8fa66ca5ae5dee99013132d430b4c955cef48ca0ed3889cdf7df77281e912449",
+      "services/addressee_resolution.py": "655a9b20daa04404d6ec89cd9b67cf01ff1d90a6c607d320f987027e675164cd",
+      "services/summary_aliases.py": "01ea0a223c7671c01cc838c1d2c3eed9f22606c8cee5e8edffb1201029fca15d",
+      "services/param_overrides.py": "e7d565eda8aaf40d19edeba5a82c176fed9ac9ae75747d9052d06266b6cf3974",
+      "services/shop_commercial_display.py": "ed0201d6d5ace53b735f05fe86d238c1ecf77291d645746f17a39da7630a0d06",
+      "handlers/direct_chat.py": "ffe47f80a7ebcab441c46b8334f3726da159c916665a6c2435ed1856d1e88ae9",
+      "handlers/shop_panel.py": "3a946bc9455a4fe4f3c60de7a4af290a7625be4035e3d0dd70de6ac3650d0b60",
+      "services/direct_chat_service.py": "f4dd2677b6b09aa7fc8fee9af6cbe19548ff64648b0060e861091dad1314f03a",
+      "tests/support/virtual_telegram_sim.py": "9b84d8f025aa5251651d59b0b1bb54290ad1143e764ac4e9a2ea8d6b34bac7c4",
+      "tests/support/virtual_semantic.py": "3552c3b2c2aeeae5cd74be0b20cc7a45f1fa7aaf18d766483fa35d6bec628942",
+      "evidence/shop-universal-accept-01/scripts/run_model_acceptance.py": "3b6c1b9222105732dbc5db86b345b12dd73f35334bc773845a85757fb9b69b70"
+    }
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "python": "3.12.3",
+  "aiogram_version": "3.31.0",
+  "environment": {
+    "telegram": "VirtualTelegramSession (simulated external Telegram)",
+    "stars": "isolated SQLite shop stack (virtual invoices/ledger, no real Stars)",
+    "database": "temporary isolated SQLite under work root",
+    "config": "read-only effective product config snapshot loaded from PG; isolated in-process ConfigCache/ChatParams; production PG never written",
+    "http_media": "SafeFetcher boundary returns deterministic PNG",
+    "model": "real configured product LLMClient"
+  },
+  "cases": [
+    {
+      "name": "task_purchase_full_journey",
+      "expected": "natural task purchase -> preview plan -> confirm -> Stars payment simulation -> durable directive after restart-like executor -> actual chat message -> delivery",
+      "entrypoint": "natural participant Telegram message -> real Dispatcher -> DirectChat L1/Writer/Action Router -> canonical product services",
+      "checks": [
+        {
+          "name": "shop_panel_has_task_product_button",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "task_product_card_has_start_button",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "task_checkout_opens_description_prompt",
+          "expected": "task",
+          "actual": "task",
+          "ok": true
+        },
+        {
+          "name": "natural_task_description_opens_task_preview",
+          "expected": "task",
+          "actual": "task",
+          "ok": true
+        },
+        {
+          "name": "task_preview_compiled_plan_present",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "task_preview_no_order_or_invoice",
+          "expected": [
+            0,
+            0
+          ],
+          "actual": [
+            0,
+            0
+          ],
+          "ok": true
+        },
+        {
+          "name": "preview_card_confirm_button",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "invoice_amount_matches_independent_price",
+          "expected": 500,
+          "actual": 500,
+          "ok": true
+        },
+        {
+          "name": "task_confirm_creates_order_and_invoice",
+          "expected": [
+            1,
+            1
+          ],
+          "actual": [
+            1,
+            1
+          ],
+          "ok": true
+        },
+        {
+          "name": "task_payment_ledger_credit_500",
+          "expected": 500,
+          "actual": 500,
+          "ok": true
+        },
+        {
+          "name": "task_materialized_durable_directive",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "plan_creation_is_not_delivery",
+          "expected": "executing",
+          "actual": "executing",
+          "ok": true
+        },
+        {
+          "name": "task_actual_chat_message_delivered",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "directive_executed_once",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "order_delivered_only_after_actual_delivery",
+          "expected": "delivered",
+          "actual": "delivered",
+          "ok": true
+        },
+        {
+          "name": "task_no_duplicate_delivery_after_replay",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        }
+      ],
+      "turns": [
+        {
+          "user_id": 7001,
+          "phrase": "/shop",
+          "tools": [],
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "🛒 <b>Магазин</b> — Adminbot\nПокупки и поручения в этой беседе.\n\nСейчас нет активных услуг.\n",
+              "text_html": "",
+              "media_kind": null
+            }
+          ]
+        },
+        {
+          "user_id": 7001,
+          "phrase": "Через минуту отправь в этот чат сообщение «Проверка поручения принята»",
+          "tools": [],
+          "bot_messages": []
+        }
+      ],
+      "llm_calls": [
+        {
+          "method": "generate",
+          "module": "shop_task",
+          "step": "plan",
+          "role": "",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "{\"steps\":[{\"action\":\"deliver\",\"text\":\"Проверка поручения принята\"}],\"trigger\":{\"kind\":\"at\",\"at\":1797346083},\"preview\":{\"what\":\"Отправить сообщение «Проверка поручения принята»\",\"who\":\"чат\",\"when\":\"через минуту (2026-12-15 19:48 по времени чата)\",\"end\":\"после одного запуска\"}}",
+          "duration_ms": 3827
+        }
+      ],
+      "tool_calls": [],
+      "simulator_run_dir": "/tmp/opencode/sua-accept/case4-runs/vtsim-20261215T144703Z-accept-task_purchase_full_journey-578651",
+      "active_aliases": {
+        "global": "{\"5005\": \"Лёха\", \"6003\": \"Лёха\", \"55001\": \"Славик\", \"55002\": \"Костик\", \"55003\": \"Оля\"}",
+        "chat_override": "\"{\\\"5005\\\": \\\"Лёш\\\", \\\"55001\\\": \\\"Слава\\\", \\\"55003\\\": \\\"Оленька\\\"}\""
+      },
+      "task_prompt_panel": {
+        "stage": "awaiting_description",
+        "product_key": "task",
+        "token": "86f9619c",
+        "has_plan": false
+      },
+      "after_request": {
+        "panel": {
+          "stage": "preview",
+          "product_key": "task",
+          "token": "86f9619c",
+          "has_plan": true
+        },
+        "session_messages": [],
+        "orders": 0,
+        "invoices": 0
+      },
+      "purchase": {
+        "confirm_callback": {
+          "message_id": 1004,
+          "data_redacted_kind": "c",
+          "label": "Подтвердить и оплатить",
+          "orders_before": 0,
+          "orders_after": 1,
+          "invoices": [
+            {
+              "amount": 500,
+              "payload_len": 79
+            }
+          ]
+        }
+      },
+      "directives": [
+        {
+          "directive_id": "md1_0c0aeb518da34977a23b8b5179a87afe",
+          "state": "active",
+          "trigger": {
+            "at": 1797346083,
+            "kind": "at"
+          },
+          "steps": [
+            {
+              "action": "deliver",
+              "text": "Проверка поручения принята"
+            }
+          ],
+          "expires_at": 1797346383,
+          "run_count": 0
+        }
+      ],
+      "order_executing": "executing",
+      "delivered_messages": [
+        {
+          "text": "Проверка поручения принята",
+          "message_id": 1006
+        }
+      ],
+      "directive_final": {
+        "state": "completed",
+        "run_count": 1
+      },
+      "order_final": {
+        "status": "delivered"
+      },
+      "final_virtual_state": {
+        "chat_id": -1005778012842,
+        "chat_type": "supergroup",
+        "owner_id": 9001,
+        "member_count": 10,
+        "virtual_time": 1797346084,
+        "users": [
+          {
+            "user_id": 42,
+            "role": "bot",
+            "first_name": "Adminbot",
+            "last_name": "",
+            "username": "adminbot",
+            "nickname": "",
+            "is_bot": true,
+            "status": "administrator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 5005,
+            "role": "member",
+            "first_name": "Алексей",
+            "last_name": "Петров",
+            "username": "alex_petrov",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 6003,
+            "role": "member",
+            "first_name": "Алексей",
+            "last_name": "Петров",
+            "username": "alex_sidorov",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 7001,
+            "role": "member",
+            "first_name": "Ирина",
+            "last_name": "",
+            "username": "irina_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 7002,
+            "role": "member",
+            "first_name": "Олег",
+            "last_name": "",
+            "username": "oleg_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 9001,
+            "role": "owner",
+            "first_name": "Владелец",
+            "last_name": "",
+            "username": "owner_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "creator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 9002,
+            "role": "administrator",
+            "first_name": "Администратор",
+            "last_name": "",
+            "username": "chat_admin",
+            "nickname": "",
+            "is_bot": false,
+            "status": "administrator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55001,
+            "role": "member",
+            "first_name": "Вячеслав",
+            "last_name": "Славянов",
+            "username": "slav_renamed",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55002,
+            "role": "member",
+            "first_name": "Константин",
+            "last_name": "",
+            "username": "kost_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55003,
+            "role": "member",
+            "first_name": "Ольга",
+            "last_name": "",
+            "username": "olya_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          }
+        ],
+        "messages": [
+          {
+            "chat_id": -1005778012842,
+            "message_id": 1004,
+            "text": "📋 <b>Поручение</b>\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+            "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='Обновить', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:o:9fb8b2d7f4cd99c75b551bc0365a2ba0', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Мои покупки', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:mine', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None), InlineKeyboardButton(text='Закрыть', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:close', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)]] force_reply=None",
+            "reply_to_message_id": 1002
+          },
+          {
+            "chat_id": -1005778012842,
+            "message_id": 1006,
+            "text": "Проверка поручения принята",
+            "reply_markup": null,
+            "reply_to_message_id": null
+          }
+        ],
+        "rich_messages": [],
+        "polls": [],
+        "pinned": [],
+        "media_sent": [],
+        "files": [],
+        "logs": {
+          "restricted": [],
+          "banned": [],
+          "unbanned": [],
+          "deleted": [
+            [
+              -1005778012842,
+              1001
+            ],
+            [
+              -1005778012842,
+              1002
+            ],
+            [
+              -1005778012842,
+              1003
+            ]
+          ],
+          "unpins": []
+        }
+      },
+      "final_chat_root": {
+        "v": 1,
+        "overrides": {
+          "flags.download_enabled": true,
+          "flags.summary_enabled": true,
+          "limits.summary_aliases": "{\"5005\": \"Лёш\", \"55001\": \"Слава\", \"55003\": \"Оленька\"}"
+        },
+        "gates": {},
+        "keys": {},
+        "perm_overrides": {},
+        "meta": {}
+      },
+      "verdict": "PASS"
+    }
+  ],
+  "finished_at": "2026-12-15T14:47:07.521937+00:00",
+  "summary": {
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "errors": 0,
+    "unavailable": 0
+  }
+}

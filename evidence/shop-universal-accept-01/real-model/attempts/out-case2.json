@@ -1,0 +1,595 @@
+{
+  "task": "SHOP-UNIVERSAL-ACCEPT-01",
+  "kind": "independent-real-model-populated-virtual-telegram",
+  "started_at": "2026-12-15T14:42:46.460621+00:00",
+  "candidate": {
+    "commit": "0b3baf26d57a65aee86a90ffd90a9a95ae7a5d3f",
+    "base_commit": "41ba8bf45505bf72ac6a542a345acabc47e50c5d",
+    "tree": "e397e44fbb4dfedfba3a146754eb227a0a7c9261",
+    "product_code_version": "2.58.350",
+    "file_sha256": {
+      "services/universal_capabilities.py": "56b97db5b79e342de111a12ed74900d48e75e09f822a88ff099a8963e762ea8c",
+      "services/capability_catalog.py": "ee643bfe950454f34a0e333617efd05ff90d042944b4f8aef6c540be24b50aac",
+      "services/task_scope.py": "5c086c46af0560370dd5b850c9484f19a6368fc9cc534e64740b39a4e55b0e0b",
+      "services/managed_directives.py": "30ba72a812b49bdbfe0f39c0fbb3faf0c2fadca0a6a9b4c2b64805bf7ff27137",
+      "services/media_artifacts.py": "e3378f23c2f627cef2e71312f97a3273d058dd4d4663f8e31333c562b557cee4",
+      "services/media_references.py": "14eb9b1ebf3e281cf5c3e22dfb98dceeb5b73bfd6938d2e06d8ae827b45a69d6",
+      "services/shop_task_plan.py": "29ea40249924807f136022da28cc2c54c20042767af7f2ee547e6aaa2009967e",
+      "services/shop_task_effect.py": "e568b5f241b78804c96173144b1b1a1fbd0fe314c3f478876198a0e06b391f9c",
+      "services/shop_moderation_intake.py": "8fa66ca5ae5dee99013132d430b4c955cef48ca0ed3889cdf7df77281e912449",
+      "services/addressee_resolution.py": "655a9b20daa04404d6ec89cd9b67cf01ff1d90a6c607d320f987027e675164cd",
+      "services/summary_aliases.py": "01ea0a223c7671c01cc838c1d2c3eed9f22606c8cee5e8edffb1201029fca15d",
+      "services/param_overrides.py": "e7d565eda8aaf40d19edeba5a82c176fed9ac9ae75747d9052d06266b6cf3974",
+      "services/shop_commercial_display.py": "ed0201d6d5ace53b735f05fe86d238c1ecf77291d645746f17a39da7630a0d06",
+      "handlers/direct_chat.py": "ffe47f80a7ebcab441c46b8334f3726da159c916665a6c2435ed1856d1e88ae9",
+      "handlers/shop_panel.py": "3a946bc9455a4fe4f3c60de7a4af290a7625be4035e3d0dd70de6ac3650d0b60",
+      "services/direct_chat_service.py": "f4dd2677b6b09aa7fc8fee9af6cbe19548ff64648b0060e861091dad1314f03a",
+      "tests/support/virtual_telegram_sim.py": "9b84d8f025aa5251651d59b0b1bb54290ad1143e764ac4e9a2ea8d6b34bac7c4",
+      "tests/support/virtual_semantic.py": "3552c3b2c2aeeae5cd74be0b20cc7a45f1fa7aaf18d766483fa35d6bec628942",
+      "evidence/shop-universal-accept-01/scripts/run_model_acceptance.py": "296c8d8bfee6afb5d2f782dbf6ae04047268aaf9e346418c405afb90daff9c36"
+    }
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "python": "3.12.3",
+  "aiogram_version": "3.31.0",
+  "environment": {
+    "telegram": "VirtualTelegramSession (simulated external Telegram)",
+    "stars": "isolated SQLite shop stack (virtual invoices/ledger, no real Stars)",
+    "database": "temporary isolated SQLite under work root",
+    "config": "read-only effective product config snapshot loaded from PG; isolated in-process ConfigCache/ChatParams; production PG never written",
+    "http_media": "SafeFetcher boundary returns deterministic PNG",
+    "model": "real configured product LLMClient"
+  },
+  "cases": [
+    {
+      "name": "moderation_full_paid_effect",
+      "expected": "natural moderation request via alias -> preview -> confirm -> Stars payment simulation -> durable vote -> real restriction effect",
+      "entrypoint": "natural participant Telegram message -> real Dispatcher -> DirectChat L1/Writer/Action Router -> canonical product services",
+      "checks": [
+        {
+          "name": "preview_target_5005_username",
+          "expected": 5005,
+          "actual": 5005,
+          "ok": true
+        },
+        {
+          "name": "preview_duration_1200",
+          "expected": 1200,
+          "actual": 1200,
+          "ok": true
+        },
+        {
+          "name": "preview_member_price_200_not_free",
+          "expected": [
+            200,
+            false
+          ],
+          "actual": [
+            200,
+            false
+          ],
+          "ok": true
+        },
+        {
+          "name": "preview_no_order_no_invoice",
+          "expected": [
+            0,
+            0
+          ],
+          "actual": [
+            0,
+            0
+          ],
+          "ok": true
+        },
+        {
+          "name": "preview_card_confirm_button",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "invoice_amount_matches_independent_price",
+          "expected": 200,
+          "actual": 200,
+          "ok": true
+        },
+        {
+          "name": "confirm_creates_one_order",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "confirm_sends_one_invoice",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "payment_ledger_credit_200",
+          "expected": 200,
+          "actual": 200,
+          "ok": true
+        },
+        {
+          "name": "duplicate_payment_replay_no_double_credit",
+          "expected": 200,
+          "actual": 200,
+          "ok": true
+        },
+        {
+          "name": "moderation_poll_published",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "moderation_effect_not_delivered_before_vote",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "poll_is_real_telegram_poll",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "vote_executed",
+          "expected": "executed",
+          "actual": "executed",
+          "ok": true
+        },
+        {
+          "name": "vote_approved_true",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "target_actually_restricted_in_virtual_telegram",
+          "expected": "restricted",
+          "actual": "restricted",
+          "ok": true
+        },
+        {
+          "name": "target_mute_permission_removed",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "order_delivered_after_real_effect",
+          "expected": "delivered",
+          "actual": "delivered",
+          "ok": true
+        },
+        {
+          "name": "duplicate_payment_after_delivery_no_new_poll",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        }
+      ],
+      "turns": [
+        {
+          "user_id": 7001,
+          "phrase": "Бот, запрети @alex_petrov писать сообщения в этот чат на 20 минут",
+          "tools": [],
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Замутить @alex_petrov на 20 минут?\n\n200 ⭐. При отклонении голосования — возврат.",
+              "text_html": "",
+              "media_kind": null
+            }
+          ]
+        }
+      ],
+      "llm_calls": [
+        {
+          "method": "_post",
+          "module": "",
+          "step": "",
+          "role": "",
+          "chat_id": null,
+          "request": {
+            "path": "/chat/completions"
+          },
+          "response": {
+            "content": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"answer\", \"extent\": \"compact\", \"tone\": \"neutral\", \"emotional_mirroring\": \"none\", \"structure\": \"answer\", \"delivery_hint\": \"plain\", \"tool_policy\": \"auto\", \"capabilities_needed\": [\"shop_service_request\"], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.93, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"search_intent\": \"not_applicable\", \"preserve_source_facts\": false, \"memory_scope\": \"auto\", \"final_goal\": \"замутить @alex_petrov на 20 минут в этом чате\", \"delivery_shape\": \"single\", \"reply_to_part\": \"first\", \"request_kind\": \"admin_action\", \"service_id\": null, \"service_params\": {\"description\": \"запретить @alex_petrov писать в чат на 20 минут\", \"duration_seconds\": 1200, \"action\": \"mute\", \"target_username\": \"alex_petrov\", \"target_label\": null, \"target_ref\": null, \"relation\": \"new\", \"indefinite\": false, \"schedule\": null, \"match_media\": \"\", \"effect_duration_seconds\": null}, \"topic_ranking\": false}",
+            "reasoning": "",
+            "finish_reason": "stop",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+          },
+          "duration_ms": 4181
+        },
+        {
+          "method": "generate_background",
+          "module": "",
+          "step": "",
+          "role": "",
+          "chat_id": null,
+          "request": {
+            "messages": 2
+          },
+          "response": "{\"capability\":\"mute\",\"duration_seconds\":1200,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p2\",\"target_username\":\"alex_petrov\",\"target_mention\":\"@alex_petrov\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}",
+          "duration_ms": 3824
+        },
+        {
+          "method": "generate_with_metadata",
+          "module": "direct_chat",
+          "step": "l2_writer",
+          "role": "answers",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "**Алексея** замутили на **20 минут** — за **6**, против **0**. Инициатива Ирины, эффект **применён**, оплата не требуется. Мут снимется в **15:12 UTC**.\n\nТеперь не влезет в разговор про кота и релиз, посидит послушает",
+          "duration_ms": 1745
+        }
+      ],
+      "tool_calls": [],
+      "simulator_run_dir": "/tmp/opencode/sua-accept/case2-runs/vtsim-20261215T144246Z-accept-moderation_full_paid_effect-9bedaa",
+      "active_aliases": {
+        "global": "{\"5005\": \"Лёха\", \"6003\": \"Лёха\", \"55001\": \"Славик\", \"55002\": \"Костик\", \"55003\": \"Оля\"}",
+        "chat_override": "\"{\\\"5005\\\": \\\"Лёш\\\", \\\"55001\\\": \\\"Слава\\\", \\\"55003\\\": \\\"Оленька\\\", \\\"6003\\\": \\\"Сидо\\\"}\""
+      },
+      "preview": {
+        "session_id": "2991121278b7408f9217c74cf6241d52",
+        "state": "preview",
+        "target_user_id": 5005,
+        "target_label": "Алексей",
+        "duration_seconds": 1200,
+        "price_xtr": 200,
+        "free": false,
+        "missing": [],
+        "question": ""
+      },
+      "purchase": {
+        "confirm_callback": {
+          "message_id": 1001,
+          "data_redacted_kind": "ic",
+          "label": "Оплатить 200 ⭐",
+          "orders_before": 0,
+          "orders_after": 1,
+          "invoices": [
+            {
+              "amount": 200,
+              "payload_len": 79
+            }
+          ]
+        }
+      },
+      "poll": {
+        "question": "Замутить Алексей на 20 минут?",
+        "closes_at": 1797346366,
+        "options": null,
+        "ballots_initial": {}
+      },
+      "vote_final": {
+        "state": "executed",
+        "result": {
+          "approval": {
+            "comparison": "strictly_greater",
+            "denominator": 2,
+            "numerator": 1
+          },
+          "approved": true,
+          "closed_source": "stop_poll",
+          "effect_applied_at": 1797346367,
+          "effect_capability": "mute",
+          "effect_indefinite": false,
+          "effect_periodic": false,
+          "effect_ref": "mute:5005:1797347567",
+          "effect_state": "applied",
+          "effect_term_seconds": 1200,
+          "effect_until": 1797347567,
+          "eligible": 6,
+          "native_total": 6,
+          "no": 0,
+          "period_recorded": 6,
+          "public_result": {
+            "attempts": 1,
+            "claimed_at": 1797346367,
+            "message_id": 1005,
+            "sent_at": 1797346367,
+            "state": "sent",
+            "token": "685f003b62db4fffa289b9a9a02c6aff"
+          },
+          "reason": "",
+          "recorded": 6,
+          "stopped": true,
+          "valid": 6,
+          "yes": 6
+        }
+      },
+      "target_state": {
+        "status": "restricted",
+        "is_member": true,
+        "until_date": 1797347567,
+        "permissions": {
+          "can_send_messages": false,
+          "can_send_audios": false,
+          "can_send_documents": false,
+          "can_send_photos": false,
+          "can_send_videos": false,
+          "can_send_video_notes": false,
+          "can_send_voice_notes": false,
+          "can_send_polls": false,
+          "can_send_other_messages": false,
+          "can_add_web_page_previews": false
+        }
+      },
+      "order_final": {
+        "status": "delivered",
+        "execution_ref": "mute:5005:1797347567"
+      },
+      "final_virtual_state": {
+        "chat_id": -1005778012842,
+        "chat_type": "supergroup",
+        "owner_id": 9001,
+        "member_count": 10,
+        "virtual_time": 1797346367,
+        "users": [
+          {
+            "user_id": 42,
+            "role": "bot",
+            "first_name": "Adminbot",
+            "last_name": "",
+            "username": "adminbot",
+            "nickname": "",
+            "is_bot": true,
+            "status": "administrator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 5005,
+            "role": "member",
+            "first_name": "Алексей",
+            "last_name": "Петров",
+            "username": "alex_petrov",
+            "nickname": "",
+            "is_bot": false,
+            "status": "restricted",
+            "is_member": true,
+            "until_date": 1797347567,
+            "permissions": {
+              "can_send_messages": false,
+              "can_send_audios": false,
+              "can_send_documents": false,
+              "can_send_photos": false,
+              "can_send_videos": false,
+              "can_send_video_notes": false,
+              "can_send_voice_notes": false,
+              "can_send_polls": false,
+              "can_send_other_messages": false,
+              "can_add_web_page_previews": false
+            }
+          },
+          {
+            "user_id": 6003,
+            "role": "member",
+            "first_name": "Алексей",
+            "last_name": "Петров",
+            "username": "alex_sidorov",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 7001,
+            "role": "member",
+            "first_name": "Ирина",
+            "last_name": "",
+            "username": "irina_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 7002,
+            "role": "member",
+            "first_name": "Олег",
+            "last_name": "",
+            "username": "oleg_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 9001,
+            "role": "owner",
+            "first_name": "Владелец",
+            "last_name": "",
+            "username": "owner_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "creator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 9002,
+            "role": "administrator",
+            "first_name": "Администратор",
+            "last_name": "",
+            "username": "chat_admin",
+            "nickname": "",
+            "is_bot": false,
+            "status": "administrator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55001,
+            "role": "member",
+            "first_name": "Вячеслав",
+            "last_name": "Славянов",
+            "username": "slav_renamed",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55002,
+            "role": "member",
+            "first_name": "Константин",
+            "last_name": "",
+            "username": "kost_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55003,
+            "role": "member",
+            "first_name": "Ольга",
+            "last_name": "",
+            "username": "olya_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          }
+        ],
+        "messages": [
+          {
+            "chat_id": -1005778012842,
+            "message_id": 1001,
+            "text": "Ожидаю оплату. Счёт отправлен в чат.",
+            "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='Проверить статус', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:st:a894a2b57149fbbe57fe5420f6ad98ea', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Мои покупки', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:mine', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None), InlineKeyboardButton(text='Закрыть', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:close', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)]] force_reply=None",
+            "reply_to_message_id": 5001
+          },
+          {
+            "chat_id": -1005778012842,
+            "message_id": 1005,
+            "text": "<b>Алексея</b> замутили на <b>20 минут</b> — за <b>6</b>, против <b>0</b>. Инициатива Ирины, эффект <b>применён</b>, оплата не требуется. Мут снимется в <b>15:12 UTC</b>.\n\nТеперь не влезет в разговор про кота и релиз, посидит послушает",
+            "reply_markup": null,
+            "reply_to_message_id": 1003
+          }
+        ],
+        "rich_messages": [],
+        "polls": [
+          {
+            "poll_id": "poll-1",
+            "chat_id": -1005778012842,
+            "message_id": 1003,
+            "question": "Замутить Алексей на 20 минут?",
+            "is_closed": true,
+            "closes_at": 1797346366,
+            "closed_at": 1797346367,
+            "deleted": false,
+            "ballots": {
+              "9001": [
+                0
+              ],
+              "7001": [
+                0
+              ],
+              "7002": [
+                0
+              ],
+              "9002": [
+                0
+              ],
+              "55003": [
+                0
+              ],
+              "55002": [
+                0
+              ]
+            },
+            "total_voter_count": 6
+          }
+        ],
+        "pinned": [],
+        "media_sent": [],
+        "files": [],
+        "logs": {
+          "restricted": [
+            {
+              "chat_id": -1005778012842,
+              "user_id": 5005,
+              "until_date": 1797347567,
+              "permissions": "can_send_messages=False can_send_audios=False can_send_documents=False can_send_photos=False can_send_videos=False can_send_video_notes=False can_send_voice_notes=False can_send_polls=False can_send_other_messages=False can_add_web_page_previews=False can_react_to_messages=None can_edit_tag=None can_change_info=False can_invite_users=False can_pin_messages=False can_manage_topics=None",
+              "virtual_permissions": {
+                "can_send_messages": false,
+                "can_send_audios": false,
+                "can_send_documents": false,
+                "can_send_photos": false,
+                "can_send_videos": false,
+                "can_send_video_notes": false,
+                "can_send_voice_notes": false,
+                "can_send_polls": false,
+                "can_send_other_messages": false,
+                "can_add_web_page_previews": false
+              }
+            }
+          ],
+          "banned": [],
+          "unbanned": [],
+          "deleted": [
+            [
+              -1005778012842,
+              1004
+            ]
+          ],
+          "unpins": [
+            {
+              "chat_id": -1005778012842,
+              "message_id": 1003
+            }
+          ]
+        }
+      },
+      "final_chat_root": {
+        "v": 1,
+        "overrides": {
+          "flags.download_enabled": true,
+          "flags.summary_enabled": true,
+          "limits.summary_aliases": "{\"5005\": \"Лёш\", \"55001\": \"Слава\", \"55003\": \"Оленька\", \"6003\": \"Сидо\"}"
+        },
+        "gates": {},
+        "keys": {},
+        "perm_overrides": {},
+        "meta": {}
+      },
+      "verdict": "PASS"
+    }
+  ],
+  "finished_at": "2026-12-15T14:42:58.689092+00:00",
+  "summary": {
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "errors": 0,
+    "unavailable": 0
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "checks": 14,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T15:21:47.855+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T152037Z-accept-tools_analytics_summary_source-b94c8a",
+  "scenario": "accept-tools_analytics_summary_source",
+  "verdict": "PASS"
+}

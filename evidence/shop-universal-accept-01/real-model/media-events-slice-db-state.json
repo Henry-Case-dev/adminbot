@@ -1,0 +1,119 @@
+{
+  "action_directives": [
+    {
+      "directive_id": "md1_c14351fad3f64377af36978f0348db63",
+      "owner_user_id": 9001,
+      "chat_id": -1005778012842,
+      "scope_key": "chat:-1005778012842",
+      "source_text": "Отправляй эту фотографию в ответ на каждое сообщение Славика в течение 7 дней.",
+      "source_kind": "shop_order",
+      "order_id": "sim-task-order",
+      "session_id": null,
+      "intent_id": null,
+      "revision": 1,
+      "generation": 2,
+      "state": "active",
+      "reason": "",
+      "trigger_json": "{\"event\":\"message\",\"kind\":\"event\",\"user_id\":7002}",
+      "steps_json": "[{\"action\":\"deliver\",\"media\":{\"asset_id\":\"med_407fdf7f4275d0aa75b9f989dc13c2f6\"},\"reply_to\":{\"$ref\":\"event.message_id\"},\"text\":\"\"}]",
+      "limits_json": "{\"_delivery_confirmed\":true,\"_runs_attempted\":1,\"_runs_completed\":1}",
+      "targets_json": "{\"addressed_user_id\":7002}",
+      "grant_id": "ag1_4cd5a180ba204804afbc1124b851015b",
+      "grant_generation": 1,
+      "run_count": 1,
+      "completed_steps": 0,
+      "event_counter": 1,
+      "event_pending": 0,
+      "last_event_key": "msg:-1005778012842:6001:message",
+      "next_due_at": null,
+      "starts_at": null,
+      "expires_at": 1797953179,
+      "lease_owner": "",
+      "lease_until": null,
+      "last_error": "",
+      "created_at": 1797348179,
+      "updated_at": 1797348182,
+      "idempotency_key": "md1:a9a5bf9da6861ccbf22f7615aaa6a2ec9cb3d732c87344725c5ba90fef9c7c94",
+      "obligation_id": "ob1_c417c3841ceaaad17f28010dfa0d5312",
+      "indefinite": 0,
+      "terms_version": 1,
+      "plan_hash": "md1:a9a5bf9da6861ccbf22f7615aaa6a2ec9cb3d732c87344725c5ba90fef9c7c94",
+      "effect_state": "none",
+      "reconcile_state": "none",
+      "last_reconciled_at": null
+    }
+  ],
+  "action_directive_events": [
+    {
+      "directive_id": "md1_c14351fad3f64377af36978f0348db63",
+      "revision": 1,
+      "event_key": "msg:-1005778012842:6001:message",
+      "chat_id": -1005778012842,
+      "user_id": 7002,
+      "message_id": 6001,
+      "content_json": "{\"has_media\":false,\"kind\":\"message\",\"reply_to_bot\":false,\"text\":\"Привет! Что нового?\"}",
+      "state": "processed",
+      "created_at": 1797348182
+    }
+  ],
+  "action_directive_steps": [
+    {
+      "directive_id": "md1_c14351fad3f64377af36978f0348db63",
+      "revision": 1,
+      "occurrence": 0,
+      "step_index": 0,
+      "action_key": "md1:md1_c14351fad3f64377af36978f0348db63:1:0:0",
+      "state": "done",
+      "reason": "",
+      "result_json": "{\"artifact\":\"med_407fdf7f4275d0aa75b9f989dc13c2f6\",\"artifact_id\":\"med_407fdf7f4275d0aa75b9f989dc13c2f6\",\"delivered\":true,\"media_asset_id\":\"med_407fdf7f4275d0aa75b9f989dc13c2f6\",\"media_kind\":\"photo\",\"media_sha256\":\"157c70d9fc2848daf24d9e10a9c6b24b3eb5531c139e45e77c2aebe9c4365862\",\"message_id\":1001,\"message_ids\":[1001],\"ok\":true,\"text\":\"\"}",
+      "lease_owner": "",
+      "lease_until": null,
+      "updated_at": 1797348182,
+      "logical_run_key": "ob1_c417c3841ceaaad17f28010dfa0d5312:1:0",
+      "operation_key": "ob1_c417c3841ceaaad17f28010dfa0d5312:1:0",
+      "effect_ref": "ob1_c417c3841ceaaad17f28010dfa0d5312:1:0:0:-1",
+      "effect_state": "applied"
+    }
+  ],
+  "action_directive_audit": [
+    {
+      "audit_id": 1,
+      "directive_id": "md1_c14351fad3f64377af36978f0348db63",
+      "revision": 1,
+      "action": "create",
+      "step_index": null,
+      "state": "active",
+      "reason": "",
+      "actor_user_id": 9001,
+      "actor_source": "simulator",
+      "detail_json": "{\"bounded\":true,\"steps\":1,\"trigger\":\"event\"}",
+      "created_at": 1797348179
+    },
+    {
+      "audit_id": 2,
+      "directive_id": "md1_c14351fad3f64377af36978f0348db63",
+      "revision": 1,
+      "action": "event",
+      "step_index": null,
+      "state": "active",
+      "reason": "",
+      "actor_user_id": null,
+      "actor_source": "server",
+      "detail_json": "{\"event_key\":\"msg:-1005778012842:6001:message\",\"scheduled\":true}",
+      "created_at": 1797348182
+    },
+    {
+      "audit_id": 3,
+      "directive_id": "md1_c14351fad3f64377af36978f0348db63",
+      "revision": 1,
+      "action": "step",
+      "step_index": 0,
+      "state": "done",
+      "reason": "",
+      "actor_user_id": null,
+      "actor_source": "scheduler",
+      "detail_json": "{\"action_key\":\"md1_c14351fad3f64377af36978f0348db63:0:0\"}",
+      "created_at": 1797348182
+    }
+  ]
+}

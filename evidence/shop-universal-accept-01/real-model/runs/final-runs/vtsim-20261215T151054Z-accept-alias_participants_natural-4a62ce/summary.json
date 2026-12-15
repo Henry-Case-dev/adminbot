@@ -1,0 +1,13 @@
+{
+  "checks": 9,
+  "errors": [],
+  "failed_checks": [
+    "alias_participants_natural:alias_turn4_resolved_expected_uid",
+    "alias_participants_natural:alias_turn4_resolved_username"
+  ],
+  "finished_at": "2026-12-15T15:12:43.823+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T151054Z-accept-alias_participants_natural-4a62ce",
+  "scenario": "accept-alias_participants_natural",
+  "verdict": "FAIL"
+}

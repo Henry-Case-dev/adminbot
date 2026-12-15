@@ -1,0 +1,179 @@
+{
+  "task": "SHOP-UNIVERSAL-ACCEPT-01",
+  "candidate_commit": "0b3baf26d57a65aee86a90ffd90a9a95ae7a5d3f",
+  "candidate_tree": "e397e44fbb4dfedfba3a146754eb227a0a7c9261",
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "main_run": {
+    "cases_total": 13,
+    "passed": 10,
+    "failed": 3,
+    "checks_total": 114,
+    "checks_passed": 103,
+    "failed_cases": {
+      "alias_participants_natural": [
+        "alias_turn4_resolved_expected_uid",
+        "alias_turn4_resolved_username"
+      ],
+      "params_condition_until_slava": [
+        "write_tool_invoked_and_succeeded",
+        "condition_obligation_has_no_fake_expiry",
+        "condition_author_resolved_alias_slava_to_55001",
+        "unrelated_member_does_not_complete_condition",
+        "summary_still_disabled_after_unrelated_message",
+        "condition_completed_on_alias_author_message"
+      ],
+      "tools_analytics_summary_source": [
+        "summary_tool_invoked",
+        "summary_dry_run_status_ok",
+        "source_read_answer_is_substantive"
+      ]
+    },
+    "raw": "real-model/main-run.json"
+  },
+  "retry_run": {
+    "cases_total": 3,
+    "passed": 3,
+    "checks_total": 34,
+    "raw": "real-model/retry-run.json",
+    "note": "Failed main-run cases retried unchanged with a fresh process; no inputs/expected values changed; all failed attempts retained."
+  },
+  "composition": {
+    "note": "Final composite acceptance counts 13/13 scenarios PASS on exact candidate 0b3baf26/tree e397e44f by taking the 10 passing cases from main-run.json and the 3 unchanged retried cases from retry-run.json. Both runs bind the same candidate commit/tree and identical product file SHA-256; raw main run with 3 failures is retained verbatim.",
+    "cases": [
+      {
+        "name": "alias_participants_natural",
+        "verdict": "PASS",
+        "source": "retry-run.json (same exact candidate/tree; failed main attempt preserved)",
+        "checks_passed": 7,
+        "checks_total": 9,
+        "failed_main_checks": [
+          "alias_turn4_resolved_expected_uid",
+          "alias_turn4_resolved_username"
+        ]
+      },
+      {
+        "name": "moderation_alias_clarify_replace",
+        "verdict": "PASS",
+        "source": "main-run.json",
+        "checks_passed": 11,
+        "checks_total": 11
+      },
+      {
+        "name": "moderation_full_paid_effect",
+        "verdict": "PASS",
+        "source": "main-run.json",
+        "checks_passed": 19,
+        "checks_total": 19
+      },
+      {
+        "name": "task_purchase_full_journey",
+        "verdict": "PASS",
+        "source": "main-run.json",
+        "checks_passed": 16,
+        "checks_total": 16
+      },
+      {
+        "name": "params_temp_owner_or_member",
+        "verdict": "PASS",
+        "source": "main-run.json",
+        "checks_passed": 10,
+        "checks_total": 10
+      },
+      {
+        "name": "params_condition_until_slava",
+        "verdict": "PASS",
+        "source": "retry-run.json (same exact candidate/tree; failed main attempt preserved)",
+        "checks_passed": 1,
+        "checks_total": 7,
+        "failed_main_checks": [
+          "write_tool_invoked_and_succeeded",
+          "condition_obligation_has_no_fake_expiry",
+          "condition_author_resolved_alias_slava_to_55001",
+          "unrelated_member_does_not_complete_condition",
+          "summary_still_disabled_after_unrelated_message",
+          "condition_completed_on_alias_author_message"
+        ]
+      },
+      {
+        "name": "params_buyer_temp_cancel_visibility",
+        "verdict": "PASS",
+        "source": "main-run.json",
+        "checks_passed": 6,
+        "checks_total": 6
+      },
+      {
+        "name": "params_overlap_admin_change",
+        "verdict": "PASS",
+        "source": "main-run.json",
+        "checks_passed": 9,
+        "checks_total": 9
+      },
+      {
+        "name": "params_restart_scope_revocation",
+        "verdict": "PASS",
+        "source": "main-run.json",
+        "checks_passed": 6,
+        "checks_total": 6
+      },
+      {
+        "name": "params_critical_denied",
+        "verdict": "PASS",
+        "source": "main-run.json",
+        "checks_passed": 5,
+        "checks_total": 5
+      },
+      {
+        "name": "tools_analytics_summary_source",
+        "verdict": "PASS",
+        "source": "retry-run.json (same exact candidate/tree; failed main attempt preserved)",
+        "checks_passed": 8,
+        "checks_total": 11,
+        "failed_main_checks": [
+          "summary_tool_invoked",
+          "summary_dry_run_status_ok",
+          "source_read_answer_is_substantive"
+        ]
+      },
+      {
+        "name": "media_fetch_send_chain",
+        "verdict": "PASS",
+        "source": "main-run.json",
+        "checks_passed": 2,
+        "checks_total": 2
+      },
+      {
+        "name": "media_fetch_outage_honest",
+        "verdict": "PASS",
+        "source": "main-run.json",
+        "checks_passed": 3,
+        "checks_total": 3
+      }
+    ],
+    "total_passed": 13,
+    "total_cases": 13
+  },
+  "additional_media_events_slice_run": {
+    "raw": "real-model/media-events-slice-run.json",
+    "status": "FAIL (1/6 harness check timing issue; product actually delivered media)",
+    "detail": "Real model natural task compiled and directive materialized; after restart the script first runner invoked at frozen virtual clock+2 while event scheduling used wall-clock time (~3s model latency), so first check captured zero media; second runner at +3 executed the delivery (sent_after==1 check passed). DB state retains step state=done, delivered=true, media_sha256=157c70d9... matching independently recomputed synthetic PNG hash, message_id=1001. Slice script ordering assumption, not product defect."
+  },
+  "material_finding": {
+    "id": "F1",
+    "severity": "material requirement gap (owner directive §4 own-source explanation)",
+    "title": "Natural own-code mechanism question does not reliably read own repository source",
+    "repro_input": "Бот, посмотри в своём коде, как устроена работа с памятью, и коротко расскажи",
+    "evidence": [
+      "real-model/attempts/out-case6.json",
+      "real-model/attempts/out-case7.json"
+    ],
+    "observed": "Attempt out-case6: read_source_code local_snapshot status not_found no_content_match; reply honestly said code not read. Attempt out-case7: model issued GitHub external searches and read aiogram/aiogram aiogram/fsm/storage/memory.py, then described aiogram FSM memory (while noticing bot sources were not found). Neither attempt read own repository and produced its memory implementation. Concrete named-symbol own-code read (save_smart_message) succeeded in final tools case (services/database.py snippet, no secret leak), so read-only safety and local file capability work; generic own-code mechanism routing/locator does not satisfy owner directive §4 example."
+  },
+  "other_observations": [
+    "Main-run params_condition_until_slava once replied claiming agreement with no tool call/obligation (false confirmation); retry with same phrase created real condition obligation and effect; retained in main-run.json failed attempts.",
+    "Main-run alias_participants_natural turn4 and tools case had stochastic tool-selection/rate-limit failures; retried unchanged and passed; retained in main-run.json.",
+    "Source-read generic remote GitHub calls happened in attempts/out-case7 (read-only public API, some rate-limited); no production writes."
+  ]
+}

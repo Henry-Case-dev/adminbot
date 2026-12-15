@@ -1,0 +1,17 @@
+{
+  "checks": 7,
+  "errors": [],
+  "failed_checks": [
+    "params_condition_until_slava:write_tool_invoked_and_succeeded",
+    "params_condition_until_slava:condition_obligation_has_no_fake_expiry",
+    "params_condition_until_slava:condition_author_resolved_alias_slava_to_55001",
+    "params_condition_until_slava:unrelated_member_does_not_complete_condition",
+    "params_condition_until_slava:summary_still_disabled_after_unrelated_message",
+    "params_condition_until_slava:condition_completed_on_alias_author_message"
+  ],
+  "finished_at": "2026-12-15T15:14:06.258+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T151359Z-accept-params_condition_until_slava-271e4f",
+  "scenario": "accept-params_condition_until_slava",
+  "verdict": "FAIL"
+}

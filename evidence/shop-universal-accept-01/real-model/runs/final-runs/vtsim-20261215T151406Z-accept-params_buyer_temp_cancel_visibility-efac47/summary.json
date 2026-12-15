@@ -1,0 +1,10 @@
+{
+  "checks": 6,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T15:14:47.325+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T151406Z-accept-params_buyer_temp_cancel_visibility-efac47",
+  "scenario": "accept-params_buyer_temp_cancel_visibility",
+  "verdict": "PASS"
+}
