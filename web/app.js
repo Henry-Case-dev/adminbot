@@ -37997,6 +37997,64 @@
         }
         return '';
       },
+      shopAdminTaskScopeGroupChatWritable: function (draft, group) {
+        if (!group) return false;
+        if (draft && draft.chatId != null
+            && typeof group.chat_write_available === 'boolean') {
+          return group.chat_write_available;
+        }
+        var params = (draft && draft.taskScope
+          && draft.taskScope.catalog
+          && draft.taskScope.catalog.params) || [];
+        for (var i = 0; i < params.length; i++) {
+          var p = params[i] || {};
+          if (p.group === group.id && p.available_write
+              && p.per_chat && !p.global_only) return true;
+        }
+        return false;
+      },
+      shopAdminTaskScopeGroupWriteAvailable: function (draft, group) {
+        if (!group || group.available_write === false) return false;
+        if (draft && draft.chatId != null) {
+          return this.shopAdminTaskScopeGroupChatWritable(draft, group);
+        }
+        return true;
+      },
+      shopAdminTaskScopeGroupWriteValue: function (draft, group) {
+        if (!this.shopAdminTaskScopeGroupWriteAvailable(draft, group)) return '';
+        return this.shopAdminTaskScopeMapValue(
+          draft, 'param_groups_write', group && group.id);
+      },
+      shopAdminTaskScopeGroupWriteNote: function (draft, group) {
+        if (!draft || draft.chatId == null || !group) return '';
+        if (!this.shopAdminTaskScopeGroupWriteAvailable(draft, group)) {
+          return group.available_write
+            ? 'В группе только общие настройки бота — в отдельном чате они не меняются.'
+            : 'Изменение группы недоступно в поручениях.';
+        }
+        var mixed = (typeof group.chat_write_mixed === 'boolean')
+          ? group.chat_write_mixed
+          : false;
+        if (!mixed && draft.taskScope && draft.taskScope.catalog) {
+          var params = draft.taskScope.catalog.params || [];
+          var anyWritable = false;
+          var anyLocked = false;
+          for (var i = 0; i < params.length; i++) {
+            var p = params[i] || {};
+            if (p.group !== group.id) continue;
+            if (p.available_write && p.per_chat && !p.global_only) {
+              anyWritable = true;
+            } else {
+              anyLocked = true;
+            }
+          }
+          mixed = anyWritable && anyLocked;
+        }
+        if (mixed) {
+          return 'В чате меняются только параметры, доступные для отдельного чата; общие настройки остаются заблокированными.';
+        }
+        return '';
+      },
       shopAdminTaskScopeMatch: function (item, query, extra) {
         if (!query) return true;
         var text = [item.title, item.name, item.id, item.key,

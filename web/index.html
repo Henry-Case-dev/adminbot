@@ -19338,6 +19338,11 @@
                                     <span class="shop-task-scope-name">
                                       {{ g.title }}
                                       <span class="shop-task-scope-sub">{{ g.category_title }} · {{ shopAdminTaskScopeParamCount(g.count) }}</span>
+                                      <span v-if="shopAdminTaskScopeGroupWriteNote(shopAdminDraft, g)"
+                                            class="shop-task-scope-sub shop-task-scope-note"
+                                            data-shop-task-scope-param-group-note>
+                                        {{ shopAdminTaskScopeGroupWriteNote(shopAdminDraft, g) }}
+                                      </span>
                                     </span>
                                     <span aria-hidden="true">{{ shopAdminTaskScopeGroupOpen(shopAdminDraft, g.id) ? '−' : '+' }}</span>
                                   </button>
@@ -19353,9 +19358,10 @@
                                   </select>
                                   <select class="field"
                                           :aria-label="'Изменение группы параметров: ' + g.title"
-                                          :disabled="!g.available_write"
+                                          :disabled="!shopAdminTaskScopeGroupWriteAvailable(shopAdminDraft, g)"
+                                          :title="shopAdminTaskScopeGroupWriteNote(shopAdminDraft, g) || null"
                                           data-shop-task-scope-param-group-write
-                                          :value="shopAdminTaskScopeMapValue(shopAdminDraft, 'param_groups_write', g.id)"
+                                          :value="shopAdminTaskScopeGroupWriteValue(shopAdminDraft, g)"
                                           @change="shopAdminTaskScopeSet(shopAdminDraft, 'param_groups_write', g.id, $event.target.value)">
                                     <option value="">{{ shopAdminDraft.chatId == null ? 'По умолчанию' : 'Наследуется' }}</option>
                                     <option value="allow">Разрешить</option>

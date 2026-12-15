@@ -44,6 +44,11 @@ Resolution/precedence for one item is deterministic:
 4. global group override;
 5. canonical default derived from the owning declaration metadata.
 
+A chat-scope parameter write grant (item or group) applies only to parameters
+that are ``per_chat`` and not ``global_only``; global-only parameters stay
+write-denied in chat scope with ``not_per_chat``. Global-scope writes evaluate
+only the global policy layer and never acquire authority from a chat override.
+
 **Canonical defaults (scope unset).**  Ordinary chat/direct behavior outside
 task delegation is never affected by this module.  For task execution an
 unset policy uses safe defaults, explicitly marked as source ``"default"``:
@@ -395,6 +400,18 @@ def param_writable(spec) -> bool:
     return _param_delegation_mode(spec) == pc.TASK_DELEGATION_ALLOWED
 
 
+def _param_chat_writable(spec) -> bool:
+    """Whether this parameter can be written in a single-chat scope.
+
+    Global-only / non-per-chat parameters can never be changed by a chat task
+    or a chat-scope group grant; the canonical writer rejects them as
+    ``not_per_chat``. Keeping this predicate in task scope makes the admin
+    catalog, effective state and execution agree.
+    """
+    return (bool(getattr(spec, "per_chat", False))
+            and not bool(getattr(spec, "global_only", False)))
+
+
 def _param_hard_reason(spec, mode: str) -> str:
     from services import param_catalog as pc
     resolved = _param_delegation_mode(spec)
@@ -592,12 +609,16 @@ class ScopeResolution:
             default=default, default_reason=default_reason)
 
     # -- parameters -------------------------------------------------------
-    def param_decision(self, spec, mode: str) -> ScopeDecision:
+    def param_decision(self, spec, mode: str, *,
+                       target_scope: str | None = None) -> ScopeDecision:
         operation = "read" if str(mode or "").lower() == "read" else "write"
         field = (FIELD_PARAMS_READ if operation == "read"
                  else FIELD_PARAMS_WRITE)
         group_field = (FIELD_PARAM_GROUPS_READ if operation == "read"
                        else FIELD_PARAM_GROUPS_WRITE)
+        target = str(target_scope or "").strip().lower()
+        if target not in ("chat", "global"):
+            target = "chat" if self.chat_id is not None else "global"
         key = str(getattr(spec, "pg_key", "") or "")
         if not self.available:
             return ScopeDecision(False, self.error or "scope_unavailable",
@@ -610,6 +631,33 @@ class ScopeResolution:
         hard = _param_hard_reason(spec, operation)
         if hard:
             return ScopeDecision(False, hard, "metadata", field, key, DENY)
+        if operation == "write":
+            # A chat-scope write (including a group grant) only applies to
+            # parameters that the canonical writer can actually change in a
+            # chat. Global-only/non-per-chat parameters stay locked even if a
+            # group or item allow was stored in the chat layer.
+            if target == "chat" and not _param_chat_writable(spec):
+                return ScopeDecision(False, "not_per_chat", "metadata",
+                                     field, key, DENY)
+            if target == "global" and self.chat_id is not None:
+                # Chat override maps must never grant a global-scope write.
+                # Evaluate the item/group decision against the global policy
+                # only; both gates (chat+global and global) must allow so a
+                # chat deny still blocks and a chat allow cannot bypass a
+                # global deny.
+                global_res = ScopeResolution(
+                    chat_id=None, global_policy=self.global_policy,
+                    chat_policy={},
+                    has_global_override=self.has_global_override,
+                    available=self.available, error=self.error)
+                global_gate = global_res._gate("write_access")
+                if not global_gate.allowed:
+                    return global_gate
+                default = _param_default(spec, operation)
+                return global_res._decide(
+                    field, key, group_field=group_field,
+                    group=param_group(spec), default=default,
+                    default_reason="parameter_not_delegable")
         default = _param_default(spec, operation)
         return self._decide(
             field, key, group_field=group_field, group=param_group(spec),
@@ -1095,6 +1143,11 @@ def build_catalog() -> dict:
         if not members:
             continue
         seen_groups.add(group.id)
+        chat_writable = [
+            m for m in members
+            if m["available_write"] and m["per_chat"]
+            and not m["global_only"]
+        ]
         param_groups.append({
             "id": group.id,
             "category": group.category,
@@ -1106,6 +1159,10 @@ def build_catalog() -> dict:
             "count": len(members),
             "available_read": any(m["available_read"] for m in members),
             "available_write": any(m["available_write"] for m in members),
+            "chat_write_available": bool(chat_writable),
+            "chat_write_mixed": bool(
+                chat_writable and len(chat_writable) < len(members)),
+            "chat_write_locked_count": len(members) - len(chat_writable),
             "default_read": _aggregate_default(
                 m["default_read"] for m in members),
             "default_write": _aggregate_default(
@@ -1113,6 +1170,11 @@ def build_catalog() -> dict:
         })
     for gid in sorted(set(params_by_group) - seen_groups):
         members = params_by_group[gid]
+        chat_writable = [
+            m for m in members
+            if m["available_write"] and m["per_chat"]
+            and not m["global_only"]
+        ]
         param_groups.append({
             "id": gid,
             "category": members[0]["category"],
@@ -1123,6 +1185,10 @@ def build_catalog() -> dict:
             "count": len(members),
             "available_read": any(m["available_read"] for m in members),
             "available_write": any(m["available_write"] for m in members),
+            "chat_write_available": bool(chat_writable),
+            "chat_write_mixed": bool(
+                chat_writable and len(chat_writable) < len(members)),
+            "chat_write_locked_count": len(members) - len(chat_writable),
             "default_read": _aggregate_default(
                 m["default_read"] for m in members),
             "default_write": _aggregate_default(

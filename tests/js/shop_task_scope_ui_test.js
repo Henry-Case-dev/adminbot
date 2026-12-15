@@ -82,6 +82,13 @@ const payload = {
         category: 'memory', category_title: 'Память',
         per_chat: false, global_only: true, critical: false,
         available_read: true, available_write: true },
+      { key: 'memory.random_uses_conversation_variant',
+        title: 'Случайность: смена формы реплики',
+        description: 'Доступно для отдельного чата.',
+        group: 'memory_random', group_title: 'Случайность',
+        category: 'memory', category_title: 'Память',
+        per_chat: true, global_only: false, critical: false,
+        available_read: true, available_write: true },
       { key: 'keys.llm_api_key', title: 'Ключ основной нейросети',
         description: 'Ключ основной нейросети.',
         group: 'keys_llm', group_title: 'Ключи LLM',
@@ -97,13 +104,21 @@ const payload = {
     ],
     param_groups: [
       { id: 'models_main', title: 'Основная модель', category_title: 'Нейросети',
-        count: 1, available_read: true, available_write: true },
+        count: 1, available_read: true, available_write: true,
+        chat_write_available: false, chat_write_mixed: false,
+        chat_write_locked_count: 1 },
       { id: 'memory_random', title: 'Случайность', category_title: 'Память',
-        count: 1, available_read: true, available_write: true },
+        count: 2, available_read: true, available_write: true,
+        chat_write_available: true, chat_write_mixed: true,
+        chat_write_locked_count: 1 },
       { id: 'keys_llm', title: 'Ключи LLM', category_title: 'Ключи',
-        count: 1, available_read: false, available_write: false },
+        count: 1, available_read: false, available_write: false,
+        chat_write_available: false, chat_write_mixed: false,
+        chat_write_locked_count: 1 },
       { id: 'flags_module_summary', title: 'Саммари', category_title: 'Флаги',
-        count: 1, available_read: true, available_write: true },
+        count: 1, available_read: true, available_write: true,
+        chat_write_available: true, chat_write_mixed: false,
+        chat_write_locked_count: 0 },
     ],
     modules: [
       { id: 'summary', title: 'Саммари', description: 'Пересказы.',
@@ -194,5 +209,62 @@ assert.ok(html.indexOf('data-shop-task-scope-param-scope-note') >= 0 &&
   'chat-scope lock explanation is rendered near the parameter control');
 assert.ok(/:disabled="!p\.available_write \|\| \(shopAdminDraft\.chatId != null && \(!p\.per_chat \|\| p\.global_only\)\)"/.test(html),
   'global-only write prevention remains in the markup');
+
+// Group write controls: an all-global-only group cannot be granted in chat
+// scope (disabled control + visible explanation), while a mixed group stays
+// grantable for its per-chat subset and explains that global-only members
+// remain locked. Global scope keeps the existing group control.
+const groups = {};
+state.catalog.param_groups.forEach(function (g) { groups[g.id] = g; });
+const modelsGroup = groups.models_main;
+assert.strictEqual(
+  methods.shopAdminTaskScopeGroupWriteAvailable.call(methods, draft,
+    modelsGroup), false,
+  'all-global-only group write is disabled in chat scope');
+const groupModelsNote = methods.shopAdminTaskScopeGroupWriteNote.call(
+  methods, draft, modelsGroup);
+assert.ok(/общие настройки/i.test(groupModelsNote)
+  && /отдельном чате/i.test(groupModelsNote),
+  'all-global-only group explains why: ' + groupModelsNote);
+draft.taskScope.fields.param_groups_write = { models_main: 'allow' };
+assert.strictEqual(
+  methods.shopAdminTaskScopeGroupWriteValue.call(methods, draft, modelsGroup),
+  '', 'disabled all-global-only group does not display a false allow');
+draft.taskScope.fields.param_groups_write = {};
+const mixedGroup = groups.memory_random;
+assert.strictEqual(
+  methods.shopAdminTaskScopeGroupWriteAvailable.call(methods, draft,
+    mixedGroup), true,
+  'mixed group keeps the legitimate per-chat group grant');
+const mixedNote = methods.shopAdminTaskScopeGroupWriteNote.call(
+  methods, draft, mixedGroup);
+assert.ok(/отдельного чата/i.test(mixedNote)
+  && /общие настройки/i.test(mixedNote),
+  'mixed group clarifies the writable subset: ' + mixedNote);
+draft.taskScope.fields.param_groups_write = { memory_random: 'allow' };
+assert.strictEqual(
+  methods.shopAdminTaskScopeGroupWriteValue.call(methods, draft, mixedGroup),
+  'allow', 'mixed group shows its legitimate stored grant');
+draft.taskScope.fields.param_groups_write = {};
+const flagsGroup = groups.flags_module_summary;
+assert.strictEqual(
+  methods.shopAdminTaskScopeGroupWriteAvailable.call(methods, draft,
+    flagsGroup), true);
+assert.strictEqual(
+  methods.shopAdminTaskScopeGroupWriteNote.call(methods, draft, flagsGroup),
+  '', 'all-per-chat group has no group-level lock note');
+const globalDraft = { chatId: null, taskScope: state };
+assert.strictEqual(
+  methods.shopAdminTaskScopeGroupWriteAvailable.call(methods, globalDraft,
+    modelsGroup), true,
+  'global scope keeps the group write control');
+assert.strictEqual(
+  methods.shopAdminTaskScopeGroupWriteNote.call(methods, globalDraft,
+    modelsGroup), '');
+assert.ok(/:disabled="!shopAdminTaskScopeGroupWriteAvailable\(shopAdminDraft, g\)"/.test(html),
+  'group write select uses the scope-aware availability predicate');
+assert.ok(html.indexOf('data-shop-task-scope-param-group-note') >= 0 &&
+  html.indexOf('shopAdminTaskScopeGroupWriteNote(shopAdminDraft, g)') >= 0,
+  'group write explanation is rendered near the group control');
 
 console.log('SHOP-TASK-SCOPE-UI-OK');

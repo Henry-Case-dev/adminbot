@@ -1375,7 +1375,8 @@ async def _write_parameter_core(ctx, key: str, value,
             raise _ConfigError(
                 (scope_res.error if scope_res is not None else "")
                 or "scope_unavailable", "denied")
-        scope_decision = scope_res.param_decision(spec, "write")
+        scope_decision = scope_res.param_decision(
+            spec, "write", target_scope=scope)
         if not scope_decision.allowed:
             raise _ConfigError(scope_decision.reason_code or "task_scope_denied",
                                "denied")

@@ -608,6 +608,155 @@ async def test_parameters_read_write_scope_and_critical_protection(
 
 
 @pytest.mark.asyncio
+async def test_param_group_write_chat_scope_global_only_mixed_consistent(
+        scope_env, monkeypatch):
+    """Chat group write grants apply only to really chat-writable members.
+
+    All-global-only groups stay locked in chat scope, mixed groups affect only
+    their per-chat subset, and a global-admin task owner cannot use a chat
+    override to leak a write into the global scope.
+    """
+    router = _router()
+    captured = []
+
+    async def fake_get_all(chat_id, pg=None):
+        return {"overrides": {}, "meta": {}}
+
+    async def fake_set_chat_params(chat_id, patch, **kwargs):
+        captured.append((int(chat_id), copy.deepcopy(patch)))
+        return {"overrides": dict(patch.get("overrides") or {}),
+                "meta": dict(patch.get("meta") or {})}
+
+    monkeypatch.setattr(chat_params, "get_all_chat_params", fake_get_all)
+    monkeypatch.setattr(chat_params, "set_chat_params", fake_set_chat_params)
+
+    models = pc.get_by_pg_key("models.llm_model_name")
+    random_primary = pc.get_by_pg_key("random.primary_provider")
+    memory_chat = pc.get_by_pg_key(
+        "memory.random_uses_conversation_variant")
+    assert models.group == "models_main"
+    assert random_primary.group == "memory_random"
+    assert memory_chat.group == "memory_random"
+
+    scope_env.cp.set_policy(CHAT, {
+        "param_groups_write": {
+            "models_main": "allow",
+            "memory_random": "allow",
+        },
+    })
+    res = await task_scope.resolve(CHAT)
+    # All-global-only parameter/group grant stays denied in chat scope.
+    assert res.param_decision(models, "read").allowed
+    models_write = res.param_decision(models, "write")
+    assert not models_write.allowed
+    assert models_write.reason_code == "not_per_chat"
+    random_write = res.param_decision(random_primary, "write")
+    assert not random_write.allowed
+    assert random_write.reason_code == "not_per_chat"
+    # The mixed group grant still works for its per-chat member.
+    assert res.param_decision(memory_chat, "write").allowed
+
+    global_res = await task_scope.resolve(None)
+    assert not global_res.param_decision(models, "write").allowed
+
+    payload = await task_scope.admin_payload(CHAT)
+    params = {p["key"]: p for p in payload["catalog"]["params"]}
+    assert params["models.llm_model_name"]["effective_write"] == "deny"
+    assert params["models.llm_model_name"]["effective_write_reason"] \
+        == "not_per_chat"
+    assert params["random.primary_provider"]["effective_write"] == "deny"
+    assert params["random.primary_provider"]["effective_write_reason"] \
+        == "not_per_chat"
+    assert params["memory.random_uses_conversation_variant"][
+        "effective_write"] == "allow"
+    groups = {g["id"]: g for g in payload["catalog"]["param_groups"]}
+    assert groups["models_main"]["available_write"] is True
+    assert groups["models_main"]["chat_write_available"] is False
+    assert groups["models_main"]["chat_write_mixed"] is False
+    assert groups["models_main"]["effective_write"] == "deny"
+    assert groups["memory_random"]["chat_write_available"] is True
+    assert groups["memory_random"]["chat_write_mixed"] is True
+    assert groups["memory_random"]["effective_write"] == "mixed"
+    assert groups["flags_module_summary"]["chat_write_mixed"] is False
+
+    # Actual execution matches the effective policy: global-only params are
+    # rejected even with the group allow; the per-chat mixed member succeeds.
+    denied_models = json.loads(await router.dispatch(
+        "set_parameter",
+        {"key": "models.llm_model_name", "value": "x", "scope": "chat"},
+        _task_ctx()))
+    assert denied_models["status"] in ("denied", "error"), denied_models
+    assert denied_models["reason"] == "not_per_chat"
+    assert captured == []
+    denied_random = json.loads(await router.dispatch(
+        "set_parameter",
+        {"key": "random.primary_provider", "value": "anu", "scope": "chat"},
+        _task_ctx()))
+    assert denied_random["status"] in ("denied", "error"), denied_random
+    assert denied_random["reason"] == "not_per_chat"
+    assert captured == []
+    ok_memory = json.loads(await router.dispatch(
+        "set_parameter",
+        {"key": "memory.random_uses_conversation_variant",
+         "value": False, "scope": "chat"},
+        _task_ctx()))
+    assert ok_memory["status"] == "success", ok_memory
+    assert len(captured) == 1
+    assert captured[0][0] == CHAT
+    assert captured[0][1]["overrides"][
+        "memory.random_uses_conversation_variant"] is False
+
+    # A global-admin task owner must not use the chat-scope group override to
+    # write global-only parameters into the global scope.
+    owner_ctx = _task_ctx(user_id=ADMIN, owner_user_id=ADMIN)
+    before_global = copy.deepcopy(scope_env.cache.values)
+    leak_models = json.loads(await router.dispatch(
+        "set_parameter",
+        {"key": "models.llm_model_name", "value": "x", "scope": "global"},
+        owner_ctx))
+    assert leak_models["status"] == "denied", leak_models
+    assert leak_models["reason"] in (
+        "parameter_not_delegable", "not_per_chat")
+    leak_random = json.loads(await router.dispatch(
+        "set_parameter",
+        {"key": "random.primary_provider", "value": "anu", "scope": "global"},
+        owner_ctx))
+    assert leak_random["status"] == "denied", leak_random
+    assert scope_env.cache.values == before_global
+    assert "models.llm_model_name" not in scope_env.cache.values
+
+    # Global-scope behavior is preserved: an explicit global group allow lets
+    # the global-admin owner write globally, while chat target still denies a
+    # non-per-chat parameter.
+    scope_env.cache.values[KEY] = {
+        "param_groups_write": {"models_main": "allow"},
+    }
+    res_with_global = await task_scope.resolve(CHAT)
+    assert not res_with_global.param_decision(models, "write").allowed
+    global_payload = await task_scope.admin_payload(None)
+    global_params = {
+        p["key"]: p for p in global_payload["catalog"]["params"]}
+    global_groups = {
+        g["id"]: g for g in global_payload["catalog"]["param_groups"]}
+    assert global_params["models.llm_model_name"]["effective_write"] == "allow"
+    assert global_groups["models_main"]["effective_write"] == "allow"
+    ok_global = json.loads(await router.dispatch(
+        "set_parameter",
+        {"key": "models.llm_model_name", "value": "model-x",
+         "scope": "global"},
+        owner_ctx))
+    assert ok_global["status"] == "success", ok_global
+    assert scope_env.cache.values.get("models.llm_model_name") == "model-x"
+
+    # Reset/inheritance still removes the chat override and keeps defaults.
+    scope_env.cp.set_policy(CHAT, {}, mode="inherit")
+    res_reset = await task_scope.resolve(CHAT)
+    assert res_reset.has_chat_override is False
+    assert not res_reset.param_decision(models, "write").allowed
+    assert res_reset.param_decision(memory_chat, "write").allowed
+
+
+@pytest.mark.asyncio
 async def test_behavior_module_read_write_scope_and_delegation(
         scope_env, monkeypatch):
     from services import feature_gates as fg
@@ -800,6 +949,97 @@ async def test_deferred_delivery_step_rechecks_revoked_send_scope(
                                  step_index=0)
         assert step["state"] == md.STEP_FAILED
         assert second.ok
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_deferred_behavior_step_rechecks_revoked_module_scope(
+        scope_env, tmp_path):
+    """A materialized behavior step re-checks its fresh task scope too."""
+    class _Overrides:
+        def __init__(self):
+            self.chat = {}
+            self.applied = []
+
+        async def get(self, chat_id):
+            return self.chat.get(int(chat_id))
+
+        async def apply(self, chat_id, document):
+            self.chat[int(chat_id)] = dict(document)
+            self.applied.append((int(chat_id), dict(document)))
+            return True
+
+        async def clear(self, chat_id, *, order_id="", directive_id=""):
+            self.chat.pop(int(chat_id), None)
+            return True
+
+    db = DatabaseService(str(tmp_path / "scope-behavior-directive.db"))
+    await db.initialize()
+    result = await grants.issue_grant(
+        db, kind=grants.KIND_PAID_DIRECTIVE, owner_user_id=BUYER,
+        chat_id=CHAT,
+        capabilities=(md.MANAGED_DIRECTIVE_CAPABILITY,
+                      md.MANAGED_BEHAVIOR_CAPABILITY),
+        scope={"params": {"directive": True}},
+        source_kind=grants.SOURCE_MANUAL_ADMIN,
+        order_id="order-scope-behavior",
+        ttl_seconds=3600, now=NOW)
+    assert result.issued and result.grant is not None
+    grant = result.grant
+    try:
+        scope_env.cache.values[KEY] = {}
+        scope_env.cp.set_policy(CHAT, {})
+        created = await md.create_directive(
+            db, owner_user_id=BUYER, chat_id=CHAT,
+            steps=[{"action": "behavior", "mode": "set", "text": "стиль",
+                    "expires_at": NOW + 600}],
+            trigger={"kind": "interval", "every": 60},
+            limits={"max_runs": 2},
+            grant_id=grant.grant_id, grant_generation=grant.generation,
+            source_text="держи стиль", source_kind=md.SOURCE_SHOP_ORDER,
+            order_id="order-scope-behavior",
+            targets={"kind": "shop_task"}, expires_at=NOW + 600, now=NOW)
+        assert created.ok, created.reason_code
+        directive = created.directive
+        store = _Overrides()
+        executor = md.build_tool_executor(
+            _router(), None, db=db, overrides=store, now_fn=lambda: NOW)
+        runner = md.DirectiveRunner(db, executor=executor, worker_id="r1")
+        first = await runner.run_once(now=NOW + 60)
+        assert first.steps_run == 1, first
+        assert len(store.applied) == 1
+        assert store.chat[CHAT]["core_text"] == "стиль"
+        step = await md.get_step(db, directive.directive_id,
+                                 revision=directive.revision, occurrence=0,
+                                 step_index=0)
+        assert step["state"] == md.STEP_DONE
+
+        # Revoke the behavior module area after materialization/first run.
+        scope_env.cp.set_policy(CHAT, {
+            "module_areas_write": {"memory": "deny"}})
+        decision = await task_scope.authorize_directive_step(
+            SimpleNamespace(directive_id=directive.directive_id,
+                            order_id="order-scope-behavior",
+                            owner_user_id=BUYER, chat_id=CHAT,
+                            grant_id=grant.grant_id, free_task=False,
+                            targets={"kind": "shop_task"}),
+            "behavior", {"action": "behavior", "mode": "set",
+                         "text": "другой", "expires_at": NOW + 600})
+        assert not decision.allowed
+        assert decision.reason_code == "module_area_write_denied"
+
+        second = await runner.run_once(now=NOW + 120)
+        assert second.ok
+        assert len(store.applied) == 1, "revoked behavior must not apply"
+        assert store.chat[CHAT]["core_text"] == "стиль"
+        final = await md.get_directive(db, directive.directive_id)
+        step = await md.get_step(db, final.directive_id,
+                                 revision=final.revision, occurrence=1,
+                                 step_index=0)
+        assert step["state"] == md.STEP_FAILED
+        assert step["reason"] == "module_area_write_denied"
+        assert final.state in (md.STATE_FAILED, md.STATE_STOPPED)
     finally:
         await db.close()
 
@@ -1025,7 +1265,8 @@ def test_admin_task_scope_api_catalog_and_save(monkeypatch):
     old_cp = chat_params.get_chat_params_cache()
     cache = _AdminCache()
     hot.set_config_cache(cache)
-    chat_params.set_chat_params_cache(_ChatParamsCache())
+    chat_store = _ChatParamsCache()
+    chat_params.set_chat_params_cache(chat_store)
     monkeypatch.setattr(deps_mod, "settings",
                         SimpleNamespace(API_TOKEN=token))
     catalog_obj = test_catalog({
@@ -1095,6 +1336,8 @@ def test_admin_task_scope_api_catalog_and_save(monkeypatch):
             async def fake_set_chat_params(cid, patch, **kwargs):
                 captured["chat_id"] = cid
                 captured["patch"] = copy.deepcopy(patch)
+                if KEY in (patch.get("overrides") or {}):
+                    chat_store.set_policy(cid, patch["overrides"][KEY])
                 return {"overrides": dict(patch.get("overrides") or {}),
                         "meta": dict(patch.get("meta") or {})}
 
@@ -1113,6 +1356,39 @@ def test_admin_task_scope_api_catalog_and_save(monkeypatch):
             assert captured["chat_id"] == chat_id
             assert captured["patch"]["overrides"][KEY]["tools"][
                 "send_message"] == "allow"
+            # A saved chat-scope group allow must remain truthful for an
+            # all-global-only group and for a mixed group's locked members.
+            resp = client.post(
+                "/api/shop/admin/catalog/task",
+                headers=headers(admin_id, chat=chat_id),
+                json={"task_scope": {
+                    "version": 1,
+                    "param_groups_write": {
+                        "models_main": "allow",
+                        "memory_random": "allow"}},
+                    "mode": "set", "enabled": True})
+            assert resp.status_code == 200, resp.text
+            reopened_chat = client.get(
+                "/api/shop/admin/task-scope",
+                headers=headers(admin_id, chat=chat_id)).json()
+            saved_params = {
+                p["key"]: p
+                for p in reopened_chat["catalog"]["params"]}
+            assert saved_params["models.llm_model_name"][
+                "effective_write"] == "deny"
+            assert saved_params["random.primary_provider"][
+                "effective_write"] == "deny"
+            assert saved_params[
+                "memory.random_uses_conversation_variant"][
+                "effective_write"] == "allow"
+            saved_groups = {
+                g["id"]: g
+                for g in reopened_chat["catalog"]["param_groups"]}
+            assert saved_groups["models_main"]["chat_write_available"] is False
+            assert saved_groups["models_main"]["effective_write"] == "deny"
+            assert saved_groups["memory_random"]["chat_write_available"] is True
+            assert saved_groups["memory_random"]["chat_write_mixed"] is True
+            assert saved_groups["memory_random"]["effective_write"] == "mixed"
     finally:
         hot.set_config_cache(old_hot)
         chat_params.set_chat_params_cache(old_cp)
