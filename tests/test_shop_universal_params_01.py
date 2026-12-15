@@ -1547,6 +1547,27 @@ async def test_obligation_admin_and_current_state_human_labels(params_env):
     assert "до выполнения условия" in block
     assert "настройка" in block
     assert "parameter_override" not in block
+    # Chat-local timezone is propagated to obligation timestamps and context.
+    from services import chat_clock
+    timed = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+        "duration_seconds": 3600,
+    }, _task_ctx())
+    assert timed["status"] == "success", timed
+    tz = (await chat_clock.resolve_chat_timezone(CHAT))[0]
+    active_tz, src_tz = await current_state.read_active_obligations(
+        db, chat_id=CHAT, now=now + 1, tz_name=tz)
+    assert src_tz == current_state.SOURCE_OK
+    timed_item = next(
+        o for o in active_tz
+        if o.directive_id != out_id and o.end.get("expires_at") is not None)
+    expected_local = datetime.fromtimestamp(
+        timed_item.end["expires_at"], tz=timezone.utc).astimezone(
+        __import__("zoneinfo").ZoneInfo(tz or "UTC")).strftime("%H:%M")
+    assert expected_local in timed_item.end["end_label"], timed_item.end
+    block_tz = current_state.render_block(await current_state.read_summary(
+        db, chat_id=CHAT, now=now + 1, tz_name=tz))
+    assert expected_local in block_tz, block_tz
     await db.close()
 
 

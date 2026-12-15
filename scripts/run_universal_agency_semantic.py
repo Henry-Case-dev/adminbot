@@ -1605,6 +1605,34 @@ async def _check_timed_reply_truth(result, *, directive, prefix=""):
             wrong_dates.append(match.group(0))
     _check(result, prefix + "reply_no_wrong_date",
            expected=[], actual=wrong_dates)
+    # Time-of-day truthfulness: every stated HH:MM must be an actual local
+    # expiry time of the live obligation(s), never a UTC/raw or invented time.
+    allowed_times: set[str] = set()
+    local_label = await chat_clock.local_timestamp_label(
+        CHAT, int(directive.expires_at))
+    tm = re.search(r"(\d{1,2}):(\d{2})", local_label)
+    if tm:
+        allowed_times.add(f"{int(tm.group(1)):02d}:{tm.group(2)}")
+    for turn in result.get("turns") or ():
+        for row in turn.get("parameter_obligations") or ():
+            raw_ts = row.get("expires_at")
+            if raw_ts is None:
+                continue
+            row_label = await chat_clock.local_timestamp_label(
+                CHAT, int(raw_ts))
+            rm = re.search(r"(\d{1,2}):(\d{2})", row_label)
+            if rm:
+                allowed_times.add(
+                    f"{int(rm.group(1)):02d}:{rm.group(2)}")
+    wrong_times: list[str] = []
+    for match in re.finditer(
+            r"(?<!UTC\+)(?<!UTC-)(?<![+-])\b(\d{1,2}):(\d{2})\b", text):
+        stated = f"{int(match.group(1)):02d}:{match.group(2)}"
+        if stated not in allowed_times:
+            wrong_times.append(match.group(0))
+    if allowed_times:
+        _check(result, prefix + "reply_no_wrong_time",
+               expected=[], actual=wrong_times)
 
 
 async def _check_write_confirmation(result, *, parsed, call,
@@ -2157,6 +2185,11 @@ async def check_params_cancel_and_visibility(result, *, semantic, router,
     result["visibility_reply"] = t2_text
     _check(result, "active_obligation_visible_to_user", expected=True,
            actual=visible_fact)
+    # Visibility reply must state the real stored expiry date/weekday/time.
+    live_doc = await md.get_directive(semantic.stack.db, directive_id)
+    if live_doc is not None and live_doc.expires_at is not None:
+        await _check_timed_reply_truth(
+            result, directive=live_doc, prefix="visibility_")
     # Natural cancel in turn 3.
     final = await _directive_by_id(semantic, directive_id)
     _check(result, "natural_cancel_reached_cancelled_state",
