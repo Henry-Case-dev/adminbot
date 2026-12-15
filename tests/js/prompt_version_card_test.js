@@ -267,10 +267,10 @@ let s = stateOf({ hist: { data: {
   revisions: [{ revision_id: 'rev-g1', created_at: '2026-11-03T23:42:00+00:00' }],
   active: null, baseline: { baseline: null },
   factory_matches_active: true, entries: [] }, error: '', entries: [] } });
-assert.strictEqual(s.state.text, 'Действует глобальная версия',
-  'чат без своего override наследует глобальную версию (PVR-01.7): '
+assert.strictEqual(s.state.text, 'Наследуется глобальная версия',
+  'чат без своего override наследует глобальную версию: '
   + s.state.text);
-assert.strictEqual(s.state.detail, 'наследуется чатом');
+assert.strictEqual(s.state.detail, '');
 
 s = stateOf({ chatId: null,
               chatTz: { state: 'ready', iana: 'Europe/Moscow' },
@@ -325,7 +325,7 @@ s = stateOf({ hist: { data: {
                           assigned_by: '77' } },
   journal_active_revision_id: 'rev-9',
   entries: [] }, error: '', entries: [] } });
-assert.strictEqual(s.state.text, 'Действует в этом чате',
+assert.strictEqual(s.state.text, 'Действует собственная версия чата',
   'baseline-указатель не подменяет метку действующей версии (C3.6): '
   + s.state.text);
 assert.strictEqual(s.hasBaseline, true);
@@ -338,9 +338,8 @@ s = stateOf({ chatId: 42, hist: { data: {
                 created_at: '2026-11-03T23:42:00+00:00' }],
   active: activeRow('manual'), baseline: null, entries: [] },
   error: '', entries: [] } });
-assert.strictEqual(s.state.text, 'Действует в этом чате');
-assert.ok(s.state.detail.indexOf('локальная версия') >= 0,
-  'фраза «локальная версия» обязательна: ' + JSON.stringify(s.state.detail));
+assert.strictEqual(s.state.text, 'Действует собственная версия чата');
+assert.strictEqual(s.state.detail, '');
 
 // ── PVR-01.2/01.7: честный unmatched — без выдуманной ревизии ────────────
 // Текст действует, но в журнале нет ревизии с такими байтами. Журнальный
@@ -591,7 +590,221 @@ assert.ok(/@media \(max-width: 767px\) \{\s*\.pv-scrim \{ justify-content: stret
 assert.ok(CSS.indexOf('var(--ctl-font)') >= 0,
   'типографика карточки — через токены системы контролов');
 
-Promise.all([pagingTest(), assignTest()]).then(function () {
+// ── 10. Наследование глобальной версии (PROMPT-LIBRARY-INHERITANCE) ──────
+async function inheritTest() {
+  function matchedState(extra) {
+    return Object.assign({
+      effective_origin: 'chat_override', effective_status: 'matched',
+      effective_content_hash: '1212121212121212',
+      effective_revision_id: 'rev-1',
+      revisions: [{ revision_id: 'rev-1',
+                    created_at: '2026-12-15T10:00:00+00:00' }],
+      activations: [], entries: [], active: null,
+      baseline: { baseline: null }, manageable: true,
+      can_activate: true,
+      revisions_page: { next_cursor: '', has_more: false, returned: 1 },
+    }, extra || {});
+  }
+  assert.ok(TPL.indexOf('data-pv-inherit-global') >= 0,
+    'кнопка «Наследовать глобальную версию» отсутствует в карточке');
+  assert.ok(TPL.indexOf('Наследовать глобальную версию') >= 0,
+    'человеческая подпись кнопки наследования');
+  assert.ok(TPL.indexOf('v-if="chatOverrideActive"') >= 0,
+    'кнопка наследования не привязана к локальному переопределению чата');
+  assert.ok(TPL.indexOf('data-pv-inline-result') >= 0
+    && TPL.indexOf('v-if="hist.result && !hist.open && !hist.result.ok"') >= 0,
+    'ошибка действия (409/404) должна быть видна в активной карточке вне '
+    + 'панели истории (F-2)');
+  assert.ok(TPL.indexOf('data-pv-inline-result-text') >= 0,
+    'у inline-ошибки есть отдельный текст');
+  assert.ok(CSS.indexOf('.pv-result--inline') >= 0,
+    'у inline-ошибки есть контрастный стиль');
+  // В глобальной области кнопки наследования нет по условию.
+  const globalScope = stateOf({
+    chatId: null,
+    hist: { data: matchedState(), error: '', entries: [], events: [] },
+  });
+  assert.strictEqual(globalScope.chatOverrideActive, false,
+    'в глобальной области наследование неприменимо');
+  const chatScope = stateOf({
+    chatId: 42,
+    hist: { data: matchedState(), error: '', entries: [], events: [] },
+  });
+  assert.strictEqual(chatScope.chatOverrideActive, true,
+    'у чата с локальным override кнопка наследования доступна');
+
+  const calls = [];
+  const emits = [];
+  let currentData = matchedState();
+  const root = {
+    configChatUpdatedAt: '2026-12-15T10:00:00+00:00',
+    async api(url, opts) {
+      calls.push({ url: url, opts: opts });
+      if (String(url).indexOf('/api/config/chat/') === 0) {
+        return { reset: 'prompts.meme_joke', chat_id: 42,
+                 inherits_global: true,
+                 prompt_snapshot: { key: 'prompts.meme_joke',
+                                    revision_id: 'rev-1' },
+                 updated_at: '2026-12-15T10:05:00+00:00' };
+      }
+      if (String(url).indexOf('/versions') > 0) {
+        currentData = matchedState({ effective_origin: 'global',
+          effective_content_hash: 'abababababababab',
+          effective_revision_id: 'rev-g1' });
+        return currentData;
+      }
+      return {};
+    },
+  };
+  const c = ctx({
+    chatId: 42,
+    dirty: false,
+    canEdit: true,
+    modelValue: 'старый текст',
+    effectiveText: 'старый текст',
+    hist: { data: currentData, error: '', entries: [], events: [],
+            busyRev: '', result: null },
+    root: root,
+    $emit: function (name, payload) { emits.push({ name: name, payload: payload }); },
+  });
+  let confirmMsg = '';
+  global.window.confirm = function (m) { confirmMsg = m; return true; };
+  await CARD.methods.inheritGlobal.call(c);
+  assert.ok(confirmMsg.indexOf('Наследовать глобальную версию') >= 0,
+    'подтверждение наследования не объясняет действие: ' + confirmMsg);
+  assert.ok(confirmMsg.indexOf('сохранится в истории') >= 0,
+    'подтверждение должно говорить о сохранении версии в истории');
+  const del = calls.filter(function (x) {
+    return String(x.url).indexOf('/api/config/chat/') === 0;
+  });
+  assert.strictEqual(del.length, 1, 'DELETE наследования не отправлен');
+  assert.strictEqual(del[0].opts.method, 'DELETE');
+  assert.strictEqual(del[0].opts.chatId, 42,
+    'запрос наследования обязан явно адресовать выбранный чат');
+  assert.strictEqual(del[0].opts.global, false);
+  assert.ok(String(del[0].url).indexOf(
+    'expected_updated_at=2026-12-15T10%3A00%3A00%2B00%3A00') > 0,
+    'optimistic-токен чата передаётся для конфликта: ' + del[0].url);
+  assert.ok(c.hist.result && c.hist.result.ok === true &&
+    c.hist.result.text.indexOf('наследует глобальную версию') >= 0,
+    'нет подтверждения сервера: ' + JSON.stringify(c.hist.result));
+  assert.strictEqual(c.hist.data.effective_origin, 'global',
+    'после наследования карточка показывает глобальный origin');
+  assert.strictEqual(c.chatOverrideActive, false);
+  assert.strictEqual(c.state.text, 'Наследуется глобальная версия');
+  assert.ok(emits.some(function (e) {
+    return e.name === 'refresh' && e.payload && e.payload.force === true;
+  }), 'после наследования родитель должен перечитать конфиг без двойного '
+    + 'подтверждения');
+  assert.strictEqual(root.configChatUpdatedAt,
+    '2026-12-15T10:05:00+00:00');
+
+  // Отказ в подтверждении ничего не отправляет и не меняет состояние.
+  const calls2 = [];
+  const c2 = ctx({
+    chatId: 42, hist: { data: matchedState(), error: '', entries: [],
+                        events: [], busyRev: '', result: null },
+    root: { async api(url, opts) { calls2.push({url:url, opts:opts}); return {}; } },
+  });
+  global.window.confirm = function () { return false; };
+  await CARD.methods.inheritGlobal.call(c2);
+  assert.strictEqual(calls2.length, 0, 'отмена не должна бить в сервер');
+  assert.ok(c2.hist.result && c2.hist.result.ok === false);
+
+  // Несохранённый черновик: предупреждение о замене в подтверждении.
+  let msgDirty = '';
+  const cDirty = ctx({
+    chatId: 42, dirty: true, hist: { data: matchedState(), error: '',
+      entries: [], events: [], busyRev: '', result: null },
+    root: { async api() { return {}; } },
+  });
+  global.window.confirm = function (m) { msgDirty = m; return false; };
+  await CARD.methods.inheritGlobal.call(cDirty);
+  assert.ok(msgDirty.indexOf('Несохранённые изменения') >= 0,
+    'guard несохранённых изменений должен быть в подтверждении: ' + msgDirty);
+
+  // Конкурентный конфликт 409: честное сообщение, без подделки успеха.
+  const posts3 = [], emits3 = [];
+  const c3 = ctx({
+    chatId: 42, hist: { data: matchedState(), error: '', entries: [],
+                        events: [], busyRev: '', result: null },
+    root: { configChatUpdatedAt: 'old-token',
+      async api(url) { posts3.push(url); throw {
+        status: 409, message: { code: 'conflict',
+          message: 'переопределение чата изменено в другом окне' } }; } },
+    $emit: function (name, payload) { emits3.push({ name: name, payload: payload }); },
+  });
+  global.window.confirm = function () { return true; };
+  await CARD.methods.inheritGlobal.call(c3);
+  assert.ok(c3.hist.result && c3.hist.result.ok === false);
+  assert.ok(c3.hist.result.text.indexOf('Конфликт') >= 0,
+    '409 должен показывать конфликт: ' + c3.hist.result.text);
+  assert.ok(c3.hist.result.text.indexOf('не изменилось') >= 0);
+  assert.ok(c3.hist.result.text.indexOf('повторите') >= 0
+    && c3.hist.result.text.indexOf('черновик') >= 0,
+    '409 должен давать действие и говорить о сохранении черновика: '
+    + c3.hist.result.text);
+  assert.ok(emits3.some(function (e) {
+    return e.name === 'refresh' && e.payload && e.payload.force === false
+      && e.payload.preserveDraft === true;
+  }), 'при конфликте родитель перечитывает данные, сохраняя черновик');
+
+  // Смена чата во время запроса: поздний ответ не применяется к новому чату.
+  let resolveDelete;
+  const emitted4 = [];
+  const c4 = ctx({
+    chatId: 42, hist: { data: matchedState(), error: '', entries: [],
+                        events: [], busyRev: '', result: null },
+    root: { configChatUpdatedAt: 'tok',
+      api: function (url) {
+        if (String(url).indexOf('/api/config/chat/') === 0) {
+          return new Promise(function (res) { resolveDelete = res; });
+        }
+        return Promise.resolve(matchedState({ effective_origin: 'global' }));
+      } },
+    $emit: function (name, payload) { emitted4.push({ name: name, payload: payload }); },
+  });
+  global.window.confirm = function () { return true; };
+  const pending = CARD.methods.inheritGlobal.call(c4);
+  // Пользователь переключился на другой чат (watcher сбрасывает панель).
+  c4.chatId = 43;
+  CARD.methods.resetPanel.call(c4);
+  c4.hist.busyRev = '';
+  resolveDelete({ reset: 'prompts.meme_joke', chat_id: 42,
+                  updated_at: '2026-12-15T10:05:00+00:00' });
+  await pending;
+  assert.deepStrictEqual(emitted4, [],
+    'поздний ответ старого чата не должен обновлять новый чат');
+  assert.strictEqual(c4.hist.result, null,
+    'поздний ответ старого чата не должен оставлять сообщение в новом чате');
+
+  // «Применить» в чате тоже передаёт optimistic-токен.
+  const posts5 = [];
+  const c5 = ctx({
+    chatId: 42, hist: { data: matchedState(), error: '', entries: [],
+                        events: [], busyRev: '', result: null },
+    root: { configChatUpdatedAt: 'chat-token',
+      async api(url, opts) {
+        posts5.push({ url: url, opts: opts });
+        if (String(url).indexOf('/activate') > 0) return { applied: true };
+        return matchedState({ effective_origin: 'chat_override',
+                              effective_revision_id: 'rev-2' });
+      } },
+  });
+  global.window.confirm = function () { return true; };
+  await CARD.methods.activate.call(c5,
+    { revision_id: 'rev-2', actionable: true, status: 'inactive' });
+  const act = posts5.filter(function (p) {
+    return String(p.url).indexOf('/activate') > 0;
+  })[0];
+  assert.ok(act, 'POST /activate не отправлен');
+  const actBody = JSON.parse(act.opts.body);
+  assert.strictEqual(actBody.revision_id, 'rev-2');
+  assert.strictEqual(actBody.expected_updated_at, 'chat-token',
+    'активация в чате обязана передавать optimistic-токен');
+}
+
+Promise.all([pagingTest(), assignTest(), inheritTest()]).then(function () {
   console.log('PVR-S4-CARD-OK');
 }).catch(function (e) {
   console.error(e && e.stack ? e.stack : e);

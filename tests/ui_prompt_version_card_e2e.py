@@ -72,6 +72,9 @@ except Exception:  # noqa: BLE001
     pass
 
 import ui_round1025_matrix as M  # noqa: E402  (существующий /api-стаб)
+from services.module_registry import registry_for_frontend  # noqa: E402
+
+_MODULES_DTO = registry_for_frontend({})
 
 PORT = 8875
 BASE = "http://127.0.0.1:%d" % PORT
@@ -572,7 +575,10 @@ def make_api_handler():
                 {"path": path, "chat": req.headers.get("x-chat-id")})
             return send(_time_state())
         if path.endswith("/api/config"):
-            payload = M._stub_for(url)
+            payload = dict(M._stub_for(url))
+            # DTO реестра модулей — существующий контракт GET /api/config;
+            # без него app.js не строит карточки модулей/библиотеки промптов.
+            payload["modules"] = _MODULES_DTO
             if req.method == "POST":
                 STATE["posts"].append({"method": "POST", "path": path,
                                        "body": body})
@@ -1094,7 +1100,7 @@ def run_editor(label, page, shots, width):
     """)
     check(card and card["cards"] == 1, label,
           "карточка версий не одна в редакторе: %r" % (card,))
-    check("Действует в этом чате" in (card["state"] or ""), label,
+    check("Действует собственная версия чата" in (card["state"] or ""), label,
           "состояние не человеческое: %r" % (card["state"],))
     check(card["hasRaw"] is False, label,
           "в карточке остались сырые act:/fac:/sha")

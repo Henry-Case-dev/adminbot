@@ -1,0 +1,35 @@
+PROMPT-LIBRARY-INHERITANCE-CHECKUP-VISUAL-F1 — check summary
+
+Candidate source: 23bfdfccfc0fed478d4ca7fde7fb059ec2981d68 (tree 9131e4e9184fcda99e9382b7261107f772d5395a)
+Base:             a763df868eec9debe2c34aefe7c921d3be7d0616
+Evidence head:    19b3e74cd0b0469b862f1256c08ece72e6cedba6 (tree f7909025a65d5cdb20ce56765fbce4b456e1535f)
+Branch:           evidence/prompt-library-inheritance-checkup-visual-f1
+
+Playwright rendered live local UI:
+  1440x900: 328 checks, 0 failed
+  1280x900: 260 checks, 0 failed
+  390x844: 350 checks, 0 failed
+  320x640: 278 checks, 0 failed
+  total:    1216 checks, 0 failed
+
+Independent MCP Browser Use browser_exec (own Chromium, not Playwright):
+  desktop 1440x900: 38 checks, 0 failed
+  mobile  390x844:  37 checks, 0 failed
+  checkup viewer:   15 checks, 0 failed
+
+Real HTTP backend all supported chat prompt keys:
+  27 keys, 270 checks, 0 failed
+
+Deterministic checkup contour (real product services; deterministic provider boundary):
+  33 checks, 0 failed
+
+Deterministic checkup message viewer (Playwright):
+  18 checks, 0 failed
+
+Static scope/byte check:
+  12 checks, 0 failed
+
+TOTAL: 1639 checks, 0 failed
+PNG evidence: 75 files under shots/
+Findings: F-1 closed; F-2 closed; F-3 pre-existing base observation (non-blocking); candidate findings 0
+Final approval: none (non-author executor; no workflow task marked)

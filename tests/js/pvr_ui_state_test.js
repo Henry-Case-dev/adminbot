@@ -4,8 +4,9 @@
  *
  * Проверяется ПОВЕДЕНЧЕСКИЙ контракт UI-состояний:
  *   1. «Действует» — из effective-контракта резолвера (PVR-01.7):
- *      chat_override → «Действует в этом чате», global → «Действует
- *      глобальная версия», code → «Исходный из кода».
+ *      chat_override → «Действует собственная версия чата», global в чате →
+ *      «Наследуется глобальная версия», global в глобальной области →
+ *      «Действует глобальная версия», code → «Исходный из кода».
  *   2. Несопоставленный текст честно «Не сопоставлено с историей», ревизия
  *      не выдумывается (МУТАЦИЯ «журнальный указатель выдан за matched»
  *      обязана сделать тест красным).
@@ -140,13 +141,17 @@ function matchedState(patch) {
 {
   const s = stateOf({ hist: { error: '', entries: [], events: [],
     data: matchedState() } });
-  assert.strictEqual(s.state.text, 'Действует в этом чате',
-    'chat_override → «Действует в этом чате»: ' + s.state.text);
-  const g = stateOf({ hist: { error: '', entries: [], events: [],
+  assert.strictEqual(s.state.text, 'Действует собственная версия чата',
+    'chat_override → «Действует собственная версия чата»: ' + s.state.text);
+  const g = stateOf({ chatId: 42, hist: { error: '', entries: [], events: [],
     data: matchedState({ effective_origin: 'global' }) } });
-  assert.strictEqual(g.state.text, 'Действует глобальная версия',
-    'global → каноничная фраза PVR-01.7: ' + g.state.text);
-  assert.strictEqual(g.state.detail, 'наследуется чатом');
+  assert.strictEqual(g.state.text, 'Наследуется глобальная версия',
+    'global в чате → «Наследуется глобальная версия»: ' + g.state.text);
+  assert.strictEqual(g.state.detail, '');
+  const gg = stateOf({ chatId: null, hist: { error: '', entries: [], events: [],
+    data: matchedState({ effective_origin: 'global' }) } });
+  assert.strictEqual(gg.state.text, 'Действует глобальная версия',
+    'global в глобальной области: ' + gg.state.text);
   const c = stateOf({ hist: { error: '', entries: [], events: [],
     data: matchedState({ effective_origin: 'code' }) } });
   assert.strictEqual(c.state.text, 'Исходный из кода');
@@ -224,7 +229,7 @@ function matchedState(patch) {
     events: [], data: matchedState({ draft_dirty: true }) } });
   assert.strictEqual(s.dirty, false,
     'server draft_dirty не становится dirty-состоянием редактора');
-  assert.strictEqual(s.state.text, 'Действует в этом чате',
+  assert.strictEqual(s.state.text, 'Действует собственная версия чата',
     'draft_dirty не влияет на метку действующей версии');
   const s2 = stateOf({ dirty: true, hist: { error: '', entries: [],
     events: [], data: matchedState() } });
@@ -235,7 +240,7 @@ function matchedState(patch) {
   assert.strictEqual(
     stateOf({ modelValue: 'несохранённый черновик', hist: { error: '',
       entries: [], events: [], data: matchedState() } }).state.text,
-    'Действует в этом чате',
+    'Действует собственная версия чата',
     'несохранённый текст поля не выдаётся за действующий');
 }
 
@@ -748,8 +753,98 @@ async function selectionAndHonestyTest() {
     'строки нет (данные не прочитаны) — детальный футер не рисуется');
 }
 
+// ── 12. F-1/F-2: reload карточки после сохранения промпта и сохранение
+//        черновика при обновлении после 409/404 ───────────────────────────
+async function promptReloadTest() {
+  const posts = [];
+  function ctx(initial, apiImpl) {
+    const vals = {
+      _opSeq: 0, saving: new Set(), activeChatId: 42,
+      configChatUpdatedAt: 't0', scopeEpoch: 1,
+      stickyConflict: [], stickySyncPending: [], stickyFailed: [],
+      stickyFailedKeys: [], promptVersionReload: initial,
+      toast() {}, notify() {},
+      _serializeValue(v) { return JSON.stringify(v); },
+      isPromptConfigKey(k) {
+        return String(k || '').indexOf('prompts.') === 0;
+      },
+      api: apiImpl,
+    };
+    const self = makeCtx(computed, methods, vals);
+    self.toast = function () {};
+    self.notify = function () {};
+    self.api = apiImpl;
+    return self;
+  }
+  const okApi = async function (path, opts) {
+    posts.push({ path: path, opts: opts });
+    return { updated_at: 't1' };
+  };
+  const c1 = ctx(3, okApi);
+  const r1 = await methods.persistItems.call(c1, [
+    { key: 'prompts.checkup_system_prompt', value: 'own', per_chat: true },
+  ]);
+  assert.strictEqual(r1.state, 'saved');
+  assert.strictEqual(c1.promptVersionReload, 4,
+    'успешное сохранение промпта обязано двигать reload-token карточки F-1');
+  const c2 = ctx(5, okApi);
+  const r2 = await methods.persistItems.call(c2, [
+    { key: 'limits.x', value: 5, per_chat: false },
+  ]);
+  assert.strictEqual(r2.state, 'saved');
+  assert.strictEqual(c2.promptVersionReload, 5,
+    'сохранение не-промпта не должно перечитывать карточки версий');
+  const failApi = async function () {
+    const e = new Error('forbidden');
+    e.status = 403;
+    throw e;
+  };
+  const c3 = ctx(7, failApi);
+  const r3 = await methods.persistItems.call(c3, [
+    { key: 'prompts.checkup_system_prompt', value: 'x', per_chat: false },
+  ]);
+  assert.strictEqual(r3.state, 'error');
+  assert.strictEqual(c3.promptVersionReload, 7,
+    'неуспешное сохранение промпта не двигает reload-token');
+
+  const KEY = 'prompts.checkup_system_prompt';
+  let confirms = 0;
+  const originalConfirm = global.window.confirm;
+  global.window.confirm = function () { confirms += 1; return false; };
+  try {
+    const draftItem = { key: KEY, value: 'мой черновик' };
+    const ctx2 = {
+      promptVersionReload: 0,
+      configItems: [draftItem],
+      workspacePromptFocus: draftItem,
+      configSnapshot: { [KEY]: JSON.stringify('старый сервер') },
+      get workspacePromptDirty() { return true; },
+      loadConfig: async function () {
+        const serverItem = { key: KEY, value: 'новый сервер' };
+        ctx2.configItems = [serverItem];
+        ctx2.workspacePromptFocus = serverItem;
+        ctx2.configSnapshot = { [KEY]: JSON.stringify('новый сервер') };
+      },
+    };
+    await methods.afterPromptVersionChange.call(
+      ctx2, { force: false, preserveDraft: true });
+    assert.strictEqual(ctx2.promptVersionReload, 1,
+      'обновление после конфликта/404 двигает reload-token');
+    assert.strictEqual(confirms, 0,
+      'preserveDraft не спрашивает подтверждение замены черновика');
+    assert.strictEqual(ctx2.configItems[0].key, KEY);
+    assert.strictEqual(ctx2.configItems[0].value, 'мой черновик',
+      'несохранённый черновик сохранён поверх обновлённых серверных данных');
+    assert.strictEqual(ctx2.configSnapshot[KEY], JSON.stringify('новый сервер'),
+      'configSnapshot остаётся серверным — dirty не теряется');
+  } finally {
+    if (originalConfirm === undefined) delete global.window.confirm;
+    else global.window.confirm = originalConfirm;
+  }
+}
+
 Promise.all([saveHonestyTest(), conflictTest(),
-             selectionAndHonestyTest()]).then(function () {
+             selectionAndHonestyTest(), promptReloadTest()]).then(function () {
   console.log('PVR-UI-STATE-OK');
 }).catch(function (e) {
   console.error(e && e.stack ? e.stack : e);

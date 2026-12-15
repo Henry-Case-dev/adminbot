@@ -1,0 +1,543 @@
+{
+  "candidate_source_commit": "23bfdfccfc0fed478d4ca7fde7fb059ec2981d68",
+  "evidence_branch_head": "19b3e74cd0b0469b862f1256c08ece72e6cedba6",
+  "mode": "deterministic provider boundary + real product services (not real LLM)",
+  "checks": [
+    {
+      "name": "candidate owner/factory checkup prompt bytes preserved",
+      "ok": true,
+      "details": {
+        "len": 3462,
+        "sha256": "3140bb36404467973eb4d34afccb5409add55262d251d6d7a60b8df333980052"
+      }
+    },
+    {
+      "name": "seeded global prompt in real cache equals candidate owner bytes",
+      "ok": true,
+      "details": {
+        "len": 3462
+      }
+    },
+    {
+      "name": "chat local prompt saved through real service",
+      "ok": true,
+      "details": [
+        {
+          "key": "prompts.checkup_system_prompt",
+          "revision_id": "rev:82b9c482ffda",
+          "sha256_12": "c99fe4355442"
+        }
+      ]
+    },
+    {
+      "name": "real capability schema subset includes diagnostic tools",
+      "ok": true,
+      "details": [
+        "read_source_code",
+        "inspect_runtime"
+      ]
+    },
+    {
+      "name": "server diagnostic policy allows owner source tool",
+      "ok": true,
+      "details": {
+        "effect": "allow",
+        "reason_code": "allowed_project_owner",
+        "role": "project_owner",
+        "source": "implicit_owner"
+      }
+    },
+    {
+      "name": "server diagnostic policy denies prompt content to member",
+      "ok": true,
+      "details": {
+        "effect": "deny",
+        "reason_code": "denied_prompt_content_member",
+        "source": "hard_rule"
+      }
+    },
+    {
+      "name": "owner prompt-policy decision is real server evaluate",
+      "ok": true,
+      "details": {
+        "effect": "allow",
+        "reason_code": "allowed_project_owner"
+      }
+    },
+    {
+      "name": "saved chat prompt bytes applied at top of system context",
+      "ok": true,
+      "details": {
+        "system_len": 3658,
+        "prompt_len": 139,
+        "local_sha": "c99fe43554424042"
+      }
+    },
+    {
+      "name": "saved chat prompt not replaced by factory/global",
+      "ok": true,
+      "details": {
+        "telemetry_prompt_source": "chat",
+        "telemetry_prompt_layer": "chat"
+      }
+    },
+    {
+      "name": "telemetry reports chat layer and saved prompt hash",
+      "ok": true,
+      "details": {
+        "prompt_source": "chat",
+        "prompt_layer": "chat",
+        "prompt_base_hash": "c99fe43554424042",
+        "prompt_chars": 3658,
+        "prompt_withheld": false
+      }
+    },
+    {
+      "name": "checkup context includes diagnostic addendum with tools",
+      "ok": true,
+      "details": "addendum_len=3526"
+    },
+    {
+      "name": "addendum defers final form to active prompt and treats tool data as material",
+      "ok": true,
+      "details": "new addendum lines present"
+    },
+    {
+      "name": "addendum no longer forces report format/table ban",
+      "ok": true,
+      "details": {
+        "old_format_line": false,
+        "old_table_ban": false
+      }
+    },
+    {
+      "name": "real tool schemas passed to provider",
+      "ok": true,
+      "details": [
+        "read_source_code",
+        "inspect_runtime"
+      ]
+    },
+    {
+      "name": "real ToolRouter dispatched model-selected diagnostic tool",
+      "ok": true,
+      "details": {
+        "source_reader_calls": 1,
+        "path": "services/mca_watchdog.py"
+      }
+    },
+    {
+      "name": "structured tool result delivered to model as material",
+      "ok": true,
+      "details": {
+        "tool_messages": 1,
+        "marker_in_tool_message": true
+      }
+    },
+    {
+      "name": "final answer is exact deterministic model text, not tool dump/postprocessed",
+      "ok": true,
+      "details": {
+        "result_len": 228,
+        "exact_match": true,
+        "tool_marker_in_final": false
+      }
+    },
+    {
+      "name": "telemetry reports completed tool investigation",
+      "ok": true,
+      "details": {
+        "research_status": "complete",
+        "research_calls": 1,
+        "research_tools": "read_source_code",
+        "research_rounds": 2,
+        "research_degraded": false,
+        "research_reason": "ok"
+      }
+    },
+    {
+      "name": "read_source_code schema preserves path/depth/continuation args",
+      "ok": true,
+      "details": {
+        "keys": [
+          "cursor",
+          "follow",
+          "language",
+          "line_end",
+          "line_start",
+          "operation",
+          "path",
+          "query",
+          "ref",
+          "repo",
+          "symbol",
+          "url"
+        ],
+        "required": [
+          "operation"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "multi-round diagnostic investigation depth preserved",
+      "ok": true,
+      "details": {
+        "reader_calls": 2,
+        "model_chat_rounds": 3,
+        "calls": [
+          {
+            "path": "services/mca_watchdog.py",
+            "line_start": null,
+            "line_end": null
+          },
+          {
+            "path": "services/mca_watchdog.py",
+            "line_start": 1,
+            "line_end": 2
+          }
+        ],
+        "result_exact": true
+      }
+    },
+    {
+      "name": "multi-round structured tool data remains material only",
+      "ok": true,
+      "details": {
+        "tool_messages": 3,
+        "marker_in_tool": true,
+        "marker_in_final": false
+      }
+    },
+    {
+      "name": "server policy evaluates deep diagnostics by class matrix (owner implicit, member CHAT_SCOPED default)",
+      "ok": true,
+      "details": {
+        "owner": {
+          "allowed": true,
+          "reason": "allowed_project_owner",
+          "source": "implicit_owner"
+        },
+        "member": {
+          "allowed": true,
+          "reason": "allowed_public_class_default",
+          "source": "class_default"
+        }
+      }
+    },
+    {
+      "name": "server chat matrix override denies deep diagnostics for member",
+      "ok": true,
+      "details": {
+        "allowed": false,
+        "reason": "denied_by_chat_override",
+        "source": "chat_override"
+      }
+    },
+    {
+      "name": "saved global owner prompt bytes applied to inheriting chat B",
+      "ok": true,
+      "details": {
+        "system_len": 6981,
+        "global_prefix_len": 3453,
+        "telemetry": {
+          "prompt_source": "global",
+          "prompt_layer": "global",
+          "prompt_base_hash": "3140bb3640446797",
+          "prompt_chars": 6981,
+          "prompt_withheld": false
+        }
+      }
+    },
+    {
+      "name": "global owner prompt prefix bytes exact (no rewrite/truncation)",
+      "ok": true,
+      "details": {
+        "prefix_sha": "966c5fef52a8e264"
+      }
+    },
+    {
+      "name": "inherit resolves chat immediately to true global layer",
+      "ok": true,
+      "details": {
+        "effective_origin": "global",
+        "effective_status": "matched",
+        "effective_revision_id": "rev:df06a21d0bc1",
+        "effective_content_hash": "3140bb364044"
+      }
+    },
+    {
+      "name": "global edit after inherit reaches chat without restart/stale cache",
+      "ok": true,
+      "details": {
+        "source": "global",
+        "layer": "global",
+        "base_hash": "cbf918d0eb7cf1f8"
+      }
+    },
+    {
+      "name": "global-layer checkup keeps addendum and exact model final",
+      "ok": true,
+      "details": {
+        "result_exact": true
+      }
+    },
+    {
+      "name": "restore local version activates chat override only",
+      "ok": true,
+      "details": {
+        "applied": true,
+        "scope": "chat",
+        "activation_kind": "manual_rollback"
+      }
+    },
+    {
+      "name": "checkup after restore uses restored local prompt bytes",
+      "ok": true,
+      "details": {
+        "source": "chat",
+        "layer": "chat"
+      }
+    },
+    {
+      "name": "restored local prompt does not change global value",
+      "ok": true,
+      "details": {
+        "global_len": 154
+      }
+    },
+    {
+      "name": "independent chat B resolves global while A has local override",
+      "ok": true,
+      "details": {
+        "source": "global",
+        "layer": "global"
+      }
+    },
+    {
+      "name": "prompt_readback artifact matches restored local bytes",
+      "ok": true,
+      "details": {
+        "source": "chat_override",
+        "chars": 139
+      }
+    }
+  ],
+  "total_checks": 33,
+  "failed_checks": 0,
+  "failures": [],
+  "final_text_exact": true,
+  "final_text_sha256": "5d09cc0b255bfa884905eec81a2cfef17d7f0f0aab62ee5e217c1bad24374541",
+  "final_text": "Проверил актуальный код и журналы: watchdog.jobs продолжает писать ошибки, а причина в обработке задания.\n\nПроблема подтверждена чтением исходника; сырые технические структуры остались материалом анализа и в сообщение не попали.",
+  "telemetry_first": {
+    "prompt_source": "chat",
+    "prompt_hash": "48bdc26b4d6dd1e0",
+    "prompt_version_used": "chat:48bdc26b4d6d",
+    "prompt_chars": 3658,
+    "prompt_layer": "chat",
+    "prompt_base_hash": "c99fe43554424042",
+    "prompt_base_chars": 139,
+    "prompt_withheld": false,
+    "prompt_provenance_reason": "provenance_missing",
+    "research_rounds": 2,
+    "research_calls": 1,
+    "research_tools": "read_source_code",
+    "research_degraded": false,
+    "research_reason": "ok",
+    "research_status": "complete",
+    "research_cause": "evidence_sufficient",
+    "research_continuations": 0,
+    "research_confirmed": 1,
+    "research_unresolved": 0,
+    "research_evidence_ref_count": 1,
+    "research_continuation_available": false,
+    "latency_ms": 53,
+    "report_chars": 228,
+    "metrics_included": false,
+    "input_truncated": false,
+    "input_chars": 34,
+    "input_tokens": 6,
+    "input_omitted_lines": 0,
+    "input_budget_basis": "operator+physical",
+    "input_budget_chars": 12000,
+    "input_budget_tokens": 680292,
+    "input_window": 1000000,
+    "input_window_source": "estimated_unknown",
+    "budgets_enabled": true,
+    "report_length_setting": 3000,
+    "used_fallback": false,
+    "chat_scoped": true
+  },
+  "telemetry_global_after_edit": {
+    "prompt_source": "global",
+    "prompt_hash": "641162cf28aee68c",
+    "prompt_version_used": "global:641162cf28ae",
+    "prompt_chars": 3673,
+    "prompt_layer": "global",
+    "prompt_base_hash": "cbf918d0eb7cf1f8",
+    "prompt_base_chars": 154,
+    "prompt_withheld": false,
+    "prompt_provenance_reason": "provenance_missing",
+    "research_rounds": 2,
+    "research_calls": 1,
+    "research_tools": "read_source_code",
+    "research_degraded": false,
+    "research_reason": "ok",
+    "research_status": "complete",
+    "research_cause": "evidence_sufficient",
+    "research_continuations": 0,
+    "research_confirmed": 1,
+    "research_unresolved": 0,
+    "research_evidence_ref_count": 1,
+    "research_continuation_available": false,
+    "latency_ms": 0,
+    "report_chars": 47,
+    "metrics_included": false,
+    "input_truncated": false,
+    "input_chars": 34,
+    "input_tokens": 6,
+    "input_omitted_lines": 0,
+    "input_budget_basis": "operator+physical",
+    "input_budget_chars": 12000,
+    "input_budget_tokens": 680289,
+    "input_window": 1000000,
+    "input_window_source": "estimated_unknown",
+    "budgets_enabled": true,
+    "report_length_setting": 3000,
+    "used_fallback": false,
+    "chat_scoped": true
+  },
+  "telemetry_after_restore": {
+    "prompt_source": "chat",
+    "prompt_hash": "48bdc26b4d6dd1e0",
+    "prompt_version_used": "chat:48bdc26b4d6d",
+    "prompt_chars": 3658,
+    "prompt_layer": "chat",
+    "prompt_base_hash": "c99fe43554424042",
+    "prompt_base_chars": 139,
+    "prompt_withheld": false,
+    "prompt_provenance_reason": "provenance_missing",
+    "research_rounds": 2,
+    "research_calls": 1,
+    "research_tools": "read_source_code",
+    "research_degraded": false,
+    "research_reason": "ok",
+    "research_status": "complete",
+    "research_cause": "evidence_sufficient",
+    "research_continuations": 0,
+    "research_confirmed": 1,
+    "research_unresolved": 0,
+    "research_evidence_ref_count": 1,
+    "research_continuation_available": false,
+    "latency_ms": 0,
+    "report_chars": 228,
+    "metrics_included": false,
+    "input_truncated": false,
+    "input_chars": 34,
+    "input_tokens": 6,
+    "input_omitted_lines": 0,
+    "input_budget_basis": "operator+physical",
+    "input_budget_chars": 12000,
+    "input_budget_tokens": 680292,
+    "input_window": 1000000,
+    "input_window_source": "estimated_unknown",
+    "budgets_enabled": true,
+    "report_length_setting": 3000,
+    "used_fallback": false,
+    "chat_scoped": true
+  },
+  "telemetry_multi_round": {
+    "prompt_source": "chat",
+    "prompt_hash": "48bdc26b4d6dd1e0",
+    "prompt_version_used": "chat:48bdc26b4d6d",
+    "prompt_chars": 3658,
+    "prompt_layer": "chat",
+    "prompt_base_hash": "c99fe43554424042",
+    "prompt_base_chars": 139,
+    "prompt_withheld": false,
+    "prompt_provenance_reason": "provenance_missing",
+    "research_rounds": 3,
+    "research_calls": 2,
+    "research_tools": "read_source_code",
+    "research_degraded": false,
+    "research_reason": "ok",
+    "research_status": "complete",
+    "research_cause": "evidence_sufficient",
+    "research_continuations": 0,
+    "research_confirmed": 2,
+    "research_unresolved": 0,
+    "research_evidence_ref_count": 1,
+    "research_continuation_available": false,
+    "latency_ms": 1,
+    "report_chars": 26,
+    "metrics_included": false,
+    "input_truncated": false,
+    "input_chars": 34,
+    "input_tokens": 6,
+    "input_omitted_lines": 0,
+    "input_budget_basis": "operator+physical",
+    "input_budget_chars": 12000,
+    "input_budget_tokens": 680292,
+    "input_window": 1000000,
+    "input_window_source": "estimated_unknown",
+    "budgets_enabled": true,
+    "report_length_setting": 3000,
+    "used_fallback": false,
+    "chat_scoped": true
+  },
+  "multi_round_result": "Многошаговый ответ чекапа.",
+  "telemetry_global_owner": {
+    "prompt_source": "global",
+    "prompt_hash": "6a5174c6753cc999",
+    "prompt_version_used": "global:6a5174c6753c",
+    "prompt_chars": 6981,
+    "prompt_layer": "global",
+    "prompt_base_hash": "3140bb3640446797",
+    "prompt_base_chars": 3462,
+    "prompt_withheld": false,
+    "prompt_provenance_reason": "provenance_missing",
+    "research_rounds": 2,
+    "research_calls": 1,
+    "research_tools": "read_source_code",
+    "research_degraded": false,
+    "research_reason": "ok",
+    "research_status": "complete",
+    "research_cause": "evidence_sufficient",
+    "research_continuations": 0,
+    "research_confirmed": 1,
+    "research_unresolved": 0,
+    "research_evidence_ref_count": 1,
+    "research_continuation_available": false,
+    "latency_ms": 0,
+    "report_chars": 36,
+    "metrics_included": false,
+    "input_truncated": false,
+    "input_chars": 34,
+    "input_tokens": 6,
+    "input_omitted_lines": 0,
+    "input_budget_basis": "operator+physical",
+    "input_budget_chars": 12000,
+    "input_budget_tokens": 679480,
+    "input_window": 1000000,
+    "input_window_source": "estimated_unknown",
+    "budgets_enabled": true,
+    "report_length_setting": 3000,
+    "used_fallback": false,
+    "chat_scoped": true
+  },
+  "owner_prompt_len": 3462,
+  "owner_prompt_sha256": "3140bb36404467973eb4d34afccb5409add55262d251d6d7a60b8df333980052",
+  "diagnostic_policy": {
+    "owner_read_source": {
+      "allowed": true,
+      "reason_code": "allowed_project_owner",
+      "role": "project_owner",
+      "source": "implicit_owner"
+    },
+    "member_prompt_view": {
+      "allowed": false,
+      "reason_code": "denied_prompt_content_member",
+      "source": "hard_rule"
+    }
+  }
+}
