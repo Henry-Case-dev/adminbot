@@ -1103,10 +1103,14 @@ TOOL_READ_SOURCE_CODE = {
                 "operation": {
                     "type": "string",
                     "enum": ["discover", "locate", "read"],
-                    "description": ("discover = find the repository; "
-                                    "locate = find the file/symbol in a known "
-                                    "repository; read = verified read of the "
-                                    "file (default behaviour of the tool)."),
+                    "description": ("discover = find an external repository; "
+                                    "locate = find the file/symbol/mechanism "
+                                    "in a known or self repository; read = "
+                                    "locate when no path is given, or verified "
+                                    "read of the file (default behaviour). "
+                                    "For an own/mechanism question without a "
+                                    "known path use locate or read WITHOUT "
+                                    "path, with query and search_terms."),
                 },
                 "url": {
                     "type": "string",
@@ -1164,8 +1168,12 @@ TOOL_READ_SOURCE_CODE = {
                 },
                 "path": {
                     "type": "string",
-                    "description": ("File path inside the repository "
-                                    "('src/main/Foo.java')."),
+                    "description": ("Exact file path inside the repository "
+                                    "('src/main/Foo.java') ONLY when already "
+                                    "known from the context or a previous "
+                                    "result. Do not guess a path; omit it to "
+                                    "locate the mechanism by query and "
+                                    "search_terms."),
                 },
                 "symbol": {
                     "type": "string",
