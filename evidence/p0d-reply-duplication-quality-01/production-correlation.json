@@ -1,0 +1,134 @@
+{
+  "scope": "read-only production correlation; no writes, restarts, or test messages",
+  "target": "VPS 192.255.209.205:/var/www/admin_bot (systemd admin_bot active)",
+  "deployed": {
+    "sha": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+    "version": "2.58.350",
+    "healthz": "{\"status\":\"ok\",\"version\":\"2.58.350\"}",
+    "production_file_sha256_matches_base_4e3eee74f": {
+      "services/direct_chat_service.py": "4c46f13f238f74c8e88cb3ec53f6ce9da3b1b934cd5d544ae0619e0040beabe3",
+      "services/smartmodule_phrases.py": "3ad407dd0288646ecf49be00b8f430bf6204a013deb823dca0dff75d87097119",
+      "services/smartmodule_utils.py": "ad84270d7d8b0237bcdc8619fc4f001ed2f69e7abe0508a84728d17b03e83e42",
+      "services/direct_l1.py": "2517f0f3bef8aa5a98ca9dcac52917b5ee8bbca45bbdf46d579ec912d60e4a23"
+    }
+  },
+  "time_utc": "2026-12-15T19:46:39Z..2026-12-15T19:48:07Z",
+  "phone_display_match": {
+    "observed_visual_times": [
+      "07:47",
+      "07:48"
+    ],
+    "matching_utc_times": [
+      "2026-12-15T19:47:24Z",
+      "2026-12-15T19:48:07Z"
+    ],
+    "inferred_local_offset": "+12h (visual clock not used as UTC)",
+    "note": "two adjacent bot messages to two different participants match both displayed minutes; chat clock config is Asia/Yekaterinburg, phone display offset differs"
+  },
+  "chat_ref_sha256_12": "bb8fd23954ef",
+  "turns": [
+    {
+      "label": "A",
+      "source_tg_message_id": 1283988,
+      "source_ts_utc": "2026-12-15T19:46:39Z",
+      "source_author_ref": "cd94f1a7ba69",
+      "source_text_len": 57,
+      "source_reply_to_tg_id": 1283731,
+      "source_reply_to_author_ref": "b5c01d158d9d",
+      "trigger": "reply_to_bot",
+      "flow": "direct",
+      "trace_id": "5a1bb5f7cc8246399bd821921daa59ab",
+      "l1_planner": {
+        "planned_source": "deterministic_fallback",
+        "failure": "l1_slot NanoGPT HTTP 402 insufficient_balance at 19:47:17Z; main APINet HTTP 403 insufficient_user_quota at 19:47:22Z",
+        "model_config_observed": "deepseek/deepseek-v4.1-flash-1017-uncensored (provider nano-gpt.com / apinet.cloud)"
+      },
+      "writer": {
+        "outcome": "skipped",
+        "completion": {},
+        "llm_calls": {
+          "planning": 2,
+          "tool": 1
+        },
+        "final_error": "LLM auth failed (403): https://apinet.cloud/v1/chat/completions | insufficient_user_quota at 19:47:24.059Z"
+      },
+      "fallback": {
+        "path": "DirectChatService except LLMError -> random.choice(CHAT_ERROR_PHRASES)",
+        "phrase_pool": "CHAT_ERROR_PHRASES (3 phrases, including observed phrase)",
+        "estimated_bot_tg_message_id": 1283994,
+        "bot_tg_id_basis": "absent in smart_messages sequence between 1283993 and 1283995; timestamp 19:47:24Z; next user message 1283995 replies to 1283994",
+        "trace_delivery": {
+          "outcome": "skipped",
+          "reason": "no_text_delivery",
+          "tg_message_ids": []
+        }
+      },
+      "idempotency_key_sha12": "f8f94c14f263"
+    },
+    {
+      "label": "B",
+      "source_tg_message_id": 1283995,
+      "source_ts_utc": "2026-12-15T19:47:42Z",
+      "source_author_ref": "71b56172b024",
+      "source_text_len": 26,
+      "source_reply_to_tg_id": 1283994,
+      "source_reply_to_author_ref": "b5c01d158d9d",
+      "trigger": "reply_to_bot",
+      "flow": "direct",
+      "trace_id": "c32dc5bb303d45859c6bb979ebb68920",
+      "l1_planner": {
+        "planned_source": "deterministic_fallback",
+        "failure": "l1_slot NanoGPT HTTP 402 insufficient_balance at 19:47:58Z; main APINet HTTP 403 insufficient_user_quota at 19:48:05Z",
+        "model_config_observed": "deepseek/deepseek-v4.1-flash-1017-uncensored (provider nano-gpt.com / apinet.cloud)"
+      },
+      "writer": {
+        "outcome": "skipped",
+        "completion": {},
+        "llm_calls": {
+          "planning": 2,
+          "tool": 1
+        },
+        "final_error": "LLM auth failed (403): https://apinet.cloud/v1/chat/completions | insufficient_user_quota at 19:48:06.884Z"
+      },
+      "fallback": {
+        "path": "DirectChatService except LLMError -> random.choice(CHAT_ERROR_PHRASES)",
+        "phrase_pool": "CHAT_ERROR_PHRASES (3 phrases, including observed phrase)",
+        "estimated_bot_tg_message_id": 1283996,
+        "bot_tg_id_basis": "absent in smart_messages sequence between 1283995 and 1283997; timestamp 19:48:07Z",
+        "trace_delivery": {
+          "outcome": "skipped",
+          "reason": "no_text_delivery",
+          "tg_message_ids": []
+        }
+      },
+      "idempotency_key_sha12": "cea9c99cee89"
+    }
+  ],
+  "sequence_context": {
+    "smart_messages_absent_bot_ids_1283983_1283997": [
+      1283987,
+      1283994,
+      1283996
+    ],
+    "note": "smart_messages contains participant messages only in this window; bot outgoing messages for successful turns are recorded in mca_bot_outputs, error fallback path previously recorded neither message identity nor ledger row",
+    "mca_bot_outputs_rows_with_observed_phrase": 0,
+    "smart_messages_rows_with_observed_phrase_since_2026-12-01": 0
+  },
+  "provider_error_window": {
+    "19_46_to_20_00_utc": "repeated NanoGPT HTTP 402 insufficient_balance (available ~0.0062 USD; required ~0.086-0.104 USD with estimatedOutputTokens 65536) and APINet HTTP 403 insufficient_user_quota (remaining -0.000406 USD) during direct L1/L2 attempts",
+    "20_29_utc": "OpenRouter 429 retry, NanoGPT 402 insufficient_balance, APINet 403 insufficient_user_quota also observed for background semantic batch",
+    "recovery_observed": "APINet chat completion HTTP 200 at 20:50:06Z and NanoGPT chat completion HTTP 200 at 20:53:11Z; repeated NanoGPT 200 chat completions 20:59-21:14Z",
+    "cross_scope_note": "APINet is embedding-only per owner directive; chat-completions routing to APINet is a provider-routing/config defect outside P0D (P0C)"
+  },
+  "mechanism": {
+    "phrase_source": "services/smartmodule_phrases.py:223 CHAT_ERROR_PHRASES tuple (3 verbatim canon phrases)",
+    "base_selection_code": "services/direct_chat_service.py:9690 and :9707 (`random.choice(CHAT_ERROR_PHRASES)` in except LLMError / except Exception)",
+    "why_identical": "two distinct turns in one process each failed before generation and independently called random.choice over 3 phrases; same phrase has probability 1/3 (not a hardcoded template, not cache replay, not same-update redelivery)",
+    "not_observed_causes": [
+      "duplicate delivery of one Telegram update (distinct source message ids/authors/timestamps and distinct idempotency keys)",
+      "stale cached answer (EVOL-031 removed answer replay cache; no cache reader in direct path)",
+      "cross-participant context/reply (trace contexts and reply targets belong to each current message/author)",
+      "successful Writer generation (direct_turn_writer and direct_turn_delivery both skipped, completion empty)"
+    ]
+  }
+}
