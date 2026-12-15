@@ -112,7 +112,11 @@ async def test_idle_sweep_preserves_warning_until_wait_ends(
     store = _durable(stack, tmp_path, clock)
 
     def _setting(chat_id, key, default):
-        return 300 if key == "shop.panel.tier_wait_seconds" else 60
+        if key == "shop.panel.tier_wait_seconds":
+            return 300
+        if key == "shop.votes.session_ttl_seconds":
+            return 600
+        return 60
 
     monkeypatch.setattr("services.shop_panel_store._panel_setting_int",
                         _setting)

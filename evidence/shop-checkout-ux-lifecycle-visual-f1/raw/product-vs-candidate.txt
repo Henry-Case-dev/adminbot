@@ -1,0 +1,9 @@
+candidate=03a96c7668faac93c9f19e7712f8e3fdf9e83ad5
+candidate_tree=69e0e0ccde165f225ffebafa24241d4a2dfa1117
+expected_tree=69e0e0ccde165f225ffebafa24241d4a2dfa1117
+diff_03a96c76_to_HEAD_excluding_builder_evidence=
+
+diff_03a96c76_to_HEAD_product_paths=
+
+candidate_tree_matches=True
+product_runtime_files_identical=True

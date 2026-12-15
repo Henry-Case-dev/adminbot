@@ -1,0 +1,117 @@
+{
+  "tool_scope": {
+    "playwright": "Playwright Chromium on local isolated real FastAPI/SQLite Web/Mini App stand",
+    "browseruse": "Independent MCP Browser Use browser_exec (own Chromium, not Playwright) on separate stand instance",
+    "telegram": "Real aiogram Dispatcher/handlers/services/SQLite + tests/support/virtual_telegram_sim.py + local read-only viewer; labelled local simulation, not official Telegram client"
+  },
+  "candidate": "03a96c7668faac93c9f19e7712f8e3fdf9e83ad5",
+  "candidate_tree": "69e0e0ccde165f225ffebafa24241d4a2dfa1117",
+  "playwright": {
+    "checks_total": 1030,
+    "checks_passed": 1030,
+    "checks_failed": 0,
+    "screenshots": 38
+  },
+  "browseruse": {
+    "checks_total": 865,
+    "checks_passed": 865,
+    "checks_failed": 0,
+    "screenshots": 38
+  },
+  "telegram_simulation": {
+    "checks_total": 197,
+    "checks_passed": 197,
+    "checks_failed": 0,
+    "screenshots": 10,
+    "runs": [
+      {
+        "key": "telegram-main-nested",
+        "run_id": "vtsim-20261215T202132Z-scl-telegram-telegram-main-nested-a0cd95",
+        "verdict": "PASS",
+        "checks": 0,
+        "failed_checks": [],
+        "surfaces": [
+          "home",
+          "personality_choice",
+          "task_card",
+          "moderation_card",
+          "avatar_card",
+          "image_generation_card"
+        ]
+      },
+      {
+        "key": "telegram-disabled-hidden",
+        "run_id": "vtsim-20261215T202136Z-scl-telegram-telegram-disabled-hidden-bbe270",
+        "verdict": "PASS",
+        "checks": 0,
+        "failed_checks": [],
+        "surfaces": [
+          "home"
+        ]
+      },
+      {
+        "key": "telegram-checkout-clarify",
+        "run_id": "vtsim-20261215T202139Z-scl-telegram-telegram-checkout-clarify-0e9bad",
+        "verdict": "PASS",
+        "checks": 0,
+        "failed_checks": [],
+        "surfaces": [
+          "personality_prompt",
+          "personality_content_confirm",
+          "personality_duration_card",
+          "personality_preview",
+          "moderation_prompt",
+          "moderation_clarification",
+          "moderation_preview"
+        ]
+      },
+      {
+        "key": "telegram-expired-stale",
+        "run_id": "vtsim-20261215T202142Z-scl-telegram-telegram-expired-stale-b98d5f",
+        "verdict": "PASS",
+        "checks": 0,
+        "failed_checks": [],
+        "surfaces": [
+          "open_checkout_card",
+          "expired_card",
+          "stale_callback_answers",
+          "fresh_start_after_expiry"
+        ]
+      },
+      {
+        "key": "telegram-active-history",
+        "run_id": "vtsim-20261215T202145Z-scl-telegram-telegram-active-history-7d4173",
+        "verdict": "PASS",
+        "checks": 0,
+        "failed_checks": [],
+        "surfaces": [
+          "home_with_active",
+          "active_services",
+          "active_scope_observation",
+          "active_duplicate_labels",
+          "active_duplicate_label_issue",
+          "cancel_answer",
+          "active_after_cancel",
+          "purchases",
+          "purchases_detail_observation",
+          "order_status_answer",
+          "order_status_stopped_answer",
+          "history",
+          "timezone_comparison"
+        ]
+      }
+    ]
+  },
+  "totals": {
+    "checks_total": 2092,
+    "checks_passed": 2092,
+    "checks_failed": 0,
+    "png_total": 86
+  },
+  "boundaries": [
+    "Web/Mini App is a local isolated real app stand; external Telegram auth/Stars/model intent/effect liveness/bot settings storage are simulated.",
+    "Telegram is local deterministic simulation; official Telegram client, real Telegram, Stars, production and deployment were not exercised.",
+    "Builder attempt9 real-model on final candidate is FAIL due external provider quota and is not counted as PASS.",
+    "No final approval; workflow task not marked."
+  ]
+}

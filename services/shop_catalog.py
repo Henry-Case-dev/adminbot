@@ -594,6 +594,22 @@ class ProductSpec:
     #: render the tier editor. A bought personality stays a finite temporary
     #: session (owner exception), so its capability is explicitly false.
     supports_indefinite: bool = False
+    #: Human explanation of what the service does and what happens next.
+    #: This is product metadata (one source for Telegram/Web/Mini App copy),
+    #: never commercial conditions: prices, terms and payment modes still come
+    #: from the live scoped catalog/policy.
+    explainer: str = ""
+    #: Short usage hint ("what to do").
+    how_to: str = ""
+    #: A few broad examples; they illustrate the range, not a closed command
+    #: list.
+    examples: tuple[str, ...] = ()
+    #: Whether this product's purchase needs a user-authored generation
+    #: prompt. The image product is a prepaid *package*: the prompt belongs
+    #: to a later generation request, not to buying credits, so it defaults
+    #: to False. Metadata is explicit so Web/Mini App and the server agree
+    #: instead of hardcoding a product key.
+    requires_prompt: bool = False
 
     @property
     def price_setting_key(self) -> str:
@@ -620,6 +636,12 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         key=ProductKey.PERSONALITY,
         title="Переписать личность",
         summary="Временная замена Core и разрешённые директивы в одном чате.",
+        explainer=("Можешь временно изменить мой характер, манеру общения "
+                   "и поведение. Опиши, каким я должен стать."),
+        how_to=("Напиши обычным сообщением, каким я должен стать: характер, "
+                "манера речи и что важно в поведении."),
+        examples=("строгий экскурсовод", "весёлый напарник для шуток",
+                  "спокойный наставник"),
         scope=ProductScope.CHAT,
         slot=SlotKind.CHAT,
         allowed_directives=(Directive.CORE_OVERRIDE, Directive.BEHAVIOR),
@@ -637,6 +659,13 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         key=ProductKey.TASK,
         title="Дать поручение",
         summary="Одноразовое, составное, отложенное или периодическое действие.",
+        explainer=("Можешь попросить меня выполнить разовое действие, "
+                   "работать по расписанию или реагировать на события в чате."),
+        how_to=("Опиши задачу обычными словами: что сделать, когда и до "
+                "какого момента."),
+        examples=("напомнить о встрече", "присылать подборку по утрам",
+                  "ответить участнику на условие",
+                  "выполнить цепочку действий с фотографией"),
         scope=ProductScope.CHAT,
         slot=SlotKind.NONE,
         allowed_directives=(Directive.TASK_ACTION,),
@@ -653,6 +682,13 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         key=ProductKey.MODERATION,
         title="Модерация",
         summary="Предложение административного действия с нативным голосованием.",
+        explainer=("Предложи действие в отношении участника: например, мут, "
+                   "бан или ограничение медиа. После оформления участники "
+                   "чата проголосуют, применять ли его."),
+        how_to=("Назови участника и опиши действие обычными словами — "
+                "недостающие детали я уточню до голосования."),
+        examples=("замутить на час", "запретить отправлять медиа",
+                  "удалить одно сообщение", "снять ограничение"),
         scope=ProductScope.CHAT,
         slot=SlotKind.NONE,
         allowed_directives=(Directive.MODERATION_ACTION,),
@@ -676,6 +712,12 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         key=ProductKey.PERSONALITY_VOTE,
         title="Личность через голосование",
         summary="Публикация предложения новой личности и коллективный выбор.",
+        explainer=("Предложи новую личность: участники чата проголосуют, "
+                   "принимать ли её. В отличие от изменения личности сразу, "
+                   "новая личность начнёт действовать только после голосования."),
+        how_to="Опиши предлагаемую личность обычным сообщением.",
+        examples=("новый стиль общения", "другая манера шутить",
+                  "характер для всего чата"),
         scope=ProductScope.CHAT,
         slot=SlotKind.CHAT,
         allowed_directives=(Directive.VOTE_PUBLISH,),
@@ -689,6 +731,13 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         key=ProductKey.AVATAR,
         title="Сменить аватар",
         summary="Временное изменение глобального профиля бота во всех чатах.",
+        explainer=("Можешь на время сменить мне фотографию профиля. Она будет "
+                   "действовать во всех чатах, а после окончания срока вернётся "
+                   "прежний аватар."),
+        how_to=("Выбери срок и пришли изображение или ответь на сообщение "
+                "с картинкой."),
+        examples=("фото на несколько часов", "своя картинка на день",
+                  "вернуть прежний аватар по окончании срока"),
         scope=ProductScope.GLOBAL,
         slot=SlotKind.GLOBAL,
         allowed_directives=(Directive.AVATAR_REPLACE,),
@@ -702,6 +751,14 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         key=ProductKey.IMAGE_GENERATION,
         title="Сгенерировать изображение",
         summary="Одна генерация изображения по запросу и доставка результата.",
+        explainer=("Здесь можно пополнять баланс генераций изображений: "
+                   "купленные генерации не сгорают, а бесплатные доступны "
+                   "по действующему дневному лимиту этого чата."),
+        how_to=("Промпт здесь не нужен: выбери пакет, и генерации добавятся "
+                "к балансу. Баланс и бесплатный лимит показаны по фактическим "
+                "данным сервера."),
+        examples=("пополнить баланс", "посмотреть остаток",
+                  "проверить бесплатные генерации"),
         scope=ProductScope.CHAT,
         slot=SlotKind.NONE,
         allowed_directives=(Directive.IMAGE_GENERATE,),
@@ -709,6 +766,10 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         max_duration_seconds=0,
         default_duration_seconds=0,
         tiers_supported=False,
+        # Package purchase: no prompt is needed to add generations to the
+        # balance. A prompt may still arrive as an optional resume payload
+        # for a blocked generation request, but it is not a purchase field.
+        requires_prompt=False,
     ),
 }
 

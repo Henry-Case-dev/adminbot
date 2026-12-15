@@ -1,0 +1,212 @@
+[
+  {
+    "at": 1797366211.7508996,
+    "kind": "tab_ready",
+    "tab_id": "18EA3684EA71E8B09B1906109131B98B"
+  },
+  {
+    "at": 1797366212.3666134,
+    "kind": "storage_set",
+    "user": "buyer"
+  },
+  {
+    "at": 1797366215.032989,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-storefront-1440x900.png"
+  },
+  {
+    "at": 1797366216.7811933,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-storefront-1280x900.png"
+  },
+  {
+    "at": 1797366217.782599,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-storefront-390x844.png"
+  },
+  {
+    "at": 1797366218.620076,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-storefront-320x640.png"
+  },
+  {
+    "at": 1797366220.1294987,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-storefront-1440x900.png"
+  },
+  {
+    "at": 1797366221.5641978,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-storefront-1280x900.png"
+  },
+  {
+    "at": 1797366223.0468118,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-storefront-390x844.png"
+  },
+  {
+    "at": 1797366224.3298564,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-storefront-320x640.png"
+  },
+  {
+    "at": 1797366226.5525608,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-modal-moderation-1440x900.png"
+  },
+  {
+    "at": 1797366226.9919658,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-modal-image_generation-1440x900.png"
+  },
+  {
+    "at": 1797366228.6111908,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-modal-personality-1280x900.png"
+  },
+  {
+    "at": 1797366229.2100554,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-modal-moderation-1280x900.png"
+  },
+  {
+    "at": 1797366229.5721471,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-modal-image_generation-1280x900.png"
+  },
+  {
+    "at": 1797366231.1418002,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-modal-moderation-390x844.png"
+  },
+  {
+    "at": 1797366231.4138665,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-modal-image_generation-390x844.png"
+  },
+  {
+    "at": 1797366233.600757,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-modal-moderation-320x640.png"
+  },
+  {
+    "at": 1797366233.720655,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-modal-image_generation-320x640.png"
+  },
+  {
+    "at": 1797366235.7155287,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-moderation-preview-1280x900.png"
+  },
+  {
+    "at": 1797366237.6013844,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-active-1440x900.png"
+  },
+  {
+    "at": 1797366238.4355652,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-orders-1440x900.png"
+  },
+  {
+    "at": 1797366252.1735542,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-active-1280x900.png"
+  },
+  {
+    "at": 1797366252.9783638,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-orders-1280x900.png"
+  },
+  {
+    "at": 1797366266.7794182,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-active-390x844.png"
+  },
+  {
+    "at": 1797366280.284441,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-active-320x640.png"
+  },
+  {
+    "at": 1797366282.4077945,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-active-1440x900.png"
+  },
+  {
+    "at": 1797366283.1309922,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-orders-1440x900.png"
+  },
+  {
+    "at": 1797366284.8316672,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-active-1280x900.png"
+  },
+  {
+    "at": 1797366285.527976,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-orders-1280x900.png"
+  },
+  {
+    "at": 1797366287.2130818,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-active-390x844.png"
+  },
+  {
+    "at": 1797366287.8125744,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-orders-390x844.png"
+  },
+  {
+    "at": 1797366289.3695884,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-active-320x640.png"
+  },
+  {
+    "at": 1797366289.874218,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-orders-320x640.png"
+  },
+  {
+    "at": 1797366293.1920152,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-config-variation-1280x900.png"
+  },
+  {
+    "at": 1797366295.4053676,
+    "kind": "storage_set",
+    "user": "other"
+  },
+  {
+    "at": 1797366296.561569,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-empty-390x844.png"
+  },
+  {
+    "at": 1797366297.4288824,
+    "kind": "storage_set",
+    "user": "buyer"
+  },
+  {
+    "at": 1797366298.5482562,
+    "kind": "screenshot",
+    "path": "bu-bu-miniapp-orders-error-390x844.png"
+  },
+  {
+    "at": 1797366302.7816832,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-after-purchase-1280x900.png"
+  },
+  {
+    "at": 1797366305.9263747,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-image-pack-purchase-1280x900.png"
+  },
+  {
+    "at": 1797366311.5143309,
+    "kind": "screenshot",
+    "path": "bu-bu-web-admin-active-after-cancel-1280x900.png"
+  }
+]

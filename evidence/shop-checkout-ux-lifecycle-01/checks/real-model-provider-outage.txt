@@ -1,0 +1,10 @@
+SHOP-CHECKOUT-UX-LIFECYCLE-01 — real-model provider outage evidence
+Final candidate 03a96c7668faac93c9f19e7712f8e3fdf9e83ad5 (tree 69e0e0ccde165f225ffebafa24241d4a2dfa1117)
+Run timestamp: 2026-12-15T19:54 UTC
+External provider responses observed inside the isolated product process (no secrets):
+- nano-gpt.com /api/v1/chat/completions: HTTP 429 retry, then HTTP 402 insufficient_balance (Available USD 0.006214, required USD 0.089963; estimate includes up to 65536 output tokens)
+- apinet.cloud /v1/chat/completions: HTTP 403 insufficient_user_quota
+- No real semantic model response was received; scenarios needing semantic classification failed on the deterministic fallback, not on product assertions.
+Retained raw report: real-model/attempts/attempt9-final-candidate-provider-outage.json (also main real-model-checkout-lifecycle.json).
+Earlier equivalent candidate attempts retained: attempt7/attempt8 (same external outage), and attempt6 PASS on candidate 9e0fd9e8.
+Lifecycle-core modules are byte-identical between prior PASS candidate 9e0fd9e8 and final candidate (see checks/candidate-vs-prior-real-model.txt); deterministic/simulated checks cover final candidate UX/display changes.

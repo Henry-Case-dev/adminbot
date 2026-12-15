@@ -4476,7 +4476,7 @@ _SHOP_PARAMS.extend([
               "TTL сессии подтверждения, секунд", "int", secret=False,
               pg_id="shop.votes.session_ttl_seconds", group="limits_service",
               task_delegation=TASK_DELEGATION_FORBIDDEN,
-              description="Окно предпросмотра/подтверждения покупки."),
+              description="Окно ожидания уточнения/подтверждения покупки."),
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Адаптивный кворум", "bool", secret=False,
               pg_id="shop.votes.adaptive_quorum", group="limits_service",

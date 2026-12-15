@@ -2259,15 +2259,17 @@ async def test_expired_sessions_are_closed_and_purged(tmp_path):
                 proposal_text="старое", expires_at=now - 10,
                 created_at=now - 20, updated_at=now - 20)
             assert stack.vote_store.create_session(session)
-        # Зависший pre-claim тоже обязан закрыться, а не висеть вечно.
-        assert stack.vote_store.expire_sessions(now) == 2
+        # Таймер ожидания закрывает collecting/preview, но не реально
+        # выполняющуюся серверную покупку (purchasing).
+        assert stack.vote_store.expire_sessions(now) == 1
         assert stack.vote_store.session("s-old").state \
             == votes.SESSION_EXPIRED
         assert stack.vote_store.session("s-claim").state \
-            == votes.SESSION_EXPIRED
-        assert stack.vote_store.purge_sessions(now + 1) == 2
+            == votes.SESSION_PURCHASING
+        assert stack.vote_store.purge_sessions(now + 1) == 1
         assert stack.vote_store.session("s-old") is None
-        assert stack.vote_store.session("s-claim") is None
+        assert stack.vote_store.session("s-claim").state \
+            == votes.SESSION_PURCHASING
     finally:
         _close(stack)
 

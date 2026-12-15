@@ -1,0 +1,18 @@
+Real-model evidence review (independent, no paid model call performed by this executor)
+final_candidate=03a96c7668faac93c9f19e7712f8e3fdf9e83ad5
+attempt6: VALID JSON, verdict=PASS, candidate=9e0fd9e82cefc6e3d744b0394c688c74d185c334,
+  scenarios=4 checks=42/42, timestamp=2026-12-15T17:30:51.300794+00:00
+  captured_surface=False in attempt6 (runner then did not capture card/keyboard surfaces).
+attempt9: VALID JSON, verdict=FAIL, candidate=03a96c7668faac93c9f19e7712f8e3fdf9e83ad5,
+  timestamp=2026-12-15T19:54:03.123125+00:00, scenarios=4; failed semantic checks in 3 scenarios;
+  captured_surface=True with card/message/keyboard text (deterministic fallback when provider
+  unavailable; NOT proof of actual model response).
+provider outage: documented in Builder checks/real-model-provider-outage.txt as nano-gpt HTTP
+  429/402 insufficient_balance and apinet HTTP 403 insufficient_user_quota. Not independently
+  re-probed here (no external model spend/call); no fake PASS is claimed.
+lifecycle core equivalence: services/shop_panel_store.py, direct_l1.py, direct_chat_service.py,
+  chat_prompts.py, param_catalog.py, shop_votes.py, shop_moderation_intake.py, shop_orders.py
+  are byte-identical between 9e0fd9e8 and 03a96c76 (see checks/candidate-vs-prior-real-model.txt).
+scope boundary: rendered UI + virtual Telegram simulator checks on exact 03a96c76 prove new
+  UX/display/control behavior deterministically; exact-candidate real-model rerun remains
+  unconfirmed externally and is not counted as PASS.

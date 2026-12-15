@@ -1,0 +1,398 @@
+{
+  "storefront_intro": "Здесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата. Выбери услугу и опиши, чего хочешь: перед запуском я покажу условия и стоимость, а недостающие детали уточню.",
+  "product_card_personality": "\nПереписать личность\nМожешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.\nот 10 ★\n",
+  "checkout_howto": "Напиши обычным сообщением, каким я должен стать: характер, манера речи и что важно в поведении.",
+  "checkout_examples": "Например: строгий экскурсовод; весёлый напарник для шуток; спокойный наставник. Это лишь примеры — можно описать своими словами.",
+  "personality_prompt_field": 1,
+  "image_modal_prompt_fields": 0,
+  "image_modal_has_prompt_label": 0,
+  "image_pack_note": "5 генераций в пакете",
+  "image_cta_disabled": false,
+  "image_cta_label": "Купить 5 генераций за 40 ★",
+  "image_checkout_request": {
+    "product_key": "image_generation",
+    "duration_seconds": 0,
+    "target": null,
+    "kind": "user",
+    "expected_config_revision": "b5dd0949ef70c38e",
+    "catalog_version": "cv67b1c2546d77c14e"
+  },
+  "image_checkout_new_orders": [
+    {
+      "order_id": "ec1e2a6c89254a06bdf1a0c25d1bd060",
+      "product_key": "image_generation",
+      "status": "awaiting_payment",
+      "financial_state": "awaiting_payment",
+      "scope": "chat",
+      "chat_id": -1005778012842,
+      "created_at": "2026-12-15T19:49:37.835700+00:00",
+      "failure_reason": null,
+      "live": null
+    }
+  ],
+  "active_api": [
+    {
+      "order_id": "9983feda332927959dc6cd1ebe536827",
+      "product_key": "personality_vote",
+      "detail": "Предложи новую личность: мудрый библиотекарь",
+      "status_label": "Идёт голосование",
+      "active": true,
+      "active_state": "pending",
+      "active_until": "2026-12-15T19:59:34+00:00",
+      "scope": "chat",
+      "can_cancel": false,
+      "cancel_kind": null,
+      "cancel_label": null
+    },
+    {
+      "order_id": "62373f76e12e2e617443e548a4f0e5b4",
+      "product_key": "moderation",
+      "detail": "мут — Лёха",
+      "status_label": "Действует до 17.12 00:49",
+      "active": true,
+      "active_state": "active",
+      "active_until": "2026-12-16T19:49:34.104892+00:00",
+      "scope": "chat",
+      "can_cancel": true,
+      "cancel_kind": "stop",
+      "cancel_label": "Остановить"
+    },
+    {
+      "order_id": "b0d4f3c3dc114e4d8cd3df773adb21c7",
+      "product_key": "avatar",
+      "detail": "Ночной город",
+      "status_label": "Действует до 17.12 00:49",
+      "active": true,
+      "active_state": "active",
+      "active_until": "2026-12-16T19:49:34.089309+00:00",
+      "scope": "global",
+      "can_cancel": false,
+      "cancel_kind": null,
+      "cancel_label": null
+    },
+    {
+      "order_id": "851f6db813a446648deb805b86005a0c",
+      "product_key": "personality",
+      "detail": "Космонавт-экскурсовод",
+      "status_label": "Действует до 23.12 00:49",
+      "active": true,
+      "active_state": "active",
+      "active_until": "2026-12-22T19:49:34.089309+00:00",
+      "scope": "chat",
+      "can_cancel": true,
+      "cancel_kind": "stop",
+      "cancel_label": "Остановить"
+    },
+    {
+      "order_id": "6728b1e8f66d444b8fdb28afd47ce5a3",
+      "product_key": "personality",
+      "detail": "Доисторический человек",
+      "status_label": "Действует до 23.12 00:49",
+      "active": true,
+      "active_state": "active",
+      "active_until": "2026-12-22T19:49:34.089309+00:00",
+      "scope": "chat",
+      "can_cancel": true,
+      "cancel_kind": "stop",
+      "cancel_label": "Остановить"
+    },
+    {
+      "order_id": "5e320db2f59b4efeaf4e6f4cd8435acb",
+      "product_key": "task",
+      "detail": "Отвечать Лёхе на латинском",
+      "status_label": "Действует до 23.12 00:49",
+      "active": true,
+      "active_state": "active",
+      "active_until": "2026-12-22T19:49:34.089309+00:00",
+      "scope": "chat",
+      "can_cancel": true,
+      "cancel_kind": "stop",
+      "cancel_label": "Остановить"
+    },
+    {
+      "order_id": "4b231b36a0b943e4a099f582ef2b35e7",
+      "product_key": "personality",
+      "detail": "Новый капитан",
+      "status_label": "Действует до 23.12 00:49",
+      "active": true,
+      "active_state": "active",
+      "active_until": "2026-12-22T19:49:34.089309+00:00",
+      "scope": "chat",
+      "can_cancel": true,
+      "cancel_kind": "stop",
+      "cancel_label": "Остановить"
+    }
+  ],
+  "active_rows": [
+    {
+      "order_id": "9983feda332927959dc6cd1ebe536827",
+      "text": "Личность через голосование — Предложи новую личность: мудрый библиотекарь\nОсталось 9 мин · Чат: Тестовая\nИдёт голосование"
+    },
+    {
+      "order_id": "62373f76e12e2e617443e548a4f0e5b4",
+      "text": "Модерация — мут — Лёха\nДействует до 17.12, 00:49 · осталось 23 ч 59 мин · Чат: Тестовая\nДействует\nОстановить"
+    },
+    {
+      "order_id": "b0d4f3c3dc114e4d8cd3df773adb21c7",
+      "text": "Сменить аватар — Ночной город\nДействует до 17.12, 00:49 · осталось 23 ч 59 мин · Во всех чатах\nДействует"
+    },
+    {
+      "order_id": "851f6db813a446648deb805b86005a0c",
+      "text": "Переписать личность — Космонавт-экскурсовод\nДействует до 23.12, 00:49 · осталось 6 дн 23 ч · Чат: Семейный чат\nДействует\nОстановить"
+    },
+    {
+      "order_id": "6728b1e8f66d444b8fdb28afd47ce5a3",
+      "text": "Переписать личность — Доисторический человек\nДействует до 23.12, 00:49 · осталось 6 дн 23 ч · Чат: Тестовая\nДействует\nОстановить"
+    },
+    {
+      "order_id": "5e320db2f59b4efeaf4e6f4cd8435acb",
+      "text": "Дать поручение — Отвечать Лёхе на латинском\nДействует до 23.12, 00:49 · осталось 6 дн 23 ч · Чат: Тестовая\nДействует\nОстановить"
+    },
+    {
+      "order_id": "4b231b36a0b943e4a099f582ef2b35e7",
+      "text": "Переписать личность — Новый капитан\nДействует до 23.12, 00:49 · осталось 6 дн 23 ч · Чат: Рабочая группа\nДействует\nОстановить"
+    }
+  ],
+  "vote_countdown_text": "Личность через голосование — Предложи новую личность: мудрый библиотекарь\nОсталось 9 мин · Чат: Тестовая\nИдёт голосование",
+  "vote_active_until_epoch": 1797364774,
+  "vote_expected_closes_at": 1797364774,
+  "vote_role_ttl_end_epoch": 1797450574,
+  "active_cancel_expected_ids": [
+    "4b231b36a0b943e4a099f582ef2b35e7",
+    "5e320db2f59b4efeaf4e6f4cd8435acb",
+    "62373f76e12e2e617443e548a4f0e5b4",
+    "6728b1e8f66d444b8fdb28afd47ce5a3",
+    "851f6db813a446648deb805b86005a0c"
+  ],
+  "active_cancel_button_count": 5,
+  "active_cancel_labels": [
+    "Остановить",
+    "Остановить",
+    "Остановить",
+    "Остановить",
+    "Остановить"
+  ],
+  "avatar_row_without_cancel": "Сменить аватар — Ночной город\nДействует до 17.12, 00:49 · осталось 23 ч 59 мин · Во всех чатах\nДействует",
+  "active_mobile_first_row": "Личность через голосование — Предложи новую личность: мудрый библиотекарь | Осталось 9 мин · Чат: Тестовая | Идёт голосование",
+  "mobile_cancel_buttons": 5,
+  "mobile_horizontal_overflow_px": 0,
+  "web_admin_intro": "Здесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата. Выбери услугу и опиши, чего хочешь: перед запуском я покажу условия и стоимость, а недостающие детали уточню.",
+  "web_admin_active_row_count": 7,
+  "web_admin_active_cancel_buttons": 5,
+  "web_admin_purchase_rows": {
+    "ec1e2a6c89254a06bdf1a0c25d1bd060": "Сгенерировать изображение\n2026-12-15 19:49\nОжидаю оплату\n40 ★\nСкопировать команду",
+    "9983feda332927959dc6cd1ebe536827": "Личность через голосование — Предложи новую личность: мудрый библиотекарь\n2026-12-15 19:49 · 1 дн.\nИдёт голосование\n25 ★\nСкопировать команду",
+    "62373f76e12e2e617443e548a4f0e5b4": "Модерация — мут — Лёха\n2026-12-15 19:49 · День · 1 дн.\nДействует до 17.12 00:49\nБесплатно\nСкопировать команду",
+    "e3441d79f9ac4e8984ef66a422ae73dc": "Сгенерировать изображение\n2026-12-15 19:49\nВыполнено\n40 ★\nСкопировать команду",
+    "b0d4f3c3dc114e4d8cd3df773adb21c7": "Сменить аватар — Ночной город\n2026-12-15 19:49 · Сутки · 1 дн.\nДействует до 17.12 00:49\n15 ★\nСкопировать команду",
+    "851f6db813a446648deb805b86005a0c": "Переписать личность — Космонавт-экскурсовод\n2026-12-15 19:49 · 7 дней · 7 дн.\nДействует до 23.12 00:49\n50 ★\nСкопировать команду",
+    "6728b1e8f66d444b8fdb28afd47ce5a3": "Переписать личность — Доисторический человек\n2026-12-15 19:49 · 7 дней · 7 дн.\nДействует до 23.12 00:49\n50 ★\nСкопировать команду",
+    "5e320db2f59b4efeaf4e6f4cd8435acb": "Дать поручение — Отвечать Лёхе на латинском\n2026-12-15 19:49 · 7 дн.\nДействует до 23.12 00:49\n100 ★\nСкопировать команду",
+    "4b231b36a0b943e4a099f582ef2b35e7": "Переписать личность — Новый капитан\n2026-12-15 19:49 · 7 дней · 7 дн.\nДействует до 23.12 00:49\n50 ★\nСкопировать команду",
+    "e41e74f650ef4610bdc897a517a96cdb": "Переписать личность — Василиса Премудрая\n2026-12-15 16:49 · 1 час · 1 ч.\nВыполнено\n10 ★\nСкопировать команду",
+    "38da5b02011b4e6090020554dfa4b789": "Переписать личность — Старый сторож\n2026-12-14 19:49 · 7 дней · 7 дн.\nЗаменена новой услугой\n50 ★\nСкопировать команду",
+    "08e72463c7374811a71231bc5b35fb23": "Переписать личность — Робот-учитель\n2026-12-14 19:49 · 7 дней · 7 дн.\nОтменено\n50 ★\nСкопировать команду"
+  },
+  "after_cancel_active_rows": [
+    {
+      "order_id": "9983feda332927959dc6cd1ebe536827",
+      "text": "Личность через голосование — Предложи новую личность: мудрый библиотекарь\nОсталось 9 мин · Чат: Тестовая\nИдёт голосование"
+    },
+    {
+      "order_id": "62373f76e12e2e617443e548a4f0e5b4",
+      "text": "Модерация — мут — Лёха\nДействует до 17.12, 00:49 · осталось 23 ч 59 мин · Чат: Тестовая\nДействует\nОстановить"
+    },
+    {
+      "order_id": "b0d4f3c3dc114e4d8cd3df773adb21c7",
+      "text": "Сменить аватар — Ночной город\nДействует до 17.12, 00:49 · осталось 23 ч 59 мин · Во всех чатах\nДействует"
+    },
+    {
+      "order_id": "851f6db813a446648deb805b86005a0c",
+      "text": "Переписать личность — Космонавт-экскурсовод\nДействует до 23.12, 00:49 · осталось 6 дн 23 ч · Чат: Семейный чат\nДействует\nОстановить"
+    },
+    {
+      "order_id": "5e320db2f59b4efeaf4e6f4cd8435acb",
+      "text": "Дать поручение — Отвечать Лёхе на латинском\nДействует до 23.12, 00:49 · осталось 6 дн 23 ч · Чат: Тестовая\nДействует\nОстановить"
+    },
+    {
+      "order_id": "4b231b36a0b943e4a099f582ef2b35e7",
+      "text": "Переписать личность — Новый капитан\nДействует до 23.12, 00:49 · осталось 6 дн 23 ч · Чат: Рабочая группа\nДействует\nОстановить"
+    }
+  ],
+  "cancel_notice": "Действие остановлено.",
+  "effect_cancel_calls": [
+    {
+      "order_id": "6728b1e8f66d444b8fdb28afd47ce5a3",
+      "actor_user_id": 7001,
+      "reason": "buyer_cancelled_active_session",
+      "actor_source": "shop_web"
+    }
+  ],
+  "purchase_rows": {
+    "ec1e2a6c89254a06bdf1a0c25d1bd060": "Сгенерировать изображение\n2026-12-15 19:49\nОжидаю оплату\n40 ★\nСкопировать команду",
+    "9983feda332927959dc6cd1ebe536827": "Личность через голосование — Предложи новую личность: мудрый библиотекарь\n2026-12-15 19:49 · 1 дн.\nИдёт голосование\n25 ★\nСкопировать команду",
+    "62373f76e12e2e617443e548a4f0e5b4": "Модерация — мут — Лёха\n2026-12-15 19:49 · День · 1 дн.\nДействует до 17.12 00:49\nБесплатно\nСкопировать команду",
+    "e3441d79f9ac4e8984ef66a422ae73dc": "Сгенерировать изображение\n2026-12-15 19:49\nВыполнено\n40 ★\nСкопировать команду",
+    "b0d4f3c3dc114e4d8cd3df773adb21c7": "Сменить аватар — Ночной город\n2026-12-15 19:49 · Сутки · 1 дн.\nДействует до 17.12 00:49\n15 ★\nСкопировать команду",
+    "851f6db813a446648deb805b86005a0c": "Переписать личность — Космонавт-экскурсовод\n2026-12-15 19:49 · 7 дней · 7 дн.\nДействует до 23.12 00:49\n50 ★\nСкопировать команду",
+    "6728b1e8f66d444b8fdb28afd47ce5a3": "Переписать личность — Доисторический человек\n2026-12-15 19:49 · 7 дней · 7 дн.\nОтменено\n50 ★\nСкопировать команду",
+    "5e320db2f59b4efeaf4e6f4cd8435acb": "Дать поручение — Отвечать Лёхе на латинском\n2026-12-15 19:49 · 7 дн.\nДействует до 23.12 00:49\n100 ★\nСкопировать команду",
+    "4b231b36a0b943e4a099f582ef2b35e7": "Переписать личность — Новый капитан\n2026-12-15 19:49 · 7 дней · 7 дн.\nДействует до 23.12 00:49\n50 ★\nСкопировать команду",
+    "e41e74f650ef4610bdc897a517a96cdb": "Переписать личность — Василиса Премудрая\n2026-12-15 16:49 · 1 час · 1 ч.\nВыполнено\n10 ★\nСкопировать команду",
+    "38da5b02011b4e6090020554dfa4b789": "Переписать личность — Старый сторож\n2026-12-14 19:49 · 7 дней · 7 дн.\nЗаменена новой услугой\n50 ★\nСкопировать команду",
+    "08e72463c7374811a71231bc5b35fb23": "Переписать личность — Робот-учитель\n2026-12-14 19:49 · 7 дней · 7 дн.\nОтменено\n50 ★\nСкопировать команду"
+  },
+  "orders_api_after_cancel": [
+    {
+      "order_id": "ec1e2a6c89254a06bdf1a0c25d1bd060",
+      "product_key": "image_generation",
+      "detail": "",
+      "status": "awaiting_payment",
+      "display_status": "awaiting_payment",
+      "status_label": "Ожидаю оплату",
+      "active": false,
+      "active_state": "inactive",
+      "can_cancel": true
+    },
+    {
+      "order_id": "9983feda332927959dc6cd1ebe536827",
+      "product_key": "personality_vote",
+      "detail": "Предложи новую личность: мудрый библиотекарь",
+      "status": "executing",
+      "display_status": "vote_open",
+      "status_label": "Идёт голосование",
+      "active": true,
+      "active_state": "pending",
+      "can_cancel": false
+    },
+    {
+      "order_id": "62373f76e12e2e617443e548a4f0e5b4",
+      "product_key": "moderation",
+      "detail": "мут — Лёха",
+      "status": "delivered",
+      "display_status": "delivered",
+      "status_label": "Действует до 17.12 00:49",
+      "active": true,
+      "active_state": "active",
+      "can_cancel": true
+    },
+    {
+      "order_id": "e3441d79f9ac4e8984ef66a422ae73dc",
+      "product_key": "image_generation",
+      "detail": "",
+      "status": "delivered",
+      "display_status": "delivered",
+      "status_label": "Выполнено",
+      "active": false,
+      "active_state": "inactive",
+      "can_cancel": false
+    },
+    {
+      "order_id": "b0d4f3c3dc114e4d8cd3df773adb21c7",
+      "product_key": "avatar",
+      "detail": "Ночной город",
+      "status": "delivered",
+      "display_status": "delivered",
+      "status_label": "Действует до 17.12 00:49",
+      "active": true,
+      "active_state": "active",
+      "can_cancel": false
+    },
+    {
+      "order_id": "851f6db813a446648deb805b86005a0c",
+      "product_key": "personality",
+      "detail": "Космонавт-экскурсовод",
+      "status": "delivered",
+      "display_status": "delivered",
+      "status_label": "Действует до 23.12 00:49",
+      "active": true,
+      "active_state": "active",
+      "can_cancel": true
+    },
+    {
+      "order_id": "6728b1e8f66d444b8fdb28afd47ce5a3",
+      "product_key": "personality",
+      "detail": "Доисторический человек",
+      "status": "delivered",
+      "display_status": "delivered",
+      "status_label": "Отменено",
+      "active": false,
+      "active_state": "inactive",
+      "can_cancel": false
+    },
+    {
+      "order_id": "5e320db2f59b4efeaf4e6f4cd8435acb",
+      "product_key": "task",
+      "detail": "Отвечать Лёхе на латинском",
+      "status": "delivered",
+      "display_status": "delivered",
+      "status_label": "Действует до 23.12 00:49",
+      "active": true,
+      "active_state": "active",
+      "can_cancel": true
+    },
+    {
+      "order_id": "4b231b36a0b943e4a099f582ef2b35e7",
+      "product_key": "personality",
+      "detail": "Новый капитан",
+      "status": "delivered",
+      "display_status": "delivered",
+      "status_label": "Действует до 23.12 00:49",
+      "active": true,
+      "active_state": "active",
+      "can_cancel": true
+    },
+    {
+      "order_id": "e41e74f650ef4610bdc897a517a96cdb",
+      "product_key": "personality",
+      "detail": "Василиса Премудрая",
+      "status": "delivered",
+      "display_status": "delivered",
+      "status_label": "Выполнено",
+      "active": false,
+      "active_state": "inactive",
+      "can_cancel": false
+    },
+    {
+      "order_id": "38da5b02011b4e6090020554dfa4b789",
+      "product_key": "personality",
+      "detail": "Старый сторож",
+      "status": "delivered",
+      "display_status": "delivered",
+      "status_label": "Заменена новой услугой",
+      "active": false,
+      "active_state": "inactive",
+      "can_cancel": false
+    },
+    {
+      "order_id": "08e72463c7374811a71231bc5b35fb23",
+      "product_key": "personality",
+      "detail": "Робот-учитель",
+      "status": "delivered",
+      "display_status": "delivered",
+      "status_label": "Отменено",
+      "active": false,
+      "active_state": "inactive",
+      "can_cancel": false
+    }
+  ],
+  "page_errors": [],
+  "surface": "local isolated real FastAPI/Web/Mini App stand (real product code, real SQLite/catalog/orders/API/UI; external Telegram/Stars/model/effect-liveness/config boundaries simulated)",
+  "not_official_client": true,
+  "candidate_commit": "03a96c7668faac93c9f19e7712f8e3fdf9e83ad5",
+  "product_tree": "69e0e0ccde165f225ffebafa24241d4a2dfa1117",
+  "seeded": {
+    "personality_chat_a": "6728b1e8f66d444b8fdb28afd47ce5a3",
+    "personality_chat_b": "851f6db813a446648deb805b86005a0c",
+    "task_active": "5e320db2f59b4efeaf4e6f4cd8435acb",
+    "moderation_active": "62373f76e12e2e617443e548a4f0e5b4",
+    "avatar_active": "b0d4f3c3dc114e4d8cd3df773adb21c7",
+    "vote_open": "9983feda332927959dc6cd1ebe536827",
+    "personality_expired": "e41e74f650ef4610bdc897a517a96cdb",
+    "personality_stopped": "08e72463c7374811a71231bc5b35fb23",
+    "personality_chat_c": "4b231b36a0b943e4a099f582ef2b35e7",
+    "personality_replaced_old": "38da5b02011b4e6090020554dfa4b789",
+    "personality_replaced_new": "4b231b36a0b943e4a099f582ef2b35e7",
+    "image_pack": "e3441d79f9ac4e8984ef66a422ae73dc"
+  }
+}

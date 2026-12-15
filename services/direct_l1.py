@@ -155,9 +155,13 @@ FREE_TASK_INTERVAL_MIN_SECONDS = 1
 # остановка уже купленной активной сессии через существующий effect/directive
 # seam. Код валидирует закрытое множество и проверяет владельца заказа; текст
 # фразы не разбирается.
-L1_SERVICE_ACTIONS = ("start", "cancel")
+L1_SERVICE_ACTIONS = ("start", "cancel", "unusable")
 SERVICE_ACTION_START = "start"
 SERVICE_ACTION_CANCEL = "cancel"
+#: Semantically useless answer to the open checkout question (model decision):
+#: not an ordinary chat and not a usable parameter; the shop briefly re-asks
+#: and ends the checkout after two-three no-progress attempts.
+SERVICE_ACTION_UNUSABLE = "unusable"
 # ── SHOP-CANCEL-ORDER-TRUTH-01 (05.12.2026) ─────────────────────────────────
 # Structured TARGET of a cancel intent. The model owns the meaning ("cancel
 # this obligation"), the server owns the exact row and its state. Closed set:
@@ -1420,7 +1424,8 @@ def normalize_service_request(data, plan: "L1Plan") -> None:
         # non-managed category still resets to the safe "start" default.
         if not (plan.request_kind in (REQUEST_KIND_ORDINARY,
                                       REQUEST_KIND_DEFERRED_SELF)
-                and plan.service_action == SERVICE_ACTION_CANCEL):
+                and plan.service_action in (SERVICE_ACTION_CANCEL,
+                                            SERVICE_ACTION_UNUSABLE)):
             plan.service_action = SERVICE_ACTION_START
         plan.service_id = ""
         plan.service_params = None
@@ -4793,6 +4798,7 @@ __all__ = [
     "REQUEST_KIND_SOURCE_LLM", "REQUEST_KIND_SOURCE_DEFAULT",
     "REQUEST_KIND_SOURCE_DEGRADED", "SERVICE_DESCRIPTION_MAX",
     "L1_SERVICE_ACTIONS", "SERVICE_ACTION_START", "SERVICE_ACTION_CANCEL",
+    "SERVICE_ACTION_UNUSABLE",
     "CANCEL_TARGET_KINDS", "CANCEL_TARGET_FREE", "CANCEL_TARGET_SHOP",
     "CANCEL_TARGET_OBLIGATION", "CANCEL_TARGET_REF_MAX", "CancelTarget",
     "normalize_cancel_target", "ACTIVE_OBLIGATIONS_SECTION",

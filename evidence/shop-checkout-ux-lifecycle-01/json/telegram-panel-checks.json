@@ -1,0 +1,189 @@
+{
+  "surface": "deterministic simulated Telegram panel (fake bot/store); NOT official Telegram client",
+  "not_official_client": true,
+  "candidate_commit": "03a96c7668faac93c9f19e7712f8e3fdf9e83ad5",
+  "checks_total": 17,
+  "checks_passed": 17,
+  "checks": [
+    {
+      "name": "active_duplicate_detail_count",
+      "expected": 2,
+      "actual": 2,
+      "ok": true
+    },
+    {
+      "name": "active_chat_scope_alpha",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "active_chat_scope_beta",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "active_buttons_unique",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "active_buttons_compact",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "active_buttons_bound_to_orders",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "active_excludes_replaced",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "name": "active_timezone_local_17",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "main_menu_chat_scope",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "purchases_has_detail",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "purchases_chat_scope",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "purchases_timezone_local_17",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "purchases_stopped_label",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "purchases_replaced_label",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "purchases_active_not_completed",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "name": "status_alert_timezone_local_17",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "moderation_detail_no_broken_declension",
+      "expected": "мут — Лёха",
+      "actual": "мут — Лёха",
+      "ok": true
+    }
+  ],
+  "captured_views": {
+    "active": {
+      "text": "⏳ <b>Мои активные услуги</b>\n• <b>Личность</b> — Пират — действует до 09.12 17:00 · осталось 7 дн · чат: Очень длинное…ие чата — Альфа\n• <b>Личность</b> — Пират — действует до 09.12 17:00 · осталось 7 дн · чат: Очень длинное…ние чата — Бета",
+      "keyboard": [
+        [
+          {
+            "text": "Остановить: Личность — Пират · чат: Оче…а — Альфа",
+            "callback_data": "sp:oc:996abc31044f449ca284b98423e98e31"
+          }
+        ],
+        [
+          {
+            "text": "Остановить: Личность — Пират · чат: Оче…та — Бета",
+            "callback_data": "sp:oc:a52c82a4448647d5bf37e3f03087c1d1"
+          }
+        ]
+      ]
+    },
+    "main_menu": {
+      "text": "🛒 <b>Магазин Базовичка</b>\nЗдесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата.\nВыбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню.\n\n⚡ <b>Сейчас активно</b>\n🧠 <b>Личность</b> — Пират\nУ7001 · чат: Тестовая · действует до 09.12 17:00 · осталось 7 дн\n\n<b>Недавно завершено</b>\n↺ 🧠 <b>Личность</b> — Старый сторож — У7001 · Заменена новой услугой · только что\n",
+      "keyboard": [
+        [
+          {
+            "text": "🧠 Личность",
+            "callback_data": "sp:per"
+          },
+          {
+            "text": "📋 Поручения",
+            "callback_data": "sp:p:task"
+          }
+        ],
+        [
+          {
+            "text": "⚖️ Модерация",
+            "callback_data": "sp:p:moderation"
+          },
+          {
+            "text": "👤 Аватар",
+            "callback_data": "sp:p:avatar"
+          }
+        ],
+        [
+          {
+            "text": "🎨 Генерации",
+            "callback_data": "sp:p:image_generation"
+          }
+        ],
+        [
+          {
+            "text": "Мои покупки",
+            "callback_data": "sp:mine"
+          },
+          {
+            "text": "История услуг",
+            "callback_data": "sp:hist"
+          }
+        ],
+        [
+          {
+            "text": "Мои активные услуги",
+            "callback_data": "sp:active"
+          },
+          {
+            "text": "Закрыть",
+            "callback_data": "sp:close"
+          }
+        ]
+      ]
+    },
+    "purchases": {
+      "text": "🧾 <b>Мои покупки</b>\n• <b>Личность</b> — Робот-учитель · чат: Очень длинное…ие чата — Бета — Отменено — Бесплатно — 02.12\n• <b>Личность</b> — Пират · чат: Тестовая — Действует до 09.12 17:00 — Бесплатно — 02.12\n• <b>Личность</b> — Пират · чат: Очень длинное…ие чата — Бета — Действует до 09.12 17:00 — Бесплатно — 02.12\n• <b>Личность</b> — Старый сторож · чат: Тестовая — Заменена новой услугой — Бесплатно — 02.12",
+      "keyboard": []
+    },
+    "status_alert": {
+      "text": "Действует до 09.12 17:00"
+    },
+    "moderation_detail": "мут — Лёха"
+  }
+}

@@ -1,0 +1,13 @@
+Lifecycle-relevant files unchanged between prior PASS candidate 9e0fd9e8 and final candidate 03a96c76:
+(empty above = identical)
+
+Full product diff from prior PASS candidate to final:
+ handlers/shop_panel.py   | 304 +++++++++++---------------
+ services/shop_catalog.py |  10 +
+ services/shop_panel.py   | 547 ++++++++++++++++++++++++++++++++++++++++++-----
+ web/api/shop.py          | 215 ++++++++++++++++---
+ web/app.js               |  69 +++++-
+ web/index.html           |  12 ++
+ 6 files changed, 882 insertions(+), 275 deletions(-)
+
+Changed functions are checkout/display/UX/canonical-moment/Web-MiniApp/Telegram-active-replacement-filter only; no abandoned-session timer, pending-input binding, late-result fencing or semantic unusable-guard logic changed.

@@ -7950,19 +7950,33 @@ class DirectChatService:
                         elif bool(_free_result.get("deferred")):
                             l1_meta["free_task"] = "deferred"
                     handled = False
-                    if self.service_request is not None:
-                        try:
-                            handled = await self.service_request(
-                                l1_plan, message)
-                        except Exception:      # noqa: BLE001 — ход не рвём
+                    _checkout_proc_token = str(getattr(
+                        l1_plan, "checkout_processing_token", "") or "")
+                    _finish_checkout_proc = getattr(
+                        getattr(self, "pending_session", None),
+                        "finish_processing", None)
+                    try:
+                        if self.service_request is not None:
+                            try:
+                                handled = await self.service_request(
+                                    l1_plan, message)
+                            except Exception:      # noqa: BLE001 — ход не рвём
+                                logger.warning(
+                                    "[direct] service request branch failed | "
+                                    "chat=%s", chat_id, exc_info=True)
+                                handled = False
+                        else:
                             logger.warning(
-                                "[direct] service request branch failed | "
-                                "chat=%s", chat_id, exc_info=True)
-                            handled = False
-                    else:
-                        logger.warning(
-                            "[direct] %s without executor | chat=%s",
-                            _req_kind, chat_id)
+                                "[direct] %s without executor | chat=%s",
+                                _req_kind, chat_id)
+                    finally:
+                        if _checkout_proc_token \
+                                and callable(_finish_checkout_proc):
+                            try:
+                                _finish_checkout_proc(
+                                    token=_checkout_proc_token)
+                            except Exception:      # noqa: BLE001
+                                pass
                     if handled:
                         self._mark_turn_text_replied(chat_id)
                         _ttrace.note_stop(correlation_id, _req_kind,
@@ -10706,9 +10720,12 @@ class DirectChatService:
         task_checkout = False
         checkout_product = ""
         checkout_binding = None
+        finish_checkout_processing = None
         _event_thread_id = _checkout_thread_scope(message)
         try:
             hook = getattr(self, "pending_session", None)
+            finish_checkout_processing = getattr(
+                hook, "finish_processing", None)
             snapshot_reader = getattr(hook, "pending_snapshot", None)
             _pending_reader = snapshot_reader or getattr(hook, "pending_context", None)
             if callable(_pending_reader):
@@ -10830,12 +10847,20 @@ class DirectChatService:
         # к плану до записи телеметрии (`L1_PLAN`/plan_meta/диагностика видят
         # реально объявленные инструменты). Явное решение модели не
         # перезаписывается.
-        plan, meta = await self._execute_turn(
-            _turn_req, slot=slot, l1_messages=messages,
-            l1_input_chars=input_chars,
-            message_id=getattr(message, "message_id", None),
-            meta=meta, started_monotonic=started,
-            structural_grant=_structural_grant)
+        try:
+            plan, meta = await self._execute_turn(
+                _turn_req, slot=slot, l1_messages=messages,
+                l1_input_chars=input_chars,
+                message_id=getattr(message, "message_id", None),
+                meta=meta, started_monotonic=started,
+                structural_grant=_structural_grant)
+        except BaseException:
+            if checkout_binding and callable(finish_checkout_processing):
+                try:
+                    finish_checkout_processing(token=checkout_binding[0])
+                except Exception:      # noqa: BLE001
+                    pass
+            raise
         if plan is not None and plan.checkout_relation in ('continue', 'edit'):
             plan.pending_checkout_binding = checkout_binding
         if (checkout_product and plan is not None
@@ -10865,6 +10890,27 @@ class DirectChatService:
             # Fallback-план строит вызывающий — grant едет к нему в мете
             # (приоритет у уже принятого решения модели).
             meta["structural_diagnostic_research"] = _structural_grant
+        if checkout_binding:
+            _route_service = bool(
+                plan is not None
+                and plan.checkout_relation in ('continue', 'edit')
+                and plan.request_kind in (_l1.REQUEST_KIND_MANAGED_SERVICE,
+                                          _l1.REQUEST_KIND_ADMIN_ACTION)
+                and plan.source in ('llm', 'repair')
+                and (plan.action == 'reply'
+                     or (plan.action == 'silent'
+                         and plan.confidence_bucket == 'low')))
+            if _route_service:
+                try:
+                    plan.checkout_processing_token = str(
+                        checkout_binding[0])
+                except Exception:      # noqa: BLE001 — plan remains valid
+                    pass
+            elif callable(finish_checkout_processing):
+                try:
+                    finish_checkout_processing(token=checkout_binding[0])
+                except Exception:      # noqa: BLE001
+                    pass
         return plan, meta
 
     async def _attach_l1_plan_meta(self, correlation_id, plan, meta, *,
