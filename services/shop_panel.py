@@ -3883,6 +3883,7 @@ def active_view(orders: Sequence[Order], *, now: datetime | None = None,
                 limit: int = 8,
                 stoppable_order_ids: set[str] | None = None,
                 late_refund_states: Mapping[str, str] | None = None,
+                replaced_at: Mapping[str, datetime | None] | None = None,
                 chat_id: int | None = None,
                 chat_labels: Mapping[int, str] | None = None
                 ) -> PanelView:
@@ -3899,7 +3900,13 @@ def active_view(orders: Sequence[Order], *, now: datetime | None = None,
     moment = _as_utc(now) or datetime.now(timezone.utc)
     late_refunds = {str(key): str(value)
                     for key, value in (late_refund_states or {}).items()}
-    ordered = sorted(orders, key=lambda item: item.updated_at, reverse=True)
+    replaced = {str(key) for key in (replaced_at or {})}
+    ordered = [order for order in sorted(
+        orders, key=lambda item: item.updated_at, reverse=True)
+        if str(order.order_id) not in replaced]
+    if not ordered:
+        lines.append("Активных услуг пока нет.")
+        return PanelView("\n".join(lines))
     entries: list[tuple[Order, PanelButton | None, str]] = []
     label_counts: dict[str, int] = {}
     for index, order in enumerate(ordered[:limit]):

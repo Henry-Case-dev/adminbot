@@ -47,6 +47,7 @@ from tests.test_shop_panel import (
     NOW,
     OTHER,
     FakeCallback,
+    FakeEffect,
     FakeLLM,
     FakeMessage,
     MUTE_JSON,
@@ -997,6 +998,57 @@ async def test_active_and_main_show_chat_scope_for_duplicate_personalities(
         home_text = message.answers[-1][0]
         assert "Пират" in home_text
         assert "чат: Тестовая" in home_text
+    finally:
+        if hasattr(store, "close"):
+            store.close()
+
+
+@pytest.mark.asyncio
+async def test_active_surface_excludes_replaced_obligation_but_purchases_keeps_label(
+        tmp_path):
+    values = settings_values()
+    values["shop.products.personality.tiers"] = [{
+        "duration_seconds": 7 * 86400, "price_xtr": 0, "label": "7 дней"}]
+    stack, store, clock = _clocked_stack(tmp_path, values=values)
+    try:
+        async def _deliver(text):
+            result = await stack.service.start_purchase(
+                ProductKey.PERSONALITY, user_id=BUYER, chat_id=CHAT,
+                duration_seconds=7 * 86400,
+                target={"chat_id": CHAT, "text": text}, now=NOW)
+            order = stack.orders.start_execution(
+                result.order.order_id, expected_version=result.order.version,
+                idempotency_key=f"exec:{result.order.order_id}", now=NOW)
+            return stack.orders.mark_delivered(
+                order.order_id, expected_version=order.version,
+                idempotency_key=f"deliver:{order.order_id}",
+                execution_ref=f"directive:{order.order_id}", now=NOW)
+
+        current = await _deliver("Новый капитан")
+        old = await _deliver("Старый сторож")
+        original_reader = getattr(
+            stack.store, "replacements_for_replaced", None)
+        stack.store.replacements_for_replaced = lambda order_id: (
+            (SimpleNamespace(state="applied",
+                             created_at=int(NOW.timestamp())),)
+            if str(order_id) == str(old.order_id)
+            else (original_reader(order_id)
+                  if callable(original_reader) else ()))
+        personality_effect_module.set_default_effect(FakeEffect(live=True))
+
+        active_cb = FakeCallback(
+            "sp:active", user_id=BUYER, chat_id=BUYER, bot=stack.bot)
+        await panel_handler.shop_panel_callback(active_cb)
+        active_text = stack.bot.sent[-1]["text"]
+        assert current.order_id in active_text or "Новый капитан" in active_text
+        assert "Старый сторож" not in active_text
+
+        mine_cb = FakeCallback(
+            "sp:mine", user_id=BUYER, chat_id=CHAT, bot=stack.bot)
+        await panel_handler.shop_panel_callback(mine_cb)
+        mine_text = stack.bot.sent[-1]["text"]
+        assert "Старый сторож" in mine_text
+        assert "Заменена новой услугой" in mine_text
     finally:
         if hasattr(store, "close"):
             store.close()

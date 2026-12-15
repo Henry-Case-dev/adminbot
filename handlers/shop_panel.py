@@ -6194,14 +6194,22 @@ async def _live_effect_ids(orders) -> set[str]:
 
 
 def _active_with_live(orders, live_ids: set[str], *,
-                      now: datetime | None = None):
-    """Активные по сроку + доставленные заказы с живой directive/overlay."""
-    active = panel.active_orders(orders, now=now)
+                      now: datetime | None = None,
+                      replaced_at: dict | None = None):
+    """Активные по сроку + доставленные заказы с живой directive/overlay.
+
+    A formally replaced obligation is terminated by the new service and is
+    never an active row even when its old quote term has not elapsed yet.
+    """
+    replaced_ids = {str(key) for key in (replaced_at or {})}
+    active = [order for order in panel.active_orders(orders, now=now)
+              if str(order.order_id) not in replaced_ids]
     seen = {order.order_id for order in active}
     for order in orders:
         if (order.order_id in live_ids
                 and order.status is OrderStatus.DELIVERED
-                and order.order_id not in seen):
+                and order.order_id not in seen
+                and str(order.order_id) not in replaced_ids):
             active.append(order)
             seen.add(order.order_id)
     return active
@@ -6233,7 +6241,9 @@ async def _handle_active(callback, service, user_id: int,
                                 "Попробуйте позже.", alert=True)
         return
     live_ids = await _live_effect_ids(orders)
-    active = _active_with_live(orders, live_ids, now=_now())
+    replaced = _replaced_orders(service, orders)
+    active = _active_with_live(orders, live_ids, now=_now(),
+                               replaced_at=replaced)
     if not active:
         await _answer(callback, "Активных действий пока нет.", alert=True)
         return
@@ -6243,7 +6253,7 @@ async def _handle_active(callback, service, user_id: int,
     view = panel.active_view(
         active, now=_now(), stoppable_order_ids=live_ids,
         late_refund_states=_late_refund_states(service, active),
-        chat_id=chat_id, chat_labels=chat_labels)
+        replaced_at=replaced, chat_id=chat_id, chat_labels=chat_labels)
     sent = await _send_private(callback, view)
     if sent is not None:
         _remember_active_surface(user_id, int(user_id),
@@ -6283,14 +6293,16 @@ async def _refresh_active_surface(callback, service, user_id: int,
     try:
         orders = service.orders.list_by_user(int(user_id))
         live_ids = await _live_effect_ids(orders)
-        active = _active_with_live(orders, live_ids, now=_now())
+        replaced = _replaced_orders(service, orders)
+        active = _active_with_live(orders, live_ids, now=_now(),
+                                   replaced_at=replaced)
         chat_ids = {_order_chat_id(order, chat_id) for order in active}
         chat_labels = await _chat_titles(
             _bot_of(callback), chat_ids, source=callback)
         view = panel.active_view(
             active, now=_now(), stoppable_order_ids=live_ids,
             late_refund_states=_late_refund_states(service, active),
-            chat_id=chat_id, chat_labels=chat_labels)
+            replaced_at=replaced, chat_id=chat_id, chat_labels=chat_labels)
         if int(chat_id) == int(user_id):
             await _edit_message(callback.message, view)
             _remember_active_surface(
