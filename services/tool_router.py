@@ -5285,8 +5285,17 @@ class ToolRouter:
         # Opaque continuation cursor (S1-контракт): передаётся как есть.
         cursor = str(args.get("cursor") or "").strip()
         scope = "chat" if _sr.github_token() else "public"
-        identity = self._source_identity(url=url, repo=repo, ref=ref,
-                                         path=path, symbol=symbol)
+        if explicit_self or (not explicit_external and (
+                diag_ctx is not None or _self_resolution is not None)):
+            _identity_target = "self"
+        elif explicit_external:
+            _identity_target = "external"
+        else:
+            _identity_target = ""
+        identity = self._source_identity(
+            url=url, repo=repo, ref=ref, path=path, symbol=symbol,
+            query=query, search_terms=search_terms_arg,
+            target=_identity_target, operation=operation)
         bypass = self._reuse_bypass(args, ctx)
         # Reuse — про ПРОЧИТАННЫЙ источник: discovery всегда ищет заново
         # (дешёвый вызов, а «найденный ранее репозиторий» может устареть).
@@ -5364,8 +5373,10 @@ class ToolRouter:
             }
             payload = _retry_payload
             repo, url, ref = _diag_repo, "", _retry_ref
-            identity = self._source_identity(url=url, repo=repo, ref=ref,
-                                             path=path, symbol=symbol)
+            identity = self._source_identity(
+                url=url, repo=repo, ref=ref, path=path, symbol=symbol,
+                query=query, search_terms=search_terms_arg,
+                target="self", operation=operation)
             logger.info("[tools] read_source_code canonical retry | "
                         "from=%s | to=%s | reason=self_target",
                         _retried["from"], _retried["to"])
@@ -5443,24 +5454,6 @@ class ToolRouter:
                    "budget_scope_chat": budget["scope"],
                    "budget_policy_failed": bool(budget.get("failed")),
                    "network_calls": int(payload.get("network_calls") or 0)})
-        # §3.3/§3.5: запомнить ПРОЧИТАННЫЙ источник под claim-key. Повторный
-        # read той же идентичности = reuse (0 сетевых вызовов); изменённый
-        # ref/commit/path → другой указатель → запись не подходит.
-        if claim_keys and payload.get("status") == _sr.STATUS_OK \
-                and payload.get("verified"):
-            for key in claim_keys:
-                # Хранится ровно доставленный фрагмент (без среза): иначе reuse
-                # отдавал бы меньше текста, чем первый ответ, и не мог бы
-                # честно сообщить обрезку (§1.1, прецедент `fetch_article`).
-                source_reuse.store(
-                    key, url=str(payload.get("verified_url") or ""),
-                    source_id=str(payload.get("source_id") or ""),
-                    snippet=str(payload.get("snippet") or ""),
-                    read_level=str(payload.get("read_level")
-                                   or source_reuse.READ_LEVEL_SELECTED),
-                    source_kind=str(payload.get("source_kind") or ""),
-                    scope=scope, chat_id=chat_id,
-                    full_source_pointer=self._source_pointer(payload))
         # MCA-11 (M-MCA02-3, контракт §2): SafeFetchError-код/стадия/retryable →
         # out-of-band сигнал ToolResult. Полная запись лежит в `error_detail`
         # (`error` — строкой-кодом ради `tool_result`), поэтому читаем её;
@@ -5523,6 +5516,24 @@ class ToolRouter:
                         diag_ctx.get("selection_reason") or ""),
                     "source_note": str(diag_ctx.get("source_note") or ""),
                 }
+        # §3.3/§3.5: запомнить ПРОЧИТАННЫЙ источник под claim-key. Повторный
+        # read той же идентичности = reuse (0 сетевых вызовов); изменённый
+        # ref/commit/path → другой указатель → запись не подходит.
+        if claim_keys and payload.get("status") == _sr.STATUS_OK \
+                and payload.get("verified"):
+            for key in claim_keys:
+                # Хранится ровно доставленный фрагмент (без среза): иначе reuse
+                # отдавал бы меньше текста, чем первый ответ, и не мог бы
+                # честно сообщить обрезку (§1.1, прецедент `fetch_article`).
+                source_reuse.store(
+                    key, url=str(payload.get("verified_url") or ""),
+                    source_id=str(payload.get("source_id") or ""),
+                    snippet=str(payload.get("snippet") or ""),
+                    read_level=str(payload.get("read_level")
+                                   or source_reuse.READ_LEVEL_SELECTED),
+                    source_kind=str(payload.get("source_kind") or ""),
+                    scope=scope, chat_id=chat_id,
+                    full_source_pointer=self._source_pointer(payload))
         return json.dumps(payload, ensure_ascii=False)
 
     def _source_reader(self):
@@ -5566,6 +5577,10 @@ class ToolRouter:
             "outcome": str(payload.get("outcome") or ""),
             "partial": bool(payload.get("partial")),
             "query": str(payload.get("query") or ""),
+            "search_terms": list(payload.get("search_terms") or []),
+            "source_target": dict(payload.get("source_target") or {}),
+            "repo_resolution": dict(payload.get("repo_resolution") or {}),
+            "repo_identity": dict(payload.get("repo_identity") or {}),
             "operation": str(payload.get("operation") or ""),
             "progress_id": str(payload.get("progress_id") or ""),
             "idempotency_key": str(payload.get("idempotency_key") or ""),
@@ -5589,8 +5604,31 @@ class ToolRouter:
         }
 
     @staticmethod
+    def _normalize_reuse_text(value) -> str:
+        return " ".join(str(value or "").split())[:500].casefold()
+
+    @staticmethod
+    def _normalize_reuse_terms(values) -> tuple[str, ...]:
+        if isinstance(values, str):
+            items = [values]
+        elif isinstance(values, (list, tuple)):
+            items = list(values)
+        else:
+            items = []
+        out: set[str] = set()
+        for item in items:
+            if not isinstance(item, str):
+                continue
+            text = " ".join(item.split()).casefold()
+            if text:
+                out.add(text)
+        return tuple(sorted(out))
+
+    @staticmethod
     def _source_identity(*, url: str, repo: str, ref: str, path: str,
-                         symbol: str) -> dict:
+                         symbol: str, query: str = "",
+                         search_terms=None, target: str = "",
+                         operation: str = "") -> dict:
         """Идентичность запроса для qualified reuse (B2).
 
         Считается из ФАКТИЧЕСКОГО адреса поверх явных аргументов: ссылка сама
@@ -5619,14 +5657,38 @@ class ToolRouter:
             for pair in parsed.ref_path_candidates or ():
                 if pair not in pairs:
                     pairs.append(pair)
-        return {"repo": repo_full, "pairs": tuple(pairs[:4]), "ref": ref,
-                "path": path, "symbol": str(symbol or "")}
+        return {
+            "repo": repo_full, "pairs": tuple(pairs[:4]), "ref": ref,
+            "path": path, "symbol": str(symbol or ""),
+            "query": ToolRouter._normalize_reuse_text(query),
+            "search_terms": ToolRouter._normalize_reuse_terms(search_terms),
+            "target": str(target or "").strip().lower(),
+            "operation": str(operation or "").strip().lower(),
+        }
 
     @staticmethod
     def _source_pointer_matches(pointer: dict, identity: dict) -> bool:
         """Совпадает ли указатель записи с запрошенной идентичностью (B2/R-1)."""
         repo = str(identity.get("repo") or "").lower()
         if repo and str(pointer.get("repo") or "").lower() != repo:
+            return False
+        target = str(identity.get("target") or "").strip().lower()
+        pointer_target = str(
+            ((pointer.get("source_target") or {}) or {}).get("resolved")
+            or "").strip().lower()
+        if target and pointer_target and target != pointer_target:
+            return False
+        # Иная исследовательская формулировка/термины не должны молча
+        # возвращать файл, найденный под другой запрос (B2 follow-up).
+        wanted_query = ToolRouter._normalize_reuse_text(identity.get("query"))
+        stored_query = ToolRouter._normalize_reuse_text(pointer.get("query"))
+        if wanted_query != stored_query:
+            return False
+        wanted_terms = ToolRouter._normalize_reuse_terms(
+            identity.get("search_terms"))
+        stored_terms = ToolRouter._normalize_reuse_terms(
+            pointer.get("search_terms"))
+        if wanted_terms != stored_terms:
             return False
         # R-1: фрагмент окна относится к конкретному СИМВОЛУ. Если запрошен
         # другой символ, отдавать прежний файл как `verified` (с прежним
@@ -5671,6 +5733,18 @@ class ToolRouter:
                 if int(pointer.get("delivered_chars") or 0) != \
                         len(record.snippet):
                     continue
+                _resolution = dict(pointer.get("repo_resolution") or {})
+                _reuse_target = dict(pointer.get("source_target") or {})
+                if not _reuse_target:
+                    _is_self = bool(
+                        _resolution.get("is_self") is True
+                        or str(pointer.get("provider") or "")
+                        == "local_snapshot")
+                    _reuse_target = {
+                        "requested": "",
+                        "resolved": "self" if _is_self else "external",
+                        "is_self": _is_self,
+                    }
                 return {
                     "status": "ok", "stage": "fetch", "verified": True,
                     "host": str(pointer.get("host") or "github.com"),
@@ -5723,6 +5797,13 @@ class ToolRouter:
                     "outcome": str(pointer.get("outcome") or "ok"),
                     "partial": bool(pointer.get("partial")),
                     "query": str(pointer.get("query") or ""),
+                    "search_terms": list(pointer.get("search_terms") or []),
+                    "source_target": _reuse_target,
+                    "repo_resolution": dict(
+                        pointer.get("repo_resolution") or {}),
+                    **({"repo_identity": dict(pointer.get("repo_identity"))}
+                       if isinstance(pointer.get("repo_identity"), dict)
+                       and pointer.get("repo_identity") else {}),
                     "progress_id": str(pointer.get("progress_id") or ""),
                     "idempotency_key": str(pointer.get("idempotency_key")
                                             or ""),

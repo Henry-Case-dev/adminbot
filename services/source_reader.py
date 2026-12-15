@@ -3792,16 +3792,28 @@ class SourceReader:
                 cursor=cursor)
         probes = tuple(_search_probes(query, symbol, query))
         result.probes = probes
+        probe_set = set(probes)
         explicit_terms = _normalize_search_terms(search_terms)
         lexical_terms: list[str] = []
         explicit_set: set[str] = set()
-        if not probes:
+        natural_query_mode = bool(explicit_terms) or bool(
+            re.search(r"\s", str(query or "")))
+        if not probes or natural_query_mode:
+            query_without_literals = str(query or "")
+            for probe in probes:
+                if probe:
+                    query_without_literals = re.sub(
+                        re.escape(probe), " ", query_without_literals,
+                        flags=re.IGNORECASE)
             lexical_terms, explicit_set = _natural_search_terms(
-                query, query, explicit_terms)
-        elif explicit_terms:
-            # Явный литерал уже задаёт точную пробу; дополнительные
-            # search_terms не должны размывать её в общий поиск.
-            lexical_terms, explicit_set = [], set()
+                query_without_literals, query_without_literals,
+                explicit_terms)
+            if natural_query_mode:
+                for probe in probes:
+                    for variant in _probe_lexical_variants(probe):
+                        if (variant not in lexical_terms
+                                and not _is_retrieval_stopword(variant)):
+                            lexical_terms.append(variant)
         result.terms = tuple(lexical_terms)
         all_terms = list(probes) + list(lexical_terms)
         required = str(symbol or "").strip()
@@ -3916,13 +3928,17 @@ class SourceReader:
             file_terms: set[str] = set()
             file_hits = 0
             file_defs = 0
+            file_literal_hits = 0
             path_term_hits = 0.0
             if use_file_ranking:
                 path_lower = entry.path.casefold()
                 for term in all_terms:
                     path_weight = _lexical_term_score(term, path_lower)
                     if path_weight > 0:
-                        path_term_hits += path_weight * _term_weight(term)
+                        boost = path_weight * _term_weight(term)
+                        if term in probe_set:
+                            boost *= 2.5
+                        path_term_hits += boost
             for line_number, line in enumerate(lines, 1):
                 if line_number < first_line:
                     continue
@@ -3948,15 +3964,20 @@ class SourceReader:
                 role = _code_role_for_line(
                     entry.path, line, matched_all, required)
                 line_text = strip_line_ending(line)[:_CONTENT_MATCH_LINE_CHARS]
-                base_matched = (matched_literal if matched_literal
-                                else matched_lexical)
-                line_score = (_content_match_score(
-                    base_matched, line, required)
-                    if base_matched else 0.0)
-                if matched_lexical and not matched_literal:
-                    line_score = lexical_score * 2.0
-                elif lexical_score:
-                    line_score += lexical_score * 2.0
+                if lexical_terms:
+                    if matched_literal:
+                        line_score = _content_match_score(
+                            matched_literal, line, required) * 2.0
+                        if lexical_score:
+                            line_score += lexical_score
+                    else:
+                        line_score = lexical_score * 2.0
+                else:
+                    base_matched = (matched_literal if matched_literal
+                                    else matched_lexical)
+                    line_score = (_content_match_score(
+                        base_matched, line, required)
+                        if base_matched else 0.0)
                 result.matches.append(_ContentMatch(
                     path=entry.path, line=line_number, material=role,
                     probes=tuple(matched_all),
@@ -3966,6 +3987,8 @@ class SourceReader:
                 for token in matched_all:
                     file_terms.add(token)
                 file_hits += len(matched_all)
+                if matched_literal:
+                    file_literal_hits += 1
                 if role == MATERIAL_IMPLEMENTATION:
                     file_defs += 1
                 delivered_chars += len(line_text)
@@ -3978,6 +4001,7 @@ class SourceReader:
                     break
             if use_file_ranking and file_match_start < len(result.matches):
                 file_score = (path_term_hits * 12.0
+                              + file_literal_hits * 30.0
                               + len(file_terms) * 5.0
                               + min(file_hits, 25) * 0.5
                               + file_defs * 1.5)
@@ -5581,7 +5605,7 @@ def _natural_search_terms(query: str, context_query: str,
         # форму (точное вхождение), и отдельные слова/части через "_".
         if " " not in raw and not any(ch.isspace() for ch in raw):
             add(raw, is_explicit=True)
-        for piece in re.split(r"[\s_/.,;:()\[\]{}\"'`]+", raw):
+        for piece in re.split(r"[\s_/.,;:()\[\]{}\"'`\-]+", raw):
             if piece:
                 add(piece, is_explicit=True)
 
@@ -5619,6 +5643,27 @@ def _term_stem_variants(term: str) -> list[str]:
         if not stemmed or stemmed == current:
             break
         current = stemmed
+    return out
+
+
+def _probe_lexical_variants(probe: str) -> list[str]:
+    """Лексические варианты точного литерала для регистронезависимого поиска.
+
+    Точный литерал остаётся приоритетной пробой, но не должен отключать
+    лексический поиск: ``SQLite`` также ищется как ``sqlite``, а CamelCase
+    ``MemoryStore`` — как ``memorystore`` и компоненты ``memory``/``store``.
+    Это формальная токенизация формы токена, а не словарь предметов.
+    """
+    text = str(probe or "").strip()
+    if not text:
+        return []
+    out = [text.casefold()]
+    parts = re.split(r"(?<=[a-z0-9])(?=[A-Z])", text)
+    if len(parts) > 1:
+        for part in parts:
+            low = part.casefold().strip("_-./")
+            if len(low) >= 3 and low not in out:
+                out.append(low)
     return out
 
 

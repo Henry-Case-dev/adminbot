@@ -20,6 +20,7 @@ import pytest
 from config.settings import settings
 from services import hot_config as hot
 from services import source_reader as sr
+from services import source_reuse
 from services import tool_schemas
 from services.tool_router import ToolContext, ToolDeps, ToolRouter
 
@@ -136,6 +137,7 @@ class _StubRemote:
 
 @pytest.fixture(autouse=True)
 def _isolated(monkeypatch):
+    source_reuse.clear()
     monkeypatch.setattr(type(settings), "SOURCE_READ_ENABLED", True)
     monkeypatch.setattr(type(settings), "SOURCE_READ_GITHUB_TOKEN", "")
     monkeypatch.setattr(type(settings), "SELF_DIAG_LOCAL_REPO_ROOT", "")
@@ -568,3 +570,176 @@ class TestAdaptiveOwnSourceWiring:
         args = dispatched[0]["arguments"]
         assert args.get("target") == "self"
         assert "search_terms" not in args
+
+
+class TestMixedLiteralAndNaturalSearch:
+    @pytest.mark.asyncio
+    async def test_uppercase_literal_does_not_discard_search_terms_lowercase(
+            self, tmp_path):
+        files = {
+            "services/sqlite_store.py": (
+                "import sqlite3\n"
+                "DOC = 'database memory helper'\n"),
+        }
+        router = _router(_reader(tmp_path, files=files, replace_files=True))
+        payload = await _call(router, _ctx(), {
+            "operation": "locate", "target": "self",
+            "query": "Как в твоём коде устроена работа с SQLite?",
+            "search_terms": ["sqlite", "database", "memory"],
+            "follow": False,
+        })
+        assert payload["status"] == sr.STATUS_OK, payload
+        assert payload["path"] == "services/sqlite_store.py"
+        assert payload["verified"] is True
+        assert "SQLite" in payload["content_search"]["probes"]
+        terms = payload["content_search"]["terms"]
+        assert "sqlite" in terms and "database" in terms and "memory" in terms
+
+    @pytest.mark.asyncio
+    async def test_literal_match_ranks_above_lexical_fallback(
+            self, tmp_path):
+        files = {
+            "services/a_exact.py": 'NAME = "SQLite"\n',
+            "services/z_lower.py": (
+                "import sqlite3\n# sqlite database memory helper\n"
+                "def connect():\n    return sqlite3.connect(':memory:')\n"),
+        }
+        router = _router(_reader(tmp_path, files=files, replace_files=True))
+        payload = await _call(router, _ctx(), {
+            "operation": "locate", "target": "self",
+            "query": "Как в твоём коде устроена работа с SQLite?",
+            "search_terms": ["sqlite", "database", "memory"],
+            "follow": False,
+        })
+        assert payload["status"] == sr.STATUS_OK, payload
+        assert payload["path"] == "services/a_exact.py"
+        assert "SQLite" in payload["snippet"]
+
+    @pytest.mark.asyncio
+    async def test_camelcase_acronym_hyphen_tokens_keep_lexical_terms(
+            self, tmp_path):
+        files = {
+            "services/sync_store.py": (
+                "import sqlite3\n"
+                "# memory_store uses github sync for background-jobs and fsm\n"
+                "def sync():\n    return memory_store\n"),
+        }
+        router = _router(_reader(tmp_path, files=files, replace_files=True))
+        payload = await _call(router, _ctx(), {
+            "operation": "locate", "target": "self",
+            "query": ("Как устроена работа с MemoryStore, GitHub и "
+                      "background-jobs в FSM?"),
+            "search_terms": ["memory_store", "github", "jobs", "fsm"],
+            "follow": False,
+        })
+        assert payload["status"] == sr.STATUS_OK, payload
+        assert payload["path"] == "services/sync_store.py"
+        terms = payload["content_search"]["terms"]
+        assert "memory_store" in terms
+        assert "github" in terms
+        assert "jobs" in terms or "background" in terms
+
+
+class TestReuseMetadataAndQueryScope:
+    @pytest.mark.asyncio
+    async def test_self_reuse_returns_target_and_identity_metadata(
+            self, tmp_path):
+        router = _router(_reader(tmp_path))
+        claim = {"entity": "memory research", "relation": "spec"}
+        args = {
+            "operation": "locate", "target": "self",
+            "query": "как устроена работа с памятью",
+            "search_terms": ["memory", "store"],
+            "claim": claim, "follow": False,
+        }
+        first = await _call(router, _ctx(), dict(args))
+        assert first["status"] == sr.STATUS_OK, first
+        assert first["path"] == "services/memory_store.py"
+        assert first["reused"] is False
+        assert first["verified"] is True
+        second = await _call(router, _ctx(), dict(args))
+        assert second["reused"] is True
+        assert second["network_calls"] == 0
+        assert second["snippet"] == first["snippet"]
+        assert second["source_target"] == {
+            "requested": "self", "resolved": "self", "is_self": True}
+        assert second["repo_resolution"]["is_self"] is True
+        assert second["repo_resolution"]["resolved_repo"] == REPO
+        assert second["repo_identity"]["target"] == "self"
+        assert second["repo_identity"]["repo"] == REPO
+        assert second["search_terms"] == ["memory", "store"]
+        assert str(tmp_path) not in json.dumps(second, ensure_ascii=False)
+
+    @pytest.mark.asyncio
+    async def test_different_query_does_not_reuse_previous_file(
+            self, tmp_path):
+        router = _router(_reader(tmp_path))
+        claim = {"entity": "own mechanisms", "relation": "spec"}
+        first = await _call(router, _ctx(), {
+            "operation": "locate", "target": "self",
+            "query": "как устроена работа с памятью",
+            "search_terms": ["memory"], "claim": claim, "follow": False,
+        })
+        assert first["path"] == "services/memory_store.py"
+        second = await _call(router, _ctx(), {
+            "operation": "locate", "target": "self",
+            "query": "как работает очередь заданий",
+            "search_terms": ["job", "queue"], "claim": claim, "follow": False,
+        })
+        assert second.get("reused") is not True
+        assert second["path"] == "services/job_queue.py"
+        assert second["status"] == sr.STATUS_OK
+
+    @pytest.mark.asyncio
+    async def test_different_search_terms_do_not_reuse_previous_file(
+            self, tmp_path):
+        router = _router(_reader(tmp_path))
+        claim = {"entity": "same query different terms",
+                 "relation": "spec"}
+        base = {
+            "operation": "locate", "target": "self",
+            "query": "как устроена работа", "claim": claim,
+            "follow": False,
+        }
+        first = await _call(router, _ctx(),
+                            dict(base, search_terms=["memory"]))
+        assert first["path"] == "services/memory_store.py"
+        second = await _call(router, _ctx(),
+                             dict(base, search_terms=["job", "queue"]))
+        assert second.get("reused") is not True
+        assert second["path"] == "services/job_queue.py"
+
+    @pytest.mark.asyncio
+    async def test_external_reuse_metadata_and_term_scoping(self, tmp_path):
+        remote = _StubRemote(files={
+            "src/alpha.py": "def alpha():\n    return 1\n",
+            "src/beta.py": "def beta():\n    return 2\n",
+        })
+        record = {"usable": False, "verification": "unavailable",
+                  "revision": "", "revision_kind": sr.LOCAL_REVISION_NONE,
+                  "deployed_sha": "", "version_verified": False}
+        reader = sr.SourceReader(provider=remote, local_source=record,
+                                 repo_origin=REPO)
+        router = ToolRouter(ToolDeps(search=None, memory=None, aliases=None,
+                                     source_reader=reader))
+        claim = {"entity": "external alpha", "relation": "spec"}
+        base = {
+            "operation": "locate", "target": "external",
+            "repo": "other/ext", "ref": "main", "claim": claim,
+            "follow": False,
+        }
+        args = dict(base, query="find alpha", search_terms=["alpha"])
+        first = await _call(router, _ctx(), dict(args))
+        assert first["status"] == sr.STATUS_OK, first
+        assert first["path"] == "src/alpha.py"
+        second = await _call(router, _ctx(), dict(args))
+        assert second["reused"] is True
+        assert second["source_target"] == {
+            "requested": "external", "resolved": "external", "is_self": False}
+        assert second["repo_resolution"] == {}
+        assert "repo_identity" not in second
+        assert second["search_terms"] == ["alpha"]
+        third = await _call(router, _ctx(), dict(
+            base, query="find beta", search_terms=["beta"]))
+        assert third.get("reused") is not True
+        assert third["path"] == "src/beta.py"
