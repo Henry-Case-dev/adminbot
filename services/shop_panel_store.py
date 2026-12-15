@@ -167,6 +167,9 @@ _ACTIVE_WHERE = "superseded = 0 AND stage NOT IN ('done', 'cancelled')"
 #: selected canonical tier id without DDL (stable across restart/confirmation).
 _TIER_ID_KEY = "_tier_id"
 _TASK_PLAN_STATE_KEY = "_task_plan_state"
+#: Reserved key: durable model-visible media references attached to the
+#: checkout/task (opaque asset ids; no raw Telegram file ids).
+_TASK_MEDIA_REFS_KEY = "_media_refs"
 #: Reserved key: the checkout was started from a bot panel message (safe to
 #: retire on edit failure) rather than from a user's own message.
 _PANEL_FROM_BOT_KEY = "_panel_message_from_bot"
@@ -228,6 +231,10 @@ class PanelSession:
     #: preview and reused at confirmation.  Persisted inside the existing
     #: ``reply_target_json`` blob under a reserved key, so no DDL is added.
     task_plan_state: dict | None = None
+    #: SHOP-UNIVERSAL-MEDIA-EVENTS: durable media references (public
+    #: asset_id/kind/mime/...) attached to this checkout/task. Persisted in the
+    #: same reserved reply_target_json blob (no DDL).
+    media_refs: list[dict] | None = None
     #: Retry state of the window sweep; ``None`` means "eligible now".
     sweep_not_before: datetime | None = None
     sweep_lease_until: datetime | None = None
@@ -310,6 +317,12 @@ def _session_reply_blob(session: PanelSession) -> dict:
         data[_TASK_PLAN_STATE_KEY] = state
     else:
         data.pop(_TASK_PLAN_STATE_KEY, None)
+    refs = getattr(session, "media_refs", None)
+    if isinstance(refs, list) and refs:
+        data[_TASK_MEDIA_REFS_KEY] = [dict(item) for item in refs
+                                      if isinstance(item, dict)]
+    else:
+        data.pop(_TASK_MEDIA_REFS_KEY, None)
     if session.panel_message_from_bot:
         data[_PANEL_FROM_BOT_KEY] = True
     else:
@@ -1465,6 +1478,7 @@ class SQLitePanelDraftStore(SessionStore):
     def _row_to_session(row: sqlite3.Row) -> PanelSession:
         reply_target = _loads(row["reply_target_json"], {})
         task_plan_state = None
+        media_refs = None
         panel_from_bot = False
         window_lost = False
         sweep_not_before = None
@@ -1481,6 +1495,10 @@ class SQLitePanelDraftStore(SessionStore):
             stored = reply_target.pop(_TASK_PLAN_STATE_KEY, None)
             if isinstance(stored, dict):
                 task_plan_state = stored
+            stored_refs = reply_target.pop(_TASK_MEDIA_REFS_KEY, None)
+            if isinstance(stored_refs, list):
+                media_refs = [dict(item) for item in stored_refs
+                              if isinstance(item, dict)]
             panel_from_bot = bool(reply_target.pop(_PANEL_FROM_BOT_KEY, False))
             anchor_provenance = str(
                 reply_target.pop(_PANEL_ANCHOR_KEY, "") or "")
@@ -1545,6 +1563,7 @@ class SQLitePanelDraftStore(SessionStore):
             superseded=bool(row["superseded"]),
             preview_text=str(row["preview_text"] or ""),
             task_plan_state=task_plan_state,
+            media_refs=media_refs,
             sweep_not_before=sweep_not_before,
             sweep_lease_until=sweep_lease_until,
             tier_id=tier_id,

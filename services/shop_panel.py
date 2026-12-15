@@ -2018,6 +2018,10 @@ def session_target(session: PanelSession) -> dict:
             plan = session_task_plan(session)
             if plan:
                 target["plan"] = plan
+            refs = getattr(session, "media_refs", None)
+            if isinstance(refs, list) and refs:
+                target["media_refs"] = [dict(item) for item in refs
+                                        if isinstance(item, Mapping)]
     elif session.product_key in (ProductKey.MODERATION,
                                  ProductKey.PERSONALITY_VOTE):
         if session.description:

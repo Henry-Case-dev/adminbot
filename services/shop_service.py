@@ -672,7 +672,8 @@ class ShopPaymentService:
     async def compile_task_plan(
             self, *, chat_id: int | None, text: str,
             duration_seconds: int | None = None,
-            buyer_user_id: int | None = None) -> dict:
+            buyer_user_id: int | None = None,
+            media_refs=None) -> dict:
         """Compile the typed plan before any order/invoice exists.
 
         It is the exact planner seam the paid effect uses; a missing user
@@ -691,7 +692,9 @@ class ShopPaymentService:
             chat_id=(int(chat_id) if chat_id is not None else None),
             buyer_user_id=(int(buyer_user_id)
                            if buyer_user_id is not None else None),
-            duration_seconds=duration_seconds)
+            duration_seconds=duration_seconds,
+            media_refs=tuple(dict(item) for item in (media_refs or ())
+                             if isinstance(item, MappingABC)))
         try:
             plan = await planner(order=request, text=text)
         except Exception as exc:      # noqa: BLE001 — typed outcomes pass on
@@ -742,7 +745,8 @@ class ShopPaymentService:
                 PlanClarification("content", CONTENT_QUESTION))
         plan = await self.compile_task_plan(
             chat_id=chat_id, text=text, duration_seconds=duration_seconds,
-            buyer_user_id=user_id)
+            buyer_user_id=user_id,
+            media_refs=current.get("media_refs"))
         current["plan"] = plan
         return current
 

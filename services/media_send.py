@@ -123,8 +123,18 @@ async def send_media_asset(bot, chat_id: int, *, content: bytes | None = None,
             kwargs["caption"] = clean_caption
     if kind_l == "photo" or mime_l.startswith("image/"):
         return await bot.send_photo(chat_id, source, **kwargs)
-    if kind_l == "voice" or (mime_l == "audio/ogg" and kind_l == "voice"):
+    if kind_l == "voice":
         return await bot.send_voice(chat_id, source, **kwargs)
+    if kind_l == "video_note":
+        sender = getattr(bot, "send_video_note", None)
+        if callable(sender):
+            try:
+                note_kwargs = {}
+                if reply_to:
+                    note_kwargs["reply_to_message_id"] = int(reply_to)
+                return await sender(chat_id, source, **note_kwargs)
+            except TelegramBadRequest:
+                pass
     if kind_l in ("video", "video_note") or mime_l.startswith("video/"):
         try:
             return await bot.send_video(chat_id, source,
@@ -138,7 +148,7 @@ async def send_media_asset(bot, chat_id: int, *, content: bytes | None = None,
             return await bot.send_document(chat_id, source, **kwargs)
     if kind_l == "animation" or mime_l == "image/gif":
         return await bot.send_animation(chat_id, source, **kwargs)
-    if mime_l.startswith("audio/"):
+    if kind_l == "audio" or mime_l.startswith("audio/"):
         audio_kwargs = dict(kwargs)
         return await bot.send_audio(chat_id, source, **audio_kwargs)
     return await bot.send_document(chat_id, source, **kwargs)

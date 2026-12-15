@@ -2489,6 +2489,108 @@ async def _report_execute_outcome(message, session: panel.PanelSession,
     return current is not None
 
 
+def _merge_session_media_refs(session, refs) -> None:
+    """Merge model-visible media refs into the durable panel draft."""
+    incoming = []
+    for raw in refs or ():
+        if not isinstance(raw, Mapping):
+            continue
+        try:
+            from services import media_references as _media_refs
+            public = _media_refs.public_candidate(raw)
+        except Exception:
+            public = {k: raw.get(k) for k in (
+                "asset_id", "kind", "mime", "filename", "source",
+                "message_id", "bytes", "stored") if raw.get(k) is not None}
+        asset_id = str(public.get("asset_id") or "")
+        if not asset_id:
+            continue
+        public["asset_id"] = asset_id
+        incoming.append(public)
+    if not incoming:
+        return
+    current = [dict(item) for item in (getattr(session, "media_refs", None)
+                                       or []) if isinstance(item, Mapping)]
+    seen = {str(item.get("asset_id") or "") for item in current}
+    for item in incoming:
+        asset_id = str(item.get("asset_id") or "")
+        if asset_id and asset_id not in seen:
+            seen.add(asset_id)
+            current.append(item)
+    session.media_refs = current
+
+
+async def _collect_task_media_refs(message, session=None, service=None
+                                   ) -> list[dict]:
+    """Extract/persist attachments for a task checkout request.
+
+    Sources: current attachment, replied attachment, previously saved chat
+    resources already offered to the model (or supplied by the tool adapter).
+    Persists actual bytes when the bot transport is usable and always stores a
+    durable Telegram file_id descriptor fallback; never invents media.
+    """
+    if message is None:
+        return []
+    try:
+        from services import media_references as _media_refs
+    except Exception:
+        return []
+    chat = getattr(message, "chat", None)
+    chat_id = getattr(chat, "id", None)
+    if chat_id is None:
+        return []
+    chat_id = int(chat_id)
+    bot = _bot_of(message) or (
+        getattr(service, "bot", None) if service is not None else None)
+    db = getattr(service, "_image_credits_db", None) if service is not None \
+        else None
+    refs: list[dict] = []
+    seen: set[str] = set()
+    # Tool adapter path may carry internal candidates registered earlier in the
+    # same turn (already includes current/reply/saved refs).
+    for raw in getattr(message, "media_refs", None) or []:
+        if not isinstance(raw, Mapping):
+            continue
+        desc = raw.get("_descriptor") if isinstance(
+            raw.get("_descriptor"), Mapping) else raw
+        persisted = await _media_refs.persist_descriptor(
+            chat_id, desc, bot=bot, db=db,
+            source=str(raw.get("source") or "current"), download=True)
+        if persisted:
+            public = _media_refs.public_candidate(persisted)
+            asset_id = str(public.get("asset_id") or "")
+            if asset_id and asset_id not in seen:
+                seen.add(asset_id)
+                refs.append(public)
+    # Real aiogram message or FakeMessage with direct attachments.
+    try:
+        direct = await _media_refs.persist_message_media_async(
+            chat_id, message, bot=bot, db=db, download=True)
+    except Exception:
+        direct = []
+    for item in direct:
+        asset_id = str(item.get("asset_id") or "")
+        if asset_id and asset_id not in seen:
+            seen.add(asset_id)
+            refs.append(item)
+    # Previously saved allowed chat resources are also reference candidates
+    # (model chooses by asset id / asks when material ambiguity exists).
+    try:
+        saved = await _media_refs.collect_saved_candidates_async(
+            chat_id, db=db)
+    except Exception:
+        saved = []
+    for item in saved:
+        public = _media_refs.public_candidate(item)
+        asset_id = str(public.get("asset_id") or "")
+        if asset_id and asset_id not in seen:
+            seen.add(asset_id)
+            refs.append(public)
+    if session is not None:
+        _merge_session_media_refs(session, refs)
+    return refs
+
+
 async def execute_service_request(plan, message) -> bool:
     """Post-L1: start the existing shop checkout for a `managed_service` plan.
 
@@ -2577,6 +2679,15 @@ async def execute_service_request(plan, message) -> bool:
         relation_continues = False
     if product is None:
         return False
+    _pending_task_media: list[dict] = []
+    if product is ProductKey.TASK:
+        try:
+            _pending_task_media = await _collect_task_media_refs(
+                message, service=service)
+        except Exception:
+            logger.debug("[shop-panel] task media capture failed",
+                         exc_info=True)
+            _pending_task_media = []
     if raw_seconds is not None and not duration_is_representable(raw_seconds):
         # Never persist an unrepresentable term in the SQLite panel draft just
         # to fail later at grant/order time. This is a storage/format guard.
@@ -2612,6 +2723,8 @@ async def execute_service_request(plan, message) -> bool:
         # The same open draft continues: this L1-classified turn answers its
         # open question rather than starting a second order, so a Telegram
         # reply is not mandatory for a legitimate continuation.
+        if product is ProductKey.TASK and _pending_task_media:
+            _merge_session_media_refs(continued, _pending_task_media)
         if raw_seconds is not None:
             continued.duration_seconds = raw_seconds
         if continued.stage == PANEL_TIER_WAIT_STAGE \
@@ -2946,6 +3059,8 @@ async def execute_service_request(plan, message) -> bool:
         await _retire_message(_bot_of(message), previous.chat_id,
                               previous.session_message_id)
     session.description = description.strip() if description else ""
+    if product is ProductKey.TASK and _pending_task_media:
+        _merge_session_media_refs(session, _pending_task_media)
     if stage == PANEL_TIER_WAIT_STAGE:
         rendered = await _begin_tier_wait(
             message, session, nearest_offers,
@@ -3168,6 +3283,14 @@ async def _consume_pending_session(message, session: panel.PanelSession,
                                    established: Mapping | None = None,
                                    user_text: str = "") -> bool:
     """Ответ на уже заданный вопрос сессии (в т.ч. reply на сообщение бота)."""
+    if session.product_key is ProductKey.TASK:
+        try:
+            await _collect_task_media_refs(
+                message, session=session,
+                service=get_shop_panel_service())
+        except Exception:
+            logger.debug("[shop-panel] pending task media capture failed",
+                         exc_info=True)
     if session.stage == "awaiting_clarification":
         body = str(text or "").strip()
         if not body or session.product_key is not ProductKey.TASK:
@@ -3262,6 +3385,13 @@ async def _recompile_clarified_task(target, session: panel.PanelSession,
     """
     service = get_shop_panel_service()
     session.description = _merge_clarification(session.description, answer)
+    try:
+        extra_refs = await _collect_task_media_refs(
+            target, session=session, service=service)
+        del extra_refs
+    except Exception:
+        logger.debug("[shop-panel] clarification media capture failed",
+                     exc_info=True)
     planner = getattr(service, "task_planner_available", None)
     if service is None or not callable(planner) or not planner():
         session.stage = "preview"
@@ -3272,7 +3402,8 @@ async def _recompile_clarified_task(target, session: panel.PanelSession,
         plan = await service.compile_task_plan(
             chat_id=session.chat_id, text=session.description,
             duration_seconds=session.duration_seconds,
-            buyer_user_id=session.user_id)
+            buyer_user_id=session.user_id,
+            media_refs=getattr(session, "media_refs", None))
     except PlanClarificationRequired as exc:
         panel.set_session_task_plan_error(
             session, kind="clarification", parameter=exc.parameter,
@@ -3339,6 +3470,12 @@ async def open_task_clarification(target, *, text: str,
         await _retire_message(_bot_of(target), previous.chat_id,
                               previous.session_message_id)
     session.description = str(text or "").strip()
+    try:
+        await _collect_task_media_refs(target, session=session,
+                                       service=service)
+    except Exception:
+        logger.debug("[shop-panel] open clarification media capture failed",
+                     exc_info=True)
     if await _sessions.run_async("save", session) is None:
         return False
     offer = await _clarification_offer(service, session)
@@ -4743,7 +4880,8 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                 task_plan = await service.compile_task_plan(
                     chat_id=chat_id, text=session.description,
                     duration_seconds=int(offer.duration_seconds),
-                    buyer_user_id=user_id)
+                    buyer_user_id=user_id,
+                    media_refs=getattr(session, "media_refs", None))
             except PlanClarificationRequired as exc:
                 panel.set_session_task_plan_error(
                     session, kind="clarification",
@@ -6846,7 +6984,8 @@ async def _ensure_task_plan(service, session: panel.PanelSession):
         plan = await service.compile_task_plan(
             chat_id=session.chat_id, text=session.description,
             duration_seconds=session.duration_seconds,
-            buyer_user_id=session.user_id)
+            buyer_user_id=session.user_id,
+            media_refs=getattr(session, "media_refs", None))
     except PlanClarificationRequired as exc:
         panel.set_session_task_plan_error(
             session, kind="clarification", parameter=exc.parameter,

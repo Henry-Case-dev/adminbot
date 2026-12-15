@@ -1,0 +1,34 @@
+{
+  "task": "SHOP-UNIVERSAL-MEDIA-EVENTS-01",
+  "kind": "populated-virtual-telegram-real-product-model",
+  "started_at": "2026-12-15T03:41:39.444701+00:00",
+  "candidate": {
+    "root": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-MEDIA-EVENTS-01",
+    "commit": "",
+    "base_commit": "",
+    "tree": "",
+    "file_sha256": {
+      "services/media_artifacts.py": "35abc02dd8ad2abd0248c4cc580f7cd4824203ee0c346db2ffbe5715c4222456",
+      "services/media_references.py": "12320ffdbc494ba850ab006f16a86612e00e1bd2a3b1fc9f06338308a2f951fd",
+      "services/managed_directives.py": "c8ac0f124ef0d818e83dec68e5ad32d086e0657c015308dd5793ed1439917f62",
+      "services/shop_task_plan.py": "0bae74e95e3166a7b8088631f7bb6c2cdb05d3bfb16c19920e34f0deeedf6bf0",
+      "handlers/direct_chat.py": "ffe47f80a7ebcab441c46b8334f3726da159c916665a6c2435ed1856d1e88ae9",
+      "services/direct_chat_service.py": "f4dd2677b6b09aa7fc8fee9af6cbe19548ff64648b0060e861091dad1314f03a",
+      "scripts/run_universal_media_events_semantic.py": "cca31e6c50f2c3c73d4f7bc94685975c88d646fc9e704ad36314802524067935"
+    }
+  },
+  "product_code_version": "2.58.350",
+  "python": "3.12.16",
+  "aiogram_version": "3.34.0",
+  "environment": {
+    "telegram": "VirtualTelegramSession (simulated external Telegram)",
+    "database": "temporary isolated SQLite under work root",
+    "artifacts": "/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/adminbot-media-events-6zzwxil_/artifacts",
+    "config": "read-only product config / env-file (no production writes)"
+  },
+  "checks": [],
+  "events": [],
+  "status": "UNVERIFIED_PLATFORM_GAP",
+  "gap": "No configured product LLM is available in this environment (base_url/api_key/model missing). Provide --env-file with the product configuration or run on the authorized VPS environment; no real-model call was made and no model result was fabricated.",
+  "finished_at": "2026-12-15T03:41:39.446096+00:00"
+}

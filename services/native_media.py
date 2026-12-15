@@ -123,6 +123,80 @@ def resolve_reply_video(message) -> NativeMedia | None:
     return None
 
 
+def resolve_message_media(message, *, include_reply: bool = True,
+                          kinds=None) -> NativeMedia | None:
+    """Universal message-attachment resolver (photo/video/audio/document/...).
+
+    Own message media is authoritative, then the replied message (same order
+    as the canonical context markers). Unlike the strict video resolver, this
+    includes photo/animation/sticker as well so existing media tools
+    (``fetch_media``/``send_media``) can address any supported attachment.
+    ``kinds`` narrows the accepted set; an exception or malformed mock never
+    raises.
+    """
+    allowed = tuple(kinds) if kinds is not None else MEDIA_KINDS + (
+        "photo", "animation", "sticker")
+    try:
+        candidates = [message]
+        if include_reply:
+            candidates.append(getattr(message, "reply_to_message", None))
+    except Exception:
+        return None
+    for candidate in candidates:
+        if candidate is None:
+            continue
+        try:
+            attrs = (
+                ("video", "video"),
+                ("video_note", "video_note"),
+                ("voice", "voice"),
+                ("audio", "audio"),
+                ("animation", "animation"),
+                ("photo", "photo"),
+                ("document", "document"),
+                ("sticker", "sticker"),
+            )
+            for attr, kind in attrs:
+                if kind not in allowed:
+                    continue
+                media = getattr(candidate, attr, None)
+                if kind == "photo":
+                    media = _largest_photo(media)
+                elif kind == "document":
+                    if media is None or not _has_file_id(media):
+                        continue
+                if media is None or not _has_file_id(media):
+                    continue
+                if kind == "document" and document_is_video(media):
+                    # A video document stays usable as its video kind; keep
+                    # document classification for non-video documents.
+                    pass
+                return NativeMedia(source=candidate, media=media, kind=kind)
+        except Exception:
+            continue
+    return None
+
+
+def _largest_photo(photo):
+    """Largest PhotoSize of an aiogram photo list (or None)."""
+    if not isinstance(photo, (list, tuple)) or not photo:
+        return None
+    chosen = None
+    best = -1
+    for item in photo:
+        if item is None or not _has_file_id(item):
+            continue
+        try:
+            width = int(getattr(item, "width", 0) or 0)
+            height = int(getattr(item, "height", 0) or 0)
+        except (TypeError, ValueError):
+            width = height = 0
+        score = width * height
+        if chosen is None or score >= best:
+            chosen, best = item, score
+    return chosen
+
+
 def voice_media_message(message):
     """F19 (ADR-1024-20 §2.3/§4.6): сообщение-носитель ``voice``/``video_note``
     либо ``None``. **Своё сообщение приоритетнее реплая** — единый порядок для
@@ -148,14 +222,23 @@ def voice_media_message(message):
 
 
 def media_suffix(media: NativeMedia) -> str:
-    """Суффикс tmp-файла: ``video``/``video_note`` → ``.mp4``; ``voice`` →
-    ``.ogg``; ``document`` — по ``file_name`` (известное видео-расширение)
-    либо ``.mp4`` по умолчанию."""
+    """Суффикс tmp-файла по фактическому виду нативного медиа."""
     kind = getattr(media, "kind", "")
     if kind == "video" or kind == "video_note":
         return ".mp4"
     if kind == "voice":
         return ".ogg"
+    if kind == "photo":
+        return ".jpg"
+    if kind == "animation":
+        return ".mp4"
+    if kind == "sticker":
+        name = str(getattr(getattr(media, "media", None), "file_name", "")
+                   or "").lower()
+        if name.endswith(".tgs") or name.endswith(".webm") \
+                or name.endswith(".webp"):
+            return "." + name.rsplit(".", 1)[-1]
+        return ".webp"
     if kind == "audio":
         name = str(getattr(getattr(media, "media", None), "file_name", "")
                    or "").lower()
@@ -165,6 +248,9 @@ def media_suffix(media: NativeMedia) -> str:
         return ".mp3"
     name = str(getattr(getattr(media, "media", None), "file_name", "")
                or "").lower()
+    if name.endswith((".pdf", ".txt", ".zip", ".doc", ".docx", ".xls",
+                      ".xlsx", ".csv")):
+        return "." + name.rsplit(".", 1)[-1]
     for ext in VIDEO_DOC_EXTENSIONS:
         if name.endswith("." + ext):
             return f".{ext}"

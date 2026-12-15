@@ -1,0 +1,130 @@
+{
+  "mode": "deterministic-controlled-fixture",
+  "not_a_semantic_model_run": true,
+  "not_official_telegram_client": true,
+  "source_binding": {
+    "source_root": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-MEDIA-EVENTS-01",
+    "sha256": {
+      "handlers/direct_chat.py": "ffe47f80a7ebcab441c46b8334f3726da159c916665a6c2435ed1856d1e88ae9",
+      "services/managed_directives.py": "c8ac0f124ef0d818e83dec68e5ad32d086e0657c015308dd5793ed1439917f62",
+      "services/media_artifacts.py": "35abc02dd8ad2abd0248c4cc580f7cd4824203ee0c346db2ffbe5715c4222456"
+    }
+  },
+  "viewports": {
+    "360": {
+      "screenshot": "telegram-event-media-360.png",
+      "html": "telegram-event-media-360.html",
+      "metrics": {
+        "viewportWidth": 360,
+        "viewportHeight": 1024,
+        "docScrollWidth": 360,
+        "bodyScrollWidth": 360,
+        "horizontalOverflow": false,
+        "image": {
+          "naturalWidth": 480,
+          "naturalHeight": 280,
+          "width": 309.359375,
+          "height": 180.453125,
+          "left": 15,
+          "right": 324.359375,
+          "withinViewport": true
+        },
+        "bubbles": [
+          {
+            "id": "event-text",
+            "text": "Привет! Что нового?",
+            "left": 174.359375,
+            "right": 352,
+            "width": 177.640625,
+            "height": 42.390625,
+            "fontSize": 16,
+            "overflowX": false,
+            "verticallyClipped": false,
+            "withinViewport": true
+          },
+          {
+            "id": "reply-media",
+            "text": "\n          \n          Держи фото\n        ",
+            "left": 8,
+            "right": 331.359375,
+            "width": 323.359375,
+            "height": 225.84375,
+            "fontSize": 16,
+            "overflowX": false,
+            "verticallyClipped": false,
+            "withinViewport": true
+          }
+        ]
+      },
+      "checks": {
+        "no_horizontal_overflow": true,
+        "event_text_exact": true,
+        "photo_loaded": true,
+        "photo_within_viewport": true,
+        "reply_caption_exact": true,
+        "bubbles_within_viewport": true,
+        "no_bubble_overflow": true,
+        "readable_font_size": true
+      },
+      "all_ok": true
+    },
+    "1024": {
+      "screenshot": "telegram-event-media-1024.png",
+      "html": "telegram-event-media-1024.html",
+      "metrics": {
+        "viewportWidth": 1024,
+        "viewportHeight": 768,
+        "docScrollWidth": 1024,
+        "bodyScrollWidth": 1024,
+        "horizontalOverflow": false,
+        "image": {
+          "naturalWidth": 480,
+          "naturalHeight": 280,
+          "width": 420,
+          "height": 245,
+          "left": 171,
+          "right": 591,
+          "withinViewport": true
+        },
+        "bubbles": [
+          {
+            "id": "event-text",
+            "text": "Привет! Что нового?",
+            "left": 682.359375,
+            "right": 860,
+            "width": 177.640625,
+            "height": 42.390625,
+            "fontSize": 16,
+            "overflowX": false,
+            "verticallyClipped": false,
+            "withinViewport": true
+          },
+          {
+            "id": "reply-media",
+            "text": "\n          \n          Держи фото\n        ",
+            "left": 164,
+            "right": 598,
+            "width": 434,
+            "height": 290.390625,
+            "fontSize": 16,
+            "overflowX": false,
+            "verticallyClipped": false,
+            "withinViewport": true
+          }
+        ]
+      },
+      "checks": {
+        "no_horizontal_overflow": true,
+        "event_text_exact": true,
+        "photo_loaded": true,
+        "photo_within_viewport": true,
+        "reply_caption_exact": true,
+        "bubbles_within_viewport": true,
+        "no_bubble_overflow": true,
+        "readable_font_size": true
+      },
+      "all_ok": true
+    }
+  },
+  "all_ok": true
+}

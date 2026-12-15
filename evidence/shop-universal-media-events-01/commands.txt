@@ -1,0 +1,23 @@
+# Candidate checks — SHOP-UNIVERSAL-MEDIA-EVENTS-01
+# Base: 41ba8bf45505bf72ac6a542a345acabc47e50c5d
+
+# New focused deterministic suite (23 tests):
+/scratch/oc-abvenv312/bin/python -m pytest -q tests/test_shop_universal_media_events_01.py
+
+# Targeted affected product suites (28 files, 1061 passed):
+/scratch/oc-abvenv312/bin/python -m pytest -q tests/test_shop_universal_media_events_01.py tests/test_shop_task_event_context_01.py tests/test_shop_task_semantic_delay_r8.py tests/test_managed_directives.py tests/test_managed_directives_full_sequence_2026_12_04.py tests/test_shop_agentic_execution.py tests/test_shop_personality_task_effects.py tests/test_shop_task_plan_contract_2026_12_12.py tests/test_shop_prepay_clarify_2026_12_04.py tests/test_shop_replan_recovery_2026_12_04.py tests/test_shop_task_root_fix_r5.py tests/test_shop_task_root_fix_r6.py tests/test_shop_universal_agency_01.py tests/test_shop_universal_agency_01_followup.py tests/test_native_media_tools_round1024.py tests/test_media_download.py tests/test_media_transcribe_tool_round1024.py tests/test_direct_chat.py tests/test_direct_chat_handlers.py tests/test_p0b_current_question_priority.py tests/test_shop_panel.py tests/test_shop_panel_lifecycle_58.py tests/test_shop_natural_purchase.py tests/test_shop_pending_input_plain_2026_12_12.py tests/test_shop_calendar_schedule_contract_r12.py tests/test_shop_calendar_fix.py tests/test_free_task_execution.py tests/test_evol018_prompt_audit.py
+
+# Behavioral RED probe against base (git archive base into temp dir):
+/scratch/oc-abvenv312/bin/python evidence/shop-universal-media-events-01/run_red_green_probe.py --source <base-snapshot> --output evidence/shop-universal-media-events-01/results/red-base-probe.json
+# Same probe on candidate (GREEN):
+/scratch/oc-abvenv312/bin/python evidence/shop-universal-media-events-01/run_red_green_probe.py --output evidence/shop-universal-media-events-01/results/green-probe.json
+
+# Base-identical expression isolation pin failure (pre-existing on base):
+/scratch/oc-abvenv312/bin/python -m pytest -q tests/test_expression_isolation_followup.py::test_fingerprint_constant_matches_recomputed_registry
+
+# Candidate deterministic event -> directive -> photo delivery fixture:
+/scratch/oc-abvenv312/bin/python evidence/shop-universal-media-events-01/run_deterministic_fixture.py --out evidence/shop-universal-media-events-01/results
+/scratch/oc-abvenv312/bin/python evidence/shop-universal-media-events-01/render_telegram_result.py --input evidence/shop-universal-media-events-01/results/deterministic-run.json --out evidence/shop-universal-media-events-01/results
+
+# Real product-model semantic runner (honest UNVERIFIED_PLATFORM_GAP without configured model):
+/scratch/oc-abvenv312/bin/python scripts/run_universal_media_events_semantic.py --output evidence/shop-universal-media-events-01/results/real-model-gap.json

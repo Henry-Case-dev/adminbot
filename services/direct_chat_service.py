@@ -6915,6 +6915,27 @@ class DirectChatService:
         # фактический текст, а не маркер «[медиа: voice]».
         _voice_bundle = await self._prepare_turn_voice_evidence(
             chat_id, message, query=query)
+        # Durable multimodal media references (current/reply/saved chat
+        # resources) are exposed as data to L1/Writer/tools. No raw file ids
+        # or bytes enter the prompt; ambiguity is resolved by the model or
+        # reported honestly by tool handlers, never by random substitution.
+        _media_candidates: list = []
+        _media_refs_block = ""
+        try:
+            from services import media_references as _media_references
+            try:
+                await _media_references.register_message_media_registry(
+                    getattr(self, "db", None), chat_id, message)
+            except Exception:
+                pass
+            _media_candidates = (
+                await _media_references.collect_turn_media_candidates_async(
+                    chat_id, message, db=getattr(self, "db", None)))
+            _media_refs_block = _media_references.render_media_references_block(
+                _media_candidates)
+        except Exception:
+            _media_candidates = []
+            _media_refs_block = ""
         # Epic 60 (63.2, T-461) — раунд N (T-840): слот пула ПОСЛЕ
         # throttle/CB-веток (мгновенные, не стоят в очереди); таймаут
         # ожидания → CHAT_LOCK_BUSY_PHRASES. Текст лога сохранён
@@ -7106,6 +7127,8 @@ class DirectChatService:
                 correlation_id=correlation_id,
                 out_prepared=_delivery,
                 out_rag_ctx=_rag_ctx)
+            user_blocks = self._insert_media_references(
+                user_blocks, _media_refs_block)
             # Медиа-свидетельство актуальной ревизии — отдельным блоком payload
             # (данные, не инструкции); без связанного медиа блок не создаётся.
             user_blocks = self._insert_media_evidence(
@@ -7670,6 +7693,7 @@ class DirectChatService:
                             image_enabled=bool(image_enabled),
                             reply_bot=bool(_reply_bot),
                             extra_media_markers=_extra_media_markers,
+                            media_references=_media_refs_block,
                             bot_replies=_bot_replies,
                             bot_replies_partial=bool(
                                 _bot_replies_status.get("partial")),
@@ -8371,7 +8395,7 @@ class DirectChatService:
                                    resolved_url=resolve_context_url(
                                        query, _reply_text),
                                    native_media=
-                                   native_media_module.resolve_reply_video(
+                                   native_media_module.resolve_message_media(
                                        message),
                                    # A3 (ADR-1026-16 D3): авторитетный маркер
                                    # прогона — пре-гейт сработал → 'generate_
@@ -8396,6 +8420,18 @@ class DirectChatService:
                                    lore_verbatim_instruction=
                                    lore_verbatim_allowed(
                                        l1_plan, response_plan))
+            if _media_candidates:
+                try:
+                    setattr(tool_ctx, "available_media_refs",
+                            list(_media_candidates))
+                except Exception:
+                    pass
+            if _media_refs_block:
+                try:
+                    setattr(tool_ctx, "media_references_block",
+                            _media_refs_block)
+                except Exception:
+                    pass
             # MCA-07 (T-3852): тот же единственный bundle доступен инструментам
             # (REUSE: контракт, не второй сборщик; R17 — ссылки/refs).
             tool_ctx.recheck_state = bool(_recheck_turn)
@@ -10451,6 +10487,7 @@ class DirectChatService:
                               force_required: bool = False,
                               character_ctx=None,
                               extra_media_markers: tuple = (),
+                              media_references: str = "",
                               bot_replies: tuple[str, ...] = (),
                               bot_replies_partial: bool = False,
                               bot_replies_reason: str = "",
@@ -10736,6 +10773,7 @@ class DirectChatService:
                              is not None else ""),
             active_obligations=_active_obligations,
             pending_checkout=_pending_checkout,
+            media_references=media_references,
             current_state=str(state_block or ""),
             open_checkout=_open_checkout,
             history_partial=history_partial,
@@ -17751,6 +17789,24 @@ class DirectChatService:
         if index is None:
             return blocks + [block]
         return blocks[:index] + [block] + blocks[index:]
+
+    def _insert_media_references(self, user_blocks, block: str) -> list:
+        """Insert the model-visible media reference block before question."""
+        blocks = list(user_blocks or [])
+        text = str(block or "").strip()
+        if not text:
+            return blocks
+        prefix = "<MediaReferences"
+        for index, candidate in enumerate(blocks):
+            if str(candidate or "").lstrip().startswith(prefix):
+                blocks[index] = text
+                return blocks
+        index = next((i for i, candidate in enumerate(blocks)
+                      if str(candidate).lstrip().startswith(
+                          "<Current_Question")), None)
+        if index is None:
+            return blocks + [text]
+        return blocks[:index] + [text] + blocks[index:]
 
     async def _refresh_turn_media_evidence(self, readiness, user_blocks,
                                            deferred_question: str = "",
