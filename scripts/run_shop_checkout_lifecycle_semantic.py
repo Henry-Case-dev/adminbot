@@ -88,16 +88,44 @@ class PausingRecordingLLM(RecordingLLM):
         self.started = asyncio.Event()
         self.release = asyncio.Event()
 
-    async def generate(self, messages, **kwargs):
+    def _begin_hold(self, kwargs) -> bool:
         hold = (str(kwargs.get("step") or "") == "l1_planner"
                 and self.hold_next_l1)
         if hold:
             self.hold_next_l1 = False
             self.started.set()
+        return hold
+
+    async def generate(self, messages, **kwargs):
+        hold = self._begin_hold(kwargs)
         result = await super().generate(messages, **kwargs)
         if hold:
             await self.release.wait()
         return result
+
+    async def generate_with_metadata(self, messages, **kwargs):
+        hold = self._begin_hold(kwargs)
+        result = await super().generate_with_metadata(messages, **kwargs)
+        if hold:
+            await self.release.wait()
+        return result
+
+    async def _post(self, path, payload, **kwargs):
+        hold = False
+        if self.hold_next_l1 and isinstance(payload, dict):
+            messages = list(payload.get("messages") or ())
+            system = "\n".join(
+                str(item.get("content") or "")
+                for item in messages if isinstance(item, dict)
+                and item.get("role") == "system")
+            if "планировщик ответа (L1)" in system:
+                hold = True
+                self.hold_next_l1 = False
+                self.started.set()
+        response = await super()._post(path, payload, **kwargs)
+        if hold:
+            await self.release.wait()
+        return response
 
 
 class Runtime:
@@ -499,13 +527,18 @@ async def _scenario_cancel_during_model_call(args, llm, root: Path
 
 async def run_all(args: argparse.Namespace, llm: Any, root: Path
                   ) -> dict[str, Any]:
+    scenarios = (
+        ("expiry_abandon_restart", _scenario_expiry_abandon_restart),
+        ("answer_before_expiry_restart",
+         _scenario_answer_before_expiry_and_restart),
+        ("parallel_and_unusable", _scenario_parallel_and_unusable),
+        ("cancel_during_model_call", _scenario_cancel_during_model_call),
+    )
+    selected = str(getattr(args, "scenario", "") or "").strip()
     reports = []
-    for scenario in (
-        _scenario_expiry_abandon_restart,
-        _scenario_answer_before_expiry_and_restart,
-        _scenario_parallel_and_unusable,
-        _scenario_cancel_during_model_call,
-    ):
+    for name, scenario in scenarios:
+        if selected and selected != name:
+            continue
         reports.append(await scenario(args, llm, root))
     return {
         "verdict": "PASS" if all(r.get("verdict") == "PASS"
@@ -523,6 +556,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--duration", type=int, default=3600)
     parser.add_argument("--work-root", default="")
     parser.add_argument("--keep-work-root", action="store_true")
+    parser.add_argument("--scenario", default="")
     return parser
 
 
