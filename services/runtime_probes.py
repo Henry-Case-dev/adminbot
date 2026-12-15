@@ -1589,6 +1589,27 @@ async def _probe_media_stt(ctx: ProbeContext) -> ProbeObservation:
 
 # ── llm / telemetry ───────────────────────────────────────────────────────
 
+def _probe_safe_metric_value(value, *, depth: int = 0):
+    """R17-safe JSON-значение метрик (числа/коды/enum, без текстов/секретов)."""
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    if isinstance(value, str):
+        return log_ring.sanitize(value)[:160]
+    if depth >= 4:
+        return None
+    if isinstance(value, dict):
+        out = {}
+        for key, item in list(value.items())[:64]:
+            clean = _probe_safe_metric_value(item, depth=depth + 1)
+            if clean is not None:
+                out[str(key)[:80]] = clean
+        return out
+    if isinstance(value, (list, tuple)):
+        return [_probe_safe_metric_value(item, depth=depth + 1)
+                for item in list(value)[:32]]
+    return None
+
+
 async def _probe_llm_telemetry(ctx: ProbeContext) -> ProbeObservation:
     db = ctx.deps.db
     if db is None:
@@ -1604,18 +1625,38 @@ async def _probe_llm_telemetry(ctx: ProbeContext) -> ProbeObservation:
             source_id="llm:telemetry", reason_code="metrics_unavailable",
             not_checked=("provider_counters",))
     groups = metrics.get("metrics") or {}
+    try:
+        from services.llm_client import llm_stats as _llm_stats
+        live_llm = _llm_stats()
+        live_transport = {
+            "requests": live_llm.get("requests"),
+            "timeouts": live_llm.get("timeouts"),
+            "fallbacks": live_llm.get("fallbacks"),
+            "interrupted": {
+                "budget_exhausted": live_llm.get("budget_exhausted"),
+                "read_timeouts": live_llm.get("read_timeouts"),
+            },
+            "latency": live_llm.get("latency"),
+        }
+    except Exception:
+        live_transport = None
     facts = {
         "available": bool(metrics.get("available")),
         "events_total": metrics.get("events_total"),
         "errors_total": metrics.get("errors_total"),
         "degraded_share": metrics.get("degraded_share"),
         "groups": {
-            name: {k: v for k, v in (group or {}).items()
-                   if isinstance(v, (int, float, bool))}
+            name: {
+                k: _probe_safe_metric_value(v)
+                for k, v in (group or {}).items()
+                if not isinstance(v, (dict, list, tuple))
+                or name == "providers"
+            }
             for name, group in groups.items()
             if name in ("providers", "cost", "tasks", "cache", "lock",
                         "degradations")
         },
+        "transport": _probe_safe_metric_value(live_transport),
     }
     return _observation(
         "llm",

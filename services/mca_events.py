@@ -1232,21 +1232,215 @@ async def metrics(db, *, runtime: dict | None = None) -> dict:
         except Exception:
             pass
 
-        # providers — реальные latency/ошибки из терминальных событий.
-        provider = await _row(
-            db, "SELECT COUNT(*) AS c, "
+        # providers — SYS-MODEL-LATENCY-OBSERVABILITY-01.
+        # Раньше сюда попадали ВСЕ строки с provider != '' (включая
+        # прогресс-снэпшоты COVER_STYLE_RUNNING с накопленным duration_ms и
+        # логические SUMMARY_* вызовы вместе с image-генерацией) — отсюда
+        # «средняя задержка модели 66с / максимум 18.5 мин». Теперь:
+        #   * только терминальные события с duration_ms (не start/progress);
+        #   * отдельно text/model и image/cover, by_event;
+        #   * breakdown фаз из usage_json (queue/request/retry/fallback/
+        #     primary/generation/network/attempts) — без смешения image.
+        provider_rows = await _rows(
+            db, "SELECT event_name, component, COUNT(*) AS c, "
                 "SUM(CASE WHEN outcome = ? THEN 1 ELSE 0 END) AS e, "
-                "AVG(duration_ms) AS a, MAX(duration_ms) AS m "
+                "AVG(duration_ms) AS a, MAX(duration_ms) AS m, "
+                "MIN(duration_ms) AS mn "
                 "FROM mca_events WHERE provider IS NOT NULL "
-                "AND provider != ''", (OUTCOME_FAILED,))
-        if provider is not None and int(provider["c"] or 0) > 0:
-            avg = provider["a"]
+                "AND provider != '' AND duration_ms IS NOT NULL "
+                "AND outcome IN (?, ?) "
+                "GROUP BY event_name, component",
+            (OUTCOME_FAILED, OUTCOME_SUCCESS, OUTCOME_FAILED))
+        if provider_rows:
+            def _cat(name, component):
+                name_s = str(name or "")
+                comp_s = str(component or "")
+                if comp_s == "cover" or name_s.startswith("COVER_"):
+                    return "image"
+                if comp_s == "media_execution":
+                    return "media"
+                return "text"
+
+            by_event: dict = {}
+            category_acc: dict = {}
+            totals = {"count": 0, "errors": 0, "sum": 0.0,
+                      "max": None, "min": None}
+            for row in provider_rows:
+                name_s = str(row["event_name"] or "")
+                comp_s = str(row["component"] or "")
+                count = int(row["c"] or 0)
+                errors_n = int(row["e"] or 0)
+                avg_v = (float(row["a"])
+                         if row["a"] is not None else None)
+                max_v = _int_or_none(row["m"])
+                min_v = _int_or_none(row["mn"])
+                cat = _cat(name_s, comp_s)
+                bucket = category_acc.setdefault(cat, {
+                    "requests": 0, "errors": 0, "sum": 0.0,
+                    "max": None, "min": None})
+                bucket["requests"] += count
+                bucket["errors"] += errors_n
+                if avg_v is not None:
+                    bucket["sum"] += avg_v * count
+                if max_v is not None and (
+                        bucket["max"] is None or max_v > bucket["max"]):
+                    bucket["max"] = max_v
+                if min_v is not None and (
+                        bucket["min"] is None or min_v < bucket["min"]):
+                    bucket["min"] = min_v
+                totals["count"] += count
+                totals["errors"] += errors_n
+                if avg_v is not None:
+                    totals["sum"] += avg_v * count
+                if max_v is not None and (
+                        totals["max"] is None or max_v > totals["max"]):
+                    totals["max"] = max_v
+                if min_v is not None and (
+                        totals["min"] is None or min_v < totals["min"]):
+                    totals["min"] = min_v
+                by_event[name_s or comp_s] = {
+                    "component": comp_s or None,
+                    "category": cat,
+                    "requests": count,
+                    "errors": errors_n,
+                    "latency_avg_ms": (round(avg_v, 3)
+                                       if avg_v is not None else None),
+                    "latency_max_ms": max_v,
+                    "latency_min_ms": min_v,
+                }
+
+            def _summary(bucket):
+                count = int(bucket["requests"] or 0)
+                return {
+                    "requests": count,
+                    "errors": int(bucket["errors"] or 0),
+                    "latency_avg_ms": (round(bucket["sum"] / count, 3)
+                                       if count and bucket["sum"] else
+                                       (0.0 if count else None)),
+                    "latency_max_ms": bucket["max"],
+                    "latency_min_ms": bucket["min"],
+                }
+
+            # Breakdown фаз из usage_json (bounded recent scan; только text).
+            usage_rows = await _rows(
+                db, "SELECT event_name, component, usage_json, duration_ms "
+                    "FROM mca_events WHERE provider IS NOT NULL "
+                    "AND provider != '' AND duration_ms IS NOT NULL "
+                    "AND usage_json IS NOT NULL AND outcome IN (?, ?) "
+                    "ORDER BY id DESC LIMIT ?",
+                (OUTCOME_SUCCESS, OUTCOME_FAILED, 2000))
+            phase_acc: dict = {}
+
+            def _add_phase(name, value):
+                try:
+                    v = float(value)
+                except (TypeError, ValueError):
+                    return
+                if v != v or v < 0:
+                    return
+                acc = phase_acc.setdefault(name, {
+                    "count": 0, "sum": 0.0, "max": 0.0})
+                acc["count"] += 1
+                acc["sum"] += v
+                if v > acc["max"]:
+                    acc["max"] = v
+
+            attempts_total = 0
+            attempts_max = 0
+            retries_total = 0
+            fallback_requests = 0
+            fallback_attempts = 0
+            usage_events = 0
+            for row in usage_rows or []:
+                if _cat(row["event_name"], row["component"]) != "text":
+                    continue
+                try:
+                    data = json.loads(row["usage_json"])
+                except Exception:
+                    continue
+                if not isinstance(data, dict):
+                    continue
+                usage_events += 1
+                for src_key, phase_name in (
+                        ("queue_ms", "queue_ms"),
+                        ("request_ms", "request_ms"),
+                        ("retry_sleep_ms", "retry_sleep_ms"),
+                        ("fallback_ms", "fallback_ms"),
+                        ("primary_ms", "primary_ms"),
+                        ("leg_duration_ms", "leg_ms"),
+                        ("ttfa_ms", "ttfa_ms"),
+                        ("generation_ms", "generation_ms"),
+                        ("network_ms", "network_ms")):
+                    if src_key in data:
+                        _add_phase(phase_name, data.get(src_key))
+                _add_phase("logical_total_ms", row["duration_ms"])
+                try:
+                    n_attempts = int(data.get("http_attempts") or 0)
+                except (TypeError, ValueError):
+                    n_attempts = 0
+                if n_attempts > 0:
+                    attempts_total += n_attempts
+                    attempts_max = max(attempts_max, n_attempts)
+                try:
+                    retries_total += int(data.get("retries") or 0)
+                except (TypeError, ValueError):
+                    pass
+                if bool(data.get("fallback")):
+                    fallback_requests += 1
+                try:
+                    fallback_attempts += int(
+                        data.get("fallback_attempts") or 0)
+                except (TypeError, ValueError):
+                    pass
+            phases = {}
+            for name, acc in phase_acc.items():
+                count = int(acc["count"])
+                phases[name] = {
+                    "count": count,
+                    "avg_ms": (round(acc["sum"] / count, 3)
+                               if count else None),
+                    "max_ms": round(acc["max"], 3) if count else None,
+                    "total_ms": round(acc["sum"], 3) if count else None,
+                }
+            text_summary = _summary(category_acc.get("text", {
+                "requests": 0, "errors": 0, "sum": 0.0,
+                "max": None, "min": None}))
+            image_summary = _summary(category_acc.get("image", {
+                "requests": 0, "errors": 0, "sum": 0.0,
+                "max": None, "min": None}))
+            media_summary = _summary(category_acc.get("media", {
+                "requests": 0, "errors": 0, "sum": 0.0,
+                "max": None, "min": None}))
+            all_summary = _summary(totals | {"requests": totals["count"]})
             groups["providers"] = _metric_group(
-                True, requests=int(provider["c"]),
-                errors=int(provider["e"] or 0),
-                latency_avg_ms=(round(float(avg), 3)
-                                if avg is not None else None),
-                latency_max_ms=_int_or_none(provider["m"]))
+                True,
+                requests=text_summary["requests"],
+                errors=text_summary["errors"],
+                latency_avg_ms=text_summary["latency_avg_ms"],
+                latency_max_ms=text_summary["latency_max_ms"],
+                latency_min_ms=text_summary["latency_min_ms"],
+                text=text_summary,
+                image=image_summary,
+                media=media_summary,
+                all=all_summary,
+                by_event=by_event,
+                request_latency_avg_ms=(phases.get("request_ms") or {}).get(
+                    "avg_ms"),
+                request_latency_max_ms=(phases.get("request_ms") or {}).get(
+                    "max_ms"),
+                logical_latency_avg_ms=(
+                    phases.get("logical_total_ms") or {}).get("avg_ms"),
+                logical_latency_max_ms=(
+                    phases.get("logical_total_ms") or {}).get("max_ms"),
+                breakdown={
+                    "events_with_usage": usage_events,
+                    "attempts_total": attempts_total,
+                    "attempts_max": attempts_max,
+                    "retries_total": retries_total,
+                    "fallback_requests": fallback_requests,
+                    "fallback_attempts": fallback_attempts,
+                    "phases": phases,
+                })
 
         # initiatives/delivery/random — распределение причин и исходов.
         reason_rows = await _rows(
