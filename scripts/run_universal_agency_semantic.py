@@ -1587,7 +1587,7 @@ async def _check_timed_reply_truth(result, *, directive, prefix=""):
     wrong_weekdays = [w for w in _RU_WEEKDAYS
                       if w in text and w != weekday_s]
     _check(result, prefix + "reply_no_wrong_weekday",
-           expected=False, actual=wrong_weekdays)
+           expected=[], actual=wrong_weekdays)
     wrong_dates = []
     for match in re.finditer(
             r"\b(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?\b", text):
@@ -1604,7 +1604,7 @@ async def _check_timed_reply_truth(result, *, directive, prefix=""):
         if d != day_i or (idx is not None and idx != month_i):
             wrong_dates.append(match.group(0))
     _check(result, prefix + "reply_no_wrong_date",
-           expected=False, actual=wrong_dates)
+           expected=[], actual=wrong_dates)
 
 
 async def _check_write_confirmation(result, *, parsed, call,
@@ -1899,8 +1899,8 @@ async def check_params_temp_initiative(result, *, semantic, router, fake_pg,
     if directive is not None and directive.expires_at is not None:
         from services import chat_clock
         now = int(semantic.stack.clock["now"])
-        label = await chat_clock.local_timestamp_label(
-            CHAT, int(directive.expires_at)).casefold()
+        label = (await chat_clock.local_timestamp_label(
+            CHAT, int(directive.expires_at))).casefold()
         _check(result, "expiry_within_week_horizon", expected=True,
                actual=(0 < int(directive.expires_at) - now <= 8 * 86400))
         _check(result, "expiry_local_weekday_monday", expected=True,
