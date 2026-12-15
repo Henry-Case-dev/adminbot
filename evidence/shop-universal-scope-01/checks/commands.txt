@@ -1,0 +1,13 @@
+# Candidate c18f0dfeba44068a6288f669b4a5ebe53aefbffe
+pytest -q tests/test_shop_universal_scope_01.py --timeout=120
+pytest -q <27 targeted files: scope, universal agency/followup, capability registry/intent/fallbacks/AR-C3/mod ACL, action runtime authorization/contract/plan/e2e/media/reconciliation, param catalog, managed directives/full sequence, admin commands, shop web/prepay/UX/admin inheritance/chat config/task plan> --timeout=120
+node tests/js/shop_chat_config_web_test.js
+node tests/js/shop_checkout_escape_test.js
+node tests/js/shop_checkout_offer_summary_test.js
+node tests/js/shop_duration_selection_test.js
+node tests/js/shop_offer_presentation_ux_test.js
+node tests/js/shop_ui_test.js
+node tests/js/app_methods_dup_keys_guard_test.js
+python -m compileall -q services/task_scope.py services/capability_catalog.py services/param_catalog.py services/universal_capabilities.py services/tool_router.py services/managed_directives.py services/shop_task_plan.py web/api/shop.py
+node --check web/app.js
+python evidence/shop-universal-scope-01/scripts/run_visual_checks.py --worktree <candidate> --out evidence/shop-universal-scope-01 --port 47981

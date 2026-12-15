@@ -1,0 +1,9 @@
+Command:
+  /scratch/oc-abvenv312/bin/python evidence/shop-universal-scope-01/scripts/run_visual_checks.py --worktree /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SCOPE-01 --out evidence/shop-universal-scope-01 --port 47981
+
+Result:
+  {"total": 87, "passed": 87, "failed": 0, "head": "c18f0dfeba44068a6288f669b4a5ebe53aefbffe"}
+  meta head/tree: c18f0dfeba44068a6288f669b4a5ebe53aefbffe / e4d1e2477099a955b5e4cecfdac10672d714744f
+  png files: 23
+  page_errors: []
+  console error entries: 15 unrelated isolated stand admin-boot 503s
