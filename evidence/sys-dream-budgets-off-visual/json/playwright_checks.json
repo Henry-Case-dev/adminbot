@@ -1,0 +1,4490 @@
+{
+  "tool": "Playwright Chromium (local isolated stand)",
+  "candidate": "9c8c3b0cef549394ef7dd810a56a2fd282f51055",
+  "started_at": "2026-12-15T20:00:57.100747+00:00",
+  "finished_at": "2026-12-15T20:01:52.483351+00:00",
+  "total": 868,
+  "passed": 867,
+  "failed": 1,
+  "failures": [
+    {
+      "check": "320x640 history all_statuses: panel no overflow",
+      "ok": false,
+      "detail": {
+        "left": 8,
+        "right": 312,
+        "top": 453.453125,
+        "bottom": 1815.453125,
+        "w": 304,
+        "h": 1362,
+        "scrollW": 368,
+        "clientW": 302
+      }
+    }
+  ],
+  "checks": [
+    {
+      "check": "1280x900 status gate_disabled: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: no page errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: no failed requests",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: sleep result human gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: sleep result no raw code",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: beliefs empty reason human gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: beliefs no raw code",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: paradigms last attempt human gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: paradigms no raw code",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: traits empty reason human gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: traits no raw code",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: no page horizontal overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: intel container no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: intel container within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: sleep container no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: sleep container within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: desktop tabs hidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: sleep refresh has accessible name",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: intel refresh has accessible name",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: scope trigger within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: scope trigger no overlap with header title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled beliefs: element exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled beliefs: visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled beliefs: inside parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled beliefs: inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled beliefs: no horizontal page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled beliefs: no own x clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled beliefs: no own y clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled beliefs: not covered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled beliefs: contains 'сон выключен для этого чата'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled beliefs: excludes 'gate_disabled'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled beliefs: readable font >= 10px",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled beliefs: text color visible/opaque",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled paradigms: element exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled paradigms: visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled paradigms: inside parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled paradigms: inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled paradigms: no horizontal page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled paradigms: no own x clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled paradigms: no own y clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled paradigms: not covered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled paradigms: contains 'сон выключен для этого чата'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled paradigms: excludes 'gate_disabled'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled paradigms: readable font >= 10px",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled paradigms: text color visible/opaque",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled traits: element exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled traits: visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled traits: inside parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled traits: inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled traits: no horizontal page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled traits: no own x clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled traits: no own y clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled traits: not covered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled traits: contains 'сон выключен для этого чата'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled traits: excludes 'gate_disabled'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled traits: readable font >= 10px",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled traits: text color visible/opaque",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: sleep card inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_disabled: sleep card no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module gate_disabled: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module gate_disabled: no page errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module gate_disabled: overview dream panel present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module gate_disabled: overview now-line human gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module gate_disabled: overview primary text no raw gate_disabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module gate_disabled: overview gate_override label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module gate_disabled: overview no page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module gate_disabled: overview panel no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module gate_disabled: overview row 0 status contained",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module gate_disabled: overview row 0 status within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module gate_disabled: overview row 1 status contained",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module gate_disabled: overview row 1 status within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module gate_disabled: overview refresh accessible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module gate_disabled: overview scope trigger within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: no page errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: 3 log rows rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: gate_disabled row label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: gate_override row label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: ok row has no failure reason",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: primary row text no raw gate_disabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: filter label present and associated",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: filter option gate_disabled human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: filter gate_disabled narrows rows",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: history no page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: history panel no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: row 1003 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: row 1003 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: row 1003 status inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: row 1003 status no x/y clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: row 1002 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: row 1002 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: row 1002 status inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: row 1002 status no x/y clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: row 1001 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: row 1001 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: row 1001 status inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: row 1001 status no x/y clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history gate_disabled: history refresh accessible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason paradigms fallback: element exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason paradigms fallback: visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason paradigms fallback: inside parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason paradigms fallback: inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason paradigms fallback: no horizontal page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason paradigms fallback: no own x clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason paradigms fallback: no own y clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason paradigms fallback: not covered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason paradigms fallback: contains 'Причина: сон выключен для этого чата'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason paradigms fallback: contains '[flags.deep_sleep_enabled=false (source=global)]'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason paradigms fallback: excludes 'gate_disabled'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason paradigms fallback: readable font >= 10px",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason paradigms fallback: text color visible/opaque",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason traits: element exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason traits: visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason traits: inside parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason traits: inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason traits: no horizontal page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason traits: no own x clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason traits: no own y clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason traits: not covered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason traits: contains 'сон выключен для этого чата'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason traits: excludes 'gate_disabled'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason traits: readable font >= 10px",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason traits: text color visible/opaque",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status gate_reason: deep result no false attempt reason",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: sleep result truthful budget label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: sleep result not gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: no raw code in sleep text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: beliefs reason truthful budget label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: beliefs not gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: paradigms last attempt budget label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: traits budget label human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: traits not gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: primary reason text has no enum keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: no page horizontal overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: intel container no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: intel container within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: sleep container no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: sleep container within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: desktop tabs hidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: sleep refresh has accessible name",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: intel refresh has accessible name",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: scope trigger within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 status budget_skip: scope trigger no overlap with header title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module budget_skip: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module budget_skip: overview now-line budget label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module budget_skip: overview no raw budget_skip/gate_disabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module budget_skip: overview not gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module budget_skip: overview no page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history budget_skip: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history budget_skip: 2 log rows rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history budget_skip: all rows budget label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history budget_skip: no raw keys in row text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history budget_skip: no gate label mislabel",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history budget_skip: page no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: 5 log rows rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: gate_disabled row labeled gate",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: budget_skip rows labeled budget",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: legacy gate-skip row not mislabeled as gate_disabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: primary text no raw enum keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: page no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: row 3005 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: row 3005 no overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: row 3005 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: row 3004 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: row 3004 no overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: row 3004 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: row 3003 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: row 3003 no overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: row 3003 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: row 3002 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: row 3002 no overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: row 3002 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: row 3001 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: row 3001 no overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history legacy_origin: row 3001 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: 16 log rows rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: all expected statuses present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: status gate_disabled label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: status ok label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: status unchanged label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: status error label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: status window_skip label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: status budget_skip label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: status budget_override label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: status gate_override label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: status cluster_deferred label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: status duplicate label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: status no_anchors label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: status cooldown label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: status daily_limit label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: status insufficient_evidence label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: status disabled label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: status some_new_code label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: unknown status kept raw only",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: primary row text no raw enum keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: filter gate_disabled label human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: filter budget_skip label human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: page no overflow with long title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: panel no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4016 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4016 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4016 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4016 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4015 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4015 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4015 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4015 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4014 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4014 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4014 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4014 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4013 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4013 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4013 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4013 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4012 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4012 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4012 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4012 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4011 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4011 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4011 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4011 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4010 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4010 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4010 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4010 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4009 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4009 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4009 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4009 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4008 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4008 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4008 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4008 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4007 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4007 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4007 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4007 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4006 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4006 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4006 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4006 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4005 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4005 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4005 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4005 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4004 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4004 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4004 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4004 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4003 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4003 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4003 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4003 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4002 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4002 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4002 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4002 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4001 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4001 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4001 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 history all_statuses: row 4001 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module all_statuses: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module all_statuses: overview now gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module all_statuses: overview no raw keys in now-line",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module all_statuses: page no overflow with long chat title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "1280x900 module all_statuses: long title scope trigger within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: no page errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: no failed requests",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: sleep result human gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: sleep result no raw code",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: beliefs empty reason human gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: beliefs no raw code",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: paradigms last attempt human gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: paradigms no raw code",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: traits empty reason human gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: traits no raw code",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: no page horizontal overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: intel container no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: intel container within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: sleep container no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: sleep container within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: mobile tabs visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: sleep refresh has accessible name",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: intel refresh has accessible name",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: scope trigger within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: scope trigger no overlap with header title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: five tabs rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: active tab aria-selected",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: inactive tab tabindex=-1",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: keyboard ArrowRight switches to beliefs",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: tab beliefs visible section",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: tab beliefs no page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: tab beliefs aria selected",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab beliefs: element exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab beliefs: visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab beliefs: inside parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab beliefs: inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab beliefs: no horizontal page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab beliefs: no own x clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab beliefs: no own y clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab beliefs: not covered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab beliefs: contains 'сон выключен для этого чата'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab beliefs: excludes 'gate_disabled'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab beliefs: readable font >= 10px",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab beliefs: text color visible/opaque",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: tab paradigms visible section",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: tab paradigms no page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: tab paradigms aria selected",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab paradigms: element exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab paradigms: visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab paradigms: inside parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab paradigms: inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab paradigms: no horizontal page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab paradigms: no own x clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab paradigms: no own y clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab paradigms: not covered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab paradigms: contains 'сон выключен для этого чата'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab paradigms: excludes 'gate_disabled'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab paradigms: readable font >= 10px",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab paradigms: text color visible/opaque",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: tab traits visible section",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: tab traits no page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: tab traits aria selected",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab traits: element exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab traits: visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab traits: inside parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab traits: inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab traits: no horizontal page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab traits: no own x clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab traits: no own y clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab traits: not covered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab traits: contains 'сон выключен для этого чата'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab traits: excludes 'gate_disabled'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab traits: readable font >= 10px",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled tab traits: text color visible/opaque",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: sleep card inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_disabled: sleep card no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module gate_disabled: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module gate_disabled: no page errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module gate_disabled: overview dream panel present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module gate_disabled: overview now-line human gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module gate_disabled: overview primary text no raw gate_disabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module gate_disabled: overview gate_override label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module gate_disabled: overview no page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module gate_disabled: overview panel no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module gate_disabled: overview row 0 status contained",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module gate_disabled: overview row 0 status within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module gate_disabled: overview row 1 status contained",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module gate_disabled: overview row 1 status within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module gate_disabled: overview refresh accessible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module gate_disabled: overview scope trigger within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: no page errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: 3 log rows rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: gate_disabled row label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: gate_override row label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: ok row has no failure reason",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: primary row text no raw gate_disabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: filter label present and associated",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: filter option gate_disabled human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: filter gate_disabled narrows rows",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: history no page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: history panel no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: row 1003 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: row 1003 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: row 1003 status inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: row 1003 status no x/y clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: row 1002 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: row 1002 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: row 1002 status inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: row 1002 status no x/y clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: row 1001 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: row 1001 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: row 1001 status inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: row 1001 status no x/y clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history gate_disabled: history refresh accessible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason paradigms fallback: element exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason paradigms fallback: visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason paradigms fallback: inside parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason paradigms fallback: inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason paradigms fallback: no horizontal page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason paradigms fallback: no own x clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason paradigms fallback: no own y clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason paradigms fallback: not covered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason paradigms fallback: contains 'Причина: сон выключен для этого чата'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason paradigms fallback: contains '[flags.deep_sleep_enabled=false (source=global)]'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason paradigms fallback: excludes 'gate_disabled'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason paradigms fallback: readable font >= 10px",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason paradigms fallback: text color visible/opaque",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason traits: element exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason traits: visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason traits: inside parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason traits: inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason traits: no horizontal page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason traits: no own x clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason traits: no own y clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason traits: not covered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason traits: contains 'сон выключен для этого чата'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason traits: excludes 'gate_disabled'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason traits: readable font >= 10px",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason traits: text color visible/opaque",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status gate_reason: deep result no false attempt reason",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: sleep result truthful budget label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: sleep result not gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: no raw code in sleep text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: beliefs reason truthful budget label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: beliefs not gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: paradigms last attempt budget label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: traits budget label human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: traits not gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: primary reason text has no enum keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: no page horizontal overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: intel container no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: intel container within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: sleep container no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: sleep container within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: mobile tabs visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: sleep refresh has accessible name",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: intel refresh has accessible name",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: scope trigger within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip: scope trigger no overlap with header title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip paradigms: element exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip paradigms: visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip paradigms: inside parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip paradigms: inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip paradigms: no horizontal page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip paradigms: no own x clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip paradigms: no own y clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip paradigms: not covered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip paradigms: contains 'Последняя попытка: пропущено по бюджету'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip paradigms: excludes 'budget_skip'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip paradigms: excludes 'gate_disabled'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip paradigms: readable font >= 10px",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 status budget_skip paradigms: text color visible/opaque",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module budget_skip: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module budget_skip: overview now-line budget label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module budget_skip: overview no raw budget_skip/gate_disabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module budget_skip: overview not gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module budget_skip: overview no page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history budget_skip: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history budget_skip: 2 log rows rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history budget_skip: all rows budget label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history budget_skip: no raw keys in row text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history budget_skip: no gate label mislabel",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history budget_skip: page no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: 5 log rows rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: gate_disabled row labeled gate",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: budget_skip rows labeled budget",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: legacy gate-skip row not mislabeled as gate_disabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: primary text no raw enum keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: page no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: row 3005 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: row 3005 no overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: row 3005 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: row 3004 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: row 3004 no overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: row 3004 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: row 3003 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: row 3003 no overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: row 3003 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: row 3002 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: row 3002 no overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: row 3002 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: row 3001 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: row 3001 no overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history legacy_origin: row 3001 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: 16 log rows rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: all expected statuses present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: status gate_disabled label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: status ok label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: status unchanged label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: status error label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: status window_skip label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: status budget_skip label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: status budget_override label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: status gate_override label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: status cluster_deferred label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: status duplicate label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: status no_anchors label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: status cooldown label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: status daily_limit label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: status insufficient_evidence label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: status disabled label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: status some_new_code label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: unknown status kept raw only",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: primary row text no raw enum keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: filter gate_disabled label human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: filter budget_skip label human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: page no overflow with long title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: panel no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4016 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4016 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4016 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4016 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4015 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4015 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4015 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4015 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4014 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4014 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4014 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4014 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4013 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4013 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4013 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4013 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4012 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4012 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4012 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4012 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4011 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4011 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4011 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4011 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4010 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4010 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4010 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4010 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4009 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4009 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4009 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4009 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4008 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4008 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4008 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4008 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4007 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4007 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4007 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4007 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4006 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4006 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4006 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4006 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4005 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4005 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4005 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4005 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4004 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4004 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4004 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4004 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4003 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4003 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4003 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4003 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4002 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4002 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4002 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4002 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4001 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4001 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4001 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 history all_statuses: row 4001 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module all_statuses: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module all_statuses: overview now gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module all_statuses: overview no raw keys in now-line",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module all_statuses: page no overflow with long chat title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "390x844 module all_statuses: long title scope trigger within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: no page errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: no failed requests",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: sleep result human gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: sleep result no raw code",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: beliefs empty reason human gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: beliefs no raw code",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: paradigms last attempt human gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: paradigms no raw code",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: traits empty reason human gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: traits no raw code",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: no page horizontal overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: intel container no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: intel container within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: sleep container no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: sleep container within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: mobile tabs visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: sleep refresh has accessible name",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: intel refresh has accessible name",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: scope trigger within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: scope trigger no overlap with header title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: five tabs rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: active tab aria-selected",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: inactive tab tabindex=-1",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: keyboard ArrowRight switches to beliefs",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: tab beliefs visible section",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: tab beliefs no page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: tab beliefs aria selected",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab beliefs: element exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab beliefs: visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab beliefs: inside parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab beliefs: inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab beliefs: no horizontal page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab beliefs: no own x clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab beliefs: no own y clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab beliefs: not covered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab beliefs: contains 'сон выключен для этого чата'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab beliefs: excludes 'gate_disabled'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab beliefs: readable font >= 10px",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab beliefs: text color visible/opaque",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: tab paradigms visible section",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: tab paradigms no page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: tab paradigms aria selected",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab paradigms: element exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab paradigms: visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab paradigms: inside parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab paradigms: inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab paradigms: no horizontal page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab paradigms: no own x clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab paradigms: no own y clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab paradigms: not covered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab paradigms: contains 'сон выключен для этого чата'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab paradigms: excludes 'gate_disabled'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab paradigms: readable font >= 10px",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab paradigms: text color visible/opaque",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: tab traits visible section",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: tab traits no page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: tab traits aria selected",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab traits: element exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab traits: visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab traits: inside parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab traits: inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab traits: no horizontal page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab traits: no own x clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab traits: no own y clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab traits: not covered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab traits: contains 'сон выключен для этого чата'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab traits: excludes 'gate_disabled'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab traits: readable font >= 10px",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled tab traits: text color visible/opaque",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: sleep card inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_disabled: sleep card no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module gate_disabled: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module gate_disabled: no page errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module gate_disabled: overview dream panel present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module gate_disabled: overview now-line human gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module gate_disabled: overview primary text no raw gate_disabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module gate_disabled: overview gate_override label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module gate_disabled: overview no page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module gate_disabled: overview panel no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module gate_disabled: overview row 0 status contained",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module gate_disabled: overview row 0 status within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module gate_disabled: overview row 1 status contained",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module gate_disabled: overview row 1 status within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module gate_disabled: overview refresh accessible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module gate_disabled: overview scope trigger within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: no page errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: 3 log rows rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: gate_disabled row label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: gate_override row label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: ok row has no failure reason",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: primary row text no raw gate_disabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: filter label present and associated",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: filter option gate_disabled human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: filter gate_disabled narrows rows",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: history no page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: history panel no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: row 1003 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: row 1003 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: row 1003 status inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: row 1003 status no x/y clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: row 1002 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: row 1002 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: row 1002 status inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: row 1002 status no x/y clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: row 1001 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: row 1001 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: row 1001 status inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: row 1001 status no x/y clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history gate_disabled: history refresh accessible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason paradigms fallback: element exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason paradigms fallback: visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason paradigms fallback: inside parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason paradigms fallback: inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason paradigms fallback: no horizontal page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason paradigms fallback: no own x clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason paradigms fallback: no own y clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason paradigms fallback: not covered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason paradigms fallback: contains 'Причина: сон выключен для этого чата'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason paradigms fallback: contains '[flags.deep_sleep_enabled=false (source=global)]'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason paradigms fallback: excludes 'gate_disabled'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason paradigms fallback: readable font >= 10px",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason paradigms fallback: text color visible/opaque",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason traits: element exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason traits: visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason traits: inside parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason traits: inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason traits: no horizontal page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason traits: no own x clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason traits: no own y clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason traits: not covered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason traits: contains 'сон выключен для этого чата'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason traits: excludes 'gate_disabled'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason traits: readable font >= 10px",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason traits: text color visible/opaque",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status gate_reason: deep result no false attempt reason",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: sleep result truthful budget label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: sleep result not gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: no raw code in sleep text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: beliefs reason truthful budget label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: beliefs not gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: paradigms last attempt budget label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: traits budget label human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: traits not gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: primary reason text has no enum keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: no page horizontal overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: intel container no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: intel container within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: sleep container no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: sleep container within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: mobile tabs visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: sleep refresh has accessible name",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: intel refresh has accessible name",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: scope trigger within viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip: scope trigger no overlap with header title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip beliefs: element exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip beliefs: visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip beliefs: inside parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip beliefs: inside viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip beliefs: no horizontal page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip beliefs: no own x clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip beliefs: no own y clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip beliefs: not covered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip beliefs: contains 'Причина: пропущено по бюджету'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip beliefs: excludes 'budget_skip'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip beliefs: excludes 'gate_disabled'",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip beliefs: readable font >= 10px",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 status budget_skip beliefs: text color visible/opaque",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module budget_skip: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module budget_skip: overview now-line budget label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module budget_skip: overview no raw budget_skip/gate_disabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module budget_skip: overview not gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module budget_skip: overview no page overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history budget_skip: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history budget_skip: 2 log rows rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history budget_skip: all rows budget label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history budget_skip: no raw keys in row text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history budget_skip: no gate label mislabel",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history budget_skip: page no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: 5 log rows rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: gate_disabled row labeled gate",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: budget_skip rows labeled budget",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: legacy gate-skip row not mislabeled as gate_disabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: primary text no raw enum keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: page no overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: row 3005 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: row 3005 no overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: row 3005 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: row 3004 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: row 3004 no overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: row 3004 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: row 3003 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: row 3003 no overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: row 3003 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: row 3002 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: row 3002 no overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: row 3002 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: row 3001 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: row 3001 no overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history legacy_origin: row 3001 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: 16 log rows rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: all expected statuses present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: status gate_disabled label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: status ok label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: status unchanged label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: status error label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: status window_skip label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: status budget_skip label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: status budget_override label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: status gate_override label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: status cluster_deferred label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: status duplicate label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: status no_anchors label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: status cooldown label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: status daily_limit label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: status insufficient_evidence label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: status disabled label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: status some_new_code label exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: unknown status kept raw only",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: primary row text no raw enum keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: filter gate_disabled label human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: filter budget_skip label human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: page no overflow with long title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: panel no overflow",
+      "ok": false,
+      "detail": {
+        "left": 8,
+        "right": 312,
+        "top": 453.453125,
+        "bottom": 1815.453125,
+        "w": 304,
+        "h": 1362,
+        "scrollW": 368,
+        "clientW": 302
+      }
+    },
+    {
+      "check": "320x640 history all_statuses: row 4016 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4016 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4016 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4016 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4015 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4015 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4015 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4015 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4014 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4014 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4014 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4014 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4013 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4013 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4013 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4013 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4012 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4012 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4012 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4012 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4011 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4011 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4011 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4011 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4010 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4010 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4010 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4010 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4009 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4009 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4009 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4009 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4008 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4008 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4008 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4008 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4007 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4007 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4007 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4007 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4006 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4006 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4006 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4006 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4005 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4005 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4005 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4005 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4004 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4004 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4004 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4004 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4003 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4003 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4003 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4003 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4002 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4002 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4002 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4002 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4001 status inside row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4001 no child overlap",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4001 status in viewport x",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 history all_statuses: row 4001 status no clip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module all_statuses: no console errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module all_statuses: overview now gate label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module all_statuses: overview no raw keys in now-line",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module all_statuses: page no overflow with long chat title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "320x640 module all_statuses: long title scope trigger within viewport x",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "playwright-1280-gate-disabled-status-intel.png",
+      "bytes": 215941
+    },
+    {
+      "name": "playwright-1280-gate-disabled-status-sleep.png",
+      "bytes": 205028
+    },
+    {
+      "name": "playwright-1280-gate-disabled-module-overview.png",
+      "bytes": 172352
+    },
+    {
+      "name": "playwright-1280-gate-disabled-history.png",
+      "bytes": 148414
+    },
+    {
+      "name": "playwright-1280-gate-reason-status.png",
+      "bytes": 213994
+    },
+    {
+      "name": "playwright-1280-budget-skip-status-intel.png",
+      "bytes": 218436
+    },
+    {
+      "name": "playwright-1280-budget-skip-status-sleep.png",
+      "bytes": 207096
+    },
+    {
+      "name": "playwright-1280-budget-skip-module-overview.png",
+      "bytes": 166673
+    },
+    {
+      "name": "playwright-1280-budget-skip-history.png",
+      "bytes": 144523
+    },
+    {
+      "name": "playwright-1280-legacy-origin-history.png",
+      "bytes": 163770
+    },
+    {
+      "name": "playwright-1280-all-statuses-history.png",
+      "bytes": 233611
+    },
+    {
+      "name": "playwright-1280-all-statuses-module-overview.png",
+      "bytes": 191539
+    },
+    {
+      "name": "playwright-390-gate-disabled-status-beliefs.png",
+      "bytes": 85598
+    },
+    {
+      "name": "playwright-390-gate-disabled-status-paradigms.png",
+      "bytes": 93014
+    },
+    {
+      "name": "playwright-390-gate-disabled-status-sleep.png",
+      "bytes": 105016
+    },
+    {
+      "name": "playwright-390-gate-disabled-module-overview.png",
+      "bytes": 102582
+    },
+    {
+      "name": "playwright-390-budget-skip-status-paradigms.png",
+      "bytes": 95351
+    },
+    {
+      "name": "playwright-390-all-statuses-history.png",
+      "bytes": 135379
+    },
+    {
+      "name": "playwright-320-gate-disabled-status-traits.png",
+      "bytes": 67256
+    },
+    {
+      "name": "playwright-320-gate-disabled-status-sleep.png",
+      "bytes": 78315
+    },
+    {
+      "name": "playwright-320-gate-disabled-history.png",
+      "bytes": 67410
+    },
+    {
+      "name": "playwright-320-gate-reason-status.png",
+      "bytes": 66114
+    },
+    {
+      "name": "playwright-320-budget-skip-status-beliefs.png",
+      "bytes": 62861
+    },
+    {
+      "name": "playwright-320-budget-skip-history.png",
+      "bytes": 67583
+    },
+    {
+      "name": "playwright-320-legacy-origin-history.png",
+      "bytes": 74105
+    },
+    {
+      "name": "playwright-320-all-statuses-history.png",
+      "bytes": 82898
+    },
+    {
+      "name": "playwright-320-all-statuses-history-filter.png",
+      "bytes": 67480
+    },
+    {
+      "name": "playwright-320-all-statuses-module-overview.png",
+      "bytes": 71543
+    }
+  ]
+}
