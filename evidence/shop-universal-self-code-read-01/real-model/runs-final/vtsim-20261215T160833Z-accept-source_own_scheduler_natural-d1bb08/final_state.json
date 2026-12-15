@@ -1,0 +1,160 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "files": [],
+  "logs": {
+    "banned": [],
+    "deleted": [],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": []
+  },
+  "media_sent": [],
+  "member_count": 10,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1001,
+      "reply_markup": null,
+      "reply_to_message_id": null,
+      "text": "В коде это не отдельный бодрый воркер с очередью, а тонкий адаптер <code>services/free_tasks.py</code> поверх уже существующего durable-рантайма директив (<code>managed_directives</code>): сам модуль ничего не исполняет и второго планировщика не заводит - прямо так и написано в шапке файла.\n\nПланировщик там общий на всю систему: <code>start_scheduler(worker_id=&quot;directive-scheduler&quot;)</code> в <code>bot.py</code>, а <code>free_tasks</code> только кладёт задачу в тот же стор/исполнитель. Отложенная задача - это строка директивы со статусом и полем <code>next_due_at</code>, а не объект в памяти. Триггер выбирается в <code>_trigger_and_limits</code>: повторяющаяся превращается в <code>interval</code> с <code>every_seconds</code>, а <code>repeat</code> становится бюджетом <code>max_runs</code> (без него - бесконечно, пока не отменят), разовая - в <code>at</code> с конкретным <code>due</code>.\n\nОтложенность решается сравнением времени: <code>is_immediate = not recurring and due &lt;= now</code>. Если срок в будущем, <code>submit_plan</code> возвращает <code>DEFERRED</code> и Writer может сразу квитнуть, а исполнение потом подхватывает фоновый <code>claim_due</code>. Немедленные, наоборот, создаются в той же INSERT-транзакции уже залоченными под текущий воркер, чтобы фоновый цикл не спиздил строку между созданием и запуском; если процесс сдохнет - лиз истечёт и сработает обычное восстановление.\n\nИдемпотентность держится на <code>_stable_key</code>: хеш от chat_id, message_id, текста, срока и целей, так что повтор того же хода не плодит дубликат, а правка задачи даёт новый ключ.\n\nОтмена идёт через <code>cancel_directive</code> с CAS по generation - параллельный тик либо успевает раньше, либо получает отказ. Причём если модель не назвала конкретную цель, а живая строка одна, её всё равно не отменяют вслепую: сначала уточнение, потому что человек мог спрашивать про уже закрытую задачу.\n\nВнутри исполнения есть ещё durable-очередь <code>task_jobs</code> (<code>TaskJobStore</code>) с <code>queued → running → terminal</code>, heartbeat и watchdog - вот это уже настоящая очередь задач, а не отложек"
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "Adminbot",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 42,
+      "username": "adminbot"
+    },
+    {
+      "first_name": "Алексей",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Петров",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 5005,
+      "username": "alex_petrov"
+    },
+    {
+      "first_name": "Алексей",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Петров",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 6003,
+      "username": "alex_sidorov"
+    },
+    {
+      "first_name": "Ирина",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "irina_test"
+    },
+    {
+      "first_name": "Олег",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7002,
+      "username": "oleg_test"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner_test"
+    },
+    {
+      "first_name": "Администратор",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "administrator",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 9002,
+      "username": "chat_admin"
+    },
+    {
+      "first_name": "Вячеслав",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Славянов",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55001,
+      "username": "slav_renamed"
+    },
+    {
+      "first_name": "Константин",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55002,
+      "username": "kost_test"
+    },
+    {
+      "first_name": "Ольга",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55003,
+      "username": "olya_test"
+    }
+  ],
+  "virtual_time": 1797350913
+}

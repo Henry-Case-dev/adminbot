@@ -480,6 +480,14 @@ class TestAdaptiveOwnSourceWiring:
         })
         assert normalized.query == "find module"
         assert normalized.search_terms == ("memory", "store")
+        external = l1.normalize_diagnostic_research({
+            "needed": True, "target": "external",
+            "sources": ["source_code"], "repo": "acme/mod",
+            "path": "src/a.py", "ref": "main",
+        })
+        assert external.repo == "acme/mod"
+        assert external.path == "src/a.py"
+        assert external.ref == "main"
 
     @pytest.mark.asyncio
     async def test_deterministic_source_step_uses_model_terms_once(self):

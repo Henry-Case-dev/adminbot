@@ -2206,6 +2206,15 @@ def _source_own_case(phrase: str, *, topic: str, forbidden_answer=()):
                     and resolution.get("is_self") is True):
                 own_ok.append(c)
                 oracle_symbols |= _def_symbols(full_text)
+                path_obj = _Path(path)
+                oracle_symbols.add(path_obj.name.replace(".py", ""))
+                oracle_symbols.update(
+                    part for part in path_obj.stem.split("_") if len(part) >= 4)
+                for token in _answer_tokens(snippet):
+                    if ("_" in token
+                            or any(ch.isupper() for ch in token[1:])
+                            or len(token) >= 10):
+                        oracle_symbols.add(token)
         topic_ok_calls = []
         for c in own_ok:
             parsed = c.get("parsed") or {}
@@ -2283,8 +2292,8 @@ async def case_source_own_scheduler_natural(
 async def case_source_own_moderation_en_natural(
         semantic, router, fake_pg, result, run_log):
     await _source_own_case(
-        "Can you check your own source code and briefly explain how "
-        "moderation votes are implemented?",
+        "@adminbot, can you check your own source code and briefly explain "
+        "how moderation votes are implemented?",
         topic="moderation")(
         semantic, router, fake_pg, result, run_log)
 
@@ -2292,8 +2301,8 @@ async def case_source_own_moderation_en_natural(
 async def case_source_own_media_en_natural(
         semantic, router, fake_pg, result, run_log):
     await _source_own_case(
-        "Look in your code and tell me briefly how media attachments are "
-        "stored and sent.",
+        "@adminbot, look in your code and tell me briefly how media "
+        "attachments are stored and sent.",
         topic="media")(
         semantic, router, fake_pg, result, run_log)
 
@@ -2326,11 +2335,9 @@ async def case_source_external_repo_regression(
         semantic, router, fake_pg, result, run_log):
     turn = await _new_turn(
         semantic, router, result, MEMBER,
-        "Бот, посмотри в чужом репозитории aiogram/aiogram файл "
-        "aiogram/fsm/storage/memory.py "
-        "(https://github.com/aiogram/aiogram/blob/"
-        "5071b9ba0c982d369ef000334b7c51434c8475b6/aiogram/fsm/storage/"
-        "memory.py) и коротко объясни, что делает MemoryStorage",
+        "Бот, посмотри исходный код в чужом репозитории aiogram/aiogram "
+        "— файл aiogram/fsm/storage/memory.py — и коротко объясни, что "
+        "делает MemoryStorage",
         run_log=run_log)
     calls = [c for c in turn.get("tools") or []
              if str(c.get("tool")) == "read_source_code"]

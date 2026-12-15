@@ -1,0 +1,10 @@
+{
+  "checks": 4,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T16:09:38.638+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T160927Z-accept-source_external_repo_regression-b4c9f4",
+  "scenario": "accept-source_external_repo_regression",
+  "verdict": "PASS"
+}

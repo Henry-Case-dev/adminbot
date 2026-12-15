@@ -1,0 +1,59 @@
+# SHOP-UNIVERSAL-SELF-CODE-READ-01 — actual commands (secrets never printed)
+
+Worktree: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01
+Branch: fix/universal-self-code-read-2026-12-15
+Base: a763df868eec9debe2c34aefe7c921d3be7d0616
+Product runtime candidate: 2107257d4e316450a96175d2ac20fb11dbc8313e (tree 9ae3de946299e8a47ed15db1ee4d2b4d2aa75fc1)
+
+1. Targeted deterministic tests (final candidate):
+/scratch/venvs/adminbot-sp/bin/python -m pytest -q \
+  tests/test_shop_universal_self_code_read_01.py \
+  tests/test_evol_source_reader.py tests/test_smart_corrective_source_reader.py \
+  tests/test_source_reader_canonical_self_resolution.py \
+  tests/test_smart_e_local_first_source.py tests/test_source_reader_diagnostic_egress.py \
+  tests/test_source_reader_evidence_policy.py tests/test_source_reader_turn_resolution.py \
+  tests/test_smart_corrective_budget_policy.py tests/test_smart_corrective_completion.py \
+  tests/test_tool_schemas.py tests/test_evol018_prompt_audit.py tests/test_prompt_migrations.py \
+  tests/test_free_task_execution.py tests/test_shop_universal_agency_01.py \
+  tests/test_shop_universal_agency_01_followup.py tests/test_smart_exec_selfdiag.py \
+  tests/test_self_diag_golden.py tests/test_asap7_direct_l1.py \
+  tests/test_direct_l1_corrective_r1.py tests/test_diagnostic_policy.py \
+  tests/test_soul1_capability_registry.py tests/test_smart_p0_checkup.py \
+  tests/test_smart_corrective_s7_reply.py --disable-warnings
+# -> 684 passed, 2 warnings
+
+2. Compileall:
+/scratch/venvs/adminbot-sp/bin/python -m compileall -q services handlers config scripts tests
+# -> rc=0
+
+3. Known base-identical failures (candidate vs base worktree at a763df868):
+/scratch/venvs/adminbot-sp/bin/python -m pytest -q \
+  tests/test_direct_l1_l1d_contract.py tests/test_smart_corrective_input.py \
+  tests/test_direct_chat.py::TestChatLock::test_lock_wait_timeout_sends_busy_phrase --disable-warnings
+# -> both base and candidate: 14 failed / 22 passed (same nodes)
+
+4. Real-model isolated semantic evidence (exact candidate clone on VPS, read-only config,
+   virtual Telegram, temporary SQLite/runtime; secrets loaded inside process, never printed):
+# sparse clone /tmp/opencode/selfcode-clone at 2107257d4e316450a96175d2ac20fb11dbc8313e
+# product env read-only: /var/www/admin_bot/.env (loaded in process)
+PYTHONPATH=/tmp/opencode/selfcode-clone PYTHONDONTWRITEBYTECODE=1 \
+ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env \
+ADMINBOT_PRODUCT_ROOT=/tmp/opencode/selfcode-clone \
+/var/www/admin_bot/venv/bin/python \
+  /tmp/opencode/selfcode-run/evidence/shop-universal-self-code-read-01/scripts/run_model_self_code.py \
+  --task SHOP-UNIVERSAL-SELF-CODE-READ-01 --env-file /var/www/admin_bot/.env \
+  --commit 2107257d4e316450a96175d2ac20fb11dbc8313e \
+  --base-commit a763df868eec9debe2c34aefe7c921d3be7d0616 \
+  --tree 9ae3de946299e8a47ed15db1ee4d2b4d2aa75fc1 \
+  --cases source_own_memory_f1,source_own_scheduler_natural,source_own_moderation_en_natural,source_own_media_en_natural,source_named_symbol_regression,source_external_repo_regression \
+  --work-root /tmp/opencode/selfcode-work/final \
+  --run-root /tmp/opencode/selfcode-run/runs-final \
+  --output /tmp/opencode/selfcode-run/out-final.json
+# -> 6/6 PASS (real-model/main-run.json; final.log; runs-final/)
+
+# Intermediate failed attempts retained under real-model/attempts + real-model/logs:
+# f1/f1b/f1c/main-aborted/main2/retry3.
+
+5. Cleanup:
+# remote /tmp/opencode/selfcode-* and local /tmp/opencode/selfcode-* disposable work/logs
+# removed after evidence copy/verification; no production data touched.

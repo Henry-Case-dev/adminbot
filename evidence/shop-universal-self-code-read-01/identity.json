@@ -1,0 +1,78 @@
+{
+  "task": "SHOP-UNIVERSAL-SELF-CODE-READ-01",
+  "role": "Builder",
+  "branch": "fix/universal-self-code-read-2026-12-15",
+  "base_commit": "a763df868eec9debe2c34aefe7c921d3be7d0616",
+  "base_tree": "9f0ac6fd57f99c67fc2a7a1ed56797862556c6d4",
+  "product_candidate": {
+    "commit": "2107257d4e316450a96175d2ac20fb11dbc8313e",
+    "tree": "9ae3de946299e8a47ed15db1ee4d2b4d2aa75fc1",
+    "runtime_paths_diff_vs_model_candidate": [],
+    "changed_runtime_paths": [
+      "services/capability_registry.py",
+      "services/chat_prompts.py",
+      "services/direct_execution.py",
+      "services/direct_l1.py",
+      "services/source_reader.py",
+      "services/tool_router.py",
+      "services/tool_schemas.py"
+    ],
+    "changed_test_and_evidence_paths": [
+      "tests/test_shop_universal_self_code_read_01.py",
+      "evidence/shop-universal-self-code-read-01/scripts/run_model_self_code.py"
+    ]
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "file_sha256": {
+    "services/capability_registry.py": "42b35bae795475cb2def3c00ed1184e52cb46548b39399edc44abfc4a0b327e6",
+    "services/chat_prompts.py": "621efcc2d9c15f5b1ce171da0e3aa4374b0b836e3602277cc99e5c72b41fd8af",
+    "services/direct_execution.py": "805ee6dcedc5afef519b0b8ff8b409dc29ab900be0017c15b78f4fc3c81e98f8",
+    "services/direct_l1.py": "399b46cdbcb26f734758fc839ec5e6e0ef1b15429663ffdeaedcf63fff9d85c8",
+    "services/source_reader.py": "936923a69e7bc51081301c62711569e021de630e094e4d317374fa3fc05979f5",
+    "services/tool_router.py": "fa23fcec8b583e06be9f5c54cba1457598c38e7af2408ace42205e3e6b209ece",
+    "services/tool_schemas.py": "13776ae269663a1b239a1adb9bd09eb2b5a23ab8099cfc88cfe0bc59f1a6709c",
+    "tests/test_shop_universal_self_code_read_01.py": "6d1dc7a48bd6acd648ebc68eeb04bec240ce20b57d075e777022c65e5ab9b149",
+    "evidence/shop-universal-self-code-read-01/scripts/run_model_self_code.py": "8a3c12e8f0aac4b87f37c763ec7b22def32dd7987fb536185dfeea2432440087"
+  },
+  "checks": {
+    "targeted_pytest": {
+      "result": "684 passed, 2 warnings",
+      "log": "checks/pytest-targeted-final.log"
+    },
+    "compileall": {
+      "result": "rc=0",
+      "log": "checks/compileall-status.txt"
+    },
+    "known_base_identical_failures": {
+      "candidate_failed": 14,
+      "base_failed": 14,
+      "log_base": "checks/pytest-known-base-failures-base.log",
+      "log_candidate": "checks/pytest-known-base-failures-candidate.log"
+    },
+    "real_model_final": {
+      "result": "6/6 PASS",
+      "json": "real-model/main-run.json",
+      "commit": "2107257d4e316450a96175d2ac20fb11dbc8313e",
+      "tree": "9ae3de946299e8a47ed15db1ee4d2b4d2aa75fc1"
+    },
+    "real_model_attempts": {
+      "out-f1-f760f3bde.json": "0/1 fail (early F1 attempt; prompt-text file selection/oracle)",
+      "out-f1b-9b204c029.json": "1/1 pass (intermediate model-first adaptive attempt)",
+      "out-f1c-04dcd7428.json": "0/1 fail (oracle too narrow before widening to actual source identifiers)",
+      "out-main2-04dcd7428.json": "3/6 (English prompts lacked @mention; external coords not yet carried)",
+      "out-retry3-04dcd7428.json": "2/3 (moderation/media pass after @mention; external still failed before coords fix)",
+      "main-aborted.log": "aborted model-first exploratory run (32 tool calls -> token overflow; retained, no JSON)"
+    }
+  },
+  "environment": {
+    "real_model": "isolated sparse clone of exact candidate on VPS under /tmp/opencode, read-only product env, temp SQLite/runtime, virtual Telegram simulator; production not modified",
+    "secrets": "not printed/stored in evidence; credential scan matches=0"
+  },
+  "gaps": [
+    "Live Telegram client check not applicable to this deterministic/real-model source-read fix; no deploy/version/workflow/AGENTS edits.",
+    "Known unrelated base-identical pytest failures remain unchanged (14 nodes in direct_l1_l1d_contract/smart_corrective_input + direct_chat lock timeout; reproduced on base)."
+  ]
+}
