@@ -3,11 +3,13 @@
   "not_a_semantic_model_run": true,
   "not_official_telegram_client": true,
   "source_binding": {
-    "source_root": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-MEDIA-EVENTS-01",
-    "sha256": {
+    "candidate_commit": "a0bf98131446f04f14021f5d71ff8764df9a49cc",
+    "base_commit": "41ba8bf45505bf72ac6a542a345acabc47e50c5d",
+    "candidate_tree": "654e62d0fe66103e99312ab3530800a5bcf39f1f",
+    "file_sha256": {
       "handlers/direct_chat.py": "ffe47f80a7ebcab441c46b8334f3726da159c916665a6c2435ed1856d1e88ae9",
-      "services/managed_directives.py": "c8ac0f124ef0d818e83dec68e5ad32d086e0657c015308dd5793ed1439917f62",
-      "services/media_artifacts.py": "35abc02dd8ad2abd0248c4cc580f7cd4824203ee0c346db2ffbe5715c4222456"
+      "services/managed_directives.py": "4e6453e98ba0b56337492f0f05ea62a1a6cff5da5985acf1cb2fdbe30092074a",
+      "services/media_artifacts.py": "e3378f23c2f627cef2e71312f97a3273d058dd4d4663f8e31333c562b557cee4"
     }
   },
   "viewports": {

@@ -1,0 +1,241 @@
+{
+  "mode": "controlled-deterministic-panel-capture",
+  "not_a_semantic_model_run": true,
+  "not_official_telegram_client": true,
+  "source_binding": {
+    "candidate_commit": "a0bf98131446f04f14021f5d71ff8764df9a49cc",
+    "base_commit": "41ba8bf45505bf72ac6a542a345acabc47e50c5d",
+    "candidate_tree": "654e62d0fe66103e99312ab3530800a5bcf39f1f",
+    "file_sha256": {
+      "handlers/shop_panel.py": "3a946bc9455a4fe4f3c60de7a4af290a7625be4035e3d0dd70de6ac3650d0b60",
+      "services/shop_panel.py": "aea09e690119f5509a5160fac0f5f54c88a6ac22ea3c90754e07b68d2762dd15",
+      "services/media_references.py": "14eb9b1ebf3e281cf5c3e22dfb98dceeb5b73bfd6938d2e06d8ae827b45a69d6"
+    }
+  },
+  "labels": {
+    "clarification": "Пришлите фотографию",
+    "confirmation": "Подтвердить"
+  },
+  "viewports": {
+    "media-clarification-360": {
+      "screenshot": "media-clarification-360.png",
+      "html": "media-clarification.html",
+      "metrics": {
+        "viewportWidth": 360,
+        "docScrollWidth": 360,
+        "bodyScrollWidth": 360,
+        "horizontalOverflow": false,
+        "text": "▤ ПоручениеПоручение: Отправляй фотографию в ответ на сообщения СлавикаОбласть действия: эта беседаСрок: 1 часСтоимость: 50 ★Оплата звёздами Telegram. Звёзды спишутся при оплате счёта. Если оплата не пройдёт или вы отмените оформление до неё, списания не будет. Если поручение выполнится не полностью, напишите /paysupport. Оплату проверим.? Какую фотографию отправлять?Пришлите фотографию или напишите, какое медиа имеете в виду. Я пересоберу поручение и покажу подтверждение. Звёзды пока не списаны.",
+        "textWithinViewport": true,
+        "buttons": [
+          {
+            "text": "← Назад",
+            "width": 150,
+            "left": 27,
+            "right": 177,
+            "withinViewport": true
+          },
+          {
+            "text": "Изменить",
+            "width": 150,
+            "left": 183,
+            "right": 333,
+            "withinViewport": true
+          },
+          {
+            "text": "Отмена",
+            "width": 306,
+            "left": 27,
+            "right": 333,
+            "withinViewport": true
+          }
+        ]
+      },
+      "checks": {
+        "no_horizontal_overflow": true,
+        "text_within_viewport": true,
+        "expected_copy_present": true,
+        "button_labels_exact": true,
+        "buttons_within_viewport": true,
+        "clarification_has_no_confirm": true,
+        "confirmation_has_confirm": true
+      },
+      "all_ok": true
+    },
+    "media-clarification-1024": {
+      "screenshot": "media-clarification-1024.png",
+      "html": "media-clarification.html",
+      "metrics": {
+        "viewportWidth": 1024,
+        "docScrollWidth": 1024,
+        "bodyScrollWidth": 1024,
+        "horizontalOverflow": false,
+        "text": "▤ ПоручениеПоручение: Отправляй фотографию в ответ на сообщения СлавикаОбласть действия: эта беседаСрок: 1 часСтоимость: 50 ★Оплата звёздами Telegram. Звёзды спишутся при оплате счёта. Если оплата не пройдёт или вы отмените оформление до неё, списания не будет. Если поручение выполнится не полностью, напишите /paysupport. Оплату проверим.? Какую фотографию отправлять?Пришлите фотографию или напишите, какое медиа имеете в виду. Я пересоберу поручение и покажу подтверждение. Звёзды пока не списаны.",
+        "textWithinViewport": true,
+        "buttons": [
+          {
+            "text": "← Назад",
+            "width": 342,
+            "left": 167,
+            "right": 509,
+            "withinViewport": true
+          },
+          {
+            "text": "Изменить",
+            "width": 342,
+            "left": 515,
+            "right": 857,
+            "withinViewport": true
+          },
+          {
+            "text": "Отмена",
+            "width": 690,
+            "left": 167,
+            "right": 857,
+            "withinViewport": true
+          }
+        ]
+      },
+      "checks": {
+        "no_horizontal_overflow": true,
+        "text_within_viewport": true,
+        "expected_copy_present": true,
+        "button_labels_exact": true,
+        "buttons_within_viewport": true,
+        "clarification_has_no_confirm": true,
+        "confirmation_has_confirm": true
+      },
+      "all_ok": true
+    },
+    "media-confirmation-360": {
+      "screenshot": "media-confirmation-360.png",
+      "html": "media-confirmation.html",
+      "metrics": {
+        "viewportWidth": 360,
+        "docScrollWidth": 360,
+        "bodyScrollWidth": 360,
+        "horizontalOverflow": false,
+        "text": "▤ ПоручениеПоручение: Отправляй фотографию в ответ на сообщения СлавикаОбласть действия: эта беседаСрок: по событию, 1 разСтоимость: 50 ★Оплата звёздами Telegram. Звёзды спишутся при оплате счёта. Если оплата не пройдёт или вы отмените оформление до неё, списания не будет. Если поручение выполнится не полностью, напишите /paysupport. Оплату проверим.",
+        "textWithinViewport": true,
+        "buttons": [
+          {
+            "text": "Подтвердить и оплатить",
+            "width": 150,
+            "left": 27,
+            "right": 177,
+            "withinViewport": true
+          },
+          {
+            "text": "← Назад",
+            "width": 150,
+            "left": 183,
+            "right": 333,
+            "withinViewport": true
+          },
+          {
+            "text": "Изменить",
+            "width": 150,
+            "left": 27,
+            "right": 177,
+            "withinViewport": true
+          },
+          {
+            "text": "Отмена",
+            "width": 150,
+            "left": 183,
+            "right": 333,
+            "withinViewport": true
+          }
+        ]
+      },
+      "checks": {
+        "no_horizontal_overflow": true,
+        "text_within_viewport": true,
+        "expected_copy_present": true,
+        "button_labels_exact": true,
+        "buttons_within_viewport": true,
+        "clarification_has_no_confirm": true,
+        "confirmation_has_confirm": true
+      },
+      "all_ok": true
+    },
+    "media-confirmation-1024": {
+      "screenshot": "media-confirmation-1024.png",
+      "html": "media-confirmation.html",
+      "metrics": {
+        "viewportWidth": 1024,
+        "docScrollWidth": 1024,
+        "bodyScrollWidth": 1024,
+        "horizontalOverflow": false,
+        "text": "▤ ПоручениеПоручение: Отправляй фотографию в ответ на сообщения СлавикаОбласть действия: эта беседаСрок: по событию, 1 разСтоимость: 50 ★Оплата звёздами Telegram. Звёзды спишутся при оплате счёта. Если оплата не пройдёт или вы отмените оформление до неё, списания не будет. Если поручение выполнится не полностью, напишите /paysupport. Оплату проверим.",
+        "textWithinViewport": true,
+        "buttons": [
+          {
+            "text": "Подтвердить и оплатить",
+            "width": 342,
+            "left": 167,
+            "right": 509,
+            "withinViewport": true
+          },
+          {
+            "text": "← Назад",
+            "width": 342,
+            "left": 515,
+            "right": 857,
+            "withinViewport": true
+          },
+          {
+            "text": "Изменить",
+            "width": 342,
+            "left": 167,
+            "right": 509,
+            "withinViewport": true
+          },
+          {
+            "text": "Отмена",
+            "width": 342,
+            "left": 515,
+            "right": 857,
+            "withinViewport": true
+          }
+        ]
+      },
+      "checks": {
+        "no_horizontal_overflow": true,
+        "text_within_viewport": true,
+        "expected_copy_present": true,
+        "button_labels_exact": true,
+        "buttons_within_viewport": true,
+        "clarification_has_no_confirm": true,
+        "confirmation_has_confirm": true
+      },
+      "all_ok": true
+    }
+  },
+  "cards": [
+    {
+      "name": "media-clarification",
+      "kind": "карточка уточнения: планировщик запросил медиа",
+      "text": "📋 <b>Поручение</b>\nПоручение: Отправляй фотографию в ответ на сообщения Славика\nОбласть действия: эта беседа\nСрок: 1 час\nСтоимость: 50 ⭐\n\nОплата звёздами Telegram. Звёзды спишутся при оплате счёта. Если оплата не пройдёт или вы отмените оформление до неё, списания не будет. Если поручение выполнится не полностью, напишите /paysupport. Оплату проверим.\n\n❓ Какую фотографию отправлять?\n\nПришлите фотографию или напишите, какое медиа имеете в виду. Я пересоберу поручение и покажу подтверждение. Звёзды пока не списаны.",
+      "buttons": [
+        "← Назад",
+        "Изменить",
+        "Отмена"
+      ],
+      "source": "panel.clarification_view (real product function)"
+    },
+    {
+      "name": "media-confirmation",
+      "kind": "карточка подтверждения после ответа фотографией",
+      "text": "📋 <b>Поручение</b>\nПоручение: Отправляй фотографию в ответ на сообщения Славика\nОбласть действия: эта беседа\nСрок: по событию, 1 раз\nСтоимость: 50 ⭐\n\nОплата звёздами Telegram. Звёзды спишутся при оплате счёта. Если оплата не пройдёт или вы отмените оформление до неё, списания не будет. Если поручение выполнится не полностью, напишите /paysupport. Оплату проверим.",
+      "buttons": [
+        "Подтвердить и оплатить",
+        "← Назад",
+        "Изменить",
+        "Отмена"
+      ],
+      "source": "shop_panel_pending_input + preview render (real product handler)"
+    }
+  ],
+  "all_ok": true
+}

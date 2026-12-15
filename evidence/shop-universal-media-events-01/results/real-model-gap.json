@@ -1,20 +1,19 @@
 {
   "task": "SHOP-UNIVERSAL-MEDIA-EVENTS-01",
   "kind": "populated-virtual-telegram-real-product-model",
-  "started_at": "2026-12-15T03:41:39.444701+00:00",
+  "started_at": "2026-12-15T04:22:17.738759+00:00",
   "candidate": {
-    "root": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-MEDIA-EVENTS-01",
-    "commit": "",
-    "base_commit": "",
-    "tree": "",
+    "commit": "a0bf98131446f04f14021f5d71ff8764df9a49cc",
+    "base_commit": "41ba8bf45505bf72ac6a542a345acabc47e50c5d",
+    "tree": "654e62d0fe66103e99312ab3530800a5bcf39f1f",
     "file_sha256": {
-      "services/media_artifacts.py": "35abc02dd8ad2abd0248c4cc580f7cd4824203ee0c346db2ffbe5715c4222456",
-      "services/media_references.py": "12320ffdbc494ba850ab006f16a86612e00e1bd2a3b1fc9f06338308a2f951fd",
-      "services/managed_directives.py": "c8ac0f124ef0d818e83dec68e5ad32d086e0657c015308dd5793ed1439917f62",
+      "services/media_artifacts.py": "e3378f23c2f627cef2e71312f97a3273d058dd4d4663f8e31333c562b557cee4",
+      "services/media_references.py": "14eb9b1ebf3e281cf5c3e22dfb98dceeb5b73bfd6938d2e06d8ae827b45a69d6",
+      "services/managed_directives.py": "4e6453e98ba0b56337492f0f05ea62a1a6cff5da5985acf1cb2fdbe30092074a",
       "services/shop_task_plan.py": "0bae74e95e3166a7b8088631f7bb6c2cdb05d3bfb16c19920e34f0deeedf6bf0",
       "handlers/direct_chat.py": "ffe47f80a7ebcab441c46b8334f3726da159c916665a6c2435ed1856d1e88ae9",
       "services/direct_chat_service.py": "f4dd2677b6b09aa7fc8fee9af6cbe19548ff64648b0060e861091dad1314f03a",
-      "scripts/run_universal_media_events_semantic.py": "cca31e6c50f2c3c73d4f7bc94685975c88d646fc9e704ad36314802524067935"
+      "scripts/run_universal_media_events_semantic.py": "7d541ec04594f36d24ef8ae55c8a98fee577c74493e916a21ccd37ce1088b20c"
     }
   },
   "product_code_version": "2.58.350",
@@ -23,12 +22,19 @@
   "environment": {
     "telegram": "VirtualTelegramSession (simulated external Telegram)",
     "database": "temporary isolated SQLite under work root",
-    "artifacts": "/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/adminbot-media-events-6zzwxil_/artifacts",
+    "artifacts": "/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/adminbot-media-events-mmvl2jy3/artifacts",
     "config": "read-only product config / env-file (no production writes)"
   },
   "checks": [],
   "events": [],
+  "required_later_acceptance": [
+    "SHOP-UNIVERSAL-ACCEPT-01 real configured product model: natural task request with attached media, planner media validation, clarification asked and answered by a bare photo and by a photo reply with/without caption (exact-once recompile/preview)",
+    "durable media reference survives restart and pruning; deliver explicit asset_id/media/ref_id/ref/token forms resolve the exact chat-scoped artifact and reject wrong-chat/expired/forged refs",
+    "event/conditional trigger (media kind, semantic captionless photo, weekdays/time window/tz, roster author, duplicate dedupe, self-trigger suppression) sends actual media after restart",
+    "kind-first delivery for document image, animation/GIF, sticker, video_note, voice, audio, video and honest unsupported error",
+    "active panel draft media refs survive cleanup/restart; terminal/cancelled/expired draft releases them; fetch_media resolves durable saved/context refs; normalized payload keeps public media_refs"
+  ],
   "status": "UNVERIFIED_PLATFORM_GAP",
   "gap": "No configured product LLM is available in this environment (base_url/api_key/model missing). Provide --env-file with the product configuration or run on the authorized VPS environment; no real-model call was made and no model result was fabricated.",
-  "finished_at": "2026-12-15T03:41:39.446096+00:00"
+  "finished_at": "2026-12-15T04:22:17.739896+00:00"
 }

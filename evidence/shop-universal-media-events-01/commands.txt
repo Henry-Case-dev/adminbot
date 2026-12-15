@@ -1,14 +1,25 @@
 # Candidate checks — SHOP-UNIVERSAL-MEDIA-EVENTS-01
 # Base: 41ba8bf45505bf72ac6a542a345acabc47e50c5d
+# Product candidate: a0bf98131446f04f14021f5d71ff8764df9a49cc
+# Product tree: 654e62d0fe66103e99312ab3530800a5bcf39f1f
 
-# New focused deterministic suite (23 tests):
+# Follow-up review-fix suite (25 tests):
+/scratch/oc-abvenv312/bin/python -m pytest -q tests/test_shop_media_events_review_fixes.py
+
+# Original focused suite (23 tests):
 /scratch/oc-abvenv312/bin/python -m pytest -q tests/test_shop_universal_media_events_01.py
 
-# Targeted affected product suites (28 files, 1061 passed):
-/scratch/oc-abvenv312/bin/python -m pytest -q tests/test_shop_universal_media_events_01.py tests/test_shop_task_event_context_01.py tests/test_shop_task_semantic_delay_r8.py tests/test_managed_directives.py tests/test_managed_directives_full_sequence_2026_12_04.py tests/test_shop_agentic_execution.py tests/test_shop_personality_task_effects.py tests/test_shop_task_plan_contract_2026_12_12.py tests/test_shop_prepay_clarify_2026_12_04.py tests/test_shop_replan_recovery_2026_12_04.py tests/test_shop_task_root_fix_r5.py tests/test_shop_task_root_fix_r6.py tests/test_shop_universal_agency_01.py tests/test_shop_universal_agency_01_followup.py tests/test_native_media_tools_round1024.py tests/test_media_download.py tests/test_media_transcribe_tool_round1024.py tests/test_direct_chat.py tests/test_direct_chat_handlers.py tests/test_p0b_current_question_priority.py tests/test_shop_panel.py tests/test_shop_panel_lifecycle_58.py tests/test_shop_natural_purchase.py tests/test_shop_pending_input_plain_2026_12_12.py tests/test_shop_calendar_schedule_contract_r12.py tests/test_shop_calendar_fix.py tests/test_free_task_execution.py tests/test_evol018_prompt_audit.py
+# Targeted affected product suites (29 files incl both focused suites):
+/scratch/oc-abvenv312/bin/python -m pytest -q tests/test_shop_universal_media_events_01.py tests/test_shop_media_events_review_fixes.py tests/test_shop_task_event_context_01.py tests/test_shop_task_semantic_delay_r8.py tests/test_managed_directives.py tests/test_managed_directives_full_sequence_2026_12_04.py tests/test_shop_agentic_execution.py tests/test_shop_personality_task_effects.py tests/test_shop_task_plan_contract_2026_12_12.py tests/test_shop_prepay_clarify_2026_12_04.py tests/test_shop_replan_recovery_2026_12_04.py tests/test_shop_task_root_fix_r5.py tests/test_shop_task_root_fix_r6.py tests/test_shop_universal_agency_01.py tests/test_shop_universal_agency_01_followup.py tests/test_native_media_tools_round1024.py tests/test_media_download.py tests/test_media_transcribe_tool_round1024.py tests/test_direct_chat.py tests/test_direct_chat_handlers.py tests/test_p0b_current_question_priority.py tests/test_shop_panel.py tests/test_shop_panel_lifecycle_58.py tests/test_shop_natural_purchase.py tests/test_shop_pending_input_plain_2026_12_12.py tests/test_shop_calendar_schedule_contract_r12.py tests/test_shop_calendar_fix.py tests/test_free_task_execution.py tests/test_evol018_prompt_audit.py
+
+# Broad affected product suites (all tests/test_shop*.py plus media/direct/
+# action_runtime suites):
+/scratch/oc-abvenv312/bin/python -m pytest -q tests/test_shop*.py tests/test_native_media_tools_round1024.py tests/test_media_download.py tests/test_media_transcribe_tool_round1024.py tests/test_direct_chat.py tests/test_direct_chat_handlers.py tests/test_action_runtime_authorization.py tests/test_action_runtime_contract.py tests/test_action_runtime_e2e.py tests/test_action_runtime_media.py tests/test_action_runtime_plan.py tests/test_action_runtime_reconciliation.py
 
 # Behavioral RED probe against base (git archive base into temp dir):
 /scratch/oc-abvenv312/bin/python evidence/shop-universal-media-events-01/run_red_green_probe.py --source <base-snapshot> --output evidence/shop-universal-media-events-01/results/red-base-probe.json
+# Review-fix test module on base snapshot (expected collection failure):
+# (same git archive base flow with tests/test_shop_media_events_review_fixes.py)
 # Same probe on candidate (GREEN):
 /scratch/oc-abvenv312/bin/python evidence/shop-universal-media-events-01/run_red_green_probe.py --output evidence/shop-universal-media-events-01/results/green-probe.json
 
@@ -16,8 +27,11 @@
 /scratch/oc-abvenv312/bin/python -m pytest -q tests/test_expression_isolation_followup.py::test_fingerprint_constant_matches_recomputed_registry
 
 # Candidate deterministic event -> directive -> photo delivery fixture:
-/scratch/oc-abvenv312/bin/python evidence/shop-universal-media-events-01/run_deterministic_fixture.py --out evidence/shop-universal-media-events-01/results
+/scratch/oc-abvenv312/bin/python evidence/shop-universal-media-events-01/run_deterministic_fixture.py --out evidence/shop-universal-media-events-01/results --commit a0bf98131446f04f14021f5d71ff8764df9a49cc --base-commit 41ba8bf45505bf72ac6a542a345acabc47e50c5d --tree 654e62d0fe66103e99312ab3530800a5bcf39f1f
 /scratch/oc-abvenv312/bin/python evidence/shop-universal-media-events-01/render_telegram_result.py --input evidence/shop-universal-media-events-01/results/deterministic-run.json --out evidence/shop-universal-media-events-01/results
 
+# Clarification/confirmation panel cards captured from real product functions:
+/scratch/oc-abvenv312/bin/python evidence/shop-universal-media-events-01/run_visual_states.py --commit a0bf98131446f04f14021f5d71ff8764df9a49cc --base-commit 41ba8bf45505bf72ac6a542a345acabc47e50c5d --tree 654e62d0fe66103e99312ab3530800a5bcf39f1f
+
 # Real product-model semantic runner (honest UNVERIFIED_PLATFORM_GAP without configured model):
-/scratch/oc-abvenv312/bin/python scripts/run_universal_media_events_semantic.py --output evidence/shop-universal-media-events-01/results/real-model-gap.json
+/scratch/oc-abvenv312/bin/python scripts/run_universal_media_events_semantic.py --output evidence/shop-universal-media-events-01/results/real-model-gap.json --commit a0bf98131446f04f14021f5d71ff8764df9a49cc --base-commit 41ba8bf45505bf72ac6a542a345acabc47e50c5d --tree 654e62d0fe66103e99312ab3530800a5bcf39f1f

@@ -58,7 +58,8 @@ def _prepare(source: Path) -> None:
         sys.path.insert(0, str(source))
 
 
-async def run(source: Path, out_dir: Path) -> dict:
+async def run(source: Path, out_dir: Path, *, commit: str = "",
+              base_commit: str = "", tree: str = "") -> dict:
     _prepare(source)
     os.environ["DB_PATH"] = tempfile.mktemp(prefix="evidence-db-",
                                             suffix=".sqlite")
@@ -179,8 +180,10 @@ async def run(source: Path, out_dir: Path) -> dict:
                     "официальный клиент). Виртуальный Telegram, "
                     "детерминированный прогон."),
                 "source_binding": {
-                    "source_root": str(source),
-                    "sha256": {
+                    "candidate_commit": str(commit),
+                    "base_commit": str(base_commit),
+                    "candidate_tree": str(tree),
+                    "file_sha256": {
                         "handlers/direct_chat.py": hashlib.sha256(
                             (source / "handlers/direct_chat.py").read_bytes()
                         ).hexdigest(),
@@ -231,9 +234,15 @@ def main() -> int:
     parser.add_argument("--source", default=str(
         Path(__file__).resolve().parents[2]))
     parser.add_argument("--out", required=True)
+    parser.add_argument("--commit", default="")
+    parser.add_argument("--base-commit", default="")
+    parser.add_argument("--tree", default="")
     args = parser.parse_args()
     result = asyncio.run(run(Path(args.source).resolve(),
-                             Path(args.out).resolve()))
+                             Path(args.out).resolve(),
+                             commit=args.commit,
+                             base_commit=args.base_commit,
+                             tree=args.tree))
     print(json.dumps({
         "mode": result["mode"],
         "event_text": result["event_message"]["text"],
