@@ -4,34 +4,30 @@
   "commands": [
     {
       "cmd": "python -m pytest -q tests/test_p0c_provider_routing_recovery.py",
-      "result": "17 passed",
+      "result": "25 passed",
       "coverage": [
-        "capability validation: embedding-only legacy fallback rejected for answers/service/fallback/reserve; explicit primary dual-use kept; direct _post rejects chat to embedding endpoint with zero HTTP",
-        "error taxonomy: 402 insufficient_balance -> LLMBalanceError no retry; 403 insufficient_user_quota -> LLMQuotaError not auth; unstructured 403 stays auth; Retry-After 120 circuit + recovery; HTTP-date parse",
-        "route/model circuit isolated per model while account/credential balance blocks other models; controlled half-open probe closes without restart",
-        "interactive priority: background deferred while interactive in-flight",
-        "C01 OpenRouter-style 429 + NanoGPT-style 402 + APINet-style excluded reserve: bounded requests, no APINet chat, second role/batch zero HTTP storm",
-        "C02 provider restored: answers and service roles recover automatically after cooldown",
-        "C03 embedding quota 403 -> configured Google-style fallback returns vectors with metadata; chat remains healthy; control-plane quota parks group not auth and fallback key serves",
-        "startup route validation logs rejected legacy reserve",
-        "durable semantic retry: single LLM call per outage pass, cursor preserved, durable reason/retry_at, no blind retry before due, recovery advances cursor; fresh failure does not double-call tail; 4608 budget formula contract+reasoning"
+        "original C01-C03/capability/taxonomy/circuit/priority/durable semantic/4608 budget coverage",
+        "F1: _post_fallback and stream_chat_completion reject embedding-only endpoints with zero HTTP; supervisor legacy fallback capability-aware rejects embedding-only inherited fallback; explicit primary dual-use kept",
+        "F2: stream/fallback/supervisor/probe taxonomy for 402 balance, 403 quota != auth, real auth, 429 Retry-After, transient; circuits open and repeated supervisor fallback does not hammer endpoint",
+        "F3: cancelled half-open probe (registry direct + CancelledError through LLMClient) clears probe claim and next single probe recovers; duplicate concurrent probe denied",
+        "Nonblocking: semantic _defer_semantic_chat preserves reduced row_limit across provider-outage deferral"
       ]
     },
     {
-      "cmd": "python -m pytest -q tests/test_p0c_provider_routing_recovery.py tests/test_llm_client.py tests/test_model_role_routing.py tests/test_model_task_routing.py tests/test_llm_probe_routing.py tests/test_model_provider_compatibility.py tests/test_model_connections.py tests/test_status_service.py tests/test_embed_fallback_slots_routing.py tests/test_llm_completion_metadata_ur18.py tests/test_direct_chat.py tests/test_asap8_v63_b02_semantic_experience.py tests/test_exp_e_trunc_lag_amendment.py tests/test_exp_e_lag_scheduling.py",
-      "result": "500 passed"
-    },
-    {
-      "cmd": "python -m pytest -q tests/test_asap8_v63_b02_semantic_experience.py tests/test_exp_e_trunc_lag_amendment.py tests/test_exp_e_lag_scheduling.py tests/test_embedding_control_plane_asap4.py tests/test_p0_embed_503_failover.py tests/test_p0_l1_model_switch.py tests/test_webapp_round1012_ui.py tests/test_webapp_api.py",
-      "result": "368 passed, 6 failed — all 6 reproduce unchanged on clean base archive /tmp/opencode/basecheck (known baseline failures)"
+      "cmd": "python -m pytest -q <combined targeted set: p0c + llm_client + model_role/task/probe/connections/provider compatibility + status + embed fallback + completion metadata + direct_chat + semantic b02/trunc/lag + summary supervisor asap41/wave8 + hotfix logging + stream test + embed identity/meta/asap5/asap6>",
+      "result": "619 passed"
     },
     {
       "cmd": "python -m pytest -q tests/test_p0c_provider_routing_recovery.py tests/test_shop_single_rule_votes.py tests/test_shop_vote_policy.py tests/test_moderation_production_fix.py",
-      "result": "105 passed (moderation/vote deterministic lifecycle unaffected by LLM/provider outage contract)"
+      "result": "113 passed (moderation/vote deterministic lifecycle unaffected)"
     },
     {
-      "cmd": "python -m compileall -q services config handlers web bot.py tools scripts",
+      "cmd": "python -m compileall -q services config handlers web bot.py tools scripts tests/test_p0c_provider_routing_recovery.py",
       "result": "exit 0"
+    },
+    {
+      "cmd": "python -m pytest -q tests/test_embedding_control_plane_asap4.py tests/test_p0_embed_503_failover.py",
+      "result": "85 passed, 3 failed (all 3 are known baseline failures confirmed on base archive; listed above)"
     }
   ],
   "known_baseline_failures_confirmed_on_base_archive": [
@@ -49,5 +45,8 @@
   "live_gaps": [
     "No production deploy/restart performed in Builder task; production evidence is read-only sanitized logs/config.",
     "C01-C03 proven through isolated deterministic HTTP mock transports + real route/capability/semantic persistence code; full live Telegram populated-chat simulation is an independent Reviewer/live step."
-  ]
+  ],
+  "follow_up_from_candidate": "a34eefb9c471cad2130b36b3d96d3a2f9716cbe1",
+  "candidate_code_commit": "f6f885ac7530232268e97eddcff7037b5a1b7f10",
+  "evidence_commit_note": "Evidence files committed separately after code candidate; report branch HEAD and candidate_code_commit."
 }
