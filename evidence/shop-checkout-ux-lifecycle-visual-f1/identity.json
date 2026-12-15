@@ -1,0 +1,21 @@
+{
+  "task": "SHOP-CHECKOUT-UX-LIFECYCLE-01",
+  "role": "non-author visual re-verification executor (after visual findings fixes)",
+  "date": "2026-12-15",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-CHECKOUT-UX-LIFECYCLE-VISUAL-F1",
+  "branch": "evidence/shop-checkout-ux-lifecycle-visual-f1",
+  "worktree_head_at_verification": "67d517df83bf0f1177a5c6c8607fb7d75f2aadf1",
+  "worktree_head_tree_at_verification": "f863298f8f64d286ef2ab4de8967ddce99d1b828",
+  "base_commit": "a763df868eec9debe2c34aefe7c921d3be7d0616",
+  "product_candidate_commit": "03a96c7668faac93c9f19e7712f8e3fdf9e83ad5",
+  "product_tree": "69e0e0ccde165f225ffebafa24241d4a2dfa1117",
+  "prior_visual_package_commit": "97f2ce9c",
+  "prior_visual_verified_candidate": "9e0fd9e82cefc6e3d744b0394c688c74d185c334",
+  "prior_real_model_pass_candidate": "9e0fd9e82cefc6e3d744b0394c688c74d185c334",
+  "workflow_task_marked": false,
+  "no_product_test_workflow_production_edits": true,
+  "no_version_bump": true,
+  "no_deploy": true,
+  "evidence_root": "evidence/shop-checkout-ux-lifecycle-visual-f1",
+  "evidence_commit_note": "evidence commit is a child of worktree_head_at_verification; see git log / remote branch"
+}

@@ -1,0 +1,10 @@
+{
+  "checks": 0,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T20:21:39.080+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T202139Z-scl-telegram-telegram-checkout-clarify-0e9bad",
+  "scenario": "scl-telegram-telegram-checkout-clarify",
+  "verdict": "PASS"
+}

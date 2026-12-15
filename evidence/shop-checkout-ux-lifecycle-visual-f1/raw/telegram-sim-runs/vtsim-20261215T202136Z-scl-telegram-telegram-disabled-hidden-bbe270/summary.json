@@ -1,0 +1,10 @@
+{
+  "checks": 0,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T20:21:36.325+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T202136Z-scl-telegram-telegram-disabled-hidden-bbe270",
+  "scenario": "scl-telegram-telegram-disabled-hidden",
+  "verdict": "PASS"
+}

@@ -1,0 +1,632 @@
+{
+  "checked_at": "2026-12-15T20:27:00.203850+00:00",
+  "candidate": "03a96c7668faac93c9f19e7712f8e3fdf9e83ad5",
+  "candidate_tree": "69e0e0ccde165f225ffebafa24241d4a2dfa1117",
+  "candidate_tree_expected": "69e0e0ccde165f225ffebafa24241d4a2dfa1117",
+  "worktree_head": "67d517df83bf0f1177a5c6c8607fb7d75f2aadf1",
+  "head_tree": "f863298f8f64d286ef2ab4de8967ddce99d1b828",
+  "branch": "evidence/shop-checkout-ux-lifecycle-visual-f1",
+  "product_runtime_files_identical_to_candidate": true,
+  "changed_files_vs_candidate_excluding_builder_evidence": [],
+  "builder_sha256": {
+    "listed": 40,
+    "ok": 40,
+    "bad": [],
+    "all_ok": true,
+    "files": [
+      {
+        "file": "./README.md",
+        "sha256": "ece493b8511db885d2f3ccf90a329ad109926d33b63133aa000170eb9da11809",
+        "ok": true
+      },
+      {
+        "file": "./changed-files.txt",
+        "sha256": "6a2c78b14c8803da1b4d97f252b7e48b247b6c061530535b901af52a7ca7bc62",
+        "ok": true
+      },
+      {
+        "file": "./checks/base-comparison.txt",
+        "sha256": "16a24d8b271e3e46581dde7a689057d64e5864c0be6d7c68836528db696774b2",
+        "ok": true
+      },
+      {
+        "file": "./checks/candidate-vs-prior-real-model.txt",
+        "sha256": "57f0316c52c2fdfcf50f407ba79c90e07fda206829ef19585b99a4a05051b6a3",
+        "ok": true
+      },
+      {
+        "file": "./checks/import-compile.txt",
+        "sha256": "a34adbd28eaab82e720dbbdfe724399fa9986efc43c5d7be3eb6736e720bc8ca",
+        "ok": true
+      },
+      {
+        "file": "./checks/js.txt",
+        "sha256": "508faf6e26fb956fc14396457fe70e2eb7c7ba520cae8b0c0aeba9584f38fa0b",
+        "ok": true
+      },
+      {
+        "file": "./checks/new-lifecycle.txt",
+        "sha256": "1b9e3cac4b7332d455eb18823545a40b3f694b1cd003fb9388932c63b9950c95",
+        "ok": true
+      },
+      {
+        "file": "./checks/production-root-cause.txt",
+        "sha256": "d441611eed41185e1567f72dc935b8e516555dffdc55397b71bb45c975c21d98",
+        "ok": true
+      },
+      {
+        "file": "./checks/prompts.txt",
+        "sha256": "7256f9aef114de823d78ae68028b9ec0c49945af07274c67a1ba5f059883d940",
+        "ok": true
+      },
+      {
+        "file": "./checks/real-model-provider-outage.txt",
+        "sha256": "3f3a1e4814e5fc1d557b0d3cbe5aab1711fad57b5f305a6bbe401c38465b5fdf",
+        "ok": true
+      },
+      {
+        "file": "./checks/shop-broad.txt",
+        "sha256": "473ef0312ff8c3289c091c370fb9ca19f43e84e0e5e2d6a68a6060b93d112d2d",
+        "ok": true
+      },
+      {
+        "file": "./checks/targeted-lifecycle.txt",
+        "sha256": "4e5758c4559bc8cc2afef1c7d17a7b5ce21deddd8afa9d566fc5082536c29a03",
+        "ok": true
+      },
+      {
+        "file": "./checks/web-ui.txt",
+        "sha256": "edbfe14a59e072a9ecd153e57746e923ddefae0b265414425b2f2a79091144b4",
+        "ok": true
+      },
+      {
+        "file": "./identity.json",
+        "sha256": "31a9b3b046a5d43365152c69884a764c0a46e4fa005fdcd412a56572537e5841",
+        "ok": true
+      },
+      {
+        "file": "./json/telegram-panel-checks.json",
+        "sha256": "f6810827bc80ec5d24f91ba72c07b6c0f009366193a45e159affddfead877298",
+        "ok": true
+      },
+      {
+        "file": "./real-model/attempts/attempt1.json",
+        "sha256": "fca5689c97fefc0047eb1a3986464b34094a6c8c10583eb620ae078e2c85a138",
+        "ok": true
+      },
+      {
+        "file": "./real-model/attempts/attempt2.json",
+        "sha256": "b59799e36374f0fbb5e0d6e0f18628ab14a2fb7162691575c0f7d48baac42df0",
+        "ok": true
+      },
+      {
+        "file": "./real-model/attempts/attempt3.json",
+        "sha256": "06f80537e42325d9b0e52f4284e6d97576df9403f51ee4ca8098e3f044c07938",
+        "ok": true
+      },
+      {
+        "file": "./real-model/attempts/attempt4-prompt-hardened-focus.json",
+        "sha256": "78ca4a532ca81f47b36a6eaedc38e027a506cef2da07434c85d4e2199924bcaf",
+        "ok": true
+      },
+      {
+        "file": "./real-model/attempts/attempt5-clarify-fix-focus.json",
+        "sha256": "bb14f6dcd1ba3968f5b5a36a68030113348863a36572eb1584f46005e20f607d",
+        "ok": true
+      },
+      {
+        "file": "./real-model/attempts/attempt6-pre-followup-fix.json",
+        "sha256": "51df468598ebf7bb535e285584c514be78b6d8a3d0cc78ef7f28e64684068c1e",
+        "ok": true
+      },
+      {
+        "file": "./real-model/attempts/attempt7-followup-ux-candidate-provider-outage.json",
+        "sha256": "fe4402ff5100cfdcb8cae3b9bf83101dd1787dfe096395225765ade3e8d9c085",
+        "ok": true
+      },
+      {
+        "file": "./real-model/attempts/attempt8-final-candidate-provider-outage.json",
+        "sha256": "9aab51a23cc5d0510c97e51009971552e5c3c5f6775981763563ba7ce9af8edd",
+        "ok": true
+      },
+      {
+        "file": "./real-model/attempts/attempt9-final-candidate-provider-outage.json",
+        "sha256": "d8bc9c36d737ee491cda8fad40c4c4218011ef80e0e88208d03bbe0ccda2069b",
+        "ok": true
+      },
+      {
+        "file": "./real-model/real-model-checkout-lifecycle.json",
+        "sha256": "d8bc9c36d737ee491cda8fad40c4c4218011ef80e0e88208d03bbe0ccda2069b",
+        "ok": true
+      },
+      {
+        "file": "./render_shop_web.py",
+        "sha256": "7a31ea10e1ae2a5a9ba193e9780cc172c9a52dae0e295fc8869062940c94e85b",
+        "ok": true
+      },
+      {
+        "file": "./rendered/active-after-cancel-desktop.png",
+        "sha256": "b5df491b8013c57faece0d0078de71ac8cd3d1dba8926d8f0707298c02fa4d80",
+        "ok": true
+      },
+      {
+        "file": "./rendered/active-services-desktop.png",
+        "sha256": "777ec0fcab3bf6b18996f6e81aa5ed4956b5f8841709cbbb8684fc7d76c1040b",
+        "ok": true
+      },
+      {
+        "file": "./rendered/active-services-mobile-390.png",
+        "sha256": "f7541a00fd094970c719e3aa838e5569b7923bbb2db8ed65e0d852aa6245d2a8",
+        "ok": true
+      },
+      {
+        "file": "./rendered/checkout-image-package-desktop.png",
+        "sha256": "4cb19d850580b77d8f823c758fcc5cff2bb2856577eebc46d04c12523587c622",
+        "ok": true
+      },
+      {
+        "file": "./rendered/checkout-image-package-mobile-390.png",
+        "sha256": "f5b74e1a5c3042ad0d45ee7008b9ff69ae6b4671d41e87e498cff83b67927112",
+        "ok": true
+      },
+      {
+        "file": "./rendered/checkout-personality-desktop.png",
+        "sha256": "4dff906cbc9b81e9c4f48f4a429be66e7504fac79d112fd42aeddc9a68c679a0",
+        "ok": true
+      },
+      {
+        "file": "./rendered/orders-desktop.png",
+        "sha256": "ad7658ca901a9605f35f6eeabd292838917044501b9c1708312a35b0eb8fe8dc",
+        "ok": true
+      },
+      {
+        "file": "./rendered/orders-mobile-390.png",
+        "sha256": "a95303f22ac1f0b15f439fc53bd42165855a9da2f3f86b4b8497f3f2deb6894e",
+        "ok": true
+      },
+      {
+        "file": "./rendered/rendered-checks.json",
+        "sha256": "1f7f561c7f19e1a52aaeeb343eb4a2062df997ec2407e2d66d9e45a66b3d8995",
+        "ok": true
+      },
+      {
+        "file": "./rendered/storefront-desktop.png",
+        "sha256": "750b3a14183c0d46a6a0b911201395d75427ec9648ebe5ef7196b1e292fa5ef1",
+        "ok": true
+      },
+      {
+        "file": "./rendered/storefront-mobile-390.png",
+        "sha256": "b0f7758c48e8f796bb220c663d38d47a1574aa97bd218fc0050369f8c6457b2c",
+        "ok": true
+      },
+      {
+        "file": "./rendered/web-admin-active-desktop.png",
+        "sha256": "7057193093d6b6328a10f66a3adc192d4bb0ce2e1e70676a4b1e8bc8d2b66049",
+        "ok": true
+      },
+      {
+        "file": "./rendered/web-admin-orders-desktop.png",
+        "sha256": "73eff1fa3c4efc7bd0b038d53fa1e1c09f2efbca8765480faff91da509880cbe",
+        "ok": true
+      },
+      {
+        "file": "./run_telegram_panel_checks.py",
+        "sha256": "96cc1a0151d3ebb1a0ddbc6ac17b8c73c4bce5b9c2fee947be471795c22c4eeb",
+        "ok": true
+      }
+    ]
+  },
+  "builder_identity_consistent": true,
+  "builder_readme_states_candidate": true,
+  "builder_real_model_json": [
+    {
+      "file": "real-model/attempts/attempt1.json",
+      "valid_json": true,
+      "verdict": "FAIL",
+      "candidate_commit": "0ce9f5c091d2de5593d838a8c5027d0020eb4de6",
+      "timestamp_utc": "2026-12-15T16:59:36.378136+00:00",
+      "scenarios": [
+        {
+          "name": "expiry_abandon_restart",
+          "verdict": "FAIL",
+          "checks_total": 16,
+          "checks_passed": 15,
+          "captured_surface": false
+        },
+        {
+          "name": "answer_before_expiry_restart",
+          "verdict": "PASS",
+          "checks_total": 6,
+          "checks_passed": 6,
+          "captured_surface": false
+        },
+        {
+          "name": "parallel_and_unusable",
+          "verdict": "FAIL",
+          "checks_total": 10,
+          "checks_passed": 5,
+          "captured_surface": false
+        },
+        {
+          "name": "cancel_during_model_call",
+          "verdict": "FAIL",
+          "checks_total": 0,
+          "checks_passed": 0,
+          "captured_surface": false
+        }
+      ]
+    },
+    {
+      "file": "real-model/attempts/attempt2.json",
+      "valid_json": true,
+      "verdict": "FAIL",
+      "candidate_commit": "65cef59eca9abcb94bd4d23e761dc60583b59660",
+      "timestamp_utc": "2026-12-15T17:03:11.042184+00:00",
+      "scenarios": [
+        {
+          "name": "expiry_abandon_restart",
+          "verdict": "PASS",
+          "checks_total": 16,
+          "checks_passed": 16,
+          "captured_surface": false
+        },
+        {
+          "name": "answer_before_expiry_restart",
+          "verdict": "PASS",
+          "checks_total": 6,
+          "checks_passed": 6,
+          "captured_surface": false
+        },
+        {
+          "name": "parallel_and_unusable",
+          "verdict": "PASS",
+          "checks_total": 10,
+          "checks_passed": 10,
+          "captured_surface": false
+        },
+        {
+          "name": "cancel_during_model_call",
+          "verdict": "FAIL",
+          "checks_total": 0,
+          "checks_passed": 0,
+          "captured_surface": false
+        }
+      ]
+    },
+    {
+      "file": "real-model/attempts/attempt3.json",
+      "valid_json": true,
+      "verdict": "FAIL",
+      "candidate_commit": "d5628f6b0ebc306094109199136f79ae434773ff",
+      "timestamp_utc": "2026-12-15T17:16:24.088819+00:00",
+      "scenarios": [
+        {
+          "name": "expiry_abandon_restart",
+          "verdict": "PASS",
+          "checks_total": 16,
+          "checks_passed": 16,
+          "captured_surface": false
+        },
+        {
+          "name": "answer_before_expiry_restart",
+          "verdict": "PASS",
+          "checks_total": 6,
+          "checks_passed": 6,
+          "captured_surface": false
+        },
+        {
+          "name": "parallel_and_unusable",
+          "verdict": "FAIL",
+          "checks_total": 10,
+          "checks_passed": 8,
+          "captured_surface": false
+        },
+        {
+          "name": "cancel_during_model_call",
+          "verdict": "PASS",
+          "checks_total": 6,
+          "checks_passed": 6,
+          "captured_surface": false
+        }
+      ]
+    },
+    {
+      "file": "real-model/attempts/attempt4-prompt-hardened-focus.json",
+      "valid_json": true,
+      "verdict": "FAIL",
+      "candidate_commit": "8b89385d4deb23d7cc49aec2be402312442a0bbe",
+      "timestamp_utc": "2026-12-15T17:27:53.418971+00:00",
+      "scenarios": [
+        {
+          "name": "parallel_and_unusable",
+          "verdict": "FAIL",
+          "checks_total": 14,
+          "checks_passed": 11,
+          "captured_surface": false
+        }
+      ]
+    },
+    {
+      "file": "real-model/attempts/attempt5-clarify-fix-focus.json",
+      "valid_json": true,
+      "verdict": "FAIL",
+      "candidate_commit": "COMMIT",
+      "timestamp_utc": "2026-12-15T17:29:28.727539+00:00",
+      "scenarios": [
+        {
+          "name": "parallel_and_unusable",
+          "verdict": "FAIL",
+          "checks_total": 14,
+          "checks_passed": 13,
+          "captured_surface": false
+        }
+      ]
+    },
+    {
+      "file": "real-model/attempts/attempt6-pre-followup-fix.json",
+      "valid_json": true,
+      "verdict": "PASS",
+      "candidate_commit": "9e0fd9e82cefc6e3d744b0394c688c74d185c334",
+      "timestamp_utc": "2026-12-15T17:30:51.300794+00:00",
+      "scenarios": [
+        {
+          "name": "expiry_abandon_restart",
+          "verdict": "PASS",
+          "checks_total": 16,
+          "checks_passed": 16,
+          "captured_surface": false
+        },
+        {
+          "name": "answer_before_expiry_restart",
+          "verdict": "PASS",
+          "checks_total": 6,
+          "checks_passed": 6,
+          "captured_surface": false
+        },
+        {
+          "name": "parallel_and_unusable",
+          "verdict": "PASS",
+          "checks_total": 14,
+          "checks_passed": 14,
+          "captured_surface": false
+        },
+        {
+          "name": "cancel_during_model_call",
+          "verdict": "PASS",
+          "checks_total": 6,
+          "checks_passed": 6,
+          "captured_surface": false
+        }
+      ]
+    },
+    {
+      "file": "real-model/attempts/attempt7-followup-ux-candidate-provider-outage.json",
+      "valid_json": true,
+      "verdict": "FAIL",
+      "candidate_commit": "afa9ec352228f5e3400bc0f1017d57fcffd896de",
+      "timestamp_utc": "2026-12-15T19:20:06.020995+00:00",
+      "scenarios": [
+        {
+          "name": "expiry_abandon_restart",
+          "verdict": "PASS",
+          "checks_total": 16,
+          "checks_passed": 16,
+          "captured_surface": true
+        },
+        {
+          "name": "answer_before_expiry_restart",
+          "verdict": "FAIL",
+          "checks_total": 6,
+          "checks_passed": 2,
+          "captured_surface": true
+        },
+        {
+          "name": "parallel_and_unusable",
+          "verdict": "FAIL",
+          "checks_total": 14,
+          "checks_passed": 13,
+          "captured_surface": true
+        },
+        {
+          "name": "cancel_during_model_call",
+          "verdict": "FAIL",
+          "checks_total": 6,
+          "checks_passed": 5,
+          "captured_surface": true
+        }
+      ]
+    },
+    {
+      "file": "real-model/attempts/attempt8-final-candidate-provider-outage.json",
+      "valid_json": true,
+      "verdict": "FAIL",
+      "candidate_commit": "7ec710ee49ae836153bf292acf44a485d1bfdb24",
+      "timestamp_utc": "2026-12-15T19:45:44.371488+00:00",
+      "scenarios": [
+        {
+          "name": "expiry_abandon_restart",
+          "verdict": "PASS",
+          "checks_total": 16,
+          "checks_passed": 16,
+          "captured_surface": true
+        },
+        {
+          "name": "answer_before_expiry_restart",
+          "verdict": "FAIL",
+          "checks_total": 6,
+          "checks_passed": 2,
+          "captured_surface": true
+        },
+        {
+          "name": "parallel_and_unusable",
+          "verdict": "FAIL",
+          "checks_total": 14,
+          "checks_passed": 13,
+          "captured_surface": true
+        },
+        {
+          "name": "cancel_during_model_call",
+          "verdict": "FAIL",
+          "checks_total": 6,
+          "checks_passed": 5,
+          "captured_surface": true
+        }
+      ]
+    },
+    {
+      "file": "real-model/attempts/attempt9-final-candidate-provider-outage.json",
+      "valid_json": true,
+      "verdict": "FAIL",
+      "candidate_commit": "03a96c7668faac93c9f19e7712f8e3fdf9e83ad5",
+      "timestamp_utc": "2026-12-15T19:54:03.123125+00:00",
+      "scenarios": [
+        {
+          "name": "expiry_abandon_restart",
+          "verdict": "PASS",
+          "checks_total": 16,
+          "checks_passed": 16,
+          "captured_surface": true
+        },
+        {
+          "name": "answer_before_expiry_restart",
+          "verdict": "FAIL",
+          "checks_total": 6,
+          "checks_passed": 2,
+          "captured_surface": true
+        },
+        {
+          "name": "parallel_and_unusable",
+          "verdict": "FAIL",
+          "checks_total": 14,
+          "checks_passed": 13,
+          "captured_surface": true
+        },
+        {
+          "name": "cancel_during_model_call",
+          "verdict": "FAIL",
+          "checks_total": 6,
+          "checks_passed": 5,
+          "captured_surface": true
+        }
+      ]
+    },
+    {
+      "file": "real-model/real-model-checkout-lifecycle.json",
+      "valid_json": true,
+      "verdict": "FAIL",
+      "candidate_commit": "03a96c7668faac93c9f19e7712f8e3fdf9e83ad5",
+      "timestamp_utc": "2026-12-15T19:54:03.123125+00:00",
+      "scenarios": [
+        {
+          "name": "expiry_abandon_restart",
+          "verdict": "PASS",
+          "checks_total": 16,
+          "checks_passed": 16,
+          "captured_surface": true
+        },
+        {
+          "name": "answer_before_expiry_restart",
+          "verdict": "FAIL",
+          "checks_total": 6,
+          "checks_passed": 2,
+          "captured_surface": true
+        },
+        {
+          "name": "parallel_and_unusable",
+          "verdict": "FAIL",
+          "checks_total": 14,
+          "checks_passed": 13,
+          "captured_surface": true
+        },
+        {
+          "name": "cancel_during_model_call",
+          "verdict": "FAIL",
+          "checks_total": 6,
+          "checks_passed": 5,
+          "captured_surface": true
+        }
+      ]
+    }
+  ],
+  "all_builder_real_model_json_valid": true,
+  "attempt6_prior_pass": {
+    "candidate": "9e0fd9e82cefc6e3d744b0394c688c74d185c334",
+    "verdict": "PASS",
+    "checks_total": 42,
+    "checks_passed": 42,
+    "timestamp_utc": "2026-12-15T17:30:51.300794+00:00"
+  },
+  "attempt9_final_candidate": {
+    "candidate": "03a96c7668faac93c9f19e7712f8e3fdf9e83ad5",
+    "verdict": "FAIL",
+    "timestamp_utc": "2026-12-15T19:54:03.123125+00:00",
+    "scenarios": [
+      {
+        "name": "expiry_abandon_restart",
+        "verdict": "PASS",
+        "failed_checks": []
+      },
+      {
+        "name": "answer_before_expiry_restart",
+        "verdict": "FAIL",
+        "failed_checks": [
+          {
+            "name": "description_continues_after_restart",
+            "expected": true,
+            "actual": false,
+            "ok": false
+          },
+          {
+            "name": "description_saved",
+            "expected": true,
+            "actual": false,
+            "ok": false
+          },
+          {
+            "name": "no_writer_for_checkout_answer",
+            "expected": 0,
+            "actual": 1,
+            "ok": false
+          },
+          {
+            "name": "content_confirm_card_rendered",
+            "expected": true,
+            "actual": false,
+            "ok": false
+          }
+        ]
+      },
+      {
+        "name": "parallel_and_unusable",
+        "verdict": "FAIL",
+        "failed_checks": [
+          {
+            "name": "model_semantically_recognizes_unusable",
+            "expected": true,
+            "actual": false,
+            "ok": false
+          }
+        ]
+      },
+      {
+        "name": "cancel_during_model_call",
+        "verdict": "FAIL",
+        "failed_checks": [
+          {
+            "name": "late_result_no_writer",
+            "expected": 0,
+            "actual": 1,
+            "ok": false
+          }
+        ]
+      }
+    ],
+    "captured_surface_present": true,
+    "provider_error_text_in_report": {
+      "nano_gpt": true,
+      "apinet": false
+    },
+    "documented_outage_file": "checks/real-model-provider-outage.txt",
+    "outage_file_text": "SHOP-CHECKOUT-UX-LIFECYCLE-01 — real-model provider outage evidence\nFinal candidate 03a96c7668faac93c9f19e7712f8e3fdf9e83ad5 (tree 69e0e0ccde165f225ffebafa24241d4a2dfa1117)\nRun timestamp: 2026-12-15T19:54 UTC\nExternal provider responses observed inside the isolated product process (no secrets):\n- nano-gpt.com /api/v1/chat/completions: HTTP 429 retry, then HTTP 402 insufficient_balance (Available USD 0.006214, required USD 0.089963; estimate includes up to 65536 output tokens)\n- apinet.cloud /v1/chat/completions: HTTP 403 insufficient_user_quota\n- No real semantic model response was received; scenarios needing semantic classification failed on the deterministic fallback, not on product assertions.\nRetained raw report: real-model/attempts/attempt9-final-candidate-provider-outage.json (also main real-model-checkout-lifecycle.json).\nEarlier equivalent candidate attempts retained: attempt7/attempt8 (same external outage), and attempt6 PASS on candidate 9e0fd9e8.\nLifecycle-core modules are byte-identical between prior PASS candidate 9e0fd9e8 and final candidate (see checks/candidate-vs-prior-real-model.txt); deterministic/simulated checks cover final candidate UX/display changes.\n"
+  }
+}
