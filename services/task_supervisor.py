@@ -968,10 +968,29 @@ class TaskJobStore:
 
     async def prune(self, *, terminal_retention_seconds: int,
                     keep_active: bool = True) -> int:
-        """Удалить терминальные задачи старше ретенции (bounded disk)."""
-        cutoff = int(time.time()) - max(1, int(terminal_retention_seconds))
+        """Удалить терминальные задачи старше ретенции (bounded disk).
+
+        SYS-WATCHDOG-INCIDENT-RECONCILE-01: перед удалением минимальный
+        терминальный итог (status/reason/error/finished_at, без payload)
+        сохраняется в `mca_incidents.job_evidence_json` для активных
+        инцидентов, ссылающихся на эти job. Архивация и DELETE выполняются в
+        одной транзакции: если сохранить доказательство нельзя, очистка не
+        удаляет связанные записи (fail-safe).
+        """
+        now = int(time.time())
+        cutoff = now - max(1, int(terminal_retention_seconds))
 
         async def _body(conn):
+            cursor = await conn.execute(
+                "SELECT job_id, status, reason_code, error_code, finished_at "
+                "FROM task_jobs WHERE status NOT IN (?, ?) AND "
+                "finished_at IS NOT NULL AND finished_at < ?",
+                (JOB_QUEUED, JOB_RUNNING, cutoff))
+            rows = [dict(r) for r in await cursor.fetchall()]
+            if rows:
+                from services import mca_incidents
+                await mca_incidents.archive_terminal_jobs(
+                    conn, rows, now=now)
             cursor = await conn.execute(
                 "DELETE FROM task_jobs WHERE status NOT IN (?, ?) AND "
                 "finished_at IS NOT NULL AND finished_at < ?",

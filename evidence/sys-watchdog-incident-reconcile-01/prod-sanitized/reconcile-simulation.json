@@ -1,0 +1,56 @@
+{
+  "note": "Read-only production snapshot replayed on isolated temp DB with candidate code; production DB was not modified.",
+  "production_head": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+  "snapshot_captured_at": 1797359387,
+  "summary": {
+    "checked": 8,
+    "resolved": 2,
+    "pending": 6,
+    "inconclusive": 0,
+    "failed": 0
+  },
+  "resolved_on_next_sweep": [
+    {
+      "incident_id": "inc_616b825d12174de7960c0d07fcd50d22",
+      "pipeline_type": "lp11b",
+      "resolution_evidence": "jobs_terminal:afaf93e7f1a74139=paused"
+    },
+    {
+      "incident_id": "inc_fba906d9a8a645299b171a3c7d83f524",
+      "pipeline_type": "lp11b",
+      "resolution_evidence": "jobs_terminal:afaf93e7f1a74139=paused"
+    }
+  ],
+  "remaining_active": [
+    {
+      "incident_id": "inc_0c5cc3a787c74b6595b4c1d7de379685",
+      "pipeline_type": "qnd.event",
+      "reconcile_reason": "not_terminal:162a0a3d8890=interrupted/checkpoint_missing"
+    },
+    {
+      "incident_id": "inc_59d4d507a5364aaf9bad3351ea60066e",
+      "pipeline_type": "qnd.event",
+      "reconcile_reason": "not_terminal:2692722a5255=interrupted/checkpoint_missing"
+    },
+    {
+      "incident_id": "inc_4cfb76e9cf524f0990156e19552c665e",
+      "pipeline_type": "qnd.event",
+      "reconcile_reason": "not_terminal:0588cd9befba=interrupted/checkpoint_missing"
+    },
+    {
+      "incident_id": "inc_0bf85af44dbb48308eae5d672fd9db95",
+      "pipeline_type": "qnd.event",
+      "reconcile_reason": "not_terminal:1becfb6d17e8=interrupted/worker_lost;not_terminal:cd8a462e1c99=interrupted/worker_lost;not_terminal:b307e75501d4=interrupted/worker_lost;not_terminal:bfaf74a98592=interrupted/worker_lost;not_terminal:42a05e60c13c=interrupted/worker_lost;+14_more"
+    },
+    {
+      "incident_id": "inc_c16332769f7648179ffeb44f57bf3ab3",
+      "pipeline_type": "vision.media",
+      "reconcile_reason": "not_terminal:e75c45b78eca=interrupted/worker_lost;not_terminal:bab0cf502bc5=interrupted/worker_lost;not_terminal:5555d6fac2ad=interrupted/worker_lost;not_terminal:f887cb42e60a=interrupted/worker_lost;not_terminal:91af5a94602c=interrupted/worker_lost;+3_more"
+    },
+    {
+      "incident_id": "inc_9b7b2d37fac24d45871f856708b1035a",
+      "pipeline_type": "summary",
+      "reconcile_reason": "not_terminal:cov_28696235=interrupted/worker_lost;not_terminal:cov_8c8ababb=interrupted/worker_lost"
+    }
+  ]
+}

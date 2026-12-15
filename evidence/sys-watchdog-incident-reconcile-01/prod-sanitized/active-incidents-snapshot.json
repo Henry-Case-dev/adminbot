@@ -1,0 +1,508 @@
+{
+  "captured_at": 1797359387,
+  "production_head": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+  "incidents": [
+    {
+      "incident": {
+        "incident_id": "inc_9b7b2d37fac24d45871f856708b1035a",
+        "fingerprint": "watchdog.jobs|summary|takeover|worker_lost||",
+        "process_id": "watchdog.jobs",
+        "pipeline_type": "summary",
+        "stage": "takeover",
+        "severity": "ERROR",
+        "title": "job cov_28696235df42e0f97994ca0a: worker_lost",
+        "first_ts": 1792415359,
+        "last_ts": 1794468375,
+        "repeat_count": 3,
+        "jobs_json": "[\"cov_28696235df42e0f97994ca0a\", \"cov_8c8ababb7c36b0845e60ef64\", \"cov_e4236d86e8b9688b4e68eb9f\"]",
+        "fallback_used": 0,
+        "created_at": 1792415359,
+        "updated_at": 1794468375
+      },
+      "linked": [
+        {
+          "job_id": "cov_28696235df42e0f97994ca0a",
+          "owner": "summary",
+          "kind": "cover_style",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "cov_8c8ababb7c36b0845e60ef64",
+          "owner": "summary",
+          "kind": "cover_style",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "cov_e4236d86e8b9688b4e68eb9f",
+          "owner": "summary",
+          "kind": "cover_style",
+          "status": "completed",
+          "reason_code": "bad_json",
+          "error_code": null,
+          "finished_at": 1794468455
+        }
+      ]
+    },
+    {
+      "incident": {
+        "incident_id": "inc_c16332769f7648179ffeb44f57bf3ab3",
+        "fingerprint": "watchdog.jobs|vision.media|takeover|worker_lost||",
+        "process_id": "watchdog.jobs",
+        "pipeline_type": "vision.media",
+        "stage": "takeover",
+        "severity": "ERROR",
+        "title": "job e75c45b78eca47a4aa6d57e9f2aad0cb: worker_lost",
+        "first_ts": 1792401284,
+        "last_ts": 1794598681,
+        "repeat_count": 12,
+        "jobs_json": "[\"e75c45b78eca47a4aa6d57e9f2aad0cb\", \"bab0cf502bc54640b534808e8f7a54c7\", \"5555d6fac2ad421f8ed345b71d750fd6\", \"f887cb42e60a4009adbb05b364d701b8\", \"91af5a94602c4edbbfd79f669936ce4e\", \"cd1a8b24e3bf4bf195f367b0c6ea58f4\", \"bb90dd82924b4589bdb14e3b3c0b92ee\", \"20d085a418a24586abaa131b8183d744\", \"32df1963fa32496cbfc8505e0c636b72\", \"f49f265fc81b4c2bb08d500a85bda4ef\", \"6b6ada1d122a46889afe912b074db160\"]",
+        "fallback_used": 0,
+        "created_at": 1792401284,
+        "updated_at": 1794598681
+      },
+      "linked": [
+        {
+          "job_id": "e75c45b78eca47a4aa6d57e9f2aad0cb",
+          "owner": "vision.media",
+          "kind": "vision.media",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "bab0cf502bc54640b534808e8f7a54c7",
+          "owner": "vision.media",
+          "kind": "vision.media",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "5555d6fac2ad421f8ed345b71d750fd6",
+          "owner": "vision.media",
+          "kind": "vision.media",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "f887cb42e60a4009adbb05b364d701b8",
+          "owner": "vision.media",
+          "kind": "vision.media",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "91af5a94602c4edbbfd79f669936ce4e",
+          "owner": "vision.media",
+          "kind": "vision.media",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "cd1a8b24e3bf4bf195f367b0c6ea58f4",
+          "owner": "vision.media",
+          "kind": "vision.media",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "bb90dd82924b4589bdb14e3b3c0b92ee",
+          "owner": "vision.media",
+          "kind": "vision.media",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "20d085a418a24586abaa131b8183d744",
+          "owner": "vision.media",
+          "kind": "vision.media",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "32df1963fa32496cbfc8505e0c636b72",
+          "owner": "vision.media",
+          "kind": "vision.media",
+          "status": "completed",
+          "reason_code": null,
+          "error_code": null,
+          "finished_at": 1794415098
+        },
+        {
+          "job_id": "f49f265fc81b4c2bb08d500a85bda4ef",
+          "owner": "vision.media",
+          "kind": "vision.media",
+          "status": "completed",
+          "reason_code": null,
+          "error_code": null,
+          "finished_at": 1794510603
+        },
+        {
+          "job_id": "6b6ada1d122a46889afe912b074db160",
+          "owner": "vision.media",
+          "kind": "vision.media",
+          "status": "completed",
+          "reason_code": null,
+          "error_code": null,
+          "finished_at": 1794598681
+        }
+      ]
+    },
+    {
+      "incident": {
+        "incident_id": "inc_0bf85af44dbb48308eae5d672fd9db95",
+        "fingerprint": "watchdog.jobs|qnd.event|takeover|worker_lost||",
+        "process_id": "watchdog.jobs",
+        "pipeline_type": "qnd.event",
+        "stage": "takeover",
+        "severity": "ERROR",
+        "title": "job 1becfb6d17e844deaeb859698b07724e: worker_lost",
+        "first_ts": 1794317222,
+        "last_ts": 1794646159,
+        "repeat_count": 20,
+        "jobs_json": "[\"1becfb6d17e844deaeb859698b07724e\", \"cd8a462e1c9945a59d7d168f47caccbe\", \"b307e75501d44b71a32b72ffadc0b6e7\", \"bfaf74a9859243439b130818d97c1aa1\", \"42a05e60c13c41ca9c43c175db96bf74\", \"dd0e117c131c4503b7bb487f238734f4\", \"d996dbc364f7468d8f1a2f53bc22087e\", \"1fa1787d46c744b0b845ed03f5fc8076\", \"6c5bb519c70043878cfc340a83f61d0d\", \"3508d577b3334e07a4b127dbdcb957b4\", \"23cfc669a0884f7aa0a8eda675a7a893\", \"a5d43441808242a7b0aeea4ec9a994e1\", \"6403cb94cc8d4782bb8341a84ab7b8e3\", \"eda25055296345418979c782931eb826\", \"4bef1c89ac93493e921350f46a016b67\", \"0aa77dff716f4a35bde617e1ccd68772\", \"f6ed80b3934648ff978c47c8989c84bf\", \"0c858ba086e0484ba1d7f18cfd095deb\", \"e66a95782316432c82fe83f730dd0d1c\"]",
+        "fallback_used": 0,
+        "created_at": 1794317222,
+        "updated_at": 1794646159
+      },
+      "linked": [
+        {
+          "job_id": "1becfb6d17e844deaeb859698b07724e",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "cd8a462e1c9945a59d7d168f47caccbe",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "b307e75501d44b71a32b72ffadc0b6e7",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "bfaf74a9859243439b130818d97c1aa1",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "42a05e60c13c41ca9c43c175db96bf74",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "dd0e117c131c4503b7bb487f238734f4",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "d996dbc364f7468d8f1a2f53bc22087e",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "1fa1787d46c744b0b845ed03f5fc8076",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "6c5bb519c70043878cfc340a83f61d0d",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "3508d577b3334e07a4b127dbdcb957b4",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "23cfc669a0884f7aa0a8eda675a7a893",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "a5d43441808242a7b0aeea4ec9a994e1",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "6403cb94cc8d4782bb8341a84ab7b8e3",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "eda25055296345418979c782931eb826",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "4bef1c89ac93493e921350f46a016b67",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "0aa77dff716f4a35bde617e1ccd68772",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "f6ed80b3934648ff978c47c8989c84bf",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "0c858ba086e0484ba1d7f18cfd095deb",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        },
+        {
+          "job_id": "e66a95782316432c82fe83f730dd0d1c",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "worker_lost",
+          "error_code": null,
+          "finished_at": null
+        }
+      ]
+    },
+    {
+      "incident": {
+        "incident_id": "inc_4cfb76e9cf524f0990156e19552c665e",
+        "fingerprint": "watchdog.jobs|qnd.event|takeover|worker_lost|||initiative.event|0588cd9befba4a2796b4515fe060940b",
+        "process_id": "watchdog.jobs",
+        "pipeline_type": "qnd.event",
+        "stage": "takeover",
+        "severity": "ERROR",
+        "title": "job 0588cd9befba4a2796b4515fe060940b: worker_lost",
+        "first_ts": 1795954140,
+        "last_ts": 1795954140,
+        "repeat_count": 1,
+        "jobs_json": "[\"0588cd9befba4a2796b4515fe060940b\"]",
+        "fallback_used": 0,
+        "created_at": 1795954140,
+        "updated_at": 1795954140
+      },
+      "linked": [
+        {
+          "job_id": "0588cd9befba4a2796b4515fe060940b",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "checkpoint_missing",
+          "error_code": null,
+          "finished_at": null
+        }
+      ]
+    },
+    {
+      "incident": {
+        "incident_id": "inc_59d4d507a5364aaf9bad3351ea60066e",
+        "fingerprint": "watchdog.jobs|qnd.event|takeover|worker_lost|||initiative.event|2692722a52554539913e379ac4aa1127",
+        "process_id": "watchdog.jobs",
+        "pipeline_type": "qnd.event",
+        "stage": "takeover",
+        "severity": "ERROR",
+        "title": "job 2692722a52554539913e379ac4aa1127: worker_lost",
+        "first_ts": 1796153269,
+        "last_ts": 1796153269,
+        "repeat_count": 1,
+        "jobs_json": "[\"2692722a52554539913e379ac4aa1127\"]",
+        "fallback_used": 0,
+        "created_at": 1796153269,
+        "updated_at": 1796153269
+      },
+      "linked": [
+        {
+          "job_id": "2692722a52554539913e379ac4aa1127",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "checkpoint_missing",
+          "error_code": null,
+          "finished_at": null
+        }
+      ]
+    },
+    {
+      "incident": {
+        "incident_id": "inc_0c5cc3a787c74b6595b4c1d7de379685",
+        "fingerprint": "watchdog.jobs|qnd.event|takeover|worker_lost|||initiative.event|162a0a3d889047bfa94610e1abdab477",
+        "process_id": "watchdog.jobs",
+        "pipeline_type": "qnd.event",
+        "stage": "takeover",
+        "severity": "ERROR",
+        "title": "job 162a0a3d889047bfa94610e1abdab477: worker_lost",
+        "first_ts": 1796270117,
+        "last_ts": 1796270117,
+        "repeat_count": 1,
+        "jobs_json": "[\"162a0a3d889047bfa94610e1abdab477\"]",
+        "fallback_used": 0,
+        "created_at": 1796270117,
+        "updated_at": 1796270117
+      },
+      "linked": [
+        {
+          "job_id": "162a0a3d889047bfa94610e1abdab477",
+          "owner": "qnd.event",
+          "kind": "initiative.event",
+          "status": "interrupted",
+          "reason_code": "checkpoint_missing",
+          "error_code": null,
+          "finished_at": null
+        }
+      ]
+    },
+    {
+      "incident": {
+        "incident_id": "inc_616b825d12174de7960c0d07fcd50d22",
+        "fingerprint": "watchdog.jobs|lp11b|takeover|worker_lost|||memory.topics.consolidate|afaf93e7f1a741399221fc7cb9b9c349",
+        "process_id": "watchdog.jobs",
+        "pipeline_type": "lp11b",
+        "stage": "takeover",
+        "severity": "ERROR",
+        "title": "job afaf93e7f1a741399221fc7cb9b9c349: worker_lost",
+        "first_ts": 1796833885,
+        "last_ts": 1796833885,
+        "repeat_count": 1,
+        "jobs_json": "[\"afaf93e7f1a741399221fc7cb9b9c349\"]",
+        "fallback_used": 0,
+        "created_at": 1796833885,
+        "updated_at": 1796833885
+      },
+      "linked": [
+        {
+          "job_id": "afaf93e7f1a741399221fc7cb9b9c349",
+          "owner": "lp11b",
+          "kind": "memory.topics.consolidate",
+          "status": "paused",
+          "reason_code": "topic_consolidation_partial",
+          "error_code": null,
+          "finished_at": 1796837410
+        }
+      ]
+    },
+    {
+      "incident": {
+        "incident_id": "inc_fba906d9a8a645299b171a3c7d83f524",
+        "fingerprint": "watchdog.jobs|lp11b|queued|stage_queued|queue_no_claimer||memory.topics.consolidate|afaf93e7f1a741399221fc7cb9b9c349",
+        "process_id": "watchdog.jobs",
+        "pipeline_type": "lp11b",
+        "stage": "queued",
+        "severity": "WARN",
+        "title": "job afaf93e7f1a741399221fc7cb9b9c349: stage_queued",
+        "first_ts": 1796834607,
+        "last_ts": 1796837370,
+        "repeat_count": 47,
+        "jobs_json": "[\"afaf93e7f1a741399221fc7cb9b9c349\"]",
+        "fallback_used": 0,
+        "created_at": 1796834607,
+        "updated_at": 1796837370
+      },
+      "linked": [
+        {
+          "job_id": "afaf93e7f1a741399221fc7cb9b9c349",
+          "owner": "lp11b",
+          "kind": "memory.topics.consolidate",
+          "status": "paused",
+          "reason_code": "topic_consolidation_partial",
+          "error_code": null,
+          "finished_at": 1796837410
+        }
+      ]
+    }
+  ]
+}

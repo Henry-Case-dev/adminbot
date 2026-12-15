@@ -287,29 +287,199 @@ async def resolve(db, incident_id: str, *, evidence: str,
     return ok
 
 
+_ACTIVE_JOB_STATUSES = frozenset({"queued", "running"})
+_JOB_CODE_MAX = 120
+
+
+def _code_text(value) -> str | None:
+    """Bounded R17-safe code/identifier text for durable job evidence."""
+    if value is None:
+        return None
+    text = sanitize(str(value))[:_JOB_CODE_MAX].strip()
+    return text or None
+
+
+def _job_outcome_record(job: dict, *, archived_at: int | None = None) -> dict:
+    """Minimal final-outcome record (status/reason/finished_at, no payload)."""
+    finished = job.get("finished_at")
+    try:
+        finished = int(finished) if finished is not None else None
+    except (TypeError, ValueError):
+        finished = None
+    rec = {
+        "status": str(job.get("status") or "")[:60],
+        "reason_code": _code_text(job.get("reason_code")),
+        "error_code": _code_text(job.get("error_code")),
+        "finished_at": finished,
+    }
+    if archived_at is not None:
+        rec["archived_at"] = int(archived_at)
+    return rec
+
+
+def _job_is_terminal_outcome(status, finished_at, settled) -> bool:
+    """A durable job outcome is terminal if settled OR finished_at is set
+    on a non-active row (covers paused/finished/validation_failed and
+    interrupted rows explicitly finished by their owner)."""
+    st = str(status or "")
+    if not st:
+        return False
+    if st in settled:
+        return True
+    if st in _ACTIVE_JOB_STATUSES:
+        return False
+    return finished_at is not None
+
+
+def _load_job_evidence(raw) -> dict:
+    """Parse `mca_incidents.job_evidence_json` into a safe dict shape."""
+    try:
+        data = json.loads(raw) if raw else {}
+    except Exception:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    jobs = data.get("jobs")
+    if not isinstance(jobs, dict):
+        jobs = {}
+    out = dict(data)
+    out["jobs"] = jobs
+    reason = out.get("reason")
+    out["reason"] = reason if isinstance(reason, str) and reason else None
+    return out
+
+
+def _bounded_reason(parts: list[str], limit: int = 300) -> str:
+    """Join reason tokens without cutting a token in half; count the rest."""
+    kept: list[str] = []
+    used = 0
+    for idx, part in enumerate(parts):
+        extra = 2 if kept else 0
+        tail = f";+{len(parts) - idx}_more"
+        budget = limit - (len(tail) if len(parts) - idx > 1 else 0)
+        if used + extra + len(part) <= budget:
+            kept.append(part)
+            used += extra + len(part)
+            continue
+        if kept:
+            kept.append(f"+{len(parts) - idx}_more")
+        else:
+            kept.append(part[:limit])
+        break
+    return ";".join(kept)[:limit]
+
+
+async def archive_terminal_jobs(conn, job_rows: list[dict], *,
+                                now: int) -> int:
+    """Persist minimal terminal job outcomes into active incident rows.
+
+    Runs inside `TaskJobStore.prune`'s write transaction BEFORE terminal
+    task_jobs rows are deleted. Only incident links (`jobs_json`) are
+    extended: no duplicate task-history store is introduced. If the incident
+    table exists but its additive evidence column is missing, raise so prune
+    refuses to delete records whose outcome could not be preserved.
+    """
+    outcomes: dict[str, dict] = {}
+    for row in job_rows or []:
+        jid = str(row.get("job_id") or "")
+        if jid:
+            outcomes[jid] = _job_outcome_record(row, archived_at=now)
+    if not outcomes:
+        return 0
+    cursor = await conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' "
+        "AND name='mca_incidents'")
+    if await cursor.fetchone() is None:
+        return 0
+    cursor = await conn.execute("PRAGMA table_info(mca_incidents)")
+    cols = {str(r[1]) for r in await cursor.fetchall()}
+    if "job_evidence_json" not in cols:
+        raise RuntimeError(
+            "mca_incidents.job_evidence_json missing; refusing to prune "
+            "linked task_jobs without preserved outcome evidence")
+    cursor = await conn.execute(
+        "SELECT incident_id, jobs_json, job_evidence_json "
+        "FROM mca_incidents WHERE resolved_at IS NULL "
+        "AND jobs_json IS NOT NULL AND jobs_json != '[]'")
+    updated = 0
+    for row in await cursor.fetchall():
+        try:
+            linked = json.loads(row["jobs_json"] or "[]")
+            if not isinstance(linked, list):
+                linked = []
+        except Exception:
+            linked = []
+        matched = {
+            str(jid): outcomes[str(jid)]
+            for jid in linked
+            if str(jid or "") in outcomes
+        }
+        if not matched:
+            continue
+        evidence = _load_job_evidence(row["job_evidence_json"])
+        evidence["jobs"].update(matched)
+        # Archiving is internal evidence: do not bump updated_at/last_ts
+        # (no duplicate push) and never touch resolved history.
+        await conn.execute(
+            "UPDATE mca_incidents SET job_evidence_json = ? "
+            "WHERE incident_id = ? AND resolved_at IS NULL",
+            (json.dumps(evidence, ensure_ascii=False),
+             row["incident_id"]))
+        updated += 1
+    return updated
+
+
+async def _persist_incident_job_evidence(db, incident_id: str,
+                                         evidence: dict) -> bool:
+    """Persist updated evidence/reason on an active incident (best effort)."""
+    payload = json.dumps(evidence, ensure_ascii=False)
+    try:
+        async def _body(conn):
+            cursor = await conn.execute(
+                "UPDATE mca_incidents SET job_evidence_json = ? "
+                "WHERE incident_id = ? AND resolved_at IS NULL",
+                (payload, incident_id))
+            return cursor.rowcount
+
+        return bool(await db.write_transaction(
+            _body, op_name="mca_incidents_job_evidence"))
+    except Exception:
+        logger.warning("[mca_incidents] job evidence update failed",
+                       exc_info=True)
+        return False
+
+
 async def reconcile_linked_incidents(db, job_store, *, process_id: str | None
                                      = None, limit: int = 500) -> dict:
     """S5A/W-05: сверить активные инциденты с фактическим состоянием job.
 
     Инцидент закрывается автоматически ТОЛЬКО когда все связанные job
-    (`jobs_json`, bounded ≤20) реально получили устойчивый терминальный итог
-    (`completed`/`succeeded`/`failed`/`cancelled`). `interrupted` — не итог
-    (задача припаркована), отсутствующий job — недоказуемое состояние;
-    такие инциденты остаются активными. Строка и история не удаляются:
-    выставляется `resolved_at` + `resolution_evidence` через существующий
-    `resolve()`. Ручной `resolve` остаётся отдельным явным путём.
+    (`jobs_json`, bounded ≤20) реально получили устойчивый терминальный итог:
+    settled-статус (`completed`/`succeeded`/`failed`/`cancelled`) либо
+    неактивная строка с `finished_at` (например, `paused` частичного
+    завершения). `interrupted` без `finished_at` — не итог (задача
+    припаркована). Если строка task_jobs уже удалена retention, используется
+    минимальный итог, сохранённый в `mca_incidents.job_evidence_json` до
+    очистки (`archive_terminal_jobs`). Отсутствие и записи job, и
+    сохранённого доказательства — недоказуемое состояние: инцидент остаётся
+    активным с конкретной причиной в `job_evidence_json.reason`.
 
-    Возвращает `{checked, resolved, pending, inconclusive, failed}`.
+    История не удаляется: выставляется `resolved_at` + `resolution_evidence`
+    через существующий `resolve()`. Ручной `resolve` остаётся отдельным
+    явным путём.
+
+    Возвращает `{checked, resolved, pending, inconclusive, failed, reasons}`.
     """
     out = {"checked": 0, "resolved": 0, "pending": 0, "inconclusive": 0,
-           "failed": 0}
+           "failed": 0, "reasons": {}}
     if db is None or job_store is None or not mca_gates.incidents_enabled():
         return out
     try:
         from services.task_supervisor import SETTLED_JOB_STATUSES as _settled
     except Exception:      # pragma: no cover — defensive import
         _settled = frozenset({"completed", "succeeded", "failed", "cancelled"})
-    sql = ("SELECT incident_id, jobs_json FROM mca_incidents "
+    sql = ("SELECT incident_id, jobs_json, job_evidence_json "
+           "FROM mca_incidents "
            "WHERE resolved_at IS NULL AND jobs_json IS NOT NULL "
            "AND jobs_json != '[]'")
     params: list = []
@@ -328,31 +498,82 @@ async def reconcile_linked_incidents(db, job_store, *, process_id: str | None
         out["checked"] += 1
         try:
             linked = json.loads(row.get("jobs_json") or "[]")
+            if not isinstance(linked, list):
+                linked = []
             linked = [str(j) for j in linked if str(j or "")]
         except Exception:
             linked = []
         if not linked:
             out["inconclusive"] += 1
             continue
-        states: list[tuple[str, str]] = []
+        evidence = _load_job_evidence(row.get("job_evidence_json"))
+        archived_jobs = evidence.get("jobs") or {}
+        outcomes: list[tuple[str, str, str, dict]] = []
+        pending_reasons: list[str] = []
+        missing_reasons: list[str] = []
         for jid in linked:
             try:
                 job = await job_store.get(jid)
             except Exception:
                 job = None
-            if job is None:
-                states = []
-                break
-            states.append((jid, str(job.get("status") or "")))
-        if len(states) != len(linked):
+            if job is not None:
+                status = str(job.get("status") or "")
+                if _job_is_terminal_outcome(status, job.get("finished_at"),
+                                            _settled):
+                    outcomes.append((jid, status, "live",
+                                     _job_outcome_record(job)))
+                else:
+                    rc = _code_text(job.get("reason_code"))
+                    pending_reasons.append(
+                        f"not_terminal:{jid[:12]}={status}"
+                        + (f"/{rc}" if rc else ""))
+                continue
+            archived = archived_jobs.get(jid)
+            if isinstance(archived, dict):
+                ast = str(archived.get("status") or "")
+                if _job_is_terminal_outcome(ast, archived.get("finished_at"),
+                                            _settled):
+                    outcomes.append((jid, ast, "archived", archived))
+                else:
+                    rc = _code_text(archived.get("reason_code"))
+                    pending_reasons.append(
+                        f"archived_not_terminal:{jid[:12]}={ast}"
+                        + (f"/{rc}" if rc else ""))
+            else:
+                missing_reasons.append(f"missing_job_record:{jid[:12]}")
+        if missing_reasons:
             out["inconclusive"] += 1
+            reason_text = _bounded_reason(
+                missing_reasons + pending_reasons)
+            if evidence.get("reason") != reason_text:
+                evidence["reason"] = reason_text
+                await _persist_incident_job_evidence(
+                    db, row["incident_id"], evidence)
+            out["reasons"][row["incident_id"]] = reason_text
             continue
-        if not all(st in _settled for _jid, st in states):
+        if pending_reasons:
             out["pending"] += 1
+            reason_text = _bounded_reason(pending_reasons)
+            if evidence.get("reason") != reason_text:
+                evidence["reason"] = reason_text
+                await _persist_incident_job_evidence(
+                    db, row["incident_id"], evidence)
+            out["reasons"][row["incident_id"]] = reason_text
             continue
-        evidence = "jobs_terminal:" + ",".join(
-            f"{jid[:16]}={st}" for jid, st in states)[:240]
-        ok = await resolve(db, row["incident_id"], evidence=evidence)
+        archived_count = sum(1 for _j, _s, src, _rec in outcomes
+                             if src == "archived")
+        for jid, _st, src, rec in outcomes:
+            if src == "live" or jid not in archived_jobs:
+                evidence["jobs"][jid] = rec
+        evidence["reason"] = None
+        await _persist_incident_job_evidence(
+            db, row["incident_id"], evidence)
+        evidence_text = "jobs_terminal:" + ",".join(
+            f"{jid[:16]}={st}" for jid, st, _src, _rec in outcomes)
+        if archived_count:
+            evidence_text += f"|archived={archived_count}"
+        evidence_text = evidence_text[:240]
+        ok = await resolve(db, row["incident_id"], evidence=evidence_text)
         if ok:
             out["resolved"] += 1
         else:
@@ -390,6 +611,10 @@ def _row_to_public(row: dict) -> dict:
         "acknowledged_by": row.get("acknowledged_by"),
         "resolved_at": row.get("resolved_at"),
         "resolution_evidence": row.get("resolution_evidence"),
+        "reconcile_reason": (
+            None if row.get("resolved_at") is not None
+            else _load_job_evidence(row.get("job_evidence_json")).get("reason")
+        ),
     }
 
 
