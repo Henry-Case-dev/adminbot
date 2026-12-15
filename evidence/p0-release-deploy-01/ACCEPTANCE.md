@@ -5,7 +5,6 @@
   (`release/2.58.351-p0`, tree includes product tree
   `997dc3c0f8d785e1af6c99c42b93a512d384822c` + evidence docs)
 - **Deployment evidence:** `evidence/p0-release-deploy-01/DEPLOY.md`
-  (same evidence HEAD `f64133dc77443a058882fb6e450150213726bdda`)
 - **Independent release review:** `evidence/p0-release-integration-01/REVIEW.md`
   (APPROVED / READY_TO_SHIP, candidate `ca37352bb`, evidence HEAD `7a24af11b`)
 - **Production result:** version `2.58.351`, health HTTP 200 on local/public
@@ -41,7 +40,7 @@
 | C01 | P0C provider routing/capability/error taxonomy/circuit tests; production logs zero APINet chat incl `/api/status`, no storm | PASS (tests + live log check) |
 | C02 | P0C routing/effective routes + NanoGPT recovery evidence (production successful L1/L2/semantic via NanoGPT after top-up at 21:29–21:35Z; post-deploy startup route validation primary NanoGPT, no 402/429 storm; embeddings fallback preserved) | PASS (prod read-only + postflight; no test prod user messages) |
 | C03 | P0C APINet embeddings-only/failover/durable wait tests; production NanoGPT chat independent of APINet; zero APINet chat | PASS (tests + live log check) |
-| D01 | P0D populated simulation D01 34/34 outage/recovery two participants, concurrent/duplicate update/post-send 10/10; independent visual 1639? (P0D visual 34/34+10/10, Playwright/Browser Use) and neutral fallback delivery in candidate; no user-visible regressions | PASS (tests + sim + visual review) |
+| D01 | P0D populated simulation D01 34/34 outage/recovery two participants + concurrent/post-send 10/10; independent visual package/review Playwright+Browser Use (no overflow/page errors, readable neutral copy); neutral fallback in candidate | PASS (tests + sim + visual review) |
 | E01 | P0E experience sparse IDs/multi-chat/backlog/pending70/fresh/history split/priority/backoff/restart tests + API/report evidence | PASS (tests) |
 | E02 | P0E vision 429 transient/cooldown/Retry-After/album/recovery/honest unavailable/no text-only fallback tests | PASS (tests) |
 | F01 | P0AB isolated F01 migration/redeploy active vote preservation test + production deployment live postflight (vote/order/deadline/ballots/pin/effect preserved; schema additive; clean single worker) | PASS (tests + live postflight) |
