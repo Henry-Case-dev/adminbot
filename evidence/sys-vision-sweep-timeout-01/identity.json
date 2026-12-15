@@ -1,0 +1,20 @@
+{
+  "task": "SYS-VISION-SWEEP-TIMEOUT-01",
+  "owner_directive": "plans/owner_inputs/2026-12-15-systemic-checkup-fixes.md §2",
+  "branch": "fix/sys-vision-sweep-2026-12-15",
+  "base_commit": "03cfcb3cd0fccd06d196f52e3150c2ed5e264f48",
+  "candidate_commit": "900e1ab55fee87f10b6bc2644cb0638b4403856c",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SYS-VISION-SWEEP-TIMEOUT-01",
+  "repo": "https://github.com/Henry-Case-dev/adminbot",
+  "changed_files": [
+    "services/media_readiness.py",
+    "services/mca_vision.py",
+    "tests/test_sys_vision_sweep_timeout_01.py"
+  ],
+  "source_sha256": {
+    "services/media_readiness.py": "91061958886ed2816700826fe84c2dca89354af5b6579e866b23aaef5a0941ed",
+    "services/mca_vision.py": "0129162bc2f51fdf46dce9456de40c0af4948fed477c2f2cda72a03d6a6971c3",
+    "tests/test_sys_vision_sweep_timeout_01.py": "7c70729f6f94ab7de0dd5ec92f8ace5751fbacc9beed197052c6d5d51f8fadb7"
+  },
+  "timestamp_utc": "2026-12-15"
+}
