@@ -2783,6 +2783,9 @@ class ExperienceReviewRunner:
         emitted = False
         self._ensure_active()
         # E-LAG: свежая полоса первой и не более одного раза за проход.
+        provider_unavailable = False
+        provider_unavailable_category = ""
+        provider_unavailable_retry = None
         if self._semantic_fresh_lanes(payload) and not self._budget_over(
                 deadline):
             fresh = await self._semantic_fresh_batch(
@@ -2797,7 +2800,24 @@ class ExperienceReviewRunner:
                 counters["semantic_batches_run"] = int(
                     counters.get("semantic_batches_run") or 0) + 1
                 await self._semantic_checkpoint(job_id, payload)
-        while batches < max_batches:
+            if fresh.get("provider_unavailable"):
+                provider_unavailable = True
+                provider_unavailable_category = str(
+                    fresh.get("error_category") or "unavailable")
+                provider_unavailable_retry = fresh.get(
+                    "retry_after_seconds")
+                reason = f"llm:{provider_unavailable_category}"[:40]
+                # The provider is unavailable for this pass: do not call it
+                # again for the tail in the same pass, but keep durable retry
+                # metadata for tail chats as well (no batch loss / no storm).
+                for cid in self._semantic_chat_order(
+                        payload, now=now, behind=behind):
+                    if cid in blocked:
+                        continue
+                    self._defer_semantic_chat(
+                        payload, cid, reason=reason, now=now,
+                        retry_after_seconds=provider_unavailable_retry)
+        while batches < max_batches and not provider_unavailable:
             self._ensure_active()
             # B03: 600с проверяется ДО батча, а не только после. Иначе
             # проход начинал ещё один дорогой вызов уже за бюджетом и
@@ -2931,10 +2951,23 @@ class ExperienceReviewRunner:
                         behind.pop(int(cid), None)
                         blocked.add(int(cid))
                 elif state != "ok":
-                    # Провайдер недоступен: остальные батчи не помогут,
-                    # курсоры на месте (X1) — retry следующим проходом.
+                    # Провайдер недоступен: остальные батчи в этом проходе
+                    # не долбят тот же маршрут; курсоры на месте (X1),
+                    # durable причина/следующая попытка на чат (без потери
+                    # батча и без повтора каждой итерацией).
                     counters["semantic_llm_unavailable"] = int(
                         counters.get("semantic_llm_unavailable") or 0) + 1
+                    category = str(call.get("error_category")
+                                   or "unavailable")
+                    reason = f"llm:{category}"[:40]
+                    retry_hint = call.get("retry_after_seconds")
+                    for cid in windows:
+                        self._defer_semantic_chat(
+                            payload, int(cid), reason=reason, now=now,
+                            retry_after_seconds=retry_hint)
+                    provider_unavailable = True
+                    provider_unavailable_category = category
+                    provider_unavailable_retry = retry_hint
                     break
                 else:
                     consumed = await self._consume_semantic_batch(
@@ -3133,7 +3166,6 @@ class ExperienceReviewRunner:
         output_field = str(getattr(
             capability, "output_token_field", "") or "max_tokens")
         try:
-            import asyncio as _asyncio
             from services.model_slots import task_call_kwargs
             call_kwargs = dict(
                 temperature=0.1, module="experience",
@@ -3145,19 +3177,30 @@ class ExperienceReviewRunner:
             # Prefer the metadata facade so a service -> reserve -> answers
             # switch is reported, not silent. Test doubles/older fakes that
             # only expose `generate` keep working through the legacy call.
+            # Transport timeout/budget belong to LLMClient policy (and the
+            # durable job has heartbeat/lease); no local 90s second cap cuts
+            # a legitimately slow structured response.
             metadata_query = getattr(
                 self._llm, "generate_with_metadata", None)
             if callable(metadata_query):
-                completion = await _asyncio.wait_for(
-                    metadata_query(messages, **call_kwargs), timeout=90)
+                completion = await metadata_query(messages, **call_kwargs)
                 raw = getattr(completion, "text", completion)
                 self._note_semantic_model_switch(completion)
             else:
-                raw = await _asyncio.wait_for(
-                    self._llm.generate(messages, **call_kwargs), timeout=90)
+                raw = await self._llm.generate(messages, **call_kwargs)
             return {"state": "ok", "raw": raw, "budget": int(budget),
                     "budget_source": source, "attempt": int(attempt)}
         except Exception as exc:
+            category = str(getattr(exc, "error_category", "") or "")
+            if not category:
+                try:
+                    from services.llm_client import classify_llm_failure
+                    category = classify_llm_failure(exc)
+                except Exception:
+                    category = type(exc).__name__
+            error_code = str(getattr(exc, "error_code", "") or "")
+            retry_after = getattr(exc, "retry_after_seconds", None)
+            circuit_open = bool(getattr(exc, "circuit_open", False))
             if semantic_is_truncation_error(exc):
                 logger.warning(
                     "[mca16] semantic batch truncated | rows=%d | budget=%d "
@@ -3171,11 +3214,19 @@ class ExperienceReviewRunner:
                         "reason": str(getattr(
                             exc, "response_kind", "")
                             or SEMANTIC_TRUNCATED_REASON)}
-            logger.warning("[mca16] semantic batch failed — retry next "
-                           "pass", exc_info=True)
+            logger.warning(
+                "[mca16] semantic batch failed — retry next pass | rows=%d | "
+                "budget=%d | attempt=%d | category=%s | error_code=%s | "
+                "circuit_open=%s | retry_after=%s | error=%s",
+                len(rows), budget, attempt, category,
+                error_code or "-", circuit_open, retry_after,
+                type(exc).__name__)
             return {"state": "unavailable", "raw": None,
                     "budget": int(budget), "budget_source": source,
-                    "attempt": int(attempt)}
+                    "attempt": int(attempt), "error_category": category,
+                    "error_code": error_code,
+                    "retry_after_seconds": retry_after,
+                    "circuit_open": circuit_open}
 
     async def _semantic_llm_batch(self, rows: list[dict]):
         """Совместимость: сырой текст успешного вызова либо None.
@@ -3496,7 +3547,8 @@ class ExperienceReviewRunner:
     def _defer_semantic_fresh_lane(self, payload: dict, chat_id, *,
                                    reason: str, now: int,
                                    rows_seen: int = 0,
-                                   adjust: bool = True) -> None:
+                                   adjust: bool = True,
+                                   retry_after_seconds=None) -> None:
         """Fresh-полоса не блокирует старый хвост: durable backoff только её."""
         cid = int(chat_id)
         lane = self._semantic_fresh_lane(payload, cid)
@@ -3509,6 +3561,12 @@ class ExperienceReviewRunner:
         delay = min(int(SEMANTIC_RETRY_MAX_SECONDS),
                     int(SEMANTIC_RETRY_BASE_SECONDS)
                     * (2 ** min(max(0, attempts - 1), 8)))
+        try:
+            hint = float(retry_after_seconds) if retry_after_seconds is not None else 0.0
+        except (TypeError, ValueError):
+            hint = 0.0
+        if hint > 0:
+            delay = max(1, min(delay, int(round(hint))))
         update = {"attempts": attempts, "retry_at": int(now) + delay,
                   "reason": str(reason)[:40]}
         if int(rows_seen or 0) > 0:
@@ -3597,11 +3655,24 @@ class ExperienceReviewRunner:
         self._ensure_active()
         state = str(call.get("state") or "")
         if state == "truncated":
-            return {"batch": True, "emitted": False}
+            return {"batch": True, "emitted": False,
+                    "provider_unavailable": False}
         if state != "ok":
             counters["semantic_llm_unavailable"] = int(
                 counters.get("semantic_llm_unavailable") or 0) + 1
-            return {"batch": True, "emitted": False}
+            category = str(call.get("error_category") or "unavailable")
+            reason = f"llm:{category}"[:40]
+            retry_hint = call.get("retry_after_seconds")
+            # Durable retry for every fresh lane in this failed batch: no
+            # row loss, cursor stays, reason/next attempt preserved.
+            for cid in windows:
+                self._defer_semantic_fresh_lane(
+                    payload, int(cid), reason=reason, now=now,
+                    rows_seen=0, retry_after_seconds=retry_hint)
+            return {"batch": True, "emitted": False,
+                    "provider_unavailable": True,
+                    "error_category": category,
+                    "retry_after_seconds": retry_hint}
         consumed = await self._consume_semantic_batch(
             payload, parsed=parse_semantic_candidates_typed(call.get("raw")),
             batch_rows=batch_rows, windows=windows, lane="fresh",
@@ -3942,7 +4013,7 @@ class ExperienceReviewRunner:
         (payload.setdefault(SEMANTIC_PENDING_SINCE_KEY, {})).pop(key, None)
 
     def _defer_semantic_chat(self, payload: dict, chat_id, *, reason: str,
-                             now: int) -> None:
+                             now: int, retry_after_seconds=None) -> None:
         """Отложенный повтор чата с экспоненциальным backoff (EXP-FIX-04/05).
 
         Данные не теряются: pending/позиция остаются на месте, чат исключён
@@ -3964,11 +4035,28 @@ class ExperienceReviewRunner:
         base = max(1, int(SEMANTIC_RETRY_BASE_SECONDS))
         delay = min(int(SEMANTIC_RETRY_MAX_SECONDS),
                     base * (2 ** min(max(0, attempts - 1), 8)))
-        retry[key] = {
+        try:
+            hint = (float(retry_after_seconds)
+                    if retry_after_seconds is not None else 0.0)
+        except (TypeError, ValueError):
+            hint = 0.0
+        if hint > 0:
+            delay = max(1, min(delay, int(round(hint))))
+        entry = {
             "attempts": min(attempts, int(SEMANTIC_RETRY_MAX_ATTEMPTS)),
             "retry_at": int(now) + delay,
             "reason": str(reason)[:40],
         }
+        # Preserve an existing truncation window limit: a provider outage
+        # must not discard the durable reduced row_limit before the truncated
+        # chat retries.
+        try:
+            prev_limit = int(info.get("row_limit") or 0)
+        except (TypeError, ValueError):
+            prev_limit = 0
+        if prev_limit > 0:
+            entry["row_limit"] = int(prev_limit)
+        retry[key] = entry
 
     def _clear_semantic_retry(self, payload: dict, chat_id) -> None:
         retry = payload.setdefault(SEMANTIC_RETRY_KEY, {})

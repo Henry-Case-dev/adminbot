@@ -1,0 +1,251 @@
+{
+  "deployed_identity": {
+    "source": "read-only SSH git rev-parse /var/www/admin_bot",
+    "deployed_head": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d"
+  },
+  "pg_effective": {
+    "flags.embed_cache_enabled": {
+      "value": "true",
+      "updated_at": "2026-08-29 17:04:33.810088+00:00"
+    },
+    "flags.llm_cb_enabled": {
+      "value": "true",
+      "updated_at": "2026-08-29 17:04:33.812996+00:00"
+    },
+    "flags.summary_legacy_fallback_enabled": {
+      "value": "true",
+      "updated_at": "2026-09-28 06:44:46.871901+00:00"
+    },
+    "models.embedding_base_url": {
+      "value": "\"https://api.nano-gpt.com/api/v1\"",
+      "updated_at": "2026-11-23 12:03:26.388551+00:00"
+    },
+    "models.embedding_dim": {
+      "value": "3072",
+      "updated_at": "2026-08-29 17:04:33.758472+00:00"
+    },
+    "models.embedding_display_name": {
+      "value": "\"\"",
+      "updated_at": "2026-09-11 17:46:13.789136+00:00"
+    },
+    "models.embedding_fallback1_base_url": {
+      "value": "\"https://generativelanguage.googleapis.com/v1beta/openai\"",
+      "updated_at": "2026-10-22 16:41:12.740508+00:00"
+    },
+    "models.embedding_fallback1_model": {
+      "value": "\"gemini-embedding-001\"",
+      "updated_at": "2026-10-22 16:41:12.740508+00:00"
+    },
+    "models.embedding_fallback2_base_url": {
+      "value": "\"https://generativelanguage.googleapis.com/v1beta/openai\"",
+      "updated_at": "2026-10-22 16:41:34.179202+00:00"
+    },
+    "models.embedding_fallback2_display_name": {
+      "value": "\"\"",
+      "updated_at": "2026-09-11 17:46:13.794517+00:00"
+    },
+    "models.embedding_fallback2_model": {
+      "value": "\"gemini-embedding-001\"",
+      "updated_at": "2026-10-22 16:41:34.179202+00:00"
+    },
+    "models.embedding_fallback_base_url": {
+      "value": "\"https://generativelanguage.googleapis.com/v1beta/openai\"",
+      "updated_at": "2026-09-12 09:42:20.138259+00:00"
+    },
+    "models.embedding_fallback_display_name": {
+      "value": "\"\"",
+      "updated_at": "2026-09-11 17:46:13.792631+00:00"
+    },
+    "models.embedding_fallback_model": {
+      "value": "\"gemini-embedding-001\"",
+      "updated_at": "2026-10-06 17:10:03.688833+00:00"
+    },
+    "models.embedding_model_name": {
+      "value": "\"gemini-embedding-001\"",
+      "updated_at": "2026-08-29 17:04:33.757641+00:00"
+    },
+    "models.intel_bg_base_url": {
+      "value": "\"\"",
+      "updated_at": "2026-09-12 20:52:36.478821+00:00"
+    },
+    "models.intel_bg_display_name": {
+      "value": "\"\"",
+      "updated_at": "2026-09-12 20:52:36.482620+00:00"
+    },
+    "models.intel_bg_model_name": {
+      "value": "\"\"",
+      "updated_at": "2026-09-12 20:52:36.481262+00:00"
+    },
+    "models.intel_history_base_url": {
+      "value": "\"\"",
+      "updated_at": "2026-09-12 20:52:36.456706+00:00"
+    },
+    "models.intel_history_display_name": {
+      "value": "\"\"",
+      "updated_at": "2026-09-12 20:52:36.476112+00:00"
+    },
+    "models.intel_history_model_name": {
+      "value": "\"\"",
+      "updated_at": "2026-09-12 20:52:36.465729+00:00"
+    },
+    "models.intel_reflection_base_url": {
+      "value": "\"\"",
+      "updated_at": "2026-09-13 09:15:16.251231+00:00"
+    },
+    "models.intel_reflection_display_name": {
+      "value": "\"\"",
+      "updated_at": "2026-09-13 09:15:16.257155+00:00"
+    },
+    "models.intel_reflection_model_name": {
+      "value": "\"\"",
+      "updated_at": "2026-09-13 09:15:16.256011+00:00"
+    },
+    "models.llm_base_url": {
+      "value": "\"https://nano-gpt.com/api/v1\"",
+      "updated_at": "2026-09-12 05:43:07.884798+00:00"
+    },
+    "models.llm_cb_cooldown_seconds": {
+      "value": "300.0",
+      "updated_at": "2026-08-29 17:04:33.770074+00:00"
+    },
+    "models.llm_cb_failure_threshold": {
+      "value": "3",
+      "updated_at": "2026-08-29 17:04:33.768814+00:00"
+    },
+    "models.llm_display_name": {
+      "value": "\"NanoGPT GLM Flash Uncensored\"",
+      "updated_at": "2026-12-01 09:10:22.169018+00:00"
+    },
+    "models.llm_fallback_base_url": {
+      "value": "\"https://apinet.cloud/v1\"",
+      "updated_at": "2026-11-29 21:18:03.650051+00:00"
+    },
+    "models.llm_fallback_display_name": {
+      "value": "\"Deepseek  Apinet\"",
+      "updated_at": "2026-12-01 09:09:49.256215+00:00"
+    },
+    "models.llm_fallback_max_retries": {
+      "value": "2",
+      "updated_at": "2026-08-29 17:04:33.767125+00:00"
+    },
+    "models.llm_fallback_model": {
+      "value": "\"deepseek-v4.1-flash\"",
+      "updated_at": "2026-11-29 21:18:03.650051+00:00"
+    },
+    "models.llm_fallback_timeout_seconds": {
+      "value": "120.0",
+      "updated_at": "2026-08-29 17:04:33.768002+00:00"
+    },
+    "models.llm_max_retries": {
+      "value": "2",
+      "updated_at": "2026-08-29 17:04:33.760585+00:00"
+    },
+    "models.llm_model_name": {
+      "value": "\"deepseek/deepseek-v4.1-flash-1017-uncensored\"",
+      "updated_at": "2026-12-07 14:13:17.961276+00:00"
+    },
+    "models.llm_retry_backoff_base": {
+      "value": "1.0",
+      "updated_at": "2026-08-29 17:04:33.761583+00:00"
+    },
+    "models.llm_retry_backoff_cap": {
+      "value": "8.0",
+      "updated_at": "2026-08-29 17:04:33.762663+00:00"
+    },
+    "models.llm_retry_jitter_max": {
+      "value": "2.0",
+      "updated_at": "2026-08-29 17:04:33.763519+00:00"
+    },
+    "models.llm_timeout": {
+      "value": "180.0",
+      "updated_at": "2026-11-16 12:44:24.161969+00:00"
+    },
+    "models.llm_total_budget": {
+      "value": "360.0",
+      "updated_at": "2026-11-16 12:44:24.163612+00:00"
+    },
+    "models.openrouter_base_url": {
+      "value": "\"https://openrouter.ai/api/v1\"",
+      "updated_at": "2026-09-10 08:21:23.084277+00:00"
+    },
+    "models.openrouter_display_name": {
+      "value": "\"\"",
+      "updated_at": "2026-09-11 17:46:13.786694+00:00"
+    },
+    "models.openrouter_timeout": {
+      "value": "15.0",
+      "updated_at": "2026-08-29 17:04:33.779789+00:00"
+    },
+    "models.openrouter_transcribe_display_name": {
+      "value": "\"Openrouter \"",
+      "updated_at": "2026-09-12 12:57:23.219339+00:00"
+    },
+    "models.openrouter_transcribe_model": {
+      "value": "\"openrouter/free\"",
+      "updated_at": "2026-09-10 08:21:23.085450+00:00"
+    },
+    "models.service_primary_base_url": {
+      "value": "\"https://openrouter.ai/api/v1\"",
+      "updated_at": "2026-12-01 09:07:59.800579+00:00"
+    },
+    "models.service_primary_model_name": {
+      "value": "\"nvidia/nemotron-3-ultra-550b-a55b:free\"",
+      "updated_at": "2026-12-01 09:05:50.858541+00:00"
+    },
+    "models.summary_l1_base_url": {
+      "value": "\"\"",
+      "updated_at": "2026-09-28 06:44:46.884438+00:00"
+    },
+    "models.summary_l1_model_name": {
+      "value": "\"\"",
+      "updated_at": "2026-09-28 06:44:46.887253+00:00"
+    },
+    "models.summary_l2_base_url": {
+      "value": "\"\"",
+      "updated_at": "2026-09-28 06:44:46.888956+00:00"
+    },
+    "models.summary_l2_model_name": {
+      "value": "\"\"",
+      "updated_at": "2026-09-28 06:44:46.891909+00:00"
+    },
+    "models.text_connections": {
+      "value": "<non-empty>",
+      "updated_at": "2026-11-30 21:25:19.874881+00:00"
+    },
+    "models.text_task_routes": {
+      "value": "\"{\\\"direct.l1\\\": {\\\"mode\\\": \\\"own\\\", \\\"primary\\\": \\\"answers.primary\\\"}, \\\"factcheck.analysis\\\": {\\\"mode\\\": \\\"own\\\", \\\"primary\\\": \\\"answers.primary\\\"}, \\\"search.rerank\\\": {\\\"mode\\\": \\\"own\\\", \\\"primary\\\": \\\"answers.primary\\\"}, \\\"summary.l1\\\": {\\\"mode\\\": \\\"own\\\", \\\"primary\\\": \\\"answers.primary\\\"}}\"",
+      "updated_at": "2026-12-02 03:24:31.211731+00:00"
+    },
+    "models.video_fallback_model": {
+      "value": "\"minimax/minimax-m3:free\"",
+      "updated_at": "2026-09-04 11:52:02.654017+00:00"
+    }
+  },
+  "env_names": {
+    "EMBEDDING_BASE_URL": "https://apinet.cloud/v1",
+    "EMBEDDING_FALLBACK_API_KEY": "configured",
+    "EMBEDDING_FALLBACK_API_KEY_2": "configured",
+    "EMBEDDING_MODEL_NAME": "gemini-embedding-001",
+    "EMBED_CACHE_MAX_ROWS": "20000",
+    "LLM_API_KEY": "configured",
+    "LLM_BASE_URL": "https://nano-gpt.com/api/v1",
+    "LLM_FALLBACK_API_KEY": "configured",
+    "LLM_FALLBACK_BASE_URL": "https://api.deepseek.com",
+    "LLM_FALLBACK_MAX_RETRIES": "2",
+    "LLM_FALLBACK_MODEL": "deepseek-v4-flash",
+    "LLM_FALLBACK_TIMEOUT_SECONDS": "120.0",
+    "LLM_MODEL_NAME": "deepseek-v4-flash",
+    "OPENROUTER_API_KEY": "configured",
+    "OPENROUTER_TIMEOUT": "15"
+  },
+  "secret_presence": {
+    "keys.embedding_api_key": true,
+    "keys.embedding_fallback_api_key": true,
+    "keys.embedding_fallback_api_key_2": true,
+    "keys.embedding_quota_group_labels": true,
+    "keys.llm_api_key": true,
+    "keys.llm_fallback_api_key": true,
+    "keys.openrouter_api_key": true,
+    "keys.service_primary_api_key": true
+  }
+}

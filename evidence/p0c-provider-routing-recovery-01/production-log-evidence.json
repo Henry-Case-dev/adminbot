@@ -1,0 +1,86 @@
+{
+  "scope": "Sanitized excerpts from production journalctl (UTC); no secrets, no private message content, no provider request IDs. Full raw logs remain on VPS.",
+  "deployed_before": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d (prod code 2.58.350)",
+  "incident_window_20_29_utc": [
+    {
+      "time": "2026-12-15T20:29:04Z",
+      "event": "openrouter.ai/api/v1/chat/completions HTTP 429; retry attempt 1/3 (sleep 1.9s), then 2/3 (sleep 3.8s)",
+      "role_route": "service.primary nvidia/nemotron-3-ultra-550b-a55b:free"
+    },
+    {
+      "time": "2026-12-15T20:29:10Z",
+      "event": "nano-gpt.com/api/v1/chat/completions HTTP 402",
+      "code": "insufficient_balance",
+      "available_balance_usd": 0.0034,
+      "required_balance_usd": 0.007579,
+      "estimated_output_tokens": 4608,
+      "role_route": "answers.primary deepseek/deepseek-v4.1-flash-1017-uncensored via semantic batch"
+    },
+    {
+      "time": "2026-12-15T20:29:10Z",
+      "event": "apinet.cloud/v1/chat/completions HTTP 403",
+      "code": "insufficient_user_quota",
+      "provider_balance_usd": -0.000406,
+      "old_runtime_classification": "LLMAuthError 'LLM auth failed (403)' (misclassified as auth)",
+      "role_route": "answers.reserve inherited from models.llm_fallback_* (legacy chat reserve)"
+    },
+    {
+      "time": "2026-12-15T20:29:15Z",
+      "event": "same semantic pass repeated nano-gpt 402 + apinet 403; '[mca16] semantic batch failed — retry next pass'",
+      "note": "no route circuit: repeated batch/role attempts hit the same failing legs"
+    }
+  ],
+  "misrouting_still_present_after_owner_topups_20_44_20_50_utc": [
+    {
+      "time": "2026-12-15T20:44:23Z",
+      "event": "nano-gpt HTTP 402 insufficient_balance (4608 output estimate) then apinet HTTP 403 insufficient_user_quota for semantic reserve"
+    },
+    {
+      "time": "2026-12-15T20:49:52Z",
+      "event": "OpenRouter 429 retried twice for background memory.facts task"
+    },
+    {
+      "time": "2026-12-15T20:49:58Z",
+      "event": "nano-gpt HTTP 402 insufficient_balance; required 0.087104 USD; provider estimated up to 65536 output tokens (background memory.facts call sent no explicit max_tokens)",
+      "note": "contract observation recorded; no silent output cap introduced"
+    },
+    {
+      "time": "2026-12-15T20:50:06Z",
+      "event": "apinet.cloud/v1/chat/completions HTTP 200 model deepseek-v4.1-flash (old runtime still used APINet as legacy chat fallback after NanoGPT 402)",
+      "note": "confirms source of APINet chat calls was legacy models.llm_fallback_* inherited as answers.reserve/service fallback"
+    }
+  ],
+  "post_topup_recovery_21_29_21_35_utc": [
+    {
+      "time": "2026-12-15T21:29:09Z",
+      "event": "nano-gpt.com/api/v1/chat/completions HTTP 200 model deepseek/deepseek-v4.1-flash-1017-uncensored",
+      "role_route": "direct L1 planner via direct.l1 assignment answers.primary (L1_PLAN source=l1_slot failure_mode=success)"
+    },
+    {
+      "time": "2026-12-15T21:29:14Z",
+      "event": "nano-gpt HTTP 200 model deepseek/deepseek-v4.1-flash-1017-uncensored",
+      "role_route": "direct_chat L2 Writer (ordinary dialogue)"
+    },
+    {
+      "time": "2026-12-15T21:29:15Z",
+      "event": "nano-gpt HTTP 200 model deepseek/deepseek-v4.1-flash-1017-uncensored; semantic model fallback used service.primary failure LLMRateLimitError (OpenRouter 429) -> answers.primary NanoGPT",
+      "role_route": "background experience semantic batch"
+    },
+    {
+      "time": "21:29-21:35Z",
+      "event": "108 background semantic_extract requests succeeded through NanoGPT while old runtime still attempted OpenRouter 429 per batch (catch-up storm; no shared route circuit in deployed code)",
+      "note": "candidate adds shared route/model circuit + Retry-After cooldown so OpenRouter 429 leg is skipped during cooldown and NanoGPT serves allowed route without per-batch retries"
+    }
+  ],
+  "embedding_recovery_check": [
+    {
+      "time": "2026-12-15T20:50:07Z",
+      "event": "api.nano-gpt.com/api/v1/embeddings HTTP 200 model gemini-embedding-001 channel=embed",
+      "config": "PG models.embedding_base_url=https://api.nano-gpt.com/api/v1; fallback1/2=https://generativelanguage.googleapis.com/v1beta/openai gemini-embedding-001; dim=3072; APINet not required for embeddings"
+    }
+  ],
+  "remaining_live_gaps": [
+    "Candidate code was not deployed/restarted in this Builder task (prohibited production writes/deploy).",
+    "Post-deploy verification must confirm candidate logs show no APINet chat calls, circuit cooldown/probe recovery, and no per-batch OpenRouter retry storm."
+  ]
+}
